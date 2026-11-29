@@ -1,0 +1,18 @@
+{
+  "title": "SEO",
+  "description": "Indexing, robots.txt, sitemaps, page metadata, hreflang and social images",
+  "icon": "SearchCheck",
+  "pages": [
+    "index",
+    "setup",
+    "indexing",
+    "robots-txt",
+    "ai-crawlers",
+    "sitemap",
+    "page-metadata",
+    "hreflang",
+    "social-images",
+    "social-image-templates",
+    "reference"
+  ]
+}

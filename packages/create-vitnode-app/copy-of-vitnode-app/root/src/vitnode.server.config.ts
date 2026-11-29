@@ -9,4 +9,7 @@ export const vitNodeServerConfig = buildServerConfig({
   config: vitNodeConfig,
   messages: appMessages,
   packageMessages,
+  seo: {
+    sitemap: { paths: ["/"] },
+  },
 });

@@ -1,6 +1,6 @@
 ---
 title: Advanced localized URLs
-description: Serve each language of a VitNode app from its own domain, see how a request's language is chosen, add hreflang and canonical links and fix URL errors.
+description: Serve each language of a VitNode app from its own domain, see how a request's language is chosen, how Content Engine URLs follow along and fix URL errors.
 icon: Globe2
 ---
 
@@ -113,78 +113,7 @@ Adding a translation doesn't break links people already shared. The old English 
 
 ## hreflang and canonical links
 
-A plugin page declares its alternates from `head()`, as **internal** paths, meaning the English route with each language's own values filled in. Only include translations that are actually published.
-
-This example assumes an articles plugin whose `fetchArticle` helper returns one article:
-
-```tsx title="plugins/articles/src/pages/article-page.tsx"
-export const route = defineRoute({
-  load: async ({ params }) => await fetchArticle(params.slug),
-  head: ({ loaderData }) => ({
-    title: loaderData?.title,
-    // [!code ++:4]
-    alternates: {
-      en: '/articles/hello-world',
-      pl: '/articles/witaj-swiecie',
-    },
-  }),
-})
-```
-
-VitNode turns that into a `canonical` link, one `alternate` per language and an `x-default` for the default locale, all absolute and spelled for each language: `https://vitnode.pl/artykuly/witaj-swiecie` with domains, or your `VITNODE_WEB_URL` plus `/pl/artykuly/witaj-swiecie` without them.
-
-<Callout type="warn" title="Internal paths, not public ones">
-  Pass `/articles/witaj-swiecie`, not `/pl/artykuly/witaj-swiecie`. VitNode
-  always reads `alternates` as internal paths, so a public one would be
-  translated a second time. The delivery API gives you both. Each alternate has a public
-  `path` and an `internalPath`, and metadata has `canonicalInternalPath`.
-</Callout>
-
-A page backed by the Content System doesn't write any of this by hand. `@vitnode/core/tanstack/content` turns a delivery response into page data and a head. That covers redirects, 404s, the SEO title and description, and the internal alternates of every published translation. Blog's own post page is built this way (excerpt):
-
-```tsx title="plugins/blog/src/pages/post-page.tsx"
-import {
-  contentDeliveryPage,
-  contentDeliveryPageHead,
-} from '@vitnode/core/tanstack/content'
-import { defineRoute } from '@vitnode/core/tanstack/plugin-routes'
-
-import { blogPostQueryOptions } from './post-query'
-
-export const route = defineRoute({
-  load: async ({ context, params }) =>
-    contentDeliveryPage(
-      await context.queryClient.query(
-        blogPostQueryOptions({ locale: context.locale, slug: params.slug }),
-      ),
-    ),
-  head: ({ loaderData }) =>
-    contentDeliveryPageHead(loaderData?.metadata, {
-      title: loaderData?.item.title,
-    }),
-})
-```
-
-`blogPostQueryOptions` calls the content type's public routes, `/delivery/resolve/{slug}` and `/{slug}` under `module: 'content/blog'`, and returns the resolution and the localized item that `contentDeliveryPage` expects.
-
-A retired slug answers with a 308 to the current one, and an unknown slug is a 404.
-
-App routes can do the same with `pageHead` or `localeAlternateLinks` from `@vitnode/core/tanstack/metadata`:
-
-```tsx title="apps/web/src/routes/pricing.tsx"
-import { localeAlternateLinks } from '@vitnode/core/tanstack/metadata'
-
-export const Route = createFileRoute('/pricing')({
-  head: ({ match }) => ({
-    links: localeAlternateLinks({
-      internalPathname: '/pricing',
-      locale: match.context.locale,
-    }),
-  }),
-})
-```
-
-`internalPathname` means "the same page in every locale". Pass `alternates: { en: '...', pl: '...' }` instead when the path differs per language.
+A translated page declares its other languages with `alternates` in its `head`, as internal paths, and VitNode writes the canonical, `hreflang` and `x-default` links spelled with these rules. See [Canonical and hreflang](/docs/dev/seo/hreflang).
 
 ## Translated segments vs localized slugs
 
