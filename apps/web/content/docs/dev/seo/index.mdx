@@ -1,0 +1,40 @@
+---
+title: SEO
+description: How a VitNode site works with search engines, AI crawlers and link previews - indexing, robots.txt, sitemaps, page metadata, hreflang and social images.
+icon: SearchCheck
+---
+
+VitNode handles SEO in two layers. A site-wide policy in `vitnode.server.config.ts` decides whether the deployment is indexable and serves `/robots.txt` and `/sitemap.xml`. Each page's `head` sets its own title, description, robots tag, canonical link and social image.
+
+## Site-wide policy
+
+Set once per app with the `seo` block and the `withSeo` server entry.
+
+| I want to...                                          | Guide                                         |
+| ----------------------------------------------------- | --------------------------------------------- |
+| Turn on generated robots.txt and sitemaps             | [Set up SEO](/docs/dev/seo/setup)             |
+| Keep a preview deployment out of search results       | [Indexing](/docs/dev/seo/indexing)            |
+| See which paths crawlers are kept out of              | [robots.txt](/docs/dev/seo/robots-txt)        |
+| Allow AI search but block AI training                 | [AI crawlers](/docs/dev/seo/ai-crawlers)      |
+| List my pages and content in `/sitemap.xml`           | [Sitemap](/docs/dev/seo/sitemap)              |
+| Look up an option, default or startup error           | [SEO reference](/docs/dev/seo/reference)      |
+
+## Page by page
+
+Set in each route's `head`. Works with or without the `seo` block.
+
+| I want to...                                          | Guide                                                          |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| Set a page's title, description or `noindex`          | [Page metadata](/docs/dev/seo/page-metadata)                   |
+| Link the translations of a page                       | [Canonical and hreflang](/docs/dev/seo/hreflang)               |
+| Control the picture in link previews                  | [Social images](/docs/dev/seo/social-images)                   |
+| Design my own preview card                            | [Social card templates](/docs/dev/seo/social-image-templates)  |
+
+## Content Engine records
+
+Pages built from Content Engine records get their title, description, `noindex`, Open Graph tags, `hreflang` links and sitemap entries from the content type's `delivery.seo` and `delivery.sitemap`. Plugin authors set those fields once; see [Content SEO](/docs/content-engine/seo).
+
+## Related
+
+- [Content SEO](/docs/content-engine/seo): SEO fields of a content type.
+- [Localized URLs](/docs/dev/i18n/localized-urls): how each language's URL is spelled.

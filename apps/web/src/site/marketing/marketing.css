@@ -371,6 +371,9 @@ body:has(.mk-final-cta) .mk-footer-rule {
   --mk-isles-cyan: oklch(0.62 0.12 215);
   --mk-isles-amber: oklch(0.72 0.15 55);
   --mk-isles-ink: oklch(0.5 0.17 262);
+  --mk-isles-sky-a: oklch(0.685 0.169 237);
+  --mk-isles-sky-b: oklch(0.707 0.165 255);
+  --mk-isles-sky-c: oklch(0.623 0.214 260);
   --mk-isles-line: rgb(0 0 0 / 0.08);
   --mk-isles-shadow:
     0 1px 2px 0 rgb(0 0 0 / 0.04), 0 1px 3px 0 rgb(0 0 0 / 0.05);
@@ -381,6 +384,9 @@ body:has(.mk-final-cta) .mk-footer-rule {
   --mk-isles-cyan: oklch(0.78 0.11 215);
   --mk-isles-amber: oklch(0.82 0.13 55);
   --mk-isles-ink: oklch(0.74 0.13 262);
+  --mk-isles-sky-a: oklch(0.42 0.13 240);
+  --mk-isles-sky-b: oklch(0.45 0.15 258);
+  --mk-isles-sky-c: oklch(0.4 0.17 262);
   --mk-isles-line: var(--border);
   --mk-isles-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.3);
 }
@@ -389,12 +395,23 @@ body:has(.mk-final-cta) .mk-footer-rule {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--primary) 9%, var(--background)),
-    color-mix(in oklab, var(--mk-isles-cyan) 7%, var(--background)) 55%,
-    var(--background)
-  );
+  background:
+    radial-gradient(
+      ellipse 55% 60% at 80% 35%,
+      color-mix(in oklab, var(--mk-isles-sky-a) 28%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 50% 45% at 10% 0%,
+      color-mix(in oklab, var(--mk-isles-sky-b) 24%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--mk-isles-sky-c) 22%, var(--background)),
+      color-mix(in oklab, var(--mk-isles-sky-a) 14%, var(--background)) 60%,
+      var(--background)
+    );
   pointer-events: none;
 }
 
@@ -416,12 +433,16 @@ body:has(.mk-final-cta) .mk-footer-rule {
   );
   --mk-isles-cloud: white;
   --mk-isles-cloud-shade: color-mix(in oklab, var(--primary) 22%, transparent);
+  --mk-isles-cloud-alpha: 0.95;
+  --mk-isles-cloud-alpha-hover: 1;
   container-type: inline-size;
 }
 
 .dark .mk-isles {
-  --mk-isles-cloud: color-mix(in oklab, var(--card) 90%, var(--mk-isles-cyan));
+  --mk-isles-cloud: oklch(0.97 0.01 240);
   --mk-isles-cloud-shade: transparent;
+  --mk-isles-cloud-alpha: 0.35;
+  --mk-isles-cloud-alpha-hover: 0.5;
 }
 
 .mk-isles-scene {
@@ -518,7 +539,7 @@ body:has(.mk-final-cta) .mk-footer-rule {
       var(--mk-isles-cloud) 70%,
       transparent
     );
-  opacity: 0.95;
+  opacity: var(--mk-isles-cloud-alpha);
   filter: drop-shadow(0 4px 8px var(--mk-isles-cloud-shade));
   transition: scale 150ms ease-out;
 }
@@ -1182,7 +1203,7 @@ body:has(.mk-final-cta) .mk-footer-rule {
   }
 
   .mk-isles-cloud:hover i {
-    opacity: 1;
+    opacity: var(--mk-isles-cloud-alpha-hover);
   }
 }
 

@@ -181,86 +181,9 @@ export const vitNodeApiConfig = buildApiConfig({
 
 TTF, OTF, WOFF and WOFF2 all work. Cloudflare Workers have no file system, so there you bundle the bytes into the code instead, for example as a base64 string. That is how VitNode ships Geist.
 
-## Write your own template
+## Draw your own cards
 
-A template is a function that takes the card's props and returns JSX. VitNode calls it as a plain function, so it cannot use hooks or context. The renderer understands inline `style` objects and flexbox. Give every element with more than one child `display: "flex"`.
-
-```tsx title="plugins/newsroom/src/api/og/story-card.tsx"
-import type { OgImageTemplate } from "@vitnode/api/lib/og-image";
-
-export const StoryCard: OgImageTemplate = ({ siteName, theme, title }) => (
-  <div
-    style={{
-      background: theme.background,
-      color: theme.foreground,
-      display: "flex",
-      flexDirection: "column",
-      fontFamily: theme.fontFamily,
-      height: "100%",
-      justifyContent: "center",
-      padding: 80,
-      width: "100%",
-    }}
-  >
-    <span style={{ color: theme.accent, fontSize: 32 }}>{siteName} · Story</span>
-    <span style={{ fontSize: 72, fontWeight: 700 }}>{title}</span>
-  </div>
-);
-```
-
-The props are `title`, `description`, `siteName`, `domain`, `locale`, `theme`, `logo` and `kind` (`content`, `profile` or `site`), plus `contentTypeId` and `pluginId` on a content card and `avatar` on a profile card. `logo` is `{ src, width, height, wordmark }`, ready for an `<img>`. A template that puts the logo on a background other than `theme.background` recolors its `currentColor` with `ogImageLogoSrc(logo, "#18181b")` from `@vitnode/api/lib/og-image`.
-
-A plugin registers templates for its own content types in `buildApiPlugin`:
-
-```ts title="plugins/newsroom/src/config.api.ts (excerpt)"
-import { StoryCard } from "./api/og/story-card";
-
-export const newsroomApiPlugin = () =>
-  buildApiPlugin({
-    manifest,
-    // [!code ++]
-    ogImageTemplates: { "newsroom.story": StoryCard },
-    // ...
-  });
-```
-
-An app replaces any card in `buildApiConfig`. `ogImage.templates` overrides a plugin's template for a content type, and `ogImage.template` draws everything no other template covers, profiles and the site card included. A template registered for an id no plugin defines stops the API at startup.
-
-## Draw a card from your own route
-
-For a page outside the Content Engine, answer from an API route with `ogImageResponse` and point the page head at it. Check that the data is public first, because the card is shown to everyone:
-
-```ts title="plugins/events/src/api/modules/events/routes/og.route.ts"
-import {
-  ogImageBaseProps,
-  ogImageResponse,
-  ogImageVersion,
-} from "@vitnode/api/lib/og-image";
-
-import { buildRoute } from "@/api/builders";
-
-export const eventOgRoute = buildRoute({
-  route: { method: "get", path: "/og/{slug}" /* params, responses */ },
-  handler: async c => {
-    const event = await findPublicEvent(c, c.req.param("slug"));
-    if (!event) return c.json({ error: "Not found" }, 404);
-
-    return await ogImageResponse(
-      c,
-      {
-        ...ogImageBaseProps(c),
-        description: event.summary,
-        kind: "content",
-        locale: null,
-        title: event.title,
-      },
-      { version: ogImageVersion(c, [event.title, event.summary]) },
-    );
-  },
-});
-```
-
-`buildRoute` is your plugin's bound builder from `src/api/builders.ts`, and `findPublicEvent` stands for your own query. In the page's `head`, return `openGraph: { image: { url, width: 1200, height: 630, type: "image/png" } }`, with `url` built from the route and the same `v`. See [`head` arguments and result](/docs/dev/routing/route-module#head-arguments-and-result).
+A plugin can register its own card template for its content types, an app can replace any card, and a page outside the Content Engine can serve a card from its own API route. See [Social card templates](/docs/dev/seo/social-image-templates).
 
 ## Turn cards off
 
@@ -297,5 +220,6 @@ The real output has more tags, and your `v` differs. Open the `og:image` URL in 
 
 ## Related
 
-- [SEO for Content Engine pages](/docs/content-engine/seo)
-- [Plugin page `head`](/docs/dev/routing/route-module#head-arguments-and-result)
+- [Social card templates](/docs/dev/seo/social-image-templates): your own card design.
+- [Content SEO](/docs/content-engine/seo#social-images): a record's cover as `og:image`.
+- [Page metadata](/docs/dev/seo/page-metadata): the title and description a card shows.
