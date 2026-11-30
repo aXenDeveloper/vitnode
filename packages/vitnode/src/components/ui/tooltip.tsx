@@ -7,6 +7,17 @@ const TOOLTIP_OPEN_DELAY = 200;
 const TOOLTIP_SURFACE =
   "relative isolate before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:backdrop-blur-sm";
 
+/**
+ * Tooltip look. `default` is the dark hint with an arrow; `card` is a light
+ * popover surface without an arrow, for richer content such as chart values.
+ */
+type TooltipVariant = "card" | "default";
+
+const TOOLTIP_VARIANT: Record<TooltipVariant, string> = {
+  card: "bg-popover text-popover-foreground ring-foreground/10 shadow-md ring-1",
+  default: cn(TOOLTIP_SURFACE, "text-background"),
+};
+
 const TooltipFill = ({ arrowClassName }: { arrowClassName?: string }) => (
   <span className="bg-foreground absolute inset-0 -z-10 rounded-[inherit] opacity-80">
     <TooltipPrimitive.Arrow
@@ -57,11 +68,12 @@ function TooltipTrigger({ delay, ...props }: TooltipPrimitive.Trigger.Props) {
 }
 
 /**
- * The tooltip bubble with an arrow, portaled. Defaults: above the trigger,
- * centered, 8px away.
+ * The tooltip bubble, portaled. Defaults: above the trigger, centered, 8px
+ * away, `default` variant (dark, with an arrow).
  */
 function TooltipContent({
   className,
+  variant = "default",
   side = "top",
   sideOffset = 8,
   align = "center",
@@ -72,7 +84,10 @@ function TooltipContent({
   TooltipPrimitive.Positioner.Props,
   "align" | "alignOffset" | "side" | "sideOffset"
 > &
-  TooltipPrimitive.Popup.Props) {
+  TooltipPrimitive.Popup.Props & {
+    /** Surface style. @default "default" */
+    variant?: TooltipVariant;
+  }) {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Positioner
@@ -84,15 +99,15 @@ function TooltipContent({
       >
         <TooltipPrimitive.Popup
           className={cn(
-            TOOLTIP_SURFACE,
-            "text-background ease-fluid z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-90 data-starting-style:opacity-0 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm motion-reduce:transition-none",
+            TOOLTIP_VARIANT[variant],
+            "ease-fluid z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-90 data-starting-style:opacity-0 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm motion-reduce:transition-none",
             className,
           )}
           data-slot="tooltip-content"
           {...props}
         >
           {children}
-          <TooltipFill />
+          {variant === "default" && <TooltipFill />}
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>
@@ -137,16 +152,19 @@ const GLIDE =
 
 /**
  * Shares one tooltip between many triggers, so it glides from one to the next
- * instead of closing and reopening (e.g. a toolbar). Positioning defaults:
- * above, centered, 8px away.
+ * instead of closing and reopening (e.g. a toolbar or chart points).
+ * Positioning defaults: above, centered, 8px away, `default` variant.
  */
 function TooltipGroup({
   children,
   side = "top",
   sideOffset = 8,
   align = "center",
+  variant = "default",
 }: Pick<TooltipPrimitive.Positioner.Props, "align" | "side" | "sideOffset"> & {
   children: React.ReactNode;
+  /** Surface style. @default "default" */
+  variant?: TooltipVariant;
 }) {
   const [handle] = React.useState(() =>
     TooltipPrimitive.createHandle<React.ReactNode>(),
@@ -169,8 +187,8 @@ function TooltipGroup({
             >
               <TooltipPrimitive.Popup
                 className={cn(
-                  TOOLTIP_SURFACE,
-                  "text-background h-(--popup-height,auto) w-(--popup-width,auto) max-w-xs origin-(--transform-origin) rounded-md text-xs transition-[width,height,opacity,scale] data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0",
+                  TOOLTIP_VARIANT[variant],
+                  "h-(--popup-height,auto) w-(--popup-width,auto) max-w-xs origin-(--transform-origin) rounded-md text-xs transition-[width,height,opacity,scale] data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0",
                   GLIDE,
                 )}
                 data-slot="tooltip-content"
@@ -188,9 +206,11 @@ function TooltipGroup({
                 >
                   {payload}
                 </TooltipPrimitive.Viewport>
-                <TooltipFill
-                  arrowClassName={cn("transition-[left,top]", GLIDE)}
-                />
+                {variant === "default" && (
+                  <TooltipFill
+                    arrowClassName={cn("transition-[left,top]", GLIDE)}
+                  />
+                )}
               </TooltipPrimitive.Popup>
             </TooltipPrimitive.Positioner>
           </TooltipPrimitive.Portal>
@@ -236,6 +256,7 @@ export {
   TooltipGroupTrigger,
   TooltipProvider,
   TooltipTrigger,
+  type TooltipVariant,
   TooltipWithContent,
   useIsInTooltipGroup,
 };

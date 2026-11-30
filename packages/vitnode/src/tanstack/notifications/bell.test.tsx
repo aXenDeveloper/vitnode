@@ -111,6 +111,9 @@ describe("NotificationsBell", () => {
     );
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(448);
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(384);
+    // The virtualizer sizes its scroll element from client*, rows from offset*.
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(448);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(384);
   });
 
   afterEach(() => {

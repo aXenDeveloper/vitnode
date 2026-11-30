@@ -16,8 +16,9 @@ import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { AutoHeight } from "@/components/ui/auto-height";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSearchTypeRenderer } from "@/views/search/registry";
 import {
@@ -26,6 +27,7 @@ import {
   searchSnippetAround,
 } from "@/views/search/search-highlight";
 import { SearchHighlightText } from "@/views/search/search-highlight-text";
+import { SearchKeyHints } from "@/views/search/search-key-hints";
 import { MIN_SEARCH_TERM_LENGTH } from "@/views/search/search-params";
 import {
   recordSearchPopularity,
@@ -139,38 +141,6 @@ const rememberRecentSearch = (term: string) => {
   } catch {
     return;
   }
-};
-
-const AutoHeight = ({
-  children,
-  open,
-}: {
-  children: React.ReactNode;
-  open: boolean;
-}) => {
-  const innerRef = React.useRef<HTMLDivElement>(null);
-  const [height, setHeight] = React.useState<null | number>(null);
-
-  React.useEffect(() => {
-    const inner = innerRef.current;
-    if (!inner) return;
-
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setHeight(entry.borderBoxSize[0]?.blockSize ?? 0);
-    });
-    observer.observe(inner);
-
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div
-      className="overflow-hidden transition-[height] duration-180 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
-      style={{ height: open ? (height ?? "auto") : 0 }}
-    >
-      <div ref={innerRef}>{children}</div>
-    </div>
-  );
 };
 
 const IconThumbnail = ({ icon: Icon }: { icon: LucideIcon }) => (
@@ -468,6 +438,8 @@ const HeaderSearchMorph = ({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // Enter and arrows confirm or move an IME candidate while composing.
+    if (event.nativeEvent.isComposing) return;
     const atEnd = event.currentTarget.selectionStart === query.length;
     const accepts =
       (event.key === "Tab" && !event.shiftKey) ||
@@ -680,23 +652,16 @@ const HeaderSearchMorph = ({
         </AutoHeight>
       </div>
 
-      <footer className="text-muted-foreground [&_[data-slot=kbd]]:bg-popover flex items-center gap-4 px-5 pt-2 pb-1.5 text-xs max-sm:hidden">
-        <span className="flex items-center gap-1.5">
-          <KbdGroup>
-            <Kbd aria-label={t("dialog.key_up")}>↑</Kbd>
-            <Kbd aria-label={t("dialog.key_down")}>↓</Kbd>
-          </KbdGroup>
-          {t("dialog.navigate")}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Kbd aria-label={t("dialog.key_enter")}>↵</Kbd>
-          {t("dialog.open")}
-        </span>
-        <span className="ms-auto flex items-center gap-1.5">
-          <Kbd>Esc</Kbd>
-          {t("dialog.close")}
-        </span>
-      </footer>
+      <SearchKeyHints
+        labels={{
+          close: t("dialog.close"),
+          keyDown: t("dialog.key_down"),
+          keyEnter: t("dialog.key_enter"),
+          keyUp: t("dialog.key_up"),
+          navigate: t("dialog.navigate"),
+          open: t("dialog.open"),
+        }}
+      />
     </div>
   );
 };

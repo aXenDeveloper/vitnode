@@ -28,6 +28,7 @@ import {
   contentPageItem,
 } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
@@ -293,6 +294,7 @@ const TopicViewerActions = ({
 
   return (
     <>
+      <TopicFollowButton topicId={topicId} />
       {canEdit ? (
         <HrefLink
           className={buttonVariants({ size: "sm", variant: "outline" })}
@@ -316,6 +318,50 @@ const TopicViewerActions = ({
     </>
   );
 };
+
+/** Follow the topic: hear about new comments and replies in it. */
+const TopicFollowButton = ({ topicId }: { topicId: number }) => (
+  <ContentFollowButton
+    contentTypeId={topicContentType.id}
+    followers={async ({ cursor }) =>
+      await fetcher({
+        plugin: manifest.id,
+        module: "content/topics",
+        method: "get",
+        path: "/{id}/followers",
+        args: { params: { id: topicId }, query: { cursor } },
+      })
+    }
+    id={topicId}
+    read={async () =>
+      await fetcher({
+        plugin: manifest.id,
+        module: "content/topics",
+        method: "get",
+        path: "/{id}/follow",
+        args: { params: { id: topicId } },
+      })
+    }
+    save={async body =>
+      await fetcher({
+        plugin: manifest.id,
+        module: "content/topics",
+        method: "put",
+        path: "/{id}/follow",
+        args: { params: { id: topicId }, body },
+      })
+    }
+    unfollow={async () =>
+      await fetcher({
+        plugin: manifest.id,
+        module: "content/topics",
+        method: "delete",
+        path: "/{id}/follow",
+        args: { params: { id: topicId } },
+      })
+    }
+  />
+);
 
 const TopicJsonLd = ({
   data: { canonicalUrl, description, locale, thread, topic },

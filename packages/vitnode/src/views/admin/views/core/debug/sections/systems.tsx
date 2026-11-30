@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/frame";
 import { DOCS_URLS } from "@/lib/docs-links";
 import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
 import { SendTestEmailAction } from "@/views/admin/views/core/system/integrations/send-test-email/send-test-email";
 import { sendTestEmailInBrowser } from "@/views/admin/views/core/system/integrations/send-test-email/send-test-email-mutation";
 import { TestAIAction } from "@/views/admin/views/core/system/integrations/test-ai/test-ai";
@@ -37,6 +38,13 @@ import {
 import { TONE_TEXT, ToneBadge, ToneIcon } from "../tone";
 import { CheckRow, FactRow, FRAME_ACTION_STACKED, FrameRow } from "./frame-row";
 import { SecurityUpdatePanel } from "./security";
+
+const Version = ({ version }: { version: null | string }) => (
+  <span className="inline-flex items-center justify-end gap-2">
+    {version ? <UnstableChannelTag version={version} /> : null}
+    <span className="text-sm font-medium tabular-nums">{version ?? "—"}</span>
+  </span>
+);
 
 const SystemHeader = ({
   action,
@@ -91,7 +99,10 @@ export const VitnodeSection = ({
             .map(check => (
               <CheckRow check={check} key={check.id} />
             ))}
-          <FactRow label={t("version")} value={installed.core.version} />
+          <FactRow
+            label={t("version")}
+            value={<Version version={installed.core.version} />}
+          />
           <FactRow
             label={t("channel")}
             value={
@@ -151,9 +162,7 @@ export const PluginsSection = ({
                   {tHealth(`plugins.problem.${problem.kind}`, problem.values)}
                 </span>
               ) : null}
-              <span className="text-sm font-medium tabular-nums">
-                {plugin.version ?? "—"}
-              </span>
+              <Version version={plugin.version} />
             </FrameRow>
           );
         })}

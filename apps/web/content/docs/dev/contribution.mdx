@@ -91,7 +91,6 @@ Before opening a pull request, run what GitHub Actions runs, from the repository
 | `pnpm build`         | Builds every app                                                        |
 | `pnpm lint`          | Runs oxlint in every package and checks formatting with oxfmt           |
 | `pnpm test`          | Runs every package's tests                                              |
-| `pnpm test:types`    | Runs the type tests                                                     |
 
 CI runs the build steps in that order, because the apps and tests read the built CLI and plugins. `pnpm lint:fix` fixes formatting and most lint errors for you; run it before you commit.
 

@@ -17,6 +17,20 @@ export const QUICK_ASK_OPERATIONS = [
   "correct",
   "simplify",
   "tone",
+  "rewrite",
+  "summarize",
+  "key_points",
+  "list",
+  "table",
+] as const;
+
+/** Quick Ask modes: `custom` follows an instruction; the others work from the text around the caret. */
+export const QUICK_ASK_MODES = [
+  "continue",
+  "custom",
+  "summarize",
+  "brainstorm",
+  "outline",
 ] as const;
 export const QUICK_ASK_TONES = [
   "confident",
@@ -29,6 +43,27 @@ const PLAIN_TEXT_RULES = [
   "Answer with plain text only: no Markdown, no HTML, no quotes, no notes.",
   "Separate paragraphs with one blank line.",
 ];
+
+// The editor turns these two shapes into real list and table nodes; it never
+// parses the answer as HTML or any other Markdown.
+const LIST_RULES = [
+  'Answer with a list only: one item per line, each line starting with "- ".',
+  "No other Markdown, no HTML, no heading, no notes.",
+];
+
+const TABLE_RULES = [
+  'Answer with a Markdown table only: a header row, a separator row, then one row per line, cells separated by "|".',
+  "No other Markdown, no HTML, no notes.",
+];
+
+type OutputShape = "list" | "plain" | "table";
+
+const outputRules = (shape: OutputShape) =>
+  shape === "list"
+    ? LIST_RULES
+    : shape === "table"
+      ? TABLE_RULES
+      : PLAIN_TEXT_RULES;
 
 const contextBlock = (input: { after: string; before: string }) =>
   [
@@ -52,7 +87,33 @@ const OPERATION_INSTRUCTIONS: Record<
   simplify:
     "Rewrite the text in simpler words and shorter sentences, for a broad audience.",
   tone: "Rewrite the text in the requested tone, keeping its meaning.",
+  rewrite:
+    "Rewrite the text with fresh wording, keeping its meaning and roughly its length.",
+  summarize: "Summarize the text in one or two sentences.",
+  key_points: "List the key points of the text.",
+  list: "Turn the text into a list, one idea per item.",
+  table:
+    "Turn the text into a table with a header row and two or three columns.",
 };
+
+const OPERATION_SHAPES: Partial<
+  Record<(typeof QUICK_ASK_OPERATIONS)[number], OutputShape>
+> = { key_points: "list", list: "list", table: "table" };
+
+const MODE_INSTRUCTIONS: Record<(typeof QUICK_ASK_MODES)[number], string> = {
+  brainstorm: "Suggest five ideas that build on the text so far.",
+  continue:
+    "Continue the text naturally from where the context before ends, in the same style. Write one or two paragraphs.",
+  custom:
+    "Do what the request asks with the selected text, and answer with the text to put into the document.",
+  outline:
+    "Draft an outline for the next section of the text: one short heading per item.",
+  summarize: "Summarize the text so far in two sentences.",
+};
+
+const MODE_SHAPES: Partial<
+  Record<(typeof QUICK_ASK_MODES)[number], OutputShape>
+> = { brainstorm: "list", outline: "list" };
 
 const ownDraft = () => true;
 
@@ -70,7 +131,7 @@ export const editorRewriteAiAction = defineAiAction({
         : []),
       `Write in ${languageName(input.locale)}.`,
       "Answer with the rewritten passage only.",
-      ...PLAIN_TEXT_RULES,
+      ...outputRules(OPERATION_SHAPES[input.operation] ?? "plain"),
       ...(instructions ? [instructions] : []),
     ].join("\n"),
   }),
@@ -96,7 +157,7 @@ export const editorRewriteAiAction = defineAiAction({
   outputSchema: z.string().min(1).max(40_000),
   parseText: text => text.trim(),
   permission: { defaultGranted: false, key: "editor.assist" },
-  promptVersion: 1,
+  promptVersion: 2,
   requiredCapabilities: ["text"],
 });
 
@@ -112,12 +173,10 @@ export const editorQuickAskAiAction = defineAiAction({
       .join("\n\n"),
     system: [
       "You help a writer inside a content editor.",
-      input.mode === "continue"
-        ? "Continue the text naturally from where the context before ends, in the same style. Write one or two paragraphs."
-        : "Do what the request asks with the selected text, and answer with the text to put into the document.",
+      MODE_INSTRUCTIONS[input.mode],
       `Write in ${languageName(input.locale)}.`,
       "Never claim facts you cannot know; never invent quotes, statistics or sources.",
-      ...PLAIN_TEXT_RULES,
+      ...outputRules(MODE_SHAPES[input.mode] ?? "plain"),
       ...(instructions ? [instructions] : []),
     ].join("\n"),
   }),
@@ -143,21 +202,21 @@ export const editorQuickAskAiAction = defineAiAction({
         .max(QUICK_ASK_LIMITS.instruction)
         .optional(),
       locale: z.string().min(2).max(16),
-      mode: z.enum(["continue", "custom"]),
+      mode: z.enum(QUICK_ASK_MODES),
       selection: z.string().max(QUICK_ASK_LIMITS.selection),
     })
     .refine(
       input =>
-        input.mode === "continue"
-          ? input.before.trim().length > 0 || input.selection.trim().length > 0
-          : (input.instruction ?? "").length > 0,
-      "A custom request needs an instruction; continuing needs some text.",
+        input.mode === "custom"
+          ? (input.instruction ?? "").length > 0
+          : input.before.trim().length > 0 || input.selection.trim().length > 0,
+      "A custom request needs an instruction; the other modes need some text.",
     ),
   output: "text",
   outputSchema: z.string().min(1).max(40_000),
   parseText: text => text.trim(),
   permission: { defaultGranted: false, key: "editor.assist" },
-  promptVersion: 1,
+  promptVersion: 2,
   requiredCapabilities: ["text"],
 });
 

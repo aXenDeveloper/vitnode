@@ -25,6 +25,7 @@ export const ResetMembersButton = ({
           <span className="text-foreground font-medium">{t("warning")}</span>
         </span>
       }
+      icon={<RotateCcwIcon aria-hidden />}
       onSubmit={async ({ onClose }) => {
         const mutation = await onReset();
 
@@ -44,7 +45,7 @@ export const ResetMembersButton = ({
       textSubmit={t("submit")}
       title={t("title")}
     >
-      <Button className="shrink-0 self-start" variant="outline">
+      <Button variant="ghost">
         <RotateCcwIcon aria-hidden />
         {t("button")}
       </Button>

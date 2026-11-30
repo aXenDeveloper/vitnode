@@ -299,6 +299,7 @@ export const AutoFormFile = ({
           ) : (
             <FileDropzone
               accept={accept}
+              compact={display === "cover"}
               onCancel={cancel}
               onPick={files => pick(files[0])}
               pending={upload.isPending}

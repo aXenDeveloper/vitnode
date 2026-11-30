@@ -21,8 +21,7 @@ class FakeWebSocket {
   sent: string[] = [];
 
   // Written out rather than declared as a constructor parameter property:
-  // `erasableSyntaxOnly` rules those out, and `pnpm test:types` type-checks
-  // this file.
+  // `erasableSyntaxOnly` rules those out.
   readonly url: string;
 
   // Real browsers deliver the close event asynchronously, so `close()`

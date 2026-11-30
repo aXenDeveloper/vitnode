@@ -10,6 +10,8 @@ import type { Translator } from "@/models/i18n";
 
 import { NOTIFICATION_EMAIL_MODES } from "@/lib/notifications/types";
 
+import type { NotificationFollowContext } from "./preferences";
+
 /**
  * One inbox item as plain text. Core removes control characters, collapses
  * whitespace and cuts each string at 500 characters; it does not strip HTML.
@@ -107,8 +109,25 @@ export interface NotificationTypeDefinition<TData = Record<string, unknown>> {
   email?:
     | ((args: NotificationPresentArgs<TData>) => NotificationEmailPresentation)
     | boolean;
+  /**
+   * Names the followed record an event is about, so core adds each
+   * recipient's follow to their channels (see
+   * `resolveRecipientNotificationChannels`). Return `null` when the event has
+   * no follow context. The Content Engine's `threadReply` preset sets it for
+   * `rootFollowers`; most types leave it out.
+   */
+  follow?: (args: {
+    data: TData;
+    subject: NotificationSubject | null;
+  }) => NotificationFollowContext | null;
   /** Merges repeat notifications into one inbox item within a time window. Off by default: each publish is its own item. */
   grouping?: NotificationGroupingConfig<TData>;
+  /**
+   * Lucide icon name in kebab case, e.g. `"at-sign"`, shown next to the type
+   * on the member preferences page and in the AdminCP. Without it the UI
+   * shows a bell.
+   */
+  icon?: string;
   /**
    * Dot-separated, plugin-scoped id such as `"forum.topic_reply"`: at least
    * two segments of `a-z`, `0-9`, `_`, `-`, at most 100 characters. Stored
@@ -147,6 +166,7 @@ export interface RegisteredNotificationType {
 const TYPE_ID_PATTERN = /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/;
 const MAX_TYPE_ID_LENGTH = 100;
 const CATEGORY_PATTERN = /^[a-z0-9_-]{1,50}$/;
+const ICON_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const SUBJECT_TYPE_PATTERN = /^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/;
 const MAX_GROUPING_WINDOW_MINUTES = 60 * 24 * 7;
 
@@ -210,6 +230,15 @@ export function buildNotificationType<TData>(
   if (!CATEGORY_PATTERN.test(definition.category)) {
     throw new NotificationRegistryError(
       `Notification type "${definition.id}" has an invalid category "${definition.category}".`,
+    );
+  }
+
+  if (
+    definition.icon !== undefined &&
+    !ICON_NAME_PATTERN.test(definition.icon)
+  ) {
+    throw new NotificationRegistryError(
+      `Notification type "${definition.id}" has an invalid icon "${definition.icon}". Use a Lucide icon name in kebab case, e.g. "at-sign".`,
     );
   }
 

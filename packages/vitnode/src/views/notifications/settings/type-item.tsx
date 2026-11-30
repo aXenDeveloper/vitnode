@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { NotificationTypeIcon } from "@/views/notifications/type-icon";
 
 export type NotificationTypePatch = Partial<
   NotificationPreferenceTypeView["value"]
@@ -133,6 +134,7 @@ const NotificationTypeSummary = ({
 
   return (
     <div className="has-focus-visible:ring-ring/50 [@media(hover:hover)]:hover:bg-muted/40 relative flex items-center gap-3 px-4 py-3 has-focus-visible:ring-3 has-focus-visible:ring-inset">
+      <NotificationTypeIcon icon={type.icon} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h4 className="flex items-center gap-1.5 text-sm font-medium text-pretty">
           {type.locked ? (

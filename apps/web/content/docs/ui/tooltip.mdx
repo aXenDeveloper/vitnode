@@ -113,9 +113,39 @@ import {
 </TooltipGroup>
 ```
 
-`TooltipGroup` takes `side`, `sideOffset` and `align`. A `TooltipWithContent`
-without extra props joins the group on its own. With reduced motion on, the
-tooltip jumps instead of gliding.
+`TooltipGroup` takes `side`, `sideOffset`, `align` and `variant`. A
+`TooltipWithContent` without extra props joins the group on its own. With
+reduced motion on, the tooltip jumps instead of gliding.
+
+## Card variant
+
+<Preview name="tooltip-card" />
+
+The default tooltip is a dark hint with an arrow. Use `variant="card"` for
+richer content, such as the values behind a chart point. It renders on the
+popover surface without an arrow. `TooltipContent`, `TooltipWithContent` and
+`TooltipGroup` all take `variant`.
+
+```tsx
+<TooltipGroup variant="card">
+  {days.map(({ count, label }) => (
+    <TooltipGroupTrigger
+      aria-label={`${label}: ${count} sign-ups`}
+      content={
+        <span className="flex flex-col gap-1">
+          <span className="font-medium">{label}</span>
+          <span className="text-muted-foreground">{count} sign-ups</span>
+        </span>
+      }
+      delay={0}
+      key={label}
+    />
+  ))}
+</TooltipGroup>
+```
+
+Tooltips are portaled, so they are not clipped by a parent with
+`overflow-hidden`, such as a dashboard widget.
 
 ## Props
 
@@ -133,6 +163,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
         'Hover another trigger within this many ms of a close and it skips the delay.',
       type: 'number',
       default: '400',
+    },
+    'TooltipContent.variant': {
+      description:
+        'Surface style: a dark hint with an arrow, or a popover card without one. Also on TooltipWithContent and TooltipGroup.',
+      type: '"default" | "card"',
+      default: '"default"',
     },
     'TooltipWithContent.text': {
       description: 'Tooltip content.',

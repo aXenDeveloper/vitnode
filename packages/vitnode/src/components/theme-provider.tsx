@@ -121,19 +121,13 @@ export const ThemeProvider = ({
   const [theme, setThemeState] = React.useState<string | undefined>(() =>
     getStoredTheme(storageKey, defaultTheme),
   );
-  const [systemTheme, setSystemTheme] = React.useState<"dark" | "light">();
-
-  React.useEffect(() => {
-    const syncSystemTheme = () => {
-      React.startTransition(() => {
-        setSystemTheme(getSystemTheme());
-      });
-    };
-
-    syncSystemTheme();
-
-    return subscribeSystemTheme(syncSystemTheme);
-  }, []);
+  // Unknown on the server, so hydration renders the same markup before the
+  // real preference is read.
+  const systemTheme = React.useSyncExternalStore<"dark" | "light" | undefined>(
+    subscribeSystemTheme,
+    getSystemTheme,
+    () => undefined,
+  );
 
   const resolvedTheme =
     forcedTheme ?? (theme === "system" ? systemTheme : theme);
@@ -191,6 +185,8 @@ export const ThemeProvider = ({
   );
 
   React.useEffect(() => {
+    // Syncs the <html> class/attribute, which lives outside React.
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent
     applyTheme(forcedTheme ?? theme);
   }, [applyTheme, forcedTheme, theme, systemTheme]);
 

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/frame";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
 
 import type { DebugHealth } from "../health/health";
 
@@ -128,8 +129,13 @@ export const DebugOverview = ({
                   <span className="w-32 shrink-0 text-sm font-medium sm:w-40">
                     {t(`nav.${area.id}`)}
                   </span>
-                  <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm tabular-nums">
-                    {tHealth(area.subtitle.key, area.subtitle.values)}
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="text-muted-foreground min-w-0 truncate text-sm tabular-nums">
+                      {tHealth(area.subtitle.key, area.subtitle.values)}
+                    </span>
+                    {area.id === "vitnode" && version ? (
+                      <UnstableChannelTag version={version} />
+                    ) : null}
                   </span>
                   <ToneIcon tone={area.tone} />
                 </Link>

@@ -86,16 +86,29 @@ function Carousel({
     },
     plugins,
   );
-  const [canScrollPrev, setCanScrollPrev] = React.useState(false);
-  const [canScrollNext, setCanScrollNext] = React.useState(false);
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      if (!api) return () => undefined;
+      api.on("reInit", onChange);
+      api.on("select", onChange);
 
-  const onSelect = React.useCallback((api: CarouselApi) => {
-    if (!api) return;
-    // oxlint-disable-next-line react/set-state-in-effect
-    setCanScrollPrev(api.canScrollPrev());
-    // oxlint-disable-next-line react/set-state-in-effect
-    setCanScrollNext(api.canScrollNext());
-  }, []);
+      return () => {
+        api.off("reInit", onChange);
+        api.off("select", onChange);
+      };
+    },
+    [api],
+  );
+  const canScrollPrev = React.useSyncExternalStore(
+    subscribe,
+    () => api?.canScrollPrev() ?? false,
+    () => false,
+  );
+  const canScrollNext = React.useSyncExternalStore(
+    subscribe,
+    () => api?.canScrollNext() ?? false,
+    () => false,
+  );
 
   const scrollPrev = React.useCallback(() => {
     api?.scrollPrev();
@@ -131,19 +144,6 @@ function Carousel({
     // oxlint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent
     setApi(api);
   }, [api, setApi]);
-
-  React.useEffect(() => {
-    if (!api) return;
-    // oxlint-disable-next-line react/set-state-in-effect
-    onSelect(api);
-    api.on("reInit", onSelect);
-    api.on("select", onSelect);
-
-    return () => {
-      api.off("reInit", onSelect);
-      api.off("select", onSelect);
-    };
-  }, [api, onSelect]);
 
   return (
     <CarouselContext.Provider

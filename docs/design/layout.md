@@ -1,0 +1,46 @@
+# Layout
+
+Reference: [page-title](../../apps/web/content/docs/ui/page-title.mdx) · [card](../../apps/web/content/docs/ui/card.mdx) · [frame](../../apps/web/content/docs/ui/frame.mdx) · [item](../../apps/web/content/docs/ui/item.mdx) · [data-table](../../apps/web/content/docs/ui/data-table/index.mdx) · [tabs](../../apps/web/content/docs/ui/tabs.mdx) · [spacing](../../apps/web/content/docs/ui/spacing.mdx) · [icons](../../apps/web/content/docs/ui/icons.mdx)
+
+## Page
+
+A page is `PageTitle` (with `h1`, `desc`, and the primary action as `children`) followed by the body. The AdminCP shell adds no padding, so a screen wraps itself in `<div className="flex flex-col gap-6 p-6">` (`tanstack/admin/plugins/screen.tsx`). `PageTitle` has a built-in `mb-6`: pass `className="mb-0"` inside a `gap-6` parent. Breadcrumbs are opt-in through `staticData.breadcrumb`. Write mobile-first: unprefixed classes, then `sm:` and `md:`.
+
+## Container
+
+```
+AdminCP records with row actions, or data to sort, filter or page? → ContentDataTable, never a hand-built <table>
+One row about one thing (a setting, device, person)? → Item in an ItemGroup
+A titled group of rows or panels?                  → Frame > FrameHeader > FramePanel
+A standalone block (widget, stat, teaser)?         → Card (size="sm" in dense grids)
+```
+
+- An AdminCP list of records with row actions (create, edit, delete) is `ContentDataTable` even when it's short, as in `tanstack/admin/report-reasons`. `ItemGroup` is for settings rows and user-facing lists.
+- Only _direct_ `Item` children of a `FramePanel` lose their borders, so don't add `variant="outline"` there. Use `outline` for a standalone `ItemGroup`. `Item size="xs"` is for inside dropdowns.
+- `ItemGroup` sets `role="list"`, but `Item` doesn't set `listitem`. Pass `role="listitem"` on each `Item` until the component does.
+- Never put a Card inside a Card.
+
+```tsx
+// Correct: tanstack/settings/overview.tsx
+<Frame>
+  <FrameHeader>
+    <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
+    <FrameAction>…</FrameAction>
+  </FrameHeader>
+</Frame>
+
+// Incorrect: a hand-rolled card with a palette border and a custom shadow
+<div className="rounded-2xl border border-gray-200 p-5 shadow-md">…</div>
+```
+
+## Tabs
+
+Use `TabsList variant="line"` for page sections directly under `PageTitle` (`tanstack/admin/warnings/screen.tsx`). Use `default` (a pill) inside a card or dialog. Wrap panels of different heights in `TabsPanels`.
+
+## Spacing and icons
+
+- Space with `gap-*` on a flex or grid parent. Never use `space-*`, and never mix margin with `gap`. The steps are: `gap-1`/`1.5` for an icon and its label, `gap-2`/`3` for controls in a row, `gap-4`/`5` for form fields and grids, `gap-6` for sections.
+- Separate sections inside a sheet or form with `border-t pt-6 first:border-t-0 first:pt-0`.
+- Don't use absolute positioning or floats except inside existing slots (`AlertAction`, `CardAction`).
+- Icons are `lucide-react` only, and a user-chosen icon is `DynamicIcon`. Don't hand-size icons in buttons or badges. Decorative icons get `aria-hidden`.
+- Text links get `underline-offset-4 hover:underline`. Use `text-primary` only for links in running text.

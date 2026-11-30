@@ -43,6 +43,53 @@ const HARD_STOPS = new Set([
   "unsupported_language",
 ]);
 
+interface FieldFingerprints {
+  entries: { fingerprint: string; name: string; value: unknown }[];
+  recordLocale: null | string;
+}
+
+const fingerprintFields = (
+  fields: Record<string, unknown>,
+  recordLocale: null | string,
+  previous?: FieldFingerprints,
+): FieldFingerprints => ({
+  entries: Object.entries(fields).map(([name, value]) => {
+    const reusable =
+      previous?.recordLocale === recordLocale
+        ? previous.entries.find(entry => entry.name === name)
+        : undefined;
+    if (reusable && reusable.value === value) return reusable;
+
+    return {
+      fingerprint: autoTranslateFingerprint({
+        field: name,
+        sourceLocale: recordLocale,
+        value,
+      }),
+      name,
+      value,
+    };
+  }),
+  recordLocale,
+});
+
+const isFingerprintCurrent = (
+  current: FieldFingerprints,
+  fields: Record<string, unknown>,
+  recordLocale: null | string,
+): boolean => {
+  const names = Object.keys(fields);
+
+  return (
+    current.recordLocale === recordLocale &&
+    current.entries.length === names.length &&
+    current.entries.every(
+      (entry, index) =>
+        entry.name === names[index] && entry.value === fields[entry.name],
+    )
+  );
+};
+
 /**
  * Shows a record's fields in the reader's language inside an
  * `AutoTranslateScope`. Fingerprints are computed from the values the page
@@ -86,31 +133,18 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
   elementRef: (element: Element | null) => void;
 } => {
   const context = useAutoTranslateContext();
-  const cache = React.useRef(
-    new Map<
-      string,
-      { fingerprint: string; recordLocale: null | string; value: unknown }
-    >(),
+  // Hashing is not free, so fingerprints are kept from the previous render and
+  // recomputed (during render, React's "previous render" pattern) only for
+  // fields whose value or locale changed.
+  const [cached, setCached] = React.useState(() =>
+    fingerprintFields(fields, recordLocale),
   );
-  const fingerprints = Object.entries(fields).map(([name, value]) => {
-    const cached = cache.current.get(name);
-    if (
-      cached &&
-      cached.value === value &&
-      cached.recordLocale === recordLocale
-    ) {
-      return { fingerprint: cached.fingerprint, name };
-    }
-    const fingerprint = autoTranslateFingerprint({
-      field: name,
-      sourceLocale: recordLocale,
-      value,
-    });
-    cache.current.set(name, { fingerprint, recordLocale, value });
-
-    return { fingerprint, name };
-  });
-  const signature = fingerprints
+  let fingerprints = cached;
+  if (!isFingerprintCurrent(cached, fields, recordLocale)) {
+    fingerprints = fingerprintFields(fields, recordLocale, cached);
+    setCached(fingerprints);
+  }
+  const signature = fingerprints.entries
     .map(field => `${field.name}:${field.fingerprint}`)
     .join("|");
   const target = React.useMemo<AutoTranslateItemRequest>(

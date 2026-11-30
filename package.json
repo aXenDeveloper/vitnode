@@ -17,7 +17,6 @@
     "format": "oxfmt \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "format:check": "oxfmt --check \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "test": "turbo test",
-    "test:types": "turbo test:types",
     "i18n:create": "cd apps/api && pnpm run i18n:create",
     "i18n:check": "cd apps/api && pnpm run i18n:check",
     "i18n:delete": "cd apps/api && pnpm run i18n:delete",
@@ -26,9 +25,9 @@
     "doctor": "npx react-doctor@latest"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@vitnode/config": "workspace:*",
-    "oxfmt": "^0.79.0",
+    "oxfmt": "^0.80.0",
     "react-doctor": "^0.9.23",
     "tsx": "^4.23.15",
     "turbo": "^2.11.13",

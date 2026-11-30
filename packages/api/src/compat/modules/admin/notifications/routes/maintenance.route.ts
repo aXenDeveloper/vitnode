@@ -8,5 +8,3 @@
 
 /** @deprecated Import from `@vitnode/api/modules/admin/notifications/routes/reconcile-counts.route`. */
 export { reconcileNotificationCountsRoute } from "@/modules/admin/notifications/routes/reconcile-counts.route";
-/** @deprecated Import from `@vitnode/api/modules/admin/notifications/routes/send-test-email.route`. */
-export { sendNotificationTestEmailRoute } from "@/modules/admin/notifications/routes/send-test-email.route";

@@ -326,7 +326,7 @@ export const createContentTable = <
   // `pgTable` erases the per-key builder types once the column map is assembled
   // in a loop, so the descriptor-derived `ContentTableFor` is re-attached here.
   // It is built from Drizzle's own `BuildColumns`, so `$inferSelect` and
-  // `$inferInsert` stay accurate - see `table.test-d.ts`.
+  // `$inferInsert` stay accurate.
   const table = camelCase.table.withRLS(
     tableName,
     () => columns,

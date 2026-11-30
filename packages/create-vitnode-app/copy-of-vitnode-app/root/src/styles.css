@@ -38,12 +38,12 @@
   --chart-5: oklch(0.63 0.2 27);
   --sidebar: oklch(0.97 0.004 264);
   --sidebar-foreground: oklch(0.373 0.003 264);
-  --sidebar-primary: oklch(0.52 0.2 264);
+  --sidebar-primary: oklch(0.54 0.17 262);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(1 0 0);
   --sidebar-accent-foreground: oklch(0.214 0.006 264);
   --sidebar-border: oklch(0.928 0.004 264);
-  --sidebar-ring: oklch(0.52 0.2 264);
+  --sidebar-ring: oklch(0.54 0.17 262);
 }
 
 .dark {
@@ -68,23 +68,38 @@
   --border: oklch(0.269 0.018 264);
   --input: oklch(0.348 0.013 264);
   --ring: oklch(0.54 0.17 262);
-  --chart-1: oklch(0.54 0.17 262);
+  --chart-1: oklch(0.6 0.17 262);
   --chart-2: oklch(0.82 0.13 55);
   --chart-3: oklch(0.6 0.01 264);
   --chart-4: oklch(0.62 0.14 155);
   --chart-5: oklch(0.74 0.16 27);
   --sidebar: oklch(0.199 0.011 264);
   --sidebar-foreground: oklch(0.855 0.004 264);
-  --sidebar-primary: oklch(0.7 0.14 264);
-  --sidebar-primary-foreground: oklch(0.16 0.015 265);
+  --sidebar-primary: oklch(0.72 0.138 262);
+  --sidebar-primary-foreground: oklch(0.2 0.05 262);
   --sidebar-accent: oklch(0.269 0.018 264);
   --sidebar-accent-foreground: oklch(0.976 0 0);
   --sidebar-border: oklch(0.269 0.018 264);
-  --sidebar-ring: oklch(0.7 0.14 264);
+  --sidebar-ring: oklch(0.72 0.138 262);
 }
 
 :root {
   --radius: 0.75rem;
+}
+
+/* Brand ramp, H 262. 600 is the brand color. AA text: 600+ on light surfaces, 400 and lighter on dark. */
+@theme {
+  --color-brand-50: oklch(0.97 0.005 262);
+  --color-brand-100: oklch(0.898 0.021 262);
+  --color-brand-200: oklch(0.827 0.046 262);
+  --color-brand-300: oklch(0.755 0.08 262);
+  --color-brand-400: oklch(0.683 0.117 262);
+  --color-brand-500: oklch(0.612 0.147 262);
+  --color-brand-600: oklch(0.54 0.17 262);
+  --color-brand-700: oklch(0.46 0.141 262);
+  --color-brand-800: oklch(0.38 0.106 262);
+  --color-brand-900: oklch(0.3 0.07 262);
+  --color-brand-950: oklch(0.22 0.041 262);
 }
 
 @theme inline {

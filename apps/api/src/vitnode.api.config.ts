@@ -2,9 +2,9 @@ import { google } from "@ai-sdk/google";
 import { DiscordSSOApiPlugin } from "@vitnode/api/adapters/sso/discord";
 import { FacebookSSOApiPlugin } from "@vitnode/api/adapters/sso/facebook";
 import { GoogleSSOApiPlugin } from "@vitnode/api/adapters/sso/google";
+import { LocalStorageAdapter } from "@vitnode/api/adapters/storage/local";
 import { coreRelations } from "@vitnode/api/database/relations";
 import { VITNODE_LOGO_SVG } from "@vitnode/api/lib/og-image/vitnode-logo";
-// import { LocalStorageAdapter } from "@vitnode/api/adapters/storage/local";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { blogApiPlugin } from "@vitnode/blog/config.api";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
@@ -12,7 +12,7 @@ import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
 // import { S3StorageAdapter } from "@vitnode/s3";
 import { StripePaymentAdapter } from "@vitnode/stripe";
-import { SupabaseStorageAdapter } from "@vitnode/supabase-storage";
+// import { SupabaseStorageAdapter } from "@vitnode/supabase-storage";
 import { config } from "dotenv";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { newsroomApiPlugin } from "newsroom/config.api";
@@ -95,7 +95,7 @@ export const vitNodeApiConfig = buildApiConfig({
   },
   storage: {
     // Zero-config: writes to `public/uploads` and serves via Hono static files.
-    // adapter: LocalStorageAdapter(),
+    adapter: LocalStorageAdapter(),
     // Re-encode uploaded images with sharp to shrink them before storing.
     image: {
       quality: 85,
@@ -108,11 +108,11 @@ export const vitNodeApiConfig = buildApiConfig({
     //   endpoint: process.env.S3_ENDPOINT, // Cloudflare R2 endpoint
     //   publicUrl: process.env.S3_PUBLIC_URL,
     // }),
-    adapter: SupabaseStorageAdapter({
-      url: process.env.SUPABASE_URL,
-      secretKey: process.env.SUPABASE_SECRET_KEY,
-      bucket: process.env.SUPABASE_STORAGE_BUCKET,
-    }),
+    // adapter: SupabaseStorageAdapter({
+    //   url: process.env.SUPABASE_URL,
+    //   secretKey: process.env.SUPABASE_SECRET_KEY,
+    //   bucket: process.env.SUPABASE_STORAGE_BUCKET,
+    // }),
   },
 
   payments: {

@@ -181,11 +181,6 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           href: "/admin/core/system/files",
           permission: staffPermissionArgs(admin.files.canView),
         },
-        {
-          title: key("admin.global.nav.system.notifications"),
-          href: "/admin/core/system/notifications",
-          permission: staffPermissionArgs(admin.notifications.canView),
-        },
       ],
     },
     {
@@ -207,6 +202,11 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           title: key("admin.global.nav.users.reactions"),
           href: "/admin/core/users/reactions",
           permission: staffPermissionArgs(admin.reactions.canView),
+        },
+        {
+          title: key("admin.global.nav.users.notifications"),
+          href: "/admin/core/users/notifications",
+          permission: staffPermissionArgs(admin.notifications.canView),
         },
       ],
     },

@@ -59,6 +59,8 @@ export const stateResponse = {
 } as const;
 
 export const zodNotificationPreferences = z.object({
+  /** `false` while the account email switch also mutes email from follows. */
+  followEmailEnabled: z.boolean(),
   types: z.array(
     z.object({
       category: z.string(),
@@ -66,6 +68,7 @@ export const zodNotificationPreferences = z.object({
       defaultEmail: zodNotificationEmailMode,
       description: z.string().nullable(),
       emailModes: z.array(zodNotificationEmailMode),
+      icon: z.string().nullable(),
       id: z.string(),
       inAppAvailable: z.boolean(),
       label: z.string(),
@@ -83,6 +86,11 @@ export const zodNotificationPreferences = z.object({
 });
 
 export const zodUpdateNotificationPreferences = z.object({
+  /**
+   * Mutes (`false`) or restores (`true`) email from every follow, saved with
+   * `types` in one transaction. Each follow keeps its own email mode.
+   */
+  followEmailEnabled: z.boolean().optional(),
   types: z
     .record(
       z.string().max(100),

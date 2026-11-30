@@ -808,35 +808,75 @@
           "AI_DUPLICATE_REQUEST": "This request was already sent. Try again for a new one."
         },
         "quick_ask": {
-          "label": "Quick Ask (AI)",
-          "writing": "Writing…",
-          "stop": "Stop",
-          "discard": "Discard",
-          "insert_below": "Insert below",
-          "replace": "Replace selection",
-          "stale": "The selected text changed while the answer was written. Insert it below, or close and try again.",
-          "tone": "Change the tone",
-          "select_text": "Select some text to rewrite it.",
+          "prompt": {
+            "selection": "Rewrite with AI, or search actions…",
+            "caret": "Ask AI to write, or search blocks…",
+            "blocks": "Search blocks…"
+          },
+          "prompt_label": {
+            "selection": "Rewrite with AI",
+            "caret": "Ask AI",
+            "blocks": "Search blocks"
+          },
+          "custom_row": {
+            "selection": "Rewrite with AI: “{prompt}”",
+            "caret": "Ask AI: “{prompt}”"
+          },
+          "or_ask": "Or ask",
+          "actions": "AI actions and blocks",
+          "no_matches": "No matching actions.",
+          "groups": {
+            "edit": "Edit",
+            "tone": "Tone",
+            "transform": "Transform",
+            "write": "Write with AI"
+          },
           "operation": {
-            "shorten": "Shorten",
-            "correct": "Correct writing",
-            "simplify": "Simplify",
-            "continue": "Continue writing"
-          },
-          "tones": {
+            "proofread": "Proofread",
+            "rewrite": "Rewrite",
+            "concise": "Concise",
             "friendly": "Friendly",
-            "formal": "Formal",
-            "confident": "Confident",
-            "neutral": "Neutral"
+            "professional": "Professional",
+            "summary": "Summary",
+            "key_points": "Key points",
+            "list": "List",
+            "table": "Table",
+            "continue": "Continue writing",
+            "brainstorm": "Brainstorm ideas",
+            "summarize": "Summarize above",
+            "outline": "Draft an outline"
           },
-          "custom_label": "Or ask anything about the selection",
-          "custom_placeholder": "e.g. Turn this into a bulleted summary",
-          "ask": "Ask",
-          "estimate": "One request costs at most {points} AI points - usually much less.",
-          "applied": {
-            "title": "AI text added",
-            "desc": "Nothing is saved until you save the form.",
-            "undo": "Undo"
+          "progress": {
+            "proofread": "Proofreading…",
+            "rewrite": "Rewriting…",
+            "concise": "Tightening…",
+            "friendly": "Making it friendlier…",
+            "professional": "Making it professional…",
+            "summary": "Summarizing…",
+            "key_points": "Pulling out key points…",
+            "list": "Making a list…",
+            "table": "Building a table…",
+            "continue": "Writing…",
+            "brainstorm": "Brainstorming…",
+            "summarize": "Summarizing…",
+            "outline": "Outlining…"
+          },
+          "stop": "Stop",
+          "hints": {
+            "navigate": "navigate",
+            "run": "run",
+            "close": "close",
+            "type_slash": "type “/”"
+          },
+          "estimate": "Up to {points} AI points",
+          "review": {
+            "compare": "Compare versions",
+            "original": "Original",
+            "rewritten": "Rewritten",
+            "written": "Written",
+            "retry": "Retry",
+            "undo": "Undo",
+            "done": "Done"
           }
         }
       },
@@ -1598,7 +1638,7 @@
             "email": {
               "title": "Email",
               "stop_title": "Stop all email notifications?",
-              "stop_desc": "You won't get notification emails or digests any more. Security alerts still arrive by email - they keep your account safe. Your notification list isn't affected.",
+              "stop_desc": "You won't get notification emails or digests any more, including from topics and articles you follow. Security alerts still arrive by email - they keep your account safe. Your notification list isn't affected.",
               "stop_submit": "Stop all emails",
               "stopped_toast_desc": "No more notification emails. Security alerts still reach you.",
               "restored_toast_desc": "Your emails are back the way they were.",
@@ -1635,6 +1675,22 @@
             "immediate": "Right away",
             "daily": "Daily digest",
             "weekly": "Weekly digest"
+          },
+          "follow": {
+            "title": "Following",
+            "desc": "What happens when you follow a topic or an article. Changes apply to new follows - the ones you have keep their own settings.",
+            "auto_follow": "Follow what I reply to",
+            "auto_follow_desc": "Commenting or replying follows the topic or article, unless you unfollowed it before.",
+            "in_app": "Notify me in the app",
+            "in_app_desc": "New comments on things you follow show up under the bell.",
+            "email": "Email new follows",
+            "email_desc": "How often new comments on things you follow are emailed.",
+            "email_muted": "Email notifications are off above, so follows send no email. Your saved choices come back when you turn email on.",
+            "saved_desc": "New follows will use these settings.",
+            "load_error": {
+              "title": "Follow settings didn't load",
+              "desc": "Check your connection and try again."
+            }
           }
         },
         "ai": {
@@ -1937,6 +1993,7 @@
       "create": {
         "title": "Create {name}",
         "desc": "Add a new {name}.",
+        "missing_relation": "Create a {target} first - every {name} needs one.",
         "submit": "Create",
         "save_draft": "Save as draft",
         "publish": "Publish",
@@ -3885,6 +3942,54 @@
           "desc": "There is nothing to translate here, or its language isn't supported on this site."
         }
       }
+    },
+    "follow": {
+      "follow": "Follow",
+      "following": "Following",
+      "undo": "Undo",
+      "retry": "Try again",
+      "group_label": "Follow",
+      "menu_label": "Follow options",
+      "sign_in_to_follow": "Sign in to follow",
+      "followers_label": "{count, plural, one {# follower, see who} other {# followers, see who}}",
+      "panel": {
+        "title": "Follow this content",
+        "title_following": "Following this content",
+        "followers": "{count, plural, one {# follower} other {# followers}}",
+        "in_app_heading": "In the app",
+        "in_app": "A notification for every new comment",
+        "email_heading": "By email",
+        "email_none": "No emails",
+        "email_immediate": "An email for every new comment",
+        "email_daily": "One email a day with all new comments",
+        "email_weekly": "One email a week with all new comments",
+        "silent": "You won't be notified about new comments.",
+        "anonymous": "Follow anonymously",
+        "save": "Save",
+        "settings": "Notification settings"
+      },
+      "followers": {
+        "title": "Followers",
+        "desc": "{count, plural, =0 {Nobody follows this content yet.} one {# person hears about new comments on this content.} other {# people hear about new comments on this content.}}",
+        "you": "You",
+        "anonymous": "Anonymous",
+        "anonymous_hint": "Others don't see you in this list.",
+        "anonymous_others": "{count, plural, one {# more follows anonymously.} other {# more follow anonymously.}}",
+        "empty_title": "No followers yet",
+        "empty_desc": "Follow to hear about new comments.",
+        "load_error": {
+          "title": "Followers didn't load",
+          "desc": "Check your connection and try again."
+        }
+      },
+      "toast": {
+        "unfollowed": "Unfollowed"
+      },
+      "error": {
+        "title": "Couldn't update your follow",
+        "gone": "This page is no longer available to you.",
+        "load": "Your follow didn't load."
+      }
     }
   },
   "admin": {
@@ -3937,20 +4042,6 @@
           "saving": "Saving...",
           "saved": "Saved",
           "error": "Not saved - keep typing to try again"
-        },
-        "send-notification": {
-          "title": "Send a notification",
-          "desc": "Pushes a toast to the user in real time, on every browser where they are signed in.",
-          "user_id": "User ID",
-          "message": "Title",
-          "submit": "Send notification",
-          "success": "Notification sent",
-          "error": "Failed to send notification",
-          "default_message": "Hello from the admin 👋",
-          "settings": {
-            "message": "Default title",
-            "message_desc": "What the Title field starts with each time the dashboard loads. Leave it empty for the built-in greeting."
-          }
         },
         "drop_hint": "Or click one in the panel to add it at the end.",
         "drop_incoming": "{title} goes here",
@@ -4166,7 +4257,8 @@
           "title": "Users",
           "list": "User List",
           "roles": "Roles",
-          "reactions": "Reactions"
+          "reactions": "Reactions",
+          "notifications": "Notifications"
         },
         "staff": {
           "title": "Staff",
@@ -4189,7 +4281,6 @@
         "system": {
           "title": "System",
           "files": "Files",
-          "notifications": "Notifications",
           "plugins": "Plugins"
         },
         "ai": {
@@ -4205,9 +4296,143 @@
       },
       "search": {
         "title": "Admin search",
-        "desc": "Search admin pages and users, or jump straight to a member.",
-        "placeholder": "Search pages and users...",
-        "hint": "Type at least {count} characters to search users."
+        "desc": "Search AdminCP pages, settings and users in any installed language.",
+        "placeholder": "Search settings, pages and users...",
+        "hint": "Type at least {count} characters to search users.",
+        "label": "Search the AdminCP",
+        "recent": "Recently opened",
+        "jump_to": "Jump to",
+        "results": "Pages & settings",
+        "no_results": "Nothing matches “{term}”. Try another word - any installed language works.",
+        "count": "{count, plural, =0 {No results} one {# result} other {# results}}",
+        "searching_users": "Searching users…",
+        "complete": "to complete",
+        "navigate": "to navigate",
+        "open": "to open",
+        "close": "to close",
+        "key_up": "Up arrow",
+        "key_down": "Down arrow",
+        "key_enter": "Enter",
+        "pages": {
+          "dashboard": {
+            "desc": "Overview of your community, its widgets and whether the site is online.",
+            "keywords": "home, overview, stats, statistics, widgets, site status, offline, maintenance mode"
+          },
+          "plugins": {
+            "desc": "Installed plugins, their versions and available updates.",
+            "keywords": "extensions, addons, modules, updates, upgrade, versions"
+          },
+          "files": {
+            "desc": "Every uploaded file, its storage and alt text.",
+            "keywords": "uploads, media, images, attachments, storage, alt text, disk"
+          },
+          "notifications": {
+            "desc": "Notification types and the channels they are delivered through.",
+            "keywords": "alerts, emails, push, channels, digest, delivery"
+          },
+          "users": {
+            "desc": "Find, verify, edit or create member accounts.",
+            "keywords": "members, accounts, profiles, ban, verify email, create user, people"
+          },
+          "roles": {
+            "desc": "Groups members belong to and the permissions they grant.",
+            "keywords": "groups, permissions, ranks, access, user groups"
+          },
+          "reactions": {
+            "desc": "Reactions members can use and the points they award.",
+            "keywords": "likes, emoji, reputation, points"
+          },
+          "moderators": {
+            "desc": "Who moderates the community and what they may do.",
+            "keywords": "mods, moderation team, staff permissions"
+          },
+          "admins": {
+            "desc": "Who can open the AdminCP and with which permissions.",
+            "keywords": "administrators, staff permissions, access, root"
+          },
+          "report_reasons": {
+            "desc": "Reasons members choose when they report content.",
+            "keywords": "reports, flags, abuse, spam"
+          },
+          "warnings": {
+            "desc": "Warning reasons, points and when they expire.",
+            "keywords": "warn, points, sanctions, expiry, infractions"
+          },
+          "ai_overview": {
+            "desc": "AI providers, models, budgets and usage limits.",
+            "keywords": "openai, anthropic, claude, gpt, llm, models, budget, cost, tokens, limits, rate limit"
+          },
+          "ai_actions": {
+            "desc": "Which AI features are on and what each one may spend.",
+            "keywords": "translation, summaries, assistant, prompts, automation"
+          },
+          "debug": {
+            "desc": "Health checks and diagnostics for the whole install.",
+            "keywords": "health, diagnostics, status, issues, troubleshooting"
+          },
+          "debug_vitnode": {
+            "title": "VitNode & runtime",
+            "desc": "VitNode version, Node.js runtime and environment.",
+            "keywords": "version, node, runtime, environment, build"
+          },
+          "debug_plugins": {
+            "title": "Plugin diagnostics",
+            "desc": "Each plugin's version, manifest and migrations.",
+            "keywords": "plugin versions, manifests, migrations"
+          },
+          "debug_cron": {
+            "desc": "Scheduled jobs, their last runs and failures.",
+            "keywords": "schedule, scheduled tasks, jobs, timer"
+          },
+          "debug_cache": {
+            "title": "Cache",
+            "desc": "Cache status, with a button to clear cached data.",
+            "keywords": "redis, clear cache, purge, flush, memory"
+          },
+          "debug_search": {
+            "desc": "Search engine status and reindexing.",
+            "keywords": "elasticsearch, reindex, indexing, full text"
+          },
+          "debug_services": {
+            "title": "Services & integrations",
+            "desc": "Email, storage, AI and other adapters, with test sends.",
+            "keywords": "email, smtp, mail, test email, storage, s3, supabase, integrations, adapters, stripe, payments"
+          },
+          "debug_logs": {
+            "title": "Log explorer",
+            "desc": "Errors and events the server has logged.",
+            "keywords": "errors, logs, exceptions, events"
+          },
+          "debug_queue": {
+            "desc": "Background tasks that are waiting, running or failed.",
+            "keywords": "jobs, background, workers, retries, failed tasks"
+          },
+          "debug_deletions": {
+            "title": "Account deletions",
+            "desc": "Accounts scheduled for deletion.",
+            "keywords": "gdpr, delete account, privacy, erase, removal"
+          },
+          "debug_ai": {
+            "title": "AI logs",
+            "desc": "Every AI request with its cost and outcome.",
+            "keywords": "ai history, requests, tokens, usage, spend"
+          },
+          "warning_actions": {
+            "title": "Warning actions",
+            "desc": "What happens automatically at each warning-points threshold.",
+            "keywords": "sanctions, thresholds, automatic ban, mute, suspension"
+          },
+          "admin_logs": {
+            "title": "Administrator activity log",
+            "desc": "What administrators changed, and when.",
+            "keywords": "audit, history, admin actions"
+          },
+          "moderator_logs": {
+            "title": "Moderator activity log",
+            "desc": "What moderators did, and when.",
+            "keywords": "audit, history, moderation actions"
+          }
+        }
       },
       "session": {
         "expired": {
@@ -4218,6 +4443,10 @@
           "title": "Please sign in again",
           "desc": "All AdminCP tabs were closed, so we signed you out to keep your account safe."
         }
+      },
+      "unstable": {
+        "hint": "{channel} is an unstable channel: expect breaking changes. Not recommended for production.",
+        "sr": ", unstable"
       },
       "updates": {
         "nav_badge": "{count, plural, one {# update available} other {# updates available}}",
@@ -5207,46 +5436,13 @@
     "system": {
       "notifications": {
         "title": "Notifications",
-        "desc": "See how notifications are doing, decide what members get by default, and tidy up when you need to.",
-        "load_error": {
-          "title": "Couldn't load this part",
-          "desc": "The server didn't answer the way we hoped. Give it another go in a moment."
-        },
+        "desc": "Decide what members get by default, and tidy up when you need to.",
         "paused": {
           "title": "Notifications are paused",
           "desc": "Nothing reaches members until you resume them in Settings, under Danger zone."
         },
-        "activity": {
-          "title": "Activity",
-          "range_label": "Time range",
-          "ranges": {
-            "24h": "Last 24 hours",
-            "7d": "Last 7 days",
-            "30d": "Last 30 days"
-          },
-          "ranges_short": {
-            "24h": "24h",
-            "7d": "7d",
-            "30d": "30d"
-          },
-          "sent": "Emails delivered",
-          "failure_rate": "Failure rate",
-          "events": "Events published",
-          "skipped": "Emails skipped",
-          "vs_previous": "vs previous period",
-          "no_previous": "Nothing to compare yet",
-          "trend": "{label} over the selected range",
-          "tooltip": {
-            "sent": "{count, plural, =0 {No emails delivered} one {# email delivered} other {# emails delivered}}",
-            "events": "{count, plural, =0 {No events published} one {# event published} other {# events published}}",
-            "skipped": "{count, plural, =0 {No emails skipped} one {# email skipped} other {# emails skipped}}",
-            "failure": "{rate} failed - {failed} of {total, plural, one {# email} other {# emails}}",
-            "failure_none": "No emails sent"
-          }
-        },
         "types": {
           "title": "Notification types",
-          "desc": "What members get by default, and whether they can change it. Changes save on their own and only apply to members who never touched their own preferences.",
           "empty": {
             "title": "No notification types yet",
             "desc": "Core and plugins register their types here. Nothing has signed up so far."
@@ -5334,23 +5530,11 @@
         "settings": {
           "button": "Settings",
           "title": "Notification settings",
-          "desc": "Tools and actions that reach every member.",
+          "desc": "Actions that reach every member.",
           "groups": {
-            "tools": "Tools",
             "danger": "Danger zone"
           },
           "config_note": "Notifications are kept for {days, plural, one {# day} other {# days}}. Retention and worker batch sizes are set in the API config (vitnode.api.config.ts), under notifications."
-        },
-        "tools": {
-          "run": "Run",
-          "run_label": "Run: {label}",
-          "test_email": {
-            "label": "Send a test email to me",
-            "desc": "Goes to your own address, and only yours.",
-            "success": "Test email queued",
-            "success_desc": "Delivery #{id} goes to your own address.",
-            "not_configured": "Notification email isn't set up yet, so there's nothing to test."
-          }
         },
         "danger": {
           "intro": "These affect every member at once. Each one asks before it runs.",
@@ -5382,7 +5566,7 @@
           "read_all": {
             "title": "Mark everything as read for everyone",
             "desc": "Clear the unread badge for every member at once.",
-            "confirm_desc": "{count, plural, =0 {Nothing is unread right now.} one {# unread notification becomes read} other {# unread notifications become read}} and every unread badge drops to zero.",
+            "confirm_desc": "{count, plural, =0 {Nothing is unread right now, so nothing changes.} one {# unread notification becomes read and every unread badge drops to zero.} other {# unread notifications become read and every unread badge drops to zero.}}",
             "submit": "Mark all as read",
             "success": "Everything marked as read",
             "success_desc": "{count, plural, =0 {Nothing was unread.} one {# notification is now read.} other {# notifications are now read.}}"
@@ -5604,10 +5788,6 @@
           "none": "None",
           "never": "Never",
           "not_specified": "Not specified"
-        },
-        "unstable": {
-          "hint": "{channel} is an unstable channel: expect breaking changes. Not recommended for production.",
-          "sr": ", unstable"
         },
         "updates": {
           "check": {

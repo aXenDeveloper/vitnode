@@ -4,7 +4,7 @@ import type { AdminUserSearch } from "@/views/admin/layouts/search/search-users"
 
 import { SearchAdminContent } from "@/views/admin/layouts/search/search-content";
 
-import { useAdminSearchNavItems } from "./nav";
+import { useAdminSearchIndex } from "./nav";
 import { readAdminUserSearch } from "./user-search";
 
 export const AdminSearch = ({
@@ -15,12 +15,13 @@ export const AdminSearch = ({
   searchUsers?: AdminUserSearch;
 }) => {
   const router = useRouter();
-  const items = useAdminSearchNavItems();
+  const { items, prepare } = useAdminSearchIndex();
 
   return (
     <SearchAdminContent
       items={items}
       onNavigate={onNavigate ?? (href => void router.navigate({ to: href }))}
+      prepareIndex={prepare}
       searchUsers={searchUsers}
     />
   );

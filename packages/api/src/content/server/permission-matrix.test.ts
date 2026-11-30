@@ -11,6 +11,7 @@ import {
   testForumContentType,
   testTopicContentType,
 } from "@/tests/content-fixtures";
+import { followTopics } from "@/tests/content-notification-fixtures";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
   grantStaffPermissions,
@@ -647,6 +648,47 @@ describe("the public write permission matrix", () => {
     "with update.own off, refuses %s unless they moderate",
     async (_label, user, expected) => {
       await expect(statuses(notOwnable, user, LIVE)).resolves.toEqual(expected);
+    },
+  );
+});
+
+describe("the follow permission matrix", () => {
+  const app = (() => {
+    const instance = new OpenAPIHono();
+    instance.use("*", async (c, next) => {
+      c.set("user", null as never);
+      await next();
+    });
+    for (const { handler, route } of buildContentPublicRoutes(followTopics, {
+      pluginId: PLUGIN_ID,
+    })) {
+      instance.openapi(route, handler);
+    }
+    instance.onError((error, c) =>
+      error instanceof HTTPException
+        ? error.getResponse()
+        : c.json({ error: String(error) }, 500),
+    );
+
+    return instance;
+  })();
+
+  // Reading or changing a follow is the signed-in member's own business: a
+  // guest is turned away before the record is even looked up.
+  it.each(["GET", "PUT", "DELETE"])(
+    "%s /{id}/follow answers 401 to a guest",
+    async method => {
+      const response = await app.request("/7/follow", {
+        method,
+        ...(method === "PUT"
+          ? {
+              body: JSON.stringify({}),
+              headers: { "Content-Type": "application/json" },
+            }
+          : {}),
+      });
+
+      expect(response.status).toBe(401);
     },
   );
 });

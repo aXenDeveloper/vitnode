@@ -6,18 +6,16 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { NotificationsAdminActions } from "./notifications-mutations";
 import type { AdminNotificationsOverview } from "./notifications-query";
 
-import { NotificationsActivity } from "./activity-content";
 import { NotificationsTypesSection } from "./types-content";
 
 export interface NotificationsAdminPermissions {
   canEdit: boolean;
-  canManage: boolean;
 }
 
 export const NotificationsContent = ({
   actions,
   data,
-  permissions: { canEdit, canManage },
+  permissions: { canEdit },
 }: {
   actions: NotificationsAdminActions;
   data: AdminNotificationsOverview;
@@ -35,13 +33,9 @@ export const NotificationsContent = ({
         </Alert>
       ) : null}
 
-      <NotificationsActivity />
-
       <NotificationsTypesSection
         actions={actions}
         canEdit={canEdit}
-        canManage={canManage}
-        customizedMembers={data.counts.customizedMembers}
         types={data.types}
       />
     </div>

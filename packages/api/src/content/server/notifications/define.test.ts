@@ -12,6 +12,8 @@ import {
   noticeComments,
   noticeQuiet,
   noticeTopics,
+  testFollowCommentContentType,
+  testFollowTopicContentType,
   testNoticeCommentContentType,
   testNoticeQuietContentType,
   testNoticeTopicContentType,
@@ -48,6 +50,16 @@ const replyRule = (id = "ntest.comment_reply") => ({
     rootAuthorField: "author" as const,
   },
   target: () => "/",
+});
+
+const followerRule = () => ({
+  ...replyRule("ftest.comment_reply"),
+  messages: { ...MESSAGES.reply, followed: "t.followed" },
+  recipients: {
+    authorField: "author" as const,
+    rootAuthorField: "author" as const,
+    rootFollowers: true,
+  },
 });
 
 const decisionRule = (id = "ntest.comment_decision") => ({
@@ -226,9 +238,74 @@ describe("buildContentNotifications", () => {
         }),
       /has an empty `decisions`/,
     ],
+    [
+      "rootFollowers on a root without `follow`",
+      () =>
+        buildContentNotifications({
+          content: testNoticeCommentContentType,
+          root: testNoticeTopicContentType,
+          rules: { replies: followerRule() },
+        }),
+      /the root "ntest.topic" needs `follow: true`/,
+    ],
+    [
+      "rootFollowers on a root the thread does not point at",
+      () =>
+        buildContentNotifications({
+          content: testNoticeCommentContentType,
+          root: testFollowTopicContentType,
+          rules: { replies: followerRule() as never },
+        }),
+      /`thread.root` points at "ntest.topic"/,
+    ],
+    [
+      "rootFollowers without `messages.followed`",
+      () =>
+        buildContentNotifications({
+          content: testFollowCommentContentType,
+          root: testFollowTopicContentType,
+          rules: {
+            replies: { ...followerRule(), messages: MESSAGES.reply },
+          },
+        }),
+      /needs `messages.followed`/,
+    ],
   ])("rejects %s", (_, build, message) => {
     expect(build).toThrow(ContentEngineError);
     expect(build).toThrow(message);
+  });
+
+  it("names the followed root only for events that carry `followSince`", () => {
+    const [type] = buildContentNotifications({
+      content: testFollowCommentContentType,
+      root: testFollowTopicContentType,
+      rules: { replies: followerRule() },
+    }).notificationTypes;
+    const data = {
+      contentId: "9",
+      contentTypeId: "ftest.comment",
+      parentId: null,
+      rootId: "3",
+      target: "/",
+      title: "T",
+    };
+    const followSince = "2026-11-30T12:00:00.000Z";
+    const contextOf = (extra: Record<string, unknown>) =>
+      type.follow?.({ data: { ...data, ...extra }, subject: null });
+
+    expect(contextOf({ followSince, relation: "followed" })).toEqual({
+      contentTypeId: "ftest.topic",
+      itemId: "3",
+      only: true,
+      since: new Date(followSince),
+    });
+    expect(contextOf({ followSince, relation: "comment" })).toMatchObject({
+      only: false,
+    });
+    expect(contextOf({ relation: "comment" })).toBeNull();
+    expect(
+      commentNotifications().notificationTypes.map(entry => entry.follow),
+    ).toEqual([undefined, undefined]);
   });
 });
 

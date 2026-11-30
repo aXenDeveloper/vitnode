@@ -4,9 +4,9 @@ description: Rich text editor built on TipTap with a one-row toolbar, slash comm
 icon: PenLine
 ---
 
-import { ImgDocs } from "@/components/fumadocs/img";
-import attachments from "./editor-attachments.webp";
-import imageSettings from "./editor-image-settings.webp";
+import { ImgDocs } from '@/components/fumadocs/img'
+import attachments from './editor-attachments.webp'
+import imageSettings from './editor-image-settings.webp'
 
 ## Preview
 
@@ -76,9 +76,14 @@ One row, even in a narrow form. Everyday tools sit up front, the rest in menus:
 
 ## Slash commands
 
-Type <kbd>/</kbd>, keep typing to filter (`/tab` finds _Table_), pick with the
-arrow keys and <kbd>Enter</kbd>. Search matches translated names and English
-keywords, so `/table` works in every language.
+Type <kbd>/</kbd> at the start of a line or after a space to open a popover at
+the cursor. Keep typing to filter (`tab` finds _Table_), pick with the arrow keys
+and <kbd>Enter</kbd>, or press <kbd>Esc</kbd> to type a plain `/`. Search matches
+translated names and English keywords, so `table` works in every language.
+
+For members with AI access the same popover also lists AI actions, and text
+that matches nothing runs as an AI request. See
+[Quick Ask](/docs/dev/ai/quick-ask).
 
 ## Emoji
 
@@ -218,7 +223,12 @@ A placeholder with a spinner sits in the text while the image uploads, then the 
 By default the editor uploads as the signed-in member (`POST /users/files/editor`). Inside the AdminCP, upload with the AdminCP session instead:
 
 ```tsx
-<AutoFormEditor {...props} format="json" label="Content" uploads={{ session: 'admin' }} />
+<AutoFormEditor
+  {...props}
+  format="json"
+  label="Content"
+  uploads={{ session: 'admin' }}
+/>
 ```
 
 That posts to `POST /admin/files/editor` and needs the staff permission **Files → Upload images in editors** (`files:can_upload`).
@@ -228,7 +238,12 @@ That posts to `POST /admin/files/editor` and needs the staff permission **Files 
 An AdminCP editor can also take PDF, Word, PowerPoint and ZIP files. Add `files: true`:
 
 ```tsx
-<AutoFormEditor {...props} format="json" label="Content" uploads={{ files: true, session: 'admin' }} />
+<AutoFormEditor
+  {...props}
+  format="json"
+  label="Content"
+  uploads={{ files: true, session: 'admin' }}
+/>
 ```
 
 A dropped or pasted document becomes a card with its icon, name, type and size, and **+ Insert → File** opens a file picker. Readers open the file in a new tab. The blog's article editor works this way.

@@ -422,6 +422,7 @@ describe.skipIf(!POSTGRES_TEST_URL)(
               actorId: COMMENTER,
               contentTypeId: "ntest.comment",
               itemId: String(comment),
+              publishedAt: expect.any(String),
               ruleIds: [REPLY_TYPE],
               trigger: "firstPublication",
               v: 1,

@@ -1,15 +1,28 @@
 import type { NavAdminParent } from "../sidebar/nav/nav-model";
 
 import { normalizeUrl } from "../normalize-url";
+import { scoreAdminSearchItem } from "./rank";
 
+/** One row of the AdminCP palette: a page, a debug section or a setting screen. */
 export interface AdminSearchNavItem {
+  /** The same row's title in the other installed languages, for the "found as" hint. */
+  altTitles?: { locale: string; title: string }[];
+  /** One line on what the screen is for, shown under the active row. */
+  description?: string;
+  /** Every language's description, lower-cased - matched last. */
+  descriptionText?: string;
   groupTitle: string;
   href: string;
   icon?: React.ReactNode;
   isOpenInNewTab?: boolean;
+  /** Synonyms in every language ("smtp", "redis", "ban"), lower-cased. */
+  keywordText?: string;
   parentTitle?: string;
+  /** Title, parent and group in every language, lower-cased. */
   searchText: string;
   title: string;
+  /** Every language's title, lower-cased; defaults to `title`. */
+  titleText?: string;
 }
 
 export const flattenAdminNav = (
@@ -72,12 +85,8 @@ export const buildSearchText = (parts: (string | undefined)[]): string =>
     ),
   ].join(" ");
 
+/** Whether `query` finds the row at all; see {@link scoreAdminSearchItem}. */
 export const matchesAdminNavItem = (
   item: AdminSearchNavItem,
   query: string,
-): boolean => {
-  const tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!tokens.length) return true;
-
-  return tokens.every(token => item.searchText.includes(token));
-};
+): boolean => scoreAdminSearchItem(item, query) > 0;

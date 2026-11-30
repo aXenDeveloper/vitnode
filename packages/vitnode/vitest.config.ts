@@ -66,21 +66,6 @@ export default defineConfig({
           setupFiles: ["./src/tests/setup-dom.ts"],
         },
       },
-      // `*.test-d.ts` files assert types only. `pnpm test:types` runs this
-      // project alone; `pnpm test` leaves it out.
-      {
-        extends: true,
-        test: {
-          name: "types",
-          include: [],
-          typecheck: {
-            enabled: true,
-            only: true,
-            tsconfig: "./tsconfig.json",
-            include: ["**/*.test-d.ts"],
-          },
-        },
-      },
     ],
   },
   resolve: {

@@ -1,3 +1,4 @@
+import type { FollowPreferencesView } from "@vitnode/api/lib/notifications/follow";
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
@@ -162,6 +163,8 @@ export interface NotificationPreferenceTypeView {
   defaultEmail: NotificationEmailMode;
   description: null | string;
   emailModes: NotificationEmailMode[];
+  /** Lucide icon name in kebab case, or `null` when the type sets none. */
+  icon: null | string;
   id: string;
   inAppAvailable: boolean;
   label: string;
@@ -177,6 +180,8 @@ export interface NotificationPreferenceTypeView {
 }
 
 export interface NotificationPreferencesView {
+  /** `false` while the email switch also mutes email from follows. */
+  followEmailEnabled: boolean;
   types: NotificationPreferenceTypeView[];
 }
 
@@ -201,6 +206,28 @@ export const notificationPreferencesQueryOptions = ({
       return await response.json();
     },
     queryKey: notificationPreferencesQueryKey(userId),
+    retry: false,
+    staleTime: RECORD_STALE_TIME,
+  });
+
+export const followPreferencesQueryKey = (userId: number) =>
+  [...NOTIFICATIONS_IDENTITY_ROOT, userId, "follow-preferences"] as const;
+
+/** The signed-in member's follow defaults. Private per member. */
+export const followPreferencesQueryOptions = ({ userId }: { userId: number }) =>
+  queryOptions({
+    queryFn: async (): Promise<FollowPreferencesView> => {
+      const response = await fetcher({
+        plugin: manifest.id,
+        method: "get",
+        module: "notifications",
+        path: "/follow-preferences",
+      });
+      if (!response.ok) throw new NotificationsRequestError(response.status);
+
+      return await response.json();
+    },
+    queryKey: followPreferencesQueryKey(userId),
     retry: false,
     staleTime: RECORD_STALE_TIME,
   });

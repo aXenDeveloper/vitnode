@@ -95,6 +95,43 @@ wraps itself in an `InputGroup`.
 }
 ```
 
+## Character counter
+
+Show a length limit inside the input as an `inline-end` addon, not under the
+field. The count stays next to the text it measures and takes no extra row.
+Turn it `text-warn` past the limit, and keep `tabular-nums` so the digits don't
+shift while typing.
+
+```tsx
+{
+  id: "title",
+  component: props => {
+    const length = props.field.value?.toString().length ?? 0;
+
+    return (
+      <AutoFormInput
+        {...props}
+        description="Search results show about 60 characters."
+        label="Title"
+      >
+        <InputGroupAddon align="inline-end">
+          <InputGroupText
+            className={cn("text-xs tabular-nums", length > 60 && "text-warn")}
+          >
+            {length}/60
+          </InputGroupText>
+        </InputGroupAddon>
+      </AutoFormInput>
+    );
+  },
+}
+```
+
+Say what the limit means in `description`: a bare `72/60` doesn't tell anyone
+why 60. Use a soft limit like this one for advice (search results, alt text)
+and the schema's `max` for a hard one. For a textarea, put the counter in a
+`block-end` addon instead.
+
 ## Button sizes
 
 `InputGroupButton` defaults to `variant="ghost"` and `type="button"`. Sizes:

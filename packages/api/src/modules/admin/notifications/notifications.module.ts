@@ -10,8 +10,6 @@ import { reconcileNotificationCountsRoute } from "./routes/reconcile-counts.rout
 import { resetMemberNotificationPreferencesRoute } from "./routes/reset-member-preferences.route";
 import { resumeNotificationsRoute } from "./routes/resume.route";
 import { retryNotificationDeliveryRoute } from "./routes/retry-delivery.route";
-import { sendNotificationTestEmailRoute } from "./routes/send-test-email.route";
-import { getNotificationStatsRoute } from "./routes/stats.route";
 import { updateNotificationTypePolicyRoute } from "./routes/update-type-policy.route";
 
 export const notificationsAdminModule = buildModule({
@@ -21,9 +19,7 @@ export const notificationsAdminModule = buildModule({
     updateNotificationTypePolicyRoute,
     listNotificationDeliveriesRoute,
     retryNotificationDeliveryRoute,
-    sendNotificationTestEmailRoute,
     reconcileNotificationCountsRoute,
-    getNotificationStatsRoute,
     pauseNotificationsRoute,
     resumeNotificationsRoute,
     cancelQueuedNotificationEmailsRoute,

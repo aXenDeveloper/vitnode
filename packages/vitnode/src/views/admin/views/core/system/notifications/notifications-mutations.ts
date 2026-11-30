@@ -35,9 +35,6 @@ export interface NotificationsAdminActions {
   resume: () => Promise<
     NotificationsMutationResult<{ requeuedEvents: number }>
   >;
-  sendTestEmail: () => Promise<
-    NotificationsMutationResult<{ deliveryId: number }>
-  >;
   updateTypePolicy: (
     type: string,
     body: NotificationTypePolicyPatch,
@@ -134,21 +131,6 @@ export const notificationsAdminActionsInBrowser: NotificationsAdminActions = {
         method: "post",
         module: "admin/notifications",
         path: "/resume",
-      });
-      if (!response.ok) return await failure(response);
-
-      return { data: await response.json() };
-    } catch {
-      return FAILED;
-    }
-  },
-  sendTestEmail: async () => {
-    try {
-      const response = await fetcherClient({
-        plugin: manifest.id,
-        method: "post",
-        module: "admin/notifications",
-        path: "/test-email",
       });
       if (!response.ok) return await failure(response);
 

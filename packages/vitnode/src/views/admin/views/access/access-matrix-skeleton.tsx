@@ -64,7 +64,7 @@ export const ContentAccessMatrixSkeleton = () => {
           {CONTENT_ACCESS_ACTIONS.map(action => (
             <div className="self-start px-1 py-3" key={action}>
               <span className="flex flex-col items-center gap-1">
-                <Skeleton className="h-4 w-7 rounded-full" />
+                <Skeleton className="h-3.5 w-6 rounded-full" />
                 <span className="hidden h-8 flex-col items-center justify-center gap-1.5 sm:flex">
                   <Skeleton className="h-3 w-14" />
                   <Skeleton className="h-3 w-16" />
@@ -111,7 +111,8 @@ export const ContentAccessMatrixSkeleton = () => {
         </div>
 
         <div className="flex flex-col gap-3 px-4 py-4 sm:px-6">
-          <span className="flex items-center gap-2">
+          {/* One line of a note's text, so the real note takes its place. */}
+          <span className="flex h-lh items-center gap-2 text-sm leading-relaxed">
             <Skeleton className="size-4 shrink-0" />
             <Skeleton className="h-3.5 w-3/4" />
           </span>

@@ -49,7 +49,7 @@ export const HeadRowDataTable = <T extends DataTableTMin>({
 
   return (
     <TableHeader className="bg-muted/60">
-      <TableRow>
+      <TableRow className="hover:bg-transparent">
         {columns.map(column => (
           <TableHead
             aria-sort={sortStateOf(column)}

@@ -61,6 +61,7 @@ import {
 import { publicOrderableColumns } from "../registry";
 import { buildContentDeliveryRoutes } from "./delivery-routes";
 import { resolveContentPublicRowFiles } from "./files";
+import { contentFollowRoutes } from "./follow-routes";
 import {
   contentListHiddenAccess,
   contentThreadHiddenAccess,
@@ -102,6 +103,18 @@ import {
 } from "./revision-snapshot";
 import { readContentThread, readContentThreadBranches } from "./thread";
 import { resolveContentThreadRoot } from "./thread-access";
+
+/**
+ * The follow routes of a content type with `follow: true`, and none for one
+ * without - so `fetcher({ path: "/{id}/follow" })` only compiles for a type
+ * members can follow.
+ */
+export type ContentFollowRoutesOf<
+  TDefinition extends AnyContentTypeDefinition,
+  P extends string,
+> = TDefinition extends { follow: { enabled: true } }
+  ? ReturnType<typeof contentFollowRoutes<TDefinition, P>>
+  : readonly [];
 
 /**
  * The public routes of one content type: list and detail, plus preview,
@@ -1042,6 +1055,12 @@ export const buildContentPublicRoutes = <
     })
       ? [contentFileDownloadRoute(model, { pluginId })]
       : []),
+    // Two segments under `/{id}`, so it never shadows `/{slug}`. Typed by
+    // `ContentPublicRoutes`, which adds them only for a type with `follow`: a
+    // conditional spread here would not survive the inferred return type.
+    ...((definition.follow.enabled
+      ? contentFollowRoutes(model, { pluginId })
+      : []) as never[]),
     detail,
     ...contentPublicWriteRoutes(model, { pluginId }),
   ];

@@ -122,6 +122,13 @@ interface ContentNotificationPresetBase {
    */
   email?: boolean;
   /**
+   * Lucide icon name in kebab case shown next to the type on the preferences
+   * page and in the AdminCP. Defaults to `"message-square-reply"` for
+   * `threadReply`, `"gavel"` for `moderationDecision` and `"hourglass"` for
+   * `approvalPending`.
+   */
+  icon?: string;
+  /**
    * The persisted notification type id, such as `"newsroom.comment_reply"`:
    * plugin-scoped, dot-separated, at most 100 characters. Stored
    * notifications and member preferences refer to it, so never change it -
@@ -155,6 +162,12 @@ export interface ContentThreadReplyPreset<
     comment: string;
     /** One-line explanation on the preferences page. */
     description?: string;
+    /**
+     * Shown to a member who follows the root, for a comment or reply that is
+     * neither in answer to them nor in their own root. Required with
+     * `recipients.rootFollowers`.
+     */
+    followed?: string;
     /** The type's name on the preferences page. */
     label: string;
     /** Shown to the author of the reply being answered. */
@@ -168,6 +181,14 @@ export interface ContentThreadReplyPreset<
     parentAuthor?: boolean;
     /** The root's author field. Omit it to skip the root's author. */
     rootAuthorField?: ContentNotificationUserField<TRoot>;
+    /**
+     * Notify members who follow the root (it needs `follow: true`), with
+     * their saved delivery. A follower who is also the parent's or root's
+     * author gets one notification, worded as a reply or comment, and the
+     * follow adds the channels their preferences leave out. Defaults to
+     * `false`.
+     */
+    rootFollowers?: boolean;
   };
   /**
    * The same-site path the notification opens, such as the root's page with
@@ -345,6 +366,8 @@ export type ResolvedContentNotificationRule =
       on: "firstPublication";
       parentAuthor: boolean;
       rootAuthorField: null | string;
+      /** Followers of the root hear about it too. */
+      rootFollowers: boolean;
       target: (records: {
         content: ContentNotificationRow;
         parent: ContentNotificationRow | null;
@@ -401,8 +424,15 @@ const MAX_TEXT = 300;
 export interface ContentThreadNotificationData {
   contentId: string;
   contentTypeId: string;
+  /**
+   * When the comment first became public (ISO 8601), for a rule with
+   * `rootFollowers`: only follows started before it count. Events stored
+   * before follows existed have none and reach direct recipients only.
+   */
+  followSince?: string;
   parentId: null | string;
-  relation: "comment" | "reply";
+  /** `followed`: the recipient hears about it only because they follow the root. */
+  relation: "comment" | "followed" | "reply";
   rootId: string;
   target: string;
   title: string;
@@ -440,8 +470,9 @@ export const contentApprovalPendingTarget = (submissionId: number): string =>
 const threadDataSchema: z.ZodType<ContentThreadNotificationData> = z.object({
   contentId: z.string().min(1).max(64),
   contentTypeId: z.string().min(1).max(100),
+  followSince: z.iso.datetime().optional(),
   parentId: z.string().min(1).max(64).nullable(),
-  relation: z.enum(["comment", "reply"]),
+  relation: z.enum(["comment", "followed", "reply"]),
   rootId: z.string().min(1).max(64),
   target: z.string().min(1).max(2048),
   title: z.string().max(MAX_TEXT),
@@ -527,7 +558,9 @@ const fail = (contentTypeId: string, message: string): never => {
  *
  * @throws {ContentEngineError} For an author field that is not a to-one
  * `field.user()`, a `threadReply` rule on a content type without `thread` or
- * without `root`, duplicate ids, or an empty `rules`.
+ * without `root`, `rootFollowers` on a root that is not the thread's root or
+ * has no `follow`, or without `messages.followed`, duplicate ids, or an empty
+ * `rules`.
  * @throws {NotificationRegistryError} For an invalid `id` or `category`.
  *
  * @example
@@ -640,6 +673,7 @@ export function buildContentNotifications<
           defaults,
           description: messages.description,
           email,
+          icon: rule.icon ?? "hourglass",
           id: rule.id,
           label: messages.label,
           present: ({ data, t }) => ({
@@ -679,6 +713,33 @@ export function buildContentNotifications<
         );
       }
 
+      const rootFollowers = rule.recipients.rootFollowers === true;
+      if (rootFollowers) {
+        if (!root?.follow.enabled) {
+          fail(
+            content.id,
+            `rule "${key}" sets \`recipients.rootFollowers\`, so the root "${root?.id}" needs \`follow: true\`.`,
+          );
+        }
+        const threadRoot = content.thread.enabled
+          ? content.fields[content.thread.rootField]
+          : undefined;
+        const threadRootId =
+          threadRoot?.kind === "relation" ? threadRoot.target().id : undefined;
+        if (threadRootId !== root?.id) {
+          fail(
+            content.id,
+            `rule "${key}" sets \`recipients.rootFollowers\` on "${root?.id}", but \`thread.root\` points at "${threadRootId}".`,
+          );
+        }
+        if (!rule.messages.followed) {
+          fail(
+            content.id,
+            `rule "${key}" sets \`recipients.rootFollowers\`, so it needs \`messages.followed\`.`,
+          );
+        }
+      }
+
       const issues = [
         userFieldIssue(content, rule.recipients.authorField),
         rule.recipients.rootAuthorField === undefined || !root
@@ -700,18 +761,35 @@ export function buildContentNotifications<
         defaults,
         description: messages.description,
         email,
+        follow:
+          rootFollowers && root
+            ? ({ data }) =>
+                data.followSince
+                  ? {
+                      contentTypeId: root.id,
+                      itemId: data.rootId,
+                      only: data.relation === "followed",
+                      since: new Date(data.followSince),
+                    }
+                  : null
+            : undefined,
         grouping: rule.grouping
           ? {
               key: ({ data }) => `${data.rootId}:${data.relation}`,
               windowMinutes: rule.grouping.windowMinutes,
             }
           : undefined,
+        icon: rule.icon ?? "message-square-reply",
         id: rule.id,
         label: messages.label,
         present: ({ actors, data, t }) => ({
           target: data.target,
           title: t(
-            data.relation === "reply" ? messages.reply : messages.comment,
+            data.relation === "reply"
+              ? messages.reply
+              : data.relation === "followed" && messages.followed
+                ? messages.followed
+                : messages.comment,
             {
               actor: actors[0]?.name ?? t("core.notifications.someone"),
               title: data.title,
@@ -730,6 +808,7 @@ export function buildContentNotifications<
         on: "firstPublication",
         parentAuthor: rule.recipients.parentAuthor ?? true,
         rootAuthorField: rule.recipients.rootAuthorField ?? null,
+        rootFollowers,
         target: rule.target as ResolvedRule<"threadReply">["target"],
         title: rule.title as ResolvedRule<"threadReply">["title"],
         type,
@@ -753,6 +832,7 @@ export function buildContentNotifications<
       defaults,
       description: messages.description,
       email,
+      icon: rule.icon ?? "gavel",
       id: rule.id,
       label: messages.label,
       present: ({ data, t }) => ({

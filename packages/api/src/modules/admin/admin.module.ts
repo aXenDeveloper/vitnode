@@ -11,7 +11,6 @@ import { pluginsAdminModule } from "./plugins/plugins.module";
 import { reactionsAdminModule } from "./reactions/reactions.module";
 import { reportReasonsAdminModule } from "./report-reasons/report-reasons.module";
 import { rolesAdminModule } from "./roles/roles.module";
-import { sendNotificationRoute } from "./routes/send-notification.route";
 import { sessionAdminRoute } from "./routes/session.route";
 import { siteAdminModule } from "./site/site.module";
 import { staffAdminModule } from "./staff/staff.module";
@@ -20,7 +19,7 @@ import { warningsAdminModule } from "./warnings/warnings.module";
 
 export const adminModule = buildModule({
   name: "admin",
-  routes: [sessionAdminRoute, sendNotificationRoute],
+  routes: [sessionAdminRoute],
   modules: [
     activityLogsAdminModule,
     aiAdminModule,

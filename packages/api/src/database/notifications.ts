@@ -129,6 +129,17 @@ export const core_notification_receipts = camelCase.table.withRLS(
   ],
 );
 
+/**
+ * A member's account-wide follow settings. Missing or partial values read as
+ * the defaults in `@vitnode/api/lib/notifications/follow`.
+ */
+export interface NotificationFollowPreferencesState {
+  autoFollowOnReply?: boolean;
+  defaultDelivery?: { email?: NotificationEmailMode; inApp?: boolean };
+  /** `false` mutes follow email account-wide without touching each follow's mode. */
+  emailEnabled?: boolean;
+}
+
 export interface NotificationTypePreference {
   email?: NotificationEmailMode;
   inApp?: boolean;
@@ -149,6 +160,7 @@ export const core_notification_user_state = camelCase.table.withRLS(
       .$type<Record<string, NotificationTypePreference>>()
       .notNull()
       .default({}),
+    followPreferences: t.jsonb().$type<NotificationFollowPreferencesState>(),
     updatedAt: t.timestamp().notNull().defaultNow(),
   }),
   t => [index("core_notification_user_state_unread_idx").on(t.unreadCount)],
@@ -164,7 +176,7 @@ export const core_notification_deliveries = camelCase.table.withRLS(
       .notNull(),
     channel: t.varchar({ enum: ["email"], length: 20 }).notNull(),
     mode: t
-      .varchar({ enum: ["immediate", "daily", "weekly", "test"], length: 20 })
+      .varchar({ enum: ["immediate", "daily", "weekly"], length: 20 })
       .notNull(),
     eventId: t
       .bigint({ mode: "number" })

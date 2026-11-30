@@ -537,8 +537,14 @@ const AccessForm = ({
 export const ContentAccessFormContent = (props: ContentAccessFormProps) => {
   const t = useTranslations("core.access.admin");
   const query = useQuery(contentAccessQuery(props.target, props.scopeId));
+  // Loaded alongside the rules, not by the files panel once the form is up:
+  // the panel is usually empty, and a skeleton that appears only to vanish
+  // resizes - and so re-centres - the dialog twice.
+  const files = useQuery(contentAccessFilesQuery(props.target));
 
-  if (query.isPending) return <ContentAccessMatrixSkeleton />;
+  if (query.isPending || files.isPending) {
+    return <ContentAccessMatrixSkeleton />;
+  }
 
   if (!query.data) {
     return (

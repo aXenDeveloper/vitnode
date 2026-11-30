@@ -25,6 +25,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import { NotificationTypeIcon } from "@/views/notifications/type-icon";
 
 import type {
   NotificationsAdminActions,
@@ -33,7 +34,6 @@ import type {
 import type { AdminNotificationType } from "./notifications-query";
 import type { TypeChoices } from "./type-policy";
 
-import { ResetMembersButton } from "./reset-members";
 import {
   applyPatch,
   choicesOf,
@@ -281,34 +281,37 @@ const TypeItem = ({
   return (
     <li className="border-b last:border-b-0">
       <div className="has-focus-visible:ring-ring/50 [@media(hover:hover)]:hover:bg-muted/40 relative flex flex-col gap-3 px-4 py-4 has-focus-visible:ring-3 has-focus-visible:ring-inset sm:px-6 md:flex-row md:items-center md:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h4
-            className={cn(
-              "text-sm leading-snug font-medium text-pretty break-words",
-              sentNowhere && "text-muted-foreground",
-            )}
-          >
-            <button
-              aria-controls={panelId}
-              aria-expanded={isOpen}
-              className="text-start outline-none after:absolute after:inset-0"
-              onClick={onToggle}
-              type="button"
+        <div className="flex min-w-0 items-start gap-3">
+          <NotificationTypeIcon icon={type.icon} />
+          <div className="flex min-w-0 flex-col gap-1">
+            <h4
+              className={cn(
+                "text-sm leading-snug font-medium text-pretty break-words",
+                sentNowhere && "text-muted-foreground",
+              )}
             >
-              {type.label}
-            </button>
-          </h4>
-          <span className="text-muted-foreground font-mono text-xs break-all">
-            {type.id}
-          </span>
-          <TypeBadges
-            choices={choices}
-            missingEmailTemplate={missingEmailTemplate}
-            sentNowhere={sentNowhere}
-            type={type}
-          />
+              <button
+                aria-controls={panelId}
+                aria-expanded={isOpen}
+                className="text-start outline-none after:absolute after:inset-0"
+                onClick={onToggle}
+                type="button"
+              >
+                {type.label}
+              </button>
+            </h4>
+            <span className="text-muted-foreground font-mono text-xs break-all">
+              {type.id}
+            </span>
+            <TypeBadges
+              choices={choices}
+              missingEmailTemplate={missingEmailTemplate}
+              sentNowhere={sentNowhere}
+              type={type}
+            />
+          </div>
         </div>
-        <div className="flex items-center justify-between gap-3 md:justify-end">
+        <div className="flex items-center justify-between gap-3 ps-11 md:justify-end md:ps-0">
           <TypeSummaryChips choices={choices} type={type} />
           <ChevronDownIcon
             aria-hidden
@@ -408,14 +411,10 @@ const TypeItem = ({
 export const NotificationsTypesSection = ({
   actions,
   canEdit,
-  canManage,
-  customizedMembers,
   types,
 }: {
   actions: NotificationsAdminActions;
   canEdit: boolean;
-  canManage: boolean;
-  customizedMembers: number;
   types: AdminNotificationType[];
 }) => {
   const t = useTranslations("admin.system.notifications.types");
@@ -428,29 +427,12 @@ export const NotificationsTypesSection = ({
   );
 
   return (
-    <section
-      aria-labelledby="notifications-types"
-      className="flex flex-col gap-4"
-    >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h2
-            className="text-lg font-semibold text-balance"
-            id="notifications-types"
-          >
-            {t("title")}
-          </h2>
-          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-            {canEdit ? t("desc") : `${t("desc")} ${t("read_only")}`}
-          </p>
-        </div>
-        {canManage ? (
-          <ResetMembersButton
-            count={customizedMembers}
-            onReset={actions.resetMemberPreferences}
-          />
-        ) : null}
-      </div>
+    <section aria-label={t("title")} className="flex flex-col gap-4">
+      {canEdit ? null : (
+        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+          {t("read_only")}
+        </p>
+      )}
 
       {types.length === 0 ? (
         <Card>

@@ -23,6 +23,7 @@ import { TipTapDragHandle } from "./drag-handle";
 import { EditorSkeleton } from "./editor-skeleton";
 import { createTipTapExtensions } from "./extension";
 import { useCanMention } from "./mention/use-can-mention";
+import { QuickAskPopover } from "./quick-ask/quick-ask-popover";
 import { editorEmojiItems, toRichTextDocument } from "./rich-text-json";
 import { TipTapToolbar } from "./toolbar/tiptap-toolbar";
 import { ReusableUploadsBar } from "./uploads/reusable-uploads-bar";
@@ -351,6 +352,7 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
           <TipTapToolbar editor={editor} />
           <ReusableUploadsBar editor={editor} />
           <TipTapDragHandle editor={editor} />
+          <QuickAskPopover editor={editor} />
           <EditorContent
             className="w-full min-w-full cursor-text"
             editor={editor}

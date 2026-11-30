@@ -46,9 +46,12 @@ export const ReactionLivePreview = ({
   const lookKey = `${look.kind}:${look.icon ?? ""}:${look.image?.url ?? ""}`;
   const shownKey = React.useRef(lookKey);
 
+  // Pops the committed glyph after the look changes, so it runs post-render.
   React.useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (shownKey.current === lookKey) return;
     shownKey.current = lookKey;
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (visible) popReactionIcon(glyphRef.current);
   }, [lookKey, visible]);
 

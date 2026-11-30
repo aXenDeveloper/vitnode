@@ -2,10 +2,11 @@
   "@vitnode/blog": {
     "notifications": {
       "comment_reply": {
-        "label": "Replies to your comments",
-        "description": "Someone replies to a comment you wrote on an article.",
+        "label": "Comments and replies",
+        "description": "Someone replies to a comment you wrote, or comments on an article you follow.",
         "comment": "{actor} commented on an article",
-        "reply": "{actor} replied to your comment"
+        "reply": "{actor} replied to your comment",
+        "followed": "{actor} commented on an article you follow"
       }
     }
   }

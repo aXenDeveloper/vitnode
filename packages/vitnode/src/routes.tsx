@@ -373,13 +373,6 @@ export const routes = defineRoutes([
     pendingComponent: TablePendingSkeleton,
   }),
 
-  page("/admin/core/system/notifications", {
-    area: "admin",
-    component: lazy(() => import("./pages/admin/system/notifications")),
-    messages: ADMIN_NOTIFICATIONS_NAMESPACES,
-    pendingComponent: CardsPendingSkeleton,
-  }),
-
   page("/admin/core/moderation/report-reasons", {
     area: "admin",
     component: lazy(() => import("./pages/admin/moderation/report-reasons")),
@@ -428,6 +421,13 @@ export const routes = defineRoutes([
     messages: ADMIN_ROLES_NAMESPACES,
     pendingComponent: TablePendingSkeleton,
     search: normalizeRolesRouteSearch,
+  }),
+
+  page("/admin/core/users/notifications", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/users/notifications")),
+    messages: ADMIN_NOTIFICATIONS_NAMESPACES,
+    pendingComponent: CardsPendingSkeleton,
   }),
 
   page("/admin/core/users/:id", {

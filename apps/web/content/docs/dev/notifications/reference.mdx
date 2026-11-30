@@ -4,7 +4,7 @@ description: Reference for c.get("notifications") in VitNode (publish, remove an
 icon: BookOpen
 ---
 
-import { TypeTable } from 'fumadocs-ui/components/type-table'
+import { TypeTable } from "fumadocs-ui/components/type-table";
 
 `c.get("notifications")` is available in every Hono route, event listener and queue task. This page lists its methods, the REST endpoints behind the bell and the AdminCP screen, and the WebSocket channel that carries the unread count. For the type definition, see [Notification types](/docs/dev/notifications/notification-types).
 
@@ -22,45 +22,45 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   type={{
     type: {
       description:
-        'The registered definition, or its id. A different object with the same id is rejected.',
-      type: 'NotificationTypeDefinition<TData> | string',
+        "The registered definition, or its id. A different object with the same id is rejected.",
+      type: "NotificationTypeDefinition<TData> | string",
       required: true,
     },
     data: {
       description: "Checked against the type's schema.",
-      type: 'TData',
+      type: "TData",
       required: true,
     },
     idempotencyKey: {
       description:
-        'Names the real-world event, 1 to 255 characters. Unique per plugin and type.',
-      type: 'string',
+        "Names the real-world event, 1 to 255 characters. Unique per plugin and type.",
+      type: "string",
       required: true,
     },
     recipients: {
       description:
-        'Candidate user ids, at most 100,000 after duplicates are removed. Without it, the event is stored and delivers nothing.',
-      type: 'readonly number[]',
+        "Candidate user ids, at most 100,000 after duplicates are removed. Without it, the event is stored and delivers nothing.",
+      type: "readonly number[]",
     },
     subject: {
       description:
         "What the notification is about. Used by grouping and remove(). Must match the type's subjectType.",
-      type: '{ type: string; id: number | string }',
+      type: "{ type: string; id: number | string }",
     },
     tx: {
       description:
-        'Your transaction. The event and its delivery task commit or roll back with your write.',
-      type: 'Transaction',
+        "Your transaction. The event and its delivery task commit or roll back with your write.",
+      type: "Transaction",
     },
     actorId: {
       description:
-        'Who caused it. Defaults to the signed-in admin, then the signed-in user. Pass null for a system notification.',
-      type: 'number | null',
+        "Who caused it. Defaults to the signed-in admin, then the signed-in user. Pass null for a system notification.",
+      type: "number | null",
     },
     allowSelf: {
-      description: 'Deliver to the actor too.',
-      type: 'boolean',
-      default: 'false',
+      description: "Deliver to the actor too.",
+      type: "boolean",
+      default: "false",
     },
   }}
 />
@@ -72,17 +72,17 @@ Publishing the same type and `idempotencyKey` again returns the first event with
 <TypeTable
   type={{
     subject: {
-      description: 'Removes items about this subject.',
-      type: '{ type: string; id: number | string }',
+      description: "Removes items about this subject.",
+      type: "{ type: string; id: number | string }",
       required: true,
     },
     type: {
-      description: 'Only items of this notification type id.',
-      type: 'string',
+      description: "Only items of this notification type id.",
+      type: "string",
     },
     userIds: {
       description: "Only items in these members' inboxes.",
-      type: 'number[]',
+      type: "number[]",
     },
   }}
 />
@@ -92,7 +92,7 @@ Without `type` and `userIds`, `remove()` deletes every item about the subject fo
 ### `state`
 
 ```ts title="plugins/acme-forum/src/api/modules/topics/routes/summary.route.ts"
-const { unread, revision } = await c.get('notifications').state(user.id)
+const { unread, revision } = await c.get("notifications").state(user.id);
 ```
 
 `revision` increases with every change to the member's inbox, so a client can tell a newer count from an older one.
@@ -129,11 +129,11 @@ The mark routes return the new `{ unread, revision }`. Another member's item id 
 
 ```ts
 const state = await fetcher({
-  plugin: '@vitnode/core',
-  method: 'get',
-  module: 'notifications',
-  path: '/state',
-})
+  plugin: "@vitnode/core",
+  method: "get",
+  module: "notifications",
+  path: "/state",
+});
 ```
 
 A member's time zone, used for digests, is saved with `PUT /api/@vitnode/core/users/me/time-zone` and the body `{ "timeZone": "Europe/Warsaw" }`, or `null` to follow their language.
@@ -145,10 +145,8 @@ Paths are relative to `/api/@vitnode/core/admin/notifications` and need an Admin
 | Method | Path                         | Permission   | Behavior                                                           |
 | ------ | ---------------------------- | ------------ | ------------------------------------------------------------------ |
 | `GET`  | `/overview`                  | `can_view`   | Registered types, installation settings and delivery health        |
-| `GET`  | `/stats`                     | `can_view`   | Activity numbers. Query: `range` (`24h`, `7d`, `30d`), `timeZone`  |
 | `GET`  | `/deliveries`                | `can_view`   | Email deliveries, newest first. Query: `status`, `limit`, `cursor` |
 | `PUT`  | `/types/{type}`              | `can_edit`   | Merges the body into the type's policy                             |
-| `POST` | `/test-email`                | `can_manage` | Queues a test email to the signed-in administrator only            |
 | `POST` | `/reconcile`                 | `can_manage` | Compares unread counts with the inbox. Body `{ dryRun, userId? }`  |
 | `POST` | `/deliveries/{id}/retry`     | `can_manage` | Retries one failed delivery with the same idempotency key          |
 | `POST` | `/pause`                     | `can_manage` | Pauses delivery and email                                          |
@@ -182,17 +180,17 @@ Every committed change to a member's inbox sends `notificationsStateChannel` fro
 
 ```ts
 interface NotificationStateMessage {
-  unread: number
-  revision: number
+  unread: number;
+  revision: number;
   reason:
-    | 'created'
-    | 'read'
-    | 'unread'
-    | 'read_all'
-    | 'archived'
-    | 'removed'
-    | 'reconciled'
-  notificationId?: number
+    | "created"
+    | "read"
+    | "unread"
+    | "read_all"
+    | "archived"
+    | "removed"
+    | "reconciled";
+  notificationId?: number;
 }
 ```
 

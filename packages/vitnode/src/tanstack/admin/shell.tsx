@@ -51,6 +51,7 @@ export const AdminShellContent = ({
         <AdminNavProvider
           dashboardWidgets={nav?.dashboardWidgets}
           declarations={nav?.declarations}
+          namespaces={nav?.namespaces}
         >
           <AdminShellFrame onNavigate={onNavigate} searchUsers={searchUsers}>
             <RouteGuardPending>

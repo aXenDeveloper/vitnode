@@ -6,6 +6,7 @@ import type { NotificationEmailMode } from "@/lib/notifications/types";
 
 import { core_notification_user_state } from "@/database/notifications";
 import { notificationsPreferencesUpdatedEvent } from "@/events/notifications";
+import { resolveFollowPreferences } from "@/lib/notifications/follow";
 import {
   isNotificationEmailAvailable,
   isNotificationInAppAvailable,
@@ -17,6 +18,7 @@ import {
 import type { NotificationsContext } from "./shared";
 
 import { lockUserStates } from "./fanout";
+import { setFollowEmailEnabled } from "./follow-preferences";
 import { createTranslatorCache } from "./render";
 import {
   getNotificationRegistry,
@@ -30,6 +32,8 @@ export interface NotificationTypePreferenceView {
   defaultEmail: NotificationEmailMode;
   description: null | string;
   emailModes: NotificationEmailMode[];
+  /** Lucide icon name in kebab case, or `null` when the type sets none. */
+  icon: null | string;
   id: string;
   inAppAvailable: boolean;
   label: string;
@@ -41,6 +45,8 @@ export interface NotificationTypePreferenceView {
 }
 
 export interface NotificationPreferencesView {
+  /** `false` while the account email switch also mutes email from follows. */
+  followEmailEnabled: boolean;
   types: NotificationTypePreferenceView[];
 }
 
@@ -112,6 +118,7 @@ export const getNotificationPreferences = async (
         emailModes: emailAvailable
           ? ["none", "immediate", "daily", "weekly"]
           : [],
+        icon: definition.icon ?? null,
         id: definition.id,
         inAppAvailable: isNotificationInAppAvailable({ definition, policy }),
         label: translateOr(t, [definition.label], definition.id),
@@ -129,11 +136,15 @@ export const getNotificationPreferences = async (
     });
 
   return {
+    followEmailEnabled: resolveFollowPreferences(state?.followPreferences)
+      .followEmailEnabled,
     types,
   };
 };
 
 export interface UpdateNotificationPreferencesArgs {
+  /** Mutes or restores email from follows, in the same transaction as `types`. */
+  followEmailEnabled?: boolean;
   types?: Record<string, NotificationTypePreference>;
 }
 
@@ -205,6 +216,10 @@ export const updateNotificationPreferences = async (
         updatedAt: new Date(),
       })
       .where(eq(core_notification_user_state.userId, userId));
+
+    if (args.followEmailEnabled !== undefined) {
+      await setFollowEmailEnabled(tx, userId, args.followEmailEnabled);
+    }
   });
 
   await c.get("events").emit(notificationsPreferencesUpdatedEvent, {

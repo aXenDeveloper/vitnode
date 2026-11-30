@@ -6,6 +6,7 @@ import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
+import { TooltipGroup, TooltipGroupTrigger } from "@/components/ui/tooltip";
 
 import type { AdminSignUps, SignUpRange } from "./sign-ups-query";
 
@@ -173,11 +174,6 @@ export const SignUpsChart = ({
     setLastHover(at);
   };
 
-  const shownDay = current[index];
-  const shownPrevious = previous[index];
-  const difference =
-    shownDay && shownPrevious ? shownDay.count - shownPrevious.count : 0;
-
   return (
     <div className="relative h-28">
       <svg
@@ -257,96 +253,74 @@ export const SignUpsChart = ({
         </span>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-full z-10 mb-2">
+      <TooltipGroup variant="card">
         <div
-          className={cn(!instant && GLIDE)}
-          style={{ transform: `translateX(${x(index)}%)` }}
+          aria-label={t("chart", { days })}
+          className="absolute inset-0"
+          onPointerLeave={() => setHover(null)}
+          role="group"
         >
-          <div
-            className={cn("w-max", !instant && GLIDE)}
-            style={{
-              transform: `translateX(${-(index / Math.max(1, count - 1)) * 100}%)`,
-            }}
-          >
-            <div
-              className={cn(
-                "bg-popover text-popover-foreground ring-foreground/10 flex min-w-44 flex-col gap-1.5 rounded-md px-3 py-2 text-xs shadow-md ring-1",
-                "transition-[opacity,translate] motion-reduce:transition-none",
-                hover === null
-                  ? "translate-y-1 opacity-0 duration-100 ease-in"
-                  : "translate-y-0 opacity-100 duration-150 ease-out",
-              )}
-            >
-              {shownDay ? (
-                <>
-                  <span className="font-medium">{dayLabel(shownDay.day)}</span>
-                  <span className="flex items-center gap-2">
-                    <span className="bg-primary h-0.5 w-3 shrink-0 rounded-full" />
-                    <span className="text-muted-foreground flex-1">
-                      {t("current", { days })}
-                    </span>
-                    <span className="font-medium tabular-nums">
-                      {format.number(shownDay.count)}
-                    </span>
-                  </span>
-                  {shownPrevious ? (
+          {current.map((entry, at) => {
+            const before = previous[at];
+            const difference = before ? entry.count - before.count : 0;
+
+            return (
+              <TooltipGroupTrigger
+                aria-label={t("point", {
+                  count: entry.count,
+                  date: dayLabel(entry.day),
+                  previous: before?.count ?? 0,
+                  previousDate: before ? dayLabel(before.day) : "",
+                })}
+                className="focus-visible:ring-ring absolute inset-y-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                content={
+                  <span className="flex min-w-40 flex-col gap-1.5 py-0.5">
+                    <span className="font-medium">{dayLabel(entry.day)}</span>
                     <span className="flex items-center gap-2">
-                      <span className="border-muted-foreground w-3 shrink-0 border-t-2 border-dashed" />
+                      <span className="bg-primary h-0.5 w-3 shrink-0 rounded-full" />
                       <span className="text-muted-foreground flex-1">
-                        {dayLabel(shownPrevious.day)}
+                        {t("current", { days })}
                       </span>
                       <span className="font-medium tabular-nums">
-                        {format.number(shownPrevious.count)}
+                        {format.number(entry.count)}
                       </span>
                     </span>
-                  ) : null}
-                  {difference === 0 ? null : (
-                    <span
-                      className={cn(
-                        "border-border border-t pt-1.5 tabular-nums",
-                        difference > 0 ? "text-success" : "text-destructive",
-                      )}
-                    >
-                      {difference > 0
-                        ? t("more", { count: difference })
-                        : t("fewer", { count: Math.abs(difference) })}
-                    </span>
-                  )}
-                </>
-              ) : null}
-            </div>
-          </div>
+                    {before ? (
+                      <span className="flex items-center gap-2">
+                        <span className="border-muted-foreground w-3 shrink-0 border-t-2 border-dashed" />
+                        <span className="text-muted-foreground flex-1">
+                          {dayLabel(before.day)}
+                        </span>
+                        <span className="font-medium tabular-nums">
+                          {format.number(before.count)}
+                        </span>
+                      </span>
+                    ) : null}
+                    {difference === 0 ? null : (
+                      <span
+                        className={cn(
+                          "border-border border-t pt-1.5 tabular-nums",
+                          difference > 0 ? "text-success" : "text-destructive",
+                        )}
+                      >
+                        {difference > 0
+                          ? t("more", { count: difference })
+                          : t("fewer", { count: Math.abs(difference) })}
+                      </span>
+                    )}
+                  </span>
+                }
+                delay={0}
+                key={entry.day}
+                onBlur={() => setHover(null)}
+                onFocus={() => show(at, false)}
+                onPointerEnter={() => show(at, true)}
+                style={{ left: `${x(at) - half}%`, width: `${half * 2}%` }}
+              />
+            );
+          })}
         </div>
-      </div>
-
-      <div
-        aria-label={t("chart", { days })}
-        className="absolute inset-0"
-        onPointerLeave={() => setHover(null)}
-        role="group"
-      >
-        {current.map((entry, at) => {
-          const before = previous[at];
-
-          return (
-            <button
-              aria-label={t("point", {
-                count: entry.count,
-                date: dayLabel(entry.day),
-                previous: before?.count ?? 0,
-                previousDate: before ? dayLabel(before.day) : "",
-              })}
-              className="focus-visible:ring-ring absolute inset-y-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
-              key={entry.day}
-              onBlur={() => setHover(null)}
-              onFocus={() => show(at, false)}
-              onPointerEnter={() => show(at, true)}
-              style={{ left: `${x(at) - half}%`, width: `${half * 2}%` }}
-              type="button"
-            />
-          );
-        })}
-      </div>
+      </TooltipGroup>
     </div>
   );
 };

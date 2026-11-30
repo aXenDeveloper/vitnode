@@ -139,13 +139,13 @@ a page. Drafts, articles scheduled for later and hidden articles never appear.
 Every view has its own address, so a refresh, a shared link and the back
 button all show the same view:
 
-| URL                                | What it shows                                          |
-| ---------------------------------- | ------------------------------------------------------ |
-| `/blog`                            | Every article, with the image tiles on the first page |
-| `/blog?page=2`                     | A later page of every article                          |
-| `/blog/category/guides`            | One category's articles, using its friendly URL        |
-| `/blog/category/guides?page=2`     | A later page of that category                          |
-| `/blog/article/building-a-plugin`  | One article                                            |
+| URL                               | What it shows                                         |
+| --------------------------------- | ----------------------------------------------------- |
+| `/blog`                           | Every article, with the image tiles on the first page |
+| `/blog?page=2`                    | A later page of every article                         |
+| `/blog/category/guides`           | One category's articles, using its friendly URL       |
+| `/blog/category/guides?page=2`    | A later page of that category                         |
+| `/blog/article/building-a-plugin` | One article                                           |
 
 Category and article slugs are per language: a Polish reader gets each
 category's Polish friendly URL, and a category link in another language
@@ -307,35 +307,43 @@ The response is trimmed here. A deleted account drops out of the list.
 
 ## Write and translate articles
 
-The article editor reads top to bottom like the published article: the cover
-image and its alt text, then the title, slug and content. The checks before
-publishing live in the **SEO** sheet, so the text gets the whole width.
+The article editor keeps the article in one card: the title, friendly URL,
+cover image with its alt text, and the content. The side column holds
+**Organisation** (categories, who can see the article, and authors) and
+**Ready to publish**. When you scroll, a compact bar at the top keeps the
+language tabs, **Preview** and the save buttons in reach.
 
-{/* Image prompt: VitNode AdminCP blog article editor at full width. A wide cover image with Replace file and Remove buttons in its corner, alt text field under it, a large article title and slug, then a TipTap editor. Header with Translate, SEO with a small amber badge "2", AI review, a muted "● Published" label and a split Save changes button with a dropdown arrow. Light theme, 1440x900. */}
+{/* Image prompt: VitNode AdminCP blog article editor, light theme, 1440x900. Page title "Create Article" with English / Polski tabs, Preview, Save as draft and Publish on the right. Left: an "Article" card with Title (72/60 counter inside the input), Friendly URL with the site address in front, a cover image preview with its alt text field (0/125 inside the input), then the content editor. Right: an "Organisation" card with Categories and Authors, and a "Ready to publish" card with a progress bar and checks. */}
 
 ### Check the article before you publish
 
-Press **SEO** in the header to open the **Ready to publish** sheet. The badge on
-the button counts what is still left, so you know when it needs a look. The
-sheet checks what a published article usually needs:
+The **Ready to publish** card in the side column checks what a published
+article usually needs, and the bar on top counts how many are ready:
 
 | Check                            | Passes when                                                 |
 | -------------------------------- | ----------------------------------------------------------- |
+| URL                              | The language you edit has a friendly URL                    |
 | Title fits search results        | Every started language has a title of 60 characters or less |
 | Cover image                      | A cover image is set                                        |
-| URL                              | The language you edit has a friendly URL                    |
 | Cover alt text in every language | Every started language describes the cover                  |
 | Translations complete            | Every language has a title, friendly URL and content        |
 | Translations up to date          | No translation is older than the default language           |
 
-The title and alt text fields show a live counter against the
+The title and alt text fields show a counter inside the input against the
 recommended length: 60 and 125 characters. They are recommendations, not
 limits, so you can still save a longer title.
 
-Each row is green when it is done and says what is missing when it is not, and
-the bar on top counts how many are ready. You can fix most rows right there:
-press **Edit under the cover** to jump to the alt text, or **Open** a language
-that is missing a translation.
+Press **SEO** under the checks for the details: how the article looks in search
+results and when shared, with fixes such as **Edit under the cover** for the
+alt text or **Open** for a language that is missing a translation.
+
+### Preview the article
+
+Press **Preview** in the header to see the article as readers will, built from
+what is in the form right now, saved or not. Pick **Desktop**, **Tablet** or
+**Mobile**, and **Portrait** or **Landscape** for the smaller two. Drag the
+handles on the edges of the preview to try any other size, or focus a handle
+and use the arrow keys. Close the preview to keep editing where you left off.
 
 ### Publish or unpublish
 
@@ -355,21 +363,28 @@ makes a draft copy with every translation, such as "Hello world (Copy)". See
 [Visibility](/docs/content-engine/content-visibility) and
 [Duplication](/docs/content-engine/duplicate-content).
 
-### Translate side by side
+### Translate an article
 
-Pick a language from **Translate**. Each translated field then shows the default
-language on the left, read-only, and the language you translate into on the
-right. Your shared fields, such as categories and authors, stay in one place.
+The language tabs next to **Preview** switch the title, friendly URL, alt text
+and content to that language in place. The categories, authors and cover stay
+the same for every language. Under each translated field, a line shows the
+default language's text, and the content starts with a one-line summary of the
+original that you can expand.
 
-A translation is marked **outdated** when the default language was saved after
-it. **Generate from title** builds the friendly URL from the translated title.
+While you translate, the side column shows the language's checklist instead of
+**Ready to publish**: one row per field, ticked when it is translated. Select a
+row's name to jump to the field. A translation is marked **Outdated** when the
+default language was saved after it; **Mark as up to date** clears that once
+you have checked it. On the friendly URL row, **Generate from title** builds the
+URL from the translated title.
 
 ### Use AI helpers
 
 With AI configured, the editor adds:
 
-- **Translate** on each field, and **Translate missing fields** for a whole
-  language. Content keeps its formatting.
+- **Translate from** the default language on each row of a language's
+  checklist, and **Translate missing fields** or **Update changed fields with
+  AI** for the whole language. Content keeps its formatting.
 - **AI review** in the header, which opens a sheet with suggestions about
   clarity, completeness, structure and tone. When a suggestion is about the
   wording, **Show fix** shows the current text next to a rewrite, and **Apply**

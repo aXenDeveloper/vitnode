@@ -270,6 +270,8 @@ export const AutoTranslateScope = ({
     for (const state of observed.current.values()) {
       if (state.timer) clearTimeout(state.timer);
       state.timer = null;
+      // Restarts the visibility timers when the mode or locale changes.
+      // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       if (auto && state.visible) startTimer(state);
     }
   }, [auto, locale, startTimer]);

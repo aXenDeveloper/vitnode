@@ -25,9 +25,6 @@ export const getNotificationsOverviewRoute = buildRoute({
                 queuedEmails: z.number(),
                 unreadItems: z.number(),
               }),
-              email: z.object({
-                adapterConfigured: z.boolean(),
-              }),
               health: z.object({
                 cronActive: z.boolean(),
                 cronStale: z.boolean(),
@@ -53,6 +50,7 @@ export const getNotificationsOverviewRoute = buildRoute({
                   emailAvailable: z.boolean(),
                   emailSupported: z.boolean(),
                   grouped: z.boolean(),
+                  icon: z.string().nullable(),
                   id: z.string(),
                   label: z.string(),
                   mandatory: z.boolean(),

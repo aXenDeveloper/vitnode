@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AutoForm,
   type AutoFormOnSubmit,
@@ -12,6 +13,7 @@ import {
   zodRichTextDocument,
 } from "@vitnode/core/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { invalidateContentFollows } from "@vitnode/core/tanstack/follow";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -54,6 +56,7 @@ const CommentComposer = (props: CommentComposerProps) => {
   const { autoFocus, label, onCancel, onDone } = props;
   const t = useTranslations("@vitnode/forum.comments");
   const rejectComment = useForumRejection(COMMENT_FORM_FIELDS);
+  const queryClient = useQueryClient();
   const formSchema = useCommentSchema(
     props.mode === "edit" ? props.defaultBody : emptyRichTextDocument(),
   );
@@ -115,6 +118,8 @@ const CommentComposer = (props: CommentComposerProps) => {
     if (res.status === 201) {
       const record = await res.json();
       form.reset();
+      // The server may have followed the topic for this member (auto-follow).
+      void invalidateContentFollows(queryClient);
       announce(record.approval?.status === "pending", false);
 
       return;

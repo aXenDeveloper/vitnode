@@ -29,6 +29,7 @@ import {
   emailOnPatch,
   emailSnapshot,
 } from "@/views/notifications/settings/email-channel";
+import { FollowPreferencesCard } from "@/views/notifications/settings/follow-card";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
 
 import { sessionQueryOptions } from "../auth/session-query";
@@ -47,6 +48,8 @@ const usePreferenceSaver = (userId: number) => {
         data
           ? {
               ...data,
+              followEmailEnabled:
+                body.followEmailEnabled ?? data.followEmailEnabled,
               types: data.types.map(type =>
                 body.types?.[type.id]
                   ? {
@@ -111,7 +114,10 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
     if (on) {
       const emailBeforeStop = emailBeforeStopRef.current;
       void save(
-        { types: emailOnPatch(data.types, emailBeforeStop) },
+        {
+          followEmailEnabled: true,
+          types: emailOnPatch(data.types, emailBeforeStop),
+        },
         emailBeforeStop
           ? t("channels.email.restored_toast_desc")
           : t("channels.email.on_toast_desc"),
@@ -123,7 +129,7 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
 
     emailBeforeStopRef.current = emailSnapshot(data.types);
     void save(
-      { types: emailOffPatch(data.types) },
+      { followEmailEnabled: false, types: emailOffPatch(data.types) },
       t("channels.email.stopped_toast_desc"),
     );
   };
@@ -141,6 +147,12 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
         email={session.user?.email ?? ""}
         emailState={emailChannelState(data.types)}
         onEmailChange={setEmail}
+      />
+
+      <FollowPreferencesCard
+        emailAvailable={emailChannelState(data.types) !== "unavailable"}
+        followEmailEnabled={data.followEmailEnabled}
+        userId={userId}
       />
 
       <Frame>

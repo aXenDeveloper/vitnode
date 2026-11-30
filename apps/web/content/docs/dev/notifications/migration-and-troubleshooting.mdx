@@ -4,7 +4,7 @@ description: Upgrade a VitNode install to stored notifications and replace realt
 icon: ArrowRightLeft
 ---
 
-import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
 Before stored notifications, a VitNode "notification" was a toast pushed over the WebSocket. It reached open tabs only and was gone after a reload. This guide upgrades your database and turns the toasts members would look for later into stored notifications. Looking for a fix instead? See [Troubleshooting](/docs/dev/notifications/troubleshooting).
 
@@ -51,21 +51,21 @@ A reply, a mention, an approval or a finished export belongs in the inbox, becau
 Declare and register one type per kept toast, as in [Publish notifications](/docs/dev/notifications/publishing):
 
 ```ts title="plugins/shop/src/api/lib/notifications.ts"
-import { buildNotificationType } from '@vitnode/api/lib/notifications/registry'
-import { z } from 'zod'
+import { buildNotificationType } from "@vitnode/api/lib/notifications/registry";
+import { z } from "zod";
 
 export const exportReadyNotification = buildNotificationType({
-  id: 'shop.export_ready',
+  id: "shop.export_ready",
   version: 1,
   schema: z.object({ exportId: z.number() }),
-  category: 'system',
-  label: '@acme/shop.notifications.export_ready.label',
-  defaults: { inApp: true, email: 'none' },
+  category: "system",
+  label: "@acme/shop.notifications.export_ready.label",
+  defaults: { inApp: true, email: "none" },
   present: ({ data, t }) => ({
-    title: t('@acme/shop.notifications.export_ready.title'),
+    title: t("@acme/shop.notifications.export_ready.title"),
     target: `/shop/exports/${data.exportId}`,
   }),
-})
+});
 ```
 
 </Step>
@@ -76,18 +76,18 @@ export const exportReadyNotification = buildNotificationType({
 
 ```ts title="plugins/shop/src/api/modules/exports/routes/finish.route.ts"
 // [!code --:4]
-c.get('realtime').sendToUser(user.id, notificationsChannel, {
-  title: 'Your export is ready',
-  type: 'success',
-})
+c.get("realtime").sendToUser(user.id, notificationsChannel, {
+  title: "Your export is ready",
+  type: "success",
+});
 // [!code ++:7]
-await c.get('notifications').publish({
+await c.get("notifications").publish({
   type: exportReadyNotification,
   recipients: [user.id],
   allowSelf: true,
   data: { exportId: job.id },
   idempotencyKey: `export:${job.id}`,
-})
+});
 ```
 
 The bell updates over the same WebSocket, so members still see it right away. `allowSelf: true` matters here: the member who started the export is also the request's actor, and the actor is skipped by default.
@@ -102,4 +102,4 @@ The bell updates over the same WebSocket, so members still see it right away. `a
 2. Sign out and back in on another browser. The same notification is there.
 3. On `/settings/notifications`, the new type is listed and can be turned off.
 
-The AdminCP dashboard's **Send a notification** widget already works this way: it shows a toast and stores the message as a `core.admin_message` notification. Toasts sent with `sendToUser()` and `notificationsChannel` keep working unchanged, see [WebSocket](/docs/dev/websocket).
+Toasts sent with `sendToUser()` and `notificationsChannel` keep working unchanged, see [WebSocket](/docs/dev/websocket).

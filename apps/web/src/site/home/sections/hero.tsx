@@ -48,6 +48,8 @@ export const HeroSection = () => {
       aria-labelledby="hero-title"
       className="mk-isles-hero relative isolate -mt-14 overflow-hidden sm:-mt-16 lg:flex lg:min-h-svh lg:items-center"
     >
+      {/* Constant script that skips the intro before paint; no user input. */}
+      {/* oxlint-disable-next-line react/no-danger */}
       <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
       <div aria-hidden className="mk-isles-sky" />
       <div className="container mx-auto grid items-center gap-8 px-4 pt-20 pb-12 sm:px-6 sm:pt-30 lg:grid-cols-2 lg:gap-10 lg:pt-24 lg:pb-8">

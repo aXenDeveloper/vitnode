@@ -60,7 +60,8 @@ export const contentNotificationActorId = (
   return admin?.user?.id ?? user?.id ?? null;
 };
 
-const dispatchIntent = async (
+/** Stores an intent in `tx`, for the worker to process once it commits. */
+export const dispatchContentNotificationIntent = async (
   c: Context,
   tx: ContentDatabase,
   intent: ContentNotificationIntent,
@@ -109,10 +110,13 @@ export const recordContentFirstPublication = async (
     ) ?? [];
   if (rules.length === 0) return;
 
-  await dispatchIntent(c, tx, {
+  await dispatchContentNotificationIntent(c, tx, {
     actorId,
     contentTypeId: definition.id,
     itemId: contentIdKey(itemId),
+    // Fixed now, in the publishing transaction: a follow started after this
+    // moment hears about later activity only, however late the worker runs.
+    publishedAt: new Date().toISOString(),
     ruleIds: rules.map(entry => entry.rule.type.id),
     trigger: "firstPublication",
     v: 1,
@@ -146,7 +150,7 @@ export const recordContentModerationDecision = async (
   );
   if (rules.length === 0) return;
 
-  await dispatchIntent(c, tx, {
+  await dispatchContentNotificationIntent(c, tx, {
     actorId: submission.reviewerId,
     contentTypeId: submission.contentTypeId,
     decision: status,
@@ -173,7 +177,7 @@ export const recordContentNotificationCleanup = async (
 ): Promise<void> => {
   if (!hasContentNotificationDependents(c, definition)) return;
 
-  await dispatchIntent(c, tx, {
+  await dispatchContentNotificationIntent(c, tx, {
     contentTypeId: definition.id,
     itemId: contentIdKey(itemId),
     trigger: "deleted",
@@ -198,7 +202,7 @@ export const recordContentApprovalSubmitted = async (
     ) ?? [];
   if (rules.length === 0) return;
 
-  await dispatchIntent(c, tx, {
+  await dispatchContentNotificationIntent(c, tx, {
     contentTypeId: submission.contentTypeId,
     itemId: submission.itemId,
     ruleIds: rules.map(entry => entry.rule.type.id),
@@ -246,7 +250,7 @@ export const recordContentApprovalResolved = async (
     .limit(1);
   if (!published) return;
 
-  await dispatchIntent(c, tx, {
+  await dispatchContentNotificationIntent(c, tx, {
     contentTypeId: submission.contentTypeId,
     itemId: submission.itemId,
     ruleIds: rules.map(entry => entry.rule.type.id),

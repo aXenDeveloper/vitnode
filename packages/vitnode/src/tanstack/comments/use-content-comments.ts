@@ -33,6 +33,7 @@ import { useSessionQuery } from "../auth/session-query";
 import { useAutoTranslateContext } from "../auto-translate/scope";
 import { useContentLiveRefresh } from "../content/live-refresh";
 import { useContentPermissions } from "../content/permissions";
+import { invalidateContentFollows } from "../follow/query";
 import { contentCommentAuthor } from "./author";
 import { ContentCommentsRequestError, createContentCommentsLive } from "./live";
 import {
@@ -935,11 +936,18 @@ export const useContentComments = <
       if (!create) throw new Error("This thread has no `create`.");
       lastWriteRef.current = { parentId: input.parentId };
       releaseNewHold();
-      if (input.parentId !== null) return await create(input);
+      // A comment may follow its thread on the server (auto-follow), so the
+      // Follow control re-reads instead of writing a second time.
+      const followed = (res: ContentCommentsApiResponse) => {
+        if (res.ok) void invalidateContentFollows(queryClient);
+
+        return res;
+      };
+      if (input.parentId !== null) return followed(await create(input));
 
       releaseNewHoldRef.current = live?.holdNew() ?? null;
       try {
-        const res = await create(input);
+        const res = followed(await create(input));
         if (!res.ok) releaseNewHold();
 
         return res;

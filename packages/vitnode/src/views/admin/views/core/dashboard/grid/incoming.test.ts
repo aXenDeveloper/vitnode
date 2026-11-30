@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { INCOMING_ID, nextIncomingIndex, pointsAtBoard } from "./incoming";
 
 const END = "end";
-const itemIds = ["notes", "send-notification", "stats"];
+const itemIds = ["notes", "new-members", "stats"];
 
 const next = (overId: null | string, current: null | number = null) =>
   nextIncomingIndex({ current, endId: END, itemIds, overId });

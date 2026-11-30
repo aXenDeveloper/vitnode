@@ -15,11 +15,9 @@ export type {
 } from "@/views/admin/views/core/system/notifications/notifications-mutations";
 export type {
   AdminNotificationsOverview,
-  AdminNotificationStats,
   AdminNotificationType,
 } from "@/views/admin/views/core/system/notifications/notifications-query";
 export {
   notificationsAdminQueryRoot,
   notificationsOverviewQueryOptions,
-  notificationStatsQueryOptions,
 } from "@/views/admin/views/core/system/notifications/notifications-query";

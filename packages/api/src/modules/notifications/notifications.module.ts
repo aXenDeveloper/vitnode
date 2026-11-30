@@ -6,6 +6,10 @@ import {
   notificationsScheduleCron,
 } from "./cron/notifications.cron";
 import { archiveNotificationRoute } from "./routes/archive.route";
+import {
+  getFollowPreferencesRoute,
+  updateFollowPreferencesRoute,
+} from "./routes/follow-preferences.route";
 import { inboxNotificationsRoute } from "./routes/inbox.route";
 import { listNotificationsRoute } from "./routes/list.route";
 import { markAllNotificationsReadRoute } from "./routes/mark-all-read.route";
@@ -32,6 +36,8 @@ export const notificationsModule = buildModule({
     archiveNotificationRoute,
     getNotificationPreferencesRoute,
     updateNotificationPreferencesRoute,
+    getFollowPreferencesRoute,
+    updateFollowPreferencesRoute,
   ],
   cronJobs: [notificationsScheduleCron, notificationsCleanupCron],
   queueTasks: [

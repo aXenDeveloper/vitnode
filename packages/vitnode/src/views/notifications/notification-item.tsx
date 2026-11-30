@@ -39,7 +39,7 @@ const NotificationTitle = ({ item }: { item: NotificationItemView }) => {
   return (
     <span
       className={cn(
-        "line-clamp-2 text-sm leading-relaxed text-pretty",
+        "text-sm leading-relaxed text-pretty break-words",
         item.unread ? "text-foreground" : "text-muted-foreground",
       )}
     >

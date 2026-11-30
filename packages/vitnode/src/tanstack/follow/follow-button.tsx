@@ -1,0 +1,636 @@
+import type { FollowDelivery } from "@vitnode/api/lib/notifications/follow";
+import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { cn } from "cn";
+import {
+  BellIcon,
+  BellOffIcon,
+  BellPlusIcon,
+  BellRingIcon,
+  CalendarDaysIcon,
+  CalendarRangeIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  EyeOffIcon,
+  type LucideIcon,
+  MailXIcon,
+  RotateCwIcon,
+  Settings2Icon,
+  UsersIcon,
+  ZapIcon,
+} from "lucide-react";
+import React from "react";
+import { toast } from "sonner";
+import { useLocale, useTranslations } from "use-intl";
+
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  ButtonGroup,
+  ButtonGroupSeparator,
+} from "@/components/ui/button-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Separator } from "@/components/ui/separator";
+import { formatShortNumber } from "@/components/ui/short-number";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TooltipWithContent } from "@/components/ui/tooltip";
+import { NOTIFICATION_SETTINGS_HREF } from "@/views/notifications/notifications-bell-content";
+
+import type { ContentFollowConfig, ContentFollowState } from "./query";
+
+import { LOGIN_PATH, returnToFor } from "../auth/redirects";
+import { useSessionQuery } from "../auth/session-query";
+import { RouteMessages } from "../i18n/route-messages";
+import {
+  contentFollowersQueryOptions,
+  contentFollowQueryKey,
+  contentFollowQueryOptions,
+  ContentFollowRequestError,
+  readContentFollowResponse,
+} from "./query";
+
+const FollowersDialog = React.lazy(
+  async () => await import("./followers-dialog"),
+);
+
+/** The message namespaces the follow control renders with. */
+export const CONTENT_FOLLOW_NAMESPACES = [
+  "core.global",
+  "core.follow",
+] as const;
+
+const EMAIL_OPTIONS = [
+  { icon: MailXIcon, mode: "none" },
+  { icon: ZapIcon, mode: "immediate" },
+  { icon: CalendarDaysIcon, mode: "daily" },
+  { icon: CalendarRangeIcon, mode: "weekly" },
+] as const satisfies readonly {
+  icon: LucideIcon;
+  mode: NotificationEmailMode;
+}[];
+
+/** What a follow starts with before the viewer picks anything. */
+const FIRST_DELIVERY: FollowDelivery = { email: "none", inApp: true };
+
+/** The saved delivery and visibility, so Undo can put an unfollow back. */
+interface FollowChoice {
+  anonymous: boolean;
+  delivery: FollowDelivery;
+}
+
+type FollowAction =
+  | (FollowChoice & { kind: "save" })
+  | { kind: "follow" }
+  | { kind: "unfollow" };
+
+const notifies = (delivery: FollowDelivery, emailOffered: boolean) =>
+  delivery.inApp || (emailOffered && delivery.email !== "none");
+
+/**
+ * The signed-in viewer's follow of one record, with the actions that change
+ * it. Each action sends one request and keeps the answer as the cached
+ * state; a failed one shows an error toast and leaves the state as it was.
+ */
+export const useContentFollow = (
+  config: ContentFollowConfig & { userId: number },
+) => {
+  const t = useTranslations("core.follow");
+  const tErrors = useTranslations("core.global.errors");
+  const queryClient = useQueryClient();
+  const query = useQuery(
+    contentFollowQueryOptions({ config, userId: config.userId }),
+  );
+  const key = contentFollowQueryKey(
+    config.userId,
+    config.contentTypeId,
+    config.id,
+  );
+  const followersKey = contentFollowersQueryOptions({
+    config,
+    userId: config.userId,
+  }).queryKey;
+
+  const mutation = useMutation({
+    // The choice an unfollow ends, so its toast can put it back.
+    onMutate: (): FollowChoice | null => {
+      const state = queryClient.getQueryData<ContentFollowState>(key);
+
+      return state?.delivery
+        ? { anonymous: state.anonymous, delivery: state.delivery }
+        : null;
+    },
+    mutationFn: async (
+      action: FollowAction,
+    ): Promise<ContentFollowState | null> => {
+      if (action.kind === "unfollow") {
+        const response = await config.unfollow();
+        if (!response.ok) throw new ContentFollowRequestError(response.status);
+
+        return null;
+      }
+
+      return await readContentFollowResponse(
+        await config.save(
+          action.kind === "save"
+            ? { anonymous: action.anonymous, delivery: action.delivery }
+            : {},
+        ),
+      );
+    },
+    onError: error => {
+      toast.error(t("error.title"), {
+        description:
+          error instanceof ContentFollowRequestError && error.status === 404
+            ? t("error.gone")
+            : tErrors("internal_server_error"),
+      });
+    },
+    onSuccess: (state, action, previous) => {
+      queryClient.setQueryData<ContentFollowState>(
+        key,
+        current =>
+          state ??
+          // Unfollow answers 204; keep the rest until the refetch below.
+          (current && {
+            ...current,
+            delivery: null,
+            followerCount: current.followerCount - (current.following ? 1 : 0),
+            following: false,
+          }),
+      );
+      // The list shows the viewer's row and its visibility.
+      void queryClient.invalidateQueries({ queryKey: followersKey });
+      // Following and delivery changes confirm themselves in the control.
+      // Unfollow is one click away, so it offers an undo.
+      if (action.kind !== "unfollow") return;
+      // While not following, `anonymous` is the account's default for a new
+      // follow, which only the server knows.
+      void queryClient.invalidateQueries({ exact: true, queryKey: key });
+      toast.success(t("toast.unfollowed"), {
+        action: previous
+          ? {
+              label: t("undo"),
+              onClick: () => {
+                mutation.mutate({ kind: "save", ...previous });
+              },
+            }
+          : undefined,
+      });
+    },
+  });
+
+  return { mutation, query };
+};
+
+const GuestFollowButton = ({ className }: { className?: string }) => {
+  const t = useTranslations("core.follow");
+  const returnTo = useRouterState({
+    select: state => returnToFor(state.location),
+  });
+
+  return (
+    <Link
+      aria-label={t("sign_in_to_follow")}
+      className={cn(
+        buttonVariants({ size: "sm", variant: "outline" }),
+        className,
+      )}
+      search={{ returnTo }}
+      to={LOGIN_PATH}
+    >
+      <BellPlusIcon aria-hidden="true" />
+      {t("follow")}
+    </Link>
+  );
+};
+
+/**
+ * The delivery and visibility form. Mounted with each open, so it always
+ * starts from what is saved; nothing changes until Follow or Save.
+ */
+const FollowPanel = ({
+  isSaving,
+  onOpenFollowers,
+  onSaved,
+  onSubmit,
+  state,
+}: {
+  isSaving: boolean;
+  onOpenFollowers: () => void;
+  onSaved: () => void;
+  onSubmit: (choice: FollowChoice) => Promise<unknown>;
+  state: ContentFollowState;
+}) => {
+  const t = useTranslations("core.follow");
+  const id = React.useId();
+  const saved = state.delivery ?? FIRST_DELIVERY;
+  const [delivery, setDelivery] = React.useState(saved);
+  const [anonymous, setAnonymous] = React.useState(state.anonymous);
+  const emailModes = EMAIL_OPTIONS.filter(
+    option =>
+      option.mode === "none" ||
+      state.availableDelivery.emailModes.includes(option.mode),
+  );
+  const emailOffered = emailModes.length > 1;
+  const dirty =
+    delivery.inApp !== saved.inApp ||
+    delivery.email !== saved.email ||
+    anonymous !== state.anonymous;
+  const rowClassName =
+    "-mx-2 flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 leading-relaxed hover:bg-muted/60";
+  const iconClassName = "mt-1 size-4 shrink-0 text-muted-foreground";
+
+  return (
+    <form
+      className="flex flex-col"
+      onSubmit={event => {
+        event.preventDefault();
+        if (isSaving) return;
+        // A failed save keeps the panel open; the hook shows the error.
+        onSubmit({ anonymous, delivery }).then(onSaved, () => undefined);
+      }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b p-4">
+        <h2 className="text-foreground text-base font-semibold text-balance">
+          {state.following ? t("panel.title_following") : t("panel.title")}
+        </h2>
+        <button
+          className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm tabular-nums underline-offset-4 hover:underline"
+          onClick={onOpenFollowers}
+          type="button"
+        >
+          <UsersIcon aria-hidden="true" className="size-4" />
+          {t("panel.followers", { count: state.followerCount })}
+        </button>
+      </div>
+
+      <section
+        aria-labelledby={`${id}-app`}
+        className="flex flex-col gap-1 px-4 pt-4 pb-2"
+      >
+        <h3
+          className="text-muted-foreground text-xs font-medium"
+          id={`${id}-app`}
+        >
+          {t("panel.in_app_heading")}
+        </h3>
+        <label className={rowClassName} htmlFor={`${id}-in-app`}>
+          <Checkbox
+            checked={delivery.inApp}
+            className="mt-1"
+            id={`${id}-in-app`}
+            onCheckedChange={checked => {
+              setDelivery(current => ({ ...current, inApp: checked }));
+            }}
+          />
+          <BellIcon aria-hidden="true" className={iconClassName} />
+          <span className="text-foreground">{t("panel.in_app")}</span>
+        </label>
+      </section>
+
+      {emailOffered ? (
+        <section
+          aria-labelledby={`${id}-email`}
+          className="flex flex-col gap-1 px-4 pt-2 pb-2"
+        >
+          <h3
+            className="text-muted-foreground text-xs font-medium"
+            id={`${id}-email`}
+          >
+            {t("panel.email_heading")}
+          </h3>
+          <RadioGroup
+            aria-labelledby={`${id}-email`}
+            className="gap-0"
+            onValueChange={value => {
+              setDelivery(current => ({
+                ...current,
+                email: value as NotificationEmailMode,
+              }));
+            }}
+            value={delivery.email}
+          >
+            {emailModes.map(({ icon: Icon, mode }) => (
+              <label
+                className={rowClassName}
+                htmlFor={`${id}-${mode}`}
+                key={mode}
+              >
+                <RadioGroupItem
+                  className="mt-1"
+                  id={`${id}-${mode}`}
+                  value={mode}
+                />
+                <Icon aria-hidden="true" className={iconClassName} />
+                <span className="text-foreground">
+                  {t(`panel.email_${mode}`)}
+                </span>
+              </label>
+            ))}
+          </RadioGroup>
+        </section>
+      ) : null}
+
+      {notifies(delivery, emailOffered) ? null : (
+        <p
+          className="text-muted-foreground mx-4 mb-2 flex items-center gap-2 text-sm leading-relaxed"
+          role="status"
+        >
+          <BellOffIcon aria-hidden="true" className="size-4 shrink-0" />
+          {t("panel.silent")}
+        </p>
+      )}
+
+      <Separator className="mx-4 my-1 w-auto" />
+
+      <label
+        className="hover:bg-muted/60 mx-2 my-2 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 leading-relaxed"
+        htmlFor={`${id}-anonymous`}
+      >
+        <Checkbox
+          checked={anonymous}
+          id={`${id}-anonymous`}
+          onCheckedChange={setAnonymous}
+        />
+        <EyeOffIcon
+          aria-hidden="true"
+          className="text-muted-foreground size-4 shrink-0"
+        />
+        <span className="text-foreground">{t("panel.anonymous")}</span>
+      </label>
+
+      <div className="bg-muted/40 flex flex-wrap items-center gap-2 border-t p-3">
+        <Button
+          disabled={state.following && !dirty}
+          isLoading={isSaving}
+          size="sm"
+          type="submit"
+        >
+          {state.following ? (
+            <CheckIcon aria-hidden="true" />
+          ) : (
+            <BellPlusIcon aria-hidden="true" />
+          )}
+          {state.following ? t("panel.save") : t("follow")}
+        </Button>
+        <Link
+          className="text-muted-foreground hover:text-foreground ms-auto flex items-center gap-1.5 text-sm underline-offset-4 hover:underline"
+          onClick={onSaved}
+          to={NOTIFICATION_SETTINGS_HREF}
+        >
+          <Settings2Icon aria-hidden="true" className="size-4" />
+          {t("panel.settings")}
+        </Link>
+      </div>
+    </form>
+  );
+};
+
+const MemberFollowButton = ({
+  className,
+  userId,
+  ...config
+}: ContentFollowConfig & { className?: string; userId: number }) => {
+  const t = useTranslations("core.follow");
+  const locale = useLocale();
+  const { mutation, query } = useContentFollow({ ...config, userId });
+  const [panelOpen, setPanelOpen] = React.useState(false);
+  const [followersOpen, setFollowersOpen] = React.useState(false);
+  // Mounted on first open and kept, so the chunk and the list load only on
+  // demand and the dialog still animates out.
+  const [followersMounted, setFollowersMounted] = React.useState(false);
+
+  if (query.isPending) {
+    return (
+      <Skeleton
+        className={cn("h-8 w-44 rounded-md", className)}
+        data-testid="content-follow-skeleton"
+      />
+    );
+  }
+
+  if (query.isError) {
+    return (
+      <Button
+        className={className}
+        isLoading={query.isFetching}
+        onClick={() => void query.refetch()}
+        size="sm"
+        variant="outline"
+      >
+        <RotateCwIcon aria-hidden="true" />
+        {t("retry")}
+        <span className="sr-only" role="alert">
+          {t("error.load")}
+        </span>
+      </Button>
+    );
+  }
+
+  const state = query.data;
+  const { delivery, following } = state;
+  const pendingAction = mutation.isPending ? mutation.variables : undefined;
+  const busy = mutation.isPending;
+  const emailOffered = state.availableDelivery.emailModes.some(
+    mode => mode !== "none",
+  );
+  const variant = following ? "default" : "outline";
+  const count = formatShortNumber(state.followerCount, { locale });
+  const countLabel = t("followers_label", { count: state.followerCount });
+
+  const openFollowers = () => {
+    setPanelOpen(false);
+    setFollowersMounted(true);
+    setFollowersOpen(true);
+  };
+
+  return (
+    <>
+      <ButtonGroup
+        aria-label={t("group_label")}
+        className={cn(
+          // Primary segments keep a transparent border; fill it so no page
+          // shows between them.
+          following && "*:data-[slot=button]:border-primary",
+          className,
+        )}
+      >
+        <Button
+          aria-pressed={following}
+          disabled={busy}
+          isLoading={
+            pendingAction?.kind === "follow" ||
+            pendingAction?.kind === "unfollow"
+          }
+          onClick={() => {
+            mutation.mutate({ kind: following ? "unfollow" : "follow" });
+          }}
+          size="sm"
+          variant={variant}
+        >
+          {!following ? (
+            <BellPlusIcon aria-hidden="true" />
+          ) : delivery && notifies(delivery, emailOffered) ? (
+            <BellRingIcon aria-hidden="true" />
+          ) : (
+            <BellOffIcon aria-hidden="true" />
+          )}
+          {following ? t("following") : t("follow")}
+        </Button>
+        {following ? <PrimarySeparator /> : null}
+        <TooltipWithContent text={countLabel}>
+          <Button
+            aria-label={countLabel}
+            className="min-w-9 px-2 tabular-nums"
+            onClick={openFollowers}
+            size="sm"
+            variant={variant}
+          >
+            {count.short}
+          </Button>
+        </TooltipWithContent>
+        {following ? <PrimarySeparator /> : null}
+        <Popover onOpenChange={setPanelOpen} open={panelOpen}>
+          <PopoverTrigger
+            render={
+              <Button
+                aria-label={t("menu_label")}
+                disabled={busy && !panelOpen}
+                size="icon-sm"
+                variant={variant}
+              />
+            }
+          >
+            <ChevronDownIcon aria-hidden="true" />
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="max-h-(--available-height) w-[min(26rem,calc(100vw-2rem))] gap-0 overflow-y-auto overscroll-contain p-0"
+          >
+            <FollowPanel
+              isSaving={pendingAction?.kind === "save"}
+              onOpenFollowers={openFollowers}
+              onSaved={() => {
+                setPanelOpen(false);
+              }}
+              onSubmit={async choice =>
+                await mutation.mutateAsync({ kind: "save", ...choice })
+              }
+              state={state}
+            />
+          </PopoverContent>
+        </Popover>
+      </ButtonGroup>
+      {followersMounted ? (
+        <React.Suspense fallback={null}>
+          <FollowersDialog
+            config={config}
+            followerCount={state.followerCount}
+            onOpenChange={setFollowersOpen}
+            open={followersOpen}
+            userId={userId}
+          />
+        </React.Suspense>
+      ) : null}
+    </>
+  );
+};
+
+/** A hairline between primary segments; outline segments draw their own border. */
+const PrimarySeparator = () => (
+  <ButtonGroupSeparator className="my-0 bg-[color-mix(in_oklch,var(--primary),var(--primary-foreground)_35%)]" />
+);
+
+/**
+ * A split Follow control for one record - a forum topic, a blog article:
+ * `[Follow][count][v]`. The main button toggles the follow (account defaults
+ * on follow; unfollow offers Undo in a toast). The count opens the followers
+ * list, loaded on first open. The chevron opens a panel to pick in-app
+ * notifications, an email mode (only when the site sends email) and whether
+ * to follow anonymously; it saves on **Follow** or **Save**. Guests get a
+ * sign-in link and never query follow state. Universal; renders on the
+ * server as a skeleton.
+ *
+ * The plugin passes typed handlers that call `fetcher` inline.
+ *
+ * @example
+ * ```tsx
+ * import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
+ * import { fetcher } from "@vitnode/core/tanstack/fetcher";
+ *
+ * <ContentFollowButton
+ *   contentTypeId={topicContentType.id}
+ *   followers={async ({ cursor }) =>
+ *     await fetcher({
+ *       plugin: "@vitnode/forum",
+ *       module: "content/topics",
+ *       method: "get",
+ *       path: "/{id}/followers",
+ *       args: { params: { id: topic.id }, query: { cursor } },
+ *     })
+ *   }
+ *   id={topic.id}
+ *   read={async () =>
+ *     await fetcher({
+ *       plugin: "@vitnode/forum",
+ *       module: "content/topics",
+ *       method: "get",
+ *       path: "/{id}/follow",
+ *       args: { params: { id: topic.id } },
+ *     })
+ *   }
+ *   save={async body =>
+ *     await fetcher({
+ *       plugin: "@vitnode/forum",
+ *       module: "content/topics",
+ *       method: "put",
+ *       path: "/{id}/follow",
+ *       args: { params: { id: topic.id }, body },
+ *     })
+ *   }
+ *   unfollow={async () =>
+ *     await fetcher({
+ *       plugin: "@vitnode/forum",
+ *       module: "content/topics",
+ *       method: "delete",
+ *       path: "/{id}/follow",
+ *       args: { params: { id: topic.id } },
+ *     })
+ *   }
+ * />;
+ * ```
+ */
+export const ContentFollowButton = ({
+  className,
+  ...config
+}: ContentFollowConfig & { className?: string }) => {
+  const session = useSessionQuery();
+  const userId = session.data?.user?.id;
+
+  return (
+    <React.Suspense
+      fallback={<Skeleton className={cn("h-8 w-44 rounded-md", className)} />}
+    >
+      <RouteMessages namespaces={CONTENT_FOLLOW_NAMESPACES}>
+        {session.isPending ? (
+          <Skeleton className={cn("h-8 w-44 rounded-md", className)} />
+        ) : userId === undefined ? (
+          <GuestFollowButton className={className} />
+        ) : (
+          <MemberFollowButton
+            className={className}
+            userId={userId}
+            {...config}
+          />
+        )}
+      </RouteMessages>
+    </React.Suspense>
+  );
+};

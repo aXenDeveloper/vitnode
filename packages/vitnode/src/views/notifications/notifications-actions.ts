@@ -1,4 +1,8 @@
 import type {
+  FollowPreferences,
+  FollowPreferencesView,
+} from "@vitnode/api/lib/notifications/follow";
+import type {
   NotificationEmailMode,
   NotificationState,
 } from "@vitnode/api/lib/notifications/types";
@@ -80,6 +84,8 @@ export const markAllNotificationsReadInBrowser = async ({
 };
 
 export interface UpdateNotificationPreferencesBody {
+  /** Mutes or restores email from follows, saved with `types`. */
+  followEmailEnabled?: boolean;
   types?: Record<
     string,
     {
@@ -101,4 +107,19 @@ export const updateNotificationPreferencesInBrowser = async (
     path: "/preferences",
   });
   if (!response.ok) failed(response);
+};
+
+/** Replaces the member's follow defaults and returns what was saved. */
+export const updateFollowPreferencesInBrowser = async (
+  body: FollowPreferences,
+): Promise<FollowPreferencesView> => {
+  const response = await fetcherClient({
+    plugin: manifest.id,
+    args: { body },
+    method: "put",
+    module: "notifications",
+    path: "/follow-preferences",
+  });
+
+  return response.ok ? await response.json() : failed(response);
 };

@@ -22,6 +22,8 @@ import {
   contentDeliveryPage,
   contentDeliveryPageHead,
 } from "@vitnode/core/tanstack/content";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
@@ -155,6 +157,50 @@ const BlogPostPage = ({ loaderData }: PluginRoutePageProps<BlogPostPageData>) =>
     </AutoTranslateScope>
   );
 
+/** Follow the article: hear about new comments on it, in any of its languages. */
+const BlogPostFollowButton = ({ postId }: { postId: number }) => (
+  <ContentFollowButton
+    contentTypeId={blogPostContentType.id}
+    followers={async ({ cursor }) =>
+      await fetcher({
+        plugin: manifest.id,
+        module: "content/blog",
+        method: "get",
+        path: "/{id}/followers",
+        args: { params: { id: postId }, query: { cursor } },
+      })
+    }
+    id={postId}
+    read={async () =>
+      await fetcher({
+        plugin: manifest.id,
+        module: "content/blog",
+        method: "get",
+        path: "/{id}/follow",
+        args: { params: { id: postId } },
+      })
+    }
+    save={async body =>
+      await fetcher({
+        plugin: manifest.id,
+        module: "content/blog",
+        method: "put",
+        path: "/{id}/follow",
+        args: { params: { id: postId }, body },
+      })
+    }
+    unfollow={async () =>
+      await fetcher({
+        plugin: manifest.id,
+        module: "content/blog",
+        method: "delete",
+        path: "/{id}/follow",
+        args: { params: { id: postId } },
+      })
+    }
+  />
+);
+
 const BlogPostArticle = ({
   loaderData: { canComment, categories, item, metadata },
 }: {
@@ -206,7 +252,10 @@ const BlogPostArticle = ({
                 metadata.itemId,
               )}
             />
-            <div className="ms-auto flex items-center gap-1">
+            <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
+              {typeof metadata.itemId === "number" ? (
+                <BlogPostFollowButton postId={metadata.itemId} />
+              ) : null}
               <TooltipGroup>
                 <SharePopover
                   title={item.title}

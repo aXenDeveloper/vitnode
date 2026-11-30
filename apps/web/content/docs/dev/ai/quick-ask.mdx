@@ -1,10 +1,14 @@
 ---
 title: Quick Ask
-description: Turn on Quick Ask, the AI button in the VitNode rich text editor that shortens, corrects, simplifies or continues the selected text, or changes its tone.
+description: Turn on Quick Ask, the AI popover in the VitNode rich text editor that proofreads, rewrites, changes the tone of, summarizes or continues text next to the cursor.
 icon: WandSparkles
 ---
 
-Quick Ask is the **Quick Ask (AI)** button in the toolbar of VitNode's rich text editor. It rewrites the selected text or writes more of it, streams the answer into a preview, and changes nothing until the editor applies it. It is built into Core and switched off for everyone except root roles until an admin allows it.
+import { ImgDocs } from '@/components/fumadocs/img'
+import quickAskPopover from './quick-ask-popover.png'
+import quickAskReview from './quick-ask-review.png'
+
+Quick Ask is the AI popover of VitNode's rich text editor. It opens next to the text you are working on, writes the answer straight into the document and lets you compare, retry or undo it before you move on. It is built into Core and switched off for everyone except root roles until an admin allows it.
 
 ## Before you begin
 
@@ -36,29 +40,64 @@ On the same tab, give the role a monthly points allowance or **Unlimited points*
 
 ## Check the result
 
-Sign in with a member of that role and open any form with a rich text field, such as an article in the AdminCP. The toolbar shows **Quick Ask (AI)**. Select a sentence, open Quick Ask and choose **Shorten**. The shorter text streams into a preview with **Replace selection** and **Insert below**. The run appears in **Debug Panel → AI logs** as `@vitnode/core:editor.selection.rewrite`.
+Sign in with a member of that role and open any form with a rich text field, such as an article in the AdminCP. Select a sentence: the popover opens under it.
+
+<ImgDocs
+  alt="A selected paragraph in the editor with the Quick Ask popover under it: a 'Rewrite with AI, or search actions…' prompt, Proofread and Rewrite tiles, then Concise, Friendly, Professional and Summary rows, and the line 'Up to 0.8482 AI points'"
+  src={quickAskPopover}
+  withoutBackground
+/>
+
+Choose **Proofread**. The corrected text replaces the selection, highlighted, with a bar to review it. The run appears in **Debug Panel → AI logs** as `@vitnode/core:editor.selection.rewrite`.
+
+## Open Quick Ask
+
+| Do this                                            | Opens                                                                                 |
+| :------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| Select text                                        | Under the selection. Focus stays in the editor; <kbd>Tab</kbd> moves into the prompt. |
+| Type <kbd>/</kbd> at a line start or after a space | At the cursor, with the prompt focused and the editor's block commands in the list.   |
+| Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>J</kbd>  | At the selection or cursor, with the prompt focused.                                  |
+
+Type to filter the list (`key` finds **Key points**). A matching action or block wins <kbd>Enter</kbd>; any other text runs as a free-text request: **Rewrite with AI** with a selection, **Ask AI** at the cursor. <kbd>Esc</kbd> right after <kbd>/</kbd> types a plain `/`. Without AI access the popover still opens from <kbd>/</kbd>, with block commands only.
 
 ## What it can do
 
-| Operation        | Action key                               | Does                                                       |
-| :--------------- | :--------------------------------------- | :--------------------------------------------------------- |
-| Shorten          | `@vitnode/core:editor.selection.rewrite` | Tighter text, same meaning.                                |
-| Correct writing  | `@vitnode/core:editor.selection.rewrite` | Spelling, grammar and punctuation only.                    |
-| Simplify         | `@vitnode/core:editor.selection.rewrite` | Simpler words, shorter sentences.                          |
-| Change the tone  | `@vitnode/core:editor.selection.rewrite` | Friendly, formal, confident or neutral.                    |
-| Continue writing | `@vitnode/core:editor.quick-ask`         | One or two paragraphs from where the text ends.            |
-| Ask anything     | `@vitnode/core:editor.quick-ask`         | A custom request about the selection (max 500 characters). |
+| Action                             | Shown            | Action key and input                                                              |
+| :--------------------------------- | :--------------- | :-------------------------------------------------------------------------------- |
+| Proofread                          | With a selection | `editor.selection.rewrite`, `operation: "correct"`                                |
+| Rewrite                            | With a selection | `editor.selection.rewrite`, `operation: "rewrite"`                                |
+| Concise                            | With a selection | `editor.selection.rewrite`, `operation: "shorten"`                                |
+| Friendly, Professional             | With a selection | `editor.selection.rewrite`, `operation: "tone"`, `tone: "friendly"` or `"formal"` |
+| Summary                            | With a selection | `editor.selection.rewrite`, `operation: "summarize"`                              |
+| Key points, List                   | With a selection | `editor.selection.rewrite`, `operation: "key_points"` or `"list"`                 |
+| Table                              | With a selection | `editor.selection.rewrite`, `operation: "table"`                                  |
+| Continue writing                   | At the cursor    | `editor.quick-ask`, `mode: "continue"`                                            |
+| Brainstorm ideas, Draft an outline | At the cursor    | `editor.quick-ask`, `mode: "brainstorm"` or `"outline"`                           |
+| Summarize above                    | At the cursor    | `editor.quick-ask`, `mode: "summarize"`                                           |
+| Free-text request                  | Both             | `editor.quick-ask`, `mode: "custom"`, `instruction` (max 500 characters)          |
 
-An admin can switch either action off, or give it its own model, on **Artificial Intelligence (AI) → Actions**.
+Both action keys start with `@vitnode/core:`. The API also keeps the `simplify` operation and the `confident` and `neutral` tones for your own tools. An admin can switch either action off, or give it its own model, on **Artificial Intelligence (AI) → Actions**.
+
+## Review the answer
+
+<ImgDocs
+  alt="Key points written into the editor as a highlighted bulleted list, with the review bar under it: Original and Rewritten toggle, Retry, Undo and Done"
+  src={quickAskReview}
+  withoutBackground
+/>
+
+- **Original ⇄ Rewritten** switches the document between both versions.
+- **Retry** runs the same request again on the original text.
+- **Undo** restores the original and closes the popover.
+- **Done**, <kbd>Esc</kbd> or a click in the editor keeps what the document shows.
 
 ## How it behaves
 
 - **Bounded context.** It sends the selection (up to 8,000 characters) and up to 1,500 characters before and after it, never the whole document.
-- **Cost shown first.** With a selection, the panel shows the reservation bound, not a price: _"One request costs at most N AI points - usually much less."_
+- **Cost shown first.** Once you move into the prompt with a selection, the popover shows the reservation bound, not a price: _"Up to N AI points"_.
 - **Stop is cheap.** **Stop** cancels the stream. Stopping before any text arrives charges nothing; stopping after text has streamed in counts as a run.
-- **Plain text only.** The answer becomes paragraphs and hard breaks. The editor never parses it as HTML, so it cannot inject markup, links or scripts.
-- **Stale selection.** If the selected text changed while the answer was written, **Replace selection** is disabled and **Insert below** still works.
-- **One-step undo.** Applying is one editor transaction. The toast's **Undo** or Ctrl+Z restores the text exactly.
+- **No HTML.** The answer becomes paragraphs and hard breaks. Lines that all start with `- ` become a bulleted list and a Markdown table becomes a table, with every cell as plain text. The editor never parses the answer as HTML, so it cannot inject markup, links or scripts.
+- **Feedback.** **Done** on the new text counts the run as accepted; **Undo**, **Retry** or keeping the original counts it as rejected.
 - **Nothing is saved** until you save the form.
 - **Content language.** It writes in the language of the field being edited (the multi-language tab), not the interface language.
 
@@ -69,7 +108,7 @@ Quick Ask calls Core's AdminCP stream routes on `/admin` pages and the member ro
 Your own Tiptap tools can reuse the same pieces:
 
 - `streamAiAction()` and `estimateAiAction()` from `@vitnode/core/lib/ai/stream-client` run and price a text action. See [Streaming](/docs/dev/ai/streaming).
-- From `@vitnode/core/components/tiptap/quick-ask/quick-ask-editor`: `takeQuickAskSnapshot(editor)` captures the selection with its context (`{ before, selection, after, from, to }`), `isQuickAskStale(editor, snapshot)` tells whether the selection changed since, and `applyQuickAskResult(editor, { from, to, mode, text })` inserts the answer as one undoable transaction, with `mode` `"replace"` or `"below"`.
+- From `@vitnode/core/components/tiptap/quick-ask/quick-ask-editor`: `takeQuickAskSnapshot(editor)` captures the selection with its context (`{ before, selection, after, from, to }`), `isQuickAskStale(editor, snapshot)` tells whether the selection changed since, and `applyQuickAskResult(editor, { from, to, mode, text })` inserts the answer as one undoable transaction, with `mode` `"replace"` or `"below"`. It turns list and table answers into list and table nodes.
 
 ```ts
 import { streamAiAction } from '@vitnode/core/lib/ai/stream-client'

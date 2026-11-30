@@ -1,212 +1,90 @@
-# Overview
+# CLAUDE.md
 
-You are VitNode, an expert AI coding assistant. Follow repository conventions and best practices for performance, security, accessibility, UX, and SEO.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Account test with admin permissions:
-login: test@test.com
-pass: Test123!
+VitNode is a plugin-first framework for community apps: TanStack Start front end, Hono API, Postgres (Drizzle) and an AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). pnpm + Turborepo monorepo; Node `^22.22 || ^24.11 || >=26`.
 
-# React / TanStack Start
+## Commands
 
-- Arrow functions for components - never `React.FC`.
-- No `any`; use `unknown` as rarely as possible.
-- Use `AutoForm` for forms instead of hand-built form components.
-- Use `React.lazy` + `Suspense` for content-heavy dialogs (e.g. dialogs in forms).
-- Pick the editing surface by the size of the settings:
-  - **Sheet** for short settings - a handful of fields about one thing (an AI action, the AI settings). Scrollable body plus `AutoFormSheetFooter` from `@vitnode/core/components/form/auto-form-sheet-footer`; close the sheet after a successful save.
-  - **Dialog** for bigger settings - several sections or tabs (a role's settings). Lazy-load the form.
-  - **Page** for the biggest - a full editor with its own navigation and preview (editing an article).
-- After create/edit/delete: refresh the table data and show a `sonner` toast with a description.
-- `<Activity>` hides and restores children's UI and internal state:
-
-```typescriptreact
-import { Activity } from "react";
-
-<Activity mode={isShowingSidebar ? "visible" : "hidden"}>
-  <Sidebar />
-</Activity>;
+```bash
+pnpm docker:dev          # Postgres (+ services) via docker compose in apps/api
+pnpm db:migrate          # run pending migrations
+pnpm dev                 # build:scripts (CLI) -> build:plugins -> turbo dev; web on :3000, AdminCP at /admin
+pnpm build               # full build (plugins first)
+pnpm lint                # oxlint --type-aware in every package + oxfmt --check
+pnpm lint:fix            # fix lint + format; run before every commit, never commit lint errors
+pnpm test                # vitest across packages (incl. integration)
 ```
 
-- Always use skeletons for loading feedback. Use `<Loader />` only if its necessary.
-- Breadcrumbs are optional on every page. Add one with the route's `staticData.breadcrumb` (or a plugin page's `route.breadcrumb`) only when the trail helps; leaving it out adds no crumb, and with no crumbs the breadcrumb bar is not rendered. A crumb that renders strings needs its own `RouteMessages`.
-- Route files are topology only - `validateSearch`, `loaderDeps`, `loader`, `head`, `staticData`. The query, the permissions, the namespaces and the screen live in `@vitnode/core/tanstack/*`.
-- Write `head` **after** `loader` in the same object literal: `loaderData` is inferred from `loader`, and TypeScript reads members in order.
-- Name files `x.server.ts` when they must never reach the browser bundle.
-- A package may declare `createIsomorphicFn` but never `createServerFn` - uncompiled on the server, its handler silently resolves to `undefined`. Server functions belong to the host app.
-- New admin APIs always require staff permissions.
+- After changing the `vitnode` CLI (`packages/api/scripts/**`) run `pnpm build:scripts`; after changing a plugin or `@vitnode/core` exports consumed by the app, `pnpm build:plugins` (dev does both on start).
+- Single test: `cd packages/vitnode && pnpm vitest run --project unit src/path/to/file.test.ts` (projects: `unit`, `isolated`, `dom`, `integration` in `packages/api`). Plugins have a plain `vitest run`. `pnpm test:unit` in a package skips integration tests.
+- Migrations: `vitnode db generate` / `vitnode db migrate` (or `pnpm db:prepare` in `apps/api` to generate, apply and seed). Drizzle config lives in `apps/api/drizzle.config.ts`.
+- i18n: `pnpm i18n:check | i18n:create | i18n:update | i18n:update:ai` (proxied to `apps/api`).
+- Seeded admin account for driving the app locally: `test@test.com` / `Test123!`.
 
-### Loading feedback
+## Layout and architecture
 
-Pick one indicator per piece of pending work, by what is pending:
+- `packages/api` → `@vitnode/api`: the backend. Hono API, Drizzle schema (`src/database`), Content Engine server (`src/content`), emails, events, WebSocket/Cloudflare runtime, and the `vitnode` CLI (`scripts/cli`, built with tsdown to `dist/scripts`).
+- `packages/vitnode` → `@vitnode/core`: React, AdminCP, TanStack Start integration (`src/tanstack/*`), the Vite plugin, UI components (shadcn on Base UI), editor (Tiptap).
+- **Dependency direction is one-way: `@vitnode/core` depends on `@vitnode/api`, never the reverse — not even for types.** Contracts both sides read (content definitions, staff permissions, widget schemas) live in browser-safe `@vitnode/api` subpaths and core imports them directly.
+- The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and DB rows. Never replace it with the package name.
+- `packages/*` (others): adapters published as plugins — storage (`s3`, `supabase-storage`), email (`nodemailer`, `resend`), payments (`stripe`), search (`elasticsearch`), cron (`node-cron`); `create-vitnode-app` scaffolder; `config` shared tsconfig/lint.
+- `plugins/*`: first-party feature plugins (`blog`, `forum`, `newsroom`, `payments-demo`). `plugins/blog` is the reference shape.
+- `apps/web`: the host app (also vitnode.com + docs in `content/docs`, Fumadocs). It mounts the same Hono API at `/api/*`; `apps/api` is the standalone API build of the same config. Deployable to Node or Cloudflare Workers (`build:cloudflare`).
 
-- **Route navigation → top progress bar.** `NavigationProgress` (`packages/vitnode/src/tanstack/pending/navigation-progress.tsx`) is mounted once by `VitNodeRootProviders` - never render a second one or a page-level spinner for a navigation. It follows the router's lifecycle (`isRouteNavigating` / `useIsRouteNavigating` in `tanstack/pending/navigation-pending.ts`), so redirects, errors, superseded navigations, preloads, `router.invalidate()` and query refetches are already handled; never drive it with timers.
-- **Keep the shell and the current page.** The router runs with `defaultPendingMs: Infinity`: header, sidebar and the page being left stay visible and usable until the destination commits. Don't add `pendingMs` to a route to swap it for a skeleton, and don't blank a breadcrumb or layout while navigating.
-- **Section loading → a local skeleton.** Lists, profiles, cards, widgets and lazy dialogs whose data is not awaited in the loader get a `<Suspense>` (or `isPending`) fallback shaped like the final content - the shapes in `@vitnode/core/tanstack/pending` (`FeedPendingSkeleton`, `TablePendingSkeleton`, `CardsPendingSkeleton`, `FormPendingSkeleton`, `FormFieldsPendingSkeleton` for a lazy form in a dialog or sheet, `ProfilePendingSkeleton`…) or `Skeleton` from `@vitnode/core/components/ui/skeleton` with the same sizes as the real rows. Scope it to that section; a route's `pendingComponent` is its suspense fallback, not navigation feedback.
-- **Refetches keep the data.** Branch on `isPending` (first load), never `isFetching`, for placeholders. Use `placeholderData: keepPreviousData` for queries keyed on search, filters or pages, and mark the stale view with `aria-busy={isFetching}` and at most a dim (`opacity-60`).
-- **Actions → the control's own loading state.** Submissions and mutations use `<Button isLoading>` (disables the button, keeps its width, sets `aria-busy`); `AutoForm` and `ConfirmAction` already do it. Track pending for every async handler (`isPending`, `useActionState`, or a `try/finally` flag) and disable sibling actions that would conflict, so nothing can be sent twice. No page-level overlay for an action.
-- **Accessibility and motion.** A loading region has `aria-busy` and one sr-only `role="status"` label (`PendingFrame` does both); decorative skeleton blocks are `aria-hidden` (`Skeleton` is by default) and a spinner inside labelled text is `aria-hidden`. Animate only `transform`/`opacity` and respect `prefers-reduced-motion` (`motion-safe:`/`motion-reduce:`).
+### Plugins: two halves, one manifest
 
-### Error feedback
+Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@vitnode/core/lib/plugin`) and an API half (`src/config.api.ts` → `buildApiPlugin` from `@vitnode/api/lib/plugin`), both reading the same generated `manifest.gen.ts`. The host registers them in `apps/web/src/vitnode.config.ts` (`buildConfig`) and `vitnode.api.config.ts` (`buildApiConfig`). API code is organised as modules (`buildModule({ name, routes })`) with route files under `api/modules/<name>/routes`. AdminCP nav and content forms are discovered from the package's `admin/nav` and `admin/content` exports, not passed in config.
 
-Pick the error view by what failed:
+`vitnode dev`/`vitnode build` scan all configured plugins once (the "plugin surface") and write the app's `*.gen.ts` registries (`api-registry.gen.ts`, `plugin-routes.gen.ts`, `content-modules.gen.ts`, `routeTree.gen.ts`, …) and each plugin's `types/api-registry.gen.d.ts`. **Never hand-edit `*.gen.ts`** — change the source and regenerate. Never import a plugin API factory as a value outside `vitnode.api.config.ts`.
 
-- **First load failed → an empty state.** When a section, sheet, dialog, popover list or page has nothing to show because its query failed, render `Empty` from `@vitnode/core/components/ui/empty` with `role="alert"`, never a bare paragraph:
+### Domain vocabulary
 
-```typescriptreact
-<Empty className="border" role="alert">
-  <EmptyHeader>
-    <EmptyMedia variant="icon">
-      <BellOffIcon aria-hidden="true" />
-    </EmptyMedia>
-    <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-    <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-  </EmptyHeader>
-  <EmptyContent>
-    <Button
-      isLoading={query.isFetching}
-      onClick={() => void query.refetch()}
-      variant="outline"
-    >
-      <RotateCwIcon aria-hidden="true" />
-      {t("retry")}
-    </Button>
-  </EmptyContent>
-</Empty>
-```
+- **Staff** = root role holder, or anyone with an admin/moderator permission entry (even with zero permissions). Only **admins** get an **AdminCP session**; moderators act from the public site with their user session. A user has one primary and any number of secondary roles, all counted.
+- **Session kinds**: user session vs AdminCP session, each with its own storage, cookie and cache. Sessions are bound to a **device** cookie; revoking a device ends every session on it. An **admin module** is an API module whose every route requires an AdminCP session. New admin APIs always require staff permissions.
+- **Content Engine**: plugin-defined **content types** (fields, localization, editorial settings). Editorial types have drafts/versions/revisions. An entry has **shared fields** plus per-locale **translations**; a **save** is one transactional write; **commit effects** (events, search indexing, revalidation) run after the transaction ends. Tag builders live in `content/cache.ts`; `dispatchContentRevalidation` notifies origins listed in `content.revalidateOrigins`.
+- **Route messages**: a named set of ≤16 translation namespaces (dotted paths like `admin.staff`) declared once per route.
 
-- The icon names the thing that failed (`BellOffIcon`, `MonitorSmartphoneIcon`, `MessageSquareWarningIcon`), not a generic warning.
-- Copy is a `title` + `desc` key pair: a short title ("Devices didn't load") and a description that says what to do. Reuse the namespace's `retry` key or `core.global.errors.try_again`.
-- The retry button refetches in place - never "refresh the page" - and shows `isLoading` while it runs. Drop it for a `403`, where retrying can't help, and say why in the description.
-- Match the surface: `className="border"` (or `rounded-lg border`) on a page or section, no border inside a `Card` or `Sheet` that already frames it, `p-6` in a popover.
-- **Refetch failed → keep the data.** A failed background refetch over data already on screen gets an `Alert variant="warning"` with a retry above the content, never an empty state that hides it.
-- **One field failed → an inline message.** A form field whose options did not load shows its error inside the field (`role="alert"`), so the rest of the form stays usable.
-- Small summary tiles that link to a full page (dashboard widgets, header pills) may keep a one-line message pointing there.
+## Conventions
 
-### Fetching APIs
+### Front end (TanStack Start)
 
-- `fetcher` from `@vitnode/core/tanstack/fetcher` is universal - one call, SSR and browser. Never hand-write `createIsomorphicFn().server(...).client(...)` for a fetch.
-- A call names the plugin, never an API module: `fetcher({ plugin: "@vitnode/core", method: "get", module: "users", path: "/devices" })`. `plugin`, `module` (any nesting depth, `admin/advanced/cron`), `path`, `method`, `args` and the response are all inferred from the plugin API registry; an invalid combination is a compile error at the offending property.
-- The registry is `ApiPluginRegistry` in `@vitnode/api/lib/fetcher/registry` (`@vitnode/core/lib/fetcher/registry` re-exports it). Core registers itself; an app's `src/api-registry.gen.ts` registers every configured plugin that exports `config.api`, with type-only imports; `vitnode build`/`vitnode dev` write a plugin's own entry to its `types/api-registry.gen.d.ts` (kept out of the published package) so its pages can call it. Never import a plugin API factory as a value outside `vitnode.api.config.ts`.
-- `@vitnode/core/tanstack/fetcher/server` is for work that is genuinely server-only: server functions, `allowSaveCookies` cookie relay, cron/jobs, upstream secrets or a different `origin`. Same call shape, more options.
-- Shared `views/*` query modules call `fetcher` directly - no injected transport, no browser-only twin. `@vitnode/core/lib/fetcher-client` is the framework-neutral browser primitive the universal fetcher is built on, for code that never renders on a server.
-- Write the route inline at the call site - never build a request object elsewhere and pass it in.
-- Never annotate the result; the fetcher infers it. Put the shared contract on the feature's own `*Fetcher` type instead.
-- `args` is required exactly when the route declares a body, params or a query.
-- `captchaToken` for captcha-gated routes.
-- `rawFetcher` only for generated Content Engine admin modules, which have no type to infer from. It is universal too, with the same server-only twin. A content type's _public_ routes are typed: `module: "content/<publicApi.path>"`.
+- Route files are topology only: `validateSearch`, `loaderDeps`, `loader`, `head`, `staticData`. Queries, permissions, namespaces and screens live in `@vitnode/core/tanstack/*`. Write `head` **after** `loader` so `loaderData` infers.
+- `x.server.ts` for code that must never reach the browser bundle. A package may use `createIsomorphicFn` but never `createServerFn` (its handler silently resolves to `undefined` when uncompiled) — server functions belong to the host app.
+- Arrow-function components, no `React.FC`, no `any`. Forms use `AutoForm`. Editing surface by size: **Sheet** (few fields, `AutoFormSheetFooter`, close on save) → **Dialog** (sections/tabs, lazy-load the form with `React.lazy` + `Suspense`) → **Page** (full editor). After create/edit/delete: refresh the data and show a `sonner` toast with a description.
+- Breadcrumbs are opt-in via `staticData.breadcrumb` (plugin pages: `route.breadcrumb`); a crumb rendering strings needs its own `RouteMessages`.
+- APIs return i18n keys, never translated text, for anything the UI shows (`use-intl` translates on the client). Translate server-side only for UI-less output like emails.
+- Emit events for create/update/delete and document them in `apps/web/content/docs/dev/events/built-in-events.mdx`.
+- AI features use the Vercel AI SDK only, with models resolved from the `c.get("ai")` registry.
 
-### Caching APIs
+### Fetching and caching
 
-- Client and SSR caching is TanStack Query. Invalidate with `queryClient.invalidateQueries` after a write; warm a route's data in its `loader` with `queryClient.query({ ...options, staleTime: "static" })` (`infiniteQuery` for a feed). `ensureQueryData`, `fetchQuery` and `prefetchQuery` are deprecated - `query` replaces all three.
-- Server-side domain caching is the API's own: `c.get("cache")` in a Hono route, Redis-backed when `REDIS_URL` is set and a no-op otherwise.
-- Content Engine tag builders live in `content/cache.ts` (`contentPublicListTag` and friends) - pure strings, used to expire a content type's cached reads.
-- A background mutation cannot expire a front end's cache by calling a function. `dispatchContentRevalidation` posts to the origins an install opts into via `content.revalidateOrigins`.
+- `fetcher` from `@vitnode/core/tanstack/fetcher` is universal (SSR + browser) — never hand-roll `createIsomorphicFn().server().client()` for a fetch. Calls name the plugin: `fetcher({ plugin: "@vitnode/core", method: "get", module: "users", path: "/devices" })`; plugin/module/path/method/args/response are all inferred from `ApiPluginRegistry` (`@vitnode/api/lib/fetcher/registry`) and invalid combinations are compile errors. Write the route inline at the call site; never annotate the result; `args` is required exactly when the route has a body/params/query; `captchaToken` for captcha-gated routes.
+- `@vitnode/core/tanstack/fetcher/server` only for genuinely server-only work (server functions, cookie relay, cron, secrets, another origin). `rawFetcher` only for generated Content Engine admin modules; content types' public routes are typed as `module: "content/<publicApi.path>"`.
+- Client/SSR caching is TanStack Query: invalidate with `queryClient.invalidateQueries`; warm loaders with `queryClient.query({ ...options, staleTime: "static" })` (`infiniteQuery` for feeds). `ensureQueryData`/`fetchQuery`/`prefetchQuery` are deprecated. Server-side cache is `c.get("cache")` (Redis when `REDIS_URL` is set, otherwise a no-op).
 
-# Packages
+### Loading and error states
 
-- `@vitnode/api` (`packages/api`) owns the backend: Hono API, database schema, Content Engine server, emails, WebSocket/Cloudflare runtime and the `vitnode` CLI. `@vitnode/core` (`packages/vitnode`) owns React, the AdminCP, TanStack Start and the Vite plugin, and depends on `@vitnode/api` - never the other way round, not even for types.
-- Server code imports from `@vitnode/api/...` (`@vitnode/api/lib/plugin`, `@vitnode/api/database/*`, `@vitnode/api/content/server`, `buildApiConfig` from `@vitnode/api/vitnode.config`). Contracts both sides read (content definitions, staff permissions, widget schemas) live in browser-safe `@vitnode/api` subpaths; core imports them directly, not through its own re-export stubs.
-- The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and database rows. Never replace that id with the package name.
+- Navigation feedback is only the top `NavigationProgress` mounted by `VitNodeRootProviders`; the router runs `defaultPendingMs: Infinity`, so never add `pendingMs`, page spinners, or timer-driven progress. A route's `pendingComponent` is a suspense fallback, not navigation feedback.
+- Sections loading data get a local skeleton shaped like the result (`@vitnode/core/tanstack/pending`: `FeedPendingSkeleton`, `TablePendingSkeleton`, `FormFieldsPendingSkeleton`, …, or `Skeleton`). Prefer skeletons over `<Loader />`. Branch on `isPending`, never `isFetching`; use `placeholderData: keepPreviousData` for search/filter/page-keyed queries with `aria-busy={isFetching}`.
+- Actions use `<Button isLoading>` (AutoForm/ConfirmAction already do); disable conflicting siblings; no page overlays.
+- First-load failure → `Empty` from `@vitnode/core/components/ui/empty` with `role="alert"`, a specific icon, `load_error.title`/`desc` keys, and an in-place retry (`query.refetch()`, `isLoading`); no retry for `403`. Failed refetch over existing data → `Alert variant="warning"` above the content. A field whose options failed → inline `role="alert"` in the field.
 
-# Coding Guidelines
+### UI rules
 
-- Always implement best practices for performance, security, and accessibility.
-- Semantic HTML (`main`, `header`) with correct ARIA roles/attributes, `sr-only` for screen-reader-only text, and alt text on all images unless decorative or repetitive.
-- Emit events for important actions (create, update, delete) so other components can react; use events instead of prop drilling or context. Document them in `apps/web/content/docs/dev/events/built-in-events.mdx`.
-- APIs return i18n keys, never translated text, for anything the UI shows (titles, descriptions, labels a plugin registers). The web translates them with `use-intl`, so the text follows the UI's language and the cached response works in every language. Translate on the server only for output with no UI, such as emails.
-- AI features use the Vercel AI SDK only - resolve models via the `c.get("ai")` registry and call native SDK functions.
+- Mobile-first. Semantic tokens (`bg-background`, `text-foreground`); 3–5 colors, no prominent purple/violet; overriding a background means overriding its text color.
+- Every action button has a `lucide-react` icon (`aria-hidden`) before its label, except Cancel/dismiss. Text links underline on hover (`underline-offset-4 hover:underline`).
+- Tailwind scale only (no `p-[16px]`); spacing with `gap-*`, never `space-*`, never mixing margin/padding with gap on one element; avoid floats/absolute positioning. Body text `leading-relaxed`, ≥14px; `text-balance`/`text-pretty` on headings.
 
-# Design
+### Docs and JSDoc
 
-- New pages and components need good UX and a modern, clean UI. Design mobile-first, then enhance for larger screens.
-- Update `layout.tsx` metadata (title, description) and viewport (theme-color, userScalable) for SEO.
-- Exactly 3–5 colors total. Never use purple or violet prominently.
-- If you override a background color, you MUST override its text color for contrast.
-- Prefer semantic design tokens (`bg-background`, `text-foreground`).
-- Every action button gets a `lucide-react` icon before its label (`aria-hidden`) - Save, Delete, Reply, Share, Try again, Sign in, submit buttons and confirm buttons in dialogs. The only exception is Cancel (and other dismiss buttons that just close something).
-- Text links underline on hover (`underline-offset-4 hover:underline`), never just a color change. Links styled as buttons (`buttonVariants`) are the exception.
-- Use the Tailwind spacing scale (`p-4`, `mx-2`) - never arbitrary values (`p-[16px]`).
-- Use `gap-*` classes for spacing. Never use `space-*`, and never mix margin/padding with gap on the same element.
-- Use semantic (`items-center`, `justify-between`) and responsive (`md:grid-cols-2`) classes.
-- No floats or absolute positioning unless absolutely necessary.
-- Body text: `leading-relaxed` (1.4–1.6), never below 14px, never decorative fonts.
-- Wrap titles and important copy in `text-balance` or `text-pretty`.
+- Use the `vitnode-docs` skill for MDX docs in `apps/web/content/docs`. Docs call APIs with `fetcher`, never raw `fetch`. Never end a page with a "Next step" section — use `## Related`. Install commands go in bun/pnpm/npm `<Tabs>`.
+- Developer-facing exports of `@vitnode/core` and plugins need concise English JSDoc on the declaration (purpose, real constraints/runtime/`@throws`, per-property config docs, `@example` for major entry points). Update it in the same change as the behavior.
 
-# Documentation
+## Testing
 
-- Document every new feature. Keep it simple, SEO-friendly, and understandable at any skill level.
-- Friendly and lightly funny tone - don't overdo it.
-- Skip big comments; code is self-documenting.
-- Docs call the VitNode API with `fetcher` (`rawFetcher` for generated Content Engine admin routes), never raw `fetch` or a browser-console snippet. A check that needs a request with no UI yet uses a small temporary component with a button.
-- Never end a page with a "Next step" (or "Next", "What's next") section; the sidebar and page footer link the following page. Use `## Related` for links worth following.
-- Developer-facing APIs in feature code (exports of `@vitnode/core` and plugins that app or plugin authors call) need concise English JSDoc on the original declaration:
-  - Say what it is for, plus constraints, side effects, runtime (server-only, browser-only or universal) and `@throws` only when they are real and non-obvious.
-  - Document configuration properties one by one, including non-obvious defaults and constraints.
-  - Give major entry points a minimal `@example` with real imports.
-  - A behavior change updates the JSDoc in the same change. Keep tutorials in the MDX docs.
-- Request images with a comment: `// Image prompt: {here_prompt_to_generate_image}`
-- Put install commands in tabbed code blocks with correct syntax highlighting:
-
-````markdown
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-
-<Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Install x'>
-
-```bash tab="bun"
-bun i x
-```
-
-```bash tab="pnpm"
-pnpm i x
-```
-
-```bash tab="npm"
-npm i x
-```
-
-</Tabs>
-````
-
-# Testing
-
-- Never write unit tests in the same session. Spawn a new session, and write the test after the feature is working. Tests are for regression, not for development.
-- UI component tests (`*.test.tsx`) should test DOM output, click events, and dialogs. Never test CSS classes, inline styles that only decorate, or form UI (`AutoForm`, form fields).
-- Always run "pnpm lint:fix" to fix formatting and linting issues before committing. Never commit a file with lint errors.
-
-### What not to test
-
-- An existing feature applied somewhere new. Building the widgets system earns tests; adding widget zones or widgets to another page or plugin does not, because the mechanism is already covered and only the wiring is new. The same goes for a route that only calls a tested helper, or a boot step that only calls a tested validator.
-- Database models or schema definitions (Drizzle tables, column types, indexes, foreign keys, RLS), or the SQL text Drizzle generates.
-- Static config, constants, color presets, plugin configuration (`config.api`, content type definitions), query-key literals, namespace lists, TanStack Query option values (`retry`, `staleTime`) and route `staticData`.
-- Third-party libraries or trivial helper/wrapper code. A shadcn or Base UI wrapper does not earn a test for what Base UI already does (stepping a `NumberField`, a `Tooltip` delay, a `Progress` aria value).
-- Source text. No `readFileSync` + `toContain`/`toMatch` on a module, no "this file still exists" or "this identifier is gone" checks - test behaviour. Import-graph checks that keep server or editor code out of a bundle are fine.
-- Translated copy or the contents of a locale JSON - `use-intl` renders keys in tests, so assert on the key.
-- The test's own fixtures.
-
-### One behaviour, one test
-
-- Test a rule once, in the layer that owns it: a pure function in its own file, a service in the service test, HTTP status, permissions and events in the route test. Don't re-assert the same rule through a wrapper, a route or a rendered screen.
-- Before adding a case, search for the behaviour - if another file already asserts it, extend that file instead of copying the scenario.
-- Prefer a pure-function test to a render. A DOM test costs about 15× a node test; render only to check what the user sees or clicks.
-- Collapse near-identical cases into one `it.each` table instead of a run of copy-pasted `it`s.
-- Content Engine route permissions go in `content/server/permission-matrix.test.ts`, not as allowed/403 pairs in every route file.
-- Security checks stay even when they look redundant: cookie scoping, auth ceremonies (origin, RP ID, replayed challenges), timing-safe paths, open-redirect guards and per-route `403`s.
-
-### Speed
-
-- The file name picks the environment: `*.test.tsx` runs in happy-dom (project `dom`), `*.test.ts` runs in node (project `unit`). Never add a `// @vitest-environment` pragma.
-- `unit` shares one module graph per worker (`isolate: false`). A test that asserts process-wide state ("nothing registered yet") goes in `ISOLATED` in the package's `vitest.config.ts` (`packages/vitnode` or `packages/api`).
-- Real builds, watchers and child processes go in `INTEGRATION` there. `pnpm test` runs everything; `pnpm test:unit` skips them.
-- Never wait out a real delay - use `vi.useFakeTimers()` and advance the clock.
-- Build a Hono app or a fixture once per file when the tests only read from it.
-
-### Mocking
-
-- Avoid `vi.mock`. It swaps a whole module for the file, so the test stops exercising the real code and breaks silently when the module is renamed or reshaped. Reach for a real seam first:
-  - a value on the Hono context: `c.set("db" | "cache" | "admin" | "events", fake)` in a test middleware;
-  - a global: `vi.stubGlobal("fetch", ...)`, `vi.stubGlobal("matchMedia", ...)`;
-  - an object or instance: `vi.spyOn(model, "method")`;
-  - a prop, a provider, or a function argument.
-- `vi.mock` is allowed only as a last resort, for a boundary with no seam (a `React.lazy` editor, a child process). Never use it for a module the test could drive for real.
-- Staff permissions: grant them with `grantStaffPermissions` from `@/tests/staff-permissions` on a `createTestCache()` from `@/tests/cache`, set as `c.set("cache", cache)`. Never mock `check-staff-permission`. Assert on the response (`200` with the permission, `403` without), not on which permission was asked for.
-- `use-intl` is mocked once for every test in `packages/vitnode/src/tests/setup.ts`: `t("key")` renders `namespace.key`. Don't mock it per file.
+- Write regression tests in a separate session after a feature works, not while building it.
+- File name selects the environment: `*.test.ts` → node (`unit`, `isolate: false`), `*.test.tsx` → happy-dom (`dom`). No `// @vitest-environment` pragmas. Tests asserting process-wide state go in the `ISOLATED` list, real builds/child processes in `INTEGRATION`, in the package's `vitest.config.ts`.
+- Avoid `vi.mock`; use seams: `c.set("db" | "cache" | "admin" | "events", fake)`, `vi.stubGlobal`, `vi.spyOn`, props/providers. Staff permissions: `grantStaffPermissions` from `@/tests/staff-permissions` on `createTestCache()` from `@/tests/cache` — never mock `check-staff-permission`; assert `200`/`403`. `use-intl` is mocked globally in `packages/vitnode/src/tests/setup.ts` (`t("key")` → `namespace.key`); assert on keys.
+- Test a rule once, in the layer that owns it; search for an existing test before adding one; prefer pure-function tests over renders; collapse near-duplicates into `it.each`. Content Engine route permissions belong in `content/server/permission-matrix.test.ts`. Use fake timers, never real delays.
+- Don't test: wiring an existing mechanism somewhere new, Drizzle schemas/SQL, static config/constants/query keys/`staticData`, third-party or thin wrapper behavior, source text (`readFileSync` + `toContain`), locale JSON contents, CSS classes. Keep security tests (cookie scoping, auth ceremonies, timing-safe paths, open-redirect guards, per-route `403`s) even when they look redundant.

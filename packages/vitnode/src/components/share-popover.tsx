@@ -2,7 +2,7 @@ import { cn } from "cn";
 import { MailIcon, Share2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -20,6 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
+import { localizeHref } from "@/tanstack/i18n/locale";
 
 interface ShareNetwork {
   brandColor?: string;
@@ -76,6 +77,10 @@ const TILE_CLASS =
 const emailHref = ({ title, url }: { title: string; url: string }) =>
   `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`;
 
+/** Root-relative paths are internal and get the reader's locale prefix. */
+const isRootRelative = (url: string) =>
+  url.startsWith("/") && !url.startsWith("//");
+
 const canUseShareSheet = () =>
   typeof navigator !== "undefined" && typeof navigator.share === "function";
 
@@ -91,9 +96,14 @@ const ShareLinks = ({
   url: string;
 }) => {
   const t = useTranslations("core.global.share");
+  const locale = useLocale();
   const absoluteUrl = React.useMemo(
-    () => new URL(url, window.location.href).href,
-    [url],
+    () =>
+      new URL(
+        isRootRelative(url) ? localizeHref(url, locale) : url,
+        window.location.href,
+      ).href,
+    [locale, url],
   );
   const link = { title, url: absoluteUrl };
 
@@ -200,7 +210,9 @@ const ShareLinks = ({
  * sharing to X, Bluesky, Facebook, Reddit, LinkedIn and email, and the
  * device's own share sheet where the browser has one. Universal; the link is
  * resolved in the browser when the menu opens, so a root-relative `url` such
- * as `/blog/article/hello#comment-x` is fine during SSR.
+ * as `/blog/article/hello#comment-x` is fine during SSR. A root-relative `url`
+ * is an internal path: it is shared in the current locale's public form
+ * (`/pl/blog/artykul/hello`), so pass it without a locale prefix.
  *
  * @example
  * ```tsx
@@ -233,7 +245,10 @@ export const SharePopover = ({
   side?: React.ComponentProps<typeof PopoverContent>["side"];
   /** The text networks prefill next to the link, and the email subject. */
   title?: string;
-  /** The link to share: absolute, or relative to the current page. */
+  /**
+   * The link to share: absolute, root-relative internal path (localized to the
+   * current locale), or relative to the current page.
+   */
   url: string;
 }) => {
   const t = useTranslations("core.global.share");

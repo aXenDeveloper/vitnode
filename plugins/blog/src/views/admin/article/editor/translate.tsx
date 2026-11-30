@@ -1,232 +1,418 @@
+import { RichTextContent } from "@vitnode/core/components/rich-text";
+import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button } from "@vitnode/core/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@vitnode/core/components/ui/dropdown-menu";
+import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
+import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { ContentLiveLanguagePresence } from "@vitnode/core/content/admin-form";
 import { cn } from "cn";
 import {
-  ArrowRightIcon,
+  CheckCheckIcon,
+  ChevronDownIcon,
   LanguagesIcon,
   LoaderCircleIcon,
   SparklesIcon,
-  XIcon,
 } from "lucide-react";
+import React from "react";
 import { useTranslations } from "use-intl";
 
-import type { FieldStatus } from "./readiness";
+import type { ArticleEditorState } from "./use-article-editor";
 
-export interface TranslationLanguage {
-  code: string;
-  missing: number;
-  name: string;
-  outdated: boolean;
-}
+import { EditorFrame } from "./frame";
+import {
+  CheckMark,
+  LanguageDot,
+  ProgressMeter,
+  type TranslationState,
+} from "./progress";
+import { articleContent, fieldText, type TranslatedField } from "./readiness";
 
-const StatusDot = ({ status }: { status: "done" | "missing" | "outdated" }) => (
-  <span
-    aria-hidden
-    className={cn(
-      "inline-block size-2 shrink-0 rounded-full",
-      status === "done" && "bg-success",
-      status === "outdated" && "bg-warn",
-      status === "missing" && "ring-muted-foreground/60 ring-1 ring-inset",
-    )}
-  />
-);
+/** The fields a translation covers, in the order the editor shows them. */
+const TRANSLATION_FIELDS = [
+  "title",
+  "friendlyUrl",
+  "content",
+  "coverImageAlt",
+] as const satisfies readonly TranslatedField[];
 
-export const TranslateMenu = ({
-  languages,
-  onPick,
-  sourceName,
+type FieldState = "unavailable" | TranslationState;
+
+const fieldState = (
+  editor: ArticleEditorState,
+  field: TranslatedField,
+  to: string,
+): FieldState => {
+  const status = editor.statusOf(field, to);
+  if (status !== "done") return status;
+
+  return (editor.freshness.outdatedFields(to) as string[]).includes(field)
+    ? "outdated"
+    : "done";
+};
+
+/** Fields with something to translate into `to`, and how many are done. */
+export const translationProgress = (editor: ArticleEditorState, to: string) => {
+  const states = TRANSLATION_FIELDS.map(field =>
+    fieldState(editor, field, to),
+  ).filter(state => state !== "unavailable");
+
+  return {
+    done: states.filter(state => state === "done").length,
+    outdated: states.filter(state => state === "outdated").length,
+    total: states.length,
+  };
+};
+
+const languageState = (
+  editor: ArticleEditorState,
+  code: string,
+): TranslationState => {
+  const language = editor.translationLanguages.find(item => item.code === code);
+  if (!language) return "done";
+  if (language.missing > 0) return "missing";
+
+  return language.outdated ? "outdated" : "done";
+};
+
+const isPending = (
+  editor: ArticleEditorState,
+  field: TranslatedField,
+  to: string,
+) => editor.ai.isPending(`${field}:${to}`);
+
+/**
+ * Which language the article's fields show: the source language, then every
+ * translation with its status. Renders nothing for a single-language site.
+ */
+export const LanguageTabs = ({
+  className,
+  editor,
 }: {
-  languages: TranslationLanguage[];
-  onPick: (code: string) => void;
-  sourceName: string;
+  className?: string;
+  editor: ArticleEditorState;
 }) => {
   const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
+  if (editor.translationLanguages.length === 0) return null;
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button size="sm" variant="outline" />}>
-        <LanguagesIcon />
-        <span className="sr-only sm:not-sr-only">{t("button")}</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-64">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>
-            {t("menu", { language: sourceName })}
-          </DropdownMenuLabel>
-          {languages.map(language => {
-            const status =
-              language.missing > 0
-                ? "missing"
-                : language.outdated
-                  ? "outdated"
-                  : "done";
+    <Tabs
+      className={className}
+      onValueChange={value => {
+        editor.openLanguage(value as string);
+      }}
+      value={editor.fieldLocale}
+    >
+      <TabsList
+        aria-label={t("languages")}
+        className="max-w-full overflow-x-auto"
+      >
+        <TabsTrigger value={editor.source}>
+          {editor.sourceName}
+          <span className="text-muted-foreground text-xs font-normal">
+            {t("tab_source")}
+          </span>
+        </TabsTrigger>
+        {editor.translationLanguages.map(language => {
+          const state = languageState(editor, language.code);
 
-            return (
-              <DropdownMenuItem
-                key={language.code}
-                onClick={() => {
-                  onPick(language.code);
-                }}
-              >
-                <StatusDot status={status} />
-                <span className="flex-1">{language.name}</span>
-                <ContentLiveLanguagePresence locale={language.code} />
-                <span className="text-muted-foreground text-xs">
-                  {status === "missing"
-                    ? t("missing", { count: language.missing })
-                    : status === "outdated"
-                      ? t("outdated")
-                      : t("complete")}
+          return (
+            <TabsTrigger key={language.code} value={language.code}>
+              <LanguageDot status={state} />
+              {language.name}
+              {language.missing > 0 ? (
+                <span className="text-muted-foreground text-xs font-normal tabular-nums">
+                  {language.missing}
                 </span>
-              </DropdownMenuItem>
-            );
-          })}
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+              ) : null}
+              <span className="sr-only">
+                {state === "missing"
+                  ? t("missing", { count: language.missing })
+                  : state === "outdated"
+                    ? t("outdated")
+                    : t("complete")}
+              </span>
+              <ContentLiveLanguagePresence locale={language.code} />
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+    </Tabs>
   );
 };
 
-export const ActiveTranslation = ({
-  onExit,
-  sourceName,
-  targetName,
+/** "Translate N missing" or "Update changed" for one language, as one button. */
+export const TranslateMissingButton = ({
+  className,
+  editor,
+  size = "sm",
+  to,
+  variant = "outline",
 }: {
-  onExit: () => void;
-  sourceName: string;
-  targetName: string;
+  className?: string;
+  editor: ArticleEditorState;
+  size?: "sm" | "xs";
+  to: string;
+  variant?: "ghost" | "outline";
 }) => {
-  const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
+  const t = useTranslations("@vitnode/blog.admin.article.editor");
+  if (!editor.ai.available) return null;
+  const missing = editor.missingFields(to);
+  const fields = missing.length > 0 ? missing : editor.aiUpdatableFields(to);
+  if (fields.length === 0) return null;
+  const pending = TRANSLATION_FIELDS.some(field =>
+    isPending(editor, field, to),
+  );
 
   return (
-    <span
-      aria-label={t("active", { language: targetName })}
-      className="bg-primary/10 text-primary inline-flex h-8 items-center gap-1.5 rounded-md ps-2.5 pe-1 text-sm font-medium"
-      role="status"
+    <Button
+      className={className}
+      isLoading={pending}
+      onClick={() => {
+        void editor.translateFields(to, fields);
+      }}
+      size={size}
+      type="button"
+      variant={variant}
     >
-      <span className="hidden sm:inline">{sourceName}</span>
-      <ArrowRightIcon aria-hidden className="hidden size-3.5 sm:inline" />
-      {targetName}
+      <SparklesIcon aria-hidden />
+      {pending
+        ? t("ai.translating")
+        : missing.length > 0
+          ? t("translate.missing_fields")
+          : t("translate.update_changed")}
+    </Button>
+  );
+};
+
+/** ✨ for one field: AI translation, or the slug built from the title. */
+const FieldTranslateButton = ({
+  editor,
+  field,
+  to,
+}: {
+  editor: ArticleEditorState;
+  field: TranslatedField;
+  to: string;
+}) => {
+  const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
+  if (field !== "friendlyUrl" && !editor.ai.available) return null;
+  const pending = isPending(editor, field, to);
+  const label =
+    field === "friendlyUrl"
+      ? t("slug")
+      : t("from", { language: editor.sourceName });
+
+  return (
+    <TooltipWithContent text={label}>
+      <Button
+        aria-label={label}
+        className="text-primary size-8 px-0"
+        disabled={pending}
+        onClick={() => {
+          void editor.translateField(field, to);
+        }}
+        size="sm"
+        type="button"
+        variant="ghost"
+      >
+        {pending ? (
+          <LoaderCircleIcon
+            aria-hidden
+            className="animate-spin motion-reduce:animate-none"
+          />
+        ) : (
+          <SparklesIcon aria-hidden />
+        )}
+      </Button>
+    </TooltipWithContent>
+  );
+};
+
+/** Scrolls to a field, focuses it and rings it for a moment. */
+const focusField = (field: TranslatedField) => {
+  const element = document.querySelector<HTMLElement>(
+    field === "content" ? ".ProseMirror" : `[name="${field}"]`,
+  );
+  if (!element) return;
+  const ringed =
+    element.closest<HTMLElement>("[data-slot=input-group]") ?? element;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element.scrollIntoView({
+    behavior: reduce ? "auto" : "smooth",
+    block: "center",
+  });
+  element.focus({ preventScroll: true });
+  ringed.style.transition = "box-shadow 150ms ease-out";
+  ringed.style.boxShadow =
+    "0 0 0 4px color-mix(in oklab, var(--primary) 30%, transparent)";
+  window.setTimeout(() => {
+    ringed.style.transition = "box-shadow 700ms ease-out";
+    ringed.style.boxShadow = "";
+  }, 700);
+};
+
+/**
+ * The sidebar card while translating: each field as a check, with its AI
+ * action, a jump to the field, and the bulk actions for the language.
+ */
+export const TranslationChecklist = ({
+  editor,
+  to,
+}: {
+  editor: ArticleEditorState;
+  to: string;
+}) => {
+  const t = useTranslations("@vitnode/blog");
+  const rows = TRANSLATION_FIELDS.map(field => ({
+    field,
+    state: fieldState(editor, field, to),
+  })).filter(
+    (row): row is { field: (typeof row)["field"]; state: TranslationState } =>
+      row.state !== "unavailable",
+  );
+  const done = rows.filter(row => row.state === "done").length;
+  const outdated = editor.freshness.outdatedFields(to);
+
+  return (
+    <EditorFrame
+      action={
+        <span className="text-muted-foreground text-sm tabular-nums">
+          {done}/{rows.length}
+        </span>
+      }
+      icon={LanguagesIcon}
+      panelClassName="gap-3"
+      title={t("admin.article.editor.translate.checklist_title", {
+        language: editor.languageName(to),
+      })}
+    >
+      <ProgressMeter
+        done={done}
+        total={rows.length}
+        warn={rows.some(row => row.state === "outdated")}
+      />
+      <ul className="flex flex-col gap-1">
+        {rows.map(row => (
+          <li className="flex min-h-8 items-center gap-2.5" key={row.field}>
+            <CheckMark ok={row.state === "done"} />
+            <button
+              className="flex-1 text-start text-sm underline-offset-4 hover:underline"
+              onClick={() => {
+                focusField(row.field);
+              }}
+              type="button"
+            >
+              {t(`content.post.fields.${row.field}`)}
+            </button>
+            <span className="sr-only">
+              {t(
+                `admin.article.editor.translate.status.${row.state === "outdated" ? "done" : row.state}`,
+              )}
+            </span>
+            {row.state === "outdated" ? (
+              <Badge variant="warning">
+                {t("admin.article.editor.translate.outdated")}
+              </Badge>
+            ) : null}
+            {row.state === "done" ? null : (
+              <FieldTranslateButton editor={editor} field={row.field} to={to} />
+            )}
+          </li>
+        ))}
+      </ul>
+      <TranslateMissingButton className="w-full" editor={editor} to={to} />
+      {outdated.length > 0 ? (
+        <Button
+          className="w-full"
+          onClick={() => {
+            editor.freshness.markReviewed(to, outdated);
+          }}
+          size="sm"
+          type="button"
+          variant="ghost"
+        >
+          <CheckCheckIcon aria-hidden />
+          {t("admin.article.editor.translate.mark_reviewed")}
+        </Button>
+      ) : null}
+    </EditorFrame>
+  );
+};
+
+/** "2/4 translated" + the bulk action, for the compact header bar. */
+export const TranslationProgress = ({
+  editor,
+}: {
+  editor: ArticleEditorState;
+}) => {
+  const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
+  if (!editor.target) return null;
+  const { done, total } = translationProgress(editor, editor.target);
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-muted-foreground text-xs tabular-nums max-sm:hidden">
+        {t("progress", { done, total })}
+      </span>
+      <TranslateMissingButton
+        editor={editor}
+        size="xs"
+        to={editor.target}
+        variant="ghost"
+      />
+    </div>
+  );
+};
+
+/** One line of the source content above the body while translating; expands. */
+export const ContentSourceLine = ({
+  editor,
+}: {
+  editor: ArticleEditorState;
+}) => {
+  const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
+  const [expanded, setExpanded] = React.useState(false);
+  const text = fieldText(editor.values, "content", editor.source);
+  if (!text) return null;
+
+  return (
+    <div className="flex flex-col gap-2">
       <button
-        aria-label={t("exit")}
-        className="hover:bg-primary/10 focus-visible:ring-ring/50 relative grid size-6 place-items-center rounded-sm outline-none before:absolute before:-inset-1.5 focus-visible:ring-3"
-        onClick={onExit}
+        aria-expanded={expanded}
+        className="text-muted-foreground hover:text-foreground flex min-w-0 items-center gap-1 text-start text-xs"
+        onClick={() => {
+          setExpanded(value => !value);
+        }}
         type="button"
       >
-        <XIcon className="size-3.5" />
+        <ChevronDownIcon
+          aria-hidden
+          className={cn(
+            "size-3.5 shrink-0 transition-[rotate] duration-200 ease-out motion-reduce:transition-none",
+            expanded && "rotate-180",
+          )}
+        />
+        <span className="shrink-0 font-medium">
+          {t("source_label", { language: editor.sourceName })}
+        </span>
+        <span className="truncate" lang={editor.source}>
+          {text}
+        </span>
+        <span className="sr-only">
+          {expanded
+            ? t("hide_source")
+            : t("show_source", { language: editor.sourceName })}
+        </span>
       </button>
-    </span>
-  );
-};
-
-export const AiButton = ({
-  disabled,
-  label,
-  onClick,
-  pending,
-  pendingLabel,
-}: {
-  disabled?: boolean;
-  label: string;
-  onClick: () => void;
-  pending: boolean;
-  pendingLabel: string;
-}) => (
-  <Button
-    className="text-primary"
-    disabled={(disabled ?? false) || pending}
-    onClick={onClick}
-    size="xs"
-    type="button"
-    variant="ghost"
-  >
-    {pending ? (
-      <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-    ) : (
-      <SparklesIcon />
-    )}
-    {pending ? pendingLabel : label}
-  </Button>
-);
-
-export const PairRow = ({
-  action,
-  children,
-  source,
-  sourceName,
-  status,
-  targetName,
-}: {
-  action?: React.ReactNode;
-  children: React.ReactNode;
-  source: React.ReactNode;
-  sourceName: string;
-  status: FieldStatus;
-  targetName: string;
-}) => {
-  const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
-
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="text-muted-foreground grid grid-cols-1 items-center gap-6 text-xs font-medium md:grid-cols-2">
-        <span className="hidden md:inline">
-          {t("source", { language: sourceName })}
-        </span>
-        <span className="flex min-h-6 items-center gap-1.5">
-          <StatusDot status={status === "done" ? "done" : "missing"} />
-          {targetName}
-          <span className="sr-only">: {t(`status.${status}`)}</span>
-          {action ? <span className="ms-auto">{action}</span> : null}
-        </span>
-      </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6">
-        <div className="text-muted-foreground hidden min-w-0 md:block">
-          {source}
+      {expanded ? (
+        <div
+          className="bg-muted/50 rounded-md px-3 py-2 text-sm transition-opacity duration-150 ease-out motion-reduce:transition-none starting:opacity-0"
+          lang={editor.source}
+        >
+          <RichTextContent
+            content={articleContent(editor.values, editor.source)}
+          />
         </div>
-        <div className="flex min-w-0 flex-col gap-2">{children}</div>
-      </div>
-    </section>
-  );
-};
-
-export const OutdatedBanner = ({
-  action,
-  fields,
-  onDismiss,
-  sourceName,
-}: {
-  action?: React.ReactNode;
-  fields: string[];
-  onDismiss: () => void;
-  sourceName: string;
-}) => {
-  const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
-
-  return (
-    <div
-      className="bg-warn/10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm"
-      role="status"
-    >
-      <span className="min-w-0 flex-1 leading-relaxed text-pretty">
-        {t("outdated_fields", {
-          fields: fields.join(", "),
-          language: sourceName,
-        })}
-      </span>
-      <div className="flex gap-1">
-        {action}
-        <Button onClick={onDismiss} size="xs" type="button" variant="ghost">
-          {t("dismiss")}
-        </Button>
-      </div>
+      ) : null}
     </div>
   );
 };

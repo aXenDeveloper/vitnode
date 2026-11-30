@@ -13,7 +13,8 @@ import {
   core_notifications,
 } from "@/database/notifications";
 import { core_users } from "@/database/users";
-import { resolveNotificationChannels } from "@/lib/notifications/preferences";
+import { resolveFollowPreferences } from "@/lib/notifications/follow";
+import { resolveRecipientNotificationChannels } from "@/lib/notifications/preferences";
 import { parseStoredNotificationData } from "@/lib/notifications/registry";
 
 import type { NotificationEventRow } from "./render";
@@ -24,6 +25,7 @@ import type {
 } from "./shared";
 
 import { dispatchEmailDrain } from "./email-queue";
+import { loadActiveFollows, notificationFollowContextOf } from "./follow";
 import { checkNotificationAccess, notificationEventColumns } from "./render";
 import {
   getNotificationRegistry,
@@ -55,6 +57,7 @@ export const lockUserStates = async (
 
   return await tx
     .select({
+      followPreferences: core_notification_user_state.followPreferences,
       preferences: core_notification_user_state.preferences,
       userId: core_notification_user_state.userId,
     })
@@ -245,12 +248,30 @@ const processBatch = async (
   const locked = await lockUserStates(tx, eligible);
   const emailConfigured = isEmailConfigured(c);
   const policy = settings.policies.get(definition.id);
+  // A follow is read again for every batch: a member who unfollowed, or
+  // followed only after the event, gets nothing through it.
+  const followContext = notificationFollowContextOf(registered, event, data);
+  const followOf = followContext
+    ? await loadActiveFollows(tx, {
+        contexts: [followContext],
+        userIds: locked.map(row => row.userId),
+      })
+    : null;
   const channels = new Map(
     locked.map(row => [
       row.userId,
-      resolveNotificationChannels({
+      resolveRecipientNotificationChannels({
         definition,
         emailConfigured,
+        follow:
+          followContext && followOf
+            ? {
+                context: followContext,
+                emailEnabled: resolveFollowPreferences(row.followPreferences)
+                  .followEmailEnabled,
+                row: followOf(row.userId, followContext),
+              }
+            : undefined,
         policy,
         preference: row.preferences[definition.id],
       }),

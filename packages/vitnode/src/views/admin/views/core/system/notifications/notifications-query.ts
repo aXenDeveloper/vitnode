@@ -35,6 +35,8 @@ export interface AdminNotificationType {
   emailAvailable: boolean;
   emailSupported: boolean;
   grouped: boolean;
+  /** Lucide icon name in kebab case, or `null` when the type sets none. */
+  icon: null | string;
   id: string;
   label: string;
   mandatory: boolean;
@@ -50,7 +52,6 @@ export interface AdminNotificationsOverview {
     queuedEmails: number;
     unreadItems: number;
   };
-  email: { adapterConfigured: boolean };
   health: {
     cronActive: boolean;
     cronStale: boolean;
@@ -62,25 +63,6 @@ export interface AdminNotificationsOverview {
   settings: AdminNotificationSettings;
   types: AdminNotificationType[];
   workers: AdminNotificationWorkers;
-}
-
-export const NOTIFICATION_STATS_RANGES = ["24h", "7d", "30d"] as const;
-export type NotificationStatsRange = (typeof NOTIFICATION_STATS_RANGES)[number];
-
-export interface NotificationStatsTotals {
-  events: number;
-  failed: number;
-  sent: number;
-  skipped: number;
-}
-
-export interface AdminNotificationStats {
-  points: (NotificationStatsTotals & { key: string })[];
-  previous: NotificationStatsTotals;
-  range: NotificationStatsRange;
-  timeZone: string;
-  totals: NotificationStatsTotals;
-  unit: "day" | "hour";
 }
 
 export const fetchNotificationsOverview =
@@ -102,28 +84,6 @@ export const fetchNotificationsOverview =
     return await response.json();
   };
 
-export const fetchNotificationStats = async ({
-  range,
-  timeZone,
-}: {
-  range: NotificationStatsRange;
-  timeZone: string;
-}): Promise<AdminNotificationStats> => {
-  const response = await fetcher({
-    plugin: manifest.id,
-    args: { query: { range, timeZone } },
-    method: "get",
-    module: "admin/notifications",
-    path: "/stats",
-  });
-
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the notification activity");
-  }
-
-  return await response.json();
-};
-
 export const notificationsAdminQueryRoot = adminQueryRoot("notifications");
 
 export const notificationsOverviewQueryKey = [
@@ -131,29 +91,10 @@ export const notificationsOverviewQueryKey = [
   "overview",
 ] as const;
 
-export const notificationStatsQueryRoot = [
-  ...notificationsAdminQueryRoot,
-  "stats",
-] as const;
-
 export const notificationsOverviewQueryOptions = () =>
   queryOptions({
     queryFn: async () => await fetchNotificationsOverview(),
     queryKey: notificationsOverviewQueryKey,
-    retry: false,
-    staleTime: OPERATIONAL_STALE_TIME,
-  });
-
-export const notificationStatsQueryOptions = ({
-  range,
-  timeZone,
-}: {
-  range: NotificationStatsRange;
-  timeZone: string;
-}) =>
-  queryOptions({
-    queryFn: async () => await fetchNotificationStats({ range, timeZone }),
-    queryKey: [...notificationStatsQueryRoot, range, timeZone] as const,
     retry: false,
     staleTime: OPERATIONAL_STALE_TIME,
   });

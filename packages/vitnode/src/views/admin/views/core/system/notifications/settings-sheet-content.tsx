@@ -3,7 +3,6 @@ import {
   CheckCheckIcon,
   ChevronRightIcon,
   type LucideIcon,
-  MailCheckIcon,
   MailXIcon,
   PauseIcon,
   PlayIcon,
@@ -15,7 +14,6 @@ import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 import type { AdminNotificationsOverview } from "./notifications-query";
@@ -25,7 +23,6 @@ import { DeleteAllDialog } from "./delete-all-dialog";
 export interface NotificationsSettingsSheetBodyProps {
   actions: NotificationsAdminActions;
   counts: AdminNotificationsOverview["counts"];
-  emailConfigured: boolean;
   settings: AdminNotificationsOverview["settings"];
   workers: AdminNotificationsOverview["workers"];
 }
@@ -90,43 +87,6 @@ const RowText = ({
   </span>
 );
 
-const ActionRow = ({
-  description,
-  Icon,
-  label,
-  onRun,
-}: {
-  description: string;
-  Icon: LucideIcon;
-  label: string;
-  onRun: () => Promise<void>;
-}) => {
-  const t = useTranslations("admin.system.notifications.tools");
-  const [isRunning, setIsRunning] = React.useState(false);
-
-  return (
-    <li className="flex min-h-12 items-center gap-3 px-4 py-3">
-      <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
-      <RowText description={description} label={label} />
-      <Button
-        aria-label={t("run_label", { label })}
-        className="shrink-0"
-        isLoading={isRunning}
-        onClick={() => {
-          setIsRunning(true);
-          void onRun().finally(() => {
-            setIsRunning(false);
-          });
-        }}
-        size="sm"
-        variant="outline"
-      >
-        {t("run")}
-      </Button>
-    </li>
-  );
-};
-
 const DangerRow = ({
   confirm,
   description,
@@ -176,12 +136,10 @@ const DangerRow = ({
 export const NotificationsSettingsSheetBody = ({
   actions,
   counts,
-  emailConfigured,
   settings,
   workers,
 }: NotificationsSettingsSheetBodyProps) => {
   const t = useTranslations("admin.system.notifications.settings");
-  const tTools = useTranslations("admin.system.notifications.tools");
   const tDanger = useTranslations("admin.system.notifications.danger");
   const tError = useTranslations("core.global.errors");
 
@@ -193,33 +151,6 @@ export const NotificationsSettingsSheetBody = ({
 
   return (
     <div className="flex flex-col gap-6 px-4 py-5">
-      {emailConfigured ? (
-        <Group title={t("groups.tools")}>
-          <ActionRow
-            description={tTools("test_email.desc")}
-            Icon={MailCheckIcon}
-            label={tTools("test_email.label")}
-            onRun={async () => {
-              const mutation = await actions.sendTestEmail();
-              if (mutation.error !== undefined) {
-                if (mutation.status === 400) {
-                  toast.error(tError("title"), {
-                    description: tTools("test_email.not_configured"),
-                  });
-                } else failed();
-
-                return;
-              }
-              toast.success(tTools("test_email.success"), {
-                description: tTools("test_email.success_desc", {
-                  id: mutation.data.deliveryId,
-                }),
-              });
-            }}
-          />
-        </Group>
-      ) : null}
-
       <Group title={t("groups.danger")} tone="danger">
         <li className="text-muted-foreground px-4 py-3 text-xs leading-relaxed">
           {tDanger("intro")}
@@ -229,6 +160,7 @@ export const NotificationsSettingsSheetBody = ({
             confirm={trigger => (
               <ConfirmActionAlertDialog
                 description={tDanger("resume.confirm_desc")}
+                icon={<PlayIcon aria-hidden />}
                 onSubmit={async ({ onClose }) => {
                   const mutation = await actions.resume();
                   if (mutation.error !== undefined) {
@@ -263,6 +195,7 @@ export const NotificationsSettingsSheetBody = ({
             confirm={trigger => (
               <ConfirmActionAlertDialog
                 description={tDanger("pause.confirm_desc")}
+                icon={<PauseIcon aria-hidden />}
                 onSubmit={async ({ onClose }) => {
                   const mutation = await actions.pause();
                   if (mutation.error !== undefined) {
@@ -292,6 +225,7 @@ export const NotificationsSettingsSheetBody = ({
               description={tDanger("cancel_emails.confirm_desc", {
                 count: counts.queuedEmails,
               })}
+              icon={<MailXIcon aria-hidden />}
               onSubmit={async ({ onClose }) => {
                 const mutation = await actions.cancelQueuedEmails();
                 if (mutation.error !== undefined) {
@@ -322,6 +256,7 @@ export const NotificationsSettingsSheetBody = ({
               description={tDanger("read_all.confirm_desc", {
                 count: counts.unreadItems,
               })}
+              icon={<CheckCheckIcon aria-hidden />}
               onSubmit={async ({ onClose }) => {
                 const mutation = await actions.markEverythingRead();
                 if (mutation.error !== undefined) {
