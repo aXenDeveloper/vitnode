@@ -13,6 +13,7 @@ import type {
 } from "./use-content-comments";
 
 import { sessionQueryOptions } from "../auth/session-query";
+import { contentFollowQueryKey } from "../follow/query";
 import { useContentComments } from "./use-content-comments";
 
 interface CommentRecord {
@@ -136,7 +137,7 @@ const mount = <TRecord = CommentRecord,>(
     },
   );
 
-  return { ...hook, thread };
+  return { ...hook, queryClient, thread };
 };
 
 const mountLoaded = async (
@@ -531,6 +532,29 @@ describe("useContentComments", () => {
     expect(load).toHaveBeenCalledWith(1);
     expect(outcome).toStrictEqual({ ok: true, value: expected });
   });
+
+  it.each([
+    { invalidated: true, parentId: null, status: 201 },
+    { invalidated: true, parentId: 1, status: 201 },
+    { invalidated: false, parentId: null, status: 422 },
+  ])(
+    "a create answering $status (parent $parentId) marks follow queries stale: $invalidated",
+    async ({ invalidated, parentId, status }) => {
+      const create = vi.fn(async () => await Promise.resolve(respond(status)));
+      const { queryClient, result } = await mountLoaded({ create });
+      const followKey = contentFollowQueryKey(user.id, "forum.topic", 1);
+      queryClient.setQueryData(followKey, { following: false });
+
+      await act(async () => {
+        await result.current.requestCreate({ body: doc("hi"), parentId });
+      });
+
+      expect(create).toHaveBeenCalledOnce();
+      expect(queryClient.getQueryState(followKey)?.isInvalidated).toBe(
+        invalidated,
+      );
+    },
+  );
 
   const create = vi.fn();
 

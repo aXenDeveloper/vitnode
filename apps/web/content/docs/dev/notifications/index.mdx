@@ -4,8 +4,8 @@ description: Send persistent notifications from a VitNode plugin, with an inbox 
 icon: Bell
 ---
 
-import { ImgDocs } from '@/components/fumadocs/img'
-import bell from './notifications-bell.png'
+import { ImgDocs } from "@/components/fumadocs/img";
+import bell from "./notifications-bell.png";
 
 VitNode notifications give every member an inbox under the bell in the site header. A plugin calls `c.get("notifications").publish()` from an API route. Core then stores the notification, delivers it to each recipient, updates their unread count live and sends email to members who asked for it.
 
@@ -18,13 +18,13 @@ VitNode notifications give every member an inbox under the bell in the site head
 
 Your plugin decides who might care about something. Core decides who actually receives it, and how.
 
-| Your plugin                                               | Core                                                                   |
-| --------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Declares a notification type with `buildNotificationType` | Lists the type on every member's preferences page                      |
-| Passes candidate user ids as `recipients`                 | Drops the actor, deleted users and members who turned the type off     |
-| Answers "who may see this?" in `access`                   | Calls `access` in batches, again before email and when the inbox loads |
+| Your plugin                                               | Core                                                                                               |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Declares a notification type with `buildNotificationType` | Lists the type on every member's preferences page                                                  |
+| Passes candidate user ids as `recipients`                 | Drops the actor, deleted users and members who turned the type off                                 |
+| Answers "who may see this?" in `access`                   | Calls `access` in batches, again before email and when the inbox loads                             |
 | Returns plain text from `present`                         | Shows it as plain text (markup is never rendered), drops unsafe links and translates per recipient |
-| Sends one `idempotencyKey` per real-world event           | Ignores repeats, retries failed work and never delivers twice          |
+| Sends one `idempotencyKey` per real-world event           | Ignores repeats, retries failed work and never delivers twice                                      |
 
 ## Notification or toast?
 

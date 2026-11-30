@@ -57,47 +57,34 @@
             "placeholder": "Article title"
           },
           "alt": {
-            "placeholder": "What the image shows",
-            "hint": "Read aloud by screen readers instead of the image.",
-            "file_default": "Left empty, the image's default ALT text shown above is used."
+            "placeholder": "What the image shows"
           },
           "counter": {
             "title": "Search results show about {max} characters.",
             "coverImageAlt": "Screen readers read about {max} characters before pausing."
           },
           "translate": {
-            "button": "Translate",
-            "menu": "Translate from {language} into",
             "complete": "Complete",
             "missing": "{count, plural, one {# field missing} other {# fields missing}}",
             "outdated": "Outdated",
             "active": "Translating into {language}",
-            "exit": "Stop translating",
-            "source": "{language} · source",
-            "target": "{language}",
-            "field": "Translate",
-            "field_again": "Translate again",
             "slug": "Generate from title",
             "missing_fields": "Translate missing fields",
-            "outdated_banner": "The {language} version changed after this translation was last saved.",
-            "update_all": "Update all with AI",
-            "dismiss": "Dismiss",
-            "empty_source": "No {language} text yet.",
             "status": {
               "done": "Translated",
-              "missing": "Missing",
-              "unavailable": "Nothing to translate"
+              "missing": "Missing"
             },
             "field_into": "Translate into {language}",
-            "outdated_fields": "Changed in {language} since translated: {fields}.",
             "update_changed": "Update changed fields with AI",
             "mark_reviewed": "Mark as up to date",
-            "fields": {
-              "title": "title",
-              "content": "content",
-              "coverImageAlt": "image ALT text",
-              "friendlyUrl": "URL"
-            }
+            "languages": "Languages",
+            "tab_source": "source",
+            "source_label": "{language}:",
+            "from": "Translate from {language}",
+            "checklist_title": "{language} translation",
+            "progress": "{done}/{total} translated",
+            "show_source": "Show full {language}",
+            "hide_source": "Show less"
           },
           "ai": {
             "translating": "Translating…",
@@ -167,10 +154,41 @@
             "cover_cropped": "The cover, cropped to fit social cards.",
             "alt_edit": "Edit under the cover"
           },
-          "shared_fields": "Same in every language",
-          "live_preview": {
-            "open": "Live preview",
-            "close": "Hide live preview"
+          "article": {
+            "title": "Article",
+            "desc": "Written in {language}.",
+            "translating": "Editing {language}. Progress is in the sidebar."
+          },
+          "cover": "Cover image",
+          "organisation": {
+            "title": "Organisation"
+          },
+          "preview": {
+            "open": "Preview",
+            "tooltip": "Preview the article as readers will see it",
+            "title": "Preview",
+            "unsaved": "{language} · not saved yet",
+            "untitled": "Untitled article",
+            "frame": "Article preview",
+            "close": "Close preview",
+            "device": {
+              "label": "Preview device",
+              "desktop": "Desktop",
+              "tablet": "Tablet",
+              "mobile": "Mobile"
+            },
+            "orientation": {
+              "label": "Orientation",
+              "portrait": "Portrait",
+              "landscape": "Landscape"
+            },
+            "resize": {
+              "width": "Resize preview width",
+              "height": "Resize preview height",
+              "both": "Resize preview"
+            },
+            "size": "{width} × {height}",
+            "zoom": "{percent}%"
           }
         }
       },

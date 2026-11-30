@@ -1080,7 +1080,7 @@ export const buildContentSchemas = <TDefinition>({
     // The shapes are assembled in a loop, so their Zod types are erased.
     // Re-attaching the descriptor-derived types here means every consumer -
     // route handler, service, AdminCP - stays fully typed with no further
-    // casts. `buildContentSchemas` is covered by `schemas.test-d.ts`.
+    // casts.
     create: create as unknown as z.ZodType<ContentCreateInput<TDefinition>>,
     filters: z.object({
       ...filterShape(writableFields, idStrategy),

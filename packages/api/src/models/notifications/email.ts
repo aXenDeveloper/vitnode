@@ -1,7 +1,11 @@
 import { and, asc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import { createElement } from "react";
 
-import type { NotificationTypePreference } from "@/database/notifications";
+import type {
+  NotificationFollowPreferencesState,
+  NotificationTypePreference,
+} from "@/database/notifications";
+import type { NotificationFollowContext } from "@/lib/notifications/preferences";
 import type { NotificationEmailMode } from "@/lib/notifications/types";
 
 import { core_languages } from "@/database/languages";
@@ -19,12 +23,14 @@ import NotificationEmailTemplate, {
 import { getQueueBackoffDate } from "@/lib/api/get-queue-backoff-date";
 import { CONFIG } from "@/lib/config";
 import { latestEndedDigestPeriod } from "@/lib/notifications/digest-period";
+import { resolveFollowPreferences } from "@/lib/notifications/follow";
 import {
   NOTIFICATION_DIGEST_SCHEDULE,
-  resolveNotificationChannels,
+  resolveRecipientNotificationChannels,
 } from "@/lib/notifications/preferences";
 import { sanitizeDeliveryError } from "@/lib/notifications/safe";
 
+import type { ActiveFollowLookup } from "./follow";
 import type { NotificationEventRow } from "./render";
 import type {
   NotificationsContext,
@@ -33,6 +39,7 @@ import type {
 
 import { dispatchEmailDrain } from "./email-queue";
 import { valuesList } from "./fanout";
+import { loadActiveFollows, notificationFollowContextOf } from "./follow";
 import {
   checkNotificationAccess,
   createTranslatorCache,
@@ -69,24 +76,58 @@ const providerIdempotencyKey = (delivery: DeliveryRow) =>
 const currentEmailMode = ({
   c,
   event,
+  follow,
   preferences,
   settings,
 }: {
   c: NotificationsContext;
   event: NotificationEventRow;
+  /** The member's follow settings and active follows, for a type with a `follow` hook. */
+  follow: {
+    lookup: ActiveFollowLookup;
+    preferences: NotificationFollowPreferencesState | null;
+    userId: number;
+  };
   preferences: Record<string, NotificationTypePreference>;
   settings: NotificationSettingsSnapshot;
 }): NotificationEmailMode => {
   const resolved = resolveEvent(c, event);
   if (!resolved) return "none";
+  const context = notificationFollowContextOf(
+    resolved.registered,
+    event,
+    resolved.data,
+  );
 
-  return resolveNotificationChannels({
+  return resolveRecipientNotificationChannels({
     definition: resolved.registered.definition,
     emailConfigured: isEmailConfigured(c),
+    follow: context
+      ? {
+          context,
+          emailEnabled: resolveFollowPreferences(follow.preferences)
+            .followEmailEnabled,
+          row: follow.lookup(follow.userId, context),
+        }
+      : undefined,
     policy: settings.policies.get(event.type),
     preference: preferences[event.type],
   }).email;
 };
+
+/** Every follow context among `events`, to read their follows in one query. */
+const followContextsOf = (
+  c: NotificationsContext,
+  events: NotificationEventRow[],
+): NotificationFollowContext[] =>
+  events.flatMap(event => {
+    const resolved = resolveEvent(c, event);
+    const context = resolved
+      ? notificationFollowContextOf(resolved.registered, event, resolved.data)
+      : null;
+
+    return context ? [context] : [];
+  });
 
 interface ClaimedReceipt {
   createdAt: Date;
@@ -177,6 +218,7 @@ const deliverNotificationEmail = async (
   const [user] = await db
     .select({
       email: core_users.email,
+      followPreferences: core_notification_user_state.followPreferences,
       id: core_users.id,
       language: core_users.language,
       name: core_users.name,
@@ -201,32 +243,6 @@ const deliverNotificationEmail = async (
     preferencesLabel: t("core.notifications.email.preferences"),
     preferencesUrl: preferencesUrl(),
   };
-
-  if (delivery.mode === "test") {
-    const built = await emailModel.build({
-      content: props =>
-        createElement(NotificationEmailTemplate, {
-          ...props,
-          ...commonProps,
-          entries: [
-            {
-              body: t("core.notifications.email.test_body"),
-              title: t("core.notifications.email.test_title"),
-              url: absoluteUrl("/notifications"),
-            },
-          ],
-          heading: t("core.notifications.email.test_title"),
-        }),
-      locale,
-      subject: t("core.notifications.email.test_subject"),
-      to: user.email,
-    });
-    const sent = await emailModel.deliver(built, {
-      idempotencyKey: providerIdempotencyKey(delivery),
-    });
-
-    return { providerMessageId: sent.id, status: "sent" };
-  }
 
   const claimed: ClaimedReceipt[] = (
     await db
@@ -260,10 +276,24 @@ const deliverNotificationEmail = async (
   const replan: number[] = [];
   const kept: { event: NotificationEventRow; receipt: ClaimedReceipt }[] = [];
 
+  // Read now, not when it was queued: an unfollow, a re-follow after the
+  // event or a changed follow mode applies to email still waiting.
+  const followLookup = await loadActiveFollows(db, {
+    contexts: followContextsOf(
+      c,
+      claimed.map(receipt => receipt.event),
+    ),
+    userIds: [user.id],
+  });
   for (const receipt of claimed) {
     const mode = currentEmailMode({
       c,
       event: receipt.event,
+      follow: {
+        lookup: followLookup,
+        preferences: user.followPreferences,
+        userId: user.id,
+      },
       preferences,
       settings,
     });
@@ -586,6 +616,7 @@ export const planNotificationDigests = async (
     const [profiles, receipts] = await Promise.all([
       db
         .select({
+          followPreferences: core_notification_user_state.followPreferences,
           languageTimeZone: core_languages.timezone,
           preferences: core_notification_user_state.preferences,
           timeZone: core_users.timeZone,
@@ -619,6 +650,13 @@ export const planNotificationDigests = async (
     ]);
 
     const profileOf = new Map(profiles.map(row => [row.userId, row]));
+    const followLookup = await loadActiveFollows(db, {
+      contexts: followContextsOf(
+        c,
+        receipts.map(receipt => receipt.event),
+      ),
+      userIds,
+    });
     const plans = new Map<string, PlannedDelivery>();
     const dropped: { eventId: number; userId: number }[] = [];
 
@@ -628,6 +666,11 @@ export const planNotificationDigests = async (
         ? currentEmailMode({
             c,
             event: receipt.event,
+            follow: {
+              lookup: followLookup,
+              preferences: profile.followPreferences,
+              userId: receipt.userId,
+            },
             preferences: profile.preferences ?? {},
             settings,
           })

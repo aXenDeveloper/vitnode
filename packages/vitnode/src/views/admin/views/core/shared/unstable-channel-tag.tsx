@@ -1,0 +1,31 @@
+import { FlaskConicalIcon } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import { Badge } from "@/components/ui/badge";
+
+import { unstableChannelLabel, unstableChannelOf } from "./unstable-channel";
+
+/**
+ * A flask badge naming the pre-release channel of `version` (`Canary`, `Beta`,
+ * `RC`, …); renders nothing for a stable version. Release candidates get a
+ * neutral outline, every other channel the warning tone. Reads the
+ * `admin.global` shell messages, so it works on any AdminCP route.
+ */
+export const UnstableChannelTag = ({ version }: { version: string }) => {
+  const t = useTranslations("admin.global.unstable");
+  const channel = unstableChannelOf(version);
+  if (channel === null) return null;
+
+  const label = unstableChannelLabel(channel);
+
+  return (
+    <Badge
+      title={t("hint", { channel: label })}
+      variant={channel === "rc" ? "outline" : "warning"}
+    >
+      <FlaskConicalIcon aria-hidden data-icon="inline-start" />
+      {label}
+      <span className="sr-only">{t("sr")}</span>
+    </Badge>
+  );
+};

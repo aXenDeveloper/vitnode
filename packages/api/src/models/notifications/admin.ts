@@ -134,9 +134,6 @@ export const getNotificationsOverview = async (c: NotificationsContext) => {
       queuedEmails: countBy(deliveryRows).pending ?? 0,
       unreadItems: totals.unreadItems,
     },
-    email: {
-      adapterConfigured: !!core.email?.adapter,
-    },
     health: {
       cronActive: core.hasCronAdapter,
       cronStale: cronHealth.stale,
@@ -160,6 +157,7 @@ export const getNotificationsOverview = async (c: NotificationsContext) => {
         }),
         emailSupported: !!definition.email,
         grouped: !!definition.grouping,
+        icon: definition.icon ?? null,
         id: definition.id,
         label: translateOr(t, [definition.label], definition.id),
         mandatory: !!definition.mandatory,
@@ -316,36 +314,6 @@ export const retryNotificationDelivery = async (
   }
 
   await dispatchEmailDrain(c);
-};
-
-export const queueNotificationTestEmail = async (
-  c: NotificationsContext,
-  adminUserId: number,
-): Promise<{ deliveryId: number }> => {
-  if (!isEmailConfigured(c)) {
-    throw new HTTPException(400, {
-      message: "Notification email is not configured.",
-    });
-  }
-
-  const now = new Date();
-  const [delivery] = await c
-    .get("db")
-    .insert(core_notification_deliveries)
-    .values({
-      availableAt: now,
-      channel: "email",
-      createdAt: now,
-      idempotencyKey: `test:${adminUserId}:${now.getTime()}`,
-      mode: "test",
-      updatedAt: now,
-      userId: adminUserId,
-    })
-    .returning({ id: core_notification_deliveries.id });
-
-  await dispatchEmailDrain(c);
-
-  return { deliveryId: delivery.id };
 };
 
 const MISMATCH_SCAN_LIMIT = 500;

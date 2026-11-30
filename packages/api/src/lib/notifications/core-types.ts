@@ -7,6 +7,7 @@ import { buildNotificationType } from "./registry";
 
 export const adminMessageNotification = buildNotificationType({
   id: "core.admin_message",
+  icon: "megaphone",
   version: 1,
   schema: z.object({
     description: z.string().max(1000).optional(),
@@ -44,6 +45,7 @@ const utcDateTimeFormat = (locale: string): Intl.DateTimeFormat => {
 /** Sent to a member when a moderator warns them. Never carries staff notes. */
 export const warningIssuedNotification = buildNotificationType({
   id: "core.warning_issued",
+  icon: "triangle-alert",
   version: 2,
   schema: z.object({
     message: z
@@ -82,6 +84,7 @@ export const warningIssuedNotification = buildNotificationType({
 /** Sent to a member when a warning of theirs is revoked. */
 export const warningRevokedNotification = buildNotificationType({
   id: "core.warning_revoked",
+  icon: "shield-check",
   version: 1,
   schema: z.object({
     points: z.number().int().min(0),
@@ -106,6 +109,7 @@ export const warningRevokedNotification = buildNotificationType({
 /** Sent to a member whose account a threshold suspended. */
 export const accountSuspendedNotification = buildNotificationType({
   id: "core.account_suspended",
+  icon: "ban",
   version: 1,
   schema: z.object({
     endsAt: z.string().nullable(),
@@ -131,6 +135,7 @@ export const accountSuspendedNotification = buildNotificationType({
 /** Sent to a member when staff lift one of their suspensions. */
 export const suspensionRevokedNotification = buildNotificationType({
   id: "core.suspension_revoked",
+  icon: "user-round-check",
   version: 1,
   schema: z.object({ sanctionId: z.number().int() }),
   category: "account",
@@ -152,6 +157,7 @@ export const suspensionRevokedNotification = buildNotificationType({
  */
 export const reactionReceivedNotification = buildNotificationType({
   id: "core.reaction_received",
+  icon: "smile-plus",
   version: 1,
   schema: z.object({
     pluginId: z.string(),

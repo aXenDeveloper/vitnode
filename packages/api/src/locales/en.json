@@ -120,10 +120,7 @@
         "digest_subject_weekly": "Your weekly summary: {count, plural, one {# notification} other {# notifications}}",
         "digest_heading_daily": "Here's what happened today",
         "digest_heading_weekly": "Here's what happened this week",
-        "digest_more": "And {count, plural, one {# more notification} other {# more notifications}} waiting for you.",
-        "test_subject": "Test notification email",
-        "test_title": "Notification emails work",
-        "test_body": "If you can read this, notification emails from this site reach your inbox. No action needed."
+        "digest_more": "And {count, plural, one {# more notification} other {# more notifications}} waiting for you."
       }
     },
     "content": {

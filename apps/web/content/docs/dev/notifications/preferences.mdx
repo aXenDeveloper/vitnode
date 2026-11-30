@@ -4,8 +4,8 @@ description: How VitNode decides which notifications each member gets in the inb
 icon: SlidersHorizontal
 ---
 
-import { ImgDocs } from '@/components/fumadocs/img'
-import preferencesRow from './notification-preferences-row.png'
+import { ImgDocs } from "@/components/fumadocs/img";
+import preferencesRow from "./notification-preferences-row.png";
 
 Members choose, per notification type, whether it shows in their notification list, whether it comes as push and how it reaches them by email. Core builds the page at `/settings/notifications` from the registered types, so a new plugin's types appear there with no UI code.
 
@@ -14,7 +14,7 @@ Members choose, per notification type, whether it shows in their notification li
 `/settings/notifications` has two parts:
 
 - **Where notifications reach you** turns push and email on or off for the whole account. The **Email** switch turns notification email off for every type the member can change, after a confirmation.
-- **What you get notified about** lists one row per type. The bell, phone and mail icons show what is on. Opening a row shows a switch per channel and, when email is on, a choice between **Right away**, **Daily digest** and **Weekly digest**.
+- **What you get notified about** lists one row per type, with the type's own icon in front of its name. The bell, phone and mail icons on the right show what is on. Opening a row shows a switch per channel and, when email is on, a choice between **Right away**, **Daily digest** and **Weekly digest**.
 
 <ImgDocs
   src={preferencesRow}
@@ -54,6 +54,19 @@ A type offers email only when it declares `email`, an [email adapter](/docs/dev/
 | Chose **Right away**                   | yes               | immediate, their choice          |
 | Turned the notification list off       | no                | weekly, email is independent     |
 | Anyone, after email is set to Disabled | yes               | none                             |
+
+## Follows
+
+Members who [follow](/docs/content-engine/follows) a topic or article choose its delivery in the panel beside the Follow button, separately from the per-type rows: in-app notifications on or off, and an email mode (no emails, every new comment, daily or weekly, shown only when the site sends email). A follow with both off stays a follow without notifications. It never mutes direct replies; those keep the type's preferences.
+
+The **Following** section on `/settings/notifications` holds two account defaults:
+
+| Setting                                            | Default             | Effect                                                                                  |
+| -------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
+| **Follow what I reply to**                         | off                 | A comment or reply follows its topic or article, unless the member unfollowed it before |
+| **Notify me in the app** and **Email new follows** | in-app on, no email | The delivery a new follow starts with                                                   |
+
+Changing a default never rewrites existing follows. The **Email** switch above also mutes email from every follow; each follow keeps its saved mode, so turning email back on restores it. Follow email goes into the same [digests](/docs/dev/notifications/email-and-digests#how-digests-are-scheduled) as other notifications, and AdminCP type policies apply: a type locked for members caps follow email at its own mode.
 
 ## Time zone
 

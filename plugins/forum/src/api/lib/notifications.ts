@@ -16,14 +16,20 @@ export const commentNotifications = buildContentNotifications({
     replies: {
       id: "forum.comment_reply",
       preset: "threadReply",
-      recipients: { authorField: "author", rootAuthorField: "author" },
+      recipients: {
+        authorField: "author",
+        rootAuthorField: "author",
+        rootFollowers: true,
+      },
       messages: {
         label: "@vitnode/forum.notifications.comment_reply.label",
         description: "@vitnode/forum.notifications.comment_reply.description",
         comment: "@vitnode/forum.notifications.comment_reply.comment",
         reply: "@vitnode/forum.notifications.comment_reply.reply",
+        followed: "@vitnode/forum.notifications.comment_reply.followed",
       },
       target: ({ content }) => commentPermalink(content.slug),
+      email: true,
     },
     decisions: {
       id: "forum.comment_decision",

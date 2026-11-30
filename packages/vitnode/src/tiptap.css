@@ -340,3 +340,55 @@
     animation: none;
   }
 }
+
+/* Quick Ask: the range it works on (components/tiptap/quick-ask). */
+.quick-ask-selected,
+.quick-ask-writing,
+.quick-ask-written {
+  @apply bg-primary/15 rounded-xs;
+}
+
+/* Breathes while the answer is written; only the tint moves, never the text. */
+.quick-ask-writing {
+  animation: quick-ask-writing 1.2s cubic-bezier(0.645, 0.045, 0.355, 1)
+    infinite alternate;
+}
+
+@keyframes quick-ask-writing {
+  from {
+    background-color: color-mix(in oklab, var(--color-primary) 6%, transparent);
+  }
+  to {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 24%,
+      transparent
+    );
+  }
+}
+
+/* New text lands brighter, then settles to the resting tint. */
+.quick-ask-written {
+  animation: quick-ask-written 700ms
+    var(--ease-fluid, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes quick-ask-written {
+  from {
+    background-color: color-mix(
+      in oklab,
+      var(--color-primary) 38%,
+      transparent
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-ask-writing {
+    animation: none;
+  }
+
+  .quick-ask-written {
+    animation-duration: 200ms;
+  }
+}

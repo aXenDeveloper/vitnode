@@ -3,9 +3,10 @@
     "notifications": {
       "comment_reply": {
         "label": "Comments and replies",
-        "description": "Someone comments on your topic or replies to your comment.",
+        "description": "Someone comments on your topic or a topic you follow, or replies to your comment.",
         "comment": "{actor} commented on \"{title}\"",
-        "reply": "{actor} replied to your comment in \"{title}\""
+        "reply": "{actor} replied to your comment in \"{title}\"",
+        "followed": "{actor} commented on \"{title}\", a topic you follow"
       },
       "comment_decision": {
         "label": "Comment reviews",

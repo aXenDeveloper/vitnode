@@ -4,6 +4,7 @@ import type { ContentPublicationAction } from "@vitnode/api/content/publication"
 import type { AnyContentTypeDefinition } from "@vitnode/api/content/types";
 import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
+import type { RegisteredFrontendContentType } from "@/content/index";
 import type { ContentApiTarget } from "@/views/admin/views/content/content-request";
 import type { ContentItem } from "@/views/admin/views/content/form/item-query";
 import type {
@@ -27,6 +28,10 @@ import {
   removeContentItem,
   removeContentOptions,
 } from "@/views/admin/views/content/lib/invalidate";
+import {
+  contentRelationAvailableQuery,
+  contentRequiredRelations,
+} from "@/views/admin/views/content/required-relations";
 import {
   deleteContentInBrowser,
   duplicateContentInBrowser,
@@ -78,6 +83,23 @@ export const contentListPageQuery = (args: ContentListQueryArgs) =>
     fetchPage: fetchContentListPage,
     request: contentListRequestFor(args),
   });
+
+/**
+ * One "is there anything to pick?" query per required relation of a content
+ * type - built here so the list loader and the create button share a key.
+ */
+export const contentRequiredRelationQueries = ({
+  definition,
+  pluginId,
+}: Pick<RegisteredFrontendContentType, "definition" | "pluginId">) =>
+  contentRequiredRelations(definition).map(relation => ({
+    query: contentRelationAvailableQuery({
+      contentTypeId: definition.id,
+      relation,
+      target: contentApiTarget(definition, pluginId),
+    }),
+    relation,
+  }));
 
 export const invalidateContentAfterWrite = async (
   queryClient: QueryClient,

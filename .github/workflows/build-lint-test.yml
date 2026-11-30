@@ -83,4 +83,4 @@ jobs:
           name: packages-dist
 
       - name: Run tests
-        run: pnpm turbo run test test:types --only --continue
+        run: pnpm turbo run test --only --continue

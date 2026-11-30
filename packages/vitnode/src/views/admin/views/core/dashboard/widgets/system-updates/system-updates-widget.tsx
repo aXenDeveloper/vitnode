@@ -15,6 +15,7 @@ import { useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
 import { ADMIN_PLUGINS_HREF } from "@/views/admin/layouts/sidebar/nav/nav-model";
+import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
 import {
   type AdminUpdateSummary,
   useAdminUpdateSummary,
@@ -189,7 +190,10 @@ export const SystemUpdatesWidget = () => {
           {data.core.version === null ? (
             <Unknown />
           ) : (
-            <span className="truncate font-mono">{data.core.version}</span>
+            <>
+              <UnstableChannelTag version={data.core.version} />
+              <span className="truncate font-mono">{data.core.version}</span>
+            </>
           )}
           {known && data.core.latestVersion !== null ? (
             <span className="text-primary shrink-0 font-mono">

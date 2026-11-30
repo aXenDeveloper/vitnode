@@ -46,6 +46,7 @@ import type {
   ResolvedContentDeliveryConfig,
   ResolvedContentDuplicationConfig,
   ResolvedContentEditorialConfig,
+  ResolvedContentFollowConfig,
   ResolvedContentLocalizationConfig,
   ResolvedContentPublicApiConfig,
   ResolvedContentSearchConfig,
@@ -75,6 +76,7 @@ import {
   assertSlugSources,
   bindSelfRelations,
 } from "./define-fields";
+import { resolveFollow } from "./define-follow";
 import {
   resolveDuplication,
   resolveIdStrategy,
@@ -307,6 +309,7 @@ export const defineContentType = <
     | undefined = undefined,
   TPublicPeople extends ContentPublicPersonField<TFields> = never,
   TPublicListField extends TPublicField = never,
+  TFollow extends boolean = false,
 >({
   access,
   admin = {},
@@ -316,6 +319,7 @@ export const defineContentType = <
   duplication,
   editorial,
   fields,
+  follow,
   id,
   idStrategy,
   indexes = [],
@@ -397,6 +401,14 @@ export const defineContentType = <
    * are generated and cannot be redeclared.
    */
   fields: TFields;
+  /**
+   * Lets signed-in members follow a record and hear about new comments and
+   * replies in its thread (a forum topic, a blog article). Needs `publicApi`;
+   * adds `GET`, `PUT` and `DELETE /{id}/follow` to the public module. Pair it
+   * with `recipients.rootFollowers` on the thread's `threadReply` rule.
+   * Defaults to `false`.
+   */
+  follow?: TFollow;
   /**
    * Stable identifier, `plugin.entity` (lowercase, dot separated), e.g.
    * `blog.post`. Used for events, cache tags, i18n keys and the permission
@@ -511,7 +523,7 @@ export const defineContentType = <
   ContentPublicWriteResolved<TPublicWrite>,
   ContentPublicPeopleResolved<TPublicPeople>,
   ContentPublicListFieldsResolved<TPublicListField>
-> => {
+> & { follow: ResolvedContentFollowConfig<TFollow> } => {
   if (!CONTENT_ID_PATTERN.test(id)) {
     throw new ContentEngineError(
       `Content type id "${id}" must look like "plugin.entity" (lowercase, dot separated).`,
@@ -777,6 +789,10 @@ export const defineContentType = <
     publicApi: resolvedPublicApi,
   });
 
+  const resolvedFollow = resolveFollow<TFollow>(id, follow, {
+    publicApi: resolvedPublicApi,
+  });
+
   const resolvedDuplication = resolveDuplication(
     id,
     duplication,
@@ -803,7 +819,7 @@ export const defineContentType = <
     ContentPublicWriteResolved<TPublicWrite>,
     ContentPublicPeopleResolved<TPublicPeople>,
     ContentPublicListFieldsResolved<TPublicListField>
-  > = {
+  > & { follow: ResolvedContentFollowConfig<TFollow> } = {
     access: resolveContentTypeAccess(id, fieldMap, access),
     admin: resolvedAdmin,
     autoTranslate: resolveAutoTranslate(id, autoTranslate, {
@@ -829,6 +845,7 @@ export const defineContentType = <
     >,
     // The rebound copy, so a self-relation resolves rather than throwing.
     fields: fieldMap as unknown as TFields,
+    follow: resolvedFollow,
     id,
     idStrategy: resolvedIdStrategy as TIdStrategy,
     indexes: resolvedIndexes,

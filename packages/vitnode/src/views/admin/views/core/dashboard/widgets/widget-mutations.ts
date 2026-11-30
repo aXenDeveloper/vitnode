@@ -1,6 +1,3 @@
-import type { zodSendNotificationSchema } from "@vitnode/api/modules/admin/routes/send-notification.route";
-import type { z } from "zod";
-
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
@@ -32,27 +29,5 @@ export const saveWidgetSettingsInBrowser = async ({
     // `rawApiFetch` throws on a 500 with the server's own error text, already
     // logged where a log belongs. The caller needs an outcome, not a stack.
     return { error: "Failed to save the widget settings." };
-  }
-};
-
-/** One notification, sent to one user. */
-export const sendNotificationInBrowser = async (
-  body: z.infer<typeof zodSendNotificationSchema>,
-): Promise<DashboardMutationResult> => {
-  try {
-    const response = await fetcherClient({
-      plugin: manifest.id,
-      args: { body },
-      method: "post",
-      module: "admin",
-      options: { credentials: "include" },
-      path: "/notifications/send",
-    });
-
-    if (!response.ok) return { error: await response.text() };
-
-    return undefined;
-  } catch {
-    return { error: "Failed to send the notification." };
   }
 };

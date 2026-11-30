@@ -183,6 +183,8 @@ export const NotificationsFeed = ({
   const shouldReduceMotion = useReducedMotion();
   const hasLoadMoreRow = feed.hasNextPage || feed.isFetchNextPageError;
 
+  // React Compiler skips this component; nothing memoized reads the virtualizer.
+  // oxlint-disable-next-line react/incompatible-library
   const virtualizer = useVirtualizer({
     count: items.length + (hasLoadMoreRow ? 1 : 0),
     estimateSize: () => ROW_ESTIMATE_PX,
@@ -201,23 +203,18 @@ export const NotificationsFeed = ({
     isFetchNextPageError,
   } = feed;
 
+  const shouldLoadMore =
+    lastIndex >= items.length - LOAD_MORE_THRESHOLD &&
+    hasNextPage &&
+    !isFetchingNextPage &&
+    !isFetchNextPageError;
+
+  // Not an event: the rendered range also reaches the end without a scroll
+  // (a short first page, rows removed), so this follows the virtualizer.
   React.useEffect(() => {
-    if (
-      lastIndex >= items.length - LOAD_MORE_THRESHOLD &&
-      hasNextPage &&
-      !isFetchingNextPage &&
-      !isFetchNextPageError
-    ) {
-      fetchNextPage();
-    }
-  }, [
-    fetchNextPage,
-    hasNextPage,
-    isFetchNextPageError,
-    isFetchingNextPage,
-    items.length,
-    lastIndex,
-  ]);
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+    if (shouldLoadMore) fetchNextPage();
+  }, [fetchNextPage, shouldLoadMore]);
 
   if (feed.isPending) {
     return (

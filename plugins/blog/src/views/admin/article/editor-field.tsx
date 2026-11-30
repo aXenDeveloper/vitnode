@@ -17,7 +17,8 @@ export const BlogArticleEditorField = (props: ItemAutoFormComponentProps) => {
   return (
     <React.Suspense fallback={<ContentFormFieldSkeleton control="editor" />}>
       <AutoFormEditor
-        className="[&_.ProseMirror]:min-h-[50dvh] [&_.ProseMirror]:leading-relaxed [&>:first-child]:top-14"
+        // The toolbar sticks under the editor's compact header bar.
+        className="[&_.ProseMirror]:min-h-[50dvh] [&_.ProseMirror]:leading-relaxed [&>:first-child]:top-20"
         disableScroll
         format="json"
         label={t("content.label")}

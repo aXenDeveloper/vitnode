@@ -36,7 +36,7 @@ export interface ContentNotificationRefs {
   contentTypeId: string;
   /** The reply being answered, when the notification is about a reply. */
   parentId?: null | string;
-  relation?: "comment" | "reply";
+  relation?: "comment" | "followed" | "reply";
   rootId?: null | string;
   submissionId?: number;
 }
@@ -64,7 +64,7 @@ const refsSchema = z.object({
   contentTypeId: z.string().min(1),
   decision: z.enum(["approved", "rejected"]).optional(),
   parentId: z.string().min(1).nullable().optional(),
-  relation: z.enum(["comment", "reply"]).optional(),
+  relation: z.enum(["comment", "followed", "reply"]).optional(),
   rootId: z.string().min(1).nullable().optional(),
   submissionId: z.number().int().positive().optional(),
 });

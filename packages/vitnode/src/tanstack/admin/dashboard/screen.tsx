@@ -18,6 +18,7 @@ import {
   dashboardWidgetSources,
   resolveDashboardWidgets,
 } from "@/views/admin/views/core/dashboard/widgets/resolve-widgets";
+import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
 
 import type { AdminDashboardRouteData } from "./route";
 
@@ -131,7 +132,12 @@ const AdminDashboardBoard = ({
     >
       <PageTitle
         desc={
-          vitnodeVersion ? t("version", { version: vitnodeVersion }) : undefined
+          vitnodeVersion ? (
+            <span className="flex flex-wrap items-center gap-2">
+              {t("version", { version: vitnodeVersion })}
+              <UnstableChannelTag version={vitnodeVersion} />
+            </span>
+          ) : undefined
         }
         h1={
           <>

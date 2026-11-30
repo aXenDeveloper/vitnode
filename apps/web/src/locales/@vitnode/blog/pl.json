@@ -11,47 +11,34 @@
             "placeholder": "Tytuł artykułu"
           },
           "alt": {
-            "placeholder": "Co przedstawia obraz",
-            "hint": "Czytany przez czytniki ekranu zamiast obrazu.",
-            "file_default": "Jeśli zostawisz to pole puste, użyty zostanie domyślny tekst ALT obrazu widoczny powyżej."
+            "placeholder": "Co przedstawia obraz"
           },
           "counter": {
             "title": "Wyniki wyszukiwania pokazują około {max} znaków.",
             "coverImageAlt": "Czytniki ekranu czytają około {max} znaków przed pauzą."
           },
           "translate": {
-            "button": "Tłumacz",
-            "menu": "Tłumacz z języka {language} na",
             "complete": "Gotowe",
             "missing": "{count, plural, one {brakuje # pola} few {brakuje # pól} many {brakuje # pól} other {brakuje # pola}}",
             "outdated": "Nieaktualne",
             "active": "Tłumaczenie na {language}",
-            "exit": "Zakończ tłumaczenie",
-            "source": "{language} · źródło",
-            "target": "{language}",
-            "field": "Przetłumacz",
-            "field_again": "Przetłumacz ponownie",
             "field_into": "Przetłumacz na {language}",
             "slug": "Utwórz z tytułu",
             "missing_fields": "Przetłumacz brakujące pola",
-            "outdated_banner": "Wersja {language} zmieniła się po ostatnim zapisaniu tego tłumaczenia.",
-            "update_all": "Zaktualizuj wszystko z AI",
-            "dismiss": "Ukryj",
-            "empty_source": "Brak tekstu w wersji {language}.",
             "status": {
               "done": "Przetłumaczone",
-              "missing": "Brak",
-              "unavailable": "Nie ma czego tłumaczyć"
+              "missing": "Brak"
             },
-            "outdated_fields": "Zmienione w języku {language} od czasu tłumaczenia: {fields}.",
             "update_changed": "Zaktualizuj zmienione pola z AI",
             "mark_reviewed": "Oznacz jako aktualne",
-            "fields": {
-              "title": "tytuł",
-              "content": "treść",
-              "coverImageAlt": "tekst ALT obrazu",
-              "friendlyUrl": "URL"
-            }
+            "languages": "Języki",
+            "tab_source": "źródło",
+            "source_label": "{language}:",
+            "from": "Przetłumacz z języka {language}",
+            "checklist_title": "Tłumaczenie: {language}",
+            "progress": "Przetłumaczono {done}/{total}",
+            "show_source": "Pokaż pełną wersję {language}",
+            "hide_source": "Pokaż mniej"
           },
           "ai": {
             "translating": "Tłumaczenie…",
@@ -121,10 +108,41 @@
             "cover_cropped": "Obraz wyróżniający przycięty do kart społecznościowych.",
             "alt_edit": "Edytuj pod obrazem"
           },
-          "shared_fields": "Takie samo w każdym języku",
-          "live_preview": {
-            "open": "Podgląd na żywo",
-            "close": "Ukryj podgląd na żywo"
+          "article": {
+            "title": "Artykuł",
+            "desc": "Napisany w języku {language}.",
+            "translating": "Edytujesz wersję {language}. Postęp jest w panelu bocznym."
+          },
+          "cover": "Obraz okładki",
+          "organisation": {
+            "title": "Organizacja"
+          },
+          "preview": {
+            "open": "Podgląd",
+            "tooltip": "Zobacz artykuł tak, jak zobaczą go czytelnicy",
+            "title": "Podgląd",
+            "unsaved": "{language} · jeszcze nie zapisano",
+            "untitled": "Artykuł bez tytułu",
+            "frame": "Podgląd artykułu",
+            "close": "Zamknij podgląd",
+            "device": {
+              "label": "Urządzenie podglądu",
+              "desktop": "Komputer",
+              "tablet": "Tablet",
+              "mobile": "Telefon"
+            },
+            "orientation": {
+              "label": "Orientacja",
+              "portrait": "Pionowo",
+              "landscape": "Poziomo"
+            },
+            "resize": {
+              "width": "Zmień szerokość podglądu",
+              "height": "Zmień wysokość podglądu",
+              "both": "Zmień rozmiar podglądu"
+            },
+            "size": "{width} × {height}",
+            "zoom": "{percent}%"
           }
         }
       },

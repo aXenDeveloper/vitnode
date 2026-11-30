@@ -75,6 +75,11 @@ export interface ContentFormFieldSpec {
    */
   ordered?: boolean;
   required: boolean;
+  /**
+   * `slug` fields only: the text field the slug is derived from, so the form
+   * can fill it in while the author types.
+   */
+  slugSource?: string;
 
   targetContentTypeId?: string;
   targetIdStrategy?: ContentIdStrategy;
@@ -264,7 +269,13 @@ export const projectFormField = (
     case "slug":
       // No default and no minimum: an empty slug input means "derive it",
       // and the server is what decides whether that is possible.
-      return { ...base, maxLength: fieldValue.maxLength };
+      return {
+        ...base,
+        maxLength: fieldValue.maxLength,
+        ...(fieldValue.source === undefined
+          ? {}
+          : { slugSource: fieldValue.source }),
+      };
     case "text":
     case "textarea":
       return {

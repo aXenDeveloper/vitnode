@@ -14,8 +14,27 @@ export const contentNotificationIntentSchema = z.discriminatedUnion("trigger", [
     actorId: z.number().int().positive().nullable(),
     contentTypeId: z.string().min(1),
     itemId: z.string().min(1),
+    /**
+     * When the record first became public. Decides which follows count;
+     * intents stored before follows existed have none and notify direct
+     * recipients only.
+     */
+    publishedAt: z.iso.datetime().optional(),
     ruleIds: z.array(z.string().min(1)).min(1),
     trigger: z.literal("firstPublication"),
+    v: z.literal(1),
+  }),
+  // One page of a first publication's root followers, by ascending user id.
+  // Each page publishes its event and stores the next page in one transaction.
+  z.object({
+    actorId: z.number().int().positive().nullable(),
+    contentTypeId: z.string().min(1),
+    /** Followers with a larger user id are on this page. */
+    cursor: z.number().int().nonnegative(),
+    itemId: z.string().min(1),
+    publishedAt: z.iso.datetime(),
+    ruleId: z.string().min(1),
+    trigger: z.literal("firstPublicationFollowers"),
     v: z.literal(1),
   }),
   z.object({

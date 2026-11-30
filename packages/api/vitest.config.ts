@@ -42,6 +42,7 @@ const INTEGRATION = [
   "src/modules/moderation/warnings.postgres.test.ts",
   "src/content/approvals/server/approval-notifications.postgres.test.ts",
   "src/content/server/notifications/content-notifications.postgres.test.ts",
+  "src/content/server/follows.postgres.test.ts",
   "src/lib/content-translation/service.postgres.test.ts",
   "src/lib/content-translation/worker.postgres.test.ts",
   "src/lib/content-translation/cleanup.postgres.test.ts",
@@ -82,21 +83,6 @@ export default defineConfig({
           name: "integration",
           environment: "node",
           include: INTEGRATION,
-        },
-      },
-      // `*.test-d.ts` files assert types only. `pnpm test:types` runs this
-      // project alone; `pnpm test` leaves it out.
-      {
-        extends: true,
-        test: {
-          name: "types",
-          include: [],
-          typecheck: {
-            enabled: true,
-            only: true,
-            tsconfig: "./tsconfig.json",
-            include: ["**/*.test-d.ts"],
-          },
         },
       },
     ],

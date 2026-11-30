@@ -32,7 +32,7 @@ export {
   ContentFormSection,
   ContentFormSidebar,
 } from "./layout-primitives";
-export { ContentLivePreview } from "./live-preview";
+export { ContentLivePreview, useContentFormReferences } from "./live-preview";
 export {
   ContentFormActions,
   ContentFormField,

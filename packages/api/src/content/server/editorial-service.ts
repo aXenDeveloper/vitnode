@@ -90,6 +90,7 @@ import {
   ContentFileReferenceError,
   contentSnapshotFileIds,
 } from "./files";
+import { deleteContentFollows } from "./follows";
 import { contentLocaleRouting } from "./locale-routing";
 import {
   contentNotificationActorId,
@@ -1212,6 +1213,7 @@ export const createContentEditorialService = <
           itemId: id,
         });
         await cancelContentSubmissions(tx, definition, id);
+        await deleteContentFollows(tx, definition, id);
         await recordContentNotificationCleanup(c, tx, {
           definition,
           itemId: id,

@@ -57,8 +57,7 @@ const define = ({
     ...(withPublicApi ? { publicApi } : {}),
     ...(publication ? { publication: true as const } : {}),
     // `never` because the point of every case below is a value the types reject:
-    // a widened TypeScript value or a plain-JavaScript caller. The compile-time
-    // rules are asserted in `search.test-d.ts`.
+    // a widened TypeScript value or a plain-JavaScript caller.
     search: search as never,
     tableName: "test_articles_search",
   });

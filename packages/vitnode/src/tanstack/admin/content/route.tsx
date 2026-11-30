@@ -31,7 +31,7 @@ import type {
 import { intlQueryOptions } from "../../i18n/query";
 import { requireAdminPermission } from "../screen";
 import { hasAdminPermission } from "../state";
-import { contentListPageQuery } from "./query";
+import { contentListPageQuery, contentRequiredRelationQueries } from "./query";
 import { contentListRouteParams } from "./route-search";
 
 export const contentRouteSegments = (splat: string | undefined): string[] =>
@@ -126,6 +126,38 @@ const preloadListContainers = async ({
   await Promise.all(reads);
 };
 
+/**
+ * Warms the create button's required-relation checks, so it renders disabled
+ * on the server when a relation has nothing to pick. Skipped without the
+ * create permission - the button is not rendered at all then.
+ */
+const preloadCreateRequirements = async ({
+  adminAccess,
+  entry,
+  queryClient,
+}: Pick<AdminScreenContext, "queryClient"> & {
+  adminAccess: AdminAccessState;
+  entry: RegisteredFrontendContentType;
+}): Promise<void> => {
+  if (
+    !hasAdminPermission(
+      adminAccess,
+      contentPermissionFor(entry, CONTENT_PERMISSIONS.create),
+    )
+  ) {
+    return;
+  }
+
+  await Promise.all(
+    contentRequiredRelationQueries(entry).map(
+      async ({ query }) =>
+        await queryClient
+          .query({ ...query, staleTime: "static" })
+          .catch(() => undefined),
+    ),
+  );
+};
+
 export const loadContentAdminRoute = async ({
   adminAccess,
   locale,
@@ -177,6 +209,9 @@ export const loadContentAdminRoute = async ({
       : undefined,
     listParams
       ? preloadListContainers({ adminAccess, entry, queryClient, registry })
+      : undefined,
+    listParams
+      ? preloadCreateRequirements({ adminAccess, entry, queryClient })
       : undefined,
   ]);
 

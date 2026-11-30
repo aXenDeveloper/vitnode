@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ChevronRight, MenuIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   Collapsible,
@@ -61,13 +61,12 @@ export const ItemNavAdminContent = ({
   const badges = useAdminNavBadges();
 
   const [open, setOpen] = useState(hasActiveChild);
-
-  useEffect(() => {
-    if (hasActiveChild) {
-      // oxlint-disable-next-line react/set-state-in-effect
-      setOpen(true);
-    }
-  }, [hasActiveChild]);
+  // Expand when navigation lands on a child, adjusted during render.
+  const [hadActiveChild, setHadActiveChild] = useState(hasActiveChild);
+  if (hasActiveChild !== hadActiveChild) {
+    setHadActiveChild(hasActiveChild);
+    if (hasActiveChild) setOpen(true);
+  }
 
   const closeOnMobile = () => {
     if (isMobile) toggleSidebar();

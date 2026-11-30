@@ -1,13 +1,9 @@
 import type { PluginRouteTranslator } from "@/routing";
 
-import {
-  notificationsOverviewQueryOptions,
-  notificationStatsQueryOptions,
-} from "@/views/admin/views/core/system/notifications/notifications-query";
+import { notificationsOverviewQueryOptions } from "@/views/admin/views/core/system/notifications/notifications-query";
 
 import type { AdminScreenContext } from "../screen";
 
-import { getIntlRuntime } from "../../i18n/runtime";
 import { requireAdminPermission } from "../screen";
 
 export const ADMIN_NOTIFICATIONS_NAMESPACES = [
@@ -36,19 +32,10 @@ export const loadAdminNotificationsRoute = async ({
 }): Promise<AdminNotificationsRouteData> => {
   requireAdminPermission(adminAccess, NOTIFICATIONS_VIEW_PERMISSION);
 
-  await Promise.all([
-    queryClient.query({
-      ...notificationsOverviewQueryOptions(),
-      staleTime: "static",
-    }),
-    queryClient.query({
-      ...notificationStatsQueryOptions({
-        range: "7d",
-        timeZone: getIntlRuntime().timeZone ?? "UTC",
-      }),
-      staleTime: "static",
-    }),
-  ]);
+  await queryClient.query({
+    ...notificationsOverviewQueryOptions(),
+    staleTime: "static",
+  });
 
   return {
     description: t("admin.system.notifications.desc"),

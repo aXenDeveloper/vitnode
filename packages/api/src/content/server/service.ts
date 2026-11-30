@@ -86,6 +86,7 @@ import {
   assertContentFileReferences,
   contentFileCollectionFields,
 } from "./files";
+import { deleteContentFollows } from "./follows";
 import { findContentLanguage } from "./language-resolver";
 import {
   contentNotificationActorId,
@@ -1101,6 +1102,7 @@ export const createContentService = <
         if (!row) return null;
 
         await cancelContentSubmissions(database, definition, id);
+        await deleteContentFollows(database, definition, id);
         await recordContentNotificationCleanup(c, database, {
           definition,
           itemId: id,
@@ -1117,7 +1119,9 @@ export const createContentService = <
 
       // The cleanup intent must commit with the delete, so a type with
       // content notifications always deletes in a transaction.
-      return hasContentNotificationDependents(c, definition)
+      // So must the follow cleanup.
+      return hasContentNotificationDependents(c, definition) ||
+        definition.follow.enabled
         ? await inTransaction(options, remove)
         : await auditedTransaction(options, remove);
     },
@@ -1623,8 +1627,7 @@ export const createContentService = <
   // `TDefinition["publication"]["enabled"]`, which is still a type parameter
   // here - so TypeScript cannot check the object against a branch it has not
   // picked yet. The runtime flag and the conditional type read the same
-  // `definition.publication.enabled`, which is what makes the two agree;
-  // `publication.test-d.ts` asserts it from the outside.
+  // `definition.publication.enabled`, which is what makes the two agree.
   return {
     ...service,
     ...(publication ? publicationMethods : {}),

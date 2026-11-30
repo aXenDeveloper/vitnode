@@ -86,8 +86,8 @@ describe("delivery definition validation", () => {
       defineContentType({
         ...base,
         id: "delivery.private",
-        // Refused by the types too - see `delivery.test-d.ts`. Cast here because
-        // this asserts the *runtime* guard, which a JavaScript caller still reaches.
+        // Refused by the types too. Cast here because this asserts the
+        // *runtime* guard, which a JavaScript caller still reaches.
         delivery: true as never,
         fields,
         tableName: "delivery_private",

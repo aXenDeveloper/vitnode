@@ -18,6 +18,7 @@ const type = (
   defaultEmail: "daily",
   description: null,
   emailModes: ["none", "immediate", "daily", "weekly"],
+  icon: null,
   id,
   inAppAvailable: true,
   label: id,

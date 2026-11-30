@@ -1,30 +1,7 @@
 import { cn } from "cn";
-import { FlaskConicalIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
-import { Badge } from "@/components/ui/badge";
-
-import { unstableChannelLabel, unstableChannelOf } from "./unstable-channel";
-
-const UnstableChannelTag = ({ version }: { version: string }) => {
-  const t = useTranslations("admin.system.plugins.unstable");
-  const channel = unstableChannelOf(version);
-  if (channel === null) return null;
-
-  const label = unstableChannelLabel(channel);
-
-  return (
-    <Badge
-      className="bg-warn/10 text-warn dark:bg-warn/20 h-4.5 gap-1 px-1.5"
-      title={t("hint", { channel: label })}
-      variant="outline"
-    >
-      <FlaskConicalIcon aria-hidden data-icon="inline-start" />
-      {label}
-      <span className="sr-only">{t("sr")}</span>
-    </Badge>
-  );
-};
+import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
 
 export const PluginVersion = ({
   className,

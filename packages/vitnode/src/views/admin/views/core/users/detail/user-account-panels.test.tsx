@@ -86,6 +86,7 @@ const notificationType: NotificationPreferenceTypeView = {
   defaultEmail: "immediate",
   description: null,
   emailModes: ["none", "immediate", "daily", "weekly"],
+  icon: null,
   id: "core.example",
   inAppAvailable: true,
   label: "Example type",

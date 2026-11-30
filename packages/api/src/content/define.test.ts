@@ -1148,6 +1148,39 @@ describe("defineContentType", () => {
     });
   });
 
+  describe("follow", () => {
+    const publicApi = {
+      fields: {
+        title: field.text({ required: true }),
+        slug: field.slug({ source: "title" }),
+      },
+      publication: true,
+      publicApi: { path: "widgets", fields: ["title", "slug"] },
+    } as const;
+
+    it.each([
+      ["omitted", {}, false],
+      ["`false`", { follow: false }, false],
+      ["`true`", { follow: true }, true],
+    ] as const)("resolves %s", (_, overrides, enabled) => {
+      expect(define({ ...overrides, ...publicApi }).follow).toEqual({
+        enabled,
+      });
+    });
+
+    it("refuses `follow` without `publicApi`", () => {
+      expect(() => define({ follow: true })).toThrow(
+        /follow needs `publicApi`/,
+      );
+    });
+
+    it("refuses a `follow` that is not a boolean", () => {
+      expect(() => define({ follow: {}, ...publicApi } as never)).toThrow(
+        /follow is `true` or `false`/,
+      );
+    });
+  });
+
   describe("autoTranslate", () => {
     const LOCALIZED = {
       localization: { defaultLocale: "en", fallback: "default" },

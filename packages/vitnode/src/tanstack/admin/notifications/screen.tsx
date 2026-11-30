@@ -4,6 +4,7 @@ import { manifest } from "@vitnode/api/manifest";
 import { PageTitle } from "@/components/ui/page-title";
 import { NotificationsContent } from "@/views/admin/views/core/system/notifications/notifications-content";
 import { notificationsOverviewQueryOptions } from "@/views/admin/views/core/system/notifications/notifications-query";
+import { ResetMembersButton } from "@/views/admin/views/core/system/notifications/reset-members";
 import { NotificationsSettingsSheet } from "@/views/admin/views/core/system/notifications/settings-sheet";
 
 import type { AdminNotificationsRouteData } from "./route";
@@ -35,20 +36,25 @@ export const AdminNotificationsRouteContent = ({
       <div className="p-6">
         <PageTitle desc={description} h1={title}>
           {canManage ? (
-            <NotificationsSettingsSheet
-              actions={actions}
-              counts={data.counts}
-              emailConfigured={data.email.adapterConfigured}
-              settings={data.settings}
-              workers={data.workers}
-            />
+            <>
+              <ResetMembersButton
+                count={data.counts.customizedMembers}
+                onReset={actions.resetMemberPreferences}
+              />
+              <NotificationsSettingsSheet
+                actions={actions}
+                counts={data.counts}
+                settings={data.settings}
+                workers={data.workers}
+              />
+            </>
           ) : null}
         </PageTitle>
 
         <NotificationsContent
           actions={actions}
           data={data}
-          permissions={{ canEdit, canManage }}
+          permissions={{ canEdit }}
         />
       </div>
     </RouteMessages>

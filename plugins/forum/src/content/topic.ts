@@ -19,6 +19,7 @@ export const topicContentType = defineContentType({
   autoTranslate: { fields: ["body"] },
   reports: true,
   reactions: true,
+  follow: true,
   editorial: { revisions: { retention: 20 } },
 
   indexes: [{ on: ["forum", "publishedAt"] }],

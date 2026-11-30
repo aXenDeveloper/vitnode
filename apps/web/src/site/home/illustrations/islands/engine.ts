@@ -870,7 +870,8 @@ export const startIslands = (
 
   const fire = (el: HTMLElement, attr: string, ms: number) => {
     el.removeAttribute(attr)
-    void el.offsetWidth
+    // Force a reflow so removing and re-adding the attribute restarts the animation.
+    el.getBoundingClientRect()
     el.setAttribute(attr, '')
     ctx.timeout(() => {
       el.removeAttribute(attr)

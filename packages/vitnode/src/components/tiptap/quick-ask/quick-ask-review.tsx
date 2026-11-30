@@ -1,0 +1,258 @@
+import type { Node as PMNode } from "@tiptap/pm/model";
+import type { Editor } from "@tiptap/react";
+
+import { cn } from "cn";
+import { CheckIcon, RefreshCwIcon, SquareIcon, Undo2Icon } from "lucide-react";
+import React from "react";
+import { useTranslations } from "use-intl";
+
+import type { AiAssistScope } from "@/lib/ai/stream-client";
+
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { sendAiFeedback } from "@/lib/ai/assist-client";
+
+import type { QuickAskRequest, useQuickAskRun } from "./quick-ask-actions";
+import type {
+  QuickAskRange,
+  QuickAskSessionApi,
+} from "./use-quick-ask-session";
+
+import { setQuickAskHighlight } from "./extension";
+import { applyQuickAskResult } from "./quick-ask-editor";
+
+interface Applied {
+  after: PMNode;
+  afterRange: QuickAskRange;
+  before: PMNode;
+  beforeRange: QuickAskRange;
+  runId: number;
+  /** Which version the document shows right now. */
+  showing: "original" | "result";
+}
+
+/**
+ * Writes an answer straight into the document and keeps both versions until
+ * the writer is done: Original ⇄ Rewritten, Retry, Undo, Done. Nothing else
+ * can edit the document meanwhile (focus is in the popover; clicking the
+ * editor counts as Done), so versions are swapped as whole documents.
+ */
+export const useQuickAskReview = ({
+  editor,
+  quickAsk,
+  runner,
+  scope,
+}: {
+  editor: Editor;
+  quickAsk: QuickAskSessionApi;
+  runner: Pick<ReturnType<typeof useQuickAskRun>, "retry" | "run">;
+  scope: AiAssistScope;
+}) => {
+  const [applied, setApplied] = React.useState<Applied | null>(null);
+
+  const reset = React.useCallback(() => {
+    setApplied(null);
+  }, []);
+
+  const highlight = (
+    range: null | QuickAskRange,
+    look: "flash" | "plain" | "pulse" = "plain",
+  ) => {
+    setQuickAskHighlight(
+      editor,
+      range && range.to > range.from
+        ? { ...range, flash: look === "flash", pulse: look === "pulse" }
+        : null,
+    );
+  };
+
+  const showDoc = (doc: PMNode, range: QuickAskRange) => {
+    const { state, view } = editor;
+    view.dispatch(state.tr.replaceWith(0, state.doc.content.size, doc.content));
+    quickAsk.setRange(range);
+    quickAsk.reposition();
+    // Flash what just swapped in, so the change is visible.
+    highlight(range, "flash");
+  };
+
+  const commit = ({ runId, text }: { runId: number; text: string }) => {
+    const before = editor.state.doc;
+    const beforeRange = { ...quickAsk.range() };
+    if (
+      !applyQuickAskResult(editor, { ...beforeRange, mode: "replace", text })
+    ) {
+      highlight(null);
+
+      return;
+    }
+    const after = editor.state.doc;
+    // The exact changed region: inserting blocks may split the paragraph.
+    const start =
+      before.content.findDiffStart(after.content) ?? beforeRange.from;
+    const end = before.content.findDiffEnd(after.content);
+    const afterRange = {
+      from: start,
+      to: Math.max(start, end?.b ?? beforeRange.to),
+    };
+    quickAsk.setRange(afterRange);
+    quickAsk.reposition();
+    highlight(afterRange, "flash");
+    setApplied({
+      after,
+      afterRange,
+      before,
+      beforeRange,
+      runId,
+      showing: "result",
+    });
+  };
+
+  const settle = async (
+    answer: Promise<null | { runId: number; text: string }>,
+  ) => {
+    highlight(quickAsk.range(), "pulse");
+    const result = await answer;
+    if (result) commit(result);
+    else highlight(null);
+  };
+
+  const feedback = (accepted: boolean) => {
+    if (applied) void sendAiFeedback({ accepted, runId: applied.runId, scope });
+  };
+
+  return {
+    applied,
+    /** Keep what the document shows now. */
+    done: () => {
+      feedback(applied?.showing === "result");
+      highlight(null);
+      quickAsk.close();
+      editor.commands.focus();
+    },
+    reset,
+    swap: (target: "original" | "result") => {
+      if (!applied || applied.showing === target) return;
+      if (target === "original") showDoc(applied.before, applied.beforeRange);
+      else showDoc(applied.after, applied.afterRange);
+      setApplied({ ...applied, showing: target });
+    },
+    tryAgain: async () => {
+      if (applied) {
+        feedback(false);
+        showDoc(applied.before, applied.beforeRange);
+      }
+      setApplied(null);
+      await settle(runner.retry());
+    },
+    undo: () => {
+      feedback(false);
+      if (applied?.showing === "result") {
+        showDoc(applied.before, applied.beforeRange);
+      }
+      highlight(null);
+      quickAsk.close({ restoreFocus: true });
+    },
+    write: async (request: QuickAskRequest) => {
+      await settle(runner.run(request));
+    },
+  };
+};
+
+export type QuickAskReview = ReturnType<typeof useQuickAskReview>;
+
+export const QuickAskStreamingRow = ({
+  label,
+  onStop,
+}: {
+  label: string;
+  onStop: () => void;
+}) => {
+  const t = useTranslations("core.global.ai_assist.quick_ask");
+
+  return (
+    <div className="flex items-center gap-3 ps-2" role="status">
+      <Spinner className="text-primary size-4" />
+      <span className="max-w-64 truncate text-sm">{label}</span>
+      <Button
+        aria-label={t("stop")}
+        onClick={onStop}
+        size="icon-sm"
+        type="button"
+        variant="ghost"
+      >
+        <SquareIcon aria-hidden="true" />
+      </Button>
+    </div>
+  );
+};
+
+export const QuickAskReviewBar = ({
+  review,
+  selection,
+}: {
+  review: QuickAskReview;
+  selection: boolean;
+}) => {
+  const t = useTranslations("core.global.ai_assist.quick_ask.review");
+  const { applied } = review;
+  if (!applied) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <div
+        aria-label={t("compare")}
+        className="bg-muted relative grid grid-cols-2 rounded-lg p-0.5"
+        role="group"
+      >
+        {/* The thumb slides to the version the document shows. */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "bg-background ease-fluid absolute inset-y-0.5 start-0.5 w-[calc(50%-0.125rem)] rounded-md shadow-xs transition-[translate] duration-200 motion-reduce:transition-none",
+            applied.showing === "result" &&
+              "translate-x-full rtl:-translate-x-full",
+          )}
+        />
+        {(["original", "result"] as const).map(version => (
+          <button
+            aria-pressed={applied.showing === version}
+            className={cn(
+              "relative h-7 rounded-md px-2.5 text-xs font-medium transition-colors duration-150",
+              applied.showing === version
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            key={version}
+            onClick={() => {
+              review.swap(version);
+            }}
+            type="button"
+          >
+            {version === "original"
+              ? t("original")
+              : selection
+                ? t("rewritten")
+                : t("written")}
+          </button>
+        ))}
+      </div>
+      <Button
+        onClick={() => void review.tryAgain()}
+        size="sm"
+        type="button"
+        variant="ghost"
+      >
+        <RefreshCwIcon aria-hidden="true" />
+        {t("retry")}
+      </Button>
+      <Button onClick={review.undo} size="sm" type="button" variant="ghost">
+        <Undo2Icon aria-hidden="true" />
+        {t("undo")}
+      </Button>
+      <Button autoFocus onClick={review.done} size="sm" type="button">
+        <CheckIcon aria-hidden="true" />
+        {t("done")}
+      </Button>
+    </div>
+  );
+};

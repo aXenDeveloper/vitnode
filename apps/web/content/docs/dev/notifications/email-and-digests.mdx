@@ -20,11 +20,11 @@ Add `email: true` and pick the default mode for members who never change it:
 
 ```ts title="plugins/acme-forum/src/api/lib/notifications.ts"
 export const topicReplyNotification = buildNotificationType({
-  id: 'forum.topic_reply',
+  id: "forum.topic_reply",
   // other options unchanged
-  defaults: { inApp: true, email: 'daily' }, // [!code ++]
+  defaults: { inApp: true, email: "daily" }, // [!code ++]
   email: true, // [!code ++]
-})
+});
 ```
 
 `email: true` reuses the `title`, `body` and `target` from `present`. Each email links to the item and to **Manage notification preferences** on `/settings/notifications`. A default other than `'none'` without `email` throws when the module loads.
@@ -75,7 +75,7 @@ Digests and delayed emails include only notifications that are still unread. A m
 
 ## Delivery records and retries
 
-Every send, including test emails, is a row in `core_notification_deliveries`. List them with `GET /deliveries` in the [AdminCP API](/docs/dev/notifications/reference#admincp-endpoints).
+Every notification email send is a row in `core_notification_deliveries`. List them with `GET /deliveries` in the [AdminCP API](/docs/dev/notifications/reference#admincp-endpoints).
 
 | Status    | Meaning                                                                                     |
 | --------- | ------------------------------------------------------------------------------------------- |
@@ -89,6 +89,6 @@ A failed attempt is retried after 10 seconds, then 20, 40 and 80. Every attempt 
 
 ## Check the result
 
-1. Open **AdminCP → System → Notifications**, select **Settings**, and run **Send a test email to me**. The email arrives at your own address.
+1. Send a test email from **Debug Panel → Services** in the AdminCP, see [Testing email in AdminCP](/docs/dev/email#testing-email-in-admincp). It confirms your email adapter delivers.
 2. Set **Replies to your topics** to **Right away** on `/settings/notifications`, then trigger a reply as another member. The email arrives within about a minute, as long as your [cron adapter](/docs/dev/cron) runs the queue worker.
 3. If it does not, see [Emails are not sending](/docs/dev/notifications/troubleshooting#emails-are-not-sending).

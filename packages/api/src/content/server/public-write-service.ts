@@ -66,6 +66,10 @@ import {
 } from "../errors";
 import { contentIdKey, requireContentId } from "../ids";
 import { isContentReferenceCollection } from "../paths";
+import {
+  autoFollowContentThreadRoot,
+  emitContentAutoFollow,
+} from "./auto-follow";
 import { canViewHiddenContentRecord } from "./hidden-access";
 import {
   authorizeContentPublicWrite,
@@ -649,7 +653,7 @@ export const createContentPublicWriteService = <
 
       if (editorial) {
         const service = editorialService();
-        const { created, opened, published } = await c
+        const { autoFollow, created, opened, published } = await c
           .get("db")
           .transaction(async tx => {
             const { container, decision } = await prepare(tx);
@@ -667,8 +671,16 @@ export const createContentPublicWriteService = <
             const opened = decision.approval
               ? await submit(tx, created.row, container)
               : null;
+            const autoFollow =
+              published || opened
+                ? await autoFollowContentThreadRoot(c, tx, {
+                    definition,
+                    row: created.row,
+                    userId: actor.userId,
+                  })
+                : null;
 
-            return { created, opened, published };
+            return { autoFollow, created, opened, published };
           });
 
         await contentEditorialWriteEffects(c, model, {
@@ -676,23 +688,35 @@ export const createContentPublicWriteService = <
           pluginId,
         });
         await announce(opened);
+        await emitContentAutoFollow(c, autoFollow);
 
         return await toRecord(published?.row ?? created.row, opened?.row);
       }
 
       const service = model.service(c);
-      const { opened, row, status } = await c
+      const { autoFollow, opened, row, status } = await c
         .get("db")
         .transaction(async tx => {
           const { container, decision } = await prepare(tx);
           const created = await asInputError(
             async () => await service.create(stamped as never, { tx }),
           );
+          // A published reply, or one now waiting for a moderator, counts as
+          // replying; a plain draft does not.
+          const follow = async () =>
+            await autoFollowContentThreadRoot(c, tx, {
+              definition,
+              row: created,
+              userId: actor.userId,
+            });
           if (decision.status !== "published") {
+            const opened = decision.approval
+              ? await submit(tx, created, container)
+              : null;
+
             return {
-              opened: decision.approval
-                ? await submit(tx, created, container)
-                : null,
+              autoFollow: opened ? await follow() : null,
+              opened,
               row: created,
               status: decision.status,
             };
@@ -704,6 +728,7 @@ export const createContentPublicWriteService = <
           );
 
           return {
+            autoFollow: await follow(),
             opened: null,
             row: result?.row ?? created,
             status: decision.status,
@@ -717,6 +742,7 @@ export const createContentPublicWriteService = <
         row,
       });
       await announce(opened);
+      await emitContentAutoFollow(c, autoFollow);
 
       return await toRecord(row, opened?.row);
     },

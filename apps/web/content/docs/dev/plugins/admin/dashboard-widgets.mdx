@@ -275,7 +275,6 @@ Core ships these widgets, so your plugin doesn't need to rebuild them. Each one 
 | **AI usage**          | This month's AI spend against the limit, the month-end forecast, and the features that cost the most               | `ai → can_view`              |
 | **Background jobs**   | A one-line verdict on the scheduler and the queue, the jobs running now and the latest failed jobs                 | `cron → can_view`            |
 | **Notes**             | A private scratchpad only its owner can see                                                                        | -                            |
-| **Send a notification** | A quick form that sends a member a real-time notification                                                        | `notifications → can_manage` |
 
 New members reads `GET /admin/users/sign-ups` (`days` is `7`, `14` or `30`; the answer covers that many UTC days plus the period before them), and Background jobs reads `GET /admin/advanced/cron/summary`. Both are staff-only.
 

@@ -95,3 +95,56 @@ export const noticeComments = createContentModel(testNoticeCommentContentType, {
   references: { topic: () => noticeTopics.table.id },
 });
 export const noticeQuiet = createContentModel(testNoticeQuietContentType);
+
+/** A followable thread root: public, so members can read and follow it. */
+export const testFollowTopicContentType = defineContentType({
+  id: "ftest.topic",
+  tableName: "ftest_topics",
+  publication: true,
+  visibility: true,
+  follow: true,
+  fields: {
+    title: field.text({ required: true, maxLength: 200 }),
+    slug: field.slug({ source: "title" }),
+    author: field.user({ nullable: true, onDelete: "set null" }),
+  },
+  admin: { titleField: "title" },
+  publicApi: { path: "ftest-topics", fields: ["id", "title", "slug"] },
+});
+
+/** Comments on a followable topic, threaded by `parent`. */
+export const testFollowCommentContentType = defineContentType({
+  id: "ftest.comment",
+  tableName: "ftest_comments",
+  publication: true,
+  visibility: true,
+  fields: {
+    slug: field.slug({ generated: true }),
+    body: field.text({ required: true, maxLength: 2000 }),
+    author: field.user({ nullable: true, onDelete: "set null" }),
+    topic: field.relation({
+      target: () => testFollowTopicContentType,
+      required: true,
+      onDelete: "cascade",
+    }),
+    parent: field.relation({
+      self: true,
+      nullable: true,
+      onDelete: "set null",
+    }),
+  },
+  publicApi: {
+    path: "ftest-comments",
+    fields: ["id", "slug", "body", "topic", "parent", "publishedAt"],
+  },
+  publicWrite: {
+    ownership: { field: "author" },
+    create: { fields: ["body", "topic", "parent"], status: "published" },
+  },
+  thread: { parent: "parent", root: "topic", maxDepth: 4 },
+});
+
+export const followTopics = createContentModel(testFollowTopicContentType);
+export const followComments = createContentModel(testFollowCommentContentType, {
+  references: { topic: () => followTopics.table.id },
+});

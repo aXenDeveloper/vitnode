@@ -136,7 +136,15 @@ const userIdsOf = (
     ),
   ].toSorted((a, b) => a - b);
 
-const useLiveReferences = ({
+/**
+ * The people and files the form's current values point at, for rendering a
+ * preview of unsaved changes: `people` are public summaries of every user
+ * picked in a user field (fetched in one request, cached per id set), and
+ * `files` are the saved files plus anything uploaded in this session. Works
+ * on create as well as edit - it needs the content type's `can_view`
+ * permission, not a saved item. Use inside a content form.
+ */
+export const useContentFormReferences = ({
   contentTypeId,
   values,
 }: {
@@ -191,7 +199,7 @@ const useLiveValues = ({
   popup: React.RefObject<null | Window>;
 }) => {
   const values = useContentFormValues();
-  const references = useLiveReferences({ contentTypeId, values });
+  const references = useContentFormReferences({ contentTypeId, values });
   const latestRef = React.useRef({ locale, references, values });
   React.useEffect(() => {
     latestRef.current = { locale, references, values };

@@ -283,6 +283,8 @@ Ada writes the article, Bob and Cleo are members, and Max is a moderator. Recipi
 
 Core then drops deleted accounts, members who turned the type off and anyone who may no longer see the comment.
 
+Members can also [follow](/docs/content-engine/follows) a topic or article to hear about every new comment in it. Add `rootFollowers: true` to this rule for that. A direct recipient who also follows still gets one notification, worded as a reply or comment; the follow only adds the channels their preferences leave out.
+
 ## When it fires
 
 A comment notifies **once, the first time it becomes public**. VitNode tells that moment apart by the comment's `publishedAt`, which is set once and never rewritten. A notification already in an inbox is checked again each time the inbox loads and before each email, so it follows what happens to the comment later.
@@ -374,5 +376,6 @@ You need two members, Ada and Grace. For setup B, first make Ada the author of a
 ## Related
 
 - [Notifications API](/docs/content-engine/notifications-api): every option, custom rules, access and retries.
+- [Follows](/docs/content-engine/follows): let members follow a topic or article and hear about every comment.
 - [Notification types](/docs/dev/notifications/notification-types): what a type controls in the core notification system.
 - [Approvals](/docs/content-engine/approvals): when comments wait for a moderator.

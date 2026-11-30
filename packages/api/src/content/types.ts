@@ -1075,6 +1075,18 @@ export interface ResolvedContentReactionsConfig {
   reputation: boolean;
 }
 
+/**
+ * `true` lets signed-in members follow records of this type and hear about
+ * new comments and replies in their thread. Needs `publicApi`.
+ */
+export type ContentFollowInput = boolean;
+
+export interface ResolvedContentFollowConfig<
+  TEnabled extends boolean = boolean,
+> {
+  enabled: TEnabled;
+}
+
 /** Options for `autoTranslate`. */
 export interface ContentAutoTranslateConfig<TField extends string = string> {
   /**
@@ -2196,6 +2208,8 @@ export interface ContentTypeDefinition<
     TSchedulingEnabled
   >;
   fields: TFields;
+  /** Record-level follows, or the disabled default when `follow` is omitted. */
+  follow: ResolvedContentFollowConfig;
   id: TId;
   idStrategy: TIdStrategy;
   /** Declared indexes plus the automatic ones, deduplicated and named. */

@@ -193,6 +193,7 @@ const UploadProgress = ({
 
 export const FileDropzone = ({
   accept,
+  compact = false,
   disabled,
   disabledLabel,
   multiple = false,
@@ -204,6 +205,8 @@ export const FileDropzone = ({
   state,
 }: {
   accept?: string;
+  /** One row (icon, prompt, button at the end) instead of a centred block. */
+  compact?: boolean;
   disabled?: boolean;
   disabledLabel?: string;
   multiple?: boolean;
@@ -252,7 +255,10 @@ export const FileDropzone = ({
       />
       <label
         className={cn(
-          "border-input ease-fluid flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center transition-colors duration-150 motion-reduce:transition-none",
+          "border-input ease-fluid flex items-center rounded-xl border border-dashed transition-colors duration-150 motion-reduce:transition-none",
+          compact
+            ? "flex-row flex-wrap gap-3 px-4 py-3 text-start"
+            : "flex-col justify-center gap-2 p-6 text-center",
           isInteractive && "hover:bg-muted/50 cursor-pointer",
           isDragging && "border-primary bg-primary/5",
           state === "error" && "border-destructive/40",
@@ -321,6 +327,7 @@ export const FileDropzone = ({
               {disabled ? disabledLabel : promptLabel}
             </span>
             <Button
+              className={cn(compact && "ms-auto")}
               disabled={disabled}
               onClick={() => inputRef.current?.click()}
               size="sm"

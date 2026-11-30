@@ -160,7 +160,7 @@ export const DataTableSkeleton = ({
           )}
         >
           <TableHeader className="bg-muted/60">
-            <TableRow>
+            <TableRow className="hover:bg-transparent">
               {headerIds.map((hid, i) => (
                 <TableHead key={hid}>
                   <Skeleton

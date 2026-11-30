@@ -41,7 +41,6 @@ export const useNotificationsAdminActions = (): NotificationsAdminActions => {
       pause: refreshOnSuccess(browser.pause),
       resetMemberPreferences: refreshOnSuccess(browser.resetMemberPreferences),
       resume: refreshOnSuccess(browser.resume),
-      sendTestEmail: refreshOnSuccess(browser.sendTestEmail),
       updateTypePolicy: refreshOnSuccess(browser.updateTypePolicy),
     };
   }, [queryClient]);

@@ -1,7 +1,7 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { EnvVitNode } from "../../../middlewares/global.middleware";
 import type { ContentNotificationIntent } from "../../../modules/content/tasks/content-notifications.task";
@@ -15,6 +15,7 @@ import type {
 import type { RegisteredContentNotificationRule } from "./registry";
 
 import { core_content_containers } from "../../../database/content-containers";
+import { core_content_follows } from "../../../database/content-follows";
 import { core_content_submissions } from "../../../database/content-submissions";
 import { core_notification_events } from "../../../database/notifications";
 import { detachNotificationEvents } from "../../../models/notifications/inbox";
@@ -32,6 +33,7 @@ import { contentNotificationText } from "./define";
 import {
   contentApprovalPendingKey,
   contentNotificationRegistryOf,
+  dispatchContentNotificationIntent,
 } from "./intents";
 
 export const CONTENT_NOTIFICATIONS_LOG_PREFIX = "[content-notifications]";
@@ -99,15 +101,83 @@ const warn = async (c: Context<EnvVitNode>, message: string) => {
   await c.get("log").warn(`${CONTENT_NOTIFICATIONS_LOG_PREFIX} ${message}`);
 };
 
+type ThreadReplyRule = Extract<
+  RegisteredContentNotificationRule["rule"],
+  { kind: "threadReply" }
+>;
+
+/**
+ * The direct recipients of a comment: the parent's author hears a reply, the
+ * root's author a comment. The comment's author and whoever published it hear
+ * neither. The same for the reply event and every follower page, so a member
+ * is never notified both ways.
+ */
+const threadRecipients = (
+  entry: ThreadReplyRule,
+  {
+    actorId,
+    content,
+    parent,
+    root,
+  }: { actorId: null | number; content: Row; parent: null | Row; root: Row },
+) => {
+  const author = userIdOf(content[entry.authorField]);
+  const exclude = [author, actorId];
+  const parentAuthor =
+    entry.parentAuthor && parent ? userIdOf(parent[entry.authorField]) : null;
+  const rootAuthor = entry.rootAuthorField
+    ? userIdOf(root[entry.rootAuthorField])
+    : null;
+  const reply = recipientsFrom([parentAuthor], exclude);
+  // A member who qualifies both ways gets the reply only.
+  const comment = recipientsFrom([rootAuthor], [...exclude, ...reply]);
+
+  return {
+    author,
+    comment,
+    exclude: [...exclude, ...reply, ...comment],
+    reply,
+  };
+};
+
+const threadData = (
+  entry: ThreadReplyRule,
+  {
+    content,
+    contentTypeId,
+    followSince,
+    parent,
+    root,
+    rootDefinition,
+  }: {
+    content: Row;
+    contentTypeId: string;
+    followSince: null | string;
+    parent: null | Row;
+    root: Row;
+    rootDefinition: AnyContentTypeDefinition | null;
+  },
+): Omit<ContentThreadNotificationData, "relation"> => ({
+  contentId: String(content.id),
+  contentTypeId,
+  ...(entry.rootFollowers && followSince ? { followSince } : {}),
+  parentId: parent ? String(parent.id) : null,
+  rootId: String(root.id),
+  target: entry.target({ content, parent, root }),
+  title: contentNotificationText(
+    entry.title
+      ? entry.title({ content, root })
+      : titleFieldOf(rootDefinition, root),
+  ),
+});
+
 const threadPublications = (
-  entry: Extract<
-    RegisteredContentNotificationRule["rule"],
-    { kind: "threadReply" }
-  >,
+  entry: ThreadReplyRule,
   {
     actorId,
     content,
     contentTypeId,
+    followSince,
     parent,
     root,
     rootDefinition,
@@ -115,6 +185,7 @@ const threadPublications = (
     actorId: null | number;
     content: Row;
     contentTypeId: string;
+    followSince: null | string;
     parent: null | Row;
     root: null | Row;
     rootDefinition: AnyContentTypeDefinition | null;
@@ -122,30 +193,22 @@ const threadPublications = (
 ): Publication[] => {
   if (!root) return [];
   const itemKey = String(content.id);
-  const author = userIdOf(content[entry.authorField]);
-  // The author wrote it, and whoever published it knows: neither hears about it.
-  const exclude = [author, actorId];
-  const parentAuthor =
-    entry.parentAuthor && parent ? userIdOf(parent[entry.authorField]) : null;
-  const rootAuthor = entry.rootAuthorField
-    ? userIdOf(root[entry.rootAuthorField])
-    : null;
-
-  const reply = recipientsFrom([parentAuthor], exclude);
-  // A member who qualifies both ways gets the reply only.
-  const comment = recipientsFrom([rootAuthor], [...exclude, ...reply]);
-  const base = {
-    contentId: itemKey,
+  const { author, comment, reply } = threadRecipients(entry, {
+    actorId,
+    content,
+    parent,
+    root,
+  });
+  // With `followSince`, core adds each recipient's follow of the root to the
+  // channels their preferences give them.
+  const base = threadData(entry, {
+    content,
     contentTypeId,
-    parentId: parent ? String(parent.id) : null,
-    rootId: String(root.id),
-    target: entry.target({ content, parent, root }),
-    title: contentNotificationText(
-      entry.title
-        ? entry.title({ content, root })
-        : titleFieldOf(rootDefinition, root),
-    ),
-  } satisfies Omit<ContentThreadNotificationData, "relation">;
+    followSince,
+    parent,
+    root,
+    rootDefinition,
+  });
 
   return (
     [
@@ -165,6 +228,148 @@ const threadPublications = (
       subject: { id: itemKey, type: contentTypeId },
       type: entry.type.id,
     }));
+};
+
+/** Followers read per page, so a busy root never loads its whole audience. */
+export const CONTENT_FOLLOWER_PAGE_SIZE = 1000;
+
+/**
+ * One page of a first publication's root followers: members whose follow is
+ * active now and started before the publication, after `cursor` by user id.
+ * The page's event and the next page's intent commit together; the event
+ * (stored even when nobody on the page is left) is the page's progress, so a
+ * retried page finds it and stores no second continuation.
+ */
+const processFollowerPage = async (
+  c: Context<EnvVitNode>,
+  intent: Extract<
+    ContentNotificationIntent,
+    { trigger: "firstPublicationFollowers" }
+  >,
+): Promise<ContentNotificationOutcome> => {
+  const registered = contentNotificationRegistryOf(c)?.get(intent.ruleId);
+  const rule = registered?.rule;
+  const rootDefinition = registered?.config.root ?? null;
+  if (
+    !registered ||
+    rule?.kind !== "threadReply" ||
+    !rule.rootFollowers ||
+    !rootDefinition ||
+    registered.config.content.id !== intent.contentTypeId
+  ) {
+    return { reason: "no_rules", status: "skipped" };
+  }
+  const entry = findContentModel(
+    c.get("core").contentModels,
+    intent.contentTypeId,
+  );
+  if (!entry) return { reason: "unregistered", status: "skipped" };
+  const definition = contentDefinitionOf(entry.model);
+  if (!definition.thread.enabled)
+    return { reason: "no_rules", status: "skipped" };
+
+  const content = await readContentNotificationRow(
+    c,
+    intent.contentTypeId,
+    intent.itemId,
+  );
+  if (!content) return { reason: "gone", status: "skipped" };
+  if (!isContentBaseRowPublic(content)) {
+    return { reason: "not_public", status: "skipped" };
+  }
+  const rootKey = keyOf(content[definition.thread.rootField]);
+  const parentKey = keyOf(content[definition.thread.parentField]);
+  const [root, parent] = await Promise.all([
+    rootKey ? readContentNotificationRow(c, rootDefinition.id, rootKey) : null,
+    parentKey ? readContentNotificationRow(c, definition.id, parentKey) : null,
+  ]);
+  if (!root || !isContentBaseRowPublic(root)) {
+    return { reason: "not_public", status: "skipped" };
+  }
+
+  const since = new Date(intent.publishedAt);
+  const followers = await c
+    .get("db")
+    .select({ userId: core_content_follows.userId })
+    .from(core_content_follows)
+    .where(
+      and(
+        eq(core_content_follows.contentTypeId, rootDefinition.id),
+        eq(core_content_follows.itemId, String(root.id)),
+        isNull(core_content_follows.unfollowedAt),
+        lte(core_content_follows.followedAt, since),
+        gt(core_content_follows.userId, intent.cursor),
+      ),
+    )
+    .orderBy(asc(core_content_follows.userId))
+    .limit(CONTENT_FOLLOWER_PAGE_SIZE);
+  const nextCursor =
+    followers.length === CONTENT_FOLLOWER_PAGE_SIZE
+      ? (followers.at(-1)?.userId ?? null)
+      : null;
+
+  const { author, exclude } = threadRecipients(rule, {
+    actorId: intent.actorId,
+    content,
+    parent,
+    root,
+  });
+  const recipients = recipientsFrom(
+    followers.map(row => row.userId),
+    exclude,
+  );
+  const itemKey = intent.itemId;
+  const data: ContentThreadNotificationData = {
+    ...threadData(rule, {
+      content,
+      contentTypeId: intent.contentTypeId,
+      followSince: intent.publishedAt,
+      parent,
+      root,
+      rootDefinition,
+    }),
+    relation: "followed",
+  };
+
+  const model = entry.model;
+  const columns = model.columns as Record<string, PgColumn>;
+  const table: PgTable = model.table;
+  const id = contentIdFromKey(definition.idStrategy, itemKey);
+
+  const published = await c.get("db").transaction(async tx => {
+    const [locked] = await tx
+      .select({ id: columns.id })
+      .from(table)
+      .where(eq(columns.id, id))
+      .limit(1)
+      .for("share");
+    if (!locked) return null;
+
+    const result = await c.get("notifications").publish({
+      actorId: author,
+      allowSelf: false,
+      data,
+      idempotencyKey: `first-publication:${intent.contentTypeId}:${itemKey}:followed:${intent.cursor}`,
+      recipients,
+      subject: { id: itemKey, type: intent.contentTypeId },
+      tx,
+      type: rule.type.id,
+    });
+    if (!result.duplicate && nextCursor !== null) {
+      await dispatchContentNotificationIntent(c, tx, {
+        ...intent,
+        cursor: nextCursor,
+      });
+    }
+
+    return result;
+  });
+
+  c.get("notifications").flushAfterResponse();
+
+  return published
+    ? { published: published.duplicate ? 0 : 1, status: "processed" }
+    : { reason: "gone", status: "skipped" };
 };
 
 const loadDecision = async (
@@ -407,6 +612,9 @@ export const processContentNotificationIntent = async (
   if (intent.trigger === "approvalResolved") {
     return await cleanUpResolved(c, intent);
   }
+  if (intent.trigger === "firstPublicationFollowers") {
+    return await processFollowerPage(c, intent);
+  }
 
   const registry = contentNotificationRegistryOf(c);
   const rules = intent.ruleIds.flatMap(id => {
@@ -505,6 +713,18 @@ export const processContentNotificationIntent = async (
     trigger: intent.trigger,
   };
 
+  // Older intents carry no publication time; they reach direct recipients only.
+  const firstPublishedAt =
+    intent.trigger === "firstPublication" ? (intent.publishedAt ?? null) : null;
+  // The first follower page of each rule that notifies root followers. Every
+  // page stores the next, so the root's audience is walked in bounded steps.
+  const followerRules =
+    firstPublishedAt && root
+      ? rules.flatMap(({ rule }) =>
+          rule.kind === "threadReply" && rule.rootFollowers ? [rule] : [],
+        )
+      : [];
+
   // Plugin callbacks run here, before the transaction: they may read, and a
   // slow one must not hold locks.
   const publications: Publication[] = [];
@@ -515,6 +735,7 @@ export const processContentNotificationIntent = async (
           actorId: intent.actorId,
           content,
           contentTypeId: intent.contentTypeId,
+          followSince: firstPublishedAt,
           parent,
           root,
           rootDefinition,
@@ -569,7 +790,9 @@ export const processContentNotificationIntent = async (
       });
     }
   }
-  if (publications.length === 0) return { published: 0, status: "processed" };
+  if (publications.length === 0 && followerRules.length === 0) {
+    return { published: 0, status: "processed" };
+  }
 
   const model = entry.model;
   const columns = model.columns as Record<string, PgColumn>;
@@ -591,8 +814,22 @@ export const processContentNotificationIntent = async (
     for (const publication of publications) {
       await c.get("notifications").publish({ ...publication, tx });
     }
+    if (firstPublishedAt) {
+      for (const rule of followerRules) {
+        await dispatchContentNotificationIntent(c, tx, {
+          actorId: intent.actorId,
+          contentTypeId: intent.contentTypeId,
+          cursor: 0,
+          itemId: itemKey,
+          publishedAt: firstPublishedAt,
+          ruleId: rule.type.id,
+          trigger: "firstPublicationFollowers",
+          v: 1,
+        });
+      }
+    }
 
-    return publications.length;
+    return publications.length + followerRules.length;
   });
 
   c.get("notifications").flushAfterResponse();

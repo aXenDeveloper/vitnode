@@ -594,15 +594,19 @@ export const roleCleanupListener = buildEventListener({
 
 ## Notification events
 
-Eight names, exported from `@vitnode/api/events/notifications`:
+Eleven names, exported from `@vitnode/api/events/notifications`:
 `notificationTypeUpdatedEvent`, `notificationsPreferencesUpdatedEvent`,
 `notificationsPreferencesResetEvent`, `notificationsPausedEvent`,
 `notificationsResumedEvent`, `notificationsEmailsCancelledEvent`,
-`notificationsReadAllEvent` and `notificationsDeletedAllEvent`. Seven of them fire **after** an
+`notificationsReadAllEvent`, `notificationsDeletedAllEvent`,
+`notificationsFollowSavedEvent`, `notificationsUnfollowedEvent` and
+`notificationsFollowPreferencesUpdatedEvent`. Seven of them fire **after** an
 administrator's change in [AdminCP → Notifications](/docs/dev/notifications/admincp)
 has been saved, and the envelope's `actor` is that administrator.
 `notifications.preferences_updated` is about one member: it fires when their
 own preferences are saved, by them or by staff on their AdminCP user page.
+The three follow events are about one member's
+[follows](/docs/content-engine/follows) and fire after the change is saved.
 
 | Event                               | Payload               | Fires when                                                                 |
 | ----------------------------------- | --------------------- | -------------------------------------------------------------------------- |
@@ -614,6 +618,9 @@ own preferences are saved, by them or by staff on their AdminCP user page.
 | `notifications.emails_cancelled`    | `{ count }`           | Queued emails were cancelled - `count` is how many deliveries were skipped |
 | `notifications.read_all`            | `{ items, members }`  | Everything was marked as read for everyone                                 |
 | `notifications.deleted_all`         | `{ items }`           | Every member's notifications were deleted                                  |
+| `notifications.follow_saved`        | `{ userId, contentTypeId, itemId, delivery, auto }` | A member followed a record or changed its delivery - `auto` is `true` when a reply followed it |
+| `notifications.unfollowed`          | `{ userId, contentTypeId, itemId }` | A member stopped following a record                          |
+| `notifications.follow_preferences_updated` | `{ userId, autoFollowOnReply, defaultDelivery }` | A member saved their account follow defaults        |
 
 **A listener would** post an audit entry to your staff channel when someone
 pauses, deletes or resets everything, or note when staff changed how a single

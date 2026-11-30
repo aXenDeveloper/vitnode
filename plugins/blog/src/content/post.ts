@@ -43,6 +43,7 @@ export const blogPostContentType = defineContentType({
 
   reports: true,
   reactions: true,
+  follow: true,
 
   editorial: {
     revisions: { retention: 20 },

@@ -16,11 +16,9 @@ import {
   contentContainerIconFields,
 } from "@vitnode/api/content/containers/icon";
 import { planContentContainerCreate } from "@vitnode/api/content/containers/tree";
-import { slugify } from "@vitnode/api/content/slug";
 import {
   getLangValue,
   multiLangValueSchema,
-  upsertLangValue,
 } from "@vitnode/api/lib/helpers/multi-lang";
 import React from "react";
 import { toast } from "sonner";
@@ -43,6 +41,10 @@ import { MultiLangDefaultLanguageContext } from "@/components/form/fields/multi-
 import { useLanguages } from "@/components/languages-provider";
 import { useDialog } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
+import {
+  SLUG_SYNC_SINGLE_LANGUAGE,
+  syncSlugFromSource,
+} from "@/content/admin/slug-sync";
 import {
   buildFormSchemaFromSpec,
   projectFormField,
@@ -93,8 +95,6 @@ export interface ContentContainerFormProps {
 }
 
 const SLUG_ERRORS: ReadonlySet<string> = new Set(["slugEmpty", "slugTaken"]);
-
-const SINGLE_LANGUAGE = "";
 
 const noOptions = async () => await Promise.resolve([]);
 
@@ -149,38 +149,6 @@ const multiLangOf = (
   }),
 ];
 
-const changedLanguages = (
-  before: unknown,
-  after: unknown,
-  isLocalized: boolean,
-): { language: string; next: string; previous: string }[] => {
-  if (!isLocalized) {
-    return [
-      {
-        language: SINGLE_LANGUAGE,
-        next: typeof after === "string" ? after : "",
-        previous: typeof before === "string" ? before : "",
-      },
-    ];
-  }
-
-  const previous = Array.isArray(before) ? (before as MultiLangValue) : [];
-  const next = Array.isArray(after) ? (after as MultiLangValue) : [];
-  const codes = new Set(
-    [...previous, ...next].map(entry => entry.languageCode),
-  );
-
-  return [...codes].flatMap(language => {
-    const was = getLangValue(previous, language);
-    const now = getLangValue(next, language);
-
-    return was === now ? [] : [{ language, next: now, previous: was }];
-  });
-};
-
-const slugOf = (value: string): string =>
-  slugify(value, CONTENT_CONTAINER_SLUG_MAX_LENGTH);
-
 const ContainerNameField = ({
   isLocalized,
   lockedSlugs,
@@ -198,27 +166,16 @@ const ContainerNameField = ({
       next !== null && typeof next === "object" && "target" in next
         ? (next as { target: { value: string } }).target.value
         : next;
-    let slugs: unknown = form.getFieldValue("slug");
-    let synced = false;
+    const slugs = syncSlugFromSource({
+      after: value,
+      before: field.value,
+      locked: lockedSlugs,
+      localized: isLocalized,
+      maxLength: CONTENT_CONTAINER_SLUG_MAX_LENGTH,
+      slug: form.getFieldValue("slug"),
+    });
 
-    for (const change of changedLanguages(field.value, value, isLocalized)) {
-      if (lockedSlugs.has(change.language)) continue;
-
-      const current = isLocalized
-        ? getLangValue(slugs as MultiLangValue, change.language)
-        : typeof slugs === "string"
-          ? slugs
-          : "";
-      if (current !== "" && current !== slugOf(change.previous)) continue;
-
-      const slug = slugOf(change.next);
-      slugs = isLocalized
-        ? upsertLangValue(slugs as MultiLangValue, change.language, slug)
-        : slug;
-      synced = true;
-    }
-
-    if (synced) form.setFieldValue("slug", slugs);
+    if (slugs !== undefined) form.setFieldValue("slug", slugs);
     field.onChange(next);
   };
 
@@ -268,7 +225,7 @@ const lockedSlugsOf = (
   new Set(
     container
       ? [
-          defaultLocale ?? SINGLE_LANGUAGE,
+          defaultLocale ?? SLUG_SYNC_SINGLE_LANGUAGE,
           ...Object.entries(container.translations).flatMap(
             ([code, translation]) => (translation.slug ? [code] : []),
           ),

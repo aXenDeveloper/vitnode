@@ -19,6 +19,7 @@ const type = (
   emailAvailable: true,
   emailSupported: true,
   grouped: false,
+  icon: null,
   id: "blog.article_published",
   label: "New article",
   mandatory: false,

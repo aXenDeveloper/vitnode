@@ -40,26 +40,27 @@ This guide notifies a topic's author when someone replies to their topic. You de
 Create a file for your plugin's notification types:
 
 ```ts title="plugins/acme-forum/src/api/lib/notifications.ts"
-import { buildNotificationType } from '@vitnode/api/lib/notifications/registry'
-import { z } from 'zod'
+import { buildNotificationType } from "@vitnode/api/lib/notifications/registry";
+import { z } from "zod";
 
 export const topicReplyNotification = buildNotificationType({
-  id: 'forum.topic_reply',
+  id: "forum.topic_reply",
   version: 1,
   schema: z.object({ topicId: z.number(), topicTitle: z.string() }),
-  category: 'social',
-  label: '@acme/forum.notifications.topic_reply.label',
-  defaults: { inApp: true, email: 'none' },
+  category: "social",
+  label: "@acme/forum.notifications.topic_reply.label",
+  icon: "message-square-reply",
+  defaults: { inApp: true, email: "none" },
   present: ({ data, t }) => ({
-    title: t('@acme/forum.notifications.topic_reply.title', {
+    title: t("@acme/forum.notifications.topic_reply.title", {
       title: data.topicTitle,
     }),
     target: `/forum/topics/${data.topicId}`,
   }),
-})
+});
 ```
 
-`id` is permanent, because stored notifications refer to it. `schema` checks the `data` you publish. `present` turns that data into the inbox text, in the recipient's language, every time the inbox loads. Every option is listed in [Notification types](/docs/dev/notifications/notification-types).
+`id` is permanent, because stored notifications refer to it. `schema` checks the `data` you publish. `present` turns that data into the inbox text, in the recipient's language, every time the inbox loads. `icon` is a Lucide icon name shown next to the type on the preferences page. Every option is listed in [Notification types](/docs/dev/notifications/notification-types).
 
 </Step>
 
@@ -93,12 +94,12 @@ The API renders notification text, so the strings belong in your plugin's API me
 Pass the type and the API messages to `buildApiPlugin()`:
 
 ```ts title="plugins/acme-forum/src/config.api.ts"
-import { buildApiPlugin } from '@vitnode/api/lib/plugin'
+import { buildApiPlugin } from "@vitnode/api/lib/plugin";
 
-import { topicReplyNotification } from '@/api/lib/notifications' // [!code ++]
-import { topicsModule } from '@/api/modules/topics/topics.module'
-import messages from '@/locales/api'
-import { manifest } from '@/manifest.gen'
+import { topicReplyNotification } from "@/api/lib/notifications"; // [!code ++]
+import { topicsModule } from "@/api/modules/topics/topics.module";
+import messages from "@/locales/api";
+import { manifest } from "@/manifest.gen";
 
 export const forumApiPlugin = () =>
   buildApiPlugin({
@@ -106,7 +107,7 @@ export const forumApiPlugin = () =>
     messages,
     notificationTypes: [topicReplyNotification], // [!code ++]
     modules: [topicsModule],
-  })
+  });
 ```
 
 Core collects the types of every installed plugin when the API starts, so restart the API after adding one. Two types with the same `id` stop the API from starting, with an error that names both plugins.
@@ -120,26 +121,26 @@ Core collects the types of every installed plugin when the API starts, so restar
 In the handler that saves the reply, publish inside the same transaction:
 
 ```ts title="plugins/acme-forum/src/api/modules/topics/routes/reply.route.ts (excerpt)"
-import { topicReplyNotification } from '@/api/lib/notifications' // [!code ++]
-import { forum_replies } from '@/database/replies'
+import { topicReplyNotification } from "@/api/lib/notifications"; // [!code ++]
+import { forum_replies } from "@/database/replies";
 
 // inside the route handler
-await c.get('db').transaction(async (tx) => {
+await c.get("db").transaction(async tx => {
   const [reply] = await tx
     .insert(forum_replies)
     .values({ topicId: topic.id, authorId: user.id, content })
-    .returning()
+    .returning();
 
   // [!code ++:8]
-  await c.get('notifications').publish({
+  await c.get("notifications").publish({
     type: topicReplyNotification,
     tx,
     recipients: [topic.authorId],
-    subject: { type: 'forum.topic', id: topic.id },
+    subject: { type: "forum.topic", id: topic.id },
     data: { topicId: topic.id, topicTitle: topic.title },
     idempotencyKey: `reply:${reply.id}`,
-  })
-})
+  });
+});
 ```
 
 `forum_replies` is your plugin's replies table, and `topic`, `user` and `content` come from your existing route. Because of `tx`, the notification is saved together with the reply: a rolled-back reply notifies nobody, and a saved reply always notifies, even if the server stops right after the commit. `subject` names what the notification is about. Core uses it to group notifications and to [remove them later](/docs/dev/notifications/access#remove-notifications-when-content-goes-away).
@@ -176,13 +177,13 @@ Use a random key only when every call really is a new message, such as an admini
 To notify the actor about their own work, set `allowSelf: true`:
 
 ```ts title="plugins/acme-forum/src/api/modules/exports/routes/finish.route.ts"
-await c.get('notifications').publish({
+await c.get("notifications").publish({
   type: exportReadyNotification,
   recipients: [user.id],
   allowSelf: true,
   data: { exportId: job.id },
   idempotencyKey: `export:${job.id}`,
-})
+});
 ```
 
 A queue task or cron job has no signed-in user. Pass the real actor as `actorId`, or `actorId: null` for a system notification.

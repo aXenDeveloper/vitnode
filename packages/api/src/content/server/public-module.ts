@@ -2,15 +2,23 @@ import type { BuildModuleReturn } from "../../lib/module";
 import type { AnyContentContainerDefinition } from "../containers/types";
 import type { AnyContentTypeDefinition } from "../types";
 import type { AnyContentModel } from "./model";
+import type { ContentFollowRoutesOf } from "./public-routes";
 
 import { buildModule } from "../../lib/module";
 import { buildContentContainerPublicRoutes } from "../containers/server/public-routes";
 import { buildContentPublicRoutes } from "./public-routes";
 
+/**
+ * Every generated public route of one content type, including the follow
+ * routes only when it has `follow: true`.
+ */
 export type ContentPublicRoutes<
   P extends string,
   TDefinition extends AnyContentTypeDefinition,
-> = ReturnType<typeof buildContentPublicRoutes<TDefinition, P>>;
+> = (
+  | ContentFollowRoutesOf<TDefinition, P>[number]
+  | ReturnType<typeof buildContentPublicRoutes<TDefinition, P>>[number]
+)[];
 
 export type ContentPublicModuleOf<P extends string, Model> = Model extends {
   definition: infer TDefinition extends AnyContentTypeDefinition;

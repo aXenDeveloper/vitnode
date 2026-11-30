@@ -10,14 +10,25 @@ import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
-import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
-import type { ContentFormSpec } from "@/content/admin/spec";
+import type {
+  AnyFormFieldApi,
+  ItemAutoFormComponentProps,
+} from "@/components/form/auto-form";
+import type {
+  ContentFormFieldSpec,
+  ContentFormSpec,
+} from "@/content/admin/spec";
 import type { ContentFormLayout } from "@/lib/plugin";
 
 import { AutoForm, type AutoFormOnSubmit } from "@/components/form/auto-form";
 import { MultiLangDefaultLanguageContext } from "@/components/form/fields/multi-lang-default-language";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { useDialog } from "@/components/ui/dialog";
+import { useFormApi } from "@/components/ui/form";
+import {
+  lockedSlugLanguages,
+  syncSlugFromSource,
+} from "@/content/admin/slug-sync";
 import {
   buildFormSchemaFromSpec,
   contentFormInitialValues,
@@ -88,6 +99,53 @@ export interface ContentFormProps {
   translations?: readonly TranslationRow[];
   visibility?: boolean;
 }
+
+interface ContentSlugTarget {
+  /** Languages whose slug is already saved, so the title no longer moves it. */
+  locked: ReadonlySet<string>;
+  spec: ContentFormFieldSpec;
+}
+
+/**
+ * Hands a slug's source field (a title, a name) an `onChange` that also fills
+ * in the slugs derived from it - see `syncSlugFromSource` for when one moves.
+ */
+const ContentSlugSource = ({
+  children,
+  field,
+  localized,
+  targets,
+}: {
+  children: (field: AnyFormFieldApi) => React.ReactNode;
+  field: AnyFormFieldApi;
+  localized: boolean;
+  targets: readonly ContentSlugTarget[];
+}) => {
+  const { form } = useFormApi();
+
+  const onChange: AnyFormFieldApi["onChange"] = change => {
+    const after: unknown =
+      change !== null && typeof change === "object" && "target" in change
+        ? (change as { target: { value?: unknown } }).target.value
+        : change;
+
+    for (const target of targets) {
+      const next = syncSlugFromSource({
+        after,
+        before: field.value,
+        locked: target.locked,
+        localized,
+        maxLength: target.spec.maxLength,
+        slug: form.getFieldValue(target.spec.name),
+      });
+      if (next !== undefined) form.setFieldValue(target.spec.name, next);
+    }
+
+    field.onChange(change);
+  };
+
+  return <>{children({ ...field, onChange })}</>;
+};
 
 export const ContentForm = ({
   data,
@@ -329,6 +387,37 @@ const ContentFormFields = ({
     () => buildFormSchemaFromSpec(spec, values),
     [spec, values],
   );
+
+  // A slug follows its source field while the author types, except in the
+  // languages it is already saved in - an edit never moves a live address.
+  const slugTargets = React.useMemo(() => {
+    const bySource = new Map<string, ContentSlugTarget[]>();
+    for (const fieldSpec of spec.fields) {
+      if (fieldSpec.kind !== "slug" || fieldSpec.slugSource === undefined) {
+        continue;
+      }
+
+      const source = spec.fields.find(
+        item => item.name === fieldSpec.slugSource,
+      );
+      if (!source || source.localized !== fieldSpec.localized) continue;
+
+      bySource.set(fieldSpec.slugSource, [
+        ...(bySource.get(fieldSpec.slugSource) ?? []),
+        {
+          locked: data
+            ? lockedSlugLanguages(
+                values?.[fieldSpec.name],
+                fieldSpec.localized === true,
+              )
+            : new Set(),
+          spec: fieldSpec,
+        },
+      ]);
+    }
+
+    return bySource;
+  }, [spec, data, values]);
 
   const loadOptions = React.useCallback<ContentOptionsLoader>(
     async ({ field, ids, search }) =>
@@ -591,28 +680,48 @@ const ContentFormFields = ({
       // suspends on promise children, so the dialog spins forever.
       component: props => {
         const Override = fieldOverrides[fieldSpec.name];
+        const render = (field: AnyFormFieldApi) =>
+          Override ? (
+            <Override
+              {...props}
+              field={field}
+              multiLang={fieldSpec.localized === true}
+            />
+          ) : (
+            <ContentField
+              files={files}
+              loadOptions={loadOptions}
+              spec={fieldSpec}
+              uploadFile={async ({ field: name, file }) => {
+                const uploaded = await uploadContentFile({
+                  field: name,
+                  file,
+                  spec,
+                });
+                setUploadedFiles(current => [...current, uploaded]);
 
+                return uploaded;
+              }}
+              {...props}
+              field={field}
+            />
+          );
+        const slugs = slugTargets.get(fieldSpec.name);
+
+        // The live field keeps the untouched `field`: a value another editor
+        // typed arrives through it and must not re-derive anything here.
         return (
           <ContentLiveField field={props.field} fieldSpec={fieldSpec}>
-            {Override ? (
-              <Override {...props} multiLang={fieldSpec.localized === true} />
+            {slugs ? (
+              <ContentSlugSource
+                field={props.field}
+                localized={fieldSpec.localized === true}
+                targets={slugs}
+              >
+                {render}
+              </ContentSlugSource>
             ) : (
-              <ContentField
-                files={files}
-                loadOptions={loadOptions}
-                spec={fieldSpec}
-                uploadFile={async ({ field, file }) => {
-                  const uploaded = await uploadContentFile({
-                    field,
-                    file,
-                    spec,
-                  });
-                  setUploadedFiles(current => [...current, uploaded]);
-
-                  return uploaded;
-                }}
-                {...props}
-              />
+              render(props.field)
             )}
           </ContentLiveField>
         );

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -13,60 +14,64 @@ import {
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSearchMorph } from "@/tanstack/search/morph";
 
 import type { AdminSearchNavItem } from "./flatten-nav";
-import type { SearchAdminDialogContentProps } from "./search-dialog-content";
+import type {
+  SearchAdminDialogContent,
+  SearchAdminDialogContentProps,
+} from "./search-dialog-content";
 
 const importSearchAdminDialog = async () =>
   await import("./search-dialog-content");
-
-const SearchAdminDialogContent = React.lazy(async () =>
-  importSearchAdminDialog().then(module => ({
-    default: module.SearchAdminDialogContent,
-  })),
-);
-
-const SKELETON_ROWS = ["a", "b", "c", "d", "e"];
 
 const SearchAdminDialogSkeleton = () => {
   const t = useTranslations("admin.global");
 
   return (
-    <div aria-busy className="flex flex-col overflow-hidden rounded-xl p-1">
-      <div className="p-1 pb-0">
-        <InputGroup className="border-input/30 bg-input/30 h-8 rounded-lg shadow-none">
-          <span className="text-muted-foreground flex-1 truncate ps-1.5 text-sm">
-            {t("search.placeholder")}
-          </span>
-          <InputGroupAddon>
-            <SearchIcon className="size-4 shrink-0 opacity-50" />
-          </InputGroupAddon>
-        </InputGroup>
-      </div>
-      <div className="flex flex-col gap-1 p-2">
-        <Skeleton className="my-1.5 h-3 w-20 rounded-sm" />
-        {SKELETON_ROWS.map(id => (
-          <Skeleton className="h-8 w-full rounded-md" key={id} />
-        ))}
+    <div
+      aria-busy
+      className="bg-muted ring-border rounded-xl p-1 shadow-2xl ring-1"
+    >
+      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 ring-1 sm:h-16 sm:px-5">
+        <SearchIcon
+          aria-hidden
+          className="text-muted-foreground size-5 shrink-0 sm:size-6"
+        />
+        <span className="text-muted-foreground flex-1 truncate text-lg sm:text-xl">
+          {t("search.placeholder")}
+        </span>
+        <Skeleton className="h-5 w-10 rounded-sm max-sm:hidden" />
       </div>
     </div>
   );
 };
 
+/**
+ * The AdminCP header search: a field that morphs into the command palette
+ * (⌘K / Ctrl+K), lazy-loading the palette and the other languages' strings on
+ * first hover, focus or shortcut.
+ */
 export const SearchAdminContent = ({
   items,
   onNavigate,
+  prepareIndex,
   searchUsers,
 }: {
   items: AdminSearchNavItem[];
   onNavigate: (href: string) => void;
+  /** Warms whatever the index needs before opening, e.g. other languages. */
+  prepareIndex?: () => Promise<void>;
   /** See {@link SearchAdminDialogContentProps.searchUsers}. */
   searchUsers?: SearchAdminDialogContentProps["searchUsers"];
 }) => {
   const t = useTranslations("admin.global");
   const tCore = useTranslations("core.global");
 
-  const [open, setOpen] = React.useState(false);
+  const prepareRef = React.useRef<null | Promise<void>>(null);
+  const [PreparedContent, setPreparedContent] = React.useState<
+    null | typeof SearchAdminDialogContent
+  >(null);
   const pendingHrefRef = React.useRef<null | string>(null);
   const [isApple, setIsApple] = React.useState<boolean | undefined>(undefined);
 
@@ -75,31 +80,46 @@ export const SearchAdminContent = ({
     setIsApple(/Mac|iPhone|iPad|iPod/.test(navigator.userAgent));
   }, []);
 
-  React.useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "k" || (!event.metaKey && !event.ctrlKey)) return;
-      if (event.altKey || event.shiftKey || event.defaultPrevented) return;
+  const prepare = async () => {
+    prepareRef.current ??= Promise.all([
+      importSearchAdminDialog(),
+      prepareIndex?.(),
+    ])
+      .then(([module]) => {
+        setPreparedContent(() => module.SearchAdminDialogContent);
+      })
+      .catch(() => {
+        prepareRef.current = null;
+      });
 
-      event.preventDefault();
-      setOpen(prev => !prev);
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
-
-  const handleOpen = () => {
-    setOpen(true);
+    await prepareRef.current;
   };
 
+  const { changeOpen, close, dialogProps, open, triggerStyle } = useSearchMorph(
+    { prepare },
+  );
+
+  const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "k" || (!event.metaKey && !event.ctrlKey)) return;
+    if (event.altKey || event.shiftKey || event.defaultPrevented) return;
+
+    event.preventDefault();
+    changeOpen(!open);
+  });
+
+  React.useEffect(() => {
+    window.addEventListener("keydown", onShortcut);
+
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
+
   const handlePrefetch = () => {
-    void importSearchAdminDialog();
+    void prepare();
   };
 
   const navigateOnClose = (href: string) => {
     pendingHrefRef.current = href;
-    setOpen(false);
+    close();
   };
 
   const handleOpenChangeComplete = (isOpen: boolean) => {
@@ -117,25 +137,32 @@ export const SearchAdminContent = ({
     <>
       <Button
         aria-haspopup="dialog"
+        aria-keyshortcuts="Meta+K Control+K"
         aria-label={t("search.title")}
-        className="cursor-text sm:hidden"
-        onClick={handleOpen}
+        className={cn("cursor-text sm:hidden", open && "opacity-0")}
+        onClick={() => changeOpen(true)}
         onFocus={handlePrefetch}
         onPointerEnter={handlePrefetch}
         size="icon-sm"
+        style={triggerStyle}
         variant="ghost"
       >
         <SearchIcon />
       </Button>
 
       <InputGroup
-        className="hidden w-42 cursor-text select-none sm:flex xl:w-64"
-        onClick={handleOpen}
+        className={cn(
+          "hidden w-42 cursor-text select-none sm:flex xl:w-64",
+          open && "opacity-0",
+        )}
+        onClick={() => changeOpen(true)}
         onPointerEnter={handlePrefetch}
+        style={triggerStyle}
       >
         <button
           aria-haspopup="dialog"
           aria-keyshortcuts="Meta+K Control+K"
+          aria-label={t("search.title")}
           className="text-muted-foreground h-9 min-w-0 flex-1 cursor-text truncate bg-transparent py-1 ps-1.5 pe-1.5 text-start text-base outline-none md:text-sm"
           data-slot="input-group-control"
           onFocus={handlePrefetch}
@@ -158,26 +185,25 @@ export const SearchAdminContent = ({
       </InputGroup>
 
       <Dialog
-        onOpenChange={setOpen}
+        onOpenChange={changeOpen}
         onOpenChangeComplete={handleOpenChangeComplete}
         open={open}
       >
-        <DialogContent
-          className="bg-popover/90 top-1/3 max-h-[calc(66.667vh-2rem)] translate-y-0 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl p-0 backdrop-blur-sm outline-none sm:max-h-[calc(66.667vh-5rem)]"
-          showCloseButton={false}
-        >
+        <DialogContent {...dialogProps} showCloseButton={false}>
           <DialogHeader className="sr-only">
             <DialogTitle>{t("search.title")}</DialogTitle>
             <DialogDescription>{t("search.desc")}</DialogDescription>
           </DialogHeader>
-          <React.Suspense fallback={<SearchAdminDialogSkeleton />}>
-            <SearchAdminDialogContent
-              items={items}
-              onNavigate={navigateOnClose}
-              open={open}
-              searchUsers={searchUsers}
-            />
-          </React.Suspense>
+          {PreparedContent ? (
+            React.createElement(PreparedContent, {
+              items,
+              onNavigate: navigateOnClose,
+              open,
+              searchUsers,
+            })
+          ) : (
+            <SearchAdminDialogSkeleton />
+          )}
         </DialogContent>
       </Dialog>
     </>

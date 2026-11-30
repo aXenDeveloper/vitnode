@@ -22,7 +22,7 @@ A publishing request starts delivery right after its response. Everything else i
 
 ## Emails are not sending
 
-1. **No email adapter.** Run **Send a test email to me** from the AdminCP [Settings sheet](/docs/dev/notifications/admincp#use-the-settings-sheet). If the tool is missing, no [email adapter](/docs/dev/email) is configured.
+1. **No email adapter.** Send a test email from **Debug Panel → Services**, see [Testing email in AdminCP](/docs/dev/email#testing-email-in-admincp). If it does not arrive, check your [email adapter](/docs/dev/email).
 2. **Email is disabled for the type.** Check the type's **Email** column in [the AdminCP](/docs/dev/notifications/admincp#set-what-members-get-by-default).
 3. **The member gets no email for the type.** The default may be **Not enabled by default**, or the member chose otherwise.
 4. **The delivery was skipped or failed.** List deliveries with `GET /deliveries` from the [AdminCP endpoints](/docs/dev/notifications/reference#admincp-endpoints). `failed` shows a redacted error. `skipped` shows a reason, such as `empty` when everything was already read.

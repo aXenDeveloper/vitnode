@@ -70,9 +70,9 @@ Without it, a push logs `Realtime was used outside a VitNode execution scope` an
 
 1. Build the app and run it with `npx wrangler dev`, as in [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare#preview-it-locally), then open the site in two browsers, one signed in as an admin and one as a member.
 2. In both, the network panel shows `/api/ws` with `101 Switching Protocols`, then `vitnode_ping` and `vitnode_pong` frames.
-3. In the admin's AdminCP dashboard, use the **Send a notification** widget with the member's user ID. The member's tab shows the toast; the admin's does not.
+3. As the admin, react to one of the member's posts. The member's notification bell updates without a reload; the admin's does not.
 4. Sign the member out in another tab of the same browser. Its socket closes with code `1008` (`Session revoked`) and reconnects as a guest.
-5. Sign the member in again, leave every tab idle for two minutes so the hub hibernates, then send another notification. It still arrives.
+5. Sign the member in again, leave every tab idle for two minutes so the hub hibernates, then react to another of their posts. The bell still updates.
 
 The VitNode repository runs these checks and more against a generated app: `scripts/cloudflare-smoke/` covers all five realtime methods, rooms, the handshake policy, revocation, reconnects, two-editor live editing and a hibernation round, with one hub or several shards.
 

@@ -20,7 +20,7 @@ import { emojiSuggestion } from "./emoji/emoji-suggestion";
 import { EditorImage } from "./image/image";
 import { createEditorMention } from "./mention/mention";
 import { Panel } from "./panel";
-import { SlashCommand } from "./slash-command/slash-command";
+import { QuickAsk } from "./quick-ask/extension";
 import { SubmitFormShortcut } from "./submit-form-shortcut";
 import { EditorUploads } from "./uploads/extension";
 
@@ -99,6 +99,6 @@ export const createTipTapExtensions = ({
   TaskList,
   TaskItem.configure({ nested: true }),
   Panel,
-  SlashCommand,
+  QuickAsk,
   SubmitFormShortcut,
 ];

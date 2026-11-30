@@ -30,6 +30,50 @@ export const notificationsPreferencesResetEvent = defineEvent({
   payload: z.object({ members: z.number().int() }),
 });
 
+const zodFollowDelivery = z.object({
+  email: z.enum(["none", "immediate", "daily", "weekly"]),
+  inApp: z.boolean(),
+});
+
+/**
+ * A member started following a record or changed how a follow delivers -
+ * with the Follow button (`auto: false`) or by replying with auto-follow on
+ * (`auto: true`).
+ */
+export const notificationsFollowSavedEvent = defineEvent({
+  pluginId,
+  name: "notifications.follow_saved",
+  payload: z.object({
+    auto: z.boolean(),
+    contentTypeId: z.string(),
+    delivery: zodFollowDelivery,
+    itemId: z.string(),
+    userId: z.number().int(),
+  }),
+});
+
+/** A member stopped following a record. */
+export const notificationsUnfollowedEvent = defineEvent({
+  pluginId,
+  name: "notifications.unfollowed",
+  payload: z.object({
+    contentTypeId: z.string(),
+    itemId: z.string(),
+    userId: z.number().int(),
+  }),
+});
+
+/** A member saved their account follow defaults. */
+export const notificationsFollowPreferencesUpdatedEvent = defineEvent({
+  pluginId,
+  name: "notifications.follow_preferences_updated",
+  payload: z.object({
+    autoFollowOnReply: z.boolean(),
+    defaultDelivery: zodFollowDelivery,
+    userId: z.number().int(),
+  }),
+});
+
 export const notificationsPreferencesUpdatedEvent = defineEvent({
   pluginId,
   name: "notifications.preferences_updated",
@@ -64,10 +108,13 @@ export const notificationTypeUpdatedEvent = defineEvent({
 export const notificationEventDefinitions = [
   notificationsDeletedAllEvent,
   notificationsEmailsCancelledEvent,
+  notificationsFollowPreferencesUpdatedEvent,
+  notificationsFollowSavedEvent,
   notificationsPausedEvent,
   notificationsPreferencesResetEvent,
   notificationsPreferencesUpdatedEvent,
   notificationsReadAllEvent,
   notificationsResumedEvent,
+  notificationsUnfollowedEvent,
   notificationTypeUpdatedEvent,
 ];

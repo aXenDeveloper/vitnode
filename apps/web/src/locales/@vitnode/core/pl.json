@@ -191,20 +191,6 @@
           "size": "Szerokość {width}, wysokość {rows} z 3."
         },
         "select": "Wybierz {title}",
-        "send-notification": {
-          "default_message": "Wiadomość od administratora 👋",
-          "desc": "Wysyła powiadomienie do użytkownika w czasie rzeczywistym, na każdej przeglądarce, na której jest zalogowany.",
-          "error": "Nie udało się wysłać powiadomienia",
-          "message": "Tytuł",
-          "settings": {
-            "message": "Domyślny tytuł",
-            "message_desc": "Treść, od której zaczyna pole Tytuł przy każdym wczytaniu pulpitu. Zostaw puste, aby wrócić do wbudowanego powitania."
-          },
-          "submit": "Wyślij powiadomienie",
-          "success": "Powiadomienie wysłane",
-          "title": "Wyślij powiadomienie",
-          "user_id": "ID użytkownika"
-        },
         "settings": {
           "desc": "Te ustawienia dotyczą tylko tej karty - inni administratorzy mają swoje własne.",
           "error_desc": "Coś poszło nie tak po drodze do serwera. Spróbuj ponownie.",
@@ -533,8 +519,7 @@
         "system": {
           "files": "Pliki",
           "plugins": "Wtyczki",
-          "title": "System",
-          "notifications": "Powiadomienia"
+          "title": "System"
         },
         "user_bar": {
           "debug": "Panel debugowania",
@@ -547,7 +532,8 @@
         "users": {
           "list": "Lista użytkowników",
           "roles": "Role",
-          "title": "Użytkownicy"
+          "title": "Użytkownicy",
+          "notifications": "Powiadomienia"
         },
         "ai": {
           "title": "Sztuczna Inteligencja (AI)",
@@ -561,9 +547,143 @@
         }
       },
       "search": {
-        "desc": "Szukaj stron panelu i użytkowników lub przejdź od razu do profilu.",
+        "close": "aby zamknąć",
+        "complete": "aby uzupełnić",
+        "count": "{count, plural, =0 {Brak wyników} one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}",
+        "desc": "Szukaj stron, ustawień panelu i użytkowników w dowolnym zainstalowanym języku.",
         "hint": "Wpisz co najmniej {count} znaki, aby wyszukać użytkowników.",
-        "placeholder": "Szukaj stron i użytkowników...",
+        "jump_to": "Przejdź do",
+        "key_down": "Strzałka w dół",
+        "key_enter": "Enter",
+        "key_up": "Strzałka w górę",
+        "label": "Szukaj w panelu",
+        "navigate": "aby nawigować",
+        "no_results": "Brak wyników dla „{term}”. Spróbuj innego słowa - działa każdy zainstalowany język.",
+        "open": "aby otworzyć",
+        "pages": {
+          "admin_logs": {
+            "desc": "Co i kiedy zmienili administratorzy.",
+            "keywords": "audyt, historia, działania administratorów",
+            "title": "Dziennik aktywności administratorów"
+          },
+          "admins": {
+            "desc": "Kto ma dostęp do panelu administracyjnego i z jakimi uprawnieniami.",
+            "keywords": "administratorzy, uprawnienia zespołu, dostęp, root"
+          },
+          "ai_actions": {
+            "desc": "Które funkcje AI są włączone i ile każda może wydać.",
+            "keywords": "tłumaczenie, podsumowania, asystent, prompty, automatyzacja"
+          },
+          "ai_overview": {
+            "desc": "Dostawcy AI, modele, budżety i limity użycia.",
+            "keywords": "sztuczna inteligencja, openai, anthropic, claude, gpt, llm, modele, budżet, koszt, tokeny, limity"
+          },
+          "dashboard": {
+            "desc": "Przegląd społeczności, widżety i informacja, czy strona jest online.",
+            "keywords": "start, przegląd, statystyki, widżety, status strony, offline, tryb konserwacji"
+          },
+          "debug": {
+            "desc": "Kontrole stanu i diagnostyka całej instalacji.",
+            "keywords": "stan, diagnostyka, status, problemy, rozwiązywanie problemów"
+          },
+          "debug_ai": {
+            "desc": "Każde zapytanie AI wraz z kosztem i wynikiem.",
+            "keywords": "historia ai, zapytania, tokeny, użycie, wydatki",
+            "title": "Logi AI"
+          },
+          "debug_cache": {
+            "desc": "Stan pamięci podręcznej i przycisk jej wyczyszczenia.",
+            "keywords": "cache, redis, wyczyść cache, opróżnij, pamięć",
+            "title": "Pamięć podręczna"
+          },
+          "debug_cron": {
+            "desc": "Zaplanowane zadania, ich ostatnie uruchomienia i błędy.",
+            "keywords": "harmonogram, zaplanowane zadania, zadania, timer"
+          },
+          "debug_deletions": {
+            "desc": "Konta zaplanowane do usunięcia.",
+            "keywords": "rodo, gdpr, usuń konto, prywatność, usunięcie",
+            "title": "Usuwanie kont"
+          },
+          "debug_logs": {
+            "desc": "Błędy i zdarzenia zapisane przez serwer.",
+            "keywords": "błędy, logi, wyjątki, zdarzenia, dziennik",
+            "title": "Przeglądarka logów"
+          },
+          "debug_plugins": {
+            "desc": "Wersja, manifest i migracje każdej wtyczki.",
+            "keywords": "wersje wtyczek, manifesty, migracje",
+            "title": "Diagnostyka wtyczek"
+          },
+          "debug_queue": {
+            "desc": "Zadania w tle oczekujące, trwające lub nieudane.",
+            "keywords": "zadania, tło, workery, ponowienia, nieudane zadania, kolejka"
+          },
+          "debug_search": {
+            "desc": "Stan wyszukiwarki i ponowne indeksowanie.",
+            "keywords": "elasticsearch, reindeksacja, indeksowanie, pełnotekstowe"
+          },
+          "debug_services": {
+            "desc": "E-mail, magazyn plików, AI i inne adaptery wraz z testową wysyłką.",
+            "keywords": "e-mail, smtp, poczta, testowy e-mail, magazyn, s3, supabase, integracje, adaptery, stripe, płatności",
+            "title": "Usługi i integracje"
+          },
+          "debug_vitnode": {
+            "desc": "Wersja VitNode, środowisko Node.js i konfiguracja.",
+            "keywords": "wersja, node, środowisko, build",
+            "title": "VitNode i środowisko"
+          },
+          "files": {
+            "desc": "Wszystkie przesłane pliki, ich magazyn i tekst alternatywny.",
+            "keywords": "przesłane, media, obrazy, załączniki, magazyn, tekst alternatywny, dysk"
+          },
+          "moderator_logs": {
+            "desc": "Co i kiedy zrobili moderatorzy.",
+            "keywords": "audyt, historia, działania moderatorów",
+            "title": "Dziennik aktywności moderatorów"
+          },
+          "moderators": {
+            "desc": "Kto moderuje społeczność i co może robić.",
+            "keywords": "moderacja, zespół moderatorów, uprawnienia zespołu"
+          },
+          "notifications": {
+            "desc": "Rodzaje powiadomień i kanały, którymi są wysyłane.",
+            "keywords": "alerty, e-maile, push, kanały, podsumowanie, dostarczanie"
+          },
+          "plugins": {
+            "desc": "Zainstalowane wtyczki, ich wersje i dostępne aktualizacje.",
+            "keywords": "rozszerzenia, dodatki, moduły, aktualizacje, wersje"
+          },
+          "reactions": {
+            "desc": "Reakcje dostępne dla członków i przyznawane za nie punkty.",
+            "keywords": "polubienia, emoji, reputacja, punkty"
+          },
+          "report_reasons": {
+            "desc": "Powody, które członkowie wybierają przy zgłaszaniu treści.",
+            "keywords": "zgłoszenia, flagi, nadużycia, spam"
+          },
+          "roles": {
+            "desc": "Grupy członków i uprawnienia, które nadają.",
+            "keywords": "grupy, uprawnienia, rangi, dostęp, grupy użytkowników"
+          },
+          "users": {
+            "desc": "Wyszukuj, weryfikuj, edytuj lub twórz konta członków.",
+            "keywords": "członkowie, konta, profile, ban, weryfikacja e-mail, nowy użytkownik, ludzie"
+          },
+          "warning_actions": {
+            "desc": "Co dzieje się automatycznie po przekroczeniu progów punktów ostrzeżeń.",
+            "keywords": "sankcje, progi, automatyczny ban, wyciszenie, zawieszenie",
+            "title": "Akcje ostrzeżeń"
+          },
+          "warnings": {
+            "desc": "Powody ostrzeżeń, punkty i czas ich wygaśnięcia.",
+            "keywords": "ostrzeżenie, punkty, sankcje, wygaśnięcie, wykroczenia"
+          }
+        },
+        "placeholder": "Szukaj ustawień, stron i użytkowników...",
+        "recent": "Ostatnio otwierane",
+        "results": "Strony i ustawienia",
+        "searching_users": "Szukanie użytkowników…",
         "title": "Wyszukiwanie w panelu"
       },
       "session": {
@@ -575,6 +695,10 @@
           "title": "Zaloguj się ponownie",
           "desc": "Wszystkie karty panelu administracyjnego zostały zamknięte, więc dla bezpieczeństwa wylogowaliśmy Cię."
         }
+      },
+      "unstable": {
+        "hint": "{channel} to niestabilny kanał: spodziewaj się zmian łamiących zgodność. Niezalecany na produkcji.",
+        "sr": ", niestabilna"
       },
       "updates": {
         "nav_badge": "{count, plural, one {# dostępna aktualizacja} few {# dostępne aktualizacje} other {# dostępnych aktualizacji}}",
@@ -1232,10 +1356,6 @@
           "never": "Nigdy",
           "not_specified": "Nie podano"
         },
-        "unstable": {
-          "hint": "{channel} to niestabilny kanał: spodziewaj się zmian łamiących zgodność. Niezalecany na produkcji.",
-          "sr": ", niestabilna"
-        },
         "updates": {
           "check": {
             "button": "Sprawdź aktualizacje",
@@ -1324,46 +1444,13 @@
       },
       "notifications": {
         "title": "Powiadomienia",
-        "desc": "Sprawdź, jak radzą sobie powiadomienia, zdecyduj, co członkowie dostają domyślnie, i posprzątaj, gdy zajdzie potrzeba.",
-        "load_error": {
-          "title": "Nie udało się wczytać tej sekcji",
-          "desc": "Serwer nie odpowiedział tak, jak liczyliśmy. Spróbuj ponownie za chwilę."
-        },
+        "desc": "Zdecyduj, co członkowie dostają domyślnie, i posprzątaj, gdy zajdzie potrzeba.",
         "paused": {
           "title": "Powiadomienia są wstrzymane",
           "desc": "Nic nie dociera do członków, dopóki nie wznowisz ich w Ustawieniach, w sekcji Strefa zagrożenia."
         },
-        "activity": {
-          "title": "Aktywność",
-          "range_label": "Zakres czasu",
-          "ranges": {
-            "24h": "Ostatnie 24 godziny",
-            "7d": "Ostatnie 7 dni",
-            "30d": "Ostatnie 30 dni"
-          },
-          "ranges_short": {
-            "24h": "24 godz.",
-            "7d": "7 dni",
-            "30d": "30 dni"
-          },
-          "sent": "Dostarczone e-maile",
-          "failure_rate": "Odsetek błędów",
-          "events": "Opublikowane zdarzenia",
-          "skipped": "Pominięte e-maile",
-          "vs_previous": "w porównaniu z poprzednim okresem",
-          "no_previous": "Na razie nie ma z czym porównać",
-          "trend": "{label} w wybranym zakresie",
-          "tooltip": {
-            "sent": "{count, plural, =0 {Brak dostarczonych e-maili} one {# dostarczony e-mail} few {# dostarczone e-maile} many {# dostarczonych e-maili} other {# dostarczonego e-maila}}",
-            "events": "{count, plural, =0 {Brak opublikowanych zdarzeń} one {# opublikowane zdarzenie} few {# opublikowane zdarzenia} many {# opublikowanych zdarzeń} other {# opublikowanego zdarzenia}}",
-            "skipped": "{count, plural, =0 {Brak pominiętych e-maili} one {# pominięty e-mail} few {# pominięte e-maile} many {# pominiętych e-maili} other {# pominiętego e-maila}}",
-            "failure": "Nieudane: {rate} - {failed} z {total, plural, one {# e-maila} few {# e-maili} many {# e-maili} other {# e-maila}}",
-            "failure_none": "Nie wysłano żadnych e-maili"
-          }
-        },
         "types": {
           "title": "Typy powiadomień",
-          "desc": "Co członkowie dostają domyślnie i czy mogą to zmienić. Zmiany zapisują się same i dotyczą tylko członków, którzy nigdy nie zmieniali własnych preferencji.",
           "empty": {
             "title": "Nie ma jeszcze typów powiadomień",
             "desc": "Rdzeń i wtyczki rejestrują tutaj swoje typy. Na razie nic się nie zgłosiło."
@@ -1451,23 +1538,11 @@
         "settings": {
           "button": "Ustawienia",
           "title": "Ustawienia powiadomień",
-          "desc": "Narzędzia i akcje, które dotyczą wszystkich członków.",
+          "desc": "Akcje, które dotyczą wszystkich członków.",
           "groups": {
-            "tools": "Narzędzia",
             "danger": "Strefa zagrożenia"
           },
           "config_note": "Powiadomienia są przechowywane przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}. Okres przechowywania i rozmiary partii workera ustawisz w konfiguracji API (vitnode.api.config.ts), w sekcji notifications."
-        },
-        "tools": {
-          "run": "Uruchom",
-          "run_label": "Uruchom: {label}",
-          "test_email": {
-            "label": "Wyślij do mnie testowy e-mail",
-            "desc": "Trafia na Twój własny adres i tylko na niego.",
-            "success": "Testowy e-mail w kolejce",
-            "success_desc": "Wysyłka #{id} trafi na Twój własny adres.",
-            "not_configured": "E-mail powiadomień nie jest jeszcze skonfigurowany, więc nie ma czego testować."
-          }
         },
         "danger": {
           "intro": "Te akcje dotyczą wszystkich członków naraz. Każda pyta o potwierdzenie przed uruchomieniem.",
@@ -1499,7 +1574,7 @@
           "read_all": {
             "title": "Oznacz wszystko jako przeczytane dla wszystkich",
             "desc": "Wyczyść licznik nieprzeczytanych u wszystkich członków naraz.",
-            "confirm_desc": "{count, plural, =0 {W tej chwili nic nie jest nieprzeczytane.} one {# nieprzeczytane powiadomienie zostanie oznaczone jako przeczytane} few {# nieprzeczytane powiadomienia zostaną oznaczone jako przeczytane} many {# nieprzeczytanych powiadomień zostanie oznaczonych jako przeczytane} other {# nieprzeczytanego powiadomienia zostanie oznaczone jako przeczytane}}, a każdy licznik nieprzeczytanych spadnie do zera.",
+            "confirm_desc": "{count, plural, =0 {W tej chwili nic nie jest nieprzeczytane, więc nic się nie zmieni.} one {# nieprzeczytane powiadomienie zostanie oznaczone jako przeczytane, a każdy licznik nieprzeczytanych spadnie do zera.} few {# nieprzeczytane powiadomienia zostaną oznaczone jako przeczytane, a każdy licznik nieprzeczytanych spadnie do zera.} many {# nieprzeczytanych powiadomień zostanie oznaczonych jako przeczytane, a każdy licznik nieprzeczytanych spadnie do zera.} other {# nieprzeczytanego powiadomienia zostanie oznaczone jako przeczytane, a każdy licznik nieprzeczytanych spadnie do zera.}}",
             "submit": "Oznacz wszystko jako przeczytane",
             "success": "Wszystko oznaczone jako przeczytane",
             "success_desc": "{count, plural, =0 {Nic nie było nieprzeczytane.} one {# powiadomienie jest teraz przeczytane.} few {# powiadomienia są teraz przeczytane.} many {# powiadomień jest teraz przeczytanych.} other {# powiadomienia jest teraz przeczytane.}}"
@@ -6027,6 +6102,54 @@
         "desc": "Odwiedzający dostają stronę przerwy. Możesz ją przeglądać dzięki uprawnieniom zespołu.",
         "manage": "Zarządzaj statusem strony",
         "document_title": "(Offline) {title}"
+      }
+    },
+    "follow": {
+      "follow": "Obserwuj",
+      "following": "Obserwujesz",
+      "undo": "Cofnij",
+      "retry": "Spróbuj ponownie",
+      "group_label": "Obserwuj",
+      "menu_label": "Opcje obserwowania",
+      "sign_in_to_follow": "Zaloguj się, aby obserwować",
+      "followers_label": "{count, plural, one {# obserwujący, zobacz kto} few {# obserwujących, zobacz kto} many {# obserwujących, zobacz kto} other {# obserwującego, zobacz kto}}",
+      "panel": {
+        "title": "Obserwuj tę treść",
+        "title_following": "Obserwujesz tę treść",
+        "followers": "{count, plural, one {# obserwujący} few {# obserwujących} many {# obserwujących} other {# obserwującego}}",
+        "in_app_heading": "W aplikacji",
+        "in_app": "Powiadomienie o każdym nowym komentarzu",
+        "email_heading": "E-mailem",
+        "email_none": "Bez e-maili",
+        "email_immediate": "E-mail o każdym nowym komentarzu",
+        "email_daily": "Jeden e-mail dziennie ze wszystkimi nowymi komentarzami",
+        "email_weekly": "Jeden e-mail tygodniowo ze wszystkimi nowymi komentarzami",
+        "silent": "Nie dostaniesz powiadomień o nowych komentarzach.",
+        "anonymous": "Obserwuj anonimowo",
+        "save": "Zapisz",
+        "settings": "Ustawienia powiadomień"
+      },
+      "followers": {
+        "title": "Obserwujący",
+        "desc": "{count, plural, =0 {Nikt jeszcze nie obserwuje tej treści.} one {# osoba dostaje powiadomienia o nowych komentarzach do tej treści.} few {# osoby dostają powiadomienia o nowych komentarzach do tej treści.} many {# osób dostaje powiadomienia o nowych komentarzach do tej treści.} other {# osoby dostaje powiadomienia o nowych komentarzach do tej treści.}}",
+        "you": "Ty",
+        "anonymous": "Anonimowo",
+        "anonymous_hint": "Inni nie widzą cię na tej liście.",
+        "anonymous_others": "{count, plural, one {I # osoba obserwuje anonimowo.} few {I # osoby obserwują anonimowo.} many {I # osób obserwuje anonimowo.} other {I # osoby obserwuje anonimowo.}}",
+        "empty_title": "Nikt jeszcze nie obserwuje",
+        "empty_desc": "Obserwuj, aby dostawać powiadomienia o nowych komentarzach.",
+        "load_error": {
+          "title": "Nie udało się wczytać obserwujących",
+          "desc": "Sprawdź połączenie i spróbuj ponownie."
+        }
+      },
+      "toast": {
+        "unfollowed": "Nie obserwujesz już tej treści"
+      },
+      "error": {
+        "title": "Nie udało się zaktualizować obserwowania",
+        "gone": "Ta strona nie jest już dla ciebie dostępna.",
+        "load": "Nie udało się wczytać obserwowania."
       }
     }
   },
