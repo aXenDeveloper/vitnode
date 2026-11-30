@@ -1,4 +1,7 @@
+import type { Node as PMNode, Slice } from "@tiptap/pm/model";
 import type { Editor, JSONContent } from "@tiptap/react";
+
+import type { QuickAskRange } from "./use-quick-ask-session";
 
 export const QUICK_ASK_CLIENT_LIMITS = {
   context: 1_500,
@@ -35,7 +38,9 @@ export const isQuickAskStale = (
   snapshot: Pick<QuickAskSnapshot, "from" | "selection" | "to">,
 ): boolean => {
   const { doc } = editor.state;
-  if (snapshot.to > doc.content.size) return true;
+  if (snapshot.to < snapshot.from || snapshot.to > doc.content.size) {
+    return true;
+  }
 
   return (
     doc.textBetween(snapshot.from, snapshot.to, "\n", " ") !==
@@ -150,4 +155,64 @@ export const applyQuickAskResult = (
   const position = $to.depth > 0 ? $to.after(1) : to;
 
   return editor.chain().focus().insertContentAt(position, nodes).run();
+};
+
+/**
+ * Both versions of the region an applied answer changed, so either can be put
+ * back without touching the rest of the document. The region covers the
+ * request's range and every changed position; `inset` is how far the range
+ * sits inside the original region.
+ */
+export interface QuickAskVersions {
+  inset: { end: number; start: number };
+  original: Slice;
+  result: Slice;
+  /** The region in the document right after the answer was applied. */
+  resultRange: QuickAskRange;
+}
+
+export const diffQuickAskVersions = (
+  before: PMNode,
+  after: PMNode,
+  range: QuickAskRange,
+): QuickAskVersions => {
+  const start = before.content.findDiffStart(after.content) ?? range.from;
+  const end = before.content.findDiffEnd(after.content) ?? {
+    a: range.to,
+    b: range.to,
+  };
+  // In repetitive content the diff's end can land before its start.
+  const overlap = Math.max(0, start - Math.min(end.a, end.b));
+  const from = Math.min(start, range.from);
+  const toBefore = Math.max(end.a + overlap, range.to);
+  const toAfter = toBefore + (end.b - end.a);
+
+  return {
+    inset: { end: toBefore - range.to, start: range.from - from },
+    original: before.slice(from, toBefore),
+    result: after.slice(from, toAfter),
+    resultRange: { from, to: toAfter },
+  };
+};
+
+/**
+ * Swaps `region` for `next` only while it still holds `expected`. Returns the
+ * new region, or `null` when an edit since (a collaborator's) changed it.
+ */
+export const replaceQuickAskRegion = (
+  editor: Editor,
+  region: QuickAskRange,
+  expected: Slice,
+  next: Slice,
+): null | QuickAskRange => {
+  const { state, view } = editor;
+  const size = state.doc.content.size;
+  if (region.from < 0 || region.to < region.from || region.to > size) {
+    return null;
+  }
+  if (!state.doc.slice(region.from, region.to).eq(expected)) return null;
+  const tr = state.tr.replace(region.from, region.to, next);
+  view.dispatch(tr);
+
+  return { from: region.from, to: tr.doc.content.size - (size - region.to) };
 };

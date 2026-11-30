@@ -1,4 +1,3 @@
-import type { Node as PMNode } from "@tiptap/pm/model";
 import type { Editor } from "@tiptap/react";
 
 import { cn } from "cn";
@@ -13,29 +12,32 @@ import { Spinner } from "@/components/ui/spinner";
 import { sendAiFeedback } from "@/lib/ai/assist-client";
 
 import type { QuickAskRequest, useQuickAskRun } from "./quick-ask-actions";
+import type { QuickAskVersions } from "./quick-ask-editor";
 import type {
   QuickAskRange,
   QuickAskSessionApi,
 } from "./use-quick-ask-session";
 
 import { setQuickAskHighlight } from "./extension";
-import { applyQuickAskResult } from "./quick-ask-editor";
+import {
+  applyQuickAskResult,
+  diffQuickAskVersions,
+  isQuickAskStale,
+  replaceQuickAskRegion,
+} from "./quick-ask-editor";
 
 interface Applied {
-  after: PMNode;
-  afterRange: QuickAskRange;
-  before: PMNode;
-  beforeRange: QuickAskRange;
   runId: number;
   /** Which version the document shows right now. */
   showing: "original" | "result";
+  versions: QuickAskVersions;
 }
 
 /**
  * Writes an answer straight into the document and keeps both versions until
- * the writer is done: Original ⇄ Rewritten, Retry, Undo, Done. Nothing else
- * can edit the document meanwhile (focus is in the popover; clicking the
- * editor counts as Done), so versions are swapped as whole documents.
+ * the writer is done: Original ⇄ Rewritten, Retry, Undo, Done. Only the
+ * changed region is swapped, so edits elsewhere (a collaborator's) survive;
+ * once the region itself was edited, the review ends and keeps the document.
  */
 export const useQuickAskReview = ({
   editor,
@@ -45,9 +47,10 @@ export const useQuickAskReview = ({
 }: {
   editor: Editor;
   quickAsk: QuickAskSessionApi;
-  runner: Pick<ReturnType<typeof useQuickAskRun>, "retry" | "run">;
+  runner: Pick<ReturnType<typeof useQuickAskRun>, "fail" | "retry" | "run">;
   scope: AiAssistScope;
 }) => {
+  const t = useTranslations("core.global.ai_assist.quick_ask");
   const [applied, setApplied] = React.useState<Applied | null>(null);
 
   const reset = React.useCallback(() => {
@@ -66,50 +69,76 @@ export const useQuickAskReview = ({
     );
   };
 
-  const showDoc = (doc: PMNode, range: QuickAskRange) => {
-    const { state, view } = editor;
-    view.dispatch(state.tr.replaceWith(0, state.doc.content.size, doc.content));
-    quickAsk.setRange(range);
-    quickAsk.reposition();
-    // Flash what just swapped in, so the change is visible.
-    highlight(range, "flash");
+  const changedMeanwhile = () => {
+    setApplied(null);
+    highlight(null);
+    runner.fail(t("changed"));
   };
 
-  const commit = ({ runId, text }: { runId: number; text: string }) => {
+  /** Puts `target` in place of the shown version; `false` if its region changed. */
+  const show = (
+    { showing, versions }: Applied,
+    target: Applied["showing"],
+  ): boolean => {
+    const { inset } = versions;
+    const range = quickAsk.range();
+    // The session range is the request's range while the original shows.
+    const region =
+      showing === "result"
+        ? range
+        : { from: range.from - inset.start, to: range.to + inset.end };
+    const next = replaceQuickAskRegion(
+      editor,
+      region,
+      versions[showing],
+      versions[target],
+    );
+    if (!next) {
+      changedMeanwhile();
+
+      return false;
+    }
+    const nextRange =
+      target === "result"
+        ? next
+        : { from: next.from + inset.start, to: next.to - inset.end };
+    quickAsk.setRange(nextRange);
+    quickAsk.reposition();
+    // Flash what just swapped in, so the change is visible.
+    highlight(nextRange, "flash");
+
+    return true;
+  };
+
+  const commit = ({
+    runId,
+    selection,
+    text,
+  }: {
+    runId: number;
+    selection: string;
+    text: string;
+  }) => {
+    const range = { ...quickAsk.range() };
+    if (isQuickAskStale(editor, { ...range, selection })) {
+      changedMeanwhile();
+
+      return;
+    }
     const before = editor.state.doc;
-    const beforeRange = { ...quickAsk.range() };
-    if (
-      !applyQuickAskResult(editor, { ...beforeRange, mode: "replace", text })
-    ) {
+    if (!applyQuickAskResult(editor, { ...range, mode: "replace", text })) {
       highlight(null);
 
       return;
     }
-    const after = editor.state.doc;
-    // The exact changed region: inserting blocks may split the paragraph.
-    const start =
-      before.content.findDiffStart(after.content) ?? beforeRange.from;
-    const end = before.content.findDiffEnd(after.content);
-    const afterRange = {
-      from: start,
-      to: Math.max(start, end?.b ?? beforeRange.to),
-    };
-    quickAsk.setRange(afterRange);
+    const versions = diffQuickAskVersions(before, editor.state.doc, range);
+    quickAsk.setRange(versions.resultRange);
     quickAsk.reposition();
-    highlight(afterRange, "flash");
-    setApplied({
-      after,
-      afterRange,
-      before,
-      beforeRange,
-      runId,
-      showing: "result",
-    });
+    highlight(versions.resultRange, "flash");
+    setApplied({ runId, showing: "result", versions });
   };
 
-  const settle = async (
-    answer: Promise<null | { runId: number; text: string }>,
-  ) => {
+  const settle = async (answer: ReturnType<typeof runner.run>) => {
     highlight(quickAsk.range(), "pulse");
     const result = await answer;
     if (result) commit(result);
@@ -130,25 +159,21 @@ export const useQuickAskReview = ({
       editor.commands.focus();
     },
     reset,
-    swap: (target: "original" | "result") => {
+    swap: (target: Applied["showing"]) => {
       if (!applied || applied.showing === target) return;
-      if (target === "original") showDoc(applied.before, applied.beforeRange);
-      else showDoc(applied.after, applied.afterRange);
-      setApplied({ ...applied, showing: target });
+      if (show(applied, target)) setApplied({ ...applied, showing: target });
     },
     tryAgain: async () => {
       if (applied) {
         feedback(false);
-        showDoc(applied.before, applied.beforeRange);
+        if (applied.showing === "result" && !show(applied, "original")) return;
       }
       setApplied(null);
       await settle(runner.retry());
     },
     undo: () => {
       feedback(false);
-      if (applied?.showing === "result") {
-        showDoc(applied.before, applied.beforeRange);
-      }
+      if (applied?.showing === "result" && !show(applied, "original")) return;
       highlight(null);
       quickAsk.close({ restoreFocus: true });
     },

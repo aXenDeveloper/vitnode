@@ -191,9 +191,7 @@ const contextOf = (editor: Editor, { from, to }: QuickAskRange) => {
     before: doc
       .textBetween(0, from, "\n", " ")
       .slice(-QUICK_ASK_CLIENT_LIMITS.context),
-    selection: doc
-      .textBetween(from, to, "\n", " ")
-      .slice(0, QUICK_ASK_CLIENT_LIMITS.selection),
+    selection: doc.textBetween(from, to, "\n", " "),
   };
 };
 
@@ -230,8 +228,9 @@ export type QuickAskRunPhase =
 
 /**
  * Streams one Quick Ask request for the session's range. Resolves with the
- * answer and its run id, or `null` when it was stopped or failed (`phase`
- * then holds the translated error).
+ * answer, its run id and the selection text it was written for, or `null`
+ * when it was stopped, failed, or the selection is over the size limit
+ * (`phase` then holds the translated error).
  */
 export const useQuickAskRun = ({
   editor,
@@ -260,18 +259,29 @@ export const useQuickAskRun = ({
     abortRef.current?.abort();
   }, []);
 
+  const fail = React.useCallback((message: string) => {
+    setPhase({ kind: "error", message });
+  }, []);
+
   const run = async (
     request: QuickAskRequest,
-  ): Promise<null | { runId: number; text: string }> => {
+  ): Promise<null | { runId: number; selection: string; text: string }> => {
     lastRef.current = request;
     abortRef.current?.abort();
+    const context = contextOf(editor, range());
+    // The answer replaces the whole range, so the model must see all of it.
+    if (context.selection.length > QUICK_ASK_CLIENT_LIMITS.selection) {
+      fail(tError("AI_INPUT_TOO_LARGE"));
+
+      return null;
+    }
     const abort = new AbortController();
     abortRef.current = abort;
     setPhase({ kind: "streaming", request });
     let text = "";
     try {
       const summary = await streamAiAction({
-        ...quickAskCall(request, { ...contextOf(editor, range()), locale }),
+        ...quickAskCall(request, { ...context, locale }),
         onDelta: delta => {
           text += delta;
         },
@@ -281,7 +291,9 @@ export const useQuickAskRun = ({
       setPhase({ kind: "idle" });
       const answer = text.trim();
 
-      return answer ? { runId: summary.runId, text: answer } : null;
+      return answer
+        ? { runId: summary.runId, selection: context.selection, text: answer }
+        : null;
     } catch (error) {
       setPhase(
         abort.signal.aborted
@@ -296,5 +308,5 @@ export const useQuickAskRun = ({
   const retry = async () =>
     lastRef.current ? await run(lastRef.current) : null;
 
-  return { phase, reset, retry, run, stop };
+  return { fail, phase, reset, retry, run, stop };
 };

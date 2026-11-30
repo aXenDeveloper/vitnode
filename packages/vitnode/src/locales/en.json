@@ -808,6 +808,7 @@
           "AI_DUPLICATE_REQUEST": "This request was already sent. Try again for a new one."
         },
         "quick_ask": {
+          "changed": "This text changed in the meantime, so Quick Ask left it as it is.",
           "prompt": {
             "selection": "Rewrite with AI, or search actions…",
             "caret": "Ask AI to write, or search blocks…",
