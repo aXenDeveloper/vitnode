@@ -27,10 +27,15 @@ const config = defineConfig({
         ...(CLOUDFLARE ? { preset: 'cloudflare-module' } : {}),
         prerender: {
           failOnError: true,
-          routes: prerenderRoutes({
-            i18n: vitNodeConfig.i18n,
-            paths: [...PRERENDERED_PATHS, ...docsPrerenderPaths()],
-          }),
+          // Docs are English-only: `/pl/docs/...` redirects in `src/server.ts`,
+          // so only the unprefixed docs URLs are prerendered.
+          routes: [
+            ...prerenderRoutes({
+              i18n: vitNodeConfig.i18n,
+              paths: PRERENDERED_PATHS,
+            }),
+            ...docsPrerenderPaths(),
+          ],
         },
       },
       // On Workers, `/api/ws` is the `VitNodeRealtimeHub` Durable Object.

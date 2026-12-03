@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { CONFIG } from '@vitnode/api/lib/config'
 
 import { movedDocsPath } from '@/docs/redirects'
 import { decodeMarkdownUrl, encodeMarkdownUrl } from '@/docs/shared'
@@ -30,6 +31,9 @@ export const Route = createFileRoute('/docs/{$}.md')({
           headers: {
             ...DOCS_TEXT_CACHE_HEADERS,
             'content-type': 'text/markdown; charset=utf-8',
+            // Search engines fold this copy into the HTML page instead of
+            // reporting it as a separate, unindexed URL.
+            link: `<${new URL(page.url, CONFIG.web).href}>; rel="canonical"`,
           },
         })
       },

@@ -13,8 +13,23 @@ const RENAMED_PAGES: Readonly<Record<string, string>> = {
   'content-engine/publication-and-editorial': 'content-engine/editorial',
   'content-engine/relations-and-advanced-modeling': 'content-engine/relations',
   'content-engine/services-and-api': 'content-engine/services',
+  'dev/data-loading': 'dev/cache/app',
+  'dev/plugins/admin-page': 'dev/plugins/admin',
+  'dev/plugins/breadcrumbs': 'dev/routing/breadcrumbs',
+  'dev/plugins/dashboard-widgets': 'dev/plugins/admin/dashboard-widgets',
+  'dev/plugins/layouts-and-pages': 'dev/routing/layouts',
   'dev/plugins/navigation': 'dev/navigation',
+  'dev/plugins/route-manifest': 'dev/routing/route-module',
+  'dev/plugins/routes': 'dev/routing',
+  'dev/routing/loading-states': 'dev/routing/loading',
+  'dev/routing/metadata': 'dev/seo/page-metadata',
   'dev/social-images': 'dev/seo/social-images',
+  'dev/tanstack': 'dev/routing',
+  'dev/tanstack/admin': 'dev/plugins/admin',
+  'dev/tanstack/data-loading': 'dev/cache/app',
+  'dev/tanstack/initial-bundle': 'dev/performance',
+  'dev/tanstack/navigation': 'dev/routing/navigation',
+  'dev/tanstack/plugin': 'dev/plugins/create',
   'ui/editor-images': 'ui/editor',
 }
 
@@ -27,4 +42,28 @@ export const movedDocsPath = (splat: string): string | undefined => {
   const renamed = RENAMED_PAGES[moved] ?? moved
 
   return renamed === path ? undefined : renamed
+}
+
+/**
+ * The unprefixed target of a locale-prefixed docs URL (`/pl/docs/...`), since
+ * docs are English-only. HTML pages also resolve `movedDocsPath` in the same
+ * hop; `.md` URLs leave that to their own route. `undefined` for other paths.
+ */
+export const unprefixedDocsPath = (
+  pathname: string,
+  localePrefixes: readonly string[],
+): string | undefined => {
+  const locale = localePrefixes.find(
+    (code) =>
+      pathname === `/${code}/docs` || pathname.startsWith(`/${code}/docs/`),
+  )
+  if (locale === undefined) return undefined
+
+  const path = pathname.slice(locale.length + 1)
+  if (path.endsWith('.md')) return path
+
+  const splat = path.slice('/docs'.length)
+  const moved = movedDocsPath(splat)
+
+  return moved === undefined ? path : `/docs/${moved}`
 }
