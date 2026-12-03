@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter api db:prepare && vitnode dev --port 3000",
+    "dev": "vitnode dev --port 3000",
     "build": "vitnode build",
     "build:cloudflare": "NITRO_PRESET=cloudflare-module VITNODE_WEB_URL=${VITNODE_WEB_URL:-https://vitnode.com} vitnode build",
     "preview": "vite preview",

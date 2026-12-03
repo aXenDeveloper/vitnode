@@ -12,11 +12,10 @@ import type { Ui } from "../ui/ui";
 import { analyzeChunks } from "../builder/analysis";
 import { runAppBuild } from "../builder/app-build";
 import {
-  apiBuildSteps,
   listOutput,
   prepareManifestStep,
   prepareRegistryStep,
-  runCompilerSteps,
+  runApiBuild,
   runPackageBuild,
 } from "../builder/compiler-build";
 import { createPackageOwner } from "../builder/package-owner";
@@ -202,10 +201,10 @@ export const runBuildCommand = async (
     ui.success("Nothing to compile - Bun runs src/index.ts directly");
   } else if (project.kind === "api") {
     ui.header("Production build");
-    await runCompilerSteps({
+    await runApiBuild({
+      loadTsdown: deps.loadTsdown,
       project,
       runStep: deps.runStep,
-      steps: apiBuildSteps(),
       ui,
     });
     ui.section("Output");

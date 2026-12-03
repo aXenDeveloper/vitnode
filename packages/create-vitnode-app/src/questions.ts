@@ -1,9 +1,9 @@
 import type { Command } from "commander";
 
-import { confirm, select } from "@inquirer/prompts";
 import color from "picocolors";
 
 import { getAvailablePackageManagers } from "./helpers/get-available-package-managers.js";
+import { askConfirm, askSelect } from "./helpers/prompts.js";
 
 /** What the app runs on in production. */
 export type DeployTarget = "bun" | "cloudflare" | "node";
@@ -42,21 +42,21 @@ export const createQuestionsCli = async (
 
   if (!optionsFromProgram.packageManager) {
     const availablePackageManagers = await getAvailablePackageManagers();
-    options.packageManager = await select({
+    options.packageManager = await askSelect({
       message: `Which ${color.blue("package manager")} do you want to use?`,
-      choices: [
+      options: [
         {
-          name: `bun${availablePackageManagers.bun ? `@${availablePackageManagers.bun}` : ""}`,
+          label: `bun${availablePackageManagers.bun ? `@${availablePackageManagers.bun}` : ""}`,
           value: "bun",
           disabled: !availablePackageManagers.bun,
         },
         {
-          name: `pnpm${availablePackageManagers.pnpm ? `@${availablePackageManagers.pnpm}` : ""}`,
+          label: `pnpm${availablePackageManagers.pnpm ? `@${availablePackageManagers.pnpm}` : ""}`,
           value: "pnpm",
           disabled: !availablePackageManagers.pnpm,
         },
         {
-          name: `npm${availablePackageManagers.npm ? `@${availablePackageManagers.npm}` : ""}`,
+          label: `npm${availablePackageManagers.npm ? `@${availablePackageManagers.npm}` : ""}`,
           value: "npm",
           disabled: !availablePackageManagers.npm,
         },
@@ -65,28 +65,26 @@ export const createQuestionsCli = async (
   }
 
   if (optionsFromProgram.mode === undefined) {
-    options.mode = await select({
+    options.mode = await askSelect<CreateCliReturn["mode"]>({
       message: `What type of ${color.blue("app")} do you want to create?`,
-      choices: [
+      options: [
         {
-          name: `Single App - ${color.blue("TanStack Start")} & ${color.blue("Hono.js")}`,
-          description:
-            "One app: a TanStack Start frontend with the Hono API mounted inside it at /api.",
+          label: `Single App - ${color.blue("TanStack Start")} & ${color.blue("Hono.js")}`,
+          hint: "One app: a TanStack Start frontend with the Hono API mounted inside it at /api.",
           value: "singleApp",
         },
         {
-          name: `Monorepo App - ${color.blue("TanStack Start")} & ${color.blue("Hono.js")}`,
-          description:
-            "Two apps: a TanStack Start frontend and a Hono API served separately.",
+          label: `Monorepo App - ${color.blue("TanStack Start")} & ${color.blue("Hono.js")}`,
+          hint: "Two apps: a TanStack Start frontend and a Hono API served separately.",
           value: "apiMonorepo",
         },
         {
-          name: `Only API - ${color.blue("Hono.js")}`,
-          description: "Just the Hono API, with no frontend app.",
+          label: `Only API - ${color.blue("Hono.js")}`,
+          hint: "Just the Hono API, with no frontend app.",
           value: "onlyApi",
         },
       ],
-      default: "singleApp",
+      initialValue: "singleApp",
     });
   }
 
@@ -94,9 +92,9 @@ export const createQuestionsCli = async (
     optionsFromProgram.monorepo === undefined &&
     options.mode !== "apiMonorepo"
   ) {
-    options.monorepo = await confirm({
+    options.monorepo = await askConfirm({
       message: `Would you like to use ${color.blue("TurboRepo")} for monorepo management? ${color.red("(Required for plugins development)")}`,
-      default: false,
+      initialValue: false,
     });
   }
 
@@ -107,18 +105,17 @@ export const createQuestionsCli = async (
   }
   if (options.deploy === undefined) {
     const { bun } = await getAvailablePackageManagers();
-    options.deploy = await select<DeployTarget>({
+    options.deploy = await askSelect<DeployTarget>({
       message: `Where do you want to ${color.blue("deploy")}?`,
-      choices: [
+      options: [
         {
-          name: `Node.js - ${color.blue("a server, Docker or Vercel")}`,
-          description:
-            "Runs as a Node.js process. WebSockets through Nitro; several instances share them over Redis.",
+          label: `Node.js - ${color.blue("a server, Docker or Vercel")}`,
+          hint: "Runs as a Node.js process. WebSockets through Nitro; several instances share them over Redis.",
           value: "node",
         },
         {
-          name: `Bun - ${color.blue("dev, build and production on Bun")}`,
-          description: bun
+          label: `Bun - ${color.blue("dev, build and production on Bun")}`,
+          hint: bun
             ? "TanStack Start built with Nitro's bun preset and the Hono API on Bun.serve. Bun must be installed wherever the app runs."
             : "Install Bun (bun.sh) to choose this.",
           value: "bun",
@@ -127,39 +124,38 @@ export const createQuestionsCli = async (
         ...(options.mode === "singleApp"
           ? [
               {
-                name: `Cloudflare Workers - ${color.blue("one Worker + a Durable Object")}`,
-                description:
-                  "Builds one Worker with a Durable Object hub for WebSockets. Needs a PostgreSQL database reachable from Cloudflare and a Workers Paid plan.",
+                label: `Cloudflare Workers - ${color.blue("one Worker + a Durable Object")}`,
+                hint: "Builds one Worker with a Durable Object hub for WebSockets. Needs a PostgreSQL database reachable from Cloudflare and a Workers Paid plan.",
                 value: "cloudflare" as const,
               },
             ]
           : []),
       ],
-      default: options.packageManager === "bun" && bun ? "bun" : "node",
+      initialValue: options.packageManager === "bun" && bun ? "bun" : "node",
     });
   }
 
   if (optionsFromProgram.oxlint === undefined) {
-    options.oxlint = await confirm({
+    options.oxlint = await askConfirm({
       message: `Would you like to use ${color.blue("Oxlint & Oxfmt")}?`,
     });
   }
 
   if (optionsFromProgram.docker === undefined) {
-    options.docker = await confirm({
+    options.docker = await askConfirm({
       message: `Would you like to use ${color.blue("Docker")}? (PostgreSQL and Redis for development, and a production image)`,
     });
   }
 
   if (optionsFromProgram.skipGit === undefined) {
-    options.git = await confirm({
+    options.git = await askConfirm({
       message: `Would you like to initialize a ${color.blue("Git repository")}?`,
-      default: true,
+      initialValue: true,
     });
   }
 
   if (optionsFromProgram.skipInstall === undefined) {
-    options.install = await confirm({
+    options.install = await askConfirm({
       message: `Would you like to ${color.blue("Install dependencies")}?`,
     });
   }

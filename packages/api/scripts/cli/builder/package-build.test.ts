@@ -27,6 +27,7 @@ import {
 import { runBuildCommand } from "../commands/build";
 import { RuntimeError } from "../errors";
 import { createTestContext } from "../testing";
+import { declarationsStagingDir } from "./declarations";
 
 const packageRoot = join(import.meta.dirname, "..", "..", "..");
 const template = join(
@@ -140,6 +141,8 @@ const createPackage = () => {
 };
 
 const removePackage = () => {
+  // The staging folder lives in the node_modules this fixture borrows.
+  rmSync(declarationsStagingDir(root), { force: true, recursive: true });
   rmSync(root, { force: true, recursive: true });
 };
 

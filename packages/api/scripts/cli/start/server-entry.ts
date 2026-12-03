@@ -24,7 +24,7 @@ const NODE_PRESETS = new Set(["node", "node-cluster", "node-server"]);
  * `bun` build on Bun, and a build for another platform (Vercel, Cloudflare) is
  * refused here with a reason, instead of being started as if it were a Node
  * server.
- * For a standalone API on Node it is the `dist/index.js` its `tsc` build
+ * For a standalone API on Node it is the `dist/index.js` its tsdown build
  * writes; on Bun it is `src/index.ts`, which Bun runs as it is.
  */
 export const resolveServerEntry = (

@@ -5,19 +5,20 @@ import { vitnode } from "./vitnode";
 const names = (plugins: { name: string }[]) => plugins.map(({ name }) => name);
 
 describe("the composed plugin", () => {
-  it("returns VitNode's seven in the order they have to run, then Nitro", () => {
+  it("returns VitNode's eight in the order they have to run, then Nitro", () => {
     const plugins = names(vitnode({ appRoot: "/app" }));
 
-    expect(plugins.slice(0, 7)).toEqual([
+    expect(plugins.slice(0, 8)).toEqual([
       "vitnode:env",
       "vitnode:optimize-deps",
+      "vitnode:client-chunks",
       "vitnode:ssr-externals",
       "vitnode:tailwind-sources",
       "vitnode:plugin-routes",
       "vitnode:dev-error",
       "vitnode:websocket",
     ]);
-    expect(plugins.slice(7)).toContain("nitro:main");
+    expect(plugins.slice(8)).toContain("nitro:main");
   });
 
   it("needs nothing but the app root", () => {
