@@ -61,8 +61,10 @@ jobs:
         with:
           name: packages-dist
 
+      # `--only`: the packages were built by the `build` job and downloaded
+      # above, so the `^build:plugins` dependency of `lint` must not rebuild them.
       - name: Run lint
-        run: pnpm lint
+        run: pnpm turbo run lint --only --continue && pnpm format:check
 
   test:
     name: Test

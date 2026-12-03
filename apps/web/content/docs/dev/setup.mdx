@@ -49,7 +49,7 @@ It asks for a project name (default `my-vitnode`), then these questions. The rec
 | Oxlint & Oxfmt?       | your choice                                 | Adds lint and format scripts.                                                                                                                 |
 | Docker?               | **Yes**, unless you run PostgreSQL yourself | Adds `docker-compose.yml` with PostgreSQL 17 and Redis on `127.0.0.1`, plus a production image; see [Docker](/docs/dev/deployments/docker). |
 | Git repository?       | your choice                                 |                                                                                                                                               |
-| Install dependencies? | **Yes**                                     | Installs packages and generates the first migrations.                                                                                         |
+| Install dependencies? | **Yes**                                     | Installs packages. The first `dev` run writes the migrations.                                                                                 |
 
 With Turborepo, the app lives in `apps/web` (plus `apps/api` for a Monorepo App) and your plugins will go in `plugins/`. Without it, the app sits at the project root and you cannot create plugins later.
 

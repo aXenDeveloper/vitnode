@@ -97,24 +97,30 @@ describe("vitnode dev in a plugin package", () => {
     const { context, runtime } = createTestContext({ cwd: root });
 
     const running = runDevCommand(context, {}, { group });
-    await until(() => group.spawn.mock.calls.length === 3);
+    await until(() => group.spawn.mock.calls.length === 2);
     runtime.signals.emit("SIGINT");
 
     expect(await running).toBe(0);
     expect(group.stop).toHaveBeenCalledOnce();
-    expect(group.spawned[0].args.slice(1)).toEqual([
-      "--noEmit",
-      "-p",
-      "tsconfig.build.json",
-      "-w",
-      "--preserveWatchOutput",
-    ]);
-    // tsdown, the JavaScript and the declarations each in a runner of its own.
+    // One `tsc --watch`: it type checks and emits the declarations.
+    expect(group.spawned[0].args.slice(1)).toEqual(
+      expect.arrayContaining([
+        "tsconfig.build.json",
+        "--emitDeclarationOnly",
+        "-w",
+        "--preserveWatchOutput",
+      ]),
+    );
+    expect(group.spawned[0].args).not.toContain("--noCheck");
+    // The runner: tsdown for the JavaScript, and the declarations copied
+    // from where `tsc --watch` writes them.
     expect(
       group.spawned.slice(1).map(options => options.args.slice(-2)),
     ).toEqual([
-      [expect.stringMatching(/package-watch\.(?:js|ts)$/), "javascript"],
-      [expect.stringMatching(/package-watch\.(?:js|ts)$/), "declarations"],
+      [
+        expect.stringMatching(/package-watch\.(?:js|ts)$/),
+        "--declarations=sync",
+      ],
     ]);
     // Run by Node itself, never through a shell.
     expect(
@@ -137,7 +143,7 @@ describe("vitnode dev in a plugin package", () => {
     const { context, runtime } = createTestContext({ cwd: root });
 
     const running = runDevCommand(context, {}, { group });
-    await until(() => group.spawn.mock.calls.length === 3);
+    await until(() => group.spawn.mock.calls.length === 2);
     runtime.signals.emit("SIGTERM");
 
     expect(await running).toBe(0);

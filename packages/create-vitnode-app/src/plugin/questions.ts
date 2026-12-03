@@ -1,7 +1,8 @@
 import type { Command } from "commander";
 
-import { confirm } from "@inquirer/prompts";
 import color from "picocolors";
+
+import { askConfirm } from "../helpers/prompts.js";
 
 export interface CreatePluginCliReturn {
   install: boolean;
@@ -17,7 +18,7 @@ export const createPluginQuestionsCli = async (
   };
 
   if (optionsFromProgram.skipInstall === undefined) {
-    options.install = await confirm({
+    options.install = await askConfirm({
       message: `Would you like to ${color.blue("Install dependencies")}?`,
     });
   }

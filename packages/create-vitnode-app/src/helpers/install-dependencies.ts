@@ -1,3 +1,5 @@
+import type { SpinnerResult } from "@clack/prompts";
+
 import consoleColor from "picocolors";
 
 import type { CreateCliReturn } from "../questions.js";
@@ -39,20 +41,38 @@ function printInstallErrorSuggestions(
   }
 }
 
+const INSTALL_MESSAGE = "Installing dependencies...";
+
+/**
+ * Installs the dependencies of the project in `cwd`.
+ *
+ * It takes the caller's running spinner because a clack spinner owns its
+ * terminal line: anything printed while it spins lands on that line. So the
+ * spinner is cleared before this prints - and started again when the install
+ * goes on, left stopped when the install failed and the CLI is about to exit.
+ */
 export const installDependencies = async ({
   packageManager: pm,
   cwd,
-}: Pick<CreateCliReturn, "packageManager"> & { cwd?: string }) => {
+  spinner,
+}: Pick<CreateCliReturn, "packageManager"> & {
+  cwd?: string;
+  spinner: SpinnerResult;
+}) => {
+  spinner.message(INSTALL_MESSAGE);
+
   const packageManager = pm.split("@")[0];
   const isOnline = await getOnline();
   const args: string[] = ["install"];
 
   if (!isOnline) {
+    spinner.clear();
     console.log(
       consoleColor.yellow(
         "You appear to be offline.\nFalling back to the local cache.",
       ),
     );
+    spinner.start(INSTALL_MESSAGE);
     args.push("--offline");
   }
 
@@ -91,6 +111,7 @@ export const installDependencies = async ({
 
     child.on("close", code => {
       if (code !== 0) {
+        spinner.clear();
         console.error(
           consoleColor.red(`\n❌ Installation failed with exit code: ${code}`),
         );
@@ -120,6 +141,7 @@ export const installDependencies = async ({
     });
 
     child.on("error", error => {
+      spinner.clear();
       console.error(
         consoleColor.red(`❌ Failed to start ${packageManager}:`),
         error.message,

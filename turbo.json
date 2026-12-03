@@ -4,7 +4,12 @@
   "agentGuidance": false,
   "tasks": {
     "test": {
-      "cache": false
+      "dependsOn": ["^build:plugins"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/create-vitnode-app/copy-of-vitnode-plugin/**"
+      ],
+      "outputs": []
     },
     "docker:dev": {
       "dependsOn": ["^docker:dev"],
@@ -44,13 +49,16 @@
       "outputs": ["dist/scripts/**"]
     },
     "dev": {
+      "dependsOn": ["api#db:prepare"],
       "cache": false,
       "persistent": true,
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["POSTGRES_URL", "VITNODE_API_URL", "VITNODE_WEB_URL"]
+      "env": ["POSTGRES_URL", "VITNODE_API_URL", "VITNODE_WEB_URL"],
+      "passThroughEnv": ["VITNODE_DEV_TYPECHECK"]
     },
     "lint": {
-      "cache": false
+      "dependsOn": ["^build:plugins"],
+      "outputs": []
     },
     "lint:fix": {
       "cache": false

@@ -7,7 +7,6 @@ export const versionsPackageJson = {
   turbo: "^2.11",
   typescript: "7.1.0-beta",
   tsx: "^4.23",
-  tscAlias: "^1.9",
   oxlint: "^1.95",
   oxlintTsgolint: "^7.0.2009",
   oxfmt: "^0.80.0",

@@ -39,6 +39,11 @@ To start the development server, run the following command:
 pnpm dev
 ```
 
+Plugin packages run the TypeScript type checker in watch mode. To save memory,
+start without it with `VITNODE_DEV_TYPECHECK=0 pnpm dev` (one package:
+`vitnode dev --no-typecheck`). Your editor and `pnpm build` still report type
+errors. See [Run without the type checker](https://vitnode.com/docs/dev/cli/dev#run-without-the-type-checker).
+
 ## Configuration
 
 Two files, and the line between them is one question: may a browser hold this?

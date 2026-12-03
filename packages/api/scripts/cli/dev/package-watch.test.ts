@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { RunProcessOptions } from "../project/processes";
 
+import { declarationsStagingDir } from "../builder/declarations";
 import { runDevCommand } from "../commands/dev";
 import { ProcessGroup } from "../project/processes";
 import { createTestContext } from "../testing";
@@ -64,6 +65,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // The staging folder lives in the node_modules this fixture borrows.
+  rmSync(declarationsStagingDir(root), { force: true, recursive: true });
   rmSync(root, { force: true, recursive: true });
 });
 
@@ -138,7 +141,7 @@ describe("vitnode dev in a plugin package", () => {
     runtime.signals.emit("SIGINT");
 
     expect(await running).toBe(0);
-    expect(group.pids).toHaveLength(3);
+    expect(group.pids).toHaveLength(2);
     expect(group.pids.filter(isRunning)).toEqual([]);
   }, 180_000);
 });

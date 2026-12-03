@@ -53,7 +53,7 @@
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2009",
     "react-email": "^6.11.17",
-    "tsc-alias": "^1.9.12",
+    "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "7.1.0-beta"
   }
