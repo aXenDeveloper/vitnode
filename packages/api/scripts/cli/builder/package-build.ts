@@ -28,16 +28,6 @@ import { toDisplayPath } from "../ui/format";
 
 export type PackageBuildMode = "build" | "watch";
 
-/**
- * Which part of `dist/src` one tsdown build writes.
- *
- * A production build writes `all` in one pass. Watch mode runs two builds side
- * by side: `javascript`, rebuilt in milliseconds on every save - what an app
- * reloads - and `declarations`, which waits on the TypeScript compiler and so
- * must not hold the JavaScript back.
- */
-export type PackageOutput = "all" | "declarations" | "javascript";
-
 /** The tsdown API the CLI uses, loaded from the package being built. */
 export interface TsdownApi {
   build: (config: InlineConfig) => Promise<TsdownHandle>;
@@ -57,11 +47,11 @@ const isTestPath = (path: string): boolean =>
 /** Compiled into `dist`; everything else under `src` is copied as it is. */
 const SCRIPT = /\.[cm]?[jt]sx?$/;
 const DECLARATION = /\.d\.[cm]?ts$/;
-const DECLARATION_OUTPUT = /\.d\.[cm]?ts(?:\.map)?$/;
-
-const ownsFile = (output: PackageOutput, fileName: string): boolean =>
-  output === "all" ||
-  (output === "declarations") === DECLARATION_OUTPUT.test(fileName);
+/**
+ * A declaration or its map in `dist/src`. Those are written by `tsc`
+ * (`declarations.ts`); everything else there belongs to the tsdown build.
+ */
+export const DECLARATION_OUTPUT = /\.d\.[cm]?ts(?:\.map)?$/;
 
 /** Every file under `dir`, skipping dotfiles and dot-folders. */
 const walk = (dir: string, visit: (path: string) => void) => {
@@ -118,7 +108,7 @@ const isRelative = (specifier: string) =>
 const contentOf = (output: Rolldown.OutputAsset | Rolldown.OutputChunk) =>
   output.type === "chunk" ? output.code : output.source;
 
-const sameAsOnDisk = (path: string, content: string | Uint8Array) => {
+export const sameAsOnDisk = (path: string, content: string | Uint8Array) => {
   if (!existsSync(path)) return false;
   const current = readFileSync(path);
   const next = typeof content === "string" ? Buffer.from(content) : content;
@@ -127,18 +117,23 @@ const sameAsOnDisk = (path: string, content: string | Uint8Array) => {
 };
 
 /**
- * Deletes every file under `dir` this build owns but did not produce, then
- * empty folders. A file the other watch build owns is never touched.
+ * Deletes every file under `dir` the caller owns but did not produce, then
+ * empty folders, and returns how many files went. A file the other writer of
+ * `dist/src` owns - JavaScript and assets, or declarations - is never touched.
  */
-const prune = (
+export const prune = (
   outDir: string,
   dir: string,
   keep: ReadonlySet<string>,
   owns: (fileName: string) => boolean,
-) => {
+): number => {
+  let removed = 0;
   walk(join(outDir, dir), path => {
     const fileName = toDisplayPath(relative(outDir, path));
-    if (owns(fileName) && !keep.has(fileName)) rmSync(path);
+    if (owns(fileName) && !keep.has(fileName)) {
+      rmSync(path);
+      removed += 1;
+    }
   });
 
   const removeEmpty = (current: string): boolean => {
@@ -154,6 +149,8 @@ const prune = (
   };
 
   if (existsSync(join(outDir, dir))) removeEmpty(join(outDir, dir));
+
+  return removed;
 };
 
 const SOURCE_MAP_COMMENT = /\n?\/\/# sourceMappingURL=\S+\s*$/;
@@ -167,14 +164,13 @@ const SOURCE_MAP_COMMENT = /\n?\/\/# sourceMappingURL=\S+\s*$/;
  *   reloads for the module that changed - not for every file in the package.
  * - Files under `dist/src` the build no longer produces are deleted after a
  *   successful build, which handles deleted and renamed sources without ever
- *   emptying `dist` first. Nothing outside `dist/src` is touched, and a build
- *   writing one part of the output never deletes the other part.
- * - Production builds ship declaration maps, but not JavaScript source maps:
- *   tsdown emits both together, and the JavaScript ones are dropped here.
+ *   emptying `dist` first. Nothing outside `dist/src` is touched, and neither
+ *   are declarations, which `tsc` writes.
+ * - Production builds ship no JavaScript source maps.
  */
 const RUNTIME_PROVIDED_IMPORT = /^cloudflare:/;
 
-const runtimeImportsPlugin: Rolldown.Plugin = {
+export const runtimeImportsPlugin: Rolldown.Plugin = {
   name: "vitnode:runtime-imports",
   resolveId: {
     filter: { id: RUNTIME_PROVIDED_IMPORT },
@@ -183,16 +179,13 @@ const runtimeImportsPlugin: Rolldown.Plugin = {
 };
 
 export const packageOutputPlugin = ({
-  output = "all",
   root,
   sourcemaps,
 }: {
-  output?: PackageOutput;
   root: string;
   sourcemaps: boolean;
 }): Rolldown.Plugin => ({
   buildStart() {
-    if (output === "declarations") return;
     for (const asset of listPackageAssets(root)) {
       this.addWatchFile(join(root, asset));
     }
@@ -201,20 +194,17 @@ export const packageOutputPlugin = ({
     handler(options, bundle) {
       const outDir = options.dir ?? join(root, PACKAGE_OUT_DIR);
 
-      if (output !== "declarations") {
-        for (const asset of listPackageAssets(root)) {
-          this.emitFile({
-            fileName: asset,
-            source: readFileSync(join(root, asset)),
-            type: "asset",
-          });
-        }
+      for (const asset of listPackageAssets(root)) {
+        this.emitFile({
+          fileName: asset,
+          source: readFileSync(join(root, asset)),
+          type: "asset",
+        });
       }
 
       if (!sourcemaps) {
         for (const file of Object.values(bundle)) {
-          if (file.type !== "chunk" || DECLARATION.test(file.fileName))
-            continue;
+          if (file.type !== "chunk") continue;
           file.code = file.code.replace(SOURCE_MAP_COMMENT, "\n");
           delete bundle[`${file.fileName}.map`];
         }
@@ -228,8 +218,11 @@ export const packageOutputPlugin = ({
         }
       }
 
-      prune(outDir, OUTPUT_ROOT, produced, fileName =>
-        ownsFile(output, fileName),
+      prune(
+        outDir,
+        OUTPUT_ROOT,
+        produced,
+        fileName => !DECLARATION_OUTPUT.test(fileName),
       );
     },
     order: "post",
@@ -302,12 +295,9 @@ export const createPackageLogger = (
  *   Drizzle, `@vitnode/core`, workspace packages and dev dependencies alike. A
  *   package's dependencies belong to the app that installs it. Modules the
  *   runtime provides (`cloudflare:workers`) stay external without a lookup.
- * - `@/` aliases are resolved through `tsconfig.build.json`, in the JavaScript
- *   and in the declarations, so no alias-rewriting pass runs afterwards.
- * - Declarations come from the TypeScript compiler (no `isolatedDeclarations`),
- *   with every file the tsconfig includes - `global.d.ts` and the generated
- *   `types/api-registry.gen.d.ts` among them - so inferred types such as a
- *   fetcher's response come out the same as `tsc` would emit them.
+ * - `@/` aliases are resolved through `tsconfig.build.json`.
+ * - No declarations: `tsc` type checks the package anyway, so the same program
+ *   emits them (`declarations.ts`) instead of tsdown building a second one.
  * - No tree shaking, no `import.meta.glob` expansion and an `esnext` target:
  *   modules keep their side effects and syntax, and the app's bundler does the
  *   rest, as it did with SWC.
@@ -315,12 +305,10 @@ export const createPackageLogger = (
 export const packageTsdownConfig = ({
   logger,
   mode,
-  output = "all",
   root: packageRoot,
 }: {
   logger: Logger;
   mode: PackageBuildMode;
-  output?: PackageOutput;
   root: string;
 }): InlineConfig => {
   const root = realpathSync(packageRoot);
@@ -332,13 +320,7 @@ export const packageTsdownConfig = ({
     customLogger: logger,
     cwd: root,
     deps: { neverBundle: true },
-    dts:
-      output === "javascript"
-        ? false
-        : {
-            dtsOnly: output === "declarations",
-            tsc: { eager: true },
-          },
+    dts: false,
     entry: listPackageEntries(root),
     fixedExtension: false,
     format: "esm",
@@ -358,7 +340,7 @@ export const packageTsdownConfig = ({
     platform: "neutral",
     plugins: [
       runtimeImportsPlugin,
-      packageOutputPlugin({ output, root, sourcemaps: mode === "watch" }),
+      packageOutputPlugin({ root, sourcemaps: mode === "watch" }),
     ],
     report: false,
     root: ".",
@@ -375,7 +357,7 @@ export const packageTsdownConfig = ({
 const SETTLE_MS = 200;
 
 /**
- * One part of a package's output in watch mode, kept running across changes
+ * A package's JavaScript and assets in watch mode, kept running across changes
  * to the set of files under `src`.
  *
  * tsdown rebuilds on every edit by itself. A file added or deleted is
@@ -388,12 +370,10 @@ const SETTLE_MS = 200;
  */
 export const watchPackage = async ({
   logger,
-  output,
   root,
   tsdown,
 }: {
   logger: Logger;
-  output: PackageOutput;
   root: string;
   tsdown: TsdownApi;
 }): Promise<{ close: () => Promise<void> }> => {
@@ -421,7 +401,7 @@ export const watchPackage = async ({
       current = null;
       if (closed) return;
       current = await tsdown.build(
-        packageTsdownConfig({ logger: quiet, mode: "watch", output, root }),
+        packageTsdownConfig({ logger: quiet, mode: "watch", root }),
       );
     }
   };

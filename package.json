@@ -7,7 +7,7 @@
     "db:migrate": "turbo db:migrate",
     "db:prepare": "turbo db:prepare",
     "docker:dev": "turbo docker:dev",
-    "build:scripts": "turbo build:scripts && pnpm i",
+    "build:scripts": "turbo build:scripts",
     "build:plugins": "turbo build:plugins",
     "build": "turbo build",
     "start": "turbo start",

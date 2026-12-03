@@ -82,19 +82,17 @@ const dockerDevScript = (appName: string) =>
   `docker compose -f ./docker-compose.yml -p ${appName}-vitnode-dev up -d`;
 
 /**
- * The root of a generated monorepo, and the one place its database is gated.
+ * The root of a generated monorepo.
  *
- * `dev` runs the bootstrap to completion *before* Turbo starts anything, and
- * that ordering is the reason it is a `&&` at the root rather than a
- * `dependsOn` inside `turbo.json`: `dev` is a persistent task, Turbo starts
- * persistent tasks as soon as their dependencies are satisfied *per package*,
- * and a monorepo has two of them. Gating here is one sequence point for the
- * whole workspace - the schema is ready, then both runtimes start - instead of a
- * race whose outcome depends on which package Turbo happens to schedule first.
+ * `dev` is a single `turbo dev`. What has to happen first - building the
+ * plugins an app imports, and the database bootstrap - is declared as the
+ * `dev` task's `dependsOn` in `turbo.json` (see `turbo-config.ts`), so Turbo
+ * plans it as one graph instead of three runs in a row.
  *
- * `db:prepare` resolves to whichever package owns the schema (the API, or the
- * single app that mounts it); the web app of a split deployment declares no such
- * script, so nothing in this line makes the frontend own migrations.
+ * The bootstrap is still one sequence point for the whole workspace: every
+ * `dev` task waits for the `db:prepare` of the package that owns the schema
+ * (the API, or the single app that mounts it). The web app of a split
+ * deployment declares no such script and never owns migrations.
  */
 export const rootScripts = (
   enableOxlint: boolean,
@@ -106,7 +104,7 @@ export const rootScripts = (
   "db:migrate": "turbo db:migrate",
   "db:prepare": "turbo db:prepare",
   "build:plugins": "turbo build:plugins",
-  dev: "turbo build:plugins && turbo db:prepare && turbo dev",
+  dev: "turbo dev",
   build: "turbo build",
   start: "turbo start",
   ...i18nRootScripts(pm, i18nAppDir),
@@ -259,7 +257,8 @@ const apiDevDeps = (oxlint: boolean, runtime: Runtime) => ({
   cn: versionsPackageJson.cn,
   "@vitnode/config": "",
   ...withIf(oxlint, oxcDevDeps),
-  "tsc-alias": versionsPackageJson.tscAlias,
+  // What `vitnode build` compiles a Node API with; Bun runs the sources.
+  ...(runtime === "bun" ? {} : { tsdown: versionsPackageJson.tsdown }),
   tsx: versionsPackageJson.tsx,
   typescript: versionsPackageJson.typescript,
 });

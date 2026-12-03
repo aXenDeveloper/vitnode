@@ -226,6 +226,21 @@ In a production build the HTML and CSS load first, and a small inline script add
 
 ---
 
+## Library chunks VitNode splits for you
+
+The `vitnode()` Vite plugin gives a few large libraries a client chunk of their own in a production build. You don't configure this.
+
+| Chunk          | Holds                                           | Why                                                                                   |
+| -------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `react`        | `react`, `react-dom`, `scheduler`               | The entry chunk changes on every deploy. React does not, so returning visitors keep it cached. |
+| `prosemirror`  | The ProseMirror packages, without tables        | Loaded when an editor first opens                                                     |
+| `tiptap`       | `@tiptap/core`, `@tiptap/pm`, `@tiptap/suggestion` | Loaded when an editor first opens                                                     |
+| `editor-emoji` | The emoji data set of `@tiptap/extension-emoji` | The largest part of the editor, fetched in parallel with the two chunks above         |
+
+The split changes how modules are grouped into files, not which page loads them. `editor-emoji` stays above the size the report warns about, because it is one data set that cannot be divided.
+
+---
+
 ## Measure the bundle
 
 Build the app. `vitnode build` prints a bundle size report with every client file, its gzip size, warnings for oversized chunks and a comparison with your previous build:

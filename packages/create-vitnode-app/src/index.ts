@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { input } from "@inquirer/prompts";
 import { Command, Option } from "commander";
 import { basename, resolve } from "node:path";
 import color from "picocolors";
@@ -10,6 +9,7 @@ import {
   isSupportedNodeVersion,
   supportedNodeRangeLabel,
 } from "./helpers/node-version.js";
+import { askText } from "./helpers/prompts.js";
 import { validateNpmName } from "./helpers/validate-pkg.js";
 import { createPlugin } from "./plugin/index.js";
 import { createQuestionsCli } from "./questions.js";
@@ -25,15 +25,12 @@ if (!isSupportedNodeVersion(process.versions.node)) {
 }
 
 process.on("uncaughtException", (error: Error) => {
-  if (error.name === "ExitPromptError") {
-    console.log(color.dim("👋 VitNode setup cancelled - see you next time!"));
-    process.exit(0);
-  }
-
   console.error(color.red("An unexpected error occurred:"));
   console.error(color.red(error.stack ?? error.message));
   process.exit(1);
 });
+
+const DEFAULT_PROJECT_NAME = "my-vitnode";
 
 const init = async () => {
   let projectPath = "";
@@ -87,12 +84,17 @@ const init = async () => {
   }
 
   if (!projectPath) {
-    projectPath = await input({
+    projectPath = await askText({
       message: "What is your project named?",
-      default: "my-vitnode",
-      validate: (name: string) => {
-        const validation = validateNpmName({ name: basename(resolve(name)) });
-        if (validation.valid) return true;
+      placeholder: DEFAULT_PROJECT_NAME,
+      defaultValue: DEFAULT_PROJECT_NAME,
+      // An empty answer takes the default, and clack validates before it
+      // fills the default in - so the default is what gets checked.
+      validate: (name = "") => {
+        const validation = validateNpmName({
+          name: basename(resolve(name === "" ? DEFAULT_PROJECT_NAME : name)),
+        });
+        if (validation.valid) return undefined;
 
         return `Invalid project name: ${validation.problems[0]}`;
       },

@@ -7,7 +7,7 @@ import type { Project } from "../project/project";
 import type { Runtime } from "../project/runtime";
 import type { Ui } from "../ui/ui";
 
-import { typeCheckStep } from "../builder/compiler-build";
+import { declarationsStep } from "../builder/declarations";
 import { EXIT_CODE, RuntimeError } from "../errors";
 import { resolveBin } from "../project/packages";
 import { ProcessGroup, waitForShutdownSignal } from "../project/processes";
@@ -34,21 +34,43 @@ export const packageWatchRunner = (): string[] => {
 };
 
 /**
- * A plugin package in development: `tsc` reporting type errors, and tsdown
- * rebuilding `dist/src` as sources change - the JavaScript and the
- * declarations in a process each, so the JavaScript an app reloads never
- * waits for the TypeScript compiler.
+ * A plugin package in development.
  *
- * tsdown runs in child processes - the runner above - rather than in the CLI:
- * stopping the group then ends every watcher it started.
+ * - The package watch runner: tsdown rebuilding the JavaScript in `dist/src`
+ *   as sources change, and the declarations kept current next to it.
+ * - `typecheck` (the default): `tsc --watch`, one TypeScript program that
+ *   reports type errors and emits the declarations into `staging`; the runner
+ *   copies them into `dist/src`.
+ * - `typecheck: false`: no `tsc --watch`. The runner emits the declarations
+ *   itself with a short-lived `tsc --noCheck` after each change, so no
+ *   TypeScript program stays in memory - `tsc --watch` is what holds most of
+ *   it, a whole program per package.
+ *
+ * Both are direct children of the CLI: stopping the group ends every watcher
+ * it started.
  */
-export const packageWatchers = (): Watcher[] => [
+export const packageWatchers = ({
+  staging,
+  typecheck = true,
+}: {
+  staging: string;
+  typecheck?: boolean;
+}): Watcher[] => [
+  ...(typecheck
+    ? [
+        {
+          args: declarationsStep({ staging, watch: true }).args,
+          bin: { name: "tsc", package: "typescript" },
+        },
+      ]
+    : []),
   {
-    args: typeCheckStep(true).args,
-    bin: { name: "tsc", package: "typescript" },
+    args: [
+      ...packageWatchRunner(),
+      `--declarations=${typecheck ? "sync" : "emit"}`,
+    ],
+    bin: null,
   },
-  { args: [...packageWatchRunner(), "javascript"], bin: null },
-  { args: [...packageWatchRunner(), "declarations"], bin: null },
 ];
 
 /**

@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+
 import type { CommandContext, OutputOptions } from "../context";
 import type { DatabaseServices } from "../db/database";
 import type { ViteDevApi } from "../dev/vite-dev";
@@ -11,6 +13,7 @@ import {
   watchPluginManifest,
   writePluginManifest,
 } from "../../write-plugin-manifest";
+import { declarationsStagingDir } from "../builder/declarations";
 import { createDatabaseServices } from "../db/database";
 import { prepareDevelopmentDatabase } from "../db/prepare";
 import { openUrl } from "../dev/open-url";
@@ -32,6 +35,8 @@ import { displayHost, parsePort } from "./start";
 export interface DevOptions extends OutputOptions {
   host?: boolean | string;
   port?: string;
+  /** `false` with `--no-typecheck`: a plugin package runs without `tsc --watch`. */
+  typecheck?: boolean;
 }
 
 export interface DevDeps {
@@ -44,6 +49,22 @@ export interface DevDeps {
 
 const apiHost = (host: DevOptions["host"]): string | undefined =>
   host === true ? "0.0.0.0" : host === false ? undefined : host;
+
+/**
+ * Whether a plugin package's `vitnode dev` runs `tsc --watch` next to tsdown.
+ *
+ * On unless `--no-typecheck` is passed or `VITNODE_DEV_TYPECHECK` is `0` or
+ * `false` - the variable reaches every package a workspace's `dev` starts,
+ * where a flag would have to be added to each script.
+ */
+export const devTypecheckEnabled = (
+  options: Pick<DevOptions, "typecheck">,
+  env: NodeJS.ProcessEnv,
+): boolean =>
+  options.typecheck !== false &&
+  !["0", "false"].includes(
+    (env.VITNODE_DEV_TYPECHECK ?? "").trim().toLowerCase(),
+  );
 
 /** Whether `vitnode dev` should prepare this project's database first. */
 const ownsDatabase = (project: Project) =>
@@ -77,6 +98,7 @@ const watchManifest = (root: string, ui: CommandContext["ui"]) => {
  * - An API: database bootstrap, then `tsx watch`.
  * - A plugin package: tsdown and `tsc` in watch mode, so the apps importing
  *   its `dist` reload as it changes - what `vitnode dev` has always done there.
+ *   `--no-typecheck` (or `VITNODE_DEV_TYPECHECK=0`) leaves `tsc` out.
  */
 export const runDevCommand = async (
   context: CommandContext,
@@ -96,15 +118,23 @@ export const runDevCommand = async (
     const manifest = definesPlugin(project.root)
       ? watchManifest(project.root, ui)
       : null;
+    const typecheck = devTypecheckEnabled(options, env);
+    // `tsc --watch` and the runner meet here: one writes, the other copies.
+    const staging = declarationsStagingDir(project.root);
+    mkdirSync(staging, { recursive: true });
     ui.info(
       "Watching sources - apps using this plugin reload as dist/ changes",
     );
+    if (!typecheck)
+      ui.note(
+        "Type checking is off - your editor and `vitnode build` still report type errors",
+      );
     ui.line();
 
     try {
       return await runWatchers({
         group: deps.group,
-        processes: packageWatchers().map(watcher =>
+        processes: packageWatchers({ staging, typecheck }).map(watcher =>
           toProcess(project, watcher),
         ),
         signals,

@@ -1,8 +1,8 @@
 import type { Command } from "commander";
 
-import { input } from "@inquirer/prompts";
 import { basename, resolve } from "node:path";
 
+import { askText } from "../helpers/prompts.js";
 import { validateNpmName } from "../helpers/validate-pkg.js";
 import { createPluginVitNode } from "./create/create-plugin-vitnode.js";
 import { createPluginQuestionsCli } from "./questions.js";
@@ -10,6 +10,8 @@ import {
   reservedPluginNameProblem,
   validationProjectForPlugin,
 } from "./validation.js";
+
+const DEFAULT_PLUGIN_NAME = "my-vitnode-plugin";
 
 export const createPlugin = async ({
   program,
@@ -20,17 +22,22 @@ export const createPlugin = async ({
 }) => {
   let name = projectPath;
   if (!name) {
-    name = await input({
+    name = await askText({
       message: "What is your plugin named?",
-      default: "my-vitnode-plugin",
-      validate: (name: string) => {
-        const base = basename(resolve(name));
+      placeholder: DEFAULT_PLUGIN_NAME,
+      defaultValue: DEFAULT_PLUGIN_NAME,
+      // An empty answer takes the default, and clack validates before it
+      // fills the default in - so the default is what gets checked.
+      validate: (name = "") => {
+        const base = basename(
+          resolve(name === "" ? DEFAULT_PLUGIN_NAME : name),
+        );
         const validation = validateNpmName({ name: base });
         if (!validation.valid) {
           return `Invalid plugin name: ${validation.problems[0]}`;
         }
 
-        return reservedPluginNameProblem(base) ?? true;
+        return reservedPluginNameProblem(base) ?? undefined;
       },
     });
   }

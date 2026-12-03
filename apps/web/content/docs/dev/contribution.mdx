@@ -47,6 +47,14 @@ pnpm dev
 
 `dev` builds the CLI scripts and the plugins, then starts every app with Turborepo. Before the web server starts, its `dev` script runs the API package's `db:prepare`, which generates and applies migrations and seeds the initial data.
 
+Every package also starts `tsc --watch`, six TypeScript programs in this repository. If that is more memory than your machine has to spare, start without them:
+
+```bash
+VITNODE_DEV_TYPECHECK=0 pnpm dev
+```
+
+The apps and the plugin rebuilds run as before. Type errors then come from your editor, `pnpm build:plugins` and CI instead of the terminal. See [Run without the type checker](/docs/dev/cli/dev#run-without-the-type-checker).
+
 </Step>
 </Steps>
 
