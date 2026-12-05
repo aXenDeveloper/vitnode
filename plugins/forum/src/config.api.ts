@@ -14,6 +14,7 @@ import { commentContent } from "@/database/comments";
 import { topicContent } from "@/database/topics";
 import { forumHomePage } from "@/editable-pages/forum-home";
 import { forumPage } from "@/editable-pages/forum-page";
+import { forumTopicPage } from "@/editable-pages/forum-topic";
 import messages from "@/locales/api";
 import { manifest } from "@/manifest.gen";
 import { staffPermissions } from "@/staff-permissions";
@@ -22,7 +23,7 @@ export const forumApiPlugin = () =>
   buildApiPlugin({
     manifest,
     contentNotifications: [commentNotifications, topicNotifications],
-    editablePages: [forumHomePage, forumPage],
+    editablePages: [forumHomePage, forumPage, forumTopicPage],
     messages,
     modules: [
       adminModule,

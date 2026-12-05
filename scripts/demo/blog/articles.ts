@@ -394,6 +394,7 @@ Four of six tasters preferred A or C for espresso. For filter, B and A were a co
           },
           { by: "oliver", description: "Advertising, not a comment." },
         ],
+        warning: { reason: "spam" },
       },
       {
         by: "jonas",

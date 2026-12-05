@@ -130,6 +130,8 @@ export interface ContentSlugField<
    * for records with no natural title, such as a forum reply.
    */
   generated: TGenerated;
+  /** Prefix the stored slug with the record's id: `42-hello-world`. */
+  idPrefix?: boolean;
   kind: "slug";
   localized: TLocalized;
   /** `varchar` length and the truncation point. Defaults to 160. */

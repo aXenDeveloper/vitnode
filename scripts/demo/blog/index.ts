@@ -7,6 +7,7 @@ import {
   backdateFollows,
   backdateReactions,
   backdateReports,
+  backdateWarnings,
   deleteSlugHistory,
 } from "../lib/backdate";
 import { api, CORE_PLUGIN } from "../lib/client";
@@ -14,6 +15,7 @@ import { ADMIN_EDITOR_UPLOAD } from "../lib/images";
 import { reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
 import { defineDemoModule } from "../types";
+import { issueDemoWarning } from "../warnings";
 import { DEMO_ARTICLES, DEMO_BLOG_CATEGORIES } from "./articles";
 
 const BLOG_PLUGIN = "@vitnode/blog";
@@ -58,6 +60,7 @@ interface BlogState {
       userId: number;
     }[];
     reports: { at: string; commentId: number; userId: number }[];
+    warnings: { at: string; id: number }[];
   };
 }
 
@@ -69,7 +72,7 @@ interface Created {
 export const blogDemo = defineDemoModule<BlogState>({
   id: "blog",
   description:
-    "Blog categories and long-form articles with covers, co-authors, rich formatting, photos, a video, a Polish translation, an edit, a scheduled article and a draft, plus threaded comments, reactions, follows and a reported spam comment",
+    "Blog categories and long-form articles with covers, co-authors, rich formatting, photos, a video, a Polish translation, an edit, a scheduled article and a draft, plus threaded comments, reactions, follows and a reported spam comment its author is warned for",
   initialState: () => ({
     articles: [],
     categories: [],
@@ -80,6 +83,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       follows: [],
       reactions: [],
       reports: [],
+      warnings: [],
     },
   }),
   cachePrefixes: [
@@ -149,6 +153,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       reactions: 0,
       reports: 0,
       videos: 0,
+      warnings: 0,
     };
     let coversFailed = false;
 
@@ -529,20 +534,27 @@ export const blogDemo = defineDemoModule<BlogState>({
 
       for (const [index, comment] of article.comments.entries()) {
         const post = comments[index];
-        if (!post || !reason) continue;
-        for (const report of comment.reportedBy ?? []) {
+        if (!post) continue;
+        const reportIds: number[] = [];
+        let lastReportAt = post.at;
+        for (const report of reason ? (comment.reportedBy ?? []) : []) {
           const reporter = member(report.by);
-          await reporter.client.send(api(CORE_PLUGIN, "/moderation/reports"), {
-            body: {
-              description: report.description,
-              pluginId: BLOG_PLUGIN,
-              reason,
-              targetId: String(post.id),
-              targetType: COMMENT_TYPE,
+          const filed = await reporter.client.send<Created>(
+            api(CORE_PLUGIN, "/moderation/reports"),
+            {
+              body: {
+                description: report.description,
+                pluginId: BLOG_PLUGIN,
+                reason,
+                targetId: String(post.id),
+                targetType: COMMENT_TYPE,
+              },
+              method: "POST",
             },
-            method: "POST",
-          });
+          );
+          reportIds.push(filed.id);
           const reportAt = within(new Date(post.at.getTime() + 10 * MINUTE), 2);
+          if (reportAt > lastReportAt) lastReportAt = reportAt;
           timeline.reports.push({
             at: reportAt.toISOString(),
             commentId: post.id,
@@ -551,6 +563,24 @@ export const blogDemo = defineDemoModule<BlogState>({
           context.activity(reporter.id, reportAt);
           counts.reports++;
         }
+
+        // Staff step in after the reports; the warning resolves the first.
+        if (!comment.warning) continue;
+        const warningId = await issueDemoWarning(context, {
+          content: {
+            pluginId: BLOG_PLUGIN,
+            targetId: post.id,
+            targetType: COMMENT_TYPE,
+          },
+          reportId: reportIds[0],
+          userId: member(comment.by).id,
+          warning: comment.warning,
+        });
+        if (warningId === null) continue;
+        const warnedAt = within(new Date(lastReportAt.getTime() + HOUR), 3);
+        timeline.warnings.push({ at: warnedAt.toISOString(), id: warningId });
+        context.activity(member("staff").id, warnedAt);
+        counts.warnings++;
       }
 
       await context.save();
@@ -558,7 +588,7 @@ export const blogDemo = defineDemoModule<BlogState>({
     }
 
     log(
-      `${String(counts.articles)} articles, ${String(counts.covers)} covers, ${String(counts.comments)} comments, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports`,
+      `${String(counts.articles)} articles, ${String(counts.covers)} covers, ${String(counts.comments)} comments, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
     );
   },
 
@@ -653,6 +683,7 @@ export const blogDemo = defineDemoModule<BlogState>({
         userId,
       })),
     );
+    await backdateWarnings(sql, timeline.warnings);
   },
 
   cleanupDatabase: async (sql, { articles, timeline }) => {

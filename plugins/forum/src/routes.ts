@@ -11,6 +11,10 @@ import {
   topicNewSearch,
   topicSearch,
 } from "./pages/forum-links";
+import {
+  ForumPendingSkeleton,
+  ForumsPendingSkeleton,
+} from "./pages/forum-skeletons";
 
 /**
  * Public reads render the same for everybody - anything that depends on who is
@@ -26,8 +30,9 @@ export const routes = definePluginRoutes([
   page("/forum", {
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forums-page")),
-    messages: ["@vitnode/forum.forums"],
-    pendingComponent: FeedPendingSkeleton,
+    // The feed cards' points and reactions.
+    messages: ["@vitnode/forum.forums", "core.reactions"],
+    pendingComponent: ForumsPendingSkeleton,
     search: forumSearch,
   }),
 
@@ -42,8 +47,9 @@ export const routes = definePluginRoutes([
   page("/forum/:slug", {
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forum-page")),
-    messages: ["@vitnode/forum.forums"],
-    pendingComponent: FeedPendingSkeleton,
+    // The feed cards' points and reactions.
+    messages: ["@vitnode/forum.forums", "core.reactions"],
+    pendingComponent: ForumPendingSkeleton,
     search: forumSearch,
   }),
 
@@ -68,6 +74,7 @@ export const routes = definePluginRoutes([
       "@vitnode/forum.forums",
       "@vitnode/forum.topics",
       "core.comments",
+      "core.reactions",
     ],
     pendingComponent: RoutePendingSkeleton,
     search: topicSearch,

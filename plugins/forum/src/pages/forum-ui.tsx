@@ -30,7 +30,7 @@ export const ForumShell = ({
   description?: null | string;
   title: React.ReactNode;
 }) => (
-  <div className="container mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8 md:gap-8 md:py-12">
+  <div className="container mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:gap-8 md:py-12">
     <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="flex min-w-0 flex-col gap-2">
         <h1 className="text-foreground flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance">

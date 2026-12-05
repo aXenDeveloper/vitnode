@@ -509,7 +509,9 @@ export const createContentTranslationModel = <
       const [row] = await database
         .insert(translationTable)
         .values({
-          ...withCreateSlugs(contentValuesToColumns(localizedFields, parsed)),
+          ...withCreateSlugs(contentValuesToColumns(localizedFields, parsed), {
+            id: itemId,
+          }),
           itemId,
           languageId: target.id,
           ...(initialVersion === undefined ? {} : { version: initialVersion }),
@@ -774,6 +776,7 @@ export const createContentTranslationModel = <
       const parsed = schemas.update.parse(values);
       const patch = withUpdateSlugs(
         contentValuesToColumns(localizedFields, parsed),
+        { id: itemId },
       );
 
       const current = await readOne(itemId, target.id, database);

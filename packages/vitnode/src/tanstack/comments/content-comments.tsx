@@ -900,10 +900,12 @@ const CommentList = ({ display }: { display: AnyDisplay }) => {
 const ContentCommentsSection = ({
   className,
   display,
+  id,
   title,
 }: {
   className?: string;
   display: AnyDisplay;
+  id: null | string;
   title?: React.ReactNode;
 }) => {
   const t = useTranslations("core.comments");
@@ -950,7 +952,7 @@ const ContentCommentsSection = ({
     <section
       aria-labelledby={headingId}
       className={cn("flex flex-col gap-6", className)}
-      id="comments"
+      id={id ?? undefined}
     >
       <CardThreadContext value={thread}>
         <h2
@@ -1053,12 +1055,20 @@ const ContentCommentsSection = ({
 export const ContentComments = <TRecord, TId extends ContentId>({
   className,
   comments,
+  id = "comments",
   title,
   ...display
 }: ContentCommentsDisplay<TRecord> & {
   className?: string;
   /** From `useContentComments`. */
   comments: ContentCommentsController<TRecord, TId>;
+  /**
+   * The section's element id, what `#comments` links scroll to. Pass `null`
+   * when a wrapper of yours carries the id instead, such as one with a scroll
+   * margin that also exists while the comments load.
+   * @default "comments"
+   */
+  id?: null | string;
   /** Replaces the "N comments" heading. */
   title?: React.ReactNode;
 }) => {
@@ -1072,6 +1082,7 @@ export const ContentComments = <TRecord, TId extends ContentId>({
       <ContentCommentsSection
         className={className}
         display={display as AnyDisplay}
+        id={id}
         title={title}
       />
     </ContentCommentsRoot>

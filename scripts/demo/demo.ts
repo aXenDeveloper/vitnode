@@ -2,9 +2,9 @@
  * Fills a running VitNode install with demo content that reads like a real
  * community: people with profiles, avatars and covers (`profiles.ts`) and
  * roles (`roles.ts`), and per area (forum, blog) the conversations they
- * have. Everything goes through the same HTTP APIs the
- * site uses, so events, notifications, search and caches behave as they would
- * for real members.
+ * have, with the reports and warnings (`warnings.ts`) moderators deal with.
+ * Everything goes through the same HTTP APIs the site uses, so events,
+ * notifications, search and caches behave as they would for real members.
  *
  *   pnpm demo:seed                    # every module, localhost:3000
  *   pnpm demo:seed --only forum
@@ -34,6 +34,7 @@ import { DemoVideoStore } from "./lib/videos";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
 import { seedDemoProfileImages } from "./profiles";
 import { cleanupDemoRoles, seedDemoRoles } from "./roles";
+import { cleanupDemoWarningReasons, seedDemoWarningReasons } from "./warnings";
 
 /**
  * In the order they run. Later modules can reuse what earlier ones made. The
@@ -136,6 +137,8 @@ interface Manifest {
   startedAt: string;
   /** Accounts this run created; reused ones are left alone on cleanup. */
   users: number[];
+  /** Warning reasons this run created or turned on; turned off on cleanup. */
+  warningReasons?: number[];
 }
 
 const manifestPath = (runId: string) => join(RUNS_DIR, `${runId}.json`);
@@ -200,6 +203,7 @@ const seed = async () => {
     runId,
     startedAt: new Date().toISOString(),
     users: [],
+    warningReasons: [],
   };
   console.log(
     `Demo run ${runId} against ${base.origin}${apiBase.origin === base.origin ? "" : ` (API ${apiBase.origin})`}`,
@@ -287,6 +291,15 @@ const seed = async () => {
     },
   });
 
+  const warningReasons = await seedDemoWarningReasons({
+    admin,
+    log,
+    onEnabled: async id => {
+      manifest.warningReasons?.push(id);
+      await saveManifest(manifest);
+    },
+  });
+
   const days = Number(args.days);
   if (!(days >= 1 && days <= 365)) throw new Error("--days must be 1-365.");
   const now = new Date();
@@ -323,6 +336,7 @@ const seed = async () => {
       await saveManifest(manifest);
     },
     videos: new DemoVideoStore(join(SCRIPT_DIR, ".cache/videos"), log),
+    warningReasons,
   };
 
   for (const module of modules) {
@@ -499,6 +513,7 @@ const cleanup = async (which: string) => {
 
   // After the accounts, so few members still hold a demo role.
   await cleanupDemoRoles(admin, manifest.roles ?? [], log);
+  await cleanupDemoWarningReasons(admin, manifest.warningReasons ?? [], log);
 
   await rename(
     manifestPath(runId),

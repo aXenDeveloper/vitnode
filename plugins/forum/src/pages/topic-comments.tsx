@@ -213,6 +213,8 @@ export const TopicComments = ({
       anchorKey={comment => comment.slug}
       authorIds={starterId === null ? [] : [starterId]}
       comments={comments}
+      // The topic page's wrapper carries `id="comments"`.
+      id={null}
       permalink={anchorId => `${topicHref(topicSlug)}#${anchorId}`}
       points
       render={{ body: comment => <TranslatedCommentBody comment={comment} /> }}

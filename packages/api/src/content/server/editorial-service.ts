@@ -110,7 +110,11 @@ import {
 } from "./revision-snapshot";
 import { createContentRevisionsModel } from "./revisions-model";
 import { createContentSchedulesModel } from "./schedules-model";
-import { createSlugNormalizer } from "./slugs";
+import {
+  createSlugNormalizer,
+  hasIdPrefixedSlug,
+  reserveContentId,
+} from "./slugs";
 import { assertContentThreadPlacement } from "./thread";
 import {
   isContentBaseRowPublic,
@@ -491,6 +495,7 @@ export const createContentEditorialService = <
     contentTypeId,
     fields,
   );
+  const idPrefixedSlug = hasIdPrefixedSlug(fields);
 
   const toRow = (row: Record<string, unknown>): ContentSelect<TDefinition> =>
     projectRow(row) as ContentSelect<TDefinition>;
@@ -1098,9 +1103,23 @@ export const createContentEditorialService = <
           },
         );
 
+        // An `idPrefix` slug needs the id before the row exists.
+        const reservedId = idPrefixedSlug
+          ? requireContentId(
+              definition.idStrategy,
+              await reserveContentId(tx, table),
+              contentTypeId,
+            )
+          : null;
         const [row] = await tx
           .insert(table)
-          .values(toInsertColumns(fields, withCreateSlugs(parsed)))
+          .values({
+            ...toInsertColumns(
+              fields,
+              withCreateSlugs(parsed, { id: reservedId }),
+            ),
+            ...(reservedId === null ? {} : { id: reservedId }),
+          })
           .returning(ownSelection());
 
         // In the same transaction as the row: a create that committed its
@@ -1299,7 +1318,7 @@ export const createContentEditorialService = <
           });
         }
 
-        const patch = withUpdateSlugs(prepared.patch);
+        const patch = withUpdateSlugs(prepared.patch, { id });
 
         // A restore is the one write whose file ids come from the past, so a
         // rejection means the field's rules changed after the snapshot was taken -
@@ -1418,7 +1437,7 @@ export const createContentEditorialService = <
         // Parsed before the row is read, so an invalid payload never costs a
         // query. Slugs are normalised before the diff, so re-sending the stored
         // slug in a different case counts as no change.
-        const patch = withUpdateSlugs(schemas.update.parse(values));
+        const patch = withUpdateSlugs(schemas.update.parse(values), { id });
 
         // Locked before the collections are read, so a collection mutation
         // derives its next state from the committed one. The version guard below

@@ -39,6 +39,7 @@ import { findViewableHiddenBySlug } from "./hidden-access";
 import { findContentLanguage, listContentLanguages } from "./language-resolver";
 import { contentLocaleRouting } from "./locale-routing";
 import { createContentSlugHistoryModel } from "./slug-history-model";
+import { contentIdOfPrefixedSlug } from "./slugs";
 
 export interface ContentDeliveryMetadata {
   /** Real published translations only. Empty for a nonlocalized content type. */
@@ -162,6 +163,9 @@ export const createContentDeliveryService = <
   }
 
   const localized = definition.localization.enabled;
+  const slugDescriptor = definition.fields[definition.publicApi.slugField];
+  const idPrefixed =
+    slugDescriptor?.kind === "slug" && slugDescriptor.idPrefix === true;
   const routing = contentLocaleRouting(c);
   const buildPublic = model.publicService;
   if (!buildPublic) throw new ContentDeliveryNotEnabled({ contentTypeId });
@@ -395,6 +399,27 @@ export const createContentDeliveryService = <
         })),
         type: "content",
       };
+    }
+
+    // `/topics/42` or `/topics/42-old-title`: the id alone names the record.
+    const prefixedId = idPrefixed ? contentIdOfPrefixedSlug(slug) : null;
+    const itemIdFromSlug =
+      prefixedId === null
+        ? null
+        : parseContentId(definition.idStrategy, prefixedId);
+    if (itemIdFromSlug !== null) {
+      const destination = await strictCanonical(
+        itemIdFromSlug,
+        requestedLocale,
+        host,
+      );
+      if (destination !== null && destination.slug !== slug) {
+        return {
+          location: destination.location,
+          status: CONTENT_DELIVERY_REDIRECT_STATUS,
+          type: "redirect",
+        };
+      }
     }
 
     if (!definition.delivery.redirects.enabled) return { type: "not_found" };

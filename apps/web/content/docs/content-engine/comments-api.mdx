@@ -131,7 +131,7 @@ Below the conversations come **Load more comments**, the live status and the com
 | `render.meta(record)`    | Adds details after the date, such as a badge                                                                       |
 | `render.actions(record)` | Adds buttons next to **Quote** and **Share**                                                                       |
 
-The section's element id is `comments`, so `#comments` links scroll to it. Its messages live in the `core.comments` namespace; add it to the page's route `messages` to load them with the page.
+The section's element id is `comments`, so `#comments` links scroll to it. Pass `id` to change it, or `id={null}` when a wrapper of yours carries the id, such as one with a scroll margin that clears a sticky header. Its messages live in the `core.comments` namespace; add it to the page's route `messages` to load them with the page.
 
 ## Your own layout
 

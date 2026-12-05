@@ -85,12 +85,6 @@ const loadForums = async (
 
 type ForumsPageData = Awaited<ReturnType<typeof loadForums>>;
 
-const ForumsBreadcrumb = () => {
-  const t = useTranslations("@vitnode/forum.forums");
-
-  return <span>{t("title")}</span>;
-};
-
 export const route = defineRoute<ForumsPageData, ForumSearch>({
   load: async ({ context, search }) =>
     await loadForums(context.queryClient, context.locale, search),
@@ -99,8 +93,6 @@ export const route = defineRoute<ForumsPageData, ForumSearch>({
     description: t("@vitnode/forum.forums.desc"),
     title: t("@vitnode/forum.forums.title"),
   }),
-
-  breadcrumb: ForumsBreadcrumb,
 });
 
 /**
@@ -200,7 +192,7 @@ const ForumsPage = ({
   return (
     <PageWidgets page={forumHomePage}>
       <MorphStyles />
-      <div className="container mx-auto grid max-w-6xl gap-6 px-4 py-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="container mx-auto grid max-w-7xl gap-6 px-4 py-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6 md:gap-8">
           <header className="flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">

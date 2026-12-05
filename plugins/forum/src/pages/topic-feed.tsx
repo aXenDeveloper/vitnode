@@ -11,12 +11,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentTarget } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { ReactionBar, ReactionPoints } from "@vitnode/core/tanstack/reactions";
+import { ReactionBar } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
 import {
   ActivityIcon,
@@ -56,8 +55,10 @@ import { FeedMedia } from "./feed-media";
 import { useFeedReads } from "./feed-reads";
 import { forumHref, loginHref, topicHref, topicNewHref } from "./forum-links";
 import { feedInfiniteQueryOptions } from "./forum-queries";
+import { FeedCardSkeleton } from "./forum-skeletons";
 import { forumLinkPart, forumScope, morphForum } from "./forum-transitions";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
+import { TopicPoints } from "./topic-points";
 import {
   morphTopicCard,
   topicCardAvatarTransition,
@@ -433,7 +434,7 @@ const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => {
           <PersonAvatar person={topic.author} size={40} />
         </span>
       )}
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         {forum && scope ? (
           <HrefLink
             className="text-foreground truncate font-semibold underline-offset-4 hover:underline"
@@ -460,6 +461,7 @@ const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => {
           ) : null}
         </p>
       </div>
+      <TopicPoints initial={topic.points} size="sm" topicId={topic.id} />
     </header>
   );
 };
@@ -672,10 +674,7 @@ const FeedCard = ({
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <ReactionPoints initial={topic.points} target={target} />
-            <ReactionBar target={target} />
-          </div>
+          <ReactionBar target={target} />
           <CommentCount topic={topic} />
         </footer>
 
@@ -699,24 +698,6 @@ const CommentCount = ({ topic }: { topic: FeedTopic }) => {
   );
 };
 
-const CardSkeleton = () => (
-  <div
-    aria-hidden="true"
-    className="bg-card flex flex-col gap-3 rounded-xl border p-4 shadow-xs"
-  >
-    <div className="flex items-center gap-3">
-      <Skeleton className="size-11 rounded-xl" />
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-3 w-24" />
-      </div>
-    </div>
-    <Skeleton className="h-6 w-3/4" />
-    <Skeleton className="h-4 w-full" />
-    <Skeleton className="h-4 w-2/3" />
-  </div>
-);
-
 /**
  * The bottom of the feed: loads the next page well before the reader gets
  * there (with a button as the keyboard fallback), skeletons while it does,
@@ -725,9 +706,12 @@ const CardSkeleton = () => (
 const FeedEnd = ({
   feed,
   loaded,
+  withForum,
 }: {
   feed: TopicFeedState["feed"];
   loaded: number;
+  /** Whether the cards carry their forum, to draw the skeletons alike. */
+  withForum: boolean;
 }) => {
   const t = useTranslations("@vitnode/forum.forums.feed");
   const ref = React.useRef<HTMLDivElement>(null);
@@ -756,8 +740,8 @@ const FeedEnd = ({
       </p>
       {isFetchingNextPage ? (
         <>
-          <CardSkeleton />
-          <CardSkeleton />
+          <FeedCardSkeleton withForum={withForum} />
+          <FeedCardSkeleton withForum={withForum} />
         </>
       ) : hasNextPage ? (
         <Button
@@ -902,7 +886,11 @@ export const TopicFeed = ({
         ) : null}
         {topics.map(card)}
       </ul>
-      <FeedEnd feed={feed} loaded={topics.length} />
+      <FeedEnd
+        feed={feed}
+        loaded={topics.length}
+        withForum={forums !== undefined}
+      />
     </div>
   );
 };

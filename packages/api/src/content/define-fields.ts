@@ -1,3 +1,4 @@
+import type { ContentIdStrategy } from "./ids";
 import type {
   AnyContentTypeDefinition,
   ContentContainerField,
@@ -445,13 +446,28 @@ export const assertField = (
 export const assertSlugSources = (
   id: string,
   fields: ContentFieldMap,
+  idStrategy: ContentIdStrategy,
 ): void => {
   for (const [name, fieldValue] of Object.entries(fields)) {
     if (fieldValue.kind !== "slug") continue;
 
+    if (fieldValue.idPrefix === true && idStrategy === "uuid") {
+      throw new ContentEngineError(
+        `Slug field "${name}" is \`idPrefix: true\` on a content type with \`idStrategy: "uuid"\`. A UUID in front of every slug is not a readable URL - use a \`serial\` or \`bigint\` id, or drop \`idPrefix\`.`,
+        { contentTypeId: id },
+      );
+    }
+
     if (fieldValue.generated && fieldValue.source !== undefined) {
       throw new ContentEngineError(
         `Slug field "${name}" is both \`generated: true\` and sourced from "${fieldValue.source}". Pick one: derive it from a title, or let the server mint a random one.`,
+        { contentTypeId: id },
+      );
+    }
+
+    if (fieldValue.generated && fieldValue.idPrefix === true) {
+      throw new ContentEngineError(
+        `Slug field "${name}" is both \`generated: true\` and \`idPrefix: true\`. A generated token is already unique - drop \`idPrefix\`.`,
         { contentTypeId: id },
       );
     }
