@@ -93,6 +93,7 @@ export const zodFeedTopic = z.object({
   }),
   slug: z.string(),
   title: z.string(),
+  viewCount: z.number(),
 });
 
 export type FeedTopic = z.infer<typeof zodFeedTopic>;

@@ -30,8 +30,8 @@ export const routes = definePluginRoutes([
   page("/forum", {
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forums-page")),
-    // The feed cards' points and reactions.
-    messages: ["@vitnode/forum.forums", "core.reactions"],
+    // The feed cards' points, reactions and view counts.
+    messages: ["@vitnode/forum.forums", "core.reactions", "core.views"],
     pendingComponent: ForumsPendingSkeleton,
     search: forumSearch,
   }),
@@ -47,8 +47,8 @@ export const routes = definePluginRoutes([
   page("/forum/:slug", {
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forum-page")),
-    // The feed cards' points and reactions.
-    messages: ["@vitnode/forum.forums", "core.reactions"],
+    // The feed cards' points, reactions and view counts.
+    messages: ["@vitnode/forum.forums", "core.reactions", "core.views"],
     pendingComponent: ForumPendingSkeleton,
     search: forumSearch,
   }),
@@ -75,6 +75,7 @@ export const routes = definePluginRoutes([
       "@vitnode/forum.topics",
       "core.comments",
       "core.reactions",
+      "core.views",
     ],
     pendingComponent: RoutePendingSkeleton,
     search: topicSearch,

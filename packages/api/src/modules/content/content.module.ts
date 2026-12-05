@@ -11,6 +11,10 @@ import {
   autoTranslateRequestRoute,
   autoTranslateSettingsRoute,
 } from "./routes/translations.routes";
+import {
+  contentViewCountsRoute,
+  contentViewRecordRoute,
+} from "./routes/views.routes";
 import { contentMentionsQueueTask } from "./tasks/content-mentions.task";
 import { contentNotificationsQueueTask } from "./tasks/content-notifications.task";
 import { contentScheduleEffectsQueueTask } from "./tasks/content-schedule-effects.task";
@@ -25,6 +29,8 @@ export const contentModule = buildModule({
     autoTranslatePreferenceRoute,
     autoTranslateLookupRoute,
     autoTranslateRequestRoute,
+    contentViewRecordRoute,
+    contentViewCountsRoute,
   ],
   cronJobs: [
     contentEditorialCleanupCron,

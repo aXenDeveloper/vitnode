@@ -24,7 +24,7 @@ export const routes = definePluginRoutes([
     // stored page through the Content Engine's tags.
     cache: { maxAge: 300, staleWhileRevalidate: 60 },
     component: lazy(() => import("./pages/blog-page")),
-    messages: ["@vitnode/blog.list"],
+    messages: ["@vitnode/blog.list", "core.views"],
     pendingComponent: BlogPendingSkeleton,
     search: blogListSearch,
   }),
@@ -32,7 +32,7 @@ export const routes = definePluginRoutes([
   page("/blog/category/:slug", {
     cache: { maxAge: 300, staleWhileRevalidate: 60 },
     component: lazy(() => import("./pages/blog-category-page")),
-    messages: ["@vitnode/blog.list"],
+    messages: ["@vitnode/blog.list", "core.views"],
     pendingComponent: BlogCategoryPendingSkeleton,
     search: blogCategoryListSearch,
   }),
@@ -43,7 +43,7 @@ export const routes = definePluginRoutes([
     // unpublishing and hiding invalidate it through the Content Engine.
     cache: { maxAge: 300, staleWhileRevalidate: 60 },
     component: lazy(() => import("./pages/post-page")),
-    messages: ["@vitnode/blog.post", "core.comments"],
+    messages: ["@vitnode/blog.post", "core.comments", "core.views"],
   }),
 
   page("/blog/preview/:token", {

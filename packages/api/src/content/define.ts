@@ -42,6 +42,7 @@ import type {
   ContentSearchTitleField,
   ContentThreadInput,
   ContentTypeDefinition,
+  ContentViewsInput,
   ResolvedContentAuditConfig,
   ResolvedContentDeliveryConfig,
   ResolvedContentDuplicationConfig,
@@ -97,6 +98,7 @@ import {
 } from "./define-shared";
 import { resolveContentThread } from "./define-thread";
 import { defaultThreadSearch } from "./define-thread-search";
+import { resolveViews } from "./define-views";
 import { resolveContentDelivery } from "./delivery";
 import { ContentEngineError } from "./errors";
 import { resolveContentIndexes } from "./indexes";
@@ -333,6 +335,7 @@ export const defineContentType = <
   search,
   tableName,
   thread,
+  views,
   visibility,
 }: {
   /**
@@ -499,6 +502,14 @@ export const defineContentType = <
    * topic. Adds the public `GET /thread` route and server-side parent checks.
    */
   thread?: ContentThreadInput<keyof TFields & string> | false;
+  /**
+   * Counts how often records are opened, guests included. Needs `publicApi`.
+   * The page reports a view with `useContentView` from
+   * `@vitnode/core/tanstack/content`; repeats from the same reader within 30
+   * minutes count once, and the count is read back with the same hook or
+   * `GET /api/@vitnode/core/content/views`. Defaults to `false`.
+   */
+  views?: ContentViewsInput;
   /**
    * Lets moderators hide a record from the public site without unpublishing
    * it (`hiddenAt`, `hiddenBy`). Needs `publication: true`. Defaults to `false`.
@@ -793,6 +804,10 @@ export const defineContentType = <
     publicApi: resolvedPublicApi,
   });
 
+  const resolvedViews = resolveViews(id, views, {
+    publicApi: resolvedPublicApi,
+  });
+
   const resolvedDuplication = resolveDuplication(
     id,
     duplication,
@@ -860,6 +875,7 @@ export const defineContentType = <
     reactions: resolvedReactions,
     reports: resolvedReports,
     thread: resolvedThread,
+    views: resolvedViews,
     publicApi: resolvedPublicApi as ResolvedContentPublicApiConfig<
       TPublicField,
       TPublicEnabled,

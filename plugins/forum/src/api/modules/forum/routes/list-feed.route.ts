@@ -34,15 +34,15 @@ const MEDIA_LIMIT = 4;
  * One page of a topic feed - every forum the viewer may read, or one forum -
  * ranked `hot`, `new`, `active` or `top`. Each topic comes with a plain-text
  * excerpt of its body, up to four of its pictures and YouTube videos, its
- * points from reactions, its public comment stats and a preview of its
- * replies: the first one and the two newest.
+ * points from reactions, its view count, its public comment stats and a
+ * preview of its replies: the first one and the two newest.
  */
 export const forumFeedRoute = buildRoute({
   route: {
     method: "get",
     path: "/feed",
     description:
-      "One page of public topics across every readable forum, or one forum, ranked hot, new, active or top",
+      "One page of public topics across every readable forum, or one forum, ranked hot, new, active, top or most viewed",
     request: {
       query: z.object({
         forumId: z.coerce.number().int().positive().optional().openapi({
@@ -59,7 +59,7 @@ export const forumFeedRoute = buildRoute({
         t: z
           .enum(FORUM_FEED_TOP_WINDOWS)
           .default(FORUM_FEED_DEFAULT_TOP_WINDOW)
-          .openapi({ description: "How far back `top` looks." }),
+          .openapi({ description: "How far back `top` and `views` look." }),
       }),
     },
     responses: {
@@ -82,6 +82,7 @@ export const forumFeedRoute = buildRoute({
                   replies: zodTopicReplies,
                   slug: z.string(),
                   title: z.string(),
+                  viewCount: z.number(),
                 }),
               ),
               pageInfo: z.object({
@@ -172,6 +173,7 @@ export const forumFeedRoute = buildRoute({
               replies: replies.get(row.id) ?? { first: null, latest: [] },
               slug: row.slug,
               title: row.title,
+              viewCount: item.viewCount,
             },
           ];
         }),

@@ -116,6 +116,7 @@ import {
   reserveContentId,
 } from "./slugs";
 import { assertContentThreadPlacement } from "./thread";
+import { deleteContentViews } from "./views";
 import {
   isContentBaseRowPublic,
   isInVisibilityState,
@@ -1233,6 +1234,7 @@ export const createContentEditorialService = <
         });
         await cancelContentSubmissions(tx, definition, id);
         await deleteContentFollows(tx, definition, id);
+        await deleteContentViews(tx, definition, id);
         await recordContentNotificationCleanup(c, tx, {
           definition,
           itemId: id,

@@ -116,6 +116,7 @@ import {
   reserveContentId,
 } from "./slugs";
 import { assertContentThreadPlacement } from "./thread";
+import { deleteContentViews } from "./views";
 import {
   isInVisibilityState,
   visibilityChange,
@@ -1122,6 +1123,7 @@ export const createContentService = <
 
         await cancelContentSubmissions(database, definition, id);
         await deleteContentFollows(database, definition, id);
+        await deleteContentViews(database, definition, id);
         await recordContentNotificationCleanup(c, database, {
           definition,
           itemId: id,

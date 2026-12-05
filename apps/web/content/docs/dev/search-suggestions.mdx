@@ -66,7 +66,9 @@ const TopicPage = ({ loaderData }: PluginRoutePageProps<TopicPageData>) => {
 }
 ```
 
-The hook sends one request from the browser after the page renders. It runs in the browser on purpose. Public pages often come straight from the HTML cache, and the server never sees those visits. Pass `itemId: null` to skip counting, for example while the item is hidden. The blog's article page and the forum's topic page already call it.
+The hook sends one request from the browser after the page renders. It runs in the browser on purpose. Public pages often come straight from the HTML cache, and the server never sees those visits. Pass `itemId: null` to skip counting, for example while the item is hidden.
+
+A content type with [`views: true`](/docs/content-engine/views) counts the search view itself: its page calls `useContentView` instead, and one request both counts the view and ranks the record. The blog's article page and the forum's topic page work this way.
 
 Comments need no code. Take a Content Engine type that gets its search title from a relation to another searchable type, like a forum comment that points at its topic. The first time a public comment is indexed, its topic gets a comment signal. A document you index yourself works the same way when `containerType` is a searchable content type id and `containerId` is the parent's id.
 

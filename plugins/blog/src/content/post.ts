@@ -12,6 +12,7 @@ import { blogCategoryContentType } from "./category";
  * - Draft/publish lifecycle with scheduling, revisions (20 kept per article),
  *   30-minute preview links and live editing in the AdminCP.
  * - Duplication, hiding (visibility) and user reports for moderation.
+ * - View counts, guests included.
  * - A public API at `content/blog`, site search, and delivery with SEO
  *   metadata, sitemap and hreflang entries and redirects from retired slugs.
  * - At least one category; a category that still has articles cannot be
@@ -44,6 +45,8 @@ export const blogPostContentType = defineContentType({
   reports: true,
   reactions: true,
   follow: true,
+  // Counts readers, guests included; the article page reports the view.
+  views: true,
 
   editorial: {
     revisions: { retention: 20 },

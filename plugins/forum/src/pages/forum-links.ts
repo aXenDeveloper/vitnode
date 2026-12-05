@@ -6,6 +6,7 @@ import {
   FORUM_FEED_MAX_PAGES,
   isForumFeedSort,
   isForumFeedTopWindow,
+  isWindowedForumFeedSort,
 } from "@/feed-sorts";
 
 export const FORUM_HREF = "/forum";
@@ -41,7 +42,7 @@ export const forumSearch = (input: Record<string, unknown>): ForumSearch => {
   const sort = isForumFeedSort(input.sort) ? input.sort : undefined;
   if (sort && sort !== FORUM_FEED_DEFAULT_SORT) search.sort = sort;
   if (
-    sort === "top" &&
+    isWindowedForumFeedSort(sort) &&
     isForumFeedTopWindow(input.t) &&
     input.t !== FORUM_FEED_DEFAULT_TOP_WINDOW
   ) {
@@ -58,7 +59,11 @@ export const forumSearch = (input: Record<string, unknown>): ForumSearch => {
 const feedQueryString = ({ page, sort, t }: ForumSearch): string => {
   const params = new URLSearchParams();
   if (sort && sort !== FORUM_FEED_DEFAULT_SORT) params.set("sort", sort);
-  if (sort === "top" && t && t !== FORUM_FEED_DEFAULT_TOP_WINDOW) {
+  if (
+    isWindowedForumFeedSort(sort) &&
+    t &&
+    t !== FORUM_FEED_DEFAULT_TOP_WINDOW
+  ) {
     params.set("t", t);
   }
   if (page && page > 1) params.set("page", String(page));

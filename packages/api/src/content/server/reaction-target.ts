@@ -23,8 +23,11 @@ import { contextIdOf, loadContentSearchContexts } from "./search-related";
 
 const PREVIEW_TITLE_LENGTH = 200;
 
-/** The ids among `ids` the visitor can read publicly, as the public API decides it. */
-const readableIds = async (
+/**
+ * The ids among `ids` the visitor can read publicly, as the public API decides
+ * it: published, visible and inside scopes they may read. Server-only.
+ */
+export const readablePublicContentIds = async (
   c: Context,
   model: AnyContentModel,
   ids: ContentId[],
@@ -228,7 +231,7 @@ export const contentReactionTarget = (
     access: async (c, { ids }) => {
       const parsed = contentIdsOf(definition.idStrategy, ids);
       const [readable, authors] = await Promise.all([
-        readableIds(c, model, parsed),
+        readablePublicContentIds(c, model, parsed),
         readAuthors(c, model, parsed),
       ]);
 

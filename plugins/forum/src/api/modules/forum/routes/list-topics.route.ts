@@ -3,7 +3,10 @@ import {
   CONTENT_ACCESS_REQUIRED_CODE,
   zodContentPublicPerson,
 } from "@vitnode/api/content";
-import { createContentAccess } from "@vitnode/api/content/server";
+import {
+  createContentAccess,
+  readContentViewCounts,
+} from "@vitnode/api/content/server";
 import {
   zodPaginationPageInfo,
   zodPaginationQuery,
@@ -17,7 +20,8 @@ import { topicContent } from "@/database/topics";
 import { forumStatsHeaders, iso, loadTopicStats } from "../lib/stats";
 
 /**
- * One page of a forum's topics with their comment stats, for the forum page.
+ * One page of a forum's topics with their comment stats and view counts, for
+ * the forum page.
  *
  * The page itself is read through the Content Engine's own public service -
  * the same published-and-not-hidden predicate, ordering and cursor format as
@@ -31,7 +35,7 @@ export const forumTopicsRoute = buildRoute({
     method: "get",
     path: "/topics",
     description:
-      "One page of a forum's public topics, without bodies, each with its public comment count and last comment time",
+      "One page of a forum's public topics, without bodies, each with its public comment count, last comment time and view count",
     request: {
       query: zodPaginationQuery.extend({
         forumId: z.coerce.number().int().positive().openapi({ example: 1 }),
@@ -52,6 +56,7 @@ export const forumTopicsRoute = buildRoute({
                   publishedAt: z.string().nullable(),
                   slug: z.string(),
                   title: z.string(),
+                  viewCount: z.number(),
                 }),
               ),
               pageInfo: zodPaginationPageInfo,
@@ -100,14 +105,15 @@ export const forumTopicsRoute = buildRoute({
       filters: { forum: forumId },
       query: { cursor, first, last, page },
     });
-    const stats = new Map(
-      (
-        await loadTopicStats(
-          c,
-          edges.map(edge => edge.id),
-        )
-      ).map(item => [item.topicId, item]),
-    );
+    const ids = edges.map(edge => edge.id);
+    const [topicStats, viewCounts] = await Promise.all([
+      loadTopicStats(c, ids),
+      readContentViewCounts(c.get("db"), {
+        contentTypeId: topicContent.definition.id,
+        itemIds: ids,
+      }),
+    ]);
+    const stats = new Map(topicStats.map(item => [item.topicId, item]));
 
     const headers = await forumStatsHeaders(c);
 
@@ -125,6 +131,7 @@ export const forumTopicsRoute = buildRoute({
             publishedAt: iso(edge.publishedAt),
             slug: edge.slug,
             title: edge.title,
+            viewCount: viewCounts.get(String(edge.id)) ?? 0,
           };
         }),
         pageInfo,
