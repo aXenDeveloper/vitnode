@@ -99,7 +99,8 @@ export const NotificationsBellContent = ({
             </div>
             <TabsList
               aria-label={t("filters_label")}
-              className="w-full bg-transparent"
+              // Blends into the frame; the active pill matches the feed card.
+              className="**:data-[slot=tabs-indicator]:bg-popover! w-full bg-transparent ring-0"
             >
               {NOTIFICATIONS_FEED_FILTERS.map(value => (
                 <TabsTrigger key={value} value={value}>

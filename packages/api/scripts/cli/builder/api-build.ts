@@ -16,14 +16,14 @@ import {
 /**
  * How VitNode builds a standalone API app for Node.
  *
- * `tsc` used to compile it and `tsc-alias` then rewrote the `@/` imports `tsc`
- * leaves as they are - two passes over the project, the second one over the
- * first one's output. tsdown resolves the aliases while it compiles, so one
- * pass writes `dist`, and `tsc` only checks the types next to it.
+ * tsdown resolves the `@/` aliases while it compiles, so one pass writes
+ * `dist`; `tsc` keeps specifiers as written and would need a second,
+ * alias-rewriting pass over its own output. `tsc` only checks the types next
+ * to it.
  */
 
-export const API_OUT_DIR = "dist";
-export const API_TSCONFIG = "tsconfig.json";
+const API_OUT_DIR = "dist";
+const API_TSCONFIG = "tsconfig.json";
 
 /** The type check of an API app: the full `tsc` program, without output. */
 export const apiTypeCheckStep = (): CompilerStep => ({

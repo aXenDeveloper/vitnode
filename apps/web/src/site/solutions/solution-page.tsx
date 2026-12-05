@@ -14,7 +14,6 @@ import { MarketingPage } from '@/site/marketing/marketing-page'
 import { ScreenFrame } from '@/site/marketing/screen-frame'
 import { SCREENS } from '@/site/marketing/screens'
 import {
-  CanaryNotice,
   Eyebrow,
   MarketingActions,
   MarketingSection,
@@ -539,7 +538,6 @@ export const SolutionPage = ({ solution }: { solution: Solution }) => {
             </li>
           ))}
         </ul>
-        <CanaryNotice />
       </MarketingSection>
 
       <section
@@ -598,7 +596,6 @@ export const SolutionsIndexPage = () => (
           </li>
         ))}
       </ul>
-      <CanaryNotice />
     </MarketingSection>
   </MarketingPage>
 )

@@ -40,7 +40,7 @@ export const VitNodeProviders = ({
       enableSystem
       {...theme}
     >
-      <Toaster closeButton {...toaster} />
+      <Toaster {...toaster} />
       <RateLimitListener />
       <TooltipProvider>
         <LanguagesProvider languages={locales}>

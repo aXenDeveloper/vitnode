@@ -5,7 +5,7 @@ import {
   editorAttachmentKindOf,
   editorAttachmentMeta,
 } from "@vitnode/api/lib/shared/editor-uploads";
-import { CopyPlusIcon } from "lucide-react";
+import { CopyPlusIcon, FilmIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -44,11 +44,13 @@ const ReusableUploadItem = ({
   const meta =
     upload.type === "image"
       ? t("image")
-      : editorAttachmentMeta({
-          name,
-          size:
-            typeof upload.attrs.size === "number" ? upload.attrs.size : null,
-        });
+      : upload.type === "video"
+        ? t("video")
+        : editorAttachmentMeta({
+            name,
+            size:
+              typeof upload.attrs.size === "number" ? upload.attrs.size : null,
+          });
   const description = [name, meta].filter(Boolean).join(" · ");
 
   return (
@@ -84,9 +86,13 @@ const ReusableUploadItem = ({
         ) : (
           <>
             <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center [&_svg]:size-4">
-              <EditorAttachmentKindIcon
-                kind={editorAttachmentKindOf(upload.attrs.mimeType) ?? "pdf"}
-              />
+              {upload.type === "video" ? (
+                <FilmIcon aria-hidden="true" />
+              ) : (
+                <EditorAttachmentKindIcon
+                  kind={editorAttachmentKindOf(upload.attrs.mimeType) ?? "pdf"}
+                />
+              )}
             </span>
             <span className="max-w-40 truncate pe-3 font-medium">{name}</span>
           </>

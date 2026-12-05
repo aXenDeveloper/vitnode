@@ -4,8 +4,8 @@ description: How VitNode reputation is calculated from reaction points, where it
 icon: TrendingUp
 ---
 
-import { ImgDocs } from '@/components/fumadocs/img'
-import profile from './reactions-reputation-profile.webp'
+import { ImgDocs } from "@/components/fumadocs/img";
+import profile from "./reactions-reputation-profile.webp";
 
 Reputation is the sum of the points of every reaction a member's posts and comments received. A **Like** worth +1 adds one point to the author, a **Disagree** worth -1 takes one away, so reputation can go below zero.
 
@@ -35,9 +35,9 @@ Profiles show reputation next to the member's role and join date. The pill is gr
 Render the same pill with `Reputation` from `@vitnode/core/tanstack/reactions`. It loads its own messages:
 
 ```tsx
-import { Reputation } from '@vitnode/core/tanstack/reactions'
+import { Reputation } from "@vitnode/core/tanstack/reactions";
 
-;<Reputation value={author.reputation} />
+<Reputation value={author.reputation} />;
 ```
 
 Where reputation comes from:
@@ -49,16 +49,16 @@ Where reputation comes from:
 | `GET /api/@vitnode/core/reactions/reputation/{userId}` | `reputation` plus `received`, how many of each reaction the member got |
 
 ```ts
-import { fetcher } from '@vitnode/core/tanstack/fetcher'
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
 
 const res = await fetcher({
-  plugin: '@vitnode/core',
-  method: 'get',
-  module: 'reactions',
-  path: '/reputation/{userId}',
+  plugin: "@vitnode/core",
+  method: "get",
+  module: "reactions",
+  path: "/reputation/{userId}",
   args: { params: { userId: 3 } },
-})
-const { reputation, received } = await res.json()
+});
+const { reputation, received } = await res.json();
 ```
 
 To show a plain number your own way, use [Short Number](/docs/ui/short-number) with `formatOptions={{ signDisplay: "exceptZero" }}`.

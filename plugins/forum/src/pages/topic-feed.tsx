@@ -1,0 +1,908 @@
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { Avatar } from "@vitnode/core/components/avatar";
+import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
+import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@vitnode/core/components/ui/empty";
+import { Skeleton } from "@vitnode/core/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
+import { contentTarget } from "@vitnode/core/content";
+import { useSessionQuery } from "@vitnode/core/tanstack/auth";
+import { HrefLink } from "@vitnode/core/tanstack/link";
+import { ReactionBar, ReactionPoints } from "@vitnode/core/tanstack/reactions";
+import { cn } from "cn";
+import {
+  ActivityIcon,
+  ArrowUpIcon,
+  CheckCheckIcon,
+  ChevronRightIcon,
+  FlameIcon,
+  MessageSquareIcon,
+  MessagesSquareIcon,
+  PenSquareIcon,
+  SparklesIcon,
+  TrophyIcon,
+} from "lucide-react";
+import React from "react";
+import { flushSync } from "react-dom";
+import { useTranslations } from "use-intl";
+
+import type { ForumFeedSort, ForumFeedTopWindow } from "@/feed-sorts";
+
+import { topicContentType } from "@/content/topic";
+import {
+  FORUM_FEED_DEFAULT_SORT,
+  FORUM_FEED_DEFAULT_TOP_WINDOW,
+  FORUM_FEED_SORTS,
+  FORUM_FEED_TOP_WINDOWS,
+} from "@/feed-sorts";
+import { manifest } from "@/manifest.gen";
+
+import type { FeedReads, TopicReadState } from "./feed-reads";
+import type { FeedReply, FeedTopic, Forum } from "./forum-data";
+import type { ForumSearch } from "./forum-links";
+import type { FeedRequest } from "./forum-queries";
+
+import { useCardOpen } from "./feed-card-open";
+import { useLivePatches, useNewTopics, useTopicLive } from "./feed-live";
+import { FeedMedia } from "./feed-media";
+import { useFeedReads } from "./feed-reads";
+import { forumHref, loginHref, topicHref, topicNewHref } from "./forum-links";
+import { feedInfiniteQueryOptions } from "./forum-queries";
+import { forumLinkPart, forumScope, morphForum } from "./forum-transitions";
+import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
+import {
+  morphTopicCard,
+  topicCardAvatarTransition,
+  topicCardMediaPart,
+  topicCardTitleTransition,
+} from "./topic-transitions";
+import { MorphStyles } from "./view-morph";
+
+const SORT_ICONS: Record<ForumFeedSort, typeof FlameIcon> = {
+  active: ActivityIcon,
+  hot: FlameIcon,
+  new: SparklesIcon,
+  top: TrophyIcon,
+};
+
+/** Builds the URL of the same feed with another sort or window. */
+export type FeedHref = (search: ForumSearch) => string;
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** How far the new feed travels in when its sort changes. */
+const FEED_SHIFT_PX = 12;
+
+/**
+ * Which way the next feed comes in: +1 from the end side (a tab after the
+ * current one), -1 from the start side. Set by the tab, read by the feed as it
+ * renders the new sort.
+ */
+const feedSwitch = { direction: 0 };
+
+/** How long the time range takes to open; closing is quicker. */
+const RANGE_OPEN_MS = 200;
+const RANGE_CLOSE_MS = 150;
+
+/**
+ * Opens another sort or window of the feed, remembering which way it lies so
+ * the new feed can enter from that side.
+ *
+ * Rendering the new feed is one long task, so the navigation waits for the
+ * next paint: started in the click's own task, it would hold back the frame
+ * that shows the tab picked. Once that frame is out, the indicator's slide
+ * runs on the compositor and keeps moving while the feed renders. `wait`
+ * holds it back longer for an animation that needs the main thread every
+ * frame - the time range opening or closing - while the feed's data already
+ * loads.
+ */
+const useSwitchFeed = () => {
+  const router = useRouter();
+
+  return (href: string, direction: number, wait = 0) => {
+    feedSwitch.direction = direction;
+    if (wait > 0) {
+      // Its types require `to`; `href`, when given, takes its place.
+      void router.preloadRoute({ href, to: href });
+    }
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        void router.navigate({ href, resetScroll: false });
+      }, wait);
+    });
+  };
+};
+
+/**
+ * The feed's entrance when its sort or window changes: from half opacity and
+ * a short step toward the tab picked, before the new list is first painted.
+ * Not a view transition: the feed can be thousands of pixels tall, so two
+ * snapshots of it cost a frame or more to capture, and fading one list out
+ * before the other is in leaves the area blank for a moment. Starting at half
+ * opacity, the area is never empty. Reduced motion keeps the fade only.
+ */
+const useFeedEntrance = (
+  ref: React.RefObject<HTMLElement | null>,
+  requestKey: string,
+) => {
+  const shownKey = React.useRef(requestKey);
+
+  React.useLayoutEffect(() => {
+    const element = ref.current;
+    if (shownKey.current === requestKey || !element) return;
+    shownKey.current = requestKey;
+    const direction = feedSwitch.direction;
+    feedSwitch.direction = 0;
+    // Only a tab switch: a new forum brings its own page transition.
+    if (direction === 0) return;
+
+    const sign = document.documentElement.dir === "rtl" ? -1 : 1;
+    const shift = prefersReducedMotion() ? 0 : direction * sign * FEED_SHIFT_PX;
+    for (const animation of element.getAnimations()) animation.cancel();
+    element.animate(
+      [
+        { opacity: 0.5, translate: `${shift}px 0` },
+        { opacity: 1, translate: "0 0" },
+      ],
+      { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+  }, [ref, requestKey]);
+};
+
+/**
+ * The tab just picked, shown as selected before the navigation lands, so the
+ * indicator moves on the click rather than once the new feed has loaded. The
+ * choice commits at once: the navigation that follows runs as a transition,
+ * which would otherwise hold it back until the new feed is ready.
+ */
+const useChosenTab = <T extends string>(current: T) => {
+  const [chosen, setChosen] = React.useState<null | { from: T; value: T }>(
+    null,
+  );
+
+  return [
+    chosen?.from === current ? chosen.value : current,
+    (value: T) => {
+      flushSync(() => {
+        setChosen({ from: current, value });
+      });
+    },
+  ] as const;
+};
+
+/**
+ * The feed's sort as tabs (`hot`, `new`, `active`, `top`), and for `top` its
+ * time range as a second row. Switching navigates, so every sort has a URL.
+ */
+export const FeedSortNav = ({
+  hrefFor,
+  search,
+}: {
+  hrefFor: FeedHref;
+  search: ForumSearch;
+}) => {
+  const t = useTranslations("@vitnode/forum.forums.feed");
+  const switchFeed = useSwitchFeed();
+  const [sort, chooseSort] = useChosenTab(
+    search.sort ?? FORUM_FEED_DEFAULT_SORT,
+  );
+  const [range, chooseRange] = useChosenTab(
+    search.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW,
+  );
+
+  const isTop = sort === "top";
+
+  return (
+    <div className="flex min-w-0 flex-col">
+      <Tabs
+        onValueChange={value => {
+          const next = value as ForumFeedSort;
+          const opens = next === "top";
+          const togglesRange = opens !== isTop && !prefersReducedMotion();
+          chooseSort(next);
+          switchFeed(
+            hrefFor({ sort: next }),
+            Math.sign(
+              FORUM_FEED_SORTS.indexOf(next) - FORUM_FEED_SORTS.indexOf(sort),
+            ),
+            togglesRange ? (opens ? RANGE_OPEN_MS : RANGE_CLOSE_MS) : 0,
+          );
+        }}
+        value={sort}
+      >
+        <TabsList
+          aria-label={t("sort.label")}
+          className="max-w-full overflow-x-auto"
+        >
+          {FORUM_FEED_SORTS.map(item => {
+            const Icon = SORT_ICONS[item];
+
+            return (
+              <TabsTrigger className="px-3" key={item} value={item}>
+                <Icon aria-hidden="true" />
+                {t(`sort.${item}`)}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </Tabs>
+
+      {/* The time range opens under the sorts with Top and closes with any
+          other: its rows grow from 0fr, so the feed below slides instead of
+          jumping, while the tabs fade down into place. Closing is quicker.
+          Closed, it is inert. */}
+      <div
+        className="grid -translate-y-1 grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,translate] duration-150 ease-in data-open:translate-y-0 data-open:grid-rows-[1fr] data-open:opacity-100 data-open:duration-200 data-open:ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:translate-y-0 motion-reduce:transition-opacity"
+        data-open={isTop ? "" : undefined}
+        inert={!isTop}
+      >
+        <div className="min-h-0 overflow-clip">
+          <div className="pt-2">
+            <Tabs
+              onValueChange={value => {
+                const next = value as ForumFeedTopWindow;
+                chooseRange(next);
+                switchFeed(
+                  hrefFor({ sort: "top", t: next }),
+                  Math.sign(
+                    FORUM_FEED_TOP_WINDOWS.indexOf(next) -
+                      FORUM_FEED_TOP_WINDOWS.indexOf(range),
+                  ),
+                );
+              }}
+              value={range}
+            >
+              <TabsList
+                aria-label={t("window.label")}
+                className="max-w-full overflow-x-auto"
+                variant="line"
+              >
+                {FORUM_FEED_TOP_WINDOWS.map(item => (
+                  <TabsTrigger
+                    className="flex-none px-2.5"
+                    key={item}
+                    value={item}
+                  >
+                    {t(`window.${item}`)}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * A feed and the signed-in member's read state for it. The feed grows a page
+ * at a time; loaders warm it with `feedInfiniteQueryOptions`.
+ */
+export const useTopicFeed = (request: FeedRequest) => {
+  const options = feedInfiniteQueryOptions(request);
+  const feed = useSuspenseInfiniteQuery(options);
+  const requestKey = JSON.stringify(options.queryKey);
+
+  // New topics the reader chose to show, above the feed. A new sort or forum
+  // starts without them.
+  const [revealed, setRevealed] = React.useState<{
+    key: string;
+    topics: FeedTopic[];
+  }>({ key: requestKey, topics: [] });
+  const fresh = React.useMemo(
+    () => (revealed.key === requestKey ? revealed.topics : []),
+    [revealed, requestKey],
+  );
+  const freshIds = React.useMemo(
+    () => new Set(fresh.map(topic => topic.id)),
+    [fresh],
+  );
+  const pages = feed.data.pages.map(page =>
+    page.topics.filter(topic => !freshIds.has(topic.id)),
+  );
+  const shownIds = React.useMemo(
+    () =>
+      new Set([
+        ...freshIds,
+        ...feed.data.pages.flatMap(page => page.topics.map(topic => topic.id)),
+      ]),
+    [feed.data.pages, freshIds],
+  );
+  const newTopics = useNewTopics(request, shownIds);
+  const reads = useFeedReads([fresh, ...pages]);
+
+  useLivePatches(
+    React.useCallback(patch => {
+      setRevealed(previous => ({
+        ...previous,
+        topics: previous.topics.map(patch),
+      }));
+    }, []),
+  );
+
+  const { acknowledge, pending } = newTopics;
+  /** Moves the pending new topics to the top of the feed. */
+  const reveal = React.useCallback(() => {
+    setRevealed(previous => ({
+      key: requestKey,
+      topics: [
+        ...pending,
+        ...(previous.key === requestKey ? previous.topics : []),
+      ],
+    }));
+    acknowledge(pending);
+  }, [acknowledge, pending, requestKey]);
+
+  return {
+    feed,
+    fresh,
+    pending,
+    reads,
+    reveal,
+    topics: pages.flat(),
+  };
+};
+
+type TopicFeedState = ReturnType<typeof useTopicFeed>;
+
+/**
+ * "Mark all read" behind a confirmation: everything posted until now, in
+ * every forum. Nothing for guests.
+ */
+export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
+  const t = useTranslations("@vitnode/forum.forums.feed");
+  if (!reads.signedIn) return null;
+
+  return (
+    <ConfirmActionAlertDialog
+      description={t("mark_all_read.desc")}
+      icon={<CheckCheckIcon />}
+      onSubmit={async ({ onClose }) => {
+        await reads.markAllRead();
+        onClose();
+      }}
+      submitVariant="default"
+      textSubmit={t("mark_all_read.submit")}
+      title={t("mark_all_read.title")}
+    >
+      <Button size="sm" variant="ghost">
+        <CheckCheckIcon aria-hidden="true" />
+        {t("mark_all_read.button")}
+      </Button>
+    </ConfirmActionAlertDialog>
+  );
+};
+
+/**
+ * The topic's header: the forum's icon with the author's avatar on its corner,
+ * the forum's name over "author · age". On a forum's own page (no `forum`),
+ * the author leads instead.
+ */
+const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => {
+  const scope = forum
+    ? ({ forumId: forum.id, key: topic.id, scope: "card" } as const)
+    : null;
+  const openForum = (event: React.MouseEvent<HTMLElement>) => {
+    if (forum) morphForum(event, forum.id, { key: topic.id, scope: "card" });
+  };
+
+  return (
+    <header
+      className="flex items-center gap-3 px-4 pt-4"
+      {...(forum ? forumScope(forum.id, "card") : {})}
+    >
+      {forum && scope ? (
+        <span className="relative shrink-0">
+          <HrefLink
+            aria-hidden="true"
+            href={forumHref(forum.slug)}
+            onClick={openForum}
+            tabIndex={-1}
+          >
+            <ForumIcon
+              className="size-11 rounded-xl"
+              color={forum.metadata.color}
+              icon={forum.metadata.icon}
+              morph={forumLinkPart(scope, "icon")}
+            />
+          </HrefLink>
+          <span
+            className="ring-card absolute -end-1.5 -bottom-1.5 rounded-full ring-2"
+            data-topic-morph="avatar"
+            style={topicCardAvatarTransition(topic.id)}
+          >
+            <PersonAvatar person={topic.author} size={24} />
+          </span>
+        </span>
+      ) : (
+        <span
+          className="flex shrink-0 rounded-full"
+          data-topic-morph="avatar"
+          style={topicCardAvatarTransition(topic.id)}
+        >
+          <PersonAvatar person={topic.author} size={40} />
+        </span>
+      )}
+      <div className="flex min-w-0 flex-col">
+        {forum && scope ? (
+          <HrefLink
+            className="text-foreground truncate font-semibold underline-offset-4 hover:underline"
+            href={forumHref(forum.slug)}
+            onClick={openForum}
+            {...forumLinkPart(scope, "name")}
+          >
+            {forum.name}
+          </HrefLink>
+        ) : null}
+        <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
+          <span
+            className={cn("flex min-w-0 truncate", !forum && "text-foreground")}
+          >
+            <PersonName person={topic.author} />
+          </span>
+          {topic.publishedAt ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="shrink-0">
+                <TimeAgo date={topic.publishedAt} />
+              </span>
+            </>
+          ) : null}
+        </p>
+      </div>
+    </header>
+  );
+};
+
+const ReplyBubble = ({ reply }: { reply: FeedReply }) => (
+  <div className="flex gap-3">
+    <PersonAvatar person={reply.author} size={32} />
+    <div className="bg-card flex min-w-0 flex-1 flex-col gap-0.5 rounded-2xl rounded-ss-sm border px-3 py-2">
+      <p className="flex flex-wrap items-center gap-x-2 text-sm">
+        <span className="text-foreground font-semibold">
+          <PersonName person={reply.author} />
+        </span>
+        {reply.publishedAt ? (
+          <span className="text-muted-foreground">
+            <TimeAgo date={reply.publishedAt} />
+          </span>
+        ) : null}
+      </p>
+      <p className="text-foreground line-clamp-2 text-sm leading-relaxed break-words">
+        {reply.excerpt}
+      </p>
+    </div>
+  </div>
+);
+
+/** A link into the topic's comments that looks like a reply box. */
+const ReplyPrompt = ({ topic }: { topic: FeedTopic }) => {
+  const t = useTranslations("@vitnode/forum.forums.replies");
+  const session = useSessionQuery();
+  const user = session.data?.user;
+  const comments = `${topicHref(topic.slug)}#comments`;
+
+  return (
+    <HrefLink
+      className="bg-card text-muted-foreground hover:border-foreground/20 flex min-h-10 flex-1 items-center gap-3 rounded-full border px-3 text-sm transition-colors duration-150 ease-out"
+      href={user ? comments : loginHref(comments)}
+    >
+      {user ? (
+        <Avatar alt="" className="size-6 rounded-full" size={24} user={user} />
+      ) : null}
+      {!user
+        ? t("log_in")
+        : topic.commentCount === 0
+          ? t("be_first")
+          : t("write")}
+    </HrefLink>
+  );
+};
+
+const MoreLink = ({
+  children,
+  href,
+}: {
+  children: React.ReactNode;
+  href: string;
+}) => (
+  <HrefLink
+    className="text-muted-foreground hover:text-foreground flex min-h-10 items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+    href={href}
+  >
+    {children}
+    <ChevronRightIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
+  </HrefLink>
+);
+
+/**
+ * Under the card: its first reply and a reply box; for a topic with new
+ * replies since the member read it, the newest of them instead.
+ */
+const CardReplies = ({
+  state,
+  topic,
+}: {
+  state: TopicReadState;
+  topic: FeedTopic;
+}) => {
+  const t = useTranslations("@vitnode/forum.forums.replies");
+  const comments = `${topicHref(topic.slug)}#comments`;
+
+  if (state.kind === "updated") {
+    const newest = topic.replies.latest.slice(-state.newReplies);
+
+    return (
+      <div className="bg-primary/5 flex flex-col gap-3 rounded-b-xl border-t px-4 py-3">
+        <p className="text-primary flex items-center gap-2 text-sm font-semibold">
+          <MessageSquareIcon aria-hidden="true" className="size-4" />
+          {t("new_since", { count: state.newReplies })}
+        </p>
+        {newest.map(reply => (
+          <ReplyBubble key={reply.id} reply={reply} />
+        ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <MoreLink href={comments}>{t("jump")}</MoreLink>
+          <ReplyPrompt topic={topic} />
+        </div>
+      </div>
+    );
+  }
+
+  const first = topic.replies.first;
+  const more = topic.commentCount - (first ? 1 : 0);
+
+  return (
+    <div className="bg-muted/40 flex flex-col gap-3 rounded-b-xl border-t px-4 py-3">
+      {first ? <ReplyBubble reply={first} /> : null}
+      <div className="flex flex-wrap items-center gap-3">
+        {more > 0 ? (
+          <MoreLink href={comments}>{t("view_more", { count: more })}</MoreLink>
+        ) : null}
+        <ReplyPrompt topic={topic} />
+      </div>
+    </div>
+  );
+};
+
+/** The unread marker; pressing it marks the topic read without opening it. */
+const UnreadDot = ({ onPress }: { onPress: () => void }) => {
+  const t = useTranslations("@vitnode/forum.forums.feed");
+
+  return (
+    <button
+      aria-label={t("mark_read")}
+      className="group/dot focus-visible:outline-ring relative mt-2 flex size-3 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-3.5 focus-visible:outline-2 focus-visible:outline-offset-4"
+      onClick={onPress}
+      title={t("mark_read")}
+      type="button"
+    >
+      <span
+        aria-hidden="true"
+        className="bg-primary size-3 rounded-full transition-[scale] duration-150 ease-out group-active/dot:scale-90"
+      />
+    </button>
+  );
+};
+
+const FeedCard = ({
+  forum,
+  loadedAt,
+  onMarkRead,
+  state,
+  topic,
+}: {
+  /** The topic's forum; omit on the forum's own page. */
+  forum?: Forum;
+  /** When the feed loaded the card, for the live updates. */
+  loadedAt: number;
+  onMarkRead: () => void;
+  state: TopicReadState;
+  topic: FeedTopic;
+}) => {
+  const href = topicHref(topic.slug);
+  const titleId = `feed-topic-${topic.id}`;
+  const target = contentTarget(manifest.id, topicContentType, topic.id);
+  const handlers = useCardOpen(href);
+  const ref = React.useRef<HTMLElement>(null);
+  useTopicLive(topic.id, ref, loadedAt);
+  const isRead = state.kind === "read";
+  const isUpdated = state.kind === "updated";
+  const isUnread = state.kind === "unread" || isUpdated;
+
+  return (
+    <li>
+      <article
+        aria-labelledby={titleId}
+        className="group bg-card has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-background hover:border-foreground/20 flex cursor-pointer flex-col rounded-xl border shadow-xs transition-[border-color,box-shadow] duration-150 ease-out hover:shadow-md has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-offset-2"
+        onClickCapture={event => {
+          morphTopicCard(event, topic.id);
+        }}
+        ref={ref}
+        {...handlers}
+      >
+        <CardHeader forum={forum} topic={topic} />
+
+        <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
+          <div className="flex items-start gap-3">
+            {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
+            <h3
+              className={cn(
+                "min-w-0 flex-1 text-xl leading-snug font-semibold tracking-tight text-balance",
+                isRead ? "text-muted-foreground" : "text-foreground",
+              )}
+              data-topic-morph="title"
+              id={titleId}
+              style={topicCardTitleTransition(topic.id)}
+            >
+              <HrefLink
+                className="underline-offset-4 group-hover:underline focus-visible:outline-none"
+                data-card-link=""
+                href={href}
+              >
+                {topic.title}
+              </HrefLink>
+            </h3>
+          </div>
+
+          {topic.excerpt ? (
+            <p className="text-muted-foreground line-clamp-3 leading-relaxed text-pretty break-words">
+              {topic.excerpt}
+            </p>
+          ) : null}
+
+          {topic.media.length > 0 ? (
+            <FeedMedia
+              firstPicture={topicCardMediaPart(topic.id)}
+              href={href}
+              media={topic.media}
+              title={topic.title}
+            />
+          ) : null}
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ReactionPoints initial={topic.points} target={target} />
+            <ReactionBar target={target} />
+          </div>
+          <CommentCount topic={topic} />
+        </footer>
+
+        <CardReplies state={state} topic={topic} />
+      </article>
+    </li>
+  );
+};
+
+const CommentCount = ({ topic }: { topic: FeedTopic }) => {
+  const t = useTranslations("@vitnode/forum.forums");
+
+  return (
+    <HrefLink
+      className={buttonVariants({ size: "sm", variant: "ghost" })}
+      href={`${topicHref(topic.slug)}#comments`}
+    >
+      <MessageSquareIcon aria-hidden="true" />
+      {t("comment_count", { count: topic.commentCount })}
+    </HrefLink>
+  );
+};
+
+const CardSkeleton = () => (
+  <div
+    aria-hidden="true"
+    className="bg-card flex flex-col gap-3 rounded-xl border p-4 shadow-xs"
+  >
+    <div className="flex items-center gap-3">
+      <Skeleton className="size-11 rounded-xl" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-3 w-24" />
+      </div>
+    </div>
+    <Skeleton className="h-6 w-3/4" />
+    <Skeleton className="h-4 w-full" />
+    <Skeleton className="h-4 w-2/3" />
+  </div>
+);
+
+/**
+ * The bottom of the feed: loads the next page well before the reader gets
+ * there (with a button as the keyboard fallback), skeletons while it does,
+ * and a short note when the feed ends.
+ */
+const FeedEnd = ({
+  feed,
+  loaded,
+}: {
+  feed: TopicFeedState["feed"];
+  loaded: number;
+}) => {
+  const t = useTranslations("@vitnode/forum.forums.feed");
+  const ref = React.useRef<HTMLDivElement>(null);
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = feed;
+
+  React.useEffect(() => {
+    const element = ref.current;
+    if (!element || !hasNextPage || isFetchingNextPage) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) void fetchNextPage();
+      },
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
+  return (
+    <div className="flex flex-col gap-3" ref={ref}>
+      <p aria-live="polite" className="sr-only">
+        {t("loaded", { count: loaded })}
+      </p>
+      {isFetchingNextPage ? (
+        <>
+          <CardSkeleton />
+          <CardSkeleton />
+        </>
+      ) : hasNextPage ? (
+        <Button
+          className="self-center"
+          onClick={() => void fetchNextPage()}
+          variant="ghost"
+        >
+          {t("load_more")}
+        </Button>
+      ) : feed.data.pages.length > 1 ? (
+        <div className="text-muted-foreground flex flex-col items-center gap-3 py-6 text-center text-sm leading-relaxed">
+          <p>{t("end")}</p>
+          <Button
+            onClick={() => {
+              window.scrollTo({
+                behavior: prefersReducedMotion() ? "auto" : "smooth",
+                top: 0,
+              });
+            }}
+            size="sm"
+            variant="outline"
+          >
+            <ArrowUpIcon aria-hidden="true" />
+            {t("back_to_top")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+/**
+ * A ranked feed of topics that grows as the reader scrolls, one card each:
+ * the forum (with the author's avatar), title, excerpt and pictures, points
+ * and reactions, and a preview of the replies. The whole card opens the topic.
+ * For a signed-in member a dot marks what they have not read - press it to
+ * mark the topic read - and a topic with new replies since they read it shows
+ * the newest ones under the card. A read topic keeps everything; only its
+ * title quiets.
+ */
+export const TopicFeed = ({
+  forumId,
+  forums,
+  request,
+  state,
+}: {
+  /** The forum the feed belongs to; its "new topic" link starts there. */
+  forumId?: number;
+  /** Forums by id, to label each topic. Omit when the feed is one forum's. */
+  forums?: ReadonlyMap<number, Forum>;
+  request: FeedRequest;
+  state: TopicFeedState;
+}) => {
+  const t = useTranslations("@vitnode/forum.forums");
+  const { feed, fresh, pending, reads, reveal, topics } = state;
+  const listRef = React.useRef<HTMLDivElement>(null);
+  useFeedEntrance(listRef, JSON.stringify(request));
+  const loadedAt = feed.dataUpdatedAt;
+  const card = (topic: FeedTopic) => (
+    <FeedCard
+      forum={forums?.get(topic.forum)}
+      key={topic.id}
+      loadedAt={loadedAt}
+      onMarkRead={() => {
+        void reads.markRead([topic]);
+      }}
+      state={reads.stateOf(topic)}
+      topic={topic}
+    />
+  );
+  const newTopicsButton =
+    pending.length > 0 ? (
+      <div className="pointer-events-none sticky top-20 z-10 flex justify-center">
+        <Button
+          className="pointer-events-auto rounded-full shadow-lg"
+          onClick={() => {
+            reveal();
+            listRef.current?.scrollIntoView({
+              behavior: prefersReducedMotion() ? "auto" : "smooth",
+              block: "start",
+            });
+          }}
+        >
+          <ArrowUpIcon aria-hidden="true" />
+          {t("feed.show_new", { count: pending.length })}
+        </Button>
+      </div>
+    ) : null;
+
+  if (topics.length === 0 && fresh.length === 0) {
+    const isTopWindow =
+      request.sort === "top" &&
+      (request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW) !== "all";
+
+    return (
+      <div className="flex flex-col gap-3" ref={listRef}>
+        {newTopicsButton}
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <MessagesSquareIcon aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle render={<h3 />}>
+              {isTopWindow ? t("feed.empty_top.title") : t("empty_forum.title")}
+            </EmptyTitle>
+            <EmptyDescription>
+              {isTopWindow ? t("feed.empty_top.desc") : t("empty_forum.desc")}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <HrefLink
+              className={buttonVariants({ variant: "outline" })}
+              href={topicNewHref(forumId)}
+            >
+              <PenSquareIcon aria-hidden="true" />
+              {t("new_topic")}
+            </HrefLink>
+          </EmptyContent>
+        </Empty>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-busy={feed.isFetching}
+      className="flex scroll-mt-24 flex-col gap-3"
+      ref={listRef}
+    >
+      <MorphStyles />
+      {newTopicsButton}
+      <ul className="flex flex-col gap-3">
+        {fresh.map(card)}
+        {fresh.length > 0 && topics.length > 0 ? (
+          <li
+            aria-label={t("feed.earlier")}
+            className="text-muted-foreground before:bg-border after:bg-border flex items-center gap-3 py-1 text-sm font-medium before:h-px before:flex-1 after:h-px after:flex-1"
+            role="separator"
+          >
+            {t("feed.earlier")}
+          </li>
+        ) : null}
+        {topics.map(card)}
+      </ul>
+      <FeedEnd feed={feed} loaded={topics.length} />
+    </div>
+  );
+};

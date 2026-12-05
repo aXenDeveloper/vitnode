@@ -21,10 +21,12 @@ export interface ContentFollowAvailability {
 }
 
 /**
- * What a follow of `contentTypeId` can deliver right now: in-app and email
- * when a `threadReply` rule with `rootFollowers` for it allows them, as the
- * AdminCP and the email adapter decide. A saved choice outside this stays
- * saved - it is shown as unavailable, not rewritten. Server-only.
+ * What a follow of `contentTypeId` - a content type or a container collection
+ * - can deliver right now: in-app and email when a rule that notifies its
+ * followers allows them (`threadReply` with `rootFollowers` for a root type,
+ * `containerPublication` for a container collection), as the AdminCP and the
+ * email adapter decide. A saved choice outside this stays saved - it is shown
+ * as unavailable, not rewritten. Server-only.
  */
 export const contentFollowAvailability = async (
   c: Context,
@@ -32,9 +34,11 @@ export const contentFollowAvailability = async (
 ): Promise<ContentFollowAvailability> => {
   const types = (contentNotificationRegistryOf(c)?.list ?? []).flatMap(
     ({ config, rule }) =>
-      rule.kind === "threadReply" &&
-      rule.rootFollowers &&
-      config.root?.id === contentTypeId
+      (rule.kind === "threadReply" &&
+        rule.rootFollowers &&
+        config.root?.id === contentTypeId) ||
+      (rule.kind === "containerPublication" &&
+        rule.containerDefinitionId === contentTypeId)
         ? [rule.type]
         : [],
   );

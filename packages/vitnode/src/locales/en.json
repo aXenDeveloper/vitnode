@@ -32,7 +32,7 @@
   "@vitnode/core:files:can_view": "View uploaded files",
   "@vitnode/core:files:can_download": "Download files",
   "@vitnode/core:files:can_delete": "Delete files",
-  "@vitnode/core:files:can_upload": "Upload images in editors",
+  "@vitnode/core:files:can_upload": "Upload images, videos and files in editors",
   "@vitnode/core:ai": "AI",
   "@vitnode/core:ai:can_view": "View AI usage, settings and history",
   "@vitnode/core:ai:can_manage": "Manage AI settings, models, pricing and access",
@@ -233,6 +233,16 @@
     },
     "global": {
       "close": "Close",
+      "lightbox": {
+        "title": "Image viewer",
+        "open": "Open image: {alt}",
+        "open_untitled": "Open image",
+        "previous": "Previous image",
+        "next": "Next image",
+        "zoom_in": "Zoom in",
+        "zoom_out": "Zoom out",
+        "position": "Image {current} of {total}"
+      },
       "confirm": "Confirm",
       "clear": "Clear",
       "comparison_slider": "Comparison slider",
@@ -295,6 +305,18 @@
           "empty": "No emoji found.",
           "hint": "Pick an emoji"
         },
+        "youtube": {
+          "label": "YouTube video",
+          "title": "Embed a YouTube video",
+          "desc": "Paste a link to a YouTube video. You can also paste the link straight into the editor.",
+          "src": {
+            "label": "Video link",
+            "desc": "A youtube.com or youtu.be link. A start time in the link (t=…) is kept.",
+            "invalid": "This is not a YouTube video link."
+          },
+          "submit": "Embed video",
+          "hint": "Plays in the post, without tracking cookies"
+        },
         "audio": {
           "label": "Audio",
           "title": "Insert audio",
@@ -348,6 +370,12 @@
           "uploading": "Uploading…",
           "open": "Open {name}"
         },
+        "video": {
+          "label": "Video",
+          "hint": "MP4 or WebM, up to 20 MB",
+          "uploading": "Uploading video…",
+          "remove": "Remove video"
+        },
         "uploads": {
           "errors": {
             "title": "File not added",
@@ -357,11 +385,13 @@
           },
           "deleted_file": "File deleted",
           "deleted_image": "Image deleted",
+          "deleted_video": "Video deleted",
           "reuse": {
             "from": "Reuse from {languages}",
             "insert": "Insert {name}",
             "insert_all": "Insert all ({count})",
-            "image": "Image"
+            "image": "Image",
+            "video": "Video"
           },
           "restricted_title": "An attachment is available.",
           "restricted_desc": "You do not have permission to download it."
@@ -709,6 +739,10 @@
         "bell_label": "Notifications",
         "bell_label_unread": "Notifications, {count, plural, one {# unread} other {# unread}}",
         "mark_all_read": "Mark all as read",
+        "day": {
+          "today": "Today",
+          "yesterday": "Yesterday"
+        },
         "all_read": "All caught up",
         "all_read_desc": "Every notification is marked as read.",
         "mark_all_read_confirm": {
@@ -1957,7 +1991,59 @@
         "retry": "Try again",
         "edit_removed": "This comment was removed while you were editing it. Your text is still here, but it can no longer be saved.",
         "reply_removed": "The comment you are replying to was removed. Your text is still here, but it can no longer be posted."
-      }
+      },
+      "share": {
+        "label": "Share",
+        "description": "Comment by {name}"
+      },
+      "in_reply_to": "In reply to <name></name>",
+      "reply_count": "<number>{count}</number> {count, plural, one {reply} other {replies}}",
+      "write_reply": "Write a reply",
+      "hidden": {
+        "notice": "This comment was hidden.",
+        "show": "Show comment",
+        "hide": "Hide comment"
+      },
+      "sort": {
+        "label": "Sort comments",
+        "newest": "Newest",
+        "oldest": "Oldest",
+        "top": "Most points"
+      },
+      "gap": {
+        "hidden": "{count, plural, one {# hidden conversation} other {# hidden conversations}}",
+        "load": "Load more…"
+      },
+      "edits": {
+        "trigger": "edited",
+        "trigger_label": "Edited {count, plural, one {# time} other {# times}}. Show the edit history",
+        "title": "Edited {count, plural, one {# time} other {# times}}",
+        "edited": "<name></name> edited <date></date>",
+        "created": "<name></name> created <date></date>",
+        "most_recent": "(most recent)",
+        "incomplete": "Older edits are no longer kept.",
+        "loading": "Loading the edit history",
+        "retry": "Try again",
+        "added": "Added",
+        "removed": "Removed",
+        "formatting_only": "Only the formatting changed in this edit.",
+        "load_error": {
+          "title": "History didn't load",
+          "desc": "Try again in a moment."
+        },
+        "entry_error": {
+          "title": "This edit didn't load",
+          "desc": "Try again in a moment."
+        },
+        "dialog": {
+          "edited_title": "{name}'s edit",
+          "created_title": "{name}'s first version",
+          "edited_desc": "Edited <date></date>",
+          "created_desc": "Written <date></date>"
+        }
+      },
+      "quote_reply": "Quote reply",
+      "author_badge": "Author"
     },
     "content": {
       "empty": {
@@ -2382,7 +2468,9 @@
         "delete": "Delete",
         "moveSuccess": "Moved",
         "moveSuccessDesc": "\"{name}\" is in its new place.",
-        "moveFailed": "Could not move \"{name}\""
+        "moveFailed": "Could not move \"{name}\"",
+        "viewIndex": "View {name}",
+        "viewOnSite": "View on site"
       },
       "dnd": {
         "instructions": "Press space bar or enter to pick up an item. Use the up and down arrow keys to move it, and the left and right arrow keys to change how deep it sits. Press space bar or enter again to drop it, or escape to cancel.",
@@ -2414,6 +2502,7 @@
         "parent": "Place it in",
         "parentRoot": "Top level",
         "fields": "Details",
+        "colorInvalid": "Pick a color from the palette, or enter a hex, rgb(), hsl() or oklch() value.",
         "icon": {
           "drop": "Or drop your own image here",
           "preview": "Uploaded icon",
@@ -2453,7 +2542,27 @@
         "cancel": "Cancel",
         "success": "{name} deleted",
         "successDesc": "\"{name}\" is gone from the tree.",
-        "failed": "Could not delete \"{name}\""
+        "failed": "Could not delete \"{name}\"",
+        "movedDesc": "Its content moved to \"{target}\" and \"{name}\" is gone from the tree.",
+        "deletedContentDesc": "\"{name}\" and everything filed in it are gone.",
+        "content": {
+          "intro": "\"{name}\" still holds content. Choose what happens to it first.",
+          "checking": "Checking what's filed here...",
+          "loadError": "Couldn't check what's filed here.",
+          "retry": "Try again",
+          "action": "What happens to the content",
+          "move": "Move it",
+          "moveDesc": "Everything keeps its history and lands where you pick.",
+          "noTargets": "There's nowhere else to move it. Create another one first.",
+          "delete": "Delete it",
+          "deleteDesc": "Permanently delete it together with \"{name}\", along with anything attached to it. This can't be undone.",
+          "target": "Move to",
+          "targetRequired": "Pick where the content goes.",
+          "confirmName": "Type <b>{name}</b> to confirm",
+          "confirmNameInvalid": "Type the name exactly as shown.",
+          "submitMove": "Move content and delete",
+          "submitDelete": "Delete everything"
+        }
       },
       "errors": {
         "cycle": "It can't go inside itself or inside something it contains.",
@@ -2466,6 +2575,7 @@
         "invalidMetadata": "Some of the details don't match what this collection expects.",
         "invalidPolicy": "Some publishing settings aren't valid for this collection.",
         "invalidPosition": "That position is outside the list. Refresh and try again.",
+        "invalidTarget": "Pick another item of this collection to move the content to.",
         "limitReached": "This collection is full. Delete something before adding more.",
         "maxDepth": "That would nest it deeper than this collection allows.",
         "notFound": "It no longer exists - someone may have deleted it. Refresh the list.",
@@ -3889,6 +3999,10 @@
         "reacted": "<user></user> reacted to <target>{title}</target>",
         "reacted_in": "<user></user> reacted to {kind, select, comment {{count, plural, one {# comment} other {# comments}}} topic {{count, plural, one {# topic} other {# topics}}} other {{count, plural, one {# item} other {# items}}}} in <target>{title}</target>",
         "more": "and {count} more"
+      },
+      "points": {
+        "unit": "{count, plural, one {point} other {points}}",
+        "hint": "Points from reactions to this post"
       }
     },
     "site_offline": {
@@ -5039,6 +5153,14 @@
           "in_unit": "in kB",
           "or": "or",
           "unlimited": "Unlimited"
+        },
+        "editor_uploads": {
+          "image": "Upload images in editors",
+          "image_desc": "PNG, JPEG, WebP, GIF or AVIF, up to 10 MB each, in posts and other rich text.",
+          "video": "Upload videos in editors",
+          "video_desc": "MP4 or WebM, up to 20 MB each, played right in the post.",
+          "attachment": "Attach documents in editors",
+          "attachment_desc": "PDF, Word, PowerPoint or ZIP, up to 20 MB each, as download cards."
         },
         "edit_own_content": {
           "allow": "Allow editing own content",

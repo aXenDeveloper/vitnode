@@ -2,7 +2,9 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { getStaffFlags } from "@/lib/check-staff-permission";
+import { resolveEditorUploadKinds } from "@/lib/editor-upload-policy";
 import { resolveMentionPolicy } from "@/lib/mentions/policy";
+import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 import { getNotificationState } from "@/models/notifications/inbox";
 import { zodNotificationState } from "@/modules/notifications/notifications.schema";
 
@@ -43,6 +45,11 @@ export const sessionRoute = buildRoute({
                   canMention: z
                     .boolean()
                     .describe("One of the user's roles may `@mention` members"),
+                  editorUploadKinds: z
+                    .array(z.enum(EDITOR_UPLOAD_KINDS))
+                    .describe(
+                      "What the user's roles let them upload into editors",
+                    ),
                   notifications: zodNotificationState,
                 })
                 .nullable(),
@@ -71,17 +78,19 @@ export const sessionRoute = buildRoute({
       });
     }
 
-    const [{ isAdmin, isModerator }, notifications, mentions] =
+    const [{ isAdmin, isModerator }, notifications, mentions, uploadKinds] =
       await Promise.all([
         getStaffFlags(c, user),
         getNotificationState(c.get("db"), user.id),
         resolveMentionPolicy(c),
+        resolveEditorUploadKinds(c),
       ]);
 
     return c.json({
       user: {
         ...user,
         canMention: mentions.canMention,
+        editorUploadKinds: [...uploadKinds],
         isAdmin,
         isModerator,
         notifications,

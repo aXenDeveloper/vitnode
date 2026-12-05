@@ -7,6 +7,7 @@ import { TableKit } from "@tiptap/extension-table";
 import TextAlign from "@tiptap/extension-text-align";
 import { Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import { Typography } from "@tiptap/extension-typography";
+import { Youtube } from "@tiptap/extension-youtube";
 import { Placeholder } from "@tiptap/extensions";
 import StarterKit from "@tiptap/starter-kit";
 
@@ -23,6 +24,7 @@ import { Panel } from "./panel";
 import { QuickAsk } from "./quick-ask/extension";
 import { SubmitFormShortcut } from "./submit-form-shortcut";
 import { EditorUploads } from "./uploads/extension";
+import { EditorVideo } from "./video/video";
 
 export const SUPPORTED_HEADINGS_LEVELS = [1, 2, 3, 4] as const;
 
@@ -68,7 +70,7 @@ export const createTipTapExtensions = ({
     },
   }),
   TextAlign.configure({
-    types: ["heading", "paragraph", "image"],
+    types: ["heading", "paragraph", "image", "video"],
   }),
   TextStyle,
   Color,
@@ -81,6 +83,13 @@ export const createTipTapExtensions = ({
     HTMLAttributes: {
       class: "tiptap-audio",
     },
+  }),
+  // Pasting a YouTube link embeds it. Readers get the sandboxed
+  // youtube-nocookie iframe the server renders from the video id.
+  Youtube.configure({
+    HTMLAttributes: { class: "tiptap-youtube" },
+    nocookie: true,
+    rel: 0,
   }),
   Emoji.configure({
     emojis: [...gitHubEmojis, ...customEmojiToTipTap(customEmojis)],
@@ -95,6 +104,7 @@ export const createTipTapExtensions = ({
   createEditorMention({ isEnabled: getMentionsEnabled }),
   EditorImage,
   EditorAttachment,
+  EditorVideo,
   EditorUploads.configure({ getRuntime: getUploadRuntime }),
   TaskList,
   TaskItem.configure({ nested: true }),

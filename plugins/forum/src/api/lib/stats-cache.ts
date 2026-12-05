@@ -31,13 +31,25 @@ const forumCount = z.object({
   value: z.number().int(),
 });
 
-/** Public topic and comment counts per forum, and each forum's newest topic. */
+/**
+ * Public topic and comment counts per forum, and each forum's newest topic and
+ * newest comment.
+ */
 export const forumStatsCache = defineCacheEntry({
   name: "stats.forums",
-  version: 1,
+  version: 2,
   key: (generation: string) => [generation],
   schema: z.object({
     commentCounts: z.array(forumCount),
+    latestComments: z.array(
+      z.object({
+        forumId: z.number().int(),
+        id: z.number().int(),
+        publishedAt: z.iso.datetime().nullable(),
+        topicSlug: z.string(),
+        topicTitle: z.string(),
+      }),
+    ),
     latest: z.array(
       z.object({
         forumId: z.number().int(),

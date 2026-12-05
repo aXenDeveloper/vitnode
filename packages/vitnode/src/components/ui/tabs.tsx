@@ -103,24 +103,115 @@ function TabsIndicator({
   );
 }
 
+interface TabsHover {
+  height: number;
+  isGliding: boolean;
+  isInside: boolean;
+  left: number;
+  top: number;
+  width: number;
+}
+
+const hoveredTabOf = (target: EventTarget, list: HTMLElement) => {
+  const tab =
+    target instanceof Element
+      ? target.closest<HTMLElement>('[data-slot="tabs-trigger"]')
+      : null;
+
+  return tab && list.contains(tab) && !tab.hasAttribute("data-disabled")
+    ? tab
+    : null;
+};
+
+type TabsListProps = React.ComponentProps<typeof TabsPrimitive.List>;
+
 /**
- * The row of tab buttons with an animated indicator. `variant`: `default`
- * (pill on a muted background) or `line` (underline).
+ * The hover highlight: fades in under the first tab the mouse reaches, then
+ * glides to each next one until the mouse leaves the list.
+ */
+function useTabsHover({
+  onPointerLeave,
+  onPointerOver,
+}: Pick<TabsListProps, "onPointerLeave" | "onPointerOver">): {
+  hover: TabsHover | undefined;
+  listProps: Required<Pick<TabsListProps, "onPointerLeave" | "onPointerOver">>;
+} {
+  const [hover, setHover] = React.useState<TabsHover>();
+
+  return {
+    hover,
+    listProps: {
+      onPointerLeave: event => {
+        setHover(previous => previous && { ...previous, isInside: false });
+        onPointerLeave?.(event);
+      },
+      onPointerOver: event => {
+        onPointerOver?.(event);
+        if (event.pointerType !== "mouse") return;
+        const tab = hoveredTabOf(event.target, event.currentTarget);
+        // Gaps and padding between tabs keep the highlight where it is.
+        if (!tab) return;
+        setHover(previous => ({
+          height: tab.offsetHeight,
+          isGliding: previous?.isInside ?? false,
+          isInside: true,
+          left: tab.offsetLeft,
+          top: tab.offsetTop,
+          width: tab.offsetWidth,
+        }));
+      },
+    },
+  };
+}
+
+function TabsHoverIndicator({ hover }: { hover: TabsHover | undefined }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "bg-foreground/5 pointer-events-none absolute top-0 left-0 rounded-md",
+        "ease-fluid duration-200 motion-reduce:transition-opacity",
+        hover?.isGliding
+          ? "transition-[translate,width,height,opacity]"
+          : "transition-opacity",
+        hover?.isInside ? "opacity-100" : "opacity-0",
+      )}
+      data-slot="tabs-hover-indicator"
+      style={
+        hover && {
+          height: hover.height,
+          translate: `${hover.left}px ${hover.top}px`,
+          width: hover.width,
+        }
+      }
+    />
+  );
+}
+
+/**
+ * The row of tab buttons with an animated indicator, and a hover highlight
+ * that glides between tabs. `variant`: `default` (pill on a muted background)
+ * or `line` (underline).
  */
 function TabsList({
   children,
   className,
+  onPointerLeave,
+  onPointerOver,
   variant = "default",
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List> &
-  VariantProps<typeof tabsListVariants>) {
+}: TabsListProps & VariantProps<typeof tabsListVariants>) {
+  const { hover, listProps } = useTabsHover({ onPointerLeave, onPointerOver });
+
   return (
     <TabsPrimitive.List
       className={cn(tabsListVariants({ variant }), className)}
       data-slot="tabs-list"
       data-variant={variant}
+      {...listProps}
       {...props}
     >
+      <TabsHoverIndicator hover={hover} />
       <TabsIndicator />
       {children}
     </TabsPrimitive.List>

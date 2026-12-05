@@ -198,32 +198,3 @@ export const CanaryPill = ({ className }: { className?: string }) => (
     VitNode 2.0 · Canary · very early build
   </span>
 )
-
-export const CanaryNotice = () => (
-  <aside
-    aria-label="Canary release status"
-    className={cn(
-      SURFACE.tint,
-      'flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-6',
-    )}
-  >
-    <div className="flex flex-1 flex-col gap-1">
-      <p className="text-lg font-semibold tracking-tight">
-        Very early. Very canary. Still a bit fluffy.
-      </p>
-      <p className="text-muted-foreground font-book leading-relaxed text-pretty">
-        VitNode 2.0 is an early development build. Expect bugs, unfinished
-        corners and breaking changes between releases. Perfect for exploring and
-        prototyping. Not yet the place for your production community.
-      </p>
-    </div>
-
-    <TextLink
-      className="shrink-0"
-      params={{ _splat: 'dev/contribution' }}
-      to="/docs/$"
-    >
-      Help it grow up
-    </TextLink>
-  </aside>
-)

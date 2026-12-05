@@ -3,127 +3,184 @@
     "home": {
       "bento": {
         "eyebrow": "W zestawie",
-        "title": "Wszystko, czego potrzebuje społeczność.",
-        "content": {
-          "title": "Jeden plik, cała funkcja",
-          "desc": "Tabele, typowane API i ekrany AdminCP z jednej definicji.",
-          "admin": {
-            "heading": "Artykuły",
-            "create": "Utwórz artykuł",
-            "search": "Szukaj…",
-            "nav": {
-              "group": "Blog",
-              "articles": "Artykuły",
-              "categories": "Kategorie",
-              "core": "Rdzeń",
-              "dashboard": "Pulpit",
-              "users": "Użytkownicy"
-            },
-            "columns": {
-              "title": "Tytuł",
-              "authors": "Autorzy",
-              "status": "Status",
-              "updated": "Zaktualizowano"
-            },
-            "published": "Opublikowany",
-            "draft": "Szkic",
-            "rows": {
-              "fresh": {
-                "title": "Wiosenne menu startuje w poniedziałek",
-                "author": "Ola",
-                "updated": "Przed chwilą"
-              },
-              "recap": {
-                "title": "Podsumowanie letniego spotkania",
-                "author": "Kuba",
-                "updated": "2 dni temu"
-              },
-              "guide": {
-                "title": "Poradnik dla nowych moderatorów",
-                "author": "Marta",
-                "updated": "5 dni temu"
-              },
-              "rules": {
-                "title": "Zasady członkostwa po nowemu",
-                "author": "Ola",
-                "updated": "Tydzień temu"
-              }
-            }
-          }
+        "title": "Od pierwszego członka do pierwszej sprzedaży.",
+        "account": {
+          "title": "Jedno konto do wszystkiego, co robi Twoja społeczność.",
+          "desc": "Dodaj blog, forum albo płatny dostęp później. Członkowie mają jeden login i jeden profil.",
+          "email": "E-mail",
+          "password": "Hasło",
+          "login": "Zaloguj",
+          "signed_in_as": "Zalogowano jako",
+          "menu": {
+            "profile": "Mój profil",
+            "files": "Moje pliki",
+            "settings": "Ustawienia",
+            "logout": "Wyloguj"
+          },
+          "members": {
+            "marta": "Marta"
+          },
+          "pages": {
+            "blog": "Blog",
+            "forum": "Forum",
+            "shop": "Sklep"
+          },
+          "article_title": "Wiosenne wydanie wtyczek",
+          "guest_comment": "Zaloguj się, aby komentować",
+          "comment": "Napisz komentarz…",
+          "plugins": "Wtyczki",
+          "topic_title": "Plany na weekendowy meetup",
+          "product_title": "Karnet wspierającego",
+          "reply": "Odpowiedz",
+          "points": "punkty",
+          "buy": "Kup teraz"
         },
         "notifications": {
-          "title": "Wiadomości, które same trafiają do ludzi",
-          "desc": "Skrzynka, licznik na żywo i podsumowania e-mailem.",
+          "title": "Członkowie wracają bez reklam.",
+          "desc": "Odpowiedzi, wzmianki i podsumowania e-mailem ściągają ludzi z powrotem.",
           "heading": "Powiadomienia",
           "tabs": {
-            "unread": "Nieprzeczytane",
+            "unread": "Nowe",
             "mentions": "Wzmianki",
             "all": "Wszystkie"
           },
+          "today": "Dzisiaj",
           "mark_all": "Oznacz wszystkie jako przeczytane",
           "items": {
-            "reply": {
-              "who": "Kuba",
-              "action": "odpowiedział w",
-              "target": "Zdjęcia z letniego spotkania",
-              "time": "Przed chwilą"
-            },
             "comment": {
-              "who": "Ola",
-              "action": "skomentowała",
-              "target": "Podsumowanie letniego spotkania",
-              "time": "2 min temu"
+              "who": "Kuba",
+              "action": "skomentował",
+              "subject": "Relacja z meetupu"
             },
             "mention": {
-              "who": "Marta",
+              "who": "Ola",
               "action": "wspomniała o Tobie w",
-              "target": "Poznaj moderatorów",
-              "time": "Godzinę temu"
+              "subject": "Zdjęcia z dachu"
+            },
+            "reaction": {
+              "who": "Iga",
+              "action": "i 4 inne osoby zareagowały na Twój wpis",
+              "subject": ""
+            },
+            "reply": {
+              "who": "Jan",
+              "action": "skomentował",
+              "subject": "Plany na weekend"
+            },
+            "again": {
+              "who": "Maks",
+              "action": "wspomniał o Tobie w",
+              "subject": "Przedstaw się"
             }
           }
         },
         "live": {
-          "title": "Piszcie razem w czasie rzeczywistym",
-          "desc": "Tekst sformatowany przyjmuje kilka kursorów naraz, a każda zmiana zapisuje się sama.",
-          "saving": "Zapisuję…",
-          "saved": "Zapisano",
-          "first": "Czterdziestu dwóch członków spotkało się na",
-          "selected": "dachu",
-          "first_end": ".",
-          "ola": " Pizza skończyła się przed ósmą.",
-          "second": "W przyszłym roku rezerwujemy",
-          "kuba": " większą salę i dwa piece więcej.",
-          "heading": "Podsumowanie letniego spotkania",
-          "translate": "Tłumacz"
+          "title": "Piszcie razem, na żywo.",
+          "desc": "Widzisz, jak kursory zespołu poruszają się podczas pisania w tym samym wpisie. Każda zmiana zapisuje się sama.",
+          "first": "Ewa",
+          "second": "Piotr",
+          "saving": "Zapisywanie…",
+          "saved": "Zapisano przed chwilą",
+          "block": "Akapit"
         },
         "ai": {
-          "title": "AI, które odwala nudną robotę",
-          "desc": "Teksty ALT i tłumaczenia, dowolny dostawca, w ramach budżetu.",
-          "actions": {
-            "alt": "Generuj tekst ALT obrazu",
-            "translate": "Tłumacz treści",
-            "rewrite": "Przeredaguj zaznaczony tekst",
-            "review": "Sprawdź artykuł przed publikacją"
+          "title": "Jeden post, czytany w każdym języku.",
+          "desc": "AI tłumaczy go raz, w ramach miesięcznego budżetu, który ustalasz.",
+          "author": "Yuki",
+          "source": "Oryginał",
+          "notice": "Przetłumaczono z japońskiego",
+          "languages": {
+            "original": "日本語",
+            "first": "English",
+            "second": "Polski"
           },
-          "budget": "{percent}% miesięcznego budżetu"
+          "texts": {
+            "original": "週末のミートアップ、最高でした。みんなありがとう！",
+            "first": "The weekend meetup was amazing. Thanks for coming!",
+            "second": "Weekendowy meetup był świetny. Dzięki, że byliście!"
+          },
+          "time": "2 godz. temu",
+          "show_original": "Pokaż oryginał",
+          "show_translation": "Pokaż tłumaczenie"
+        },
+        "moderation": {
+          "title": "Bezpieczne miejsce, nawet gdy śpisz.",
+          "desc": "Zgłoszenia, rosnące ostrzeżenia i zatwierdzanie pierwszych wpisów.",
+          "columns": {
+            "new": "Nowe",
+            "progress": "W toku"
+          },
+          "unassigned": "Nieprzypisane",
+          "assignee": "Zofia",
+          "kinds": {
+            "topic": "Temat",
+            "comment": "Komentarz"
+          },
+          "reports": {
+            "spam": {
+              "reason": "Spam",
+              "title": "Tanie piece, kliknij tutaj"
+            },
+            "abuse": {
+              "reason": "Obraźliwe treści",
+              "title": "Odpowiedź w: Plany na weekend"
+            },
+            "rules": {
+              "reason": "Złamanie zasad",
+              "title": "Sprzedam używany młynek"
+            }
+          }
         },
         "search": {
-          "title": "Znalezione, zanim skończysz pisać",
-          "desc": "Podpowiedzi zmieniają się z każdym klawiszem, ułożone według tego, co ludzie czytają.",
-          "queries": "s|sp|spr|sp|spo|spot",
-          "suggestions": {
-            "recap": "Spotkanie letnie 2026",
-            "photos": "Spotkanie — zdjęcia",
-            "moderators": "Spotkaj moderatorów",
-            "rules": "Społeczność — zasady",
-            "events": "Sport i rekreacja",
-            "library": "Sprzedam rower"
+          "title": "Stare odpowiedzi zatrzymują nowe pytania.",
+          "desc": "Członkowie znajdują odpowiedź już w trakcie pisania.",
+          "placeholder": "Szukaj…",
+          "group": "Sugestie",
+          "where": "w: Wydarzenia",
+          "all": "Zobacz wszystkie wyniki dla „{query}”",
+          "results": {
+            "recap": {
+              "title": "Meetup: relacja",
+              "date": "12 paź"
+            },
+            "library": {
+              "title": "Media i pliki",
+              "date": "9 paź"
+            },
+            "photos": {
+              "title": "Meetup: zdjęcia",
+              "date": "4 paź"
+            }
           },
-          "group": "Podpowiedzi",
+          "complete": "uzupełnij",
           "navigate": "nawigacja",
           "open": "otwórz",
-          "close": "zamknij",
-          "esc": "Esc"
+          "close": "zamknij"
+        },
+        "earn": {
+          "title": "Zarabiaj i zatrzymaj wszystko.",
+          "desc": "Sprzedawaj dostęp przez Stripe. VitNode nie bierze prowizji.",
+          "buy": "Kup teraz",
+          "owned": "Masz ten produkt",
+          "pay_with": "Zapłać przez",
+          "activity": "Aktywność",
+          "started": "Rozpoczęto płatność",
+          "succeeded": "Płatność udana",
+          "area": "Strona",
+          "products": {
+            "annual": {
+              "name": "Karnet roczny",
+              "buyer": "Nina"
+            },
+            "pass": {
+              "name": "Karnet wspierającego",
+              "buyer": "Oskar"
+            },
+            "workshop": {
+              "name": "Warsztaty z ciasta",
+              "buyer": "Tomek"
+            }
+          }
         }
       },
       "cta": {

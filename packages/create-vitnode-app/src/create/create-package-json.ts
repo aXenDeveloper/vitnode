@@ -87,9 +87,9 @@ const dockerDevScript = (appName: string) =>
  * `dev` is a single `turbo dev`. What has to happen first - building the
  * plugins an app imports, and the database bootstrap - is declared as the
  * `dev` task's `dependsOn` in `turbo.json` (see `turbo-config.ts`), so Turbo
- * plans it as one graph instead of three runs in a row.
+ * plans it as one graph.
  *
- * The bootstrap is still one sequence point for the whole workspace: every
+ * The bootstrap is one sequence point for the whole workspace: every
  * `dev` task waits for the `db:prepare` of the package that owns the schema
  * (the API, or the single app that mounts it). The web app of a split
  * deployment declares no such script and never owns migrations.

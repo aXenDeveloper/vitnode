@@ -54,6 +54,62 @@
   scroll-margin-top: 5rem;
 }
 
+@keyframes mk-rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mk-reveal {
+      animation: mk-rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--mk-n, 0) * 8%) entry
+        calc(40% + var(--mk-n, 0) * 8%);
+    }
+  }
+}
+
+/* An item a feed just gained opens its own height, carrying its neighbors with it. */
+@keyframes mk-enter {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+/* A card that has just been filed: it settles into its slot. */
+@keyframes mk-arrive {
+  from {
+    opacity: 0;
+    scale: 0.94;
+    translate: 0 -8px;
+  }
+}
+
+/* A picture that starts over: the new round fades in, it does not rewind. */
+@keyframes mk-scene-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-enter {
+    animation: mk-enter 600ms cubic-bezier(0.3, 0.75, 0.1, 1) backwards;
+  }
+
+  .mk-arrive {
+    animation: mk-arrive 500ms cubic-bezier(0.3, 0.75, 0.1, 1) backwards;
+  }
+
+  .mk-scene-in {
+    animation: mk-scene-in 350ms ease-out backwards;
+  }
+}
+
 [data-offscreen] [class*='mk-anim-'] {
   animation-play-state: paused;
 }

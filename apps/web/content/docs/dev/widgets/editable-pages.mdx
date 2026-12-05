@@ -1,6 +1,6 @@
 ---
 title: Editable pages
-description: "Make a VitNode page editable in the browser: declare its widget zones with defineEditablePage, register a moderator permission and render it with PageWidgets."
+description: 'Make a VitNode page editable in the browser: declare its widget zones with defineEditablePage, register a moderator permission and render it with PageWidgets.'
 icon: PanelsTopLeft
 implementation:
   objective: Let moderators place and arrange widgets on an existing public page.
@@ -25,16 +25,16 @@ implementation:
       href: /docs/dev/widgets/visual-editor
 ---
 
-import { ImgDocs } from "@/components/fumadocs/img";
-import savedLayout from "./editable-pages-saved.webp";
+import { ImgDocs } from '@/components/fumadocs/img'
+import savedLayout from './editable-pages-saved.webp'
 
 An editable page is an ordinary page whose [content zones](/docs/dev/widgets/content-zones) moderators arrange on the page itself: **Edit widgets** in the user menu, drag, **Save**. You declare the zones once; core stores the layout, checks the permission on every save and draws the menu entry. This guide makes the `site-notes` plugin's notes page editable, with a zone above and below the list of notes.
 
-| Core provides                                                         | You write                                       |
-| :-------------------------------------------------------------------- | :---------------------------------------------- |
-| The editor, loaded on the first click, and the **Edit widgets** entry | The page declaration: id, zones, permission     |
+| Core provides                                                         | You write                                            |
+| :-------------------------------------------------------------------- | :--------------------------------------------------- |
+| The editor, loaded on the first click, and the **Edit widgets** entry | The page declaration: id, zones, permission          |
 | `GET` and `PUT /pages/layout`, and the `core_page_layouts` table      | A moderator permission and one `editablePages` entry |
-| The permission check on every save, and conflict detection            | One line in the route loader, and `PageWidgets` |
+| The permission check on every save, and conflict detection            | One line in the route loader, and `PageWidgets`      |
 
 ## Before you begin
 
@@ -50,24 +50,24 @@ An editable page is an ordinary page whose [content zones](/docs/dev/widgets/con
 Create `src/editable-pages/notes-page.ts`. It names the page, its zones and who may arrange them:
 
 ```ts title="plugins/site-notes/src/editable-pages/notes-page.ts"
-import { defineEditablePage } from "@vitnode/core/content/editor";
+import { defineEditablePage } from '@vitnode/core/content/editor'
 
-import { manifest } from "@/manifest.gen";
+import { manifest } from '@/manifest.gen'
 
 export const notesPage = defineEditablePage({
-  id: "site-notes:notes",
+  id: 'site-notes:notes',
 
   permission: {
     plugin: manifest.id,
-    module: "widgets",
-    permission: "can_edit",
+    module: 'widgets',
+    permission: 'can_edit',
   },
 
   zones: {
-    "before-notes": { allowed: ["core:*"], max: 10 },
-    "after-notes": { allowed: ["core:*"], max: 10 },
+    'before-notes': { allowed: ['core:*'], max: 10 },
+    'after-notes': { allowed: ['core:*'], max: 10 },
   },
-});
+})
 ```
 
 | Option       | Required | Description                                                                                                                                                                                  |
@@ -89,21 +89,21 @@ The file imports nothing heavy, so the API and the page can both import it.
 Declare the page's permission as a moderator permission in `src/staff-permissions.ts`. If you followed the [Permissions](/docs/dev/working-with-users/staff-permissions) lesson, add the `moderator` line to the file you have and keep its `admin` declarations. Otherwise create it:
 
 ```ts title="plugins/site-notes/src/staff-permissions.ts"
-import { defineStaffPermissions } from "@vitnode/core/lib/staff-permissions";
+import { defineStaffPermissions } from '@vitnode/core/lib/staff-permissions'
 
-import { manifest } from "@/manifest.gen";
+import { manifest } from '@/manifest.gen'
 
 export const staffPermissions = defineStaffPermissions(manifest, {
-  moderator: { widgets: ["can_edit"] }, // [!code ++]
-});
+  moderator: { widgets: ['can_edit'] }, // [!code ++]
+})
 ```
 
 Then, in `src/config.api.ts`, add the page to `editablePages` and pass the declarations as `permissionStaff`, unless the call already does. Keep your `modules` as they are:
 
 ```ts title="plugins/site-notes/src/config.api.ts (excerpt)"
-import { staffPermissions } from "@/staff-permissions"; // [!code ++]
+import { staffPermissions } from '@/staff-permissions' // [!code ++]
 
-import { notesPage } from "./editable-pages/notes-page"; // [!code ++]
+import { notesPage } from './editable-pages/notes-page' // [!code ++]
 
 export const siteNotesApiPlugin = () =>
   buildApiPlugin({
@@ -111,7 +111,7 @@ export const siteNotesApiPlugin = () =>
     modules: [helloModule, notesModule],
     editablePages: [notesPage], // [!code ++]
     permissionStaff: staffPermissions, // [!code ++]
-  });
+  })
 ```
 
 Then label the permission in `src/locales/en.json`. Add the two permission keys at the root, next to the `site-notes` object, and a `title` inside that object if it has none yet; the AdminCP shows it as the plugin's name. Keep the keys you already have:
@@ -137,21 +137,21 @@ Without `editablePages`, reading the layout answers `404`. A page whose permissi
 The loader warms the page's layout and the viewer's permissions, so the zones render on the server. `loadPageWidgets` needs the query client, which `defineRoute` from `@vitnode/core/tanstack/plugin-routes` hands the loader. In `src/pages/notes-page.tsx`, replace `definePluginRoute`:
 
 ```tsx title="plugins/site-notes/src/pages/notes-page.tsx (excerpt)"
-import { defineRoute } from "@vitnode/core/tanstack/plugin-routes"; // [!code ++]
-import { loadPageWidgets } from "@vitnode/core/tanstack/widgets"; // [!code ++]
+import { defineRoute } from '@vitnode/core/tanstack/plugin-routes' // [!code ++]
+import { loadPageWidgets } from '@vitnode/core/tanstack/widgets' // [!code ++]
 
-import { notesPage } from "@/editable-pages/notes-page"; // [!code ++]
+import { notesPage } from '@/editable-pages/notes-page' // [!code ++]
 
 export const route = defineRoute<NotesPageData>({
   load: async ({ context }) => {
     const [notes] = await Promise.all([
       loadNotes(),
       loadPageWidgets(context.queryClient, notesPage), // [!code ++]
-    ]);
+    ])
 
-    return notes;
+    return notes
   },
-});
+})
 ```
 
 `loadPageWidgets` never throws. If the layout cannot be read, the page still renders, without its zones and without **Edit widgets**, so nobody can save empty zones over the real ones.
@@ -165,15 +165,19 @@ export const route = defineRoute<NotesPageData>({
 In the same file, wrap the page in `PageWidgets` and put a `PageWidgetsZone` wherever a declared zone goes:
 
 ```tsx title="plugins/site-notes/src/pages/notes-page.tsx (excerpt)"
-import { PageWidgets, PageWidgetsZone } from "@vitnode/core/tanstack/widgets"; // [!code ++]
+import { PageWidgets, PageWidgetsZone } from '@vitnode/core/tanstack/widgets' // [!code ++]
 
-const NotesPage = ({ loaderData: notes }: PluginRoutePageProps<NotesPageData>) => {
-  const t = useTranslations("site-notes.notes");
+const NotesPage = ({
+  loaderData: notes,
+}: PluginRoutePageProps<NotesPageData>) => {
+  const t = useTranslations('site-notes.notes')
 
   return (
     <PageWidgets page={notesPage}>
       <main className="container mx-auto flex max-w-2xl flex-col gap-6 p-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">{t("title")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">
+          {t('title')}
+        </h1>
 
         <PageWidgetsZone id="before-notes" />
 
@@ -182,13 +186,15 @@ const NotesPage = ({ loaderData: notes }: PluginRoutePageProps<NotesPageData>) =
         <PageWidgetsZone id="after-notes" />
       </main>
     </PageWidgets>
-  );
-};
+  )
+}
 ```
 
 `PageWidgets` reads the layout and the permissions the loader warmed, builds the save adapter and keeps the cache up to date after each save. Pass `openEditing` to honour an `?edit=true` link; it only opens the editor for somebody who already may edit.
 
 `PageWidgetsZone` renders a [`ContentZone`](/docs/dev/widgets/content-zones) with a `flex flex-col gap-6` wrapper and the default widget registry, which always holds core's widgets. If a zone allows your plugin's own widgets, render `<ContentZone id="before-notes" registry={blocksRegistry} />` inside `PageWidgets` instead, with a registry from [`createBlockRegistry`](/docs/dev/widgets/rendering#where-the-registry-comes-from), so the server and the browser render the same widgets.
+
+An empty zone renders nothing, but the space around it stays. For a zone that needs its own column, such as a sidebar, ask `usePageWidgetsZoneActive("sidebar")` inside `PageWidgets`: it is `true` while the zone has saved widgets or the editor is open on the page, so the column appears only when it has something in it. The Forum plugin's forum pages use it this way.
 
 </Step>
 

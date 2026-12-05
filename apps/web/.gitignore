@@ -15,5 +15,6 @@ dist-ssr
 __unconfig*
 todos.json
 
-# Local storage adapter private files
+# Local storage adapter uploads and private files
+/public/uploads
 /storage/private

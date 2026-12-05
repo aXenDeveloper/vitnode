@@ -20,7 +20,7 @@ interface TurboConfig {
  * soon as its own dependencies are done - the web app of a split deployment
  * would start while the API was still migrating.
  */
-export const devDependsOn = (databaseOwner: string): string[] => [
+const devDependsOn = (databaseOwner: string): string[] => [
   "^build:plugins",
   `${databaseOwner}#db:prepare`,
 ];

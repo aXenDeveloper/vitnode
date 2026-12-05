@@ -35,8 +35,8 @@ import {
  * How a package's declarations (`.d.ts`) are written.
  *
  * One TypeScript program does two jobs: it type checks the package and emits
- * its declarations. tsdown used to emit them from a second program of its own,
- * which doubled the compiler's memory and time on every build and every save.
+ * its declarations. Letting tsdown emit them would build a second program of
+ * its own, doubling the compiler's memory and time on every build and save.
  *
  * `tsc` cannot write them straight into `dist/src`, for two reasons:
  *
@@ -285,7 +285,7 @@ const mayNameLocalModule = (
  * `dist/src` mirrors `src`, so a path relative to the source is the path
  * relative to its output.
  */
-export const rewriteDeclarationSpecifiers = ({
+const rewriteDeclarationSpecifiers = ({
   aliases,
   code,
   root,
@@ -364,18 +364,14 @@ const relocateDeclarationMap = (
   staged: string,
   destination: string,
 ): string => {
-  try {
-    const map = JSON.parse(content) as { sources?: string[] };
-    map.sources = map.sources?.map(source =>
-      toDisplayPath(
-        relative(dirname(destination), resolve(dirname(staged), source)),
-      ),
-    );
+  const map = JSON.parse(content) as { sources: string[] };
+  map.sources = map.sources.map(source =>
+    toDisplayPath(
+      relative(dirname(destination), resolve(dirname(staged), source)),
+    ),
+  );
 
-    return JSON.stringify(map);
-  } catch {
-    return content;
-  }
+  return JSON.stringify(map);
 };
 
 /**
@@ -457,7 +453,7 @@ const LISTED_FILE = /^(?:[A-Za-z]:)?[\\/].*\.(?:[cm]?[jt]sx?|json)$/;
  * Splits the output of a `tsc --listFiles` run into the files of the program
  * and everything else - the diagnostics, which are what a developer reads.
  */
-export const parseListedFiles = (
+const parseListedFiles = (
   output: string,
 ): { diagnostics: string; files: string[] } => {
   const files: string[] = [];
@@ -471,7 +467,7 @@ export const parseListedFiles = (
 };
 
 /** What one `fs.watch` of `watchDeclarationInputs` covers. */
-export interface DeclarationWatchTarget {
+interface DeclarationWatchTarget {
   /** The file names to react to in a folder watched without its subfolders. */
   names: null | Set<string>;
   recursive: boolean;
@@ -498,7 +494,7 @@ const TSCONFIG_FILE = /^tsconfig(?:\..+)?\.json$/;
  * alone, filtered by name. The package's own `dist` and `node_modules` are
  * never watched: this watcher writes there.
  */
-export const declarationWatchTargets = (
+const declarationWatchTargets = (
   root: string,
   files: readonly string[],
 ): Map<string, DeclarationWatchTarget> => {
@@ -633,7 +629,6 @@ export const watchDeclarations = ({
       });
     });
 
-  // One at a time; a change that arrives during a run is handled by the next.
   let running = false;
   let dirty = false;
   const run = async () => {

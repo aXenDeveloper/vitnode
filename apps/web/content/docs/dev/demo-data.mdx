@@ -1,0 +1,169 @@
+---
+title: Demo data
+description: Fill a local VitNode install with a demo community - members with roles, forums, weeks of conversations and reactions - using pnpm demo:seed, and remove it again.
+icon: Sparkles
+---
+
+`pnpm demo:seed` fills a running VitNode install with content that reads like a real community: twelve members with avatars, profile covers and roles, a forum tree, and six weeks of topics and replies with formatted text (quotes, tables, mentions), photos and YouTube videos, plus reactions, follows, edits and reports. Use it in the VitNode repository to see how pages look with real data, to take screenshots, or to try a change against a busy forum.
+
+The script lives in `scripts/demo`. It goes through the same HTTP APIs the site uses, so events, notifications, search and caches behave as they would for real members. When `VITNODE_API_URL` in `apps/web/.env` names a separate API server, such as `apps/api` on port 8000, the script sends everything there, because that is where the site reads content and files from. It verifies the email of every account it creates, so an install with email set up lets them sign in, and it waits out rate limits.
+
+## Before you begin
+
+- The repository is set up and `pnpm dev` is running. See [Contributing](/docs/dev/contribution#set-up-the-repository).
+- An administrator account. The script signs in as `test@test.com` / `Test123!` by default; pass `--admin-email` and `--admin-password` for another one.
+- `POSTGRES_URL` in `apps/web/.env`, for backdating. Without it the content is still created, but dated now.
+
+## Seed the demo community
+
+<Steps>
+<Step>
+
+### Run the seed
+
+From the repository root:
+
+```bash
+pnpm demo:seed
+```
+
+The script creates the members and their roles first, then each module's content (only `forum` for now). Run a single module with `--only forum`. The members and roles are set up on every run, whichever modules you pick.
+
+</Step>
+<Step>
+
+### Let it backdate
+
+The APIs stamp everything "now". After seeding, the script moves the content back over the last 42 days straight in Postgres: posts, edits, reactions, follows, notifications, join dates and last-seen times. It then clears the Redis keys that cached the old dates, when `REDIS_URL` is set. Change the span with `--days`, or skip it with `--no-backdate`.
+
+</Step>
+<Step>
+
+### Sign in as a member
+
+Every member signs in with `<handle>@demo.example.com` and the password `Demo123!`, for example `maya@demo.example.com`. The script prints every handle when it finishes.
+
+</Step>
+</Steps>
+
+<Callout type="warn">
+  The script refuses any `--base` other than localhost, because it creates
+  accounts and content. Pass `--allow-remote` only for an install you own and
+  can reset.
+</Callout>
+
+## Options
+
+| Option                    | Default                 | Description                                                           |
+| :------------------------ | :---------------------- | :-------------------------------------------------------------------- |
+| `--only <ids>`            | every module            | Comma-separated modules to run, such as `forum`                       |
+| `--base <url>`            | `http://localhost:3000` | The install to fill                                                   |
+| `--api <url>`             | `VITNODE_API_URL`       | The API to send requests to, when the site uses a separate API server |
+| `--admin-email <email>`   | `test@test.com`         | Administrator that creates accounts, roles and forums                 |
+| `--admin-password <pw>`   | `Test123!`              | Password of that administrator                                        |
+| `--seed <text>`           | `vitnode-demo`          | Seeds the random choices, so the same value reacts the same way       |
+| `--days <n>`              | `42`                    | How far back the content goes, from 1 to 365                          |
+| `--no-backdate`           | off                     | Leave everything dated now and skip the database                      |
+| `--database-url <url>`    | `POSTGRES_URL`          | Postgres used for backdating and cleanup                              |
+| `--redis-url <url>`       | `REDIS_URL`             | Redis cleared after backdating                                        |
+| `--cleanup <runId\|last>` |                         | Delete everything a run created, then exit                            |
+| `--allow-remote`          | off                     | Allow a `--base` other than localhost                                 |
+
+`pnpm demo:seed --help` prints the same list with the available modules.
+
+## Demo members and roles
+
+The members and roles are defined in `scripts/demo/people.ts`.
+
+### Avatars and covers
+
+A member's `avatar` and `cover` name photos from `DEMO_IMAGES` in `scripts/demo/lib/images.ts`. Each member uploads their own through the same route as the profile settings page, so the storage adapter, image re-encoding and the role's size limits all apply. Hana, Priya and Leo leave out one or both, to show the default initial avatar and a profile without a cover.
+
+<Callout type="warn">
+  Avatars and covers need a working storage adapter. Post photos fall back to
+  linking the original URL, but a profile image cannot, so if uploads fail the
+  script logs the error once and members keep the default avatar.
+</Callout>
+
+### Roles
+
+Each member has a primary role, secondary roles, or both; members without a primary role stay on the default member role. The roles only change how members look: each one copies the default role's permissions, plus video uploads in editors, so the forum's demo clip can still be posted.
+
+| Role             | Colour                   | Prefix              | Members                                        |
+| :--------------- | :----------------------- | :------------------ | :--------------------------------------------- |
+| Community Team   | `#0d9488`                | `icon:shield-check` | nadia (primary)                                |
+| Barista          | `#c60`                   | `emoji:☕`          | maya (primary)                                 |
+| Home Roaster     | `rgb(220 38 38)`         | `emoji:🔥`          | dev (primary)                                  |
+| Latte Artist     | `hsl(330 75% 55%)`       | `icon:palette`      | sofia (primary)                                |
+| Cold Brew Club   | `oklch(0.62 0.14 235)`   | `icon:snowflake`    | jonas (primary)                                |
+| Pour-over Purist | `rgba(37, 99, 235, 0.9)` | `icon:droplets`     | tomasz (primary)                               |
+| Gear Reviewer    | `#ca8a04cc`              | `icon:scale`        | oliver (primary)                               |
+| Founding Member  | `oklch(55% 0.15 160)`    | `icon:award`        | maya, tomasz, dev, sofia, jonas, oliver, nadia |
+| Supporter        | `goldenrod`              | `emoji:⭐`          | maya, tomasz, oliver                           |
+| Student          | `crimson`                | none                | leo                                            |
+| Newcomer         | none                     | `emoji:🌱`          | ines, priya, leo, hana                         |
+| Restricted       | `hsl(0 0% 50%)`          | `icon:ban`          | deals, the spam account (primary)              |
+
+The colours are written in every CSS format a role accepts (hex with 3, 6 and 8 digits, `rgb()`, `rgba()`, `hsl()`, `oklch()` and named colours), so the demo shows they all render. Two roles leave out the colour or the prefix, to show a role without one. [Roles](/docs/dev/working-with-users/roles#role-fields) describes both fields.
+
+Each role gets an English and a Polish name. The Polish name is added in a second request, so on an install without Polish the role keeps its English name. A role whose English name already exists is reused, not created again.
+
+### Add a role
+
+Add an entry to `DEMO_ROLES` and give its `key` to a member's `role` or `secondaryRoles`:
+
+```ts title="scripts/demo/people.ts"
+export const DEMO_ROLES: readonly DemoRole[] = [
+  // ...
+  {
+    key: 'judge',
+    name: { en: 'Cupping Judge', pl: 'Sędzia cuppingu' },
+    color: '#be123c',
+    prefix: 'icon:gavel',
+  },
+]
+
+export const DEMO_PEOPLE: readonly DemoPerson[] = [
+  {
+    handle: 'oliver',
+    name: 'Oliver Grant',
+    headline: 'Professional skeptic',
+    role: 'judge',
+    secondaryRoles: ['founding', 'supporter'],
+  },
+  // ...
+]
+```
+
+`prefix` takes `emoji:` followed by one emoji, or `icon:` followed by a Lucide icon name in kebab case. An invalid prefix is dropped by the API, and the role is created without one.
+
+## Remove a run
+
+Each run records what it created in `scripts/demo/runs/<runId>.json`, and the cleanup reads that file:
+
+```bash
+pnpm demo:seed --cleanup last
+```
+
+Cleanup deletes the forums with their topics and replies, puts back the default role's editor uploads, erases the accounts the run created, and then deletes the roles it created. A member who still holds a demo role, such as an account an earlier run created, moves to the default role first. Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`.
+
+Clean up before seeding again. A second run reuses the existing members and roles, but creates the forums and topics a second time.
+
+## Check the result
+
+Open `http://localhost:3000/forum`: topics should be spread over the last weeks, with member names in their role colours. Open a member's profile, such as Maya's, to see the **Barista** role with its ☕ prefix and her secondary roles. **AdminCP → Core → Users → Roles** lists the twelve demo roles with their member counts.
+
+## Related
+
+<Cards>
+  <Card
+    title="Roles"
+    description="Role fields, primary and secondary roles, and the AdminCP screen"
+    href="/docs/dev/working-with-users/roles"
+  />
+  <Card
+    title="Contributing"
+    description="Set up the repository and run the checks CI runs"
+    href="/docs/dev/contribution"
+  />
+</Cards>

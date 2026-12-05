@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 
+import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
 
@@ -73,47 +74,37 @@ export const zodContentFollowers = z
   .openapi("ContentFollowers");
 
 /**
- * `GET`, `PUT` and `DELETE /{id}/follow` of a content type with `follow` -
- * the signed-in viewer's own follow of one record - and `GET /{id}/followers`,
- * who follows it. Mounted by
- * `buildContentPublicRoutes`; plugins do not call this directly.
+ * `GET`, `PUT` and `DELETE /{id}/follow` and `GET /{id}/followers` of one
+ * followable thing - a record of a content type with `follow`, or a container
+ * of a collection with `follow`. `readableId` answers the `id` the viewer may
+ * read, or throws the route's 404; `idOf` parses it without reading, for an
+ * unfollow after access was lost. Server-only.
  */
-export const contentFollowRoutes = <
-  TDefinition extends AnyContentTypeDefinition,
+export const buildFollowRoutes = <
   P extends string,
->(
-  model: ContentModel<TDefinition>,
-  { pluginId }: { pluginId: P },
-) => {
-  const { definition, schemas } = model;
-  const name = contentTypeName(definition.id);
-
+  TParams extends z.ZodObject,
+>({
+  contentTypeId,
+  idOf,
+  name,
+  params,
+  pluginId,
+  readableId,
+}: {
+  /** The key follows are stored under: the content type or container id. */
+  contentTypeId: string;
+  idOf: (c: Context) => ContentId;
+  /** What the routes call one item in their descriptions, such as "topic". */
+  name: string;
+  params: TParams;
+  pluginId: P;
+  readableId: (c: Context) => Promise<ContentId>;
+}) => {
   const requireUser = (c: Context) => {
     const user = c.get("user");
     if (!user) throw new HTTPException(401, { message: "Sign in first." });
 
     return user;
-  };
-
-  /**
-   * The record, read the way a reader reads it: published, visible and inside
-   * scopes the viewer may read. Missing, unpublished and unreadable records are
-   * the same 404, so the answer never confirms that a draft exists.
-   */
-  const readableId = async (c: Context) => {
-    const id = contentIdentifier(c, definition);
-    const build = model.publicService;
-    if (!build) {
-      throw new ContentEngineError(
-        "follow needs a public API to decide who may read a record.",
-        { contentTypeId: definition.id },
-      );
-    }
-    if (!(await build(c).findById(id as never, { select: [] }))) {
-      throw new HTTPException(404, { message: `${name} not found.` });
-    }
-
-    return id;
   };
 
   const responses = {
@@ -132,16 +123,16 @@ export const contentFollowRoutes = <
       method: "get",
       path: "/{id}/follow",
       description: `Whether the signed-in viewer follows a ${name}, and how it delivers`,
-      request: { params: schemas.params },
+      request: { params },
       responses,
     },
     handler: async c => {
       const user = requireUser(c);
       const id = await readableId(c);
-      const record = { contentTypeId: definition.id, itemId: id };
+      const record = { contentTypeId, itemId: id };
       const [state, availableDelivery, followerCount] = await Promise.all([
         readContentFollow(c.get("db"), { ...record, userId: user.id }),
-        contentFollowAvailability(c, definition.id),
+        contentFollowAvailability(c, contentTypeId),
         countContentFollowers(c.get("db"), record),
       ]);
       const anonymous = state.following
@@ -167,15 +158,18 @@ export const contentFollowRoutes = <
           content: { "application/json": { schema: zodContentFollowBody } },
           required: true,
         },
-        params: schemas.params,
+        params,
       },
       responses,
     },
     handler: async c => {
       const user = requireUser(c);
       const id = await readableId(c);
-      const { anonymous, delivery } = c.req.valid("json");
-      const record = { contentTypeId: definition.id, itemId: id };
+      // Validated by the route; the generic `params` hides the inferred type.
+      const { anonymous, delivery } = c.req.valid("json" as never) as z.infer<
+        typeof zodContentFollowBody
+      >;
+      const record = { contentTypeId, itemId: id };
       const defaultAnonymous =
         anonymous ?? (await followsAnonymouslyByDefault(c, user.id));
       const [state, availableDelivery] = await Promise.all([
@@ -184,14 +178,14 @@ export const contentFollowRoutes = <
           { ...record, userId: user.id },
           { anonymous, defaultAnonymous, delivery },
         ),
-        contentFollowAvailability(c, definition.id),
+        contentFollowAvailability(c, contentTypeId),
       ]);
       // After the write, so the count includes this follow.
       const followerCount = await countContentFollowers(c.get("db"), record);
       if (state.delivery) {
         await c.get("events").emit(notificationsFollowSavedEvent, {
           auto: false,
-          contentTypeId: definition.id,
+          contentTypeId,
           delivery: state.delivery,
           itemId: contentIdKey(id),
           userId: user.id,
@@ -213,7 +207,7 @@ export const contentFollowRoutes = <
       path: "/{id}/followers",
       description: `Who follows a ${name}, newest first. Anonymous followers are counted, not listed; the viewer's own follow is always listed`,
       request: {
-        params: schemas.params,
+        params,
         query: z.object({ cursor: z.string().max(200).optional() }),
       },
       responses: {
@@ -229,10 +223,13 @@ export const contentFollowRoutes = <
     handler: async c => {
       const user = requireUser(c);
       const id = await readableId(c);
-      const { cursor } = c.req.valid("query");
+      // Validated by the route, typed by hand like the body in `save`.
+      const { cursor } = c.req.valid("query" as never) as {
+        cursor?: string;
+      };
       const page = await listContentFollowers(
         c.get("db"),
-        { contentTypeId: definition.id, itemId: id, userId: user.id },
+        { contentTypeId, itemId: id, userId: user.id },
         { cursor },
       );
       const people = await loadPublicPeople(
@@ -271,7 +268,7 @@ export const contentFollowRoutes = <
       method: "delete",
       path: "/{id}/follow",
       description: `Stop following a ${name}. Works after losing access, and says nothing about whether the ${name} exists`,
-      request: { params: schemas.params },
+      request: { params },
       responses: {
         204: { description: "Not following" },
         400: { description: "Malformed id" },
@@ -280,16 +277,16 @@ export const contentFollowRoutes = <
     },
     handler: async c => {
       const user = requireUser(c);
-      // No read of the record: a member who lost access still owns the follow.
-      const id = contentIdentifier(c, definition);
+      // No read: a member who lost access still owns the follow.
+      const id = idOf(c);
       const stopped = await unfollowContent(c.get("db"), {
-        contentTypeId: definition.id,
+        contentTypeId,
         itemId: id,
         userId: user.id,
       });
       if (stopped) {
         await c.get("events").emit(notificationsUnfollowedEvent, {
-          contentTypeId: definition.id,
+          contentTypeId,
           itemId: contentIdKey(id),
           userId: user.id,
         });
@@ -300,4 +297,49 @@ export const contentFollowRoutes = <
   });
 
   return [read, save, followers, remove] as const;
+};
+
+/**
+ * The follow routes of a content type with `follow` - the signed-in viewer's
+ * own follow of one record, and who follows it. Mounted by
+ * `buildContentPublicRoutes`; plugins do not call this directly.
+ */
+export const contentFollowRoutes = <
+  TDefinition extends AnyContentTypeDefinition,
+  P extends string,
+>(
+  model: ContentModel<TDefinition>,
+  { pluginId }: { pluginId: P },
+) => {
+  const { definition, schemas } = model;
+  const name = contentTypeName(definition.id);
+
+  return buildFollowRoutes({
+    contentTypeId: definition.id,
+    idOf: c => contentIdentifier(c, definition),
+    name,
+    params: schemas.params,
+    pluginId,
+    /**
+     * The record, read the way a reader reads it: published, visible and
+     * inside scopes the viewer may read. Missing, unpublished and unreadable
+     * records are the same 404, so the answer never confirms that a draft
+     * exists.
+     */
+    readableId: async c => {
+      const id = contentIdentifier(c, definition);
+      const build = model.publicService;
+      if (!build) {
+        throw new ContentEngineError(
+          "follow needs a public API to decide who may read a record.",
+          { contentTypeId: definition.id },
+        );
+      }
+      if (!(await build(c).findById(id as never, { select: [] }))) {
+        throw new HTTPException(404, { message: `${name} not found.` });
+      }
+
+      return id;
+    },
+  });
 };

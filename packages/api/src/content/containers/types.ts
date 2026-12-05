@@ -29,8 +29,20 @@ export interface ContentContainerIconField<
   required: TRequired;
 }
 
+export interface ContentContainerColorField<
+  TRequired extends boolean = boolean,
+  TNullable extends boolean = boolean,
+> {
+  description?: string;
+  kind: "color";
+  localized: false;
+  nullable: TNullable;
+  required: TRequired;
+}
+
 export type ContentContainerFieldDescriptor =
   | ContentBooleanField
+  | ContentContainerColorField
   | ContentContainerIconField
   | ContentEnumField
   | ContentNumberField
@@ -106,6 +118,19 @@ export interface ContentContainerAdminInput {
   permissionModule?: string;
 }
 
+export interface ContentContainerDeliveryInput {
+  /**
+   * The public page that lists the collection, such as `"/forum"`. The
+   * AdminCP links to it from the collection's screen. No parameters.
+   */
+  indexPath?: string;
+  /**
+   * The route of one container's public page, with exactly one `:slug`, such
+   * as `"/forum/:slug"`. Without a locale: the install's i18n routing adds it.
+   */
+  path: string;
+}
+
 export interface ResolvedContentContainerPublicApi<
   TField extends string = string,
   TEnabled extends boolean = boolean,
@@ -133,6 +158,7 @@ export interface ContentContainerDefinition<
   TPublicField extends string = string,
   TPublicEnabled extends boolean = boolean,
   TPublicPath extends string = string,
+  TFollow extends boolean = boolean,
 > {
   /** Per-container access rules, or the disabled default. */
   access: ResolvedContentAccessScope;
@@ -141,7 +167,18 @@ export interface ContentContainerDefinition<
     path: string;
     permissionModule: string;
   };
+  /**
+   * Where a container's public page lives, and the page listing them all
+   * (`indexPath`, `""` when not set). Disabled: every path is `""`.
+   */
+  delivery: { enabled: boolean; indexPath: string; path: string };
   fields: TFields;
+  /**
+   * Members may follow a container to hear about records first published in
+   * it (see the `containerPublication` notification preset). Follows are stored
+   * under the container definition's `id`.
+   */
+  follow: { enabled: TFollow };
   hierarchy: { enabled: boolean; maxDepth: number };
   id: TId;
   kind: "contentContainer";
@@ -239,3 +276,15 @@ export interface ContentContainerMoveInput {
   parentId: null | number;
   position: number;
 }
+
+/**
+ * What happens to the records filed directly in a container that is being
+ * deleted: `move` re-files them in `targetId`, another container of the same
+ * collection, in the same transaction as the delete; `delete` removes them one
+ * by one first, with every effect a single AdminCP delete has. Records that
+ * hang off them through a cascading relation, such as a topic's comments, go
+ * with them.
+ */
+export type ContentContainerContentDisposal =
+  | { action: "delete" }
+  | { action: "move"; targetId: number };

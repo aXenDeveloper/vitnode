@@ -1,3 +1,4 @@
+import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { DateFormat } from "@vitnode/core/components/date-format";
@@ -73,23 +74,52 @@ export const RefusedState = ({
   </div>
 );
 
+/**
+ * A forum's color as the tile's background and glyph color: a light wash of
+ * it behind, and the color nudged toward the text color in front, so pale
+ * palette entries stay readable in both themes.
+ */
+const forumTint = (color: string): React.CSSProperties => ({
+  backgroundColor: `color-mix(in oklch, ${color} 14%, transparent)`,
+  color: `color-mix(in oklch, ${color} 85%, var(--foreground) 15%)`,
+});
+
+/** A forum part's view-transition props; see `forum-transitions.tsx`. */
+export interface ForumMorphProps {
+  "data-forum-part": string;
+  style?: React.CSSProperties;
+}
+
 export const ForumIcon = ({
   className,
+  color,
   icon,
+  morph,
 }: {
   className?: string;
+  /** The forum's `color` field; the primary color when unset. */
+  color?: null | string;
   icon: null | string | undefined;
+  /** Makes the icon a part of the forum morph. */
+  morph?: ForumMorphProps;
 }) => {
   const isImage = parseContentContainerIcon(icon)?.type === "image";
+  const tint = isImage ? undefined : parseContentContainerColor(color);
 
   return (
     <span
       aria-hidden="true"
       className={cn(
         "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg",
-        isImage ? "bg-muted" : "bg-primary/10 text-primary",
+        isImage ? "bg-muted" : !tint && "bg-primary/10 text-primary",
         className,
       )}
+      data-forum-part={morph?.["data-forum-part"]}
+      style={
+        tint || morph?.style
+          ? { ...(tint ? forumTint(tint) : {}), ...morph?.style }
+          : undefined
+      }
     >
       <ContainerIcon
         className={isImage ? "size-full rounded-none" : "size-5 text-xl"}

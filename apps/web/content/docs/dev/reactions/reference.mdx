@@ -55,29 +55,29 @@ The same module exports:
 
 Every route is under `/api/@vitnode/core`. Call them with `fetcher({ plugin: "@vitnode/core", module: "reactions", ... })`.
 
-| Method      | Path                             | Description                                                                                                    |
-| ----------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `GET`       | `/reactions/catalog`             | Enabled reactions with `usable` and `remainingToday` for the viewer, plus `maxPerItem`, `live` and `resetsAt`. |
-| `GET`       | `/reactions`                     | Summaries of up to 100 `ids` of one `pluginId` and `type`: `counts`, `total`, `viewer`, `canReact`, `seq`.     |
-| `PUT`       | `/reactions`                     | Add `reaction` to `{ pluginId, type, id }`. At a per-item limit of 1, it replaces the previous one.            |
-| `DELETE`    | `/reactions`                     | Remove `reaction`, or all of the member's reactions on the item without it.                                    |
-| `GET`       | `/reactions/users`               | Who reacted, newest first, 50 per page, optionally one `reaction`.                                             |
-| `GET`       | `/reactions/reputation/{userId}` | Reputation and reactions received per reaction.                                                                |
-| `GET`       | `/users/{userId}/timeline`       | What the member wrote and the reactions they gave, merged, newest first.                                       |
+| Method   | Path                             | Description                                                                                                    |
+| -------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/reactions/catalog`             | Enabled reactions with `usable` and `remainingToday` for the viewer, plus `maxPerItem`, `live` and `resetsAt`. |
+| `GET`    | `/reactions`                     | Summaries of up to 100 `ids` of one `pluginId` and `type`: `counts`, `total`, `viewer`, `canReact`, `seq`.     |
+| `PUT`    | `/reactions`                     | Add `reaction` to `{ pluginId, type, id }`. At a per-item limit of 1, it replaces the previous one.            |
+| `DELETE` | `/reactions`                     | Remove `reaction`, or all of the member's reactions on the item without it.                                    |
+| `GET`    | `/reactions/users`               | Who reacted, newest first, 50 per page, optionally one `reaction`.                                             |
+| `GET`    | `/reactions/reputation/{userId}` | Reputation and reactions received per reaction.                                                                |
+| `GET`    | `/users/{userId}/timeline`       | What the member wrote and the reactions they gave, merged, newest first.                                       |
 
 AdminCP routes live under `/admin/reactions`: list, `/create`, `/{id}`, `/{id}/impact`, `/reorder`, `/upload`, `/recount` and `/roles/{roleId}`. They need `reactions:can_view` or `reactions:can_manage`; role settings need `roles:can_view` or `roles:can_edit`.
 
 ### Errors of `PUT /reactions`
 
-| Status | `error`                               | Cause                                                                       |
-| ------ | ------------------------------------- | --------------------------------------------------------------------------- |
-| `401`  | `sign_in`                             | A guest.                                                                    |
-| `403`  | `reacting_disabled`                   | No role of the member can react.                                            |
-| `403`  | `reaction_not_allowed`                | No role of the member may use this reaction.                                |
-| `403`  | `self_reaction`, `locked`             | The member's own item while none of their roles allows reacting to own content, or a locked item.                |
-| `404`  | `not_found`                           | Unknown type, bad id, disabled reaction, or an item the member cannot read. |
-| `409`  | `item_limit`                          | The member reached the per-item limit (2 or more).                          |
-| `429`  | `daily_limit`, `reaction_daily_limit` | A daily limit is used up; `resetsAt` is the member's next midnight.         |
+| Status | `error`                               | Cause                                                                                             |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `401`  | `sign_in`                             | A guest.                                                                                          |
+| `403`  | `reacting_disabled`                   | No role of the member can react.                                                                  |
+| `403`  | `reaction_not_allowed`                | No role of the member may use this reaction.                                                      |
+| `403`  | `self_reaction`, `locked`             | The member's own item while none of their roles allows reacting to own content, or a locked item. |
+| `404`  | `not_found`                           | Unknown type, bad id, disabled reaction, or an item the member cannot read.                       |
+| `409`  | `item_limit`                          | The member reached the per-item limit (2 or more).                                                |
+| `429`  | `daily_limit`, `reaction_daily_limit` | A daily limit is used up; `resetsAt` is the member's next midnight.                               |
 
 ## Limits
 

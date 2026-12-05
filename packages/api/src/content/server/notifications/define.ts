@@ -17,6 +17,7 @@ import type {
 } from "../../types";
 
 import { buildNotificationType } from "../../../lib/notifications/registry";
+import { contentContainerFieldOf } from "../../containers/association";
 import { ContentEngineError } from "../../errors";
 import { contentNotificationAccess } from "./access";
 
@@ -283,6 +284,41 @@ export interface ContentApprovalPendingPreset extends ContentNotificationPresetB
 }
 
 /**
+ * Tells members who follow a container - a forum, a blog category - that a
+ * record was first published in it. Only that container's followers: a
+ * follow of a parent does not cover its subcontainers. The record's author
+ * and whoever published it are never told; every follower gets their saved
+ * delivery. Like `threadReply`, the record must still be public and readable
+ * by the recipient when it is delivered and whenever the inbox loads.
+ *
+ * The content type files records with `field.container()` into a collection
+ * declared with `follow: true`. Followers are walked a page at a time, so a
+ * busy container never loads its whole audience at once.
+ */
+export interface ContentContainerPublicationPreset<
+  TContent,
+> extends ContentNotificationPresetBase {
+  /**
+   * API message keys. `published` receives `{actor}` (the record's author, or
+   * a fallback name), `{title}` and `{container}` (the container's name).
+   */
+  messages: {
+    description?: string;
+    label: string;
+    published: string;
+  };
+  preset: "containerPublication";
+  recipients: {
+    /** The content type's author field: shown as the actor, never notified. */
+    authorField: ContentNotificationUserField<TContent>;
+  };
+  /** The same-site path the notification opens, such as the record's page. */
+  target: (records: { content: ContentSelect<TContent> }) => string;
+  /** The `{title}` the message receives. Defaults to `admin.titleField`. */
+  title?: (records: { content: ContentSelect<TContent> }) => string;
+}
+
+/**
  * The escape hatch: an existing notification type, published on a supported
  * trigger with your own recipients and data. Callbacks may run more than once
  * for one operation (the worker retries), so keep them side-effect free.
@@ -316,6 +352,7 @@ export interface ContentCustomNotificationRule<TContent, TRoot, TData> {
 
 export type ContentNotificationRuleInput<TContent, TRoot, TData = unknown> =
   | ContentApprovalPendingPreset
+  | ContentContainerPublicationPreset<TContent>
   | ContentCustomNotificationRule<TContent, TRoot, TData>
   | ContentModerationDecisionPreset<TContent, TRoot>
   | ContentThreadReplyPreset<TContent, TRoot>;
@@ -358,6 +395,19 @@ export type ResolvedContentNotificationRule =
         | Promise<readonly (null | number | undefined)[]>
         | readonly (null | number | undefined)[];
       type: AnyNotificationTypeDefinition;
+    }
+  | {
+      authorField: string;
+      /** The followed collection's id: follows are stored under it. */
+      containerDefinitionId: string;
+      /** The content type's `field.container()`. */
+      containerField: string;
+      key: string;
+      kind: "containerPublication";
+      on: "firstPublication";
+      target: (records: { content: ContentNotificationRow }) => string;
+      title?: (records: { content: ContentNotificationRow }) => string;
+      type: NotificationTypeDefinition<ContentContainerPublicationNotificationData>;
     }
   | {
       authorField: string;
@@ -463,6 +513,21 @@ export interface ContentApprovalPendingNotificationData {
   submissionId: number;
 }
 
+/** Stored data of a `containerPublication` notification. */
+export interface ContentContainerPublicationNotificationData {
+  /** The container's name when the notification was published. */
+  container: string;
+  containerId: string;
+  contentId: string;
+  contentTypeId: string;
+  /** When the record first became public: only follows started before it count. */
+  followSince: string;
+  /** Always `null`: the record is not a reply. Read by the access policy. */
+  rootId: null;
+  target: string;
+  title: string;
+}
+
 /** Where an `approvalPending` notification leads: the submission in the Moderator CP. */
 export const contentApprovalPendingTarget = (submissionId: number): string =>
   `/modcp/approvals/${submissionId}`;
@@ -501,6 +566,18 @@ const approvalPendingDataSchema: z.ZodType<ContentApprovalPendingNotificationDat
     submissionId: z.number().int().positive(),
   });
 
+const containerPublicationDataSchema: z.ZodType<ContentContainerPublicationNotificationData> =
+  z.object({
+    container: z.string().max(MAX_TEXT),
+    containerId: z.string().min(1).max(64),
+    contentId: z.string().min(1).max(64),
+    contentTypeId: z.string().min(1).max(100),
+    followSince: z.iso.datetime(),
+    rootId: z.null(),
+    target: z.string().min(1).max(2048),
+    title: z.string().max(MAX_TEXT),
+  });
+
 /** Cuts a value to what a notification stores. */
 export const contentNotificationText = (value: unknown): string =>
   typeof value === "string" ? value.slice(0, MAX_TEXT) : "";
@@ -534,11 +611,12 @@ const presetDefaults = (
   };
 };
 
-const fail = (contentTypeId: string, message: string): never => {
+// A declaration, not an arrow: only those narrow the caller's types after `never`.
+function fail(contentTypeId: string, message: string): never {
   throw new ContentEngineError(`Content notifications: ${message}`, {
     contentTypeId,
   });
-};
+}
 
 /**
  * Turns Content Engine operations into notifications through the core
@@ -552,6 +630,7 @@ const fail = (contentTypeId: string, message: string): never => {
  * and publishes exactly once per operation, however often it is retried.
  *
  * Presets cover the standard cases: `threadReply` for comments and replies,
+ * `containerPublication` for followers of the container a record is filed in,
  * `moderationDecision` for approval and rejection, `approvalPending` for the
  * moderators who may approve a waiting submission. A rule with `type` is the
  * custom escape hatch.
@@ -559,8 +638,9 @@ const fail = (contentTypeId: string, message: string): never => {
  * @throws {ContentEngineError} For an author field that is not a to-one
  * `field.user()`, a `threadReply` rule on a content type without `thread` or
  * without `root`, `rootFollowers` on a root that is not the thread's root or
- * has no `follow`, or without `messages.followed`, duplicate ids, or an empty
- * `rules`.
+ * has no `follow`, or without `messages.followed`, a `containerPublication`
+ * rule on a content type without a `field.container()` whose collection has
+ * `follow`, duplicate ids, or an empty `rules`.
  * @throws {NotificationRegistryError} For an invalid `id` or `category`.
  *
  * @example
@@ -698,6 +778,72 @@ export function buildContentNotifications<
     }
 
     const category = rule.category ?? "content";
+
+    if (rule.preset === "containerPublication") {
+      const container = contentContainerFieldOf(content);
+      if (!container) {
+        fail(
+          content.id,
+          `rule "${key}" uses "containerPublication", which needs a \`field.container()\` on the content type.`,
+        );
+      }
+      const collection = container.field.definition;
+      if (!collection.follow.enabled) {
+        fail(
+          content.id,
+          `rule "${key}" uses "containerPublication", so the container collection "${collection.id}" needs \`follow: true\`.`,
+        );
+      }
+      const issue = userFieldIssue(content, rule.recipients.authorField);
+      if (issue) fail(content.id, `rule "${key}": ${issue}.`);
+
+      const { messages } = rule;
+      const type =
+        buildNotificationType<ContentContainerPublicationNotificationData>({
+          access: contentNotificationAccess({
+            content,
+            filter: config.access,
+            policy: "content",
+          }),
+          category,
+          defaults,
+          description: messages.description,
+          email,
+          follow: ({ data }) => ({
+            contentTypeId: collection.id,
+            itemId: data.containerId,
+            only: true,
+            since: new Date(data.followSince),
+          }),
+          icon: rule.icon ?? "bell-plus",
+          id: rule.id,
+          label: messages.label,
+          present: ({ actors, data, t }) => ({
+            target: data.target,
+            title: t(messages.published, {
+              actor: actors[0]?.name ?? t("core.notifications.someone"),
+              container: data.container,
+              title: data.title,
+            }),
+          }),
+          schema: containerPublicationDataSchema,
+          subjectType: content.id,
+          version: 1,
+        });
+      register(key, type);
+      rules.push({
+        authorField: rule.recipients.authorField,
+        containerDefinitionId: collection.id,
+        containerField: container.name,
+        key,
+        kind: "containerPublication",
+        on: "firstPublication",
+        target: rule.target as ResolvedRule<"containerPublication">["target"],
+        title: rule.title as ResolvedRule<"containerPublication">["title"],
+        type,
+      });
+      continue;
+    }
 
     if (rule.preset === "threadReply") {
       if (!content.thread.enabled) {

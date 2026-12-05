@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, statSync } from "node:fs";
+import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import type { Project } from "../project/project";
@@ -181,9 +181,7 @@ export const runApiBuild = async ({
  * A plugin package's build: tsdown compiles `src` into `dist/src`, while one
  * `tsc` program checks the types and emits the declarations.
  *
- * Both have to pass. They run at the same time, because neither needs the
- * other's output; `tsc` is awaited even when compiling fails, so it is never
- * left running. Declarations reach `dist/src` only after `tsc` passed
+ * Declarations reach `dist/src` only after `tsc` passed
  * (`syncDeclarations`) - a build that fails on a type error leaves the ones
  * from the last good build in place.
  */
@@ -200,7 +198,6 @@ export const runPackageBuild = async ({
 }): Promise<void> => {
   const tsdown = await loadTsdown(project.root);
   const staging = declarationsStagingDir(project.root);
-  mkdirSync(staging, { recursive: true });
 
   await compileAndCheck({
     check: declarationsStep({ staging }),

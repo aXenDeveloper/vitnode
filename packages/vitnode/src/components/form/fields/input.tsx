@@ -14,8 +14,14 @@ import {
   useMultiLangField,
 } from "./multi-lang";
 
-type AutoFormInputProps = ItemAutoFormComponentProps &
-  Omit<React.ComponentProps<typeof Input>, "value"> & {
+type AutoFormInputProps = Omit<ItemAutoFormComponentProps, "children"> &
+  Omit<React.ComponentProps<typeof Input>, "children" | "value"> & {
+    /**
+     * Addons rendered inside an input group, such as an `InputGroupAddon`.
+     * A function receives the language being edited: the selected one with
+     * `multiLang`, otherwise `undefined`.
+     */
+    children?: ((language?: string) => React.ReactNode) | React.ReactNode;
     multiLang?: boolean;
   };
 
@@ -29,12 +35,10 @@ const MultiLangInput = ({
   itemParams,
   pattern,
   type,
+  children,
   ...props
 }: MultiLangFieldProps &
-  Omit<
-    AutoFormInputProps,
-    "children" | "field" | "multiLang" | "otherProps"
-  > & {
+  Omit<AutoFormInputProps, "field" | "multiLang" | "otherProps"> & {
     isOptional?: boolean;
   }) => {
   const {
@@ -46,6 +50,24 @@ const MultiLangInput = ({
     setValue,
   } = useMultiLangField(field);
   const { maxLength, minLength } = getMultiLangConstraints(itemParams);
+  const addons = typeof children === "function" ? children(selected) : children;
+  const inputProps = {
+    ...field,
+    ...props,
+    maxLength,
+    minLength,
+    onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
+      field.onBlur();
+      props.onBlur?.(e);
+    },
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      setValue(e.target.value);
+      props.onChange?.(e);
+    },
+    pattern,
+    type: type ?? "text",
+    value: currentValue,
+  };
 
   return (
     <>
@@ -60,25 +82,18 @@ const MultiLangInput = ({
         tip={tip}
       />
 
-      <FormControl>
-        <Input
-          {...field}
-          {...props}
-          maxLength={maxLength}
-          minLength={minLength}
-          onBlur={e => {
-            field.onBlur();
-            props.onBlur?.(e);
-          }}
-          onChange={e => {
-            setValue(e.target.value);
-            props.onChange?.(e);
-          }}
-          pattern={pattern}
-          type={type ?? "text"}
-          value={currentValue}
-        />
-      </FormControl>
+      {addons ? (
+        <InputGroup>
+          <FormControl>
+            <InputGroupInput {...inputProps} />
+          </FormControl>
+          {addons}
+        </InputGroup>
+      ) : (
+        <FormControl>
+          <Input {...inputProps} />
+        </FormControl>
+      )}
 
       {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
       <FormMessage />
@@ -93,7 +108,8 @@ const MultiLangInput = ({
  * Spread the props `AutoForm` passes and add a `label`.
  *
  * With `multiLang`, edits one value per enabled language. Pass `children` to
- * render them as addons inside an input group.
+ * render them as addons inside an input group; pass a function to make them
+ * depend on the language being edited.
  */
 export const AutoFormInput = ({
   label,
@@ -118,11 +134,14 @@ export const AutoFormInput = ({
         labelRight={labelRight}
         tip={tip}
         {...props}
-      />
+      >
+        {children}
+      </MultiLangInput>
     );
   }
 
   const { isOptional, maxLength, minLength, pattern, type } = otherProps;
+  const addons = typeof children === "function" ? children() : children;
 
   return (
     <>
@@ -136,7 +155,7 @@ export const AutoFormInput = ({
         </AutoFormLabel>
       )}
 
-      {children ? (
+      {addons ? (
         <InputGroup>
           <FormControl>
             <InputGroupInput
@@ -157,7 +176,7 @@ export const AutoFormInput = ({
               {...props}
             />
           </FormControl>
-          {children}
+          {addons}
         </InputGroup>
       ) : (
         <FormControl>

@@ -1,4 +1,5 @@
 import type { ContentLabelTranslator } from "@vitnode/api/content/admin/labels";
+import type { ContentContainerContentDisposal } from "@vitnode/api/content/containers/types";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { contentContainerLabelsFrom } from "@vitnode/api/content/admin/containers";
@@ -65,8 +66,8 @@ const useContentContainerMutations = (
       await settle(await updateContentContainerPolicies(target, id, overrides));
 
     return {
-      onDelete: async (id: number) =>
-        await settle(await deleteContentContainer(target, id)),
+      onDelete: async (id: number, content?: ContentContainerContentDisposal) =>
+        await settle(await deleteContentContainer(target, id, content)),
       onMove: async ({
         id,
         ...move

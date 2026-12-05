@@ -1,0 +1,1785 @@
+/**
+ * What the demo forum holds: a coffee community with announcements, welcomes,
+ * help threads that get solved, a debate, recipes, a weekly thread and one
+ * spam post the members report. Posts use the Markdown-like syntax of
+ * `lib/rich-text.ts`; `@handle` mentions a member from `people.ts`.
+ */
+
+export type DemoReaction =
+  | "disagree"
+  | "haha"
+  | "like"
+  | "love"
+  | "sad"
+  | "thanks"
+  | "wow";
+export type DemoReactions = Partial<Record<DemoReaction, number>>;
+
+export interface DemoForum {
+  children?: DemoForum[];
+  description: string;
+  descriptionPl: string;
+  /**
+   * One of the AdminCP palette presets (`color-presets.ts`), so the picker
+   * shows it as the checked swatch. Tints the forum's icon tile.
+   */
+  color: string;
+  /** `emoji:☕` or `icon:<lucide-name>`. */
+  icon: string;
+  key: string;
+  name: string;
+  namePl: string;
+}
+
+/** The author comes back to a post: a new title, new text or a note added. */
+export interface DemoEdit {
+  /**
+   * When, in hours after the post; `"end"` is once the thread has gone quiet.
+   * Unset: a few minutes after posting, like fixing a typo.
+   */
+  after?: "end" | number;
+  /** Added below the current text. */
+  append?: string;
+  /** Replaces the whole text. */
+  text?: string;
+  /** Topics only. */
+  title?: string;
+}
+
+export interface DemoReply {
+  by: string;
+  edits?: DemoEdit[];
+  /** Index of an earlier reply in the same topic this one answers. */
+  re?: number;
+  /** How many members react, and how. Unset: a few likes, at random. */
+  react?: DemoReactions;
+  text: string;
+  /** Hours after the previous post in the thread. Unset: a natural gap. */
+  wait?: number;
+}
+
+export interface DemoTopic {
+  by: string;
+  /** When it was posted, in days before now on a 42-day timeline (`--days` scales it). */
+  daysAgo: number;
+  edits?: DemoEdit[];
+  /** Members who follow without replying. */
+  followers?: string[];
+  forum: string;
+  react?: DemoReactions;
+  replies: DemoReply[];
+  /** Members who report the topic to the moderators. */
+  reportedBy?: { by: string; description: string }[];
+  text: string;
+  title: string;
+}
+
+export const DEMO_FORUMS: DemoForum[] = [
+  {
+    key: "community",
+    name: "Community",
+    namePl: "Społeczność",
+    description: "News from the team, and the place to say hello.",
+    descriptionPl: "Wieści od zespołu i miejsce, żeby się przywitać.",
+    icon: "emoji:🏠",
+    color: "hsl(215, 81%, 52%)",
+    children: [
+      {
+        key: "announcements",
+        name: "Announcements",
+        namePl: "Ogłoszenia",
+        description: "Updates, rules and events from the team.",
+        descriptionPl: "Aktualności, zasady i wydarzenia od zespołu.",
+        icon: "emoji:📣",
+        color: "hsl(0, 67%, 55%)",
+      },
+      {
+        key: "introductions",
+        name: "Introductions",
+        namePl: "Przedstaw się",
+        description: "New here? Tell us what you brew and how you got into it.",
+        descriptionPl: "Nowy? Napisz, co parzysz i jak to się zaczęło.",
+        icon: "emoji:👋",
+        color: "hsl(137, 66%, 33%)",
+      },
+    ],
+  },
+  {
+    key: "brewing",
+    name: "Brewing",
+    namePl: "Parzenie",
+    description: "Recipes, technique and troubleshooting for every method.",
+    descriptionPl: "Przepisy, technika i rozwiązywanie problemów.",
+    icon: "emoji:☕",
+    color: "hsl(30, 90%, 38%)",
+    children: [
+      {
+        key: "espresso",
+        name: "Espresso",
+        namePl: "Espresso",
+        description: "Dialing in, puck prep, milk drinks and latte art.",
+        descriptionPl: "Ustawianie mielenia, przygotowanie, napoje mleczne.",
+        icon: "emoji:🎯",
+        color: "hsl(30, 99%, 31%)",
+      },
+      {
+        key: "filter",
+        name: "Pour-over & filter",
+        namePl: "Przelew i filtr",
+        description: "V60, Chemex, AeroPress, batch brewers and friends.",
+        descriptionPl: "V60, Chemex, AeroPress, ekspresy przelewowe i reszta.",
+        icon: "emoji:💧",
+        color: "hsl(185, 97%, 29%)",
+      },
+      {
+        key: "coldbrew",
+        name: "Cold brew",
+        namePl: "Cold brew",
+        description: "Slow, cold and great in summer.",
+        descriptionPl: "Powoli, na zimno, idealne na lato.",
+        icon: "emoji:🧊",
+        color: "hsl(216, 100%, 63%)",
+      },
+    ],
+  },
+  {
+    key: "gear",
+    name: "Gear",
+    namePl: "Sprzęt",
+    description: "Advice before you buy, and help after you did.",
+    descriptionPl: "Porady przed zakupem i pomoc po nim.",
+    icon: "emoji:⚙️",
+    color: "hsl(218, 4%, 48%)",
+    children: [
+      {
+        key: "grinders",
+        name: "Grinders",
+        namePl: "Młynki",
+        description: "Burrs, retention, upgrades and maintenance.",
+        descriptionPl: "Żarna, retencja, ulepszenia i konserwacja.",
+        icon: "emoji:🌀",
+        color: "hsl(271, 67%, 60%)",
+      },
+      {
+        key: "machines",
+        name: "Machines",
+        namePl: "Ekspresy",
+        description: "Espresso machines, kettles and their care.",
+        descriptionPl: "Ekspresy, czajniki i ich pielęgnacja.",
+        icon: "emoji:🔧",
+        color: "hsl(218, 5%, 40%)",
+      },
+    ],
+  },
+  {
+    key: "beans",
+    name: "Beans & roasting",
+    namePl: "Ziarna i palenie",
+    description:
+      "What you are drinking, where it is from, and roasting at home.",
+    descriptionPl: "Co pijesz, skąd pochodzi i palenie w domu.",
+    icon: "emoji:🫘",
+    color: "hsl(48, 92%, 30%)",
+    children: [
+      {
+        key: "roasting",
+        name: "Home roasting",
+        namePl: "Palenie w domu",
+        description: "Popcorn poppers to drum roasters: logs, profiles, smoke.",
+        descriptionPl: "Od prażarek do popcornu po bębny: notatki i profile.",
+        icon: "emoji:🔥",
+        color: "hsl(1, 91%, 66%)",
+      },
+    ],
+  },
+  {
+    key: "offtopic",
+    name: "Off-topic",
+    namePl: "Luźne rozmowy",
+    description: "Anything else. Be kind.",
+    descriptionPl: "Wszystko inne. Bądźmy mili.",
+    icon: "emoji:💬",
+    color: "hsl(272, 53%, 51%)",
+  },
+];
+
+export const DEMO_TOPICS: DemoTopic[] = [
+  // Announcements ---------------------------------------------------------------
+  {
+    forum: "announcements",
+    by: "staff",
+    title: "Welcome to the community - start here",
+    daysAgo: 42,
+    text: `Hi everyone, and welcome! This is a place to talk about coffee at home: brewing it, buying gear for it, and occasionally ruining a bag of good beans on the way to a great cup.
+
+## Where to post
+
+- **Introductions** - say hello and tell us what you brew.
+- **Brewing** - recipes and troubleshooting, split by method.
+- **Gear** - before you buy, and after.
+- **Beans & roasting** - what you are drinking, and roasting at home.
+
+## Getting good answers
+
+When you ask for help, include your **grinder, machine or brewer, dose, yield and time**. "It tastes bad" is hard to fix; "18 g in, 40 g out in 19 seconds, sour" is easy.
+
+!info Follow a topic to get notified about new replies. You follow topics you start or reply to automatically.
+
+Enjoy, and thanks for being here.`,
+    react: { love: 7, like: 3 },
+    replies: [
+      {
+        by: "nadia",
+        text: "Thanks for setting this up! The tip about posting dose, yield and time should be pinned everywhere.",
+        react: { like: 4 },
+      },
+      {
+        by: "tomasz",
+        text: "Happy to be here. Coffee forums are my favourite corner of the internet.",
+      },
+      {
+        by: "ines",
+        text: "Just joined. I have no idea what yield means yet, but I will find out!",
+        react: { haha: 2, love: 3 },
+      },
+      {
+        by: "maya",
+        re: 2,
+        text: "@ines yield is just how much liquid espresso ends up in the cup, by weight. Put a scale under the cup and you are already ahead of most people.",
+        react: { like: 5 },
+      },
+      {
+        by: "ines",
+        re: 3,
+        text: "Oh, that is simple. Ordering a scale now, thank you!",
+      },
+    ],
+  },
+  {
+    forum: "announcements",
+    by: "staff",
+    title: "Community guidelines",
+    daysAgo: 41.8,
+    text: `A few short rules, so this stays a friendly place.
+
+1. Be kind. Everyone started with sour shots.
+2. No selling or advertising outside the marketplace threads.
+3. Stay on topic in help threads; start a new topic for a new question.
+4. Use **Report** on anything that breaks these rules. Moderators see every report.
+
+!warning Repeated spam gets the account suspended without warning.
+
+Questions about the rules? Reply here.`,
+    react: { like: 6 },
+    edits: [
+      {
+        after: 340,
+        append:
+          "**Update:** once your question is answered, edit your topic title to start with **[Solved]**, so the next person with the same problem finds the answer.",
+      },
+    ],
+    replies: [
+      {
+        by: "oliver",
+        text: "Is linking to a roaster I like counted as advertising?",
+      },
+      {
+        by: "nadia",
+        re: 0,
+        text: "@oliver sharing a roaster you buy from is fine. Posting the same shop link in ten threads is not. Use your judgement and you will be fine.",
+        react: { like: 4 },
+      },
+      { by: "oliver", re: 1, text: "Fair enough, thanks." },
+    ],
+  },
+
+  {
+    forum: "announcements",
+    by: "staff",
+    title: "Meetup recap: our first community coffee morning",
+    daysAgo: 7,
+    text: `Thank you to everyone who came on Saturday! Fourteen of us took over the back room of the café downstairs, and it turned into a three-hour tasting session.
+
+![The back room on Saturday morning](cafeCrowd)
+
+## What we did
+
+- A blind tasting of four espressos, voted by everyone.
+- @sofia ran a latte art corner with a spare jug and a lot of patience.
+- @dev brought his popcorn popper roasts and talked us through his logs.
+
+![Cheers from the latte art corner](latteCheers)
+
+We will do this again next month. Reply with a Saturday that works for you, and say if you want to bring something to taste.`,
+    react: { love: 5, like: 3, thanks: 2 },
+    followers: ["hana", "priya"],
+    edits: [
+      {
+        after: 20,
+        append:
+          "**Update:** the next meetup is on the first Saturday of next month, same place, from 10:00.",
+      },
+    ],
+    replies: [
+      {
+        by: "maya",
+        text: "That blind tasting was humbling. I picked the supermarket blend as my favourite and I will never live it down.",
+        react: { haha: 6 },
+      },
+      {
+        by: "oliver",
+        re: 0,
+        text: "@maya for the record, I said nothing. Loudly.",
+        react: { haha: 4 },
+      },
+      {
+        by: "ines",
+        text: "My first meetup and everyone was so welcoming. @sofia, I poured a heart that looked like a heart!",
+        react: { love: 3 },
+      },
+      {
+        by: "sofia",
+        re: 2,
+        text: "@ines it was a great heart! Bring your own jug next time and we'll work on tulips.",
+      },
+      {
+        by: "leo",
+        text: "Any Saturday works for me, as long as it's before exam season. Can I bring a cheap grinder to compare against the fancy ones?",
+      },
+      {
+        by: "dev",
+        re: 4,
+        text: "@leo yes please, a blind grinder test would be fun. I'll bring the same beans for everyone.",
+        react: { like: 3 },
+      },
+      {
+        by: "nadia",
+        text: "Pinned for a week so nobody misses the date. Thanks for organising, everyone.",
+        react: { like: 3 },
+      },
+    ],
+  },
+
+  {
+    forum: "announcements",
+    by: "staff",
+    title: "How to format your posts - a quick cheat sheet",
+    daysAgo: 40,
+    text: `The editor can do a lot more than plain text. Here is everything in one place, so your recipes and gear reviews are easy to read.
+
+## Text
+
+**Bold** for the important bits, *italic* for asides, ~~strikethrough~~ for things you've changed your mind about, ++underline++ sparingly, and \`inline code\` for grinder settings like \`2.4.1\`.
+
+Links work too: [Wikipedia on espresso](https://en.wikipedia.org/wiki/Espresso).
+
+## Lists
+
+- Bullet lists for ingredients
+- or for gear
+
+1. Numbered lists
+2. for recipe steps
+
+[x] Task lists
+[ ] for your dial-in checklist
+
+## Quotes and mentions
+
+Type @ and a name to mention someone, like @nadia, and they get a notification. To answer part of a post, quote it:
+
+> Change one thing at a time.
+>
+> The best advice on this forum, from @tomasz.
+
+## Tables
+
+| Method | Ratio | Time |
+|---|---|---|
+| Espresso | 1:2 | 25-30 s |
+| V60 | 1:16 | 3:00 |
+| Cold brew | 1:5 | 18 h |
+
+## Panels
+
+!info An info panel for tips.
+
+!warning A warning panel for things that can go wrong, like descaling with vinegar.
+
+!success A success panel once something is solved.
+
+---
+
+Code blocks are handy for roast logs:
+
+\`\`\`
+00:00  charge at 200 °C
+08:40  first crack
+10:30  drop
+\`\`\``,
+    react: { like: 5, love: 2, thanks: 3 },
+    followers: ["maya", "sofia", "dev", "jonas"],
+    replies: [
+      {
+        by: "tomasz",
+        text: "The table is going straight into my recipe posts. Thanks!",
+        react: { like: 2 },
+      },
+      {
+        by: "oliver",
+        text: `> ~~strikethrough~~ for things you've changed your mind about
+
+I'll be using this one a lot.`,
+        react: { haha: 5 },
+      },
+      {
+        by: "nadia",
+        text: "If something doesn't look the way you expect, post here and we'll take a look.",
+        react: { like: 2 },
+      },
+    ],
+  },
+
+  // Introductions ---------------------------------------------------------------
+  {
+    forum: "introductions",
+    by: "ines",
+    title: "Hello from Lisbon - complete beginner",
+    daysAgo: 38,
+    text: `Hi all! I'm Inês. I've been drinking café from the pastelaria downstairs for years, and this month I finally bought a small espresso machine for home.
+
+![The café downstairs, where my coffee habit started](cafe)
+
+So far every shot is either a gusher or sour, sometimes both. Looking forward to learning from you!`,
+    react: { love: 6, like: 2 },
+    replies: [
+      {
+        by: "maya",
+        text: "Welcome Inês! Gushers and sour shots are a rite of passage. When you are ready, post a help topic in Espresso with your grinder and numbers and we will sort it out.",
+        react: { like: 3 },
+      },
+      {
+        by: "sofia",
+        text: "Welcome! Lisbon has amazing coffee, you are in for a fun ride.",
+      },
+      { by: "hana", text: "Welcome 👋" },
+      {
+        by: "ines",
+        re: 0,
+        text: "Thanks @maya, I will. I think my grinder might be the problem, it came free with the machine.",
+      },
+      {
+        by: "dev",
+        re: 3,
+        text: "Free grinders are usually the problem 😅 But try fresh beans first, that is the cheapest fix.",
+        react: { haha: 3, like: 2 },
+      },
+    ],
+  },
+  {
+    forum: "introductions",
+    by: "hana",
+    title: "Long-time lurker, finally saying hello",
+    daysAgo: 33.5,
+    text: `I have been reading this forum since it opened, without an account. Mostly pour-over, a Kalita and a hand grinder. I learned more here than from any video.
+
+Figured it was time to stop lurking and say thanks.`,
+    react: { love: 4 },
+    replies: [
+      {
+        by: "tomasz",
+        text: "Welcome out of the shadows! A fellow Kalita person, nice.",
+      },
+      {
+        by: "nadia",
+        text: "Lurkers are the best kind of members. Glad you said hi!",
+        react: { like: 2 },
+      },
+    ],
+  },
+
+  {
+    forum: "introductions",
+    by: "priya",
+    title: "Hi from Bangalore - moka pot person, espresso-curious",
+    daysAgo: 31,
+    text: `Hi all! Priya here. I grew up with filter coffee made in a steel South Indian filter, and for the last few years my daily brew has been a moka pot.
+
+I just bought my first espresso machine (a small single boiler), so expect a lot of questions. The moka pot is not going anywhere though.`,
+    react: { like: 5, love: 1 },
+    replies: [
+      {
+        by: "nadia",
+        text: "Welcome, Priya! South Indian filter coffee is one of my favourite things. The Espresso forum is the place for questions, and nobody minds beginners.",
+        react: { like: 2 },
+      },
+      {
+        by: "maya",
+        text: "Welcome! A single boiler is a great way to learn. Tip for week one: weigh everything, both the coffee in and the espresso out.",
+      },
+      {
+        by: "tomasz",
+        text: "A moka pot person! Do you take it off the heat early to avoid the sputter?",
+      },
+      {
+        by: "priya",
+        re: 2,
+        text: `@tomasz yes, and I cool the base under cold water as soon as it starts gurgling. This video changed my moka pot completely:
+
+!youtube(BfDLoIvb0w4)`,
+        react: { like: 4, wow: 1 },
+      },
+    ],
+  },
+
+  // Espresso --------------------------------------------------------------------
+  {
+    forum: "espresso",
+    by: "priya",
+    title: "Shots running way too fast, even at the finest setting",
+    daysAgo: 30,
+    text: `I need help. My shots run in about **12 seconds** no matter what I do.
+
+- Machine: entry-level single boiler
+- Grinder: entry-level burr grinder, already at the finest setting
+- Basket: the double basket that came with it
+- Recipe: 18 g in, 36 g out
+
+They taste thin and sour. Is my grinder just not good enough for espresso?`,
+    react: { like: 2, sad: 3 },
+    followers: ["ines", "leo"],
+    edits: [
+      {
+        after: "end",
+        title:
+          "[Solved] Shots running way too fast, even at the finest setting",
+        append:
+          "**Edit:** solved! It was a pressurised basket. Swapped to a standard one and now I'm at 27 seconds. Thanks @maya and @dev!",
+      },
+    ],
+    replies: [
+      {
+        by: "maya",
+        text: `Before blaming the grinder, check the basket. Does the bottom of it have **one single small hole**, or lots of holes?
+
+If it is one hole, that is a pressurised basket. It is made for pre-ground coffee and fights everything you do with the grinder.`,
+        react: { like: 6, wow: 1 },
+        edits: [
+          {
+            after: 0.3,
+            append:
+              "Edit: some pressurised baskets look normal from above and hide a plastic insert underneath. Check both sides.",
+          },
+        ],
+      },
+      {
+        by: "dev",
+        text: "Also how old are the beans? Supermarket beans with no roast date can run fast and sour no matter what.",
+      },
+      {
+        by: "priya",
+        re: 0,
+        text: "One hole. I had no idea there were different kinds. The box had a second basket that I never used...",
+      },
+      {
+        by: "maya",
+        re: 2,
+        text: "That is the one you want. Put it in, keep 18 g, and grind a few steps coarser than your finest. Report back!",
+        react: { like: 3 },
+      },
+      {
+        by: "priya",
+        re: 1,
+        text: "@dev roasted three weeks ago, from a local roaster. So I think beans are fine.",
+      },
+      {
+        by: "priya",
+        wait: 16,
+        text: `Update: standard basket, 18 g in, 38 g out in **27 seconds**. It actually tastes sweet. I could cry.
+
+![My first proper espresso](espressoGlass)`,
+        react: { love: 8, wow: 2 },
+      },
+      {
+        by: "ines",
+        text: "Wait, I need to check my basket now. Following this.",
+      },
+      {
+        by: "sofia",
+        text: "Classic! Congrats on the first proper shot ☕",
+        react: { like: 2 },
+      },
+    ],
+  },
+  {
+    forum: "espresso",
+    by: "oliver",
+    title: "Is a bottomless portafilter worth it, or just a toy?",
+    daysAgo: 26,
+    text: `Everyone online seems to own a bottomless portafilter. As far as I can tell it makes a nice video and sprays coffee on your counter.
+
+Change my mind: does it make the coffee taste any better?`,
+    react: { haha: 2, like: 3, disagree: 4 },
+    replies: [
+      {
+        by: "maya",
+        text: `It does not make the coffee better by itself. What it does is **show you** what is going on: channeling shows up as spurts and blonde spots right away.
+
+For learning puck prep it is the best tool I bought.
+
+![My puck prep station: portafilter, freshly ground coffee and beans](portafilter)
+
+Here is the whole routine on a bottomless one: grind, distribute, tamp, then the shot. Watch how evenly it flows at the end, with no spurts.
+
+!video[Espresso routine with a bottomless portafilter](espressoRoutine)
+
+*Video: Scott Schiller, CC BY 2.0.*`,
+        react: { like: 7 },
+      },
+      {
+        by: "oliver",
+        re: 0,
+        text: "So a diagnostic tool, not a taste upgrade. That I can accept.",
+      },
+      {
+        by: "sofia",
+        text: "Also: no spouts means more room for a bigger cup under it. Small thing, but I love it for flat whites.",
+      },
+      {
+        by: "jonas",
+        text: "Counter-argument: I cleaned espresso off my ceiling once. Once.",
+        react: { haha: 9 },
+      },
+      {
+        by: "dev",
+        re: 3,
+        text: "@jonas the ceiling shot is how you know you have arrived 😂",
+        react: { haha: 4 },
+      },
+      {
+        by: "leo",
+        text: "If you are on a budget like me: buy a scale first, then a better grinder, then this. In that order.",
+        react: { like: 5 },
+      },
+      {
+        by: "oliver",
+        re: 5,
+        text: "Agreed, that ordering makes sense. Consider my mind changed, slightly.",
+        react: { haha: 2, like: 2 },
+      },
+    ],
+  },
+  {
+    forum: "espresso",
+    by: "sofia",
+    title: "Latte art progress - six weeks of hearts",
+    daysAgo: 18,
+    text: `Sharing my progress for anyone just starting with milk.
+
+- **Week 1:** white blob in brown foam.
+- **Week 3:** something that could be a heart if you squint.
+- **Week 6:** consistent hearts, first tulip that held together!
+
+What finally helped: less foam than I thought, and pouring **closer** to the surface once the cup is half full.
+
+![Pouring a heart into a flat white](latteArtPour)`,
+    react: { love: 7, wow: 2, thanks: 1 },
+    edits: [
+      {
+        after: 30,
+        append: `**Edit:** this morning I finally poured a proper rosetta!
+
+![A rosetta in a cappuccino cup](latteRosetta)`,
+      },
+    ],
+    replies: [
+      {
+        by: "ines",
+        text: "This gives me hope. My hearts are still blobs.",
+        react: { haha: 2, sad: 1 },
+      },
+      {
+        by: "sofia",
+        re: 0,
+        text: "@ines practise with water and a drop of dish soap in the jug. You can pour 20 times without wasting milk.",
+        react: { like: 4, wow: 2, thanks: 2 },
+      },
+      {
+        by: "maya",
+        text: "Closer to the surface is the whole secret. Lovely progress!",
+      },
+      { by: "hana", text: "The soap trick is genius." },
+    ],
+  },
+
+  {
+    forum: "espresso",
+    by: "maya",
+    title: "Dialing in a new bag - my espresso routine, step by step",
+    daysAgo: 12,
+    text: `Every new bag goes through the same routine, and it saves me a lot of sink shots. Sharing it since a few of you asked.
+
+1. Start at **18 g in, 36 g out**, and time it.
+2. Taste. Sour and thin? Grind finer. Bitter and dry? Grind coarser.
+3. Once it tastes balanced, play with the ratio: 1:2.2 for a little more clarity, 1:1.8 for more body.
+4. Write it down on the bag. Future me always forgets.
+
+![Three shots of the same bean, one grind setting apart](espressoFlight)
+
+The ratio episode of this series is the clearest explanation I've found of why step 3 matters:
+
+!youtube(F4wrUP4c5P4)`,
+    react: { like: 5, love: 2, thanks: 3 },
+    followers: ["leo", "sofia"],
+    replies: [
+      {
+        by: "priya",
+        text: "This is exactly what I needed. Does brew time matter, or only the weight out?",
+      },
+      {
+        by: "maya",
+        re: 0,
+        text: `@priya time matters less than taste, but it's a useful clue. The next episode in the same series is all about it:
+
+!youtube(hQaV3w_XNiw)`,
+        react: { like: 4 },
+      },
+      {
+        by: "oliver",
+        text: `Counterpoint: people obsess over ratios and forget to taste. There's a whole rant about it, and I agree with every word.
+
+!youtube(45Ja8pJU73s)`,
+        react: { haha: 3, like: 2, disagree: 3 },
+      },
+      {
+        by: "maya",
+        re: 2,
+        text: "@oliver step 2 literally says taste! But fair, the numbers are only a starting point.",
+        react: { haha: 2 },
+      },
+      {
+        by: "dev",
+        text: `I do the same, plus a board with the dose, the grounds and the drink side by side, so I can see the grind as well.
+
+![Dose, grounds and the finished drink on one board](tastingBoard)`,
+        react: { wow: 2 },
+      },
+      {
+        by: "priya",
+        wait: 30,
+        text: "Update: 18 in, 40 out, 29 seconds. First shot that tasted like chocolate instead of lemon juice. Thank you!",
+        react: { like: 3, love: 5 },
+      },
+    ],
+  },
+  {
+    forum: "espresso",
+    by: "sofia",
+    title: "Milk steaming: the videos that finally made it click",
+    daysAgo: 8,
+    followers: ["leo", "oliver"],
+    text: `After my latte art thread, people keep asking how I learned to steam milk. Honestly: these two videos, watched about fifty times each.
+
+The first one explains stretching and spinning the milk better than anyone:
+
+!youtube(Gy5ht0Y7HAs)
+
+And this one is great for the jug position, step by step:
+
+!youtube(NuR76h7j6pQ)
+
+![This morning's flat white](flatWhite)`,
+    react: { love: 5, like: 2, thanks: 3 },
+    replies: [
+      {
+        by: "ines",
+        text: "Watched the first one twice already. The 'paper tearing' sound finally makes sense.",
+        react: { like: 2 },
+      },
+      {
+        by: "hana",
+        text: "Saving this thread. Is whole milk really that much easier than oat?",
+      },
+      {
+        by: "sofia",
+        re: 1,
+        text: "@hana for learning, yes. Barista oat milk works well once you can steam whole milk, but it's less forgiving.",
+      },
+      {
+        by: "maya",
+        text: `My cortado this morning, stopping the air a little earlier like the first video says:
+
+![A cortado in the morning sun](cortado)`,
+        react: { love: 3 },
+      },
+      {
+        by: "priya",
+        text: `Tried it on my new machine! Not a perfect tulip yet, but definitely not a blob.
+
+![My best pour so far](latteTulip)`,
+        react: { love: 6, wow: 2 },
+      },
+      {
+        by: "sofia",
+        re: 4,
+        text: "@priya that IS a tulip, a wobbly one. Well done!",
+        react: { love: 2 },
+      },
+    ],
+  },
+
+  // Pour-over -------------------------------------------------------------------
+  {
+    forum: "filter",
+    by: "tomasz",
+    title: "My everyday V60 recipe after a year of tweaking",
+    daysAgo: 24,
+    text: `This is where I ended up after a year of daily brews. Works for most light to medium roasts.
+
+1. **15 g** coffee, medium-fine, **250 g** water just off the boil.
+2. Bloom with 45 g, swirl, wait 45 seconds.
+3. Pour to 150 g in slow circles.
+4. Pour to 250 g, gentle swirl at the end.
+5. Total time around **3:00**.
+
+If it tastes bitter, grind coarser. If it is sour or thin, grind finer. Change one thing at a time.
+
+![My morning pour-over setup](pourOverStation)
+
+My starting point was this video. I changed the ratio and the pours over time, but the bloom and the swirl come straight from it.
+
+!youtube(AI4ynXzkSQo)`,
+    react: { like: 5, love: 2, thanks: 3 },
+    edits: [
+      {
+        after: 50,
+        append:
+          "**Edit:** a few people asked about water. I use filtered tap water, quite soft. Low-mineral bottled water works well too; very hard water makes everything taste flat.",
+      },
+    ],
+    followers: ["hana", "priya"],
+    replies: [
+      {
+        by: "hana",
+        text: "Tried it this morning on a washed Ethiopian. Best cup I've had at home. Thank you!",
+        react: { love: 3 },
+      },
+      {
+        by: "oliver",
+        text: "Why water just off the boil? I was told 92 °C is the rule.",
+      },
+      {
+        by: "tomasz",
+        re: 1,
+        text: '@oliver for light roasts hotter water extracts more sweetness. For darker roasts I drop to about 90. The "rule" is more of a starting point.',
+        react: { like: 4 },
+      },
+      {
+        by: "jonas",
+        text: "Saving this. I always forget the bloom swirl.",
+      },
+      {
+        by: "leo",
+        text: "Does this work with the plastic V60? That's the one I can afford.",
+      },
+      {
+        by: "tomasz",
+        re: 4,
+        text: "@leo the plastic one is honestly great. It holds heat better than ceramic. Same recipe.",
+        react: { like: 5 },
+      },
+    ],
+  },
+  {
+    forum: "filter",
+    by: "leo",
+    title: "Why does my pour-over taste sour and empty?",
+    daysAgo: 21,
+    edits: [
+      {
+        after: "end",
+        title: "[Solved] Why does my pour-over taste sour and empty?",
+        append:
+          "**Edit:** solved by brewing slower: finer grind and pouring in pulses. Thanks everyone!",
+      },
+    ],
+    text: `My V60 cups taste sour and kind of watery, like tea that was not steeped long enough.
+
+15 g coffee, 250 g water, finishes in about **1:50**. I grind at home with a blade grinder, and the beans are a medium roast from two weeks ago.`,
+    react: { like: 1, sad: 2 },
+    replies: [
+      {
+        by: "tomasz",
+        text: `1:50 is fast for 250 g. That alone explains sour and empty. Grind finer until it lands near 3:00.
+
+This one-cup technique video shows the pace you are aiming for:
+
+!youtube(1oB1oDrDkHM)`,
+        react: { like: 4 },
+      },
+      {
+        by: "hana",
+        text: "Also check your kettle. If you pour from a regular kettle, the water comes out too fast and pushes through the bed.",
+      },
+      {
+        by: "leo",
+        re: 1,
+        text: "...it is a regular kettle. Is a gooseneck really necessary?",
+      },
+      {
+        by: "nadia",
+        re: 2,
+        text: "Not necessary, but it helps a lot. Until then, pour slowly in small pulses and you will get most of the benefit.",
+        react: { like: 3 },
+      },
+      {
+        by: "leo",
+        wait: 20,
+        text: "Ground longer and poured in pulses: 2:50, and it tastes like actual fruit. Wow. Now I want a real grinder...",
+        react: { love: 4, wow: 1 },
+      },
+    ],
+  },
+
+  {
+    forum: "filter",
+    by: "tomasz",
+    title: "AeroPress, French press, Chemex: a week of side-by-sides",
+    daysAgo: 15,
+    followers: ["priya", "leo", "maya"],
+    text: `Same beans (a washed Colombian), same water, same grinder, three methods, one week. My notes:
+
+- **AeroPress:** clean and sweet, very forgiving. Best for travel.
+- **French press:** heavy and round, a bit of silt even with a slow pour at the end.
+- **Chemex:** the cleanest cup, almost tea-like. Takes the longest.
+
+For the AeroPress and the French press I followed these two techniques, and both beat the instructions in the box by a mile:
+
+!youtube(j6VlT_jUVPc)
+
+!youtube(st571DYYTR8)
+
+![Pouring the Chemex on day five](pourOverKettle)`,
+    react: { like: 7, love: 2 },
+    edits: [
+      {
+        after: "end",
+        append:
+          "**Edit:** the weekday winner is the AeroPress. Weekends still belong to the V60.",
+      },
+    ],
+    replies: [
+      {
+        by: "oliver",
+        text: "The French press method with the long wait and skimming is the only one I use now. No silt, no plunging drama.",
+        react: { like: 3 },
+      },
+      {
+        by: "hana",
+        text: "Which Chemex method did you use? Mine always stalls.",
+      },
+      {
+        by: "tomasz",
+        re: 1,
+        text: `@hana coarser than you think, and pour in the middle. This one is close to what I do:
+
+!youtube(-4_qMnfSa5Y)`,
+        react: { like: 3 },
+      },
+      {
+        by: "hana",
+        re: 2,
+        wait: 26,
+        text: "Coarser grind fixed it. 4:10 instead of 6 minutes. Thanks!",
+        react: { like: 2 },
+      },
+      {
+        by: "jonas",
+        text: "Interesting that the Chemex came out cleanest. Did you rinse the paper with hot water first?",
+      },
+      {
+        by: "tomasz",
+        re: 4,
+        text: "@jonas always. Thick Chemex paper tastes like cardboard otherwise.",
+        react: { haha: 1 },
+      },
+    ],
+  },
+
+  {
+    forum: "filter",
+    by: "tomasz",
+    title: "Brew ratio cheat sheet - every method, one table",
+    daysAgo: 19,
+    text: `People keep asking for numbers, so here is everything I use in one table. Starting points, not rules: taste and adjust.
+
+| Method | Ratio | Grind | Water | Time |
+|---|---|---|---|---|
+| Espresso | 1:2 | Fine | 93 °C | 25-30 s |
+| AeroPress | 1:15 | Medium-fine | 85-90 °C | 2:00 |
+| V60 | 1:16 | Medium-fine | 95 °C | 3:00 |
+| Chemex | 1:16 | Medium-coarse | 95 °C | 4:00 |
+| French press | 1:15 | Coarse | 95 °C | 4:00 + 5:00 rest |
+| Cold brew | 1:5 | Coarse | Fridge | 16-18 h |
+
+!info Ratios are coffee to water by weight: 1:16 means 15 g of coffee to 240 g of water.
+
+## When it tastes wrong
+
+- **Sour, thin:** grind finer or brew longer.
+- **Bitter, dry:** grind coarser or brew shorter.
+- **Flat, muddy:** check your water. Very hard water mutes everything ([water hardness, explained](https://en.wikipedia.org/wiki/Water_hardness)).
+
+---
+
+Thanks to @maya for the espresso row and @jonas for cold brew.`,
+    react: { like: 5, love: 1, thanks: 4 },
+    followers: ["ines", "hana", "leo", "sofia"],
+    edits: [
+      {
+        after: 8,
+        append: `**Edit:** the moka pot, as @priya asked:
+
+| Method | Ratio | Grind | Water | Time |
+|---|---|---|---|---|
+| Moka pot | 1:7 | Fine-medium | Boiling | 4-5 min |`,
+      },
+    ],
+    replies: [
+      {
+        by: "priya",
+        wait: 2,
+        text: "Bookmarked! Could you add a row for the moka pot?",
+        react: { like: 1 },
+      },
+      {
+        by: "maya",
+        text: `> Starting points, not rules: taste and adjust.
+
+The most important line in the post. Great table.`,
+        react: { like: 4 },
+      },
+      {
+        by: "oliver",
+        text: `> Very hard water mutes everything
+
+Finally someone says it. I switched to filtered water and my ~~terrible~~ supermarket beans got noticeably better.`,
+        react: { haha: 3, like: 2 },
+      },
+      {
+        by: "jonas",
+        text: "Happy to be credited for the easiest row in the table 😄",
+        react: { haha: 2 },
+      },
+      {
+        by: "tomasz",
+        re: 2,
+        text: `@oliver told you the beans were never the problem.
+
+> ~~terrible~~ supermarket beans
+
+I see what you did there.`,
+        react: { haha: 4 },
+      },
+    ],
+  },
+
+  // Cold brew -------------------------------------------------------------------
+  {
+    forum: "coldbrew",
+    by: "jonas",
+    title: "Cold brew concentrate ratio for summer?",
+    daysAgo: 9,
+    text: `Summer is coming and I want a big jar of concentrate in the fridge.
+
+What ratio do you use, and for how long? Last year I did 1:8 for 24 hours and it was muddy and a bit bitter.`,
+    replies: [
+      {
+        by: "dev",
+        text: `I do **1:5 for concentrate**, coarse grind, 16-18 hours in the fridge, then dilute 1:1 with water or milk. Past 20 hours it gets woody.
+
+Filter twice: once through a sieve, then a paper filter. That fixes the mud.`,
+        react: { like: 5, thanks: 3 },
+        edits: [
+          {
+            after: 2,
+            append:
+              "Edit: forgot the beans. Medium to dark roasts work best; light roasts taste flat cold.",
+          },
+        ],
+      },
+      {
+        by: "sofia",
+        text: "Try adding a pinch of salt when you dilute. Sounds weird, takes the edge off.",
+        react: { wow: 2, disagree: 2 },
+      },
+      {
+        by: "jonas",
+        re: 0,
+        text: "Double filtering, of course. Doing 1:5 for 18 hours this weekend.",
+      },
+      {
+        by: "jonas",
+        wait: 44,
+        text: `Report: 1:5, 18 hours, double filtered. Smooth and chocolatey, no mud.
+
+![First glass of the batch, with milk](icedCoffee)
+
+[x] Concentrate in the fridge
+[x] Ice cube tray of coffee so it doesn't water down
+[ ] Try @sofia's salt trick`,
+        react: { like: 4, love: 2 },
+        edits: [
+          {
+            after: 26,
+            text: `Report: 1:5, 18 hours, double filtered. Smooth and chocolatey, no mud.
+
+![First glass of the batch, with milk](icedCoffee)
+
+[x] Concentrate in the fridge
+[x] Ice cube tray of coffee so it doesn't water down
+[x] Try @sofia's salt trick
+
+**Edit:** tried the salt. A tiny pinch per glass really does take the edge off. Converted.`,
+          },
+        ],
+      },
+    ],
+  },
+
+  {
+    forum: "coldbrew",
+    by: "jonas",
+    title: "Iced filter coffee vs cold brew - I tested both",
+    daysAgo: 4,
+    followers: ["hana", "priya", "maya"],
+    text: `After my cold brew thread, @tomasz kept telling me iced filter coffee is better. So I brewed both with the same beans.
+
+**Cold brew** (1:5, 18 hours, diluted 1:1): smooth, chocolatey, low acidity, a bit flat.
+**Iced filter** (brewed hot straight onto ice): brighter, more aroma, tastes like the bean.
+
+This is the method I used for the iced filter:
+
+!youtube(PApBycDrPo0)
+
+![Iced filter, brewed straight onto ice](icedBlack)
+
+Verdict: iced filter for black coffee, cold brew for milk. Both stay in the rotation.`,
+    react: { like: 6, wow: 2 },
+    replies: [
+      {
+        by: "tomasz",
+        text: "Told you 😄 Glad cold brew still wins for milk, that's fair.",
+        react: { haha: 3 },
+      },
+      {
+        by: "sofia",
+        text: `Cold brew concentrate with oat milk is my summer drink. No regrets.
+
+![Cold brew with oat milk](icedLatte)`,
+        react: { love: 4 },
+      },
+      {
+        by: "dev",
+        text: "Did you adjust the recipe for the ice? I replace about 40% of the water with ice.",
+      },
+      {
+        by: "jonas",
+        re: 2,
+        text: "@dev same, 60 g of water and 40 g of ice for every 100 g. Straight from the video.",
+      },
+      {
+        by: "leo",
+        text: "Student version: leftover morning coffee in the fridge. I'm told this is a crime.",
+        react: { haha: 6, disagree: 2 },
+      },
+      {
+        by: "nadia",
+        re: 4,
+        text: "@leo not a crime, just a misdemeanour.",
+        react: { haha: 4 },
+      },
+    ],
+  },
+
+  // Grinders --------------------------------------------------------------------
+  {
+    forum: "grinders",
+    by: "leo",
+    title: "Upgrading from a blade grinder on a student budget",
+    daysAgo: 16,
+    text: `I have a blade grinder and my coffee is inconsistent no matter what. What is the cheapest real improvement?
+
+I mostly make pour-over and AeroPress. Espresso is not in my budget right now.`,
+    replies: [
+      {
+        by: "tomasz",
+        text: "For filter only: a **hand grinder** with steel burrs. Same cup quality as electric grinders that cost three times as much, you just do the cranking.",
+        react: { like: 6 },
+      },
+      {
+        by: "dev",
+        text: "Buy second-hand if you can. Grinders last forever, and people upgrade all the time. Check the burrs for chips and you are fine.",
+      },
+      {
+        by: "oliver",
+        text: "Devil's advocate: a blade grinder plus a cheap sieve to remove fines gets you surprisingly close.",
+      },
+      {
+        by: "tomasz",
+        re: 2,
+        text: "@oliver close-ish, but you throw away a third of your coffee. A hand grinder pays for itself in beans.",
+        react: { like: 3 },
+      },
+      {
+        by: "leo",
+        wait: 70,
+        text: "Found a used hand grinder from a member of a local group, burrs look perfect. Thanks all!",
+        react: { love: 5 },
+      },
+    ],
+  },
+
+  {
+    forum: "grinders",
+    by: "oliver",
+    title: "A grinder for the home office - does quiet matter?",
+    daysAgo: 2,
+    followers: ["jonas", "priya"],
+    text: `I work from home and grind three times a day, often during calls. My current grinder sounds like a leaf blower.
+
+Is a quieter grinder worth paying for, or is that marketing? Hand grinders are an option, but I'm lazy before 9 am.
+
+![The current setup on my desk](grinderDesk)`,
+    react: { haha: 1, like: 3 },
+    replies: [
+      {
+        by: "dev",
+        text: "Quiet matters more than people think if you grind often. Big flat burrs at low speed are much quieter than small conical ones at high speed.",
+        react: { like: 3 },
+      },
+      {
+        by: "leo",
+        text: "Hand grinder plus the mute button. Cheapest solution 😄",
+        react: { haha: 4 },
+      },
+      {
+        by: "maya",
+        text: "Grind before the call, not during it? The coffee is fine for ten minutes.",
+      },
+      {
+        by: "oliver",
+        re: 2,
+        text: "@maya that requires planning, which is exactly the skill I lack before 9 am.",
+        react: { haha: 5 },
+      },
+      {
+        by: "tomasz",
+        text: "A rubber mat under the grinder takes a surprising amount of the noise away. Costs nothing.",
+      },
+      {
+        by: "oliver",
+        re: 4,
+        wait: 20,
+        text: "The mat worked. Not silent, but my colleagues stopped asking if I'm drilling.",
+        react: { haha: 2, like: 4 },
+      },
+    ],
+  },
+
+  // Machines --------------------------------------------------------------------
+  {
+    forum: "machines",
+    by: "ines",
+    title: "How often should I descale, and with what?",
+    daysAgo: 14,
+    text: `The manual says "descale regularly", which is not very helpful. How often, and what should I use? Vinegar?`,
+    replies: [
+      {
+        by: "nadia",
+        text: `**Not vinegar.** It is hard to rinse out and can damage seals in espresso machines.
+
+How often depends on your water. Use a citric-acid based descaler, and ideally get a cheap water hardness strip to know where you stand.`,
+        react: { like: 5 },
+      },
+      {
+        by: "dev",
+        text: "Even better: use softer water from the start and you will rarely need to descale. Prevention beats cure.",
+      },
+      {
+        by: "ines",
+        re: 0,
+        text: "Good thing I asked, vinegar was going in tonight 😬",
+        react: { haha: 4 },
+      },
+      {
+        by: "maya",
+        text: "For a rough schedule: hard water every 1-2 months, soft water every 4-6. Write the date on a sticker on the machine so you remember.",
+        react: { like: 3 },
+      },
+    ],
+  },
+
+  {
+    forum: "machines",
+    by: "nadia",
+    title: "Buyer's checklist: your first espresso machine",
+    daysAgo: 20,
+    text: `This question comes up every week, so here's a checklist to go through before you buy. Bookmark it, print it, argue with it.
+
+## Before you look at machines
+
+[ ] Budget for a **grinder** too. A great machine with a bad grinder makes bad espresso.
+[ ] Decide whether you mostly drink milk drinks or straight espresso.
+[ ] Measure your counter. Seriously.
+
+## What to compare
+
+| | Single boiler | Heat exchanger | Dual boiler |
+|---|---|---|---|
+| Price | Low | Medium | High |
+| Steam and brew at once | No | Yes | Yes |
+| Temperature control | Basic | Good | Best |
+| Good for | Espresso, a milk drink now and then | Daily milk drinks | Enthusiasts |
+
+!warning Avoid pressurised baskets if you want to learn. They hide grinder problems, so you never find out what you're tasting.
+
+## Further reading
+
+- [How espresso machines work](https://en.wikipedia.org/wiki/Espresso_machine)
+- [Why the grinder matters: burr grinders](https://en.wikipedia.org/wiki/Burr_mill)
+- @priya's thread about fast shots, a classic grinder problem.`,
+    react: { like: 5, love: 1, thanks: 3, disagree: 1 },
+    followers: ["ines", "hana", "sofia", "jonas"],
+    replies: [
+      {
+        by: "priya",
+        text: `> Budget for a **grinder** too.
+
+I wish I had read this a month ago. Learned it the hard way, as you all know 😅`,
+        react: { haha: 3, love: 2, sad: 2 },
+      },
+      {
+        by: "maya",
+        text: "Adding one: buy a **scale with a timer**. Cheap, and it makes dialing in ten times easier.",
+        react: { like: 5 },
+      },
+      {
+        by: "oliver",
+        text: `> Measure your counter. Seriously.
+
+Can confirm. Mine doesn't fit under the cupboards, so I pull it out every morning.`,
+        react: { haha: 6, sad: 1 },
+      },
+      {
+        by: "leo",
+        text: "What about used machines? On a student budget, new is not really an option.",
+      },
+      {
+        by: "nadia",
+        re: 3,
+        text: `@leo used is a great option. Check three things:
+
+1. Ask for the descaling history.
+2. Look for limescale around the group head.
+3. Pull a shot before you pay, or at least watch the seller do it.`,
+        react: { like: 4, thanks: 3 },
+      },
+      {
+        by: "leo",
+        re: 4,
+        wait: 30,
+        text: "Thanks @nadia, found one nearby with a full service history. Picking it up on Saturday!",
+        react: { love: 3 },
+      },
+    ],
+  },
+
+  // Roasting --------------------------------------------------------------------
+  {
+    forum: "roasting",
+    by: "dev",
+    title: "First roast with a popcorn popper - notes",
+    daysAgo: 11,
+    text: `Did my first roast this weekend with a hot-air popcorn popper on the balcony.
+
+- 80 g green beans per batch
+- First crack around 4:30
+- Pulled at about 5:45, just after first crack ended
+- Cooled in a metal colander, shaking
+
+![The first batch, two days after roasting](beansPile)
+
+Rested two days and brewed as pour-over. Bright and a little grassy, but *very* drinkable for a first try. Smoke was manageable outdoors; do not try this in a small kitchen.`,
+    react: { wow: 4, like: 5 },
+    followers: ["oliver", "jonas"],
+    replies: [
+      {
+        by: "maya",
+        text: "Grassy usually means a bit underdeveloped. Try another 30-45 seconds after first crack next time.",
+        react: { like: 3 },
+      },
+      {
+        by: "jonas",
+        text: "This is how it starts. In a year you will own a drum roaster.",
+      },
+      {
+        by: "dev",
+        re: 1,
+        text: "@jonas don't, my partner is reading this forum.",
+        react: { haha: 8 },
+      },
+      {
+        by: "dev",
+        re: 0,
+        wait: 72,
+        text: `@maya batch two, +40 seconds: grassiness gone, way more sweetness. Logging everything in a spreadsheet now.
+
+![Batch two, a little darker and much more even](beansBowl)`,
+        react: { like: 4 },
+      },
+    ],
+  },
+
+  {
+    forum: "roasting",
+    by: "dev",
+    title: "Roast log #3: first batch on a drum roaster",
+    daysAgo: 5,
+    followers: ["jonas", "hana", "leo"],
+    text: `After a month of popcorn popper roasts, I got to use a small drum roaster at a local roastery. Totally different world.
+
+![Beans dropping into the cooling tray](coffeeRoaster)
+
+## The roast
+
+- 250 g of a washed Guatemalan.
+- Charged at 200 °C, first crack at 8:40.
+- Dropped at 10:30, about 1:50 of development.
+
+Much more even than anything I managed with the popper, and no chaff storm in the kitchen. Tasting it after three days of rest.`,
+    react: { like: 6, wow: 4 },
+    edits: [
+      {
+        after: 72,
+        append: `**Tasting, day three:** milk chocolate, red apple, a long sweet finish. Best roast I've done.
+
+![The batch after three days of rest](roastedBeans)`,
+      },
+    ],
+    replies: [
+      {
+        by: "priya",
+        text: "I want to start with a popcorn popper first. Any guides you trust?",
+      },
+      {
+        by: "dev",
+        re: 0,
+        text: `@priya this one from Sweet Maria's is how I started:
+
+!youtube(OTsC6JWM0qU)
+
+And this one goes deeper into timing and cooling:
+
+!youtube(ySBAVyQA-Ys)`,
+        react: { like: 4, thanks: 2 },
+      },
+      {
+        by: "tomasz",
+        text: "1:50 of development on a washed coffee sounds perfect for filter. Can I buy a bag off you? 😄",
+        react: { haha: 2 },
+      },
+      {
+        by: "dev",
+        re: 2,
+        text: "@tomasz bring a cup to the next meetup and you'll get a free tasting.",
+      },
+      {
+        by: "oliver",
+        text: "Do it outside. My neighbour still reminds me about my first popper roast.",
+        react: { haha: 4 },
+      },
+    ],
+  },
+
+  // Beans -------------------------------------------------------------------------
+  {
+    forum: "beans",
+    by: "nadia",
+    title: "What are you drinking this week?",
+    daysAgo: 3,
+    text: "The weekly thread. Bean, roaster or origin, how you brew it, and one line on how it tastes.",
+    react: { like: 4 },
+    replies: [
+      {
+        by: "tomasz",
+        text: "Washed Ethiopian, V60. Jasmine and lemon tea. Very happy.",
+      },
+      {
+        by: "maya",
+        text: `A Brazilian natural for espresso. Milk chocolate and hazelnut, foolproof.
+
+![This morning's cappuccino](cappuccino)`,
+      },
+      {
+        by: "sofia",
+        text: "Same as @maya but in flat whites. Tastes like a chocolate bar.",
+        react: { haha: 1 },
+      },
+      {
+        by: "jonas",
+        text: "Colombian as cold brew concentrate. Caramel, almost no acidity.",
+      },
+      {
+        by: "hana",
+        text: "A Kenyan on my Kalita. Blackcurrant, really juicy.",
+        react: { wow: 2 },
+        edits: [
+          {
+            after: 5,
+            append:
+              "Edit: from a small roaster two streets away. They roast on Mondays, so I go on Wednesdays.",
+          },
+        ],
+      },
+      {
+        by: "oliver",
+        text: "Supermarket dark roast, French press. Tastes like coffee. Fight me.",
+        react: { haha: 6, disagree: 3 },
+      },
+      {
+        by: "nadia",
+        re: 5,
+        text: "@oliver no fighting allowed, it's in the guidelines 😄",
+        react: { haha: 5 },
+      },
+    ],
+  },
+
+  {
+    forum: "beans",
+    by: "hana",
+    title: "My first cupping - notes from a beginner",
+    daysAgo: 10,
+    followers: ["maya", "priya", "dev"],
+    text: `The roastery two streets away runs a public cupping on Saturdays, so I finally went. Eight coffees, a lot of slurping, and I understood maybe half of it.
+
+![The cupping table before we started](cuppingTable)
+
+What I learned:
+
+- You smell the dry grounds first, then break the crust after four minutes.
+- Slurping loudly is the point. It spreads the coffee over your tongue.
+- "Citrus" means something different in every coffee.
+
+My favourite was a Kenyan that honestly tasted like tangerines. I bought a bag on the way out.
+
+![The bag I took home](coffeeBag)`,
+    react: { like: 4, love: 5 },
+    replies: [
+      {
+        by: "tomasz",
+        text: "Tangerines in a Kenyan is the real deal. Enjoy that bag!",
+      },
+      {
+        by: "hana",
+        re: 0,
+        text: `@tomasz I bought actual tangerines to compare. It's close!
+
+![Tasting notes, but literal](tangerines)`,
+        react: { haha: 7, love: 3 },
+      },
+      {
+        by: "sofia",
+        text: "Slurping loudly in public is the best part of cupping.",
+        react: { haha: 3 },
+      },
+      {
+        by: "ines",
+        text: "Is it okay to go if you know nothing? I'd love to try.",
+      },
+      {
+        by: "hana",
+        re: 3,
+        text: "@ines absolutely, half the table were first-timers. Shall we go together next Saturday?",
+      },
+      {
+        by: "ines",
+        re: 4,
+        text: "@hana yes! It's a date ☕",
+        react: { love: 3 },
+      },
+    ],
+  },
+
+  {
+    forum: "beans",
+    by: "oliver",
+    title: "Unpopular opinion: light roasts are overrated",
+    daysAgo: 13,
+    text: `I'll say it. Half the light roasts I've bought taste like hot lemon water with a ++very++ expensive label.
+
+Everyone talks about *florals* and *stone fruit*. I get sour. Am I brewing them wrong, or is this the emperor's new coffee?
+
+Arguments welcome. Complaints go to @nadia.`,
+    react: { haha: 4, like: 1, disagree: 5 },
+    followers: ["ines", "leo", "priya", "jonas"],
+    replies: [
+      {
+        by: "tomasz",
+        text: `> I get sour. Am I brewing them wrong
+
+Probably, yes. Light roasts need **hotter water** and a **finer grind** than you'd think. Try 96 °C and two clicks finer.
+
+Light roasts dissolve less easily, so a medium-roast recipe under-extracts them. That's the sourness.`,
+        react: { like: 5, thanks: 4 },
+      },
+      {
+        by: "oliver",
+        re: 0,
+        text: "@tomasz two clicks finer, fine. But I shouldn't need a thermometer to enjoy a cup of coffee.",
+        react: { haha: 3 },
+      },
+      {
+        by: "hana",
+        text: `> hot lemon water with a very expensive label
+
+I laughed, but a Kenyan from the roastery near me changed my mind. Not lemon at all, more like blackcurrant jam.`,
+        react: { like: 3 },
+      },
+      {
+        by: "dev",
+        text: `Roaster's point of view: a lot of "light" roasts are really ~~light~~ underdeveloped. Sour and grassy means the roast was too short, not that light roasting is bad.
+
+| Taste | Usually means |
+|---|---|
+| Sour, grassy | Underdeveloped roast |
+| Sour, bright, sweet | Under-extracted brew |
+| Fruity, sweet, clean | A good light roast, brewed well |`,
+        react: { like: 5, wow: 4 },
+      },
+      {
+        by: "oliver",
+        re: 3,
+        text: "@dev this table is the first useful thing anyone has told me about light roasts. Fine, I'll try one more bag.",
+        react: { haha: 2, love: 2 },
+      },
+      {
+        by: "nadia",
+        text: `Good debate, keeping it open. A reminder from the guidelines:
+
+> Be kind. Everyone started with sour shots.
+
+Which feels extra fitting in this thread 😄`,
+        react: { haha: 3, like: 4 },
+      },
+      {
+        by: "oliver",
+        wait: 60,
+        text: `Update: light roast, 96 °C, finer grind, as @tomasz said. It was ++good++. Fruity, sweet, not sour.
+
+I take back ~~half~~ a quarter of what I said.`,
+        react: { haha: 7, love: 3 },
+      },
+    ],
+  },
+
+  // Off-topic -----------------------------------------------------------------------
+  {
+    forum: "offtopic",
+    by: "sofia",
+    title: "Show us your favourite mug",
+    daysAgo: 6,
+    text: `Not the most expensive one, the one you always reach for. Mine is a plain white cup on a blue saucer from my grandmother's kitchen. The saucer is chipped, the cup is too small for latte art, and it's perfect for Sunday mornings.
+
+![My grandmother's cup and saucer](mugOnSaucer)`,
+    react: { love: 6 },
+    replies: [
+      {
+        by: "hana",
+        text: "A handmade one from a ceramics class. It is lopsided and I love it.",
+        react: { love: 3 },
+      },
+      {
+        by: "leo",
+        text: "Free mug from a careers fair. Holds a lot of coffee, which is what matters.",
+        react: { haha: 4 },
+      },
+      {
+        by: "tomasz",
+        text: "A small glass cup, so I can see the colour of the brew. Very nerdy, I know.",
+      },
+      {
+        by: "ines",
+        text: "A tiny espresso cup I stole from... I mean, bought at a café in Porto.",
+        react: { haha: 6 },
+      },
+    ],
+  },
+  {
+    forum: "offtopic",
+    by: "ines",
+    title: "The most beautiful café you've been to?",
+    daysAgo: 2.5,
+    followers: ["sofia", "tomasz", "nadia"],
+    text: `Not the best coffee necessarily, the place itself. I found this one on a trip last month: plants everywhere, a glass roof, and nobody in a hurry.
+
+![Plants, a glass roof and nobody in a hurry](cafeGarden)
+
+Where is yours?`,
+    react: { love: 6 },
+    replies: [
+      {
+        by: "maya",
+        text: "The café downstairs from my old job, purely because I trained there. Not pretty, but it's home.",
+        react: { love: 2 },
+      },
+      {
+        by: "jonas",
+        text: "A tiny kiosk on a ferry in Stockholm. Terrible coffee, best view.",
+        react: { haha: 2 },
+      },
+      {
+        by: "hana",
+        text: `Cheating with a tea house, but this tray in Kyoto was the calmest morning of my life.
+
+![A tea tray in Kyoto](teaTray)`,
+        react: { love: 4 },
+      },
+      {
+        by: "leo",
+        text: "The university library café, because it's open until midnight.",
+        react: { haha: 3 },
+      },
+      {
+        by: "oliver",
+        text: "Any café that doesn't play music too loud. A rare species.",
+        react: { like: 3 },
+      },
+    ],
+  },
+  {
+    forum: "offtopic",
+    by: "deals",
+    title: "ESPRESSO MACHINES 80% OFF!!! LIMITED STOCK",
+    daysAgo: 1.2,
+    text: `Best prices on all espresso machines and grinders, **80% OFF** today only!!!
+
+Visit our shop and order now, free delivery, best deals every day. Contact us for wholesale.`,
+    reportedBy: [
+      {
+        by: "nadia",
+        description:
+          "Spam - new account advertising a shop, posted in several places.",
+      },
+      { by: "hana", description: "Looks like a scam shop." },
+    ],
+    replies: [
+      {
+        by: "oliver",
+        text: "80% off a new machine is not a deal, it is a warning sign. Reported.",
+        react: { like: 6 },
+      },
+    ],
+  },
+];

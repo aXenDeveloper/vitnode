@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { EMOJI_ICON_MAX_LENGTH } from "@/lib/emoji-icon";
 import { ROLE_MAX_MENTIONS_PER_ITEM } from "@/lib/mentions/limits";
 import { ROLE_EDIT_OWN_CONTENT_MAX_MINUTES } from "@/lib/own-content";
+import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 
 // Role names are not a column on `core_roles` - every translation lives in
 // `core_languages_words`, so the name is the full list of per-language values.
@@ -41,3 +42,8 @@ export const zodRoleEditOwnContentMinutesSchema = z
   .min(1)
   .max(ROLE_EDIT_OWN_CONTENT_MAX_MINUTES)
   .nullable();
+
+// What members may upload into editors. Empty means nothing at all.
+export const zodRoleEditorUploadKindsSchema = z
+  .array(z.enum(EDITOR_UPLOAD_KINDS))
+  .max(EDITOR_UPLOAD_KINDS.length);

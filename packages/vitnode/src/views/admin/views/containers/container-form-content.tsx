@@ -2,11 +2,17 @@ import type { ContentContainerLabels } from "@vitnode/api/content/admin/containe
 import type { ContentContainerTreeRules } from "@vitnode/api/content/containers/tree";
 import type {
   AnyContentContainerDefinition,
+  ContentContainerColorField,
   ContentContainerIconField,
 } from "@vitnode/api/content/containers/types";
 import type { ContentFieldDescriptor } from "@vitnode/api/content/types";
 import type { MultiLangValue } from "@vitnode/api/lib/helpers/multi-lang";
 
+import {
+  CONTENT_CONTAINER_COLOR_MAX_LENGTH,
+  contentContainerColorFields,
+  parseContentContainerColor,
+} from "@vitnode/api/content/containers/color";
 import {
   CONTENT_CONTAINER_NAME_MAX_LENGTH,
   CONTENT_CONTAINER_SLUG_MAX_LENGTH,
@@ -36,6 +42,7 @@ import type {
 
 import { AutoForm, setFormFieldError } from "@/components/form/auto-form";
 import { AutoFormSheetFooter } from "@/components/form/auto-form-sheet-footer";
+import { AutoFormColor } from "@/components/form/fields/color";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { MultiLangDefaultLanguageContext } from "@/components/form/fields/multi-lang-default-language";
 import { useLanguages } from "@/components/languages-provider";
@@ -65,6 +72,7 @@ import {
   AutoFormContainerSelect,
   containerSelectOptions,
 } from "./container-select";
+import { ContainerSlugUrlAddons } from "./container-slug-url";
 
 export interface ContentContainerSaveArgs {
   body: ContentContainerWriteBody;
@@ -106,7 +114,10 @@ const metadataSpec = (
   contentTypeId: definition.id,
   defaultLocale: definition.localization.defaultLocale,
   fields: Object.entries(definition.fields)
-    .filter(([, descriptor]) => descriptor.kind !== "icon")
+    .filter(
+      ([, descriptor]) =>
+        descriptor.kind !== "icon" && descriptor.kind !== "color",
+    )
     .map(([name, descriptor]) =>
       projectFormField(
         name,
@@ -302,12 +313,41 @@ const iconSchemaShape = (
     }),
   );
 
+const colorSchemaShape = (
+  colorFields: readonly [string, ContentContainerColorField][],
+  container: AdminContentContainer | undefined,
+  invalidMessage: string,
+) =>
+  Object.fromEntries(
+    colorFields.map(([name, descriptor]) => {
+      const current = container?.metadata[name];
+
+      return [
+        name,
+        z
+          .string()
+          .trim()
+          .max(CONTENT_CONTAINER_COLOR_MAX_LENGTH)
+          .refine(
+            value =>
+              value === ""
+                ? !descriptor.required
+                : parseContentContainerColor(value) !== undefined,
+            { message: invalidMessage },
+          )
+          .default(typeof current === "string" ? current : ""),
+      ];
+    }),
+  );
+
 const metadataBodyOf = ({
+  colorFields,
   defaultLocale,
   iconFields,
   specFields,
   values,
 }: {
+  colorFields: readonly [string, ContentContainerColorField][];
   defaultLocale: null | string;
   iconFields: readonly [string, ContentContainerIconField][];
   specFields: readonly ContentFormFieldSpec[];
@@ -324,7 +364,7 @@ const metadataBodyOf = ({
         : raw,
     );
   }
-  for (const [name] of iconFields) {
+  for (const [name] of [...iconFields, ...colorFields]) {
     const raw = values[name];
     metadata[name] = typeof raw === "string" && raw !== "" ? raw : null;
   }
@@ -372,12 +412,14 @@ const translationsBodyOf = ({
 };
 
 const containerBodyOf = ({
+  colorFields,
   defaultLocale,
   iconFields,
   localizedSpecs,
   specFields,
   values,
 }: {
+  colorFields: readonly [string, ContentContainerColorField][];
   defaultLocale: null | string;
   iconFields: readonly [string, ContentContainerIconField][];
   localizedSpecs: readonly ContentFormFieldSpec[];
@@ -385,6 +427,7 @@ const containerBodyOf = ({
   values: Record<string, unknown>;
 }): ContentContainerWriteBody => {
   const metadata = metadataBodyOf({
+    colorFields,
     defaultLocale,
     iconFields,
     specFields,
@@ -434,6 +477,7 @@ export const ContentContainerFormContent = ({
   const { defaultLocale } = definition.localization;
   const isLocalized = defaultLocale !== null;
   const iconFields = contentContainerIconFields(definition);
+  const colorFields = contentContainerColorFields(definition);
   const [pendingUploads, setPendingUploads] = React.useState(0);
   const isUploading = pendingUploads > 0;
 
@@ -496,6 +540,7 @@ export const ContentContainerFormContent = ({
       : {}),
     ...metadataShape,
     ...iconSchemaShape(iconFields, container),
+    ...colorSchemaShape(colorFields, container, t("form.colorInvalid")),
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async (
@@ -506,6 +551,7 @@ export const ContentContainerFormContent = ({
 
     const record = values as Record<string, unknown>;
     const body = containerBodyOf({
+      colorFields,
       defaultLocale,
       iconFields,
       localizedSpecs,
@@ -563,8 +609,22 @@ export const ContentContainerFormContent = ({
     id: name,
   }));
 
+  const colorFormFields = colorFields.map(([name, descriptor]) => ({
+    component: (props: ItemAutoFormComponentProps) => (
+      <AutoFormColor
+        {...props}
+        allowRemoveColor={!descriptor.required}
+        description={descriptor.description}
+        label={labels.labelField(name)}
+        otherProps={{ ...props.otherProps, isOptional: !descriptor.required }}
+      />
+    ),
+    id: name,
+  }));
+
   const detailNames = [
     ...iconFields.map(([name]) => name),
+    ...colorFields.map(([name]) => name),
     ...spec.fields.map(fieldSpec => fieldSpec.name),
   ];
 
@@ -593,7 +653,16 @@ export const ContentContainerFormContent = ({
                 label={t("form.slug")}
                 multiLang={isLocalized}
                 spellCheck={false}
-              />
+              >
+                {definition.delivery.enabled
+                  ? language => (
+                      <ContainerSlugUrlAddons
+                        definition={definition}
+                        locale={language}
+                      />
+                    )
+                  : undefined}
+              </AutoFormInput>
             ),
             id: "slug",
           },
@@ -618,6 +687,7 @@ export const ContentContainerFormContent = ({
               ]
             : []),
           ...iconFormFields,
+          ...colorFormFields,
           ...metadataFields,
         ]}
         formSchema={formSchema}

@@ -5,6 +5,7 @@ import { buildRoute } from "@/builders";
 import { core_languages_words } from "@/database/languages";
 import { core_roles } from "@/database/roles";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 
 const roleAdminSchema = z.object({
   id: z.number(),
@@ -25,6 +26,7 @@ const roleAdminSchema = z.object({
   allowUploadFiles: z.boolean(),
   totalMaxStorage: z.number().nullable(),
   maxStorageForSubmit: z.number().nullable(),
+  editorUploadKinds: z.array(z.enum(EDITOR_UPLOAD_KINDS)),
   allowUploadAvatar: z.boolean(),
   allowEditPersonalInfo: z.boolean(),
   allowDeleteAccount: z.boolean(),
@@ -98,6 +100,7 @@ export const showRoleAdminRoute = buildRoute({
         allowUploadFiles: core_roles.allowUploadFiles,
         totalMaxStorage: core_roles.totalMaxStorage,
         maxStorageForSubmit: core_roles.maxStorageForSubmit,
+        editorUploadKinds: core_roles.editorUploadKinds,
         allowUploadAvatar: core_roles.allowUploadAvatar,
         allowEditPersonalInfo: core_roles.allowEditPersonalInfo,
         allowDeleteAccount: core_roles.allowDeleteAccount,

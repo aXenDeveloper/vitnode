@@ -1,0 +1,186 @@
+---
+title: Follow containers
+description: Let VitNode members follow a forum or blog category and hear about every new record published in it, with follow true on defineContentContainer, the containerPublication preset and ContentFollowButton.
+icon: BellPlus
+implementation:
+  objective: Let signed-in members follow a container (a forum, a category) and get notified when a record is first published in it.
+  decisions:
+    - Which container collection? Offer collections with a public API that a content type files records into with `field.container()`.
+    - Where does the Follow control appear? Offer the container's public page header.
+  constraints:
+    - 'Set `follow: true` on `defineContentContainer`. It needs `publicApi`; follows use the core `core_content_follows` table, so no plugin migration is needed.'
+    - 'Add a `containerPublication` rule to `buildContentNotifications` for the content type filed into the container, with `recipients.authorField`, `messages.label` and `messages.published`.'
+    - 'Render `ContentFollowButton` with the container definition id as `contentTypeId` and `fetcher` calls to the container module, such as `module: "content/forums"`, `path: "/{id}/follow"`.'
+    - A follow covers the container itself only, not its subcontainers.
+  related:
+    - title: Follows API
+      href: /docs/content-engine/follows-api
+    - title: Notifications API
+      href: /docs/content-engine/notifications-api
+---
+
+A container follow lets a member hear about every new record published in a forum or blog category. Members click **Follow** on the container's page, pick in-app or email delivery, and get "Maya started "Light roasts" in Espresso" when a new topic goes live. This page turns it on for Forum forums.
+
+A container follow covers that container only. Following **Brewing** says nothing about topics posted in its subforum **Espresso**; members follow each forum they care about. To follow the comments of one record instead, see [Follows](/docs/content-engine/follows).
+
+## Before you begin
+
+You need:
+
+- **A working forum**, from [Run a Community Forum](/docs/guides/forum), with one forum both members can read.
+- **Two member accounts**, for example Alex and Sam. Nobody is notified about their own topic.
+
+The Forum plugin in the VitNode repository already contains the edits below.
+
+<Steps>
+
+<Step>
+
+### Turn on following for forums
+
+Edit `plugins/forum/src/content/forums.ts` and add `follow: true` to the container collection. This is an excerpt:
+
+```ts title="plugins/forum/src/content/forums.ts"
+export const forumContainers = defineContentContainer({
+  id: 'forum.forums',
+  // ...
+  follow: true, // [!code ++]
+  publicApi: {
+    path: 'forums',
+    fields: ['description', 'icon', 'color'],
+  },
+})
+```
+
+`follow` needs `publicApi`. It adds four routes to the collection's public module: `GET`, `PUT` and `DELETE /api/@vitnode/forum/content/forums/{id}/follow`, and `GET .../{id}/followers`. A member may follow a forum they can see and read; any other forum answers `404`.
+
+</Step>
+
+<Step>
+
+### Notify followers about new topics
+
+Add a `containerPublication` rule to the topic notifications in `plugins/forum/src/api/lib/notifications.ts`:
+
+```ts title="plugins/forum/src/api/lib/notifications.ts"
+export const topicNotifications = buildContentNotifications({
+  content: topicContentType,
+  rules: {
+    newTopics: {
+      // [!code ++:12]
+      id: 'forum.forum_topic',
+      preset: 'containerPublication',
+      recipients: { authorField: 'author' },
+      messages: {
+        label: '@vitnode/forum.notifications.forum_topic.label',
+        description: '@vitnode/forum.notifications.forum_topic.description',
+        published: '@vitnode/forum.notifications.forum_topic.published',
+      },
+      target: ({ content }) => topicHref(content.slug),
+      email: true,
+    },
+    // ...
+  },
+})
+```
+
+The rule finds the forum through the topic's `field.container()`. It runs once, when a topic is first published, and tells the followers of the forum it was published in. `email: true` lets members pick an email mode for their follows.
+
+Add the texts to `plugins/forum/src/locales/api/en.json`:
+
+```json title="plugins/forum/src/locales/api/en.json"
+"forum_topic": {
+  "label": "New topics in forums you follow",
+  "description": "Someone starts a topic in a forum you follow.",
+  "published": "{actor} started \"{title}\" in {container}"
+}
+```
+
+`{actor}` is the topic's author, `{title}` the topic title and `{container}` the forum's name.
+
+</Step>
+
+<Step>
+
+### Render the Follow control
+
+Add `ContentFollowButton` to the forum page header. Pass the container definition id and the forum's numeric id, and call the container module with `fetcher`:
+
+```tsx title="plugins/forum/src/pages/forum-follow-button.tsx"
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+import { ContentFollowButton } from '@vitnode/core/tanstack/follow'
+
+import { forumContainers } from '@/content/forums'
+import { manifest } from '@/manifest.gen'
+
+export const ForumFollowButton = ({ forumId }: { forumId: number }) => (
+  <ContentFollowButton
+    contentTypeId={forumContainers.id}
+    followers={async ({ cursor }) =>
+      await fetcher({
+        plugin: manifest.id,
+        module: 'content/forums',
+        method: 'get',
+        path: '/{id}/followers',
+        args: { params: { id: forumId }, query: { cursor } },
+      })
+    }
+    id={forumId}
+    read={async () =>
+      await fetcher({
+        plugin: manifest.id,
+        module: 'content/forums',
+        method: 'get',
+        path: '/{id}/follow',
+        args: { params: { id: forumId } },
+      })
+    }
+    save={async (body) =>
+      await fetcher({
+        plugin: manifest.id,
+        module: 'content/forums',
+        method: 'put',
+        path: '/{id}/follow',
+        args: { params: { id: forumId }, body },
+      })
+    }
+    unfollow={async () =>
+      await fetcher({
+        plugin: manifest.id,
+        module: 'content/forums',
+        method: 'delete',
+        path: '/{id}/follow',
+        args: { params: { id: forumId } },
+      })
+    }
+  />
+)
+```
+
+Show it only to members who can read the forum. Guests see **Follow** and are sent to sign in.
+
+</Step>
+
+<Step>
+
+### Rebuild the plugin
+
+Run `pnpm dev` from the repository root, or `pnpm build:plugins` when the dev server is already running. The new routes reach the typed `fetcher` registry on the next plugin scan.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Sign in as Alex, open a forum page and click **Follow**. The button turns into **Following** and the count reads 1.
+2. Sign in as Sam in another browser and start a topic in that forum.
+3. Back as Alex, open the notifications bell. It shows "Sam started "…" in Espresso", and the item opens the topic.
+
+A topic posted in one of the forum's subforums, or by Alex, does not notify Alex.
+
+## Related
+
+- [Follows API](/docs/content-engine/follows-api#follow-on-definecontentcontainer): container routes, delivery and cleanup.
+- [Notifications API](/docs/content-engine/notifications-api#containerpublication-preset): every `containerPublication` option.
+- [Follows](/docs/content-engine/follows): follow one record's comments.

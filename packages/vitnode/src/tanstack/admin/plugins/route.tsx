@@ -8,6 +8,7 @@ import type { AdminScreenContext } from "../screen";
 import { requireAdminPermission } from "../screen";
 
 export const ADMIN_PLUGINS_NAMESPACES = [
+  "admin.global.unstable",
   "admin.system.plugins",
   "core.global",
 ] as const;

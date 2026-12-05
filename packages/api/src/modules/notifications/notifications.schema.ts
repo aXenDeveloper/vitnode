@@ -18,6 +18,10 @@ const zodNotificationActor = z.object({
   id: z.number(),
   name: z.string(),
   nameCode: z.string(),
+  role: z.object({
+    color: z.string().nullable(),
+    prefix: z.string().nullable(),
+  }),
 });
 
 export const zodNotificationItem = z.object({

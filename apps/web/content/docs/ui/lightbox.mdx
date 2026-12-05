@@ -1,0 +1,200 @@
+---
+title: Lightbox
+description: Group images into a full-screen gallery to swipe, zoom and page through, with a footer under each image and view transitions in and out.
+icon: Images
+---
+
+A lightbox opens a set of images in one full-screen viewer. Use it for photo
+grids, post attachments and screenshot sets, where the reader should move
+between images without closing the viewer. For a single image, use
+[Image Zoom](/docs/ui/image-zoom).
+
+## Preview
+
+<Preview name="lightbox" />
+
+## Usage
+
+```ts
+import {
+  LightboxGroup,
+  LightboxImage,
+} from '@vitnode/core/components/ui/lightbox'
+```
+
+```tsx
+<LightboxGroup label="Topic photos">
+  {photos.map((photo) => (
+    <LightboxImage
+      alt={photo.alt}
+      height={photo.height}
+      imageClassName="size-full object-cover"
+      key={photo.src}
+      placeholder={photo.placeholder}
+      sizes="50vw"
+      src={photo.src}
+      variants={photo.variants}
+      width={photo.width}
+    />
+  ))}
+</LightboxGroup>
+```
+
+Every `LightboxImage` inside a `LightboxGroup` opens the same viewer. The images
+follow their order on the page, not the order they mounted in, so a grid that
+reorders on narrow screens still pages in the order the reader sees. Images can
+sit anywhere inside the group, including nested components.
+
+A `LightboxImage` outside any group works on its own as a gallery of one. This
+is what `ImageZoom` uses.
+
+## Moving between images
+
+| Action   | Touch                                               | Mouse and keyboard                                   |
+| -------- | --------------------------------------------------- | ---------------------------------------------------- |
+| Next     | Swipe left                                          | <kbd>→</kbd>, the right arrow button                 |
+| Previous | Swipe right                                         | <kbd>←</kbd>, the left arrow button                  |
+| Zoom     | Pinch, or double-tap a spot                         | Scroll, <kbd>+</kbd> / <kbd>-</kbd>, the zoom button |
+| Fit      | Double-tap                                          | Double-click, <kbd>0</kbd>                           |
+| Close    | Tap the image, tap beside it, drag or flick it away | Click the image or beside it, <kbd>Escape</kbd>, ×   |
+
+The arrow buttons show from the `sm` breakpoint up; on phones, swiping replaces
+them. The previous button hides on the first image and the next button on the
+last. A counter such as "2 / 4" shows in the top bar when the group has more
+than one image.
+
+A click on the image closes the viewer at once. A tap waits a moment first, so
+a double tap can still zoom. On a zoomed image, a single tap or click does
+nothing; zoom back out or tap beside it to close.
+
+Opening grows the image from its place on the page through a
+[view transition](/docs/ui/view-transitions). Closing shrinks the viewer into
+whichever image is showing at that moment, so after paging to the third photo
+the viewer lands on the third thumbnail. Browsers without view transitions, and
+visitors who prefer reduced motion, get a short fade instead.
+
+## Footer
+
+`footer` renders under the image in the viewer. It receives the current item
+and its index, so it can change as the reader pages through.
+
+```tsx
+import { HrefLink } from '@vitnode/core/tanstack/link'
+
+;<LightboxGroup
+  footer={(item, index) => (
+    <HrefLink
+      className="underline-offset-4 hover:underline"
+      href={`${topicHref}#photo-${index + 1}`}
+    >
+      Open in topic
+    </HrefLink>
+  )}
+  label={topic.title}
+>
+  {/* LightboxImage children */}
+</LightboxGroup>
+```
+
+The footer sits on a dark gradient, so keep it to light text and short content
+such as a link or a caption. `item.alt` holds the image's `alt` text.
+
+## Image sizes
+
+`LightboxImage` takes every prop of `Img`. Pass the
+[`variants` and `placeholder`](/docs/dev/storage#smaller-sizes-and-placeholders)
+of an uploaded image: the page loads a
+copy that fits `sizes`, the viewer picks one for the screen, and zooming in
+loads the largest. The placeholder blurs in while each image loads.
+
+For images without `variants`, pass `zoomSrc` with a larger file. The page shows
+`src`, and the viewer shows `zoomSrc`.
+
+```tsx
+<LightboxImage alt="Release notes" src={thumbnail} zoomSrc={fullSize} />
+```
+
+With `width` and `height`, the viewer never scales an image past its own size.
+`zoomSrc` turns that limit off, because its size can differ from `src`.
+
+## Loading
+
+The viewer code (the carousel, gestures and zoom) loads the first time someone
+hovers, focuses or taps an image in any group. Pages with images do not
+download it until a reader shows interest.
+
+## Accessibility
+
+- Each image is a button with `aria-haspopup="dialog"`, labelled "Open image:"
+  followed by its `alt` text.
+- `label` names the viewer for screen readers. Without it, the viewer is called
+  "Image viewer".
+- The position ("Image 2 of 4") is announced each time the image changes.
+- Focus stays in the viewer and returns to the page's image on close.
+- Arrow keys page without animation when the visitor prefers reduced motion.
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+### LightboxGroup
+
+<TypeTable
+  type={{
+    children: {
+      description: 'Content containing the `LightboxImage` elements.',
+      type: 'React.ReactNode',
+      required: true,
+    },
+    footer: {
+      description: 'Rendered under the image in the viewer.',
+      type: '(item: LightboxItem, index: number) => React.ReactNode',
+    },
+    label: {
+      description: 'Accessible name of the viewer.',
+      type: 'string',
+      default: '"Image viewer"',
+    },
+  }}
+/>
+
+### LightboxImage
+
+Takes every `Img` prop (`width`, `height`, `variants`, `placeholder`, `sizes`,
+`priority`, `loading`, …) plus:
+
+<TypeTable
+  type={{
+    src: {
+      description: 'The image shown on the page.',
+      type: 'string',
+      required: true,
+    },
+    alt: {
+      description:
+        'Describes the image on the page, on its button and in the viewer.',
+      type: 'string',
+      required: true,
+    },
+    zoomSrc: {
+      description:
+        'A larger file for the viewer. Not needed with `variants`. Defaults to `src`.',
+      type: 'string',
+    },
+    className: {
+      description:
+        'Classes for the button around the image: layout and visibility.',
+      type: 'string',
+    },
+    imageClassName: {
+      description: 'Classes for the image on the page.',
+      type: 'string',
+    },
+  }}
+/>
+
+## Related
+
+- [Image Zoom](/docs/ui/image-zoom) for a single image
+- [Rich text](/docs/content-engine/rich-text) makes each document's images one gallery
+- [Storage](/docs/dev/storage#smaller-sizes-and-placeholders) for image variants and placeholders

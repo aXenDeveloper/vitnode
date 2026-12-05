@@ -144,6 +144,15 @@
     @apply my-4 w-full;
   }
 
+  /* YouTube: the editor puts the class on the iframe, the reader on its wrapper. */
+  [data-youtube-video] {
+    @apply my-4;
+  }
+
+  [data-youtube-video] iframe {
+    @apply aspect-video h-auto w-full rounded-lg border-0;
+  }
+
   .tiptap-image {
     @apply relative my-4 ms-0 me-auto w-fit max-w-full;
 
@@ -170,6 +179,32 @@
     &[data-selected] img {
       @apply ring-ring ring-offset-background ring-2 ring-offset-2;
     }
+  }
+
+  /* Uploaded video: full column width unless resized, aligned like images. */
+  .tiptap-video {
+    @apply relative my-4 ms-0 me-auto w-full max-w-full;
+
+    &[data-align="center"] {
+      @apply mx-auto;
+    }
+
+    &[data-align="right"] {
+      @apply mr-0 ml-auto;
+    }
+
+    /* Natural ratio; tall phone videos stop at most of the viewport. */
+    video {
+      @apply bg-muted block h-auto max-h-[80svh] w-full max-w-full rounded-md;
+    }
+
+    &[data-selected] video {
+      @apply ring-ring ring-offset-background ring-2 ring-offset-2;
+    }
+  }
+
+  .node-video.ProseMirror-selectednode {
+    @apply ring-0;
   }
 
   .tiptap-attachment {

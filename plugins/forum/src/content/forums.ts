@@ -12,6 +12,8 @@ export const forumContainers = defineContentContainer({
       nullable: true,
     }),
     icon: field.icon({ nullable: true }),
+    // Tints the forum's icon tile on the public pages.
+    color: field.color({ nullable: true }),
   },
 
   hierarchy: { maxDepth: 4 },
@@ -30,10 +32,16 @@ export const forumContainers = defineContentContainer({
     },
   },
 
+  // Members follow a forum to hear about new topics in it.
+  follow: true,
+
   publicApi: {
     path: "forums",
-    fields: ["description", "icon"],
+    fields: ["description", "icon", "color"],
   },
+
+  // The page `routes.ts` serves; the AdminCP previews it beside the slug.
+  delivery: { indexPath: "/forum", path: "/forum/:slug" },
 
   admin: { path: "forum/forums" },
 });

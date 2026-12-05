@@ -16,6 +16,7 @@ export interface NotificationActorView {
   id: number;
   name: string;
   nameCode: string;
+  role: { color: null | string; prefix: null | string };
 }
 
 export interface NotificationItemView {

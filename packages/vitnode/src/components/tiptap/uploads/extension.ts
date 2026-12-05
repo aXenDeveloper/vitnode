@@ -13,6 +13,7 @@ import type { EditorUploadRuntime } from "./runtime";
 
 import {
   EDITOR_IMAGE_NODE,
+  EDITOR_UPLOAD_NODE_KINDS,
   EDITOR_UPLOAD_NODES,
   finishedEditorUpload,
   hasFinishedEditorUploads,
@@ -30,7 +31,9 @@ const isAllowedPastedNode = (
 ): boolean => {
   if (runtime === null) return false;
   if (typeof node.attrs.fileId === "number") {
-    return node.type.name === EDITOR_IMAGE_NODE || runtime.attachments;
+    const kind = EDITOR_UPLOAD_NODE_KINDS[node.type.name];
+
+    return kind !== undefined && runtime.kinds.has(kind);
   }
 
   return (
@@ -82,9 +85,9 @@ const carriesStoredFile = (data: DataTransfer | null): boolean =>
   data?.getData("text/html").includes("data-file-id") ?? false;
 
 /**
- * Turns dropped and pasted files into image and attachment nodes while
- * `getRuntime` returns a runtime, strips pasted images and attachments the
- * runtime does not allow, and swaps finished uploads back in after undo/redo.
+ * Turns dropped and pasted files into image, video and attachment nodes while
+ * `getRuntime` returns a runtime, strips pasted uploads the runtime does not
+ * allow, and swaps finished uploads back in after undo/redo.
  */
 export const EditorUploads = Extension.create<EditorUploadsOptions>({
   name: "editorUploads",

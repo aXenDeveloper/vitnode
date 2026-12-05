@@ -1,5 +1,7 @@
 import { camelCase, index } from "drizzle-orm/pg-core";
 
+import type { EditorUploadKind } from "@/lib/shared/editor-uploads";
+
 import { ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM } from "@/lib/mentions/limits";
 
 export const core_roles = camelCase.table.withRLS(
@@ -20,6 +22,16 @@ export const core_roles = camelCase.table.withRLS(
     allowUploadFiles: t.boolean().notNull().default(false),
     totalMaxStorage: t.integer(),
     maxStorageForSubmit: t.integer(),
+    /**
+     * What members of this role may upload into editors: `image`, `video`,
+     * `attachment`. Every role of a member counts.
+     */
+    editorUploadKinds: t
+      .varchar({ length: 16 })
+      .$type<EditorUploadKind>()
+      .array()
+      .notNull()
+      .default(["image"]),
     allowUploadAvatar: t.boolean().notNull().default(true),
     maxAvatarSize: t.integer().notNull().default(2048),
     allowUploadCover: t.boolean().notNull().default(true),

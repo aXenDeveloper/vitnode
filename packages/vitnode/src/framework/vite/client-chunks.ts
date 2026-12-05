@@ -11,7 +11,7 @@ const packages = (names: string) =>
  * priority already has them - which is why the editor's foundations are listed
  * before the emoji data that depends on them.
  */
-export const CLIENT_CHUNK_GROUPS = [
+const CLIENT_CHUNK_GROUPS = [
   {
     name: "react",
     priority: 40,

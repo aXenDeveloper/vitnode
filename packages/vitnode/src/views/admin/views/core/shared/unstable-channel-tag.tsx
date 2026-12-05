@@ -8,8 +8,9 @@ import { unstableChannelLabel, unstableChannelOf } from "./unstable-channel";
 /**
  * A flask badge naming the pre-release channel of `version` (`Canary`, `Beta`,
  * `RC`, …); renders nothing for a stable version. Release candidates get a
- * neutral outline, every other channel the warning tone. Reads the
- * `admin.global` shell messages, so it works on any AdminCP route.
+ * neutral outline, every other channel the warning tone. Reads
+ * `admin.global.unstable`: a route's `RouteMessages` replaces the shell's
+ * messages, so every route rendering it must list that namespace.
  */
 export const UnstableChannelTag = ({ version }: { version: string }) => {
   const t = useTranslations("admin.global.unstable");

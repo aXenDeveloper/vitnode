@@ -8,6 +8,11 @@
         "reply": "{actor} replied to your comment in \"{title}\"",
         "followed": "{actor} commented on \"{title}\", a topic you follow"
       },
+      "forum_topic": {
+        "label": "New topics in forums you follow",
+        "description": "Someone starts a topic in a forum you follow.",
+        "published": "{actor} started \"{title}\" in {container}"
+      },
       "comment_decision": {
         "label": "Comment reviews",
         "description": "A moderator approves or rejects a comment you submitted.",

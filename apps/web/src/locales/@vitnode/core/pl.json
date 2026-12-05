@@ -14,7 +14,7 @@
   "@vitnode/core:files": "Pliki",
   "@vitnode/core:files:can_delete": "Usuwanie plików",
   "@vitnode/core:files:can_download": "Pobieranie plików",
-  "@vitnode/core:files:can_upload": "Przesyłanie obrazów w edytorach",
+  "@vitnode/core:files:can_upload": "Przesyłanie obrazów, filmów i plików w edytorach",
   "@vitnode/core:files:can_view": "Wyświetlanie przesłanych plików",
   "@vitnode/core:notifications": "Powiadomienia",
   "@vitnode/core:notifications:can_edit": "Edycja ustawień powiadomień",
@@ -780,6 +780,14 @@
           "or": "lub",
           "total_max_storage": "Całkowity maks. rozmiar pamięci",
           "unlimited": "Bez limitu"
+        },
+        "editor_uploads": {
+          "image": "Przesyłanie obrazów w edytorach",
+          "image_desc": "PNG, JPEG, WebP, GIF lub AVIF, do 10 MB każdy, we wpisach i innych tekstach.",
+          "video": "Przesyłanie filmów w edytorach",
+          "video_desc": "MP4 lub WebM, do 20 MB każdy, odtwarzane bezpośrednio we wpisie.",
+          "attachment": "Załączanie dokumentów w edytorach",
+          "attachment_desc": "PDF, Word, PowerPoint lub ZIP, do 20 MB każdy, jako karty do pobrania."
         },
         "edit_own_content": {
           "allow": "Zezwól na edycję własnych treści",
@@ -3464,6 +3472,16 @@
       "cancel": "Anuluj",
       "clear_filters": "Wyczyść filtry",
       "close": "Zamknij",
+      "lightbox": {
+        "title": "Przeglądarka zdjęć",
+        "open": "Otwórz zdjęcie: {alt}",
+        "open_untitled": "Otwórz zdjęcie",
+        "previous": "Poprzednie zdjęcie",
+        "next": "Następne zdjęcie",
+        "zoom_in": "Powiększ",
+        "zoom_out": "Pomniejsz",
+        "position": "Zdjęcie {current} z {total}"
+      },
       "color_presets": {
         "blue": "Niebieski",
         "dark_blue": "Ciemnoniebieski",
@@ -3546,6 +3564,18 @@
           "left": "Wyrównaj do lewej",
           "right": "Wyrównaj do prawej"
         },
+        "youtube": {
+          "label": "Film z YouTube",
+          "title": "Osadź film z YouTube",
+          "desc": "Wklej link do filmu z YouTube. Możesz też wkleić link bezpośrednio do edytora.",
+          "src": {
+            "label": "Link do filmu",
+            "desc": "Link youtube.com lub youtu.be. Czas startu w linku (t=…) zostanie zachowany.",
+            "invalid": "To nie jest link do filmu z YouTube."
+          },
+          "submit": "Osadź film",
+          "hint": "Odtwarzany we wpisie, bez śledzących ciasteczek"
+        },
         "audio": {
           "desc": "Wklej link do pliku audio, na przykład mp3, wav lub ogg.",
           "hint": "Osadź plik mp3, wav lub ogg",
@@ -3599,6 +3629,12 @@
           "uploading": "Przesyłanie…",
           "open": "Otwórz {name}"
         },
+        "video": {
+          "label": "Film",
+          "hint": "MP4 lub WebM, do 20 MB",
+          "uploading": "Przesyłanie filmu…",
+          "remove": "Usuń film"
+        },
         "mention": {
           "label": "Osoby do wspomnienia",
           "hint": "Wpisz nazwę, aby wspomnieć osobę.",
@@ -3617,11 +3653,13 @@
           },
           "deleted_file": "Plik został usunięty",
           "deleted_image": "Obraz został usunięty",
+          "deleted_video": "Film usunięty",
           "reuse": {
             "from": "Użyj ponownie z: {languages}",
             "insert": "Wstaw {name}",
             "insert_all": "Wstaw wszystkie ({count})",
-            "image": "Obraz"
+            "image": "Obraz",
+            "video": "Film"
           },
           "restricted_title": "Dostępny jest załącznik.",
           "restricted_desc": "Nie masz uprawnień do jego pobrania."
@@ -3923,6 +3961,10 @@
         "bell_label": "Powiadomienia",
         "bell_label_unread": "Powiadomienia, {count, plural, one {# nieprzeczytane} few {# nieprzeczytane} many {# nieprzeczytanych} other {# nieprzeczytanych}}",
         "mark_all_read": "Oznacz wszystkie jako przeczytane",
+        "day": {
+          "today": "Dzisiaj",
+          "yesterday": "Wczoraj"
+        },
         "all_read": "Wszystko przeczytane",
         "all_read_desc": "Wszystkie powiadomienia są oznaczone jako przeczytane.",
         "mark_read": "Oznacz jako przeczytane",
@@ -4834,7 +4876,9 @@
         "delete": "Usuń",
         "moveSuccess": "Przeniesiono",
         "moveSuccessDesc": "„{name}” jest w nowym miejscu.",
-        "moveFailed": "Nie udało się przenieść „{name}”"
+        "moveFailed": "Nie udało się przenieść „{name}”",
+        "viewIndex": "Zobacz: {name}",
+        "viewOnSite": "Zobacz na stronie"
       },
       "dnd": {
         "instructions": "Naciśnij spację lub Enter, aby podnieść element. Przesuwaj go strzałkami w górę i w dół, a strzałkami w lewo i w prawo zmieniaj poziom zagnieżdżenia. Naciśnij ponownie spację lub Enter, aby go upuścić, albo Escape, aby anulować.",
@@ -4886,7 +4930,27 @@
         "cancel": "Anuluj",
         "success": "Usunięto: {name}",
         "successDesc": "Usunięto „{name}” z drzewa.",
-        "failed": "Nie udało się usunąć „{name}”"
+        "failed": "Nie udało się usunąć „{name}”",
+        "movedDesc": "Zawartość przeniesiono do \"{target}\", a \"{name}\" zniknęło z drzewa.",
+        "deletedContentDesc": "\"{name}\" i cała jego zawartość zostały usunięte.",
+        "content": {
+          "intro": "\"{name}\" nadal zawiera treści. Najpierw wybierz, co się z nimi stanie.",
+          "checking": "Sprawdzanie zawartości...",
+          "loadError": "Nie udało się sprawdzić zawartości.",
+          "retry": "Spróbuj ponownie",
+          "action": "Co zrobić z zawartością",
+          "move": "Przenieś",
+          "moveDesc": "Wszystko zachowa historię i trafi tam, gdzie wskażesz.",
+          "noTargets": "Nie ma dokąd przenieść zawartości. Najpierw utwórz inne miejsce.",
+          "delete": "Usuń",
+          "deleteDesc": "Trwale usuń ją razem z \"{name}\" i wszystkim, co jest z nią powiązane. Tej operacji nie można cofnąć.",
+          "target": "Przenieś do",
+          "targetRequired": "Wybierz, dokąd trafi zawartość.",
+          "confirmName": "Wpisz <b>{name}</b>, aby potwierdzić",
+          "confirmNameInvalid": "Wpisz nazwę dokładnie tak, jak jest pokazana.",
+          "submitMove": "Przenieś zawartość i usuń",
+          "submitDelete": "Usuń wszystko"
+        }
       },
       "errors": {
         "cycle": "Element nie może trafić do samego siebie ani do niczego, co zawiera.",
@@ -4897,6 +4961,7 @@
         "invalidMetadata": "Niektóre szczegóły nie pasują do tego, czego oczekuje ta kolekcja.",
         "invalidPolicy": "Niektóre ustawienia publikowania są nieprawidłowe dla tej kolekcji.",
         "invalidPosition": "Ta pozycja jest poza listą. Odśwież i spróbuj ponownie.",
+        "invalidTarget": "Wybierz inny element tej kolekcji, do którego trafi zawartość.",
         "limitReached": "Ta kolekcja jest pełna. Usuń coś, zanim dodasz więcej.",
         "maxDepth": "Zagnieżdżenie byłoby głębsze, niż pozwala ta kolekcja.",
         "notFound": "Ten element już nie istnieje - ktoś mógł go usunąć. Odśwież listę.",

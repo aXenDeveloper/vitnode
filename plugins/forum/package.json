@@ -37,6 +37,7 @@
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^4.13.23",
     "lucide-react": "^1.84.0",
+    "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",

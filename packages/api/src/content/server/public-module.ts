@@ -1,4 +1,5 @@
 import type { BuildModuleReturn } from "../../lib/module";
+import type { ContentContainerFollowRoutesOf } from "../containers/server/public-routes";
 import type { AnyContentContainerDefinition } from "../containers/types";
 import type { AnyContentTypeDefinition } from "../types";
 import type { AnyContentModel } from "./model";
@@ -30,10 +31,17 @@ export type ContentPublicModuleOf<P extends string, Model> = Model extends {
     : never
   : never;
 
+/**
+ * Every generated public route of one container collection, including the
+ * follow routes only when it has `follow: true`.
+ */
 export type ContentContainerPublicRoutes<
   P extends string,
   TDefinition extends AnyContentContainerDefinition,
-> = ReturnType<typeof buildContentContainerPublicRoutes<TDefinition, P>>;
+> = (
+  | ContentContainerFollowRoutesOf<TDefinition, P>[number]
+  | ReturnType<typeof buildContentContainerPublicRoutes<TDefinition, P>>[number]
+)[];
 
 export type ContentContainerPublicModuleOf<
   P extends string,

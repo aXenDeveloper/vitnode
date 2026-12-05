@@ -8,6 +8,7 @@ import {
   CornerDownRightIcon,
   CornerLeftUpIcon,
   FolderIcon,
+  GlobeIcon,
   GripVerticalIcon,
   LockIcon,
   MoreHorizontalIcon,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { NewTabIndicator } from "@/components/new-tab-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ContainerIcon } from "@/components/ui/container-icon";
@@ -78,13 +80,16 @@ const IndentGuides = ({ depth }: { depth: number }) =>
 const ContainerGlyph = ({
   glyph,
   icon,
+  tint,
 }: {
   glyph?: null | string;
   icon?: React.ReactNode;
+  tint?: null | string;
 }) => (
   <span
     aria-hidden
     className="text-muted-foreground flex shrink-0 items-center [&_svg]:size-4"
+    style={tint ? { color: tint } : undefined}
   >
     <ContainerIcon fallback={<>{icon ?? <FolderIcon />}</>} value={glyph} />
   </span>
@@ -95,11 +100,13 @@ const ContainerRowMenu = ({
   container,
   moves,
   permissions,
+  publicHref,
 }: {
   actions: ContainerRowActions;
   container: AdminContentContainer;
   moves: ContainerRowMoves;
   permissions: ContainerRowPermissions;
+  publicHref?: null | string;
 }) => {
   const t = useTranslations("core.containers.list");
   const tPolicies = useTranslations("core.containers.policies");
@@ -129,6 +136,29 @@ const ContainerRowMenu = ({
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56">
+        {publicHref ? (
+          <>
+            <DropdownMenuItem
+              render={
+                <a
+                  href={publicHref}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                />
+              }
+            >
+              <GlobeIcon />
+              {t("viewOnSite")}
+              <NewTabIndicator />
+            </DropdownMenuItem>
+            {permissions.canEdit ||
+            moves.canAddChild ||
+            showMoves ||
+            permissions.canDelete ? (
+              <DropdownMenuSeparator />
+            ) : null}
+          </>
+        ) : null}
         {permissions.canEdit ? (
           <DropdownMenuItem
             onClick={() => {
@@ -254,11 +284,14 @@ const ContainerRowMenu = ({
 
 const ContainerRowExpander = ({
   childCount,
+  hasExpanders,
   isCollapsed,
   name,
   onToggle,
 }: {
   childCount: number;
+  /** Whether any row of the tree has children, so names line up beside a chevron. */
+  hasExpanders: boolean;
   isCollapsed: boolean;
   name: string;
   onToggle: () => void;
@@ -266,7 +299,9 @@ const ContainerRowExpander = ({
   const t = useTranslations("core.containers.list");
 
   if (childCount === 0) {
-    return <span aria-hidden className="size-6 shrink-0" />;
+    return hasExpanders ? (
+      <span aria-hidden className="size-6 shrink-0 pointer-coarse:size-10" />
+    ) : null;
   }
 
   return (
@@ -301,7 +336,7 @@ const ContainerRowLabel = ({
   isCollapsed: boolean;
 }) => (
   <>
-    <ContainerGlyph glyph={container.glyph} icon={icon} />
+    <ContainerGlyph glyph={container.glyph} icon={icon} tint={container.tint} />
     <span className="truncate text-sm font-medium">
       {containerLabel(container)}
     </span>
@@ -322,22 +357,28 @@ export const SortableContainerRow = ({
   container,
   depth,
   disabled,
+  hasExpanders,
   icon,
   isCollapsed,
   isInvalidDrop,
   moves,
   permissions,
+  publicHref,
 }: {
   actions: ContainerRowActions;
   childCount: number;
   container: AdminContentContainer;
   depth: number;
   disabled: boolean;
+  /** Whether any row of the tree has children; see `ContainerRowExpander`. */
+  hasExpanders: boolean;
   icon?: React.ReactNode;
   isCollapsed: boolean;
   isInvalidDrop: boolean;
   moves: ContainerRowMoves;
   permissions: ContainerRowPermissions;
+  /** The container's public page, when the collection has one. */
+  publicHref?: null | string;
 }) => {
   const t = useTranslations("core.containers.list");
   const {
@@ -353,6 +394,7 @@ export const SortableContainerRow = ({
     id: container.id,
   });
   const showMenu =
+    !!publicHref ||
     permissions.canEdit ||
     permissions.canDelete ||
     moves.canAddChild ||
@@ -398,6 +440,7 @@ export const SortableContainerRow = ({
 
         <ContainerRowExpander
           childCount={childCount}
+          hasExpanders={hasExpanders}
           isCollapsed={isCollapsed}
           name={containerLabel(container)}
           onToggle={() => {
@@ -438,6 +481,7 @@ export const SortableContainerRow = ({
             container={container}
             moves={moves}
             permissions={permissions}
+            publicHref={publicHref}
           />
         ) : null}
       </div>
@@ -475,7 +519,11 @@ export const ContainerDragChip = ({
         <GripVerticalIcon className="size-4" />
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2.5 px-1.5">
-        <ContainerGlyph glyph={container.glyph} icon={icon} />
+        <ContainerGlyph
+          glyph={container.glyph}
+          icon={icon}
+          tint={container.tint}
+        />
         <span className="truncate text-sm font-medium">
           {containerLabel(container)}
         </span>

@@ -1,5 +1,3 @@
-import { mkdirSync } from "node:fs";
-
 import type { CommandContext, OutputOptions } from "../context";
 import type { DatabaseServices } from "../db/database";
 import type { ViteDevApi } from "../dev/vite-dev";
@@ -62,7 +60,7 @@ const apiHost = (host: DevOptions["host"]): string | undefined =>
  * `false` - the variable reaches every package a workspace's `dev` starts,
  * where a flag would have to be added to each script.
  */
-export const devTypecheckEnabled = (
+const devTypecheckEnabled = (
   options: Pick<DevOptions, "typecheck">,
   env: NodeJS.ProcessEnv,
 ): boolean =>
@@ -128,7 +126,6 @@ export const runDevCommand = async (
     const typecheck = devTypecheckEnabled(options, env);
     // `tsc --watch` and the runner meet here: one writes, the other copies.
     const staging = declarationsStagingDir(project.root);
-    mkdirSync(staging, { recursive: true });
     ui.info(
       "Watching sources - apps using this plugin reload as dist/ changes",
     );

@@ -69,7 +69,10 @@ const toNode = (
   emojis: EmojiItem[],
 ): null | RichTextNode => {
   if (typeof json.type !== "string") return null;
-  const isUpload = json.type === "image" || json.type === "attachment";
+  const isUpload =
+    json.type === "image" ||
+    json.type === "attachment" ||
+    json.type === "video";
   if (
     isUpload &&
     typeof json.attrs?.src !== "string" &&

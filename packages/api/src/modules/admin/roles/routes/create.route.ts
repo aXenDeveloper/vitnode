@@ -11,6 +11,7 @@ import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
 import { saveLanguageWords } from "@/lib/save-language-words";
 
 import {
+  zodRoleEditorUploadKindsSchema,
   zodRoleEditOwnContentMinutesSchema,
   zodRoleImageSizeSchema,
   zodRoleMaxMentionsPerItemSchema,
@@ -26,6 +27,7 @@ export const zodCreateRoleAdminSchema = z.object({
   allowUploadFiles: z.boolean().optional(),
   totalMaxStorage: zodRoleStorageSchema.optional(),
   maxStorageForSubmit: zodRoleStorageSchema.optional(),
+  editorUploadKinds: zodRoleEditorUploadKindsSchema.optional(),
   allowUploadAvatar: z.boolean().optional(),
   allowEditPersonalInfo: z.boolean().optional(),
   allowDeleteAccount: z.boolean().optional(),
@@ -80,6 +82,7 @@ export const createRoleAdminRoute = buildRoute({
       allowUploadFiles,
       totalMaxStorage,
       maxStorageForSubmit,
+      editorUploadKinds,
       allowUploadAvatar,
       allowEditPersonalInfo,
       allowDeleteAccount,
@@ -105,6 +108,9 @@ export const createRoleAdminRoute = buildRoute({
           allowUploadFiles: allowUploadFiles ?? false,
           totalMaxStorage: totalMaxStorage ?? null,
           maxStorageForSubmit: maxStorageForSubmit ?? null,
+          ...(editorUploadKinds === undefined
+            ? {}
+            : { editorUploadKinds: [...new Set(editorUploadKinds)] }),
           ...(allowUploadAvatar === undefined ? {} : { allowUploadAvatar }),
           ...(allowEditPersonalInfo === undefined
             ? {}

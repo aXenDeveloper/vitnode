@@ -146,6 +146,14 @@ export interface NotificationTypeDefinition<TData = Record<string, unknown>> {
    * out of the list.
    */
   present: (args: NotificationPresentArgs<TData>) => NotificationPresentation;
+  /**
+   * The item only makes sense while someone who caused it still has an
+   * account, as in "Ada reacted to your post". Deleting an account clears it
+   * from the events it caused; an event without an actor is not delivered or
+   * emailed, and an inbox item none of whose actors remain is removed the next
+   * time it is listed. Grouped items keep the actors that remain.
+   */
+  requiresActor?: boolean;
   /** Validates `data` on publish and whenever stored data is read. */
   schema: z.ZodType<TData>;
   /** The only subject type `publish()` accepts for this type, e.g. `"forum.topic"`. */
