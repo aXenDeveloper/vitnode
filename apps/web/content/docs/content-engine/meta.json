@@ -27,6 +27,7 @@
     "threads-live",
     "notifications",
     "follows",
+    "container-follows",
     "---Organization---",
     "relations",
     "relations-advanced",

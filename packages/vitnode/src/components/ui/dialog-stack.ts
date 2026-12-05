@@ -99,6 +99,7 @@ export const useDialogStack = () => {
   );
 
   React.useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent -- the parent dialog renders this one as `children`, so measured bounds can only reach it through context
     reportToParent?.(bounds);
   }, [reportToParent, bounds]);
 

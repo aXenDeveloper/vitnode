@@ -1,3 +1,4 @@
+import { spinner as createSpinner, log } from "@clack/prompts";
 import { existsSync } from "node:fs";
 import {
   copyFile,
@@ -9,7 +10,6 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import ora from "ora";
 import color from "picocolors";
 
 import type { InitGitResult } from "../helpers/init-git.js";
@@ -17,11 +17,11 @@ import type { CreateCliReturn } from "../questions.js";
 
 import { getAvailablePackageManagers } from "../helpers/get-available-package-managers.js";
 import { initGitRepository } from "../helpers/init-git.js";
-import { generateMigrationsVitnode } from "../helpers/init-vitnode.js";
 import { installDependencies } from "../helpers/install-dependencies.js";
 import { isFolderEmpty } from "../helpers/is-folder-empty.js";
 import { createDockerFiles } from "./create-docker.js";
 import { createPackageJSON } from "./create-package-json.js";
+import { gateDevOnDatabase } from "./turbo-config.js";
 
 const GIT_WARNINGS: Record<Exclude<InitGitResult, "created">, string> = {
   "already-in-repository":
@@ -76,16 +76,12 @@ export const createVitNode = async ({
   appName: string;
   root: string;
 }) => {
-  const spinner = ora(
-    `Creating a new VitNode app in ${color.green(root)}. Using ${color.green(packageManager)}...`,
-  ).start();
-
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = dirname(__filename);
   const templatePath = join(__dirname, "..", "..", "..", "copy-of-vitnode-app");
   if (!existsSync(templatePath)) {
-    spinner.fail(
-      `\n${color.red("Error!")} Template path ${color.cyan(templatePath)} does not exist.`,
+    log.error(
+      `${color.red("Error!")} Template path ${color.cyan(templatePath)} does not exist.`,
     );
     process.exit(1);
   }
@@ -94,12 +90,21 @@ export const createVitNode = async ({
   if (!isFolderEmpty(root, appName)) {
     process.exit(1);
   }
+
+  // Started after the checks above: a clack spinner owns its terminal line, so
+  // what `isFolderEmpty` prints would land on it, and a spinner still running
+  // at `process.exit` reports itself as cancelled.
+  const spinner = createSpinner();
+  spinner.start(
+    `Creating a new VitNode app in ${color.green(root)}. Using ${color.green(packageManager)}...`,
+  );
+
   const monorepoStructure = {
     api: join(root, "apps", "api"),
     web: join(root, "apps", "web"),
   };
 
-  spinner.text = "Preparing the project structure...";
+  spinner.message("Preparing the project structure...");
   if (monorepo || mode === "apiMonorepo") {
     monorepo = true;
     const dirsToCreate: string[] = [];
@@ -114,7 +119,7 @@ export const createVitNode = async ({
     );
   }
 
-  spinner.text = "Copying files...";
+  spinner.message("Copying files...");
   await cp(join(templatePath, ".vscode"), join(root, ".vscode"), {
     recursive: true,
   });
@@ -216,6 +221,13 @@ export const createVitNode = async ({
       join(root, ".gitignore_template"),
     );
   }
+  if (monorepo) {
+    // The package names `createPackageJSON` gives the two apps.
+    await gateDevOnDatabase({
+      databaseOwner: mode === "singleApp" ? "web" : "api",
+      root,
+    });
+  }
 
   if (deploy === "bun" && mode !== "onlyApi") {
     const viteConfigPath = join(
@@ -236,7 +248,7 @@ export const createVitNode = async ({
   }
 
   if (oxlint) {
-    spinner.text = "Copying Oxlint & Oxfmt files...";
+    spinner.message("Copying Oxlint & Oxfmt files...");
     if (monorepo) {
       if (existsSync(monorepoStructure.api)) {
         await cp(join(templatePath, "oxlint"), monorepoStructure.api, {
@@ -261,7 +273,7 @@ export const createVitNode = async ({
     }
   }
 
-  spinner.text = "Renaming special files...";
+  spinner.message("Renaming special files...");
   await rename(join(root, ".gitignore_template"), join(root, ".gitignore"));
   if (mode === "apiMonorepo" || monorepo) {
     if (existsSync(join(monorepoStructure.api, ".gitignore_template"))) {
@@ -278,7 +290,7 @@ export const createVitNode = async ({
     }
   }
 
-  spinner.text = "Creating package.json...";
+  spinner.message("Creating package.json...");
   await createPackageJSON({
     root,
     appName,
@@ -291,13 +303,13 @@ export const createVitNode = async ({
   });
 
   if ((mode === "apiMonorepo" || monorepo) && packageManager === "pnpm") {
-    spinner.text = "Creating pnpm-workspace.yaml...";
+    spinner.message("Creating pnpm-workspace.yaml...");
     const pnpmWorkspaceContent = `packages:\n  - 'apps/*'\n  - 'plugins/*'\n`;
     await writeFile(join(root, "pnpm-workspace.yaml"), pnpmWorkspaceContent);
   }
 
   if (docker) {
-    spinner.text = "Copying docker files...";
+    spinner.message("Copying docker files...");
     await copyFile(
       join(templatePath, "docker", "docker-compose.yml"),
       join(root, "docker-compose.yml"),
@@ -331,7 +343,7 @@ export const createVitNode = async ({
   // of a workspace rather than beside each app, so in that one layout the
   // relative path has to climb further. pnpm links the package into the app's
   // own `node_modules`, where the committed path is already correct.
-  spinner.text = "Updating VitNode paths...";
+  spinner.message("Updating VitNode paths...");
   if (
     (mode === "apiMonorepo" || monorepo) &&
     packageManager === "npm" &&
@@ -349,7 +361,7 @@ export const createVitNode = async ({
   }
 
   if (mode === "apiMonorepo") {
-    spinner.text = "Setting up environment variables...";
+    spinner.message("Setting up environment variables...");
     const envExamplePath = join(monorepoStructure.web, ".env.example");
     if (existsSync(envExamplePath)) {
       await rename(envExamplePath, join(monorepoStructure.web, ".env"));
@@ -357,13 +369,13 @@ export const createVitNode = async ({
   }
 
   if (install) {
-    spinner.text = "Installing dependencies...";
     await installDependencies({
       packageManager,
       cwd: root,
+      spinner,
     });
 
-    spinner.text = "Preparing README...";
+    spinner.message("Preparing README...");
     await copyFile(join(templatePath, "README.md"), join(root, "README.md"));
     let readmeContent = await readFile(join(root, "README.md"), "utf-8");
     readmeContent = readmeContent.replaceAll("pnpm", packageManager);
@@ -417,56 +429,15 @@ See [Docker](https://vitnode.com/docs/dev/deployments/docker) in the docs.
 `;
     }
     await writeFile(join(root, "README.md"), readmeContent);
-
-    spinner.text = "Generating migrations...";
-    let migrationsCwd: string;
-    if (mode === "apiMonorepo" || (monorepo && mode !== "singleApp")) {
-      migrationsCwd = monorepoStructure.api;
-    } else if (mode === "singleApp" && monorepo) {
-      migrationsCwd = monorepoStructure.web;
-    } else {
-      migrationsCwd = root;
-    }
-    /**
-     * Awaited, and a failure stops the CLI rather than being reported as a
-     * success.
-     *
-     * It used to be called without `await` around a `spawn` nobody listened to,
-     * two lines above `spinner.succeed("Success! Created …")` - so the message
-     * printed while `drizzle-kit` was still running, a non-zero exit was never
-     * seen, and the process could exit leaving the child writing into a
-     * directory the user had been told was finished.
-     *
-     * This is a convenience: it *generates* migrations, it does not apply them,
-     * and the generated `dev` script runs `vitnode db:prepare` before any
-     * runtime starts - so a project whose migrations were not generated here
-     * still migrates itself on first `dev`. The failure is surfaced anyway,
-     * because the alternative is a CLI that says "Success!" about work it knows
-     * did not happen.
-     */
-    try {
-      await generateMigrationsVitnode({
-        packageManager,
-        cwd: migrationsCwd,
-      });
-    } catch (error) {
-      spinner.fail(
-        `${color.red("Error!")} Created ${color.cyan(appName)}, but could not generate its migrations.`,
-      );
-      console.error(
-        color.red(error instanceof Error ? error.message : String(error)),
-      );
-      process.exit(1);
-    }
   }
 
   let gitResult: InitGitResult | undefined;
   if (git) {
-    spinner.text = "Initializing git repository...";
+    spinner.message("Initializing git repository...");
     gitResult = await initGitRepository({ root });
   }
 
-  spinner.succeed(
+  spinner.stop(
     `${color.green("Success!")} Created ${color.cyan(appName)} at ${color.cyan(root)}`,
   );
 

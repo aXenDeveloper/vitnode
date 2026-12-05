@@ -13,6 +13,7 @@ import {
   core_notification_events,
   core_notification_receipts,
 } from "@/database/notifications";
+import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
 import { parseStoredNotificationData } from "@/lib/notifications/registry";
 import {
@@ -60,6 +61,8 @@ export interface NotificationActor {
   id: number;
   name: string;
   nameCode: string;
+  /** The primary role's name color and prefix icon, for `UserFormat`. */
+  role: { color: null | string; prefix: null | string };
 }
 
 interface ActorSummary {
@@ -84,15 +87,22 @@ export const loadActors = async (
       id: core_users.id,
       name: core_users.name,
       nameCode: core_users.nameCode,
+      roleColor: core_roles.color,
+      rolePrefix: core_roles.prefix,
     })
     .from(core_users)
+    .leftJoin(core_roles, eq(core_roles.id, core_users.roleId))
     .leftJoin(core_files, eq(core_files.id, core_users.avatarId))
     .where(inArray(core_users.id, unique));
 
   return new Map(
-    rows.map(({ avatarKey, ...row }) => [
+    rows.map(({ avatarKey, roleColor, rolePrefix, ...row }) => [
       row.id,
-      { ...row, avatarUrl: storageUrlOf(c, avatarKey) },
+      {
+        ...row,
+        avatarUrl: storageUrlOf(c, avatarKey),
+        role: { color: roleColor, prefix: rolePrefix },
+      },
     ]),
   );
 };
@@ -168,16 +178,20 @@ export const checkNotificationAccess = async ({
   c,
   data,
   event,
+  hasActor = event.actorId !== null,
   registered,
   userIds,
 }: {
   c: NotificationsContext;
   data: unknown;
   event: NotificationEventRow;
+  /** Whether anyone who caused it still has an account; defaults to the event's own actor. */
+  hasActor?: boolean;
   registered: RegisteredNotificationType;
   userIds: number[];
 }): Promise<Set<number>> => {
-  const { access } = registered.definition;
+  const { access, requiresActor } = registered.definition;
+  if (requiresActor && !hasActor) return new Set();
   if (!access) return new Set(userIds);
 
   return new Set(await access({ c, data, subject: subjectOf(event), userIds }));

@@ -1,4 +1,6 @@
 export interface NotificationTitlePart {
+  /** The actor's name, when this part is one; quoted subjects never are. */
+  actor?: string;
   emphasis: boolean;
   start: number;
   text: string;
@@ -23,7 +25,7 @@ const unquote = (value: string) => {
  *
  * @example
  * splitNotificationTitle('Ada commented on "Welcome"', ["Ada"]);
- * // [{ emphasis: true, start: 0, text: "Ada" },
+ * // [{ actor: "Ada", emphasis: true, start: 0, text: "Ada" },
  * //  { emphasis: false, start: 3, text: " commented on " },
  * //  { emphasis: true, start: 17, text: "Welcome" }]
  */
@@ -46,7 +48,13 @@ export const splitNotificationTitle = (
         text: title.slice(cursor, match.index),
       });
     }
-    parts.push({ emphasis: true, start: match.index, text: unquote(match[0]) });
+    const text = unquote(match[0]);
+    parts.push({
+      ...(text === match[0] ? { actor: text } : {}),
+      emphasis: true,
+      start: match.index,
+      text,
+    });
     cursor = match.index + match[0].length;
   }
 

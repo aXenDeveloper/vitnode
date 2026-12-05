@@ -6,6 +6,7 @@ import { nitro as nitroPlugin } from "nitro/vite";
 import type { VitNodeEnvOptions } from "./env";
 import type { VitNodePluginRoutesOptions } from "./plugin-routes";
 
+import { vitNodeClientChunks } from "./client-chunks";
 import { vitNodeDevError } from "./dev-error";
 import { vitNodeEnv } from "./env";
 import { vitNodeOptimizeDeps } from "./optimize-deps";
@@ -73,6 +74,7 @@ export const vitnode = ({
 }: VitNodeViteOptions): Plugin[] => [
   vitNodeEnv({ clientEnv, webSocket }),
   vitNodeOptimizeDeps(),
+  vitNodeClientChunks(),
   vitNodeSsrExternals({ appRoot }),
   vitNodeTailwindSources({ appRoot }),
   vitNodePluginRoutes({ appRoot, hostRoutesDir }),

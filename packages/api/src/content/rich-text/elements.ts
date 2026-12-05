@@ -3,8 +3,14 @@ import {
   editorAttachmentKindOf,
   editorAttachmentMeta,
   isEditorImageWrap,
+  isEditorVideoMimeType,
   normalizeEditorImageWidth,
 } from "../../lib/shared/editor-uploads";
+import {
+  imagePlaceholderColor,
+  imageSrcSet,
+  type ImageVariant,
+} from "../../lib/shared/images";
 import {
   RICH_TEXT_SPAN_LIMITS,
   type RichTextAttrs,
@@ -13,6 +19,7 @@ import {
 } from "./document";
 import { richTextMentionHref, richTextMentionOf } from "./mentions";
 import { richTextToPlainText } from "./plain-text";
+import { youtubeEmbedUrl, youtubeStartOf, youtubeVideoIdOf } from "./youtube";
 
 export const RICH_TEXT_SLOT = 0;
 
@@ -109,7 +116,7 @@ const CODE_LANGUAGE = /^[a-z0-9][\w#+.-]{0,31}$/i;
 
 const HEADING_LEVELS: ReadonlySet<number> = new Set([1, 2, 3, 4, 5, 6]);
 
-const positiveInteger = (value: unknown): null | number =>
+export const positiveInteger = (value: unknown): null | number =>
   typeof value === "number" && Number.isInteger(value) && value > 0
     ? value
     : null;
@@ -269,6 +276,42 @@ const fileIdAttr = (
   return fileId === null ? {} : { "data-file-id": fileId };
 };
 
+const MAX_IMAGE_VARIANTS = 8;
+
+/**
+ * The smaller copies of a rich-text image, as the read path attached them
+ * from its file record (`attrs.variants`), each source sanitised like `src`.
+ * Browser-safe.
+ */
+export const richTextImageVariantsOf = (
+  attrs: RichTextAttrs | undefined,
+): ImageVariant[] =>
+  Array.isArray(attrs?.variants)
+    ? attrs.variants.slice(0, MAX_IMAGE_VARIANTS).flatMap(item => {
+        if (typeof item !== "object" || item === null) return [];
+        const { src, width } = item as Record<string, unknown>;
+        const safe = sanitizeRichTextSrc(src);
+        const pixels = positiveInteger(width);
+
+        return safe === null || pixels === null
+          ? []
+          : [{ src: safe, width: pixels }];
+      })
+    : [];
+
+/** The prose column an image fills at 100% width, for `sizes`. */
+const IMAGE_COLUMN_REM = 48;
+
+/**
+ * The `sizes` of a rich-text image shown at `width` percent of the column:
+ * the share of a 48rem column on wide screens, of the viewport below it.
+ */
+export const richTextImageSizes = (width: null | number): string => {
+  const share = (width ?? 100) / 100;
+
+  return `(min-width: ${IMAGE_COLUMN_REM}rem) ${Math.round(IMAGE_COLUMN_REM * share * 100) / 100}rem, ${Math.round(share * 100)}vw`;
+};
+
 const imageElement = (node: RichTextNode): null | RichTextElement => {
   const src = sanitizeRichTextSrc(node.attrs?.src);
   if (src === null) return null;
@@ -281,6 +324,11 @@ const imageElement = (node: RichTextNode): null | RichTextElement => {
   const wrap = isEditorImageWrap(node.attrs?.wrap) ? node.attrs.wrap : "none";
   const naturalWidth = positiveInteger(node.attrs?.naturalWidth);
   const naturalHeight = positiveInteger(node.attrs?.naturalHeight);
+  const srcset = imageSrcSet(richTextImageVariantsOf(node.attrs), {
+    src,
+    width: naturalWidth,
+  });
+  const placeholder = imagePlaceholderColor(node.attrs?.placeholder);
 
   const align = sanitizeRichTextAlign(node.attrs?.textAlign);
   const style = {
@@ -302,12 +350,59 @@ const imageElement = (node: RichTextNode): null | RichTextElement => {
             decoding: "async",
             loading: "lazy",
             src,
+            ...(srcset === null
+              ? {}
+              : { sizes: richTextImageSizes(width), srcset }),
             ...fileIdAttr(node),
             ...(naturalWidth !== null && naturalHeight !== null
               ? { height: naturalHeight, width: naturalWidth }
               : {}),
           },
+          ...(placeholder === null
+            ? {}
+            : { style: { backgroundColor: placeholder } }),
           tag: "img",
+        },
+      ],
+      tag: "figure",
+    },
+    Object.keys(style).length === 0 ? undefined : style,
+  );
+};
+
+const videoElement = (node: RichTextNode): null | RichTextElement => {
+  const src = sanitizeRichTextSrc(node.attrs?.src);
+  if (src === null) return null;
+
+  const mimeType = isEditorVideoMimeType(node.attrs?.mimeType)
+    ? node.attrs.mimeType
+    : null;
+  const width = normalizeEditorImageWidth(node.attrs?.width);
+  const align = sanitizeRichTextAlign(node.attrs?.textAlign);
+  const name = typeof node.attrs?.name === "string" ? node.attrs.name : "";
+  const style = {
+    ...(align === null ? {} : { textAlign: align }),
+    ...(width === null ? {} : { width: `${width}%` }),
+  };
+
+  return withStyle(
+    {
+      attrs: {
+        class: "tiptap-video",
+        ...(align === null ? {} : { "data-align": align }),
+      },
+      children: [
+        {
+          attrs: {
+            ...(name === "" ? {} : { "aria-label": name }),
+            controls: true,
+            playsinline: true,
+            preload: "metadata",
+            src,
+            ...fileIdAttr(node),
+            ...(mimeType === null ? {} : { "data-mime-type": mimeType }),
+          },
+          tag: "video",
         },
       ],
       tag: "figure",
@@ -516,9 +611,53 @@ export const richTextNodeElement = (
         children: [RICH_TEXT_SLOT],
         tag: "ul",
       };
+    case "video":
+      return videoElement(node);
+    case "youtube":
+      return youtubeElement(node);
     default:
       return null;
   }
+};
+
+/**
+ * A YouTube embed, rebuilt from the video id alone: the stored `src` is never
+ * rendered, so a document cannot frame any other page. Privacy-enhanced
+ * (youtube-nocookie.com), lazy and sandboxed.
+ */
+const youtubeElement = (node: RichTextNode): null | RichTextElement => {
+  const videoId = youtubeVideoIdOf(node.attrs?.src);
+  if (videoId === null) return null;
+
+  return {
+    attrs: {
+      class: "tiptap-youtube",
+      "data-youtube-video": "",
+      "data-youtube-video-id": videoId,
+    },
+    children: [
+      {
+        attrs: {
+          allow:
+            "accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen",
+          allowfullscreen: true,
+          loading: "lazy",
+          // YouTube refuses to play an embed that sends no referrer.
+          referrerpolicy: "strict-origin-when-cross-origin",
+          sandbox:
+            "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox",
+          src: youtubeEmbedUrl(videoId, {
+            start:
+              positiveInteger(node.attrs?.start) ??
+              youtubeStartOf(node.attrs?.src),
+          }),
+          title: "YouTube video",
+        },
+        tag: "iframe",
+      },
+    ],
+    tag: "div",
+  };
 };
 
 const SIMPLE_MARKS: Readonly<Record<string, string>> = {

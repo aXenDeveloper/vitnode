@@ -7,6 +7,11 @@ import {
   ROLE_MAX_MENTIONS_PER_ITEM,
 } from "@vitnode/api/lib/mentions/limits";
 import { ROLE_EDIT_OWN_CONTENT_MAX_MINUTES } from "@vitnode/api/lib/own-content";
+import {
+  EDITOR_DEFAULT_UPLOAD_KINDS,
+  EDITOR_UPLOAD_KINDS,
+  type EditorUploadKind,
+} from "@vitnode/api/lib/shared/editor-uploads";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -82,6 +87,8 @@ export interface AdminRoleFormValues {
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
   color: string;
+  /** What members may upload into editors. */
+  editorUploadKinds: EditorUploadKind[];
   editOwnContentMinutes: null | number;
   forceBrowseAnonymously: boolean;
   maxAvatarSize: number;
@@ -108,6 +115,7 @@ export interface AdminRoleFormData {
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
   color: null | string;
+  editorUploadKinds: string[];
   editOwnContentMinutes: null | number;
   forceBrowseAnonymously: boolean;
   id: number;
@@ -273,6 +281,18 @@ const aiFields = (
   })),
 ];
 
+// One switch per kind in the form; the API takes the list.
+const EDITOR_UPLOAD_FIELD_IDS = {
+  attachment: "editorUploadAttachment",
+  image: "editorUploadImage",
+  video: "editorUploadVideo",
+} as const satisfies Record<EditorUploadKind, string>;
+
+const editorUploadKindsOf = (values: Record<string, unknown>) =>
+  EDITOR_UPLOAD_KINDS.filter(
+    kind => values[EDITOR_UPLOAD_FIELD_IDS[kind]] === true,
+  );
+
 export const AdminRoleFormContent = ({
   ai,
   data,
@@ -292,6 +312,13 @@ export const AdminRoleFormContent = ({
       .min(1)
       .max(ROLE_IMAGE_SIZE_MAX_KB)
       .default(fallback);
+
+  const editorUploadSchema = (kind: EditorUploadKind) =>
+    z
+      .boolean()
+      .default(
+        (data?.editorUploadKinds ?? EDITOR_DEFAULT_UPLOAD_KINDS).includes(kind),
+      );
 
   const formSchema = z.object({
     allowEditOwnContent: z.boolean().default(data?.allowEditOwnContent ?? true),
@@ -333,6 +360,9 @@ export const AdminRoleFormContent = ({
     allowUploadAvatar: z.boolean().default(data?.allowUploadAvatar ?? true),
     allowUploadCover: z.boolean().default(data?.allowUploadCover ?? true),
     allowUploadFiles: z.boolean().default(data?.allowUploadFiles ?? false),
+    [EDITOR_UPLOAD_FIELD_IDS.image]: editorUploadSchema("image"),
+    [EDITOR_UPLOAD_FIELD_IDS.video]: editorUploadSchema("video"),
+    [EDITOR_UPLOAD_FIELD_IDS.attachment]: editorUploadSchema("attachment"),
     maxAvatarSize: imageSizeSchema(
       data?.maxAvatarSize ?? ROLE_DEFAULT_AVATAR_SIZE_KB,
     ).describe(t("form.images.avatar.max_size_desc")),
@@ -374,10 +404,17 @@ export const AdminRoleFormContent = ({
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
+    const {
+      [EDITOR_UPLOAD_FIELD_IDS.attachment]: _attachment,
+      [EDITOR_UPLOAD_FIELD_IDS.image]: _image,
+      [EDITOR_UPLOAD_FIELD_IDS.video]: _video,
+      ...rest
+    } = values;
     const result = await onSave({
       id: data?.id,
       values: {
-        ...values,
+        ...rest,
+        editorUploadKinds: editorUploadKindsOf(values),
         ai: ai ? aiValuesOf(ai, values) : undefined,
         reactions: reactions ? roleReactionsValuesOf(values) : undefined,
       },
@@ -429,6 +466,17 @@ export const AdminRoleFormContent = ({
           id: "prefix",
           tab: "general",
         },
+        ...EDITOR_UPLOAD_KINDS.map(kind => ({
+          component: (props: ItemAutoFormComponentProps) => (
+            <AutoFormSwitch
+              {...props}
+              description={t(`form.editor_uploads.${kind}_desc`)}
+              label={t(`form.editor_uploads.${kind}`)}
+            />
+          ),
+          id: EDITOR_UPLOAD_FIELD_IDS[kind],
+          tab: "content",
+        })),
         {
           children: [
             {

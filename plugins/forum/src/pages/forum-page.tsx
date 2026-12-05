@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
-import { queryOptions } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import {
   BreadcrumbItem,
   BreadcrumbLink,
@@ -17,83 +17,53 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import {
   ContentAccessRequired,
   contentPageItem,
 } from "@vitnode/core/tanstack/content";
-import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import {
-  MessageSquareIcon,
-  MessagesSquareIcon,
-  PenSquareIcon,
-  SearchXIcon,
-} from "lucide-react";
-import { Fragment } from "react";
+  loadPageWidgets,
+  PageWidgets,
+  PageWidgetsZone,
+  usePageWidgetsZoneActive,
+} from "@vitnode/core/tanstack/widgets";
+import { cn } from "cn";
+import { PenSquareIcon, SearchXIcon } from "lucide-react";
+import { Fragment, useEffect } from "react";
 import { useTranslations } from "use-intl";
-import { z } from "zod";
 
-import { manifest } from "@/manifest.gen";
+import { FORUM_PAGE_ZONE_IDS, forumPage } from "@/editable-pages/forum-page";
 
-import type { TopicListRowData } from "./forum-data";
+import type { ForumTreeNode } from "./forum-cover";
+import type { ForumStats } from "./forum-data";
 import type { ForumSearch } from "./forum-links";
+import type { FeedHref } from "./topic-feed";
 
-import { indexBy, zodTopicListRow } from "./forum-data";
-import { FORUM_HREF, forumHref, topicHref, topicNewHref } from "./forum-links";
+import {
+  forumBranchSummary,
+  forumColor,
+  ForumCover,
+  ForumIconTile,
+} from "./forum-cover";
+import { indexBy } from "./forum-data";
+import { ForumFollowButton } from "./forum-follow-button";
+import { FORUM_HREF, forumHref, topicNewHref } from "./forum-links";
 import { ForumList } from "./forum-list";
 import {
-  FORUM_ACTIVITY_STALE_TIME,
-  forumQueryKeys,
+  feedInfiniteQueryOptions,
   forumStatsQueryOptions,
   queryForum,
 } from "./forum-queries";
-import {
-  ForumIcon,
-  ForumShell,
-  PersonAvatar,
-  PersonName,
-  TimeAgo,
-} from "./forum-ui";
-
-const PAGE_SIZE = 25;
-
-const forumTopicsQueryOptions = (request: ForumSearch & { forumId: number }) =>
-  queryOptions({
-    meta: LOADER_DATA_QUERY_META,
-    queryFn: async () => {
-      const list = await fetcher({
-        plugin: manifest.id,
-        method: "get",
-        module: "forum",
-        path: "/topics",
-        args: {
-          query: {
-            first: String(PAGE_SIZE),
-            forumId: request.forumId,
-            ...(request.cursor ? { cursor: request.cursor } : {}),
-          },
-        },
-      });
-
-      if (list.status !== 200) throw new Error("Loading the topics failed.");
-
-      const { edges, pageInfo } = await list.json();
-
-      return {
-        nextCursor: pageInfo.hasNextPage ? pageInfo.endCursor : null,
-        topics: z.array(zodTopicListRow).parse(edges),
-      };
-    },
-    queryKey: forumQueryKeys.topicList(request),
-    staleTime: FORUM_ACTIVITY_STALE_TIME,
-  });
+import { forumHeaderPart, morphForumBack } from "./forum-transitions";
+import { FeedSortNav, TopicFeed, useTopicFeed } from "./topic-feed";
+import { MorphStyles } from "./view-morph";
 
 const loadForum = async (
   queryClient: QueryClient,
   { locale, slug }: { locale: string; slug: string },
-  { cursor }: ForumSearch,
+  search: ForumSearch,
 ) => {
   const { ancestors, children, container } = contentPageItem(
     await queryForum(queryClient, slug, locale),
@@ -102,18 +72,16 @@ const loadForum = async (
   // A forum the viewer may see but not read lists nothing - not even how
   // many topics it holds.
   const canRead = container.access.canRead;
-  const [{ nextCursor, topics }, forumStats] = await Promise.all([
+  const [, forumStats] = await Promise.all([
     canRead
-      ? queryClient.query(
-          forumTopicsQueryOptions({
-            forumId: container.id,
-            ...(cursor ? { cursor } : {}),
-          }),
+      ? queryClient.infiniteQuery(
+          feedInfiniteQueryOptions({ ...search, forumId: container.id }),
         )
-      : Promise.resolve({ nextCursor: null, topics: [] }),
-    children.length > 0
-      ? queryClient.query(forumStatsQueryOptions())
-      : Promise.resolve([]),
+      : Promise.resolve(null),
+    // Shared with /forum and cached: the header's counts and cover.
+    queryClient.query(forumStatsQueryOptions()),
+    // Never throws: without a layout the page renders without its zones.
+    loadPageWidgets(queryClient, forumPage),
   ]);
 
   return {
@@ -122,9 +90,7 @@ const loadForum = async (
     children,
     container,
     forumStats,
-    isFirstPage: cursor === undefined,
-    nextCursor,
-    topics,
+    search,
   };
 };
 
@@ -210,46 +176,154 @@ export const route = defineRoute<ForumPageData, ForumSearch>({
   notFound: ForumNotFound,
 });
 
-const TopicListRow = ({ topic }: { topic: TopicListRowData }) => {
+/**
+ * The forum's cover (its newest topic's picture, or its color), its icon on a
+ * tile over it, name, description, counts and New topic. A parent counts its
+ * subforums and takes the newest cover among them.
+ */
+const ForumHeader = ({
+  canRead,
+  container,
+  stats,
+  subforums,
+}: {
+  canRead: boolean;
+  container: ForumPageData["container"];
+  stats: ReadonlyMap<number, ForumStats>;
+  subforums: ForumPageData["children"];
+}) => {
   const t = useTranslations("@vitnode/forum.forums");
+  const node: ForumTreeNode = {
+    ...container,
+    children: subforums.map(child => ({ ...child, children: [] })),
+  };
+  const summary = forumBranchSummary(node, stats);
+  const number = (chunks: React.ReactNode) => (
+    <span className="text-foreground font-medium">{chunks}</span>
+  );
 
   return (
-    <li className="flex items-start gap-3 p-4">
-      <PersonAvatar person={topic.author} size={40} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-center md:gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <HrefLink
-            className="text-foreground font-medium text-balance hover:underline"
-            href={topicHref(topic.slug)}
-          >
-            {topic.title}
-          </HrefLink>
-          <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-relaxed">
-            <PersonName person={topic.author} />
-            {topic.publishedAt ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <TimeAgo date={topic.publishedAt} />
-              </>
+    <header className="bg-card flex flex-col overflow-hidden rounded-2xl border shadow-xs">
+      <ForumCover
+        className="h-32 md:h-44"
+        color={forumColor(container)}
+        media={summary.cover}
+        morph={forumHeaderPart(container.id, "cover")}
+      />
+      <div className="relative -mt-10 flex flex-col gap-4 px-4 pb-5 md:-mt-12 md:flex-row md:items-end md:justify-between md:gap-6 md:px-6 md:pb-6">
+        <div className="flex min-w-0 flex-col gap-3">
+          <ForumIconTile
+            className="bg-card size-20 md:size-24"
+            forum={container}
+            glyphClassName="*:size-9 *:text-4xl md:*:size-11 md:*:text-5xl"
+            morph={forumHeaderPart(container.id, "icon")}
+          />
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1
+              className="text-foreground text-3xl font-semibold tracking-tight text-balance"
+              {...forumHeaderPart(container.id, "name")}
+            >
+              {container.name}
+            </h1>
+            {container.metadata.description ? (
+              <p className="text-muted-foreground leading-relaxed text-pretty">
+                {container.metadata.description}
+              </p>
             ) : null}
-          </p>
-        </div>
-
-        <p className="text-muted-foreground flex items-center gap-4 text-sm leading-relaxed md:w-48 md:justify-end">
-          <span className="flex items-center gap-1.5">
-            <MessageSquareIcon aria-hidden="true" className="size-4" />
-            <span className="tabular-nums">
-              {t("comment_count", { count: topic.commentCount })}
-            </span>
-          </span>
-          {topic.lastCommentAt ? (
-            <span className="sr-only md:not-sr-only">
-              {t("last_comment")} <TimeAgo date={topic.lastCommentAt} />
-            </span>
+          </div>
+          {canRead ? (
+            <div className="text-muted-foreground flex flex-wrap gap-1.5 text-sm tabular-nums">
+              <span className="bg-muted rounded-full px-3 py-1">
+                {t.rich("card.topics", { count: summary.topics, n: number })}
+              </span>
+              <span className="bg-muted rounded-full px-3 py-1">
+                {t.rich("card.comments", {
+                  count: summary.comments,
+                  n: number,
+                })}
+              </span>
+            </div>
           ) : null}
-        </p>
+        </div>
+        {canRead ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 self-start md:self-end">
+            <ForumFollowButton forumId={container.id} />
+            <HrefLink
+              className={buttonVariants()}
+              href={topicNewHref(container.id)}
+            >
+              <PenSquareIcon aria-hidden="true" />
+              {t("new_topic")}
+            </HrefLink>
+          </div>
+        ) : null}
       </div>
-    </li>
+    </header>
+  );
+};
+
+/** The forum's own feed: its sort and its topics, without forum labels. */
+const ForumTopics = ({
+  forumId,
+  hrefFor,
+  search,
+}: {
+  forumId: number;
+  hrefFor: FeedHref;
+  search: ForumSearch;
+}) => {
+  const request = { ...search, forumId };
+  const feed = useTopicFeed(request);
+
+  return (
+    <>
+      <FeedSortNav hrefFor={hrefFor} search={search} />
+      <TopicFeed forumId={forumId} request={request} state={feed} />
+    </>
+  );
+};
+
+/**
+ * The page's frame: the header and its widget zone across the top, then the
+ * forum's subforums and topics. The sidebar zone gets a column beside them on
+ * wide screens, only while it has widgets or the page is being edited - one
+ * layout serves every forum, and most never need the room.
+ */
+const ForumPageLayout = ({
+  children,
+  header,
+}: {
+  children: React.ReactNode;
+  header: React.ReactNode;
+}) => {
+  const sidebar = usePageWidgetsZoneActive(FORUM_PAGE_ZONE_IDS.sidebar);
+
+  return (
+    <div
+      className={cn(
+        "container mx-auto flex flex-col gap-6 px-4 py-8 md:gap-8 md:py-12",
+        sidebar ? "max-w-6xl" : "max-w-4xl",
+      )}
+    >
+      {header}
+      <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.header} />
+      <div
+        className={cn(
+          "grid gap-6",
+          sidebar && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start",
+        )}
+      >
+        <div className="flex min-w-0 flex-col gap-6 md:gap-8">{children}</div>
+        {sidebar ? (
+          <aside className="hidden flex-col gap-4 lg:flex">
+            <PageWidgetsZone
+              className="flex flex-col gap-4"
+              id={FORUM_PAGE_ZONE_IDS.sidebar}
+            />
+          </aside>
+        ) : null}
+      </div>
+    </div>
   );
 };
 
@@ -257,117 +331,71 @@ const ForumPage = ({
   loaderData,
 }: PluginRoutePageProps<ForumPageData, ForumSearch>) => {
   const t = useTranslations("@vitnode/forum.forums");
-  const {
-    canRead,
-    children,
-    container,
-    forumStats,
-    isFirstPage,
-    nextCursor,
-    topics,
-  } = loaderData;
+  const { canRead, children, container, forumStats, search } = loaderData;
+  const hrefFor: FeedHref = next => forumHref(container.slug, next);
+  const stats = indexBy(forumStats, item => item.forumId);
+  const router = useRouter();
+
+  useEffect(
+    () =>
+      router.subscribe("onBeforeNavigate", ({ pathChanged, toLocation }) => {
+        if (pathChanged) morphForumBack(container.id, toLocation.pathname);
+      }),
+    [container.id, router],
+  );
 
   return (
-    <ForumShell
-      actions={
-        canRead ? (
-          <HrefLink
-            className={buttonVariants()}
-            href={topicNewHref(container.id)}
+    <PageWidgets page={forumPage}>
+      <MorphStyles />
+      <ForumPageLayout
+        header={
+          <ForumHeader
+            canRead={canRead}
+            container={container}
+            stats={stats}
+            subforums={children}
+          />
+        }
+      >
+        {children.length > 0 ? (
+          <section
+            aria-labelledby="forum-children"
+            className="flex flex-col gap-4"
           >
-            <PenSquareIcon aria-hidden="true" />
-            {t("new_topic")}
-          </HrefLink>
-        ) : null
-      }
-      description={container.metadata.description}
-      title={
-        <>
-          <ForumIcon icon={container.metadata.icon} />
-          {container.name}
-        </>
-      }
-    >
-      {children.length > 0 ? (
-        <section
-          aria-labelledby="forum-children"
-          className="flex flex-col gap-4"
-        >
+            <h2
+              className="text-foreground text-xl font-semibold text-balance"
+              id="forum-children"
+            >
+              {t("subforums")}
+            </h2>
+            <ForumList
+              label={t("subforums")}
+              nodes={children.map(child => ({ ...child, children: [] }))}
+              stats={stats}
+            />
+          </section>
+        ) : null}
+
+        <section aria-labelledby="forum-topics" className="flex flex-col gap-4">
           <h2
             className="text-foreground text-xl font-semibold text-balance"
-            id="forum-children"
+            id="forum-topics"
           >
-            {t("subforums")}
+            {t("topics")}
           </h2>
-          <ForumList
-            label={t("subforums")}
-            nodes={children.map(child => ({ ...child, children: [] }))}
-            stats={indexBy(forumStats, item => item.forumId)}
-          />
+
+          {canRead ? (
+            <ForumTopics
+              forumId={container.id}
+              hrefFor={hrefFor}
+              search={search}
+            />
+          ) : (
+            <ContentAccessRequired headingLevel="h3" />
+          )}
         </section>
-      ) : null}
-
-      <section aria-labelledby="forum-topics" className="flex flex-col gap-4">
-        <h2
-          className="text-foreground text-xl font-semibold text-balance"
-          id="forum-topics"
-        >
-          {t("topics")}
-        </h2>
-
-        {!canRead ? (
-          <ContentAccessRequired headingLevel="h3" />
-        ) : topics.length === 0 ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MessagesSquareIcon aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle render={<h3 />}>{t("empty_forum.title")}</EmptyTitle>
-              <EmptyDescription>{t("empty_forum.desc")}</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <HrefLink
-                className={buttonVariants({ variant: "outline" })}
-                href={topicNewHref(container.id)}
-              >
-                {t("new_topic")}
-              </HrefLink>
-            </EmptyContent>
-          </Empty>
-        ) : (
-          <ul className="bg-card flex flex-col divide-y rounded-xl border">
-            {topics.map(topic => (
-              <TopicListRow key={topic.id} topic={topic} />
-            ))}
-          </ul>
-        )}
-
-        {isFirstPage && nextCursor === null ? null : (
-          <nav
-            aria-label={t("pagination")}
-            className="flex flex-wrap items-center gap-2"
-          >
-            {isFirstPage ? null : (
-              <HrefLink
-                className={buttonVariants({ variant: "outline" })}
-                href={forumHref(container.slug)}
-              >
-                {t("newest")}
-              </HrefLink>
-            )}
-            {nextCursor === null ? null : (
-              <HrefLink
-                className={buttonVariants({ variant: "outline" })}
-                href={forumHref(container.slug, { cursor: nextCursor })}
-              >
-                {t("older")}
-              </HrefLink>
-            )}
-          </nav>
-        )}
-      </section>
-    </ForumShell>
+      </ForumPageLayout>
+    </PageWidgets>
   );
 };
 

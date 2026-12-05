@@ -42,7 +42,9 @@ export const Avatar = ({
       alt={name}
       className={cn(
         // `max-w-none`: a table sizing its columns would count the image as 0px.
-        "bg-muted max-w-none shrink-0 rounded-full object-cover",
+        // `aspect-square`: preflight's `height: auto` would otherwise follow a
+        // non-square upload's own ratio once it loads.
+        "bg-muted aspect-square max-w-none shrink-0 rounded-full object-cover",
         className,
       )}
       decoding="async"

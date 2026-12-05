@@ -4,14 +4,15 @@
   "scripts": {
     "release": "tsx ./scripts/bump-version/bump-version.ts",
     "release:update-manifest": "tsx ./scripts/update-manifest/publish-update-manifest.ts",
+    "demo:seed": "tsx ./scripts/demo/demo.ts",
     "db:migrate": "turbo db:migrate",
     "db:prepare": "turbo db:prepare",
     "docker:dev": "turbo docker:dev",
-    "build:scripts": "turbo build:scripts && pnpm i",
+    "build:scripts": "turbo build:scripts",
     "build:plugins": "turbo build:plugins",
     "build": "turbo build",
     "start": "turbo start",
-    "dev": "pnpm build:scripts && turbo build:plugins && turbo dev",
+    "dev": "pnpm build:scripts && turbo build:plugins && turbo dev -- --no-db-prepare",
     "lint": "turbo lint && pnpm format:check",
     "lint:fix": "turbo lint:fix && pnpm format",
     "format": "oxfmt \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
@@ -27,7 +28,7 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@vitnode/config": "workspace:*",
-    "oxfmt": "^0.80.0",
+    "oxfmt": "^0.81.0",
     "react-doctor": "^0.9.23",
     "tsx": "^4.23.15",
     "turbo": "^2.11.13",
@@ -37,7 +38,7 @@
   "engines": {
     "node": "^22.22.0 || ^24.11.0 || >=26.0.0"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.26.0",
   "workspaces": [
     "apps/*",
     "packages/*",

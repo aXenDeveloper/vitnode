@@ -43,10 +43,19 @@ The old and the new sibling lists are both renumbered, so positions never have g
 
 ## Safe deletion
 
-Deleting never cascades. A container is deleted only when it is empty:
+A container with child containers is never deleted: the delete fails with `hasChildren` (409). Move or delete the children first.
 
-- `hasChildren` (409): it still has child containers. Move or delete them first.
-- `hasContent` (409): a record of any content type that uses this collection still points at it. Move or delete those records first.
+A container that still holds records fails with `hasContent` (409), unless the delete says what happens to them with `content`:
+
+| `content`                      | What happens                                                                                                                                                                                                            | Staff permission also needed      |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Left out                       | Only an empty container is deleted                                                                                                                                                                                      | None                              |
+| `{ action: "move", targetId }` | Every record is re-filed in `targetId`, in the same transaction as the delete. Search documents and caches follow. A `targetId` that is the container itself or outside the collection fails with `invalidTarget` (400) | `can_edit` on each content type   |
+| `{ action: "delete" }`         | Every record is deleted one by one, with the revision, `deleted` event and search cleanup of a single AdminCP delete. Records attached by a cascading relation, such as a topic's comments, go with them                | `can_delete` on each content type |
+
+A move is a structural change, like a cascading foreign key: it records no revision on the moved records. A content delete is not one transaction. If it fails part way, the container stays with whatever is left, and running the delete again finishes the job.
+
+In the AdminCP, deleting a container that holds records asks which of the two to do. Deleting the content asks the admin to type the container's name first. `GET /{id}/usage` on the collection's admin module returns `{ items: [{ contentTypeId, pluginId, count }] }`, the records filed directly in the container per content type, which is what the dialog shows.
 
 The database enforces the same rules. Both `parentId` and every `field.container()` column are foreign keys with `ON DELETE RESTRICT`, so a delete can never orphan a desk or a letter, even if another request slips in between the check and the delete. The remaining siblings are renumbered to close the gap.
 
@@ -69,65 +78,70 @@ A collection holds at most 5,000 containers (`limitReached`, 409). The whole tre
 `createContentContainerService` is the one way to read and change a collection. The AdminCP routes and the public routes both use it, so your code gets the same rules, cache expiry and events. Call it inside any Hono handler with the request context. Here is a route you could add to the newsroom plugin. It files a desk under an **Archive** desk and locks it:
 
 ```ts title="src/api/modules/desks/routes/archive.route.ts"
-import { contentContainerAdminStaffPermission } from "@vitnode/core/content";
-import { createContentContainerService } from "@vitnode/api/content/server";
-import { HTTPException } from "hono/http-exception";
-import { z } from "zod";
+import { contentContainerAdminStaffPermission } from '@vitnode/core/content'
+import { createContentContainerService } from '@vitnode/api/content/server'
+import { HTTPException } from 'hono/http-exception'
+import { z } from 'zod'
 
-import { buildRoute } from "@/api/builders";
-import { deskContainers } from "@/content/desks";
-import { manifest } from "@/manifest.gen";
+import { buildRoute } from '@/api/builders'
+import { deskContainers } from '@/content/desks'
+import { manifest } from '@/manifest.gen'
 
 export const archiveDeskRoute = buildRoute({
-  adminStaffPermission: contentContainerAdminStaffPermission(manifest.id, deskContainers, "can_edit"),
+  adminStaffPermission: contentContainerAdminStaffPermission(
+    manifest.id,
+    deskContainers,
+    'can_edit',
+  ),
   route: {
-    method: "post",
-    path: "/{id}/archive",
-    description: "Move a desk under the Archive desk and lock it",
+    method: 'post',
+    path: '/{id}/archive',
+    description: 'Move a desk under the Archive desk and lock it',
     request: { params: z.object({ id: z.coerce.number().int().positive() }) },
     responses: {
-      200: { description: "Desk archived" },
-      404: { description: "Desk or Archive not found" },
+      200: { description: 'Desk archived' },
+      404: { description: 'Desk or Archive not found' },
     },
   },
-  handler: async c => {
-    const { id } = c.req.valid("param");
+  handler: async (c) => {
+    const { id } = c.req.valid('param')
     const desks = createContentContainerService(c, {
       definition: deskContainers,
       pluginId: manifest.id,
-    });
+    })
 
-    const archive = await desks.findBySlug("archive");
+    const archive = await desks.findBySlug('archive')
     if (!archive) {
       throw new HTTPException(404, {
-        message: "Create an Archive desk first.",
-      });
+        message: 'Create an Archive desk first.',
+      })
     }
 
-    const siblings = await desks.children(archive.id);
-    await desks.move(id, { parentId: archive.id, position: siblings.length });
-    await desks.update(id, { metadata: { locked: true } });
+    const siblings = await desks.children(archive.id)
+    await desks.move(id, { parentId: archive.id, position: siblings.length })
+    await desks.update(id, { metadata: { locked: true } })
 
-    return c.json({ message: "Desk archived." }, 200);
+    return c.json({ message: 'Desk archived.' }, 200)
   },
-});
+})
 ```
 
 Refused writes throw a `ContentContainerError` with `code`, `status` (400, 404 or 409) and a readable `detail`. The generated AdminCP routes turn it into a response body of `{ code, message }`, typed by `zodContentContainerError`. In your own route, catch it or let it surface as a 500.
 
-| Method               | Returns                     | Behavior                                                                                       |
-| -------------------- | --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `list()`             | `Promise<Record[]>`         | Every container, in tree order: each parent, then its subtree                                  |
-| `children(parentId)` | `Promise<Record[]>`         | Direct children in sibling order. `null` returns the roots                                     |
-| `ancestors(id)`      | `Promise<Record[]>`         | Every container above `id`, root first. Empty for a root or an unknown id                      |
-| `descendantIds(id)`  | `Promise<number[] \| null>` | `id` plus every id below it, or `null` when `id` does not exist                                |
-| `findById(id)`       | `Promise<Record \| null>`   | One container                                                                                  |
-| `findBySlug(slug)`   | `Promise<Record \| null>`   | One container by its exact slug                                                                |
-| `create(input)`      | `Promise<Record>`           | `{ name, slug?, parentId?, position?, metadata? }`. Goes last when `position` is left out      |
-| `update(id, input)`  | `Promise<Record>`           | `{ name?, slug?, metadata? }`. `metadata` is a partial patch, validated against the definition |
-| `move(id, input)`    | `Promise<Record>`           | `{ parentId, position }`, as described in [Moves and reorders](#moves-and-reorders)            |
-| `delete(id)`         | `Promise<void>`             | Deletes an empty container, as described in [Safe deletion](#safe-deletion)                    |
-| `toPublic(record)`   | `PublicRecord`              | Drops every metadata field not in `publicApi.fields`                                           |
+| Method                     | Returns                     | Behavior                                                                                                        |
+| -------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `list()`                   | `Promise<Record[]>`         | Every container, in tree order: each parent, then its subtree                                                   |
+| `children(parentId)`       | `Promise<Record[]>`         | Direct children in sibling order. `null` returns the roots                                                      |
+| `ancestors(id)`            | `Promise<Record[]>`         | Every container above `id`, root first. Empty for a root or an unknown id                                       |
+| `descendantIds(id)`        | `Promise<number[] \| null>` | `id` plus every id below it, or `null` when `id` does not exist                                                 |
+| `findById(id)`             | `Promise<Record \| null>`   | One container                                                                                                   |
+| `findBySlug(slug)`         | `Promise<Record \| null>`   | One container by its exact slug                                                                                 |
+| `create(input)`            | `Promise<Record>`           | `{ name, slug?, parentId?, position?, metadata? }`. Goes last when `position` is left out                       |
+| `update(id, input)`        | `Promise<Record>`           | `{ name?, slug?, metadata? }`. `metadata` is a partial patch, validated against the definition                  |
+| `move(id, input)`          | `Promise<Record>`           | `{ parentId, position }`, as described in [Moves and reorders](#moves-and-reorders)                             |
+| `delete(id, { content? })` | `Promise<void>`             | Deletes a container, moving or deleting its records when `content` says so. See [Safe deletion](#safe-deletion) |
+| `usage(id)`                | `Promise<Usage[]>`          | `{ contentTypeId, pluginId, count }` for each content type with records filed directly in `id`                  |
+| `toPublic(record)`         | `PublicRecord`              | Drops every metadata field not in `publicApi.fields`                                                            |
 
 A record is `{ id, parentId, name, slug, position, depth, metadata, createdAt, updatedAt }`, with `metadata` typed from the definition's fields. `ContentContainerRecord<typeof deskContainers>` and `ContentContainerPublicRecord<typeof deskContainers>` from `@vitnode/core/content` name those types.
 
@@ -147,22 +161,22 @@ Each successful write emits one event after its transaction commits. A write tha
 Every collection shares the same names, so filter on `definitionId`. This listener logs desk moves:
 
 ```ts title="src/api/lib/desk-listeners.ts"
-import { contentContainerMovedEvent } from "@vitnode/api/events/content-containers";
-import { buildEventListener } from "@vitnode/api/lib/events";
+import { contentContainerMovedEvent } from '@vitnode/api/events/content-containers'
+import { buildEventListener } from '@vitnode/api/lib/events'
 
 export const deskMovedListener = buildEventListener({
   event: contentContainerMovedEvent,
-  name: "log-desk-moves",
+  name: 'log-desk-moves',
   handler: async (c, payload) => {
-    if (payload.definitionId !== "newsroom.desks") return;
+    if (payload.definitionId !== 'newsroom.desks') return
 
     await c
-      .get("log")
+      .get('log')
       .debug(
-        `Desk ${payload.containerId} moved from ${payload.fromParentId ?? "the root"} to ${payload.parentId ?? "the root"}`,
-      );
+        `Desk ${payload.containerId} moved from ${payload.fromParentId ?? 'the root'} to ${payload.parentId ?? 'the root'}`,
+      )
   },
-});
+})
 ```
 
 `changedFields` names `name`, `slug` and the metadata fields whose value actually changed, or `policies` when the container's [publishing policies](/docs/content-engine/container-policies) were saved. A reorder among siblings is a `moved` event with the same `fromParentId` and `parentId`. Register listeners as described in [Events](/docs/dev/events). [Built-in events](/docs/dev/events/built-in-events#content-container-events) has the field-by-field payloads.

@@ -13,6 +13,21 @@ export const EDITOR_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 
 export const EDITOR_ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
 
+/** Videos the editor plays inline with `<video controls>`. */
+export const EDITOR_VIDEO_MIME_TYPES = ["video/mp4", "video/webm"] as const;
+
+/**
+ * Largest video an editor accepts: short clips, kept under the API's default
+ * 25 MB `maxBodySize` so an upload never hits that wall first.
+ */
+export const EDITOR_VIDEO_MAX_BYTES = 20 * 1024 * 1024;
+
+export const EDITOR_VIDEO_ACCEPT = [
+  ".mp4",
+  ".webm",
+  ...EDITOR_VIDEO_MIME_TYPES,
+].join(",");
+
 export const EDITOR_UPLOAD_FOLDER = "editor";
 
 export const EDITOR_IMAGE_WRAPS = ["none", "left", "right"] as const;
@@ -54,7 +69,30 @@ export const EDITOR_ATTACHMENT_ACCEPT = [
   ...EDITOR_ATTACHMENT_MIME_TYPES,
 ].join(",");
 
-export type EditorUploadKind = "attachment" | "image";
+/**
+ * What an editor upload becomes: an image, a playable video or a downloadable
+ * attachment card. Roles grant members each kind separately.
+ */
+export const EDITOR_UPLOAD_KINDS = ["image", "video", "attachment"] as const;
+
+export type EditorUploadKind = (typeof EDITOR_UPLOAD_KINDS)[number];
+
+/** The kinds a role grants unless an administrator changes it. */
+export const EDITOR_DEFAULT_UPLOAD_KINDS: readonly EditorUploadKind[] = [
+  "image",
+];
+
+export const isEditorUploadKind = (value: unknown): value is EditorUploadKind =>
+  typeof value === "string" &&
+  (EDITOR_UPLOAD_KINDS as readonly string[]).includes(value);
+
+/** Largest file of `kind` an editor accepts, in bytes. */
+export const editorUploadMaxBytes = (kind: EditorUploadKind): number =>
+  kind === "image"
+    ? EDITOR_IMAGE_MAX_BYTES
+    : kind === "video"
+      ? EDITOR_VIDEO_MAX_BYTES
+      : EDITOR_ATTACHMENT_MAX_BYTES;
 
 export interface EditorUploadResult {
   height: null | number;
@@ -83,6 +121,12 @@ export const editorAttachmentMeta = ({
 
 export const isEditorImageMimeType = (type: string): boolean =>
   (EDITOR_IMAGE_MIME_TYPES as readonly string[]).includes(type);
+
+export const isEditorVideoMimeType = (
+  type: unknown,
+): type is (typeof EDITOR_VIDEO_MIME_TYPES)[number] =>
+  typeof type === "string" &&
+  (EDITOR_VIDEO_MIME_TYPES as readonly string[]).includes(type);
 
 export const editorAttachmentKindOf = (
   mimeType: unknown,

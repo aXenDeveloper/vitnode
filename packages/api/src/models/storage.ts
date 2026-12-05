@@ -28,6 +28,14 @@ import {
 
 import { enqueueAltAfterUpload } from "../lib/ai/alt";
 import { releaseEditorFileReferences } from "../lib/editor-file-references";
+import {
+  imageVariantKey,
+  type RenderedImageVariant,
+  renderImagePlaceholder,
+  renderImageVariants,
+  type StoredImageVariant,
+  storedImageVariantsOf,
+} from "./storage-image-variants";
 
 const DEFAULT_IMAGE_QUALITY = 85;
 
@@ -70,8 +78,18 @@ export interface StorageFileUploadResult extends StorageUploadResult {
   mimeType: null | string;
   /** The display name as stored, which a format conversion may have changed. */
   name: string;
+  /**
+   * A ThumbHash of the image (base64, about 30 characters) for a blurred
+   * preview while it loads; `null` without `storage.image` processing.
+   */
+  placeholder: null | string;
   /** Bytes stored, after any image processing. */
   size: number;
+  /**
+   * Smaller copies of a public image, made with `storage.image` processing,
+   * for a `srcset`. Empty for other files, private files and small images.
+   */
+  variants: { height: number; url: string; width: number }[];
 }
 
 export type { StorageFileInUseBody } from "@/lib/files/in-use";
@@ -187,8 +205,10 @@ interface ProcessedImage {
   // New extension (incl. leading dot) when the format changed, else null.
   extension: null | string;
   mimeType: string;
+  placeholder: null | string;
 
   skippedConversion: null | string;
+  variants: RenderedImageVariant[];
 }
 
 export class StorageImageUnprocessableError extends HTTPException {
@@ -325,6 +345,20 @@ export class StorageModel {
 
   protected readonly c: Context;
 
+  // Best-effort, like the original's delete after a commit: a copy left
+  // behind costs disk, never a broken page.
+  private async deleteVariants(
+    provider: StorageApiPlugin,
+    variants: readonly StoredImageVariant[],
+  ): Promise<void> {
+    await Promise.all(
+      variants.map(
+        async variant =>
+          await provider.delete(variant.key).catch(() => undefined),
+      ),
+    );
+  }
+
   // Re-encodes images with sharp when `storage.image` is set: shrinks them at
   // the configured quality, converts to WebP unless disabled, and reads their
   // pixel dimensions. Non-image files (and everything when `image` is off) pass
@@ -332,6 +366,7 @@ export class StorageModel {
   private async processImage(
     body: Buffer,
     mimeType: string,
+    { withVariants }: { withVariants: boolean },
   ): Promise<ProcessedImage> {
     const image = this.c.get("core")?.storage?.image;
     if (!image || !PROCESSABLE_IMAGE_MIME_TYPES.has(mimeType)) {
@@ -340,7 +375,9 @@ export class StorageModel {
         mimeType,
         extension: null,
         dimensions: null,
+        placeholder: null,
         skippedConversion: null,
+        variants: [],
       };
     }
 
@@ -389,7 +426,9 @@ export class StorageModel {
         mimeType,
         extension: null,
         dimensions: null,
+        placeholder: null,
         skippedConversion: null,
+        variants: [],
       };
     }
 
@@ -428,12 +467,31 @@ export class StorageModel {
       });
     }
 
+    // Smaller copies for `srcset`, and the blurred preview. Best-effort: the
+    // original is what the upload promised, so a copy that fails to encode
+    // only means readers download the full image.
+    const [variants, placeholder] = await Promise.all([
+      withVariants && dimensions
+        ? renderImageVariants({
+            body,
+            format: targetFormat,
+            quality,
+            sharp,
+            sharpOptions,
+            width: dimensions.width,
+          }).catch(() => [])
+        : [],
+      renderImagePlaceholder({ body, sharp, sharpOptions }),
+    ]);
+
     return {
       body: output,
       mimeType: asWebp ? "image/webp" : mimeType,
       extension: asWebp ? ".webp" : null,
       dimensions,
+      placeholder,
       skippedConversion: toWebp && !asWebp ? SKIPPED_WEBP_DIMENSIONS : null,
+      variants,
     };
   }
 
@@ -521,10 +579,13 @@ export class StorageModel {
         .where(eq(core_content_file_refs.fileId, id))
         .returning({ id: core_content_file_refs.id });
 
-      let row: undefined | { key: string; visibility: "private" | "public" };
+      let row:
+        | undefined
+        | { key: string; metadata: unknown; visibility: "private" | "public" };
       try {
         [row] = await tx.delete(core_files).where(where).returning({
           key: core_files.key,
+          metadata: core_files.metadata,
           visibility: core_files.visibility,
         });
       } catch (error) {
@@ -556,6 +617,10 @@ export class StorageModel {
           ? provider.private?.delete(deleted.row.key)
           : provider.delete(deleted.row.key)
       )?.catch(() => undefined);
+      await this.deleteVariants(
+        provider,
+        storedImageVariantsOf(deleted.row.metadata),
+      );
     }
 
     await releaseUserImageHolders(this.c, deleted.holders);
@@ -588,6 +653,7 @@ export class StorageModel {
     const [row] = await db
       .select({
         key: core_files.key,
+        metadata: core_files.metadata,
         mimeType: core_files.mimeType,
         size: core_files.size,
         visibility: core_files.visibility,
@@ -613,13 +679,18 @@ export class StorageModel {
       contentType: storedContentType(row.mimeType),
       key: row.key,
     });
+    // The smaller copies are public objects too: they go with the original,
+    // and the record stops naming them so nothing hands their URLs out again.
+    const variants = storedImageVariantsOf(row.metadata);
+    const { variants: _dropped, ...metadata } = row.metadata ?? {};
     await db
       .update(core_files)
-      .set({ visibility: "private" })
+      .set({ metadata, visibility: "private" })
       .where(eq(core_files.id, id));
     // Last: if this fails the file is private anyway and the public copy is
     // an orphan a retry removes.
     await provider.delete(row.key);
+    await this.deleteVariants(provider, variants);
 
     return "moved";
   }
@@ -700,7 +771,10 @@ export class StorageModel {
    *
    * When the API config sets `storage.image`, JPEG, PNG, WebP, AVIF and TIFF
    * images are re-encoded at its quality and, by default, converted to WebP;
-   * the key and name follow any new extension. SVG, GIF and other files are
+   * the key and name follow any new extension. A public image also gets
+   * smaller copies (320 to 1920px wide, only below its own width) stored next
+   * to it for `srcset`, and every processed image a ThumbHash placeholder;
+   * both are recorded in `core_files.metadata`. SVG, GIF and other files are
    * stored as they are. An AI alt-text job is queued for images when that
    * feature is on.
    *
@@ -740,7 +814,9 @@ export class StorageModel {
     const body = Buffer.from(await file.arrayBuffer());
     assertDeclaredImageType(body, file.type);
 
-    const processed = await this.processImage(body, file.type);
+    const processed = await this.processImage(body, file.type, {
+      withVariants: !privateStore,
+    });
 
     // When a conversion changed the format, reflect the new extension in both
     // the stored key and the display name so downloads and previews are honest.
@@ -765,12 +841,34 @@ export class StorageModel {
     const result: StorageUploadResult = privateStore
       ? { key: (await privateStore.upload(stored)).key, url: "" }
       : await provider.upload(stored);
+    // Stored after the original, under its key with the width added. A copy
+    // that fails to store is left out rather than failing the upload.
+    const variants: (StoredImageVariant & { url: string })[] = (
+      await Promise.all(
+        processed.variants.map(async variant => {
+          try {
+            const stored = await provider.upload({
+              body: variant.body,
+              contentType: storedContentType(processed.mimeType),
+              key: imageVariantKey(result.key, variant.width),
+            });
+
+            return [
+              { ...stored, height: variant.height, width: variant.width },
+            ];
+          } catch {
+            return [];
+          }
+        }),
+      )
+    ).flat();
     const removeStored = async () => {
       await (
         privateStore
           ? privateStore.delete(result.key)
           : provider.delete(result.key)
       ).catch(() => undefined);
+      await this.deleteVariants(provider, variants);
     };
 
     const ownerId =
@@ -809,6 +907,18 @@ export class StorageModel {
             ...(processed.skippedConversion
               ? { skippedConversion: processed.skippedConversion }
               : {}),
+            ...(processed.placeholder
+              ? { placeholder: processed.placeholder }
+              : {}),
+            ...(variants.length > 0
+              ? {
+                  variants: variants.map(({ height, key, width }) => ({
+                    height,
+                    key,
+                    width,
+                  })),
+                }
+              : {}),
           },
         })
         .returning({ id: core_files.id });
@@ -833,7 +943,13 @@ export class StorageModel {
       id: created.id,
       mimeType,
       name: displayName,
+      placeholder: processed.placeholder,
       size,
+      variants: variants.map(({ height, url, width }) => ({
+        height,
+        url,
+        width,
+      })),
     };
   }
 }

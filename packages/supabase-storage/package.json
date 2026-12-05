@@ -30,14 +30,14 @@
     "lint:fix": "oxlint --type-aware --fix"
   },
   "dependencies": {
-    "@supabase/storage-js": "^2.119.2"
+    "@supabase/storage-js": "^2.120.0"
   },
   "devDependencies": {
     "@vitnode/api": "workspace:*",
     "@vitnode/config": "workspace:*",
-    "oxlint": "^1.95.0",
+    "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.8",
     "typescript": "7.1.0-beta"
   }
 }

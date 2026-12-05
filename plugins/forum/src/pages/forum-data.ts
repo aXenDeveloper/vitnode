@@ -1,3 +1,6 @@
+import type { RichTextMedia } from "@vitnode/api/content/rich-text";
+
+import { zodRichTextMedia } from "@vitnode/api/content/rich-text";
 import { zodContentPublicPerson } from "@vitnode/core/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { z } from "zod";
@@ -39,7 +42,17 @@ export const fetchForumStats = async (): Promise<ForumStats[]> => {
 
 export interface ForumStats {
   commentCount: number;
+  /** The newest topic's first picture or video, for a cover. */
+  cover: null | RichTextMedia;
   forumId: number;
+  /** The newest public topic or comment, with its author. */
+  lastPost: null | {
+    author: ForumPerson;
+    /** `null` when the newest post is the topic itself. */
+    commentSlug: null | string;
+    publishedAt: null | string;
+    topic: { slug: string; title: string };
+  };
   latestTopic: null | {
     id: number;
     publishedAt: null | string;
@@ -53,17 +66,36 @@ export const zodPerson = zodContentPublicPerson.nullable().catch(null);
 
 export type ForumPerson = z.infer<typeof zodPerson>;
 
-export const zodTopicListRow = z.object({
+const zodFeedReply = z.object({
+  author: zodPerson,
+  excerpt: z.string(),
+  id: z.number(),
+  publishedAt: z.string().nullable(),
+  slug: z.string(),
+});
+
+export type FeedReply = z.infer<typeof zodFeedReply>;
+
+export const zodFeedTopic = z.object({
   author: zodPerson,
   commentCount: z.number(),
+  excerpt: z.string(),
+  forum: z.number(),
   id: z.number(),
-  lastCommentAt: z.string().nullable(),
+  lastActivityAt: z.string().nullable(),
+  media: z.array(zodRichTextMedia),
+  points: z.number(),
   publishedAt: z.string().nullable(),
+  // The first reply and the newest ones (newest last).
+  replies: z.object({
+    first: zodFeedReply.nullable(),
+    latest: z.array(zodFeedReply),
+  }),
   slug: z.string(),
   title: z.string(),
 });
 
-export type TopicListRowData = z.infer<typeof zodTopicListRow>;
+export type FeedTopic = z.infer<typeof zodFeedTopic>;
 
 export const indexBy = <TItem, TKey>(
   items: readonly TItem[],

@@ -23,10 +23,13 @@ description: A skill that helps users upgrade their npm packages to the latest v
    - For each, run `npm view <package-name> dist-tags --json` and `npm view <package-name> versions --json`. Upgrade to the newest version on the same channel (the `rc`/`beta`/`latest` tag the current version belongs to, or a newer clean release such as `1.0.0-rc.5` / `1.0.0`). Ignore commit-hash snapshot builds like `1.0.0-rc.5-5935859` and feature-branch tags.
    - Keep the pin style the file already uses (exact `1.0.0-rc.4` vs `^1.0.0-rc.4`) and bump every workspace that uses the package to the same version.
    - A channel jump (rc → stable, beta → rc) counts as a possible breaking change - read the release notes and ask the user (step 5).
+
 4. For each outdated package, run `pnpm up -r <package-name>@<version>` to upgrade it.
 5. For each package, check if there are any breaking changes in the new version. If there are, ask the user if they want to proceed with the upgrade or skip it.
 6. After upgrading all packages, update the `package-versions.ts` file with the new versions of the packages, including pre-release pins (`drizzleKit`, `drizzleOrm`, `nitro`).
 7. Run `pnpm install` to ensure all dependencies are correctly installed.
+8. If you upgraded pnpm check also Github Actions workflows and update the pnpm version there if needed.
+9. Check new versions of Github Actions workflows and update them if needed. For example, if you upgraded `actions/checkout` to a new version, make sure to update the workflow files accordingly.
 
 ## Examples
 

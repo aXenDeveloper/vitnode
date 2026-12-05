@@ -13,7 +13,7 @@ pnpm dev                 # build:scripts (CLI) -> build:plugins -> turbo dev; we
 pnpm build               # full build (plugins first)
 pnpm lint                # oxlint --type-aware in every package + oxfmt --check
 pnpm lint:fix            # fix lint + format; run before every commit, never commit lint errors
-pnpm test                # vitest across packages (incl. integration)
+pnpm test                # vitest across packages (incl. integration); cached by Turborepo, like lint
 ```
 
 - After changing the `vitnode` CLI (`packages/api/scripts/**`) run `pnpm build:scripts`; after changing a plugin or `@vitnode/core` exports consumed by the app, `pnpm build:plugins` (dev does both on start).
@@ -85,6 +85,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 - Write regression tests in a separate session after a feature works, not while building it.
 - File name selects the environment: `*.test.ts` → node (`unit`, `isolate: false`), `*.test.tsx` → happy-dom (`dom`). No `// @vitest-environment` pragmas. Tests asserting process-wide state go in the `ISOLATED` list, real builds/child processes in `INTEGRATION`, in the package's `vitest.config.ts`.
+- No tests against a real database or any other running service (no `*.postgres.test.ts`): `pnpm test` must pass with nothing started, which is also what lets Turborepo cache `test` and `lint`. Cover queries through the `c.set("db", fake)` seam or `@/tests/memory-db`.
 - Avoid `vi.mock`; use seams: `c.set("db" | "cache" | "admin" | "events", fake)`, `vi.stubGlobal`, `vi.spyOn`, props/providers. Staff permissions: `grantStaffPermissions` from `@/tests/staff-permissions` on `createTestCache()` from `@/tests/cache` — never mock `check-staff-permission`; assert `200`/`403`. `use-intl` is mocked globally in `packages/vitnode/src/tests/setup.ts` (`t("key")` → `namespace.key`); assert on keys.
 - Test a rule once, in the layer that owns it; search for an existing test before adding one; prefer pure-function tests over renders; collapse near-duplicates into `it.each`. Content Engine route permissions belong in `content/server/permission-matrix.test.ts`. Use fake timers, never real delays.
 - Don't test: wiring an existing mechanism somewhere new, Drizzle schemas/SQL, static config/constants/query keys/`staticData`, third-party or thin wrapper behavior, source text (`readFileSync` + `toContain`), locale JSON contents, CSS classes. Keep security tests (cookie scoping, auth ceremonies, timing-safe paths, open-redirect guards, per-route `403`s) even when they look redundant.

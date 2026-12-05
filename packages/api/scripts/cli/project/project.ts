@@ -10,7 +10,7 @@ import { findPackageRoot, readPackageJson } from "./packages";
  * What the current directory is, as far as `dev`, `build` and `start` care.
  *
  * - `app` - a TanStack Start application, built and served by Vite.
- * - `api` - a standalone Hono API, compiled by `tsc` and run by Node.
+ * - `api` - a standalone Hono API, compiled by tsdown and run by Node.
  * - `package` - a plugin or adapter package, compiled by tsdown into `dist`
  *   for apps to import. This is what `vitnode build` and `vitnode dev` have always meant
  *   inside one, and they still do.

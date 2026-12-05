@@ -63,6 +63,7 @@ export const VITNODE_CLIENT_DEPENDENCIES = [
   "@tiptap/extension-text-align",
   "@tiptap/extension-text-style",
   "@tiptap/extension-typography",
+  "@tiptap/extension-youtube",
   "@tiptap/extensions",
   "@tiptap/react",
   "@tiptap/starter-kit",

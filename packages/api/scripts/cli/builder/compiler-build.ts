@@ -16,11 +16,14 @@ import { importFromProject, resolveBin } from "../project/packages";
 import { runProcess } from "../project/processes";
 import { captureProcessOutput } from "../ui/capture-output";
 import { formatDuration, toDisplayPath } from "../ui/format";
+import { apiTsdownConfig, apiTypeCheckStep } from "./api-build";
 import {
-  createPackageLogger,
-  PACKAGE_TSCONFIG,
-  packageTsdownConfig,
-} from "./package-build";
+  declarationsStagingDir,
+  declarationsStep,
+  readPathAliases,
+  syncDeclarations,
+} from "./declarations";
+import { createPackageLogger, packageTsdownConfig } from "./package-build";
 
 export interface CompilerStep {
   args: string[];
@@ -28,38 +31,6 @@ export interface CompilerStep {
   bin: { name: string; package: string };
   label: string;
 }
-
-/**
- * A plugin package's type check: the full `tsc` program, without output.
- *
- * tsdown writes the JavaScript and the declarations, but its declaration step
- * emits each file without reporting type errors - so this is what still fails
- * the build on one, as `tsc` always did.
- */
-export const typeCheckStep = (watch = false): CompilerStep => ({
-  args: [
-    "--noEmit",
-    "-p",
-    PACKAGE_TSCONFIG,
-    ...(watch ? ["-w", "--preserveWatchOutput"] : []),
-  ],
-  bin: { name: "tsc", package: "typescript" },
-  label: "Checking types",
-});
-
-/** A standalone API app's build: `tsc`, then `tsc-alias`. */
-export const apiBuildSteps = (): CompilerStep[] => [
-  {
-    args: ["-p", "tsconfig.json"],
-    bin: { name: "tsc", package: "typescript" },
-    label: "Compiling TypeScript",
-  },
-  {
-    args: ["-p", "tsconfig.json"],
-    bin: { name: "tsc-alias", package: "tsc-alias" },
-    label: "Rewriting path aliases",
-  },
-];
 
 export type StepRunner = (
   step: CompilerStep,
@@ -99,50 +70,34 @@ const finishStep = (
   task.succeed(undefined, detail);
 };
 
-export const runCompilerSteps = async ({
-  project,
-  runStep = runStepWithNode,
-  steps,
-  ui,
-}: {
-  project: Project;
-  runStep?: StepRunner;
-  steps: readonly CompilerStep[];
-  ui: Ui;
-}): Promise<void> => {
-  for (const step of steps) {
-    const task = ui.task(step.label);
-    finishStep(ui, task, step, await runStep(step, project));
-  }
-};
-
 export type LoadTsdown = (root: string) => Promise<TsdownApi>;
 
 export const loadProjectTsdown: LoadTsdown = async root =>
   importFromProject<TsdownApi>(root, "tsdown");
 
 /**
- * A plugin package's build: tsdown compiles `src` into `dist/src` - the
- * JavaScript and its declarations - while `tsc` checks the types alongside it.
+ * Compiles with tsdown while `check` - a `tsc` run - goes on next to it.
  *
- * Both have to pass. They run at the same time because each is a full
- * TypeScript program over the same files, and neither needs the other's
- * output; the type check is awaited even when compiling fails, so no `tsc` is
- * ever left running.
+ * Both have to pass. They run at the same time, because neither needs the
+ * other's output; `tsc` is awaited even when compiling fails, so it is never
+ * left running.
  */
-export const runPackageBuild = async ({
-  loadTsdown = loadProjectTsdown,
+const compileAndCheck = async ({
+  check,
+  compile: runCompile,
   project,
-  runStep = runStepWithNode,
+  runStep,
+  subject,
   ui,
 }: {
-  loadTsdown?: LoadTsdown;
+  check: CompilerStep;
+  compile: (logger: ReturnType<typeof createPackageLogger>) => Promise<unknown>;
   project: Project;
-  runStep?: StepRunner;
+  runStep: StepRunner;
+  /** What is being compiled, for the error: "the package", "the API". */
+  subject: string;
   ui: Ui;
 }): Promise<void> => {
-  const tsdown = await loadTsdown(project.root);
-  const check = typeCheckStep();
   const startedAt = Date.now();
   const typeCheck = runStep(check, project).then(result => ({
     ...result,
@@ -158,15 +113,13 @@ export const runPackageBuild = async ({
   // and shown with the error if the build fails.
   const capture = ui.verbose ? null : captureProcessOutput();
   try {
-    await tsdown.build(
-      packageTsdownConfig({ logger, mode: "build", root: project.root }),
-    );
+    await runCompile(logger);
   } catch (error) {
     const captured = capture?.restore() ?? "";
     compile.fail();
     await typeCheck.catch(() => undefined);
     throw new RuntimeError(
-      "Build failed: tsdown could not compile the package",
+      `Build failed: tsdown could not compile ${subject}`,
       {
         cause: error,
         output: [captured.trimEnd(), ...warnings, errorMessage(error)]
@@ -196,7 +149,75 @@ export const runPackageBuild = async ({
   if (ui.verbose && captured.trim() !== "") ui.line(captured.trimEnd());
 };
 
-/** Writes `types/api-registry.gen.d.ts` before tsdown and `tsc` need it. */
+/**
+ * A standalone API app's build for Node: tsdown compiles `src` into `dist`
+ * with the `@/` aliases resolved, while `tsc` checks the types.
+ */
+export const runApiBuild = async ({
+  loadTsdown = loadProjectTsdown,
+  project,
+  runStep = runStepWithNode,
+  ui,
+}: {
+  loadTsdown?: LoadTsdown;
+  project: Project;
+  runStep?: StepRunner;
+  ui: Ui;
+}): Promise<void> => {
+  const tsdown = await loadTsdown(project.root);
+
+  await compileAndCheck({
+    check: apiTypeCheckStep(),
+    compile: async logger =>
+      tsdown.build(apiTsdownConfig({ logger, root: project.root })),
+    project,
+    runStep,
+    subject: "the API",
+    ui,
+  });
+};
+
+/**
+ * A plugin package's build: tsdown compiles `src` into `dist/src`, while one
+ * `tsc` program checks the types and emits the declarations.
+ *
+ * Declarations reach `dist/src` only after `tsc` passed
+ * (`syncDeclarations`) - a build that fails on a type error leaves the ones
+ * from the last good build in place.
+ */
+export const runPackageBuild = async ({
+  loadTsdown = loadProjectTsdown,
+  project,
+  runStep = runStepWithNode,
+  ui,
+}: {
+  loadTsdown?: LoadTsdown;
+  project: Project;
+  runStep?: StepRunner;
+  ui: Ui;
+}): Promise<void> => {
+  const tsdown = await loadTsdown(project.root);
+  const staging = declarationsStagingDir(project.root);
+
+  await compileAndCheck({
+    check: declarationsStep({ staging }),
+    compile: async logger =>
+      tsdown.build(
+        packageTsdownConfig({ logger, mode: "build", root: project.root }),
+      ),
+    project,
+    runStep,
+    subject: "the package",
+    ui,
+  });
+  syncDeclarations({
+    aliases: readPathAliases(project.root),
+    root: project.root,
+    staging,
+  });
+};
+
+/** Writes `types/api-registry.gen.d.ts` before `tsc` needs it. */
 export const prepareRegistryStep = (project: Project, ui: Ui) => {
   if (writePluginApiRegistry(project.root)) {
     ui.success("API registry generated");

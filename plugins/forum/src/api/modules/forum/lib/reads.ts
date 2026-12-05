@@ -1,0 +1,108 @@
+import type { Context } from "hono";
+
+import { z } from "@hono/zod-openapi";
+import { and, count, eq, inArray, lte, sql } from "drizzle-orm";
+
+import { commentContent } from "@/database/comments";
+import { forum_read_markers, forum_topic_reads } from "@/database/reads";
+import { topicContent } from "@/database/topics";
+
+import { publicComment } from "./public-condition";
+
+/** Most topics one read-state request may name: four feed pages. */
+const FORUM_READS_MAX_IDS = 100;
+
+export const zodTopicIds = z
+  .array(z.number().int().positive())
+  .min(1)
+  .max(FORUM_READS_MAX_IDS);
+
+/** The `ids` query of a route taking topic ids; parse it with {@link zodTopicIds}. */
+export const zodTopicIdsQuery = z.object({
+  ids: z
+    .string()
+    .regex(/^\d{1,10}(,\d{1,10})*$/)
+    .openapi({
+      description: "Comma-separated topic ids",
+      example: "1,2",
+    }),
+});
+
+/**
+ * How many of each topic's public comments the member has read, for the
+ * topics in `ids` they have read at all: their own read of the topic, or -
+ * for a topic published before their "mark all read" - the comments published
+ * up to that mark, whichever is more. Topics left out are unread.
+ */
+export const loadReadCounts = async (
+  c: Context,
+  userId: number,
+  ids: readonly number[],
+): Promise<Map<number, number>> => {
+  const result = new Map<number, number>();
+  if (ids.length === 0) return result;
+
+  const db = c.get("db");
+  const [rows, [marker]] = await Promise.all([
+    db
+      .select({
+        commentCount: forum_topic_reads.commentCount,
+        topicId: forum_topic_reads.topicId,
+      })
+      .from(forum_topic_reads)
+      .where(
+        and(
+          eq(forum_topic_reads.userId, userId),
+          inArray(forum_topic_reads.topicId, [...ids]),
+        ),
+      ),
+    db
+      .select({ allReadAt: forum_read_markers.allReadAt })
+      .from(forum_read_markers)
+      .where(eq(forum_read_markers.userId, userId))
+      .limit(1),
+  ]);
+
+  for (const row of rows) result.set(row.topicId, row.commentCount);
+  if (!marker) return result;
+
+  const topics = topicContent.table;
+  const comments = commentContent.table;
+  const marked = await db
+    .select({
+      before: sql<number>`(count(${comments.id}) filter (where ${lte(comments.publishedAt, marker.allReadAt)}))::int`,
+      id: topics.id,
+    })
+    .from(topics)
+    .leftJoin(comments, and(eq(comments.topic, topics.id), publicComment()))
+    .where(
+      and(
+        inArray(topics.id, [...ids]),
+        lte(topics.publishedAt, marker.allReadAt),
+      ),
+    )
+    .groupBy(topics.id);
+
+  for (const row of marked) {
+    result.set(row.id, Math.max(result.get(row.id) ?? 0, row.before));
+  }
+
+  return result;
+};
+
+/** Public comment count per topic, counted now (not from a cache). */
+export const countPublicComments = async (
+  c: Context,
+  ids: readonly number[],
+): Promise<Map<number, number>> => {
+  if (ids.length === 0) return new Map();
+  const comments = commentContent.table;
+  const rows = await c
+    .get("db")
+    .select({ topicId: comments.topic, value: count() })
+    .from(comments)
+    .where(and(inArray(comments.topic, [...ids]), publicComment()))
+    .groupBy(comments.topic);
+
+  return new Map(rows.map(row => [row.topicId, row.value]));
+};

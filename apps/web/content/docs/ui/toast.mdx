@@ -95,6 +95,24 @@ toast.custom(
 )
 ```
 
+Every toast gets a close button, except `toast.custom` ones: Sonner leaves
+those to their content. Render `ToastCloseButton` beside yours (not inside a
+button) to get the same one:
+
+```tsx
+import { ToastCloseButton } from '@vitnode/core/components/ui/sonner'
+
+toast.custom((id) => (
+  <>
+    <MyToastContent />
+    <ToastCloseButton
+      aria-label={t('close')}
+      onClick={() => toast.dismiss(id)}
+    />
+  </>
+))
+```
+
 ## Promises
 
 <Preview name="toast-promise" />

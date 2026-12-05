@@ -3,7 +3,9 @@ import { useMemo } from "react";
 
 import type { AnyEditablePageDefinition } from "@/content/editor";
 
+import { useEditWidgets } from "@/blocks/edit-widgets-context";
 import { EditablePage } from "@/blocks/page";
+import { useEditablePage } from "@/blocks/page-context";
 import { ContentZone } from "@/blocks/zone";
 import { createContentEditorAdapter } from "@/content/editor";
 
@@ -117,3 +119,35 @@ export const PageWidgetsZone = ({
 }) => (
   <ContentZone className={className} id={id} registry={pageWidgetsRegistry()} />
 );
+
+/**
+ * Whether a zone of the page {@link PageWidgets} renders needs room: it has
+ * saved widgets, or the editor is open on this page, where an empty zone is
+ * somewhere to drop one. Use it to give a zone its own column - a sidebar -
+ * only when that column has something in it. Call it inside `PageWidgets`;
+ * outside one it is always `false`.
+ *
+ * @example
+ * ```tsx
+ * const ForumLayout = ({ children }: { children: React.ReactNode }) => {
+ *   const sidebar = usePageWidgetsZoneActive("sidebar");
+ *
+ *   return (
+ *     <div className={sidebar ? "grid lg:grid-cols-[1fr_20rem]" : undefined}>
+ *       {children}
+ *       {sidebar ? <PageWidgetsZone id="sidebar" /> : null}
+ *     </div>
+ *   );
+ * };
+ * ```
+ */
+export const usePageWidgetsZoneActive = (id: string): boolean => {
+  const page = useEditablePage();
+  const control = useEditWidgets();
+  if (!page) return false;
+  if (control?.editing === true && control.offer?.pageId === page.pageId) {
+    return true;
+  }
+
+  return (page.lookupZone(id)?.blocks.length ?? 0) > 0;
+};

@@ -8,6 +8,7 @@ import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
 import { containsLikePattern } from "@/lib/api/like-pattern";
+import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 import {
   withPagination,
   zodPaginationPageInfo,
@@ -38,6 +39,7 @@ const rolesAdminListSchema = z.object({
       allowUploadFiles: z.boolean(),
       totalMaxStorage: z.number().nullable(),
       maxStorageForSubmit: z.number().nullable(),
+      editorUploadKinds: z.array(z.enum(EDITOR_UPLOAD_KINDS)),
       allowUploadAvatar: z.boolean(),
       allowEditPersonalInfo: z.boolean(),
       allowDeleteAccount: z.boolean(),
@@ -135,6 +137,7 @@ export const listRolesAdminRoute = buildRoute({
             allowUploadFiles: core_roles.allowUploadFiles,
             totalMaxStorage: core_roles.totalMaxStorage,
             maxStorageForSubmit: core_roles.maxStorageForSubmit,
+            editorUploadKinds: core_roles.editorUploadKinds,
             allowUploadAvatar: core_roles.allowUploadAvatar,
             allowEditPersonalInfo: core_roles.allowEditPersonalInfo,
             allowDeleteAccount: core_roles.allowDeleteAccount,

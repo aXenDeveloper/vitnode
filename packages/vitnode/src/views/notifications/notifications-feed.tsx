@@ -10,7 +10,7 @@ import {
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
-import { useTranslations } from "use-intl";
+import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
@@ -25,15 +25,18 @@ import {
 import { glideSidebarIndicators } from "@/components/ui/sidebar-glide";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import type { NotificationFeedRow } from "./notification-days";
 import type { NotificationItemProps } from "./notification-item";
 import type {
   NotificationItemView,
   NotificationsFeedFilter,
 } from "./notifications-query";
 
+import { buildNotificationFeedRows, localDayKey } from "./notification-days";
 import { NotificationItem } from "./notification-item";
 
 const ROW_ESTIMATE_PX = 72;
+const DAY_HEADER_ESTIMATE_PX = 32;
 const INITIAL_RECT = { height: 448, width: 384 };
 const LOAD_MORE_THRESHOLD = 4;
 const ROW_MOTION_WINDOW_MS = 400;
@@ -125,6 +128,41 @@ const EMPTY_ICONS: Record<NotificationsFeedFilter, React.ReactNode> = {
   unread: <CheckCheckIcon aria-hidden="true" />,
 };
 
+const DayHeader = ({ date, isFirst }: { date: Date; isFirst: boolean }) => {
+  const t = useTranslations("core.global.notifications");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60000 });
+  const day = localDayKey(date);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+
+  let label: string;
+  if (day === localDayKey(now)) {
+    label = t("day.today");
+  } else if (day === localDayKey(yesterday)) {
+    label = t("day.yesterday");
+  } else {
+    label = format.dateTime(date, {
+      day: "numeric",
+      month: "long",
+      weekday: "long",
+      year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+    });
+  }
+
+  return (
+    <div
+      className={cn(
+        "text-muted-foreground flex items-center gap-2 px-2 pb-1.5 text-xs font-medium",
+        isFirst ? "pt-1" : "pt-3",
+      )}
+    >
+      <span className="shrink-0 first-letter:uppercase">{label}</span>
+      <span aria-hidden className="bg-border h-px flex-1" />
+    </div>
+  );
+};
+
 const LoadMoreRow = ({ feed }: { feed: NotificationsFeedState }) => {
   const t = useTranslations("core.global.notifications");
 
@@ -179,6 +217,7 @@ export const NotificationsFeed = ({
   }, []);
   const { items } = feed;
   const ids = React.useMemo(() => items.map(item => item.id), [items]);
+  const rows = React.useMemo(() => buildNotificationFeedRows(items), [items]);
   const rowMotion = useRowMotion(ids);
   const shouldReduceMotion = useReducedMotion();
   const hasLoadMoreRow = feed.hasNextPage || feed.isFetchNextPageError;
@@ -186,9 +225,10 @@ export const NotificationsFeed = ({
   // React Compiler skips this component; nothing memoized reads the virtualizer.
   // oxlint-disable-next-line react/incompatible-library
   const virtualizer = useVirtualizer({
-    count: items.length + (hasLoadMoreRow ? 1 : 0),
-    estimateSize: () => ROW_ESTIMATE_PX,
-    getItemKey: index => items.at(index)?.id ?? "load-more",
+    count: rows.length + (hasLoadMoreRow ? 1 : 0),
+    estimateSize: index =>
+      rows.at(index)?.kind === "day" ? DAY_HEADER_ESTIMATE_PX : ROW_ESTIMATE_PX,
+    getItemKey: index => rows.at(index)?.key ?? "load-more",
     getScrollElement: () => scrollRef.current,
     initialRect: INITIAL_RECT,
     overscan: 6,
@@ -204,7 +244,7 @@ export const NotificationsFeed = ({
   } = feed;
 
   const shouldLoadMore =
-    lastIndex >= items.length - LOAD_MORE_THRESHOLD &&
+    lastIndex >= rows.length - LOAD_MORE_THRESHOLD &&
     hasNextPage &&
     !isFetchingNextPage &&
     !isFetchNextPageError;
@@ -266,6 +306,15 @@ export const NotificationsFeed = ({
     );
   }
 
+  const renderRow = (row: NotificationFeedRow | undefined, index: number) => {
+    if (!row) return <LoadMoreRow feed={feed} />;
+    if (row.kind === "day") {
+      return <DayHeader date={row.date} isFirst={index === 0} />;
+    }
+
+    return <NotificationItem item={row.item} {...itemActions} />;
+  };
+
   return (
     <div
       aria-busy={feed.isFetching}
@@ -293,7 +342,7 @@ export const NotificationsFeed = ({
         >
           {shouldReduceMotion
             ? virtualItems.map(virtualItem => {
-                const item = items.at(virtualItem.index);
+                const row = rows.at(virtualItem.index);
 
                 return (
                   <li
@@ -303,11 +352,7 @@ export const NotificationsFeed = ({
                     ref={virtualizer.measureElement}
                     style={{ top: virtualItem.start }}
                   >
-                    {item ? (
-                      <NotificationItem item={item} {...itemActions} />
-                    ) : (
-                      <LoadMoreRow feed={feed} />
-                    )}
+                    {renderRow(row, virtualItem.index)}
                   </li>
                 );
               })
@@ -315,7 +360,7 @@ export const NotificationsFeed = ({
           {shouldReduceMotion ? null : (
             <AnimatePresence custom={rowMotion.removed} initial={false}>
               {virtualItems.map(virtualItem => {
-                const item = items.at(virtualItem.index);
+                const row = rows.at(virtualItem.index);
 
                 return (
                   <m.li
@@ -324,7 +369,7 @@ export const NotificationsFeed = ({
                     data-index={virtualItem.index}
                     exit="exit"
                     initial={
-                      item && rowMotion.entering.has(item.id)
+                      row?.kind === "item" && rowMotion.entering.has(row.key)
                         ? { opacity: 0 }
                         : false
                     }
@@ -337,13 +382,11 @@ export const NotificationsFeed = ({
                         ? ROW_TRANSITION
                         : ROW_SETTLED_TRANSITION
                     }
-                    variants={rowExitVariants(item?.id)}
-                  >
-                    {item ? (
-                      <NotificationItem item={item} {...itemActions} />
-                    ) : (
-                      <LoadMoreRow feed={feed} />
+                    variants={rowExitVariants(
+                      row?.kind === "item" ? row.key : undefined,
                     )}
+                  >
+                    {renderRow(row, virtualItem.index)}
                   </m.li>
                 );
               })}

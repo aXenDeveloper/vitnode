@@ -76,6 +76,14 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     .description(describe("dev"))
     .option("-p, --port <port>", "port for the dev server")
     .option("--host [host]", "listen on all addresses, or on the given host")
+    .option(
+      "--no-typecheck",
+      "plugin package: do not run the type checker (tsc --watch)",
+    )
+    .option(
+      "--no-db-prepare",
+      "skip the database bootstrap (the workspace already ran db:prepare)",
+    )
     .action(run(async () => (await import("./commands/dev")).runDevCommand));
 
   outputOptions(program.command("build"))

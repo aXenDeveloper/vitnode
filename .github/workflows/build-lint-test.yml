@@ -33,7 +33,7 @@ jobs:
         run: pnpm build
 
       - name: Upload packages
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: packages-dist
           path: |
@@ -57,12 +57,14 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Download packages
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8.0.2
         with:
           name: packages-dist
 
+      # `--only`: the packages were built by the `build` job and downloaded
+      # above, so the `^build:plugins` dependency of `lint` must not rebuild them.
       - name: Run lint
-        run: pnpm lint
+        run: pnpm turbo run lint --only --continue && pnpm format:check
 
   test:
     name: Test
@@ -78,7 +80,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Download packages
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8.0.2
         with:
           name: packages-dist
 

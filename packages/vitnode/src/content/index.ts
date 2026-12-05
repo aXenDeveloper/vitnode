@@ -569,14 +569,18 @@ export {
   isRichTextEmpty,
   RICH_TEXT_DEFAULT_MAX_BYTES,
   RICH_TEXT_MAX_DEPTH,
+  richTextMediaOf,
   richTextToHtml,
   richTextToPlainText,
   sanitizeRichTextHref,
+  youtubeVideoIdOf,
   zodRichTextDocument,
+  zodRichTextMedia,
 } from "@vitnode/api/content/rich-text";
 export type {
   RichTextDocument,
   RichTextMark,
+  RichTextMedia,
   RichTextNode,
   RichTextSchemaOptions,
 } from "@vitnode/api/content/rich-text";

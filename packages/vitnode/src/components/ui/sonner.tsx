@@ -60,7 +60,13 @@ const mergeClassNames = (overrides: ToastClassNames = {}) => {
   return merged;
 };
 
+/**
+ * The app's toast region. Every toast gets a close button by default; pass
+ * `closeButton={false}` to turn it off. `toast.custom()` content draws its own
+ * with {@link ToastCloseButton}, since Sonner leaves custom toasts without one.
+ */
 const Toaster = ({
+  closeButton = true,
   position = "top-right",
   toastOptions,
   ...props
@@ -70,6 +76,7 @@ const Toaster = ({
   return (
     <Sonner
       className="toaster group"
+      closeButton={closeButton}
       icons={{
         success: <CircleCheckIcon />,
         info: <InfoIcon />,
@@ -176,4 +183,25 @@ const ToastMessage = ({
   </div>
 );
 
-export { ToastAvatar, Toaster, ToastMessage };
+/**
+ * The close button Sonner draws on its own toasts, for `toast.custom()` ones,
+ * which Sonner leaves without it. Render it beside the content, not inside a
+ * button, so it pins to the toast's corner.
+ */
+const ToastCloseButton = ({
+  className,
+  ...props
+}: Omit<React.ComponentProps<"button">, "children" | "type"> & {
+  "aria-label": string;
+}) => (
+  <button
+    className={cn(toastClassNames.closeButton, className)}
+    data-close-button=""
+    type="button"
+    {...props}
+  >
+    <XIcon aria-hidden />
+  </button>
+);
+
+export { ToastAvatar, ToastCloseButton, Toaster, ToastMessage };

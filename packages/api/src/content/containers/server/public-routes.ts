@@ -21,6 +21,8 @@ import {
 import { CONTENT_ACCESS_PRIVATE_HEADERS } from "../../access/server/http";
 import { contentAccessTag, contentContainerTag } from "../../cache";
 import { CONTENT_LOCALE_MAX_LENGTH } from "../../const";
+import { CONTENT_SERIAL_MAX } from "../../ids";
+import { buildFollowRoutes } from "../../server/follow-routes";
 import {
   contentLocaleHeaders,
   resolveContentRequestLocale,
@@ -33,6 +35,72 @@ import {
 } from "./service";
 
 const NUMERIC_ID = /^[1-9][0-9]{0,15}$/;
+
+/**
+ * The follow routes of a container collection with `follow: true`: the
+ * signed-in viewer's own follow of one container, and who follows it. A
+ * container the viewer may not see, or may see but not read, is the same 404.
+ * Mounted with the collection's public routes; plugins do not call this
+ * directly.
+ */
+export const contentContainerFollowRoutes = <P extends string>(
+  definition: AnyContentContainerDefinition,
+  { pluginId }: { pluginId: P },
+) => {
+  const params = z.object({
+    id: z.coerce.number().int().positive().max(CONTENT_SERIAL_MAX),
+  });
+  const idOf = (c: Parameters<typeof createContentContainerService>[0]) =>
+    params.parse({ id: c.req.param("id") }).id;
+
+  return buildFollowRoutes({
+    contentTypeId: definition.id,
+    idOf,
+    name: "container",
+    params,
+    pluginId,
+    readableId: async c => {
+      const id = idOf(c);
+      const all = await createContentContainerService(c, {
+        definition,
+        pluginId,
+      }).list();
+      // A container under one that is gone is gone too.
+      const chain = [
+        ...contentContainerAncestors(all, id),
+        all.find(item => item.id === id),
+      ];
+      if (chain.some(item => item === undefined)) {
+        throw new HTTPException(404, { message: "Container not found." });
+      }
+      const family = definition.access.enabled
+        ? findContentAccessFamily(c, definition.id)
+        : undefined;
+      if (family) {
+        const flags = await contentAccessFlagsForScopes(c, {
+          scopes: [{ family: family.id, scopeId: String(id) }],
+        });
+        if (!flags.canView || !flags.canRead) {
+          throw new HTTPException(404, { message: "Container not found." });
+        }
+      }
+
+      return id;
+    },
+  });
+};
+
+/**
+ * The follow routes of a container collection with `follow: true`, and none
+ * for one without - so `fetcher({ path: "/{id}/follow" })` only compiles for a
+ * collection members can follow.
+ */
+export type ContentContainerFollowRoutesOf<
+  TDefinition extends AnyContentContainerDefinition,
+  P extends string,
+> = TDefinition extends { follow: { enabled: true } }
+  ? ReturnType<typeof contentContainerFollowRoutes<P>>
+  : readonly [];
 
 /**
  * The public routes of one content container type, mounted by
@@ -278,5 +346,13 @@ export const buildContentContainerPublicRoutes = <
     },
   });
 
-  return [list, detail];
+  return [
+    list,
+    // Typed by `ContentContainerPublicRoutes`, which adds them only for a
+    // collection with `follow`.
+    ...((definition.follow.enabled
+      ? contentContainerFollowRoutes(definition, { pluginId })
+      : []) as never[]),
+    detail,
+  ];
 };

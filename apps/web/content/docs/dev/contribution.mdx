@@ -45,12 +45,20 @@ This starts PostgreSQL and Redis in Docker, using `apps/api/docker-compose.yml`.
 pnpm dev
 ```
 
-`dev` builds the CLI scripts and the plugins, then starts every app with Turborepo. Before the web server starts, its `dev` script runs the API package's `db:prepare`, which generates and applies migrations and seeds the initial data.
+`dev` builds the CLI scripts and the plugins, then starts every app with Turborepo. Before any of them starts, Turborepo runs `db:prepare` in `apps/api` once, which generates and applies migrations and seeds the initial data. If you start `apps/web` on its own (`cd apps/web && pnpm dev`), run `pnpm --filter api db:prepare` first: the schema belongs to `apps/api`.
+
+Every package also starts `tsc --watch`, six TypeScript programs in this repository. If that is more memory than your machine has to spare, start without them:
+
+```bash
+VITNODE_DEV_TYPECHECK=0 pnpm dev
+```
+
+The apps and the plugin rebuilds run as before. Type errors then come from your editor, `pnpm build:plugins` and CI instead of the terminal. See [Run without the type checker](/docs/dev/cli/dev#run-without-the-type-checker).
 
 </Step>
 </Steps>
 
-Open `http://localhost:3000` for the website, the AdminCP at `/admin` and the live docs at `/docs`. On a fresh database, the first account you register becomes the administrator.
+Open `http://localhost:3000` for the website, the AdminCP at `/admin` and the live docs at `/docs`. On a fresh database, the first account you register becomes the administrator. To fill the install with members, roles and forum conversations, run `pnpm demo:seed` ([Demo data](/docs/dev/demo-data)).
 
 ## Repository layout
 

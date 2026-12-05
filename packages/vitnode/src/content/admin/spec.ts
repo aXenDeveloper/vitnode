@@ -83,8 +83,11 @@ export interface ContentFormFieldSpec {
 
   targetContentTypeId?: string;
   targetIdStrategy?: ContentIdStrategy;
-  /** `richText` fields only: the editor accepts image uploads. */
-  uploads?: true;
+  /**
+   * `richText` fields only: the editor accepts image uploads, plus videos and
+   * attachments when the definition turned them on.
+   */
+  uploads?: { files: boolean; videos: boolean };
   /**
    * `richText` fields with `uploads`: the content type the uploads belong to,
    * so one with access rules stores them privately.
@@ -265,7 +268,19 @@ export const projectFormField = (
           : {}),
       };
     case "richText":
-      return fieldValue.uploads === true ? { ...base, uploads: true } : base;
+      return fieldValue.uploads
+        ? {
+            ...base,
+            uploads: {
+              files:
+                typeof fieldValue.uploads === "object" &&
+                fieldValue.uploads.files === true,
+              videos:
+                typeof fieldValue.uploads === "object" &&
+                fieldValue.uploads.videos === true,
+            },
+          }
+        : base;
     case "slug":
       // No default and no minimum: an empty slug input means "derive it",
       // and the server is what decides whether that is possible.

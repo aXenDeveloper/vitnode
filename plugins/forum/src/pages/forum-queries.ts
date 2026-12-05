@@ -1,19 +1,23 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import {
   OPERATIONAL_STALE_TIME,
   RECORD_STALE_TIME,
 } from "@vitnode/core/lib/query-freshness";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { z } from "zod";
 
+import {
+  FORUM_FEED_DEFAULT_SORT,
+  FORUM_FEED_DEFAULT_TOP_WINDOW,
+} from "@/feed-sorts";
 import { manifest } from "@/manifest.gen";
 
 import type { ForumSearch } from "./forum-links";
 
-import { fetchForums, fetchForumStats } from "./forum-data";
-import { fetchThreadPage } from "./thread-data";
+import { fetchForums, fetchForumStats, zodFeedTopic } from "./forum-data";
 
 const FORUM_TREE_STALE_TIME = RECORD_STALE_TIME;
 
@@ -24,6 +28,7 @@ export const FORUM_ACTIVITY_STALE_TIME = OPERATIONAL_STALE_TIME;
 export const PENDING_STALE_TIME = OPERATIONAL_STALE_TIME;
 
 const all = [manifest.id] as const;
+const reads = [...all, "reads"] as const;
 const commentLinks = [...all, "comment-link"] as const;
 const submissions = [...all, "pending"] as const;
 const topicDetails = [...all, "topic"] as const;
@@ -37,19 +42,161 @@ export const forumQueryKeys = {
     [...all, "forum", locale, idOrSlug] as const,
   forums: (locale: string) => [...all, "forums", locale] as const,
   forumStats: () => [...all, "forum-stats"] as const,
+  reads: () => reads,
+  topicReads: (userId: number, ids: readonly number[]) =>
+    [...reads, userId, ids] as const,
   pending: (userId: number, page: number) =>
     [...submissions, userId, { page }] as const,
   submissions: () => submissions,
   thread: (topicId: number) => [...all, "thread", topicId] as const,
   topic: (slug: string) => [...topicDetails, slug] as const,
   topicDetails: () => topicDetails,
-  topicList: (request: ForumSearch & { forumId: number }) =>
-    [...topicLists, request] as const,
+  topicFeed: (request: FeedRequest) =>
+    [...topicLists, "feed", request] as const,
+  topicFeeds: () => [...topicLists, "feed"] as const,
   topicLists: () => topicLists,
 };
 
 export const isSharedResponse = (res: Response): boolean =>
   !/\b(?:no-store|private)\b/i.test(res.headers.get("cache-control") ?? "");
+
+/** A feed: every readable forum, or `forumId` alone. `page` is not used. */
+export type FeedRequest = ForumSearch & { forumId?: number };
+
+/** One page of a feed, read now. */
+export const fetchFeedPage = async (request: FeedRequest, page: number) => {
+  const res = await fetcher({
+    plugin: manifest.id,
+    method: "get",
+    module: "forum",
+    path: "/feed",
+    args: {
+      query: {
+        ...(request.forumId === undefined ? {} : { forumId: request.forumId }),
+        page,
+        sort: request.sort ?? FORUM_FEED_DEFAULT_SORT,
+        t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW,
+      },
+    },
+  });
+
+  if (res.status !== 200) throw new Error("Loading the topics failed.");
+
+  const { items, pageInfo } = await res.json();
+
+  return { pageInfo, topics: z.array(zodFeedTopic).parse(items) };
+};
+
+/**
+ * A topic feed that grows as the reader scrolls, a page of 25 at a time.
+ * Loaders warm it with `queryClient.infiniteQuery`; it travels with the HTML,
+ * so pages read it with `useSuspenseInfiniteQuery`.
+ */
+export const feedInfiniteQueryOptions = (request: FeedRequest) => {
+  const key: FeedRequest = {
+    ...(request.forumId === undefined ? {} : { forumId: request.forumId }),
+    sort: request.sort ?? FORUM_FEED_DEFAULT_SORT,
+    ...(request.sort === "top"
+      ? { t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW }
+      : {}),
+  };
+
+  return infiniteQueryOptions({
+    getNextPageParam: (last: FeedPage) =>
+      last.pageInfo.hasNextPage ? last.pageInfo.page + 1 : undefined,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => await fetchFeedPage(key, pageParam),
+    queryKey: forumQueryKeys.topicFeed(key),
+    staleTime: FORUM_ACTIVITY_STALE_TIME,
+  });
+};
+
+export type FeedPage = Awaited<ReturnType<typeof fetchFeedPage>>;
+
+/**
+ * The live parts of feed cards - comment count, last activity, reply preview
+ * - for the given topics (at most 100), read now with the viewer's access.
+ */
+export const fetchFeedLive = async (ids: readonly number[]) => {
+  const res = await fetcher({
+    plugin: manifest.id,
+    method: "get",
+    module: "forum",
+    path: "/feed/live",
+    args: { query: { ids: ids.join(",") } },
+  });
+  if (res.status !== 200) throw new Error("Loading live topic data failed.");
+  const { items } = await res.json();
+
+  return z
+    .array(
+      zodFeedTopic.pick({
+        commentCount: true,
+        id: true,
+        lastActivityAt: true,
+        replies: true,
+      }),
+    )
+    .parse(items);
+};
+
+/**
+ * The signed-in member's read state for one page of topics: topic id → how
+ * many public comments they had read. Unread topics are absent. Private, so it
+ * is fetched in the browser only.
+ */
+export const topicReadsQueryOptions = (
+  userId: number,
+  ids: readonly number[],
+) =>
+  queryOptions({
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const res = await fetcher({
+        plugin: manifest.id,
+        method: "get",
+        module: "forum",
+        path: "/reads",
+        args: { query: { ids: ids.join(",") } },
+      });
+      if (res.status !== 200) throw new Error("Loading read state failed.");
+      const { items } = await res.json();
+
+      return new Map(items.map(item => [item.id, item.readCount]));
+    },
+    queryKey: forumQueryKeys.topicReads(userId, ids),
+    staleTime: OPERATIONAL_STALE_TIME,
+  });
+
+/** Marks topics read for the signed-in member, up to their comments now. */
+export const markTopicsRead = async (ids: number[]): Promise<void> => {
+  const res = await fetcher({
+    plugin: manifest.id,
+    method: "post",
+    module: "forum",
+    path: "/reads",
+    args: { body: { ids } },
+  });
+  if (res.status !== 200) throw new Error("Marking topics read failed.");
+};
+
+/** Marks everything published until now read for the signed-in member. */
+export const markAllTopicsRead = async (): Promise<void> => {
+  const res = await fetcher({
+    plugin: manifest.id,
+    method: "post",
+    module: "forum",
+    path: "/reads/all",
+  });
+  if (res.status !== 200) throw new Error("Marking everything read failed.");
+};
+
+/** Expires the signed-in member's read state, so feeds ask again. */
+export const invalidateTopicReads = async (
+  queryClient: QueryClient,
+): Promise<void> => {
+  await queryClient.invalidateQueries({ queryKey: forumQueryKeys.reads() });
+};
 
 export const forumsQueryOptions = (locale: string) =>
   queryOptions({
@@ -126,23 +273,24 @@ export const queryForum = async (
   return data;
 };
 
-export const threadQueryOptions = (topicId: number) =>
-  queryOptions({
-    meta: LOADER_DATA_QUERY_META,
-    queryFn: async () => await fetchThreadPage({ topicId }),
-    queryKey: forumQueryKeys.thread(topicId),
-    staleTime: FORUM_ACTIVITY_STALE_TIME,
-  });
+/** Expires what a comment write changes outside its thread: counts, lists, pending posts. */
+export const invalidateForumCounts = async (
+  queryClient: QueryClient,
+): Promise<void> => {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: forumQueryKeys.submissions() }),
+    queryClient.invalidateQueries({ queryKey: forumQueryKeys.topicLists() }),
+    queryClient.invalidateQueries({ queryKey: forumQueryKeys.forumStats() }),
+  ]);
+};
 
 export const invalidateForumComments = async (
   queryClient: QueryClient,
   topicId: number,
 ): Promise<void> => {
   await Promise.all([
-    queryClient.invalidateQueries({ queryKey: forumQueryKeys.submissions() }),
+    invalidateForumCounts(queryClient),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.thread(topicId) }),
-    queryClient.invalidateQueries({ queryKey: forumQueryKeys.topicLists() }),
-    queryClient.invalidateQueries({ queryKey: forumQueryKeys.forumStats() }),
   ]);
 };
 

@@ -11,11 +11,17 @@ export const DateFormat = ({
   date,
   updateInterval,
   showFullDate,
+  timeOnly,
 }: {
   /** A `Date` or anything `new Date()` parses, such as an ISO string from the API. */
   date: Date | string;
   /** Always shows the full date and time. */
   showFullDate?: boolean;
+  /**
+   * Shows only the time (full date in a tooltip) where the full date and time
+   * would be shown, for lists that already group rows under a date heading.
+   */
+  timeOnly?: boolean;
   /**
    * How often a relative date re-renders, in ms. Defaults to every minute for
    * dates less than a day old and never otherwise.
@@ -50,6 +56,19 @@ export const DateFormat = ({
       <TooltipWithContent text={fullDate}>
         <span className="tabular-nums" suppressHydrationWarning>
           {format.relativeTime(dateToFormat, now)}
+        </span>
+      </TooltipWithContent>
+    );
+  }
+
+  if (timeOnly) {
+    return (
+      <TooltipWithContent text={fullDate}>
+        <span className="tabular-nums">
+          {format.dateTime(dateToFormat, {
+            hour: "numeric",
+            minute: "numeric",
+          })}
         </span>
       </TooltipWithContent>
     );

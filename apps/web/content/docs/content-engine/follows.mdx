@@ -19,12 +19,12 @@ implementation:
       href: /docs/content-engine/notifications
 ---
 
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-import { ImgDocs } from "@/components/fumadocs/img";
-import accountDefaults from "./follows-account-defaults.webp";
-import menu from "./follows-menu.webp";
-import notification from "./follows-notification.webp";
+import { ImgDocs } from '@/components/fumadocs/img'
+import accountDefaults from './follows-account-defaults.webp'
+import menu from './follows-menu.webp'
+import notification from './follows-notification.webp'
 
 A follow lets a member hear about every new comment and reply on a forum topic or blog article, not only the ones that answer them. Members click **Follow**, pick how to hear about it in the panel beside it, see who else follows, and click **Following** to stop. This page turns follows on for Forum topics and shows the same setup on Blog articles.
 
@@ -50,12 +50,12 @@ Edit `plugins/forum/src/content/topic.ts` and add `follow: true` to the topic ty
 
 ```ts title="plugins/forum/src/content/topic.ts"
 export const topicContentType = defineContentType({
-  id: "forum.topic",
+  id: 'forum.topic',
   // ...
   reactions: true,
   follow: true, // [!code ++]
   // ...
-});
+})
 ```
 
 `follow` needs `publicApi`, because members can only follow what they can read. It adds three routes to the topic's public module: `GET`, `PUT` and `DELETE /api/@vitnode/forum/content/topics/{id}/follow`. Types without `follow` do not get them, and a `fetcher` call to them does not compile.
@@ -108,11 +108,11 @@ Add the text to `plugins/forum/src/locales/api/en.json`, next to the other `comm
 Add `ContentFollowButton` to the topic header in `plugins/forum/src/pages/topic-page.tsx`. Each handler calls the typed `fetcher` with the topic's numeric id:
 
 ```tsx title="plugins/forum/src/pages/topic-page.tsx"
-import { fetcher } from "@vitnode/core/tanstack/fetcher";
-import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+import { ContentFollowButton } from '@vitnode/core/tanstack/follow'
 
-import { topicContentType } from "@/content/topic";
-import { manifest } from "@/manifest.gen";
+import { topicContentType } from '@/content/topic'
+import { manifest } from '@/manifest.gen'
 
 const TopicFollowButton = ({ topicId }: { topicId: number }) => (
   <ContentFollowButton
@@ -120,9 +120,9 @@ const TopicFollowButton = ({ topicId }: { topicId: number }) => (
     followers={async ({ cursor }) =>
       await fetcher({
         plugin: manifest.id,
-        module: "content/topics",
-        method: "get",
-        path: "/{id}/followers",
+        module: 'content/topics',
+        method: 'get',
+        path: '/{id}/followers',
         args: { params: { id: topicId }, query: { cursor } },
       })
     }
@@ -130,32 +130,32 @@ const TopicFollowButton = ({ topicId }: { topicId: number }) => (
     read={async () =>
       await fetcher({
         plugin: manifest.id,
-        module: "content/topics",
-        method: "get",
-        path: "/{id}/follow",
+        module: 'content/topics',
+        method: 'get',
+        path: '/{id}/follow',
         args: { params: { id: topicId } },
       })
     }
-    save={async body =>
+    save={async (body) =>
       await fetcher({
         plugin: manifest.id,
-        module: "content/topics",
-        method: "put",
-        path: "/{id}/follow",
+        module: 'content/topics',
+        method: 'put',
+        path: '/{id}/follow',
         args: { params: { id: topicId }, body },
       })
     }
     unfollow={async () =>
       await fetcher({
         plugin: manifest.id,
-        module: "content/topics",
-        method: "delete",
-        path: "/{id}/follow",
+        module: 'content/topics',
+        method: 'delete',
+        path: '/{id}/follow',
         args: { params: { id: topicId } },
       })
     }
   />
-);
+)
 ```
 
 Render `<TopicFollowButton topicId={topic.id} />` in the header's action bar. Members get three joined buttons: **Follow**, the follower count, and an arrow that opens the delivery panel. Guests see a **Follow** link to the sign-in page and never request follow state. Use the record id, not the slug: a slug change keeps the follow.
@@ -250,4 +250,4 @@ Followers hear about a comment or reply when it becomes public for the first tim
 
 - [Follows API](/docs/content-engine/follows-api): the routes, the rule options and the React exports.
 - [Notifications](/docs/content-engine/notifications): direct reply and comment notifications.
-- [Preferences](/docs/dev/notifications/preferences): how members' channel choices combine.
+- [Follow containers](/docs/content-engine/container-follows): let members follow a whole forum.

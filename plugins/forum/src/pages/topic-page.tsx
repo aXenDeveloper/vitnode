@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import { queryOptions } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import {
   BreadcrumbItem,
@@ -33,21 +34,21 @@ import { HrefLink } from "@vitnode/core/tanstack/link";
 import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
-import { ReactionBar } from "@vitnode/core/tanstack/reactions";
+import { ReactionBar, ReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { useRecordView } from "@vitnode/core/tanstack/search";
 import { PencilIcon } from "lucide-react";
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
-import { commentContentType } from "@/content/comment";
 import { topicContentType } from "@/content/topic";
 import { manifest } from "@/manifest.gen";
 
 import type { ForumPerson } from "./forum-data";
 import type { TopicSearch } from "./forum-links";
 
+import { useMarkTopicRead } from "./feed-reads";
 import { zodPerson } from "./forum-data";
 import {
   FORUM_HREF,
@@ -61,11 +62,22 @@ import {
   forumQueryKeys,
   isSharedResponse,
   queryForum,
-  threadQueryOptions,
   TOPIC_STALE_TIME,
 } from "./forum-queries";
 import { PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
-import { ForumThread } from "./thread";
+import {
+  topicCommentAutoTranslateItem,
+  TopicComments,
+  topicCommentsQueryOptions,
+} from "./topic-comments";
+import {
+  morphTopicBack,
+  nameTopicPicture,
+  rememberTopic,
+  topicAvatarTransition,
+  topicTitleTransition,
+} from "./topic-transitions";
+import { MorphStyles } from "./view-morph";
 
 const DESCRIPTION_MAX_LENGTH = 160;
 
@@ -154,9 +166,13 @@ const loadTopic = async (
   if ("accessRequired" in loaded) return { accessRequired: true as const };
   const topic = contentPageItem(loaded.topic);
 
-  const [forum, thread, ogImage] = await Promise.all([
+  const [forum, comments, ogImage] = await Promise.all([
     queryForum(queryClient, String(topic.forum), locale).catch(() => null),
-    queryClient.query(threadQueryOptions(topic.id)),
+    // A failure leaves the section to show its own error instead of breaking
+    // the page.
+    queryClient
+      .infiniteQuery(topicCommentsQueryOptions(topic.id))
+      .catch(() => null),
     queryClient.query(topicOgImageQueryOptions(topic.id)).catch(() => null),
   ]);
 
@@ -166,14 +182,10 @@ const loadTopic = async (
       autoTranslateItem(topicContentType.id, topic.id, {
         body: topic.body,
       }),
-      ...(thread?.items ?? []).flatMap(node =>
-        node.record
-          ? [
-              autoTranslateItem(commentContentType.id, node.record.id, {
-                body: node.record.body,
-              }),
-            ]
-          : [],
+      ...(comments?.pages ?? []).flatMap(commentPage =>
+        commentPage.items.flatMap(node =>
+          node.record ? [topicCommentAutoTranslateItem(node.record)] : [],
+        ),
       ),
     ],
     locale,
@@ -189,24 +201,19 @@ const loadTopic = async (
     accessRequired: false as const,
     canComment: forum?.container.access.canComment ?? true,
     canonicalUrl,
-    translations,
+    commentCount: comments?.pages.at(-1)?.replyCount ?? 0,
     description: excerptOf(
       richTextToPlainText(topic.body).replace(/\s+/g, " "),
     ),
     locale,
     ogImage,
-    thread: thread ?? {
-      items: [],
-      pageInfo: { endCursor: null, hasNextPage: false, totalCount: 0 },
-      commentCount: 0,
-      truncated: false,
-    },
     topic,
     trail: trail.map(({ id, name, slug: forumSlug }) => ({
       id,
       name,
       slug: forumSlug,
     })),
+    translations,
   };
 };
 
@@ -312,6 +319,9 @@ const TopicViewerActions = ({
           typeLabel={t("report_type")}
         />
       ) : null}
+      <ReactionPoints
+        target={contentTarget(manifest.id, topicContentType, topicId)}
+      />
       <ReactionBar
         target={contentTarget(manifest.id, topicContentType, topicId)}
       />
@@ -364,7 +374,7 @@ const TopicFollowButton = ({ topicId }: { topicId: number }) => (
 );
 
 const TopicJsonLd = ({
-  data: { canonicalUrl, description, locale, thread, topic },
+  data: { canonicalUrl, commentCount, description, locale, topic },
 }: {
   data: Extract<TopicPageData, { accessRequired: false }>;
 }) => {
@@ -383,7 +393,7 @@ const TopicJsonLd = ({
           },
         }
       : {}),
-    commentCount: thread.commentCount,
+    commentCount,
     dateModified: topic.updatedAt,
     datePublished: topic.publishedAt ?? topic.createdAt,
     headline: topic.title,
@@ -391,7 +401,7 @@ const TopicJsonLd = ({
     interactionStatistic: {
       "@type": "InteractionCounter",
       interactionType: "https://schema.org/CommentAction",
-      userInteractionCount: thread.commentCount,
+      userInteractionCount: commentCount,
     },
     mainEntityOfPage: canonicalUrl,
     text: description,
@@ -448,16 +458,37 @@ const TopicView = (props: TopicViewProps) => (
 
 const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
-  const { canComment, thread, topic, trail } = loaderData;
+  const { canComment, topic, trail } = loaderData;
   const created = search.created === true;
   const announcedRef = useRef(false);
   const forum = trail.at(-1);
   useRecordView({ itemId: topic.id, itemType: topicContentType.id });
+  useMarkTopicRead(topic.id);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // Before the page is captured for the morph from its feed card. No deps:
+  // a new body (a translation) brings a new picture element.
+  useLayoutEffect(() => {
+    nameTopicPicture(bodyRef.current, topic.id);
+  });
   const { elementRef, ...translation } = useAutoTranslation({
     contentTypeId: topicContentType.id,
     fields: { body: topic.body },
     id: topic.id,
   });
+
+  const router = useRouter();
+
+  useEffect(() => {
+    rememberTopic(topic.id);
+  }, [topic.id]);
+
+  useEffect(
+    () =>
+      router.subscribe("onBeforeNavigate", ({ pathChanged, toLocation }) => {
+        if (pathChanged) morphTopicBack(toLocation.pathname);
+      }),
+    [router],
+  );
 
   useEffect(() => {
     // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- the event happened on the previous page; landing here is all that is left of it
@@ -471,6 +502,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   return (
     <div className="container mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 md:py-12">
       <TopicJsonLd data={loaderData} />
+      <MorphStyles />
 
       <article className="flex flex-col gap-6" ref={elementRef}>
         <header className="flex flex-col gap-4">
@@ -483,13 +515,23 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
             </HrefLink>
           ) : null}
 
-          <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance md:text-4xl">
+          <h1
+            className="text-foreground text-3xl font-semibold tracking-tight text-balance md:text-4xl"
+            data-topic-morph="title"
+            style={topicTitleTransition(topic.id)}
+          >
             {topic.title}
           </h1>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <PersonAvatar person={topic.author} size={40} />
+              <span
+                className="flex shrink-0 rounded-full"
+                data-topic-morph="avatar"
+                style={topicAvatarTransition(topic.id)}
+              >
+                <PersonAvatar person={topic.author} size={40} />
+              </span>
               <div className="flex flex-col text-sm leading-relaxed">
                 <PersonName person={topic.author} />
                 <span className="text-muted-foreground">
@@ -520,18 +562,21 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
           </div>
         </header>
 
-        <RichTextContent
-          className="text-foreground leading-relaxed text-pretty"
-          content={translation.values.body}
-        />
+        <div ref={bodyRef}>
+          <RichTextContent
+            className="text-foreground leading-relaxed text-pretty"
+            content={translation.values.body}
+          />
+        </div>
         <AutoTranslateNote translation={translation} />
       </article>
 
-      <ForumThread
-        canReply={canComment}
-        initial={thread}
+      <TopicComments
+        canComment={canComment}
+        starterId={topic.author?.id ?? null}
         topicId={topic.id}
         topicSlug={topic.slug}
+        topicTitle={topic.title}
       />
     </div>
   );

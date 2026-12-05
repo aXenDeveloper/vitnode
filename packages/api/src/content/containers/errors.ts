@@ -18,6 +18,8 @@ const MESSAGES: Record<ContentContainerErrorCode, string> = {
   invalidPolicy:
     "The publishing policy does not match what this collection supports.",
   invalidPosition: "The position is outside the list of siblings.",
+  invalidTarget:
+    "Content can only move to another container of the same collection.",
   limitReached: "This collection already holds as many containers as it can.",
   maxDepth: "The container would be nested deeper than this collection allows.",
   notFound: "The container does not exist.",
@@ -37,6 +39,7 @@ const STATUS: Record<ContentContainerErrorCode, 400 | 404 | 409> = {
   invalidMetadata: 400,
   invalidPolicy: 400,
   invalidPosition: 400,
+  invalidTarget: 400,
   limitReached: 409,
   maxDepth: 400,
   notFound: 404,

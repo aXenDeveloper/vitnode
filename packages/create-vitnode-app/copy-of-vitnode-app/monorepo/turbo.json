@@ -25,10 +25,12 @@
       "env": ["POSTGRES_URL", "VITNODE_API_URL", "VITNODE_WEB_URL"]
     },
     "dev": {
+      "dependsOn": ["^build:plugins"],
       "cache": false,
       "persistent": true,
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["POSTGRES_URL", "VITNODE_API_URL", "VITNODE_WEB_URL"]
+      "env": ["POSTGRES_URL", "VITNODE_API_URL", "VITNODE_WEB_URL"],
+      "passThroughEnv": ["VITNODE_DEV_TYPECHECK"]
     },
     "start": {
       "dependsOn": ["^start"]

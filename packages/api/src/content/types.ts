@@ -161,7 +161,15 @@ export interface ContentRichTextField<
   maxBytes?: number;
   /** `@mentions` notify members; `undefined` means on. */
   mentions?: boolean;
-  uploads?: boolean;
+  uploads?: boolean | ContentRichTextUploads;
+}
+
+/** What a `richText` field's AdminCP editor accepts besides images. */
+export interface ContentRichTextUploads {
+  /** PDF, Word, PowerPoint and ZIP files as downloadable cards. */
+  files?: boolean;
+  /** MP4 and WebM videos, played in place. */
+  videos?: boolean;
 }
 
 export interface ContentNumberField<

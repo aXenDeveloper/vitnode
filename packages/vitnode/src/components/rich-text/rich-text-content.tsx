@@ -8,6 +8,7 @@ import type { RichTextElement } from "@vitnode/api/content/rich-text/elements";
 import {
   RICH_TEXT_SLOT,
   RICH_TEXT_VOID_TAGS,
+  richTextImageVariantsOf,
   richTextMarkElement,
   richTextNodeElement,
 } from "@vitnode/api/content/rich-text/elements";
@@ -15,6 +16,8 @@ import { richTextToHtml } from "@vitnode/api/content/rich-text/html";
 import { richTextMentionOf } from "@vitnode/api/content/rich-text/mentions";
 import { cn } from "cn";
 import React from "react";
+
+import { LightboxGroup, LightboxImage } from "@/components/ui/lightbox";
 
 import {
   DeletedUpload,
@@ -51,25 +54,36 @@ export interface RichTextContentProps {
   marks?: Readonly<Record<string, RichTextMarkRenderer>>;
   /** Custom renderers by node type (e.g. `image`), receiving the rendered children. */
   nodes?: Readonly<Record<string, RichTextNodeRenderer>>;
+  /**
+   * Images open in a full-screen viewer, all of the document's images as one
+   * gallery. Defaults to `true`; `false` renders plain images.
+   */
+  zoomImages?: boolean;
 }
 
 interface RenderContext {
   marks?: Readonly<Record<string, RichTextMarkRenderer>>;
   nodes?: Readonly<Record<string, RichTextNodeRenderer>>;
+  zoomImages: boolean;
 }
 
 const MAX_DEPTH = 256;
 
 const REACT_PROP_NAMES: Readonly<Record<string, string>> = {
+  allowfullscreen: "allowFullScreen",
   checked: "defaultChecked",
   class: "className",
   colspan: "colSpan",
+  playsinline: "playsInline",
+  referrerpolicy: "referrerPolicy",
   rowspan: "rowSpan",
+  srcset: "srcSet",
 };
 
 const DRAGGABLE_UPLOAD_TYPES: ReadonlySet<string> = new Set([
   "attachment",
   "image",
+  "video",
 ]);
 
 const uploadDragProps = (node: RichTextNode): Record<string, unknown> =>
@@ -182,6 +196,36 @@ const renderNode = (
 
   const element = richTextNodeElement(node);
 
+  if (context.zoomImages && node.type === "image" && element) {
+    const image = element.children?.[0];
+    if (typeof image === "object") {
+      const attrs = image.attrs ?? {};
+      const size = (value: unknown) =>
+        typeof value === "number" ? value : undefined;
+
+      return renderElement(
+        { ...element, children: [RICH_TEXT_SLOT] },
+        <LightboxImage
+          alt={typeof attrs.alt === "string" ? attrs.alt : ""}
+          className="w-full"
+          data-file-id={attrs["data-file-id"]}
+          height={size(attrs.height)}
+          placeholder={
+            typeof node.attrs?.placeholder === "string"
+              ? node.attrs.placeholder
+              : null
+          }
+          sizes={typeof attrs.sizes === "string" ? attrs.sizes : undefined}
+          src={String(attrs.src)}
+          variants={richTextImageVariantsOf(node.attrs)}
+          width={size(attrs.width)}
+        />,
+        key,
+        uploadDragProps(node),
+      );
+    }
+  }
+
   return element ? (
     renderElement(element, children, key, uploadDragProps(node))
   ) : (
@@ -194,19 +238,25 @@ const renderNode = (
  * and without `dangerouslySetInnerHTML`. Built-in nodes and marks map to
  * sanitised HTML elements; unknown ones render only their children unless
  * `nodes` or `marks` supplies a renderer. An `@mention` links to the
- * member's current profile with the preview card. Universal - works in SSR.
+ * member's current profile with the preview card. Images load the size that
+ * fits (`srcset` from upload variants), blur in from their placeholder and
+ * open in a full-screen viewer, the document's images as one gallery (turn
+ * that off with `zoomImages={false}`). Universal - works in SSR.
  */
 export const RichTextContent = ({
   className,
   content,
   marks,
   nodes,
+  zoomImages = true,
 }: RichTextContentProps) => {
   if (!content || typeof content !== "object") return null;
 
-  return (
+  const rendered = (
     <div className={cn("tiptap", className)}>
-      {renderNode(content, 0, { marks, nodes }, 0)}
+      {renderNode(content, 0, { marks, nodes, zoomImages }, 0)}
     </div>
   );
+
+  return zoomImages ? <LightboxGroup>{rendered}</LightboxGroup> : rendered;
 };

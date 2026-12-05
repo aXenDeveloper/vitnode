@@ -5,6 +5,7 @@ import { buildEventListener } from "@vitnode/api/lib/events";
 import { commentContentType } from "@/content/comment";
 import { forumContainers } from "@/content/forums";
 import { topicContentType } from "@/content/topic";
+import { forumFeedLiveChannel } from "@/live";
 
 import { invalidateForumStats } from "./stats-cache";
 
@@ -80,3 +81,20 @@ export const forumStatsEventListeners = [
     },
   }),
 ];
+
+/**
+ * Tells every open feed that a topic may have become public, so it can check
+ * for new topics. A hint without data: see {@link forumFeedLiveChannel}.
+ */
+export const forumFeedLiveEventListeners = (
+  ["created", "published", "restored", "unhidden"] as const
+).map(action =>
+  buildEventListener({
+    event: contentEvent(topicContentType, action),
+    name: `forum-feed-live-topic-${action}`,
+    description: "Tells open feeds to check for new topics",
+    handler: c => {
+      c.get("realtime").broadcast(forumFeedLiveChannel, { type: "topics" });
+    },
+  }),
+);

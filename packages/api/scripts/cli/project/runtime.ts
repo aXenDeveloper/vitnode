@@ -7,7 +7,7 @@ import { readPackageJson } from "./packages";
  * What a standalone API app runs on.
  *
  * A Bun project runs its TypeScript entry directly (`bun --hot`, `bun
- * src/index.ts`); a Node project compiles it with `tsc` and runs `dist`. This is
+ * src/index.ts`); a Node project compiles it with tsdown and runs `dist`. This is
  * the same split `create-vitnode-app` generates, so the CLI follows the project
  * rather than asking.
  */

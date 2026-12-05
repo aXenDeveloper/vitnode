@@ -88,9 +88,9 @@ The same command builds other project types:
 
 | Project        | What `vitnode build` does                                                         |
 | -------------- | --------------------------------------------------------------------------------- |
-| API app (Node) | Compiles with `tsc` and `tsc-alias` into `dist`, then lists the output            |
+| API app (Node) | Compiles `src` into `dist` with tsdown while `tsc` checks types, then lists the output |
 | API app (Bun)  | Nothing: Bun runs `src/index.ts` directly                                         |
-| Plugin package | Compiles `src` into `dist/src` with tsdown and checks types with `tsc --noEmit` |
+| Plugin package | Compiles `src` into `dist/src` with tsdown; `tsc` checks types and writes the declarations |
 
 ```txt title="vitnode build in a plugin package"
 ◆ VitNode
@@ -98,12 +98,16 @@ The same command builds other project types:
 
   ✓ API registry generated
   ✓ Compiling sources  8.0s
-  ✓ Checking types  7.3s
+  ✓ Checking types and writing declarations  7.3s
 
   ✓ Built in 8.0s
 ```
 
-Compiling and type checking run at the same time, and both must pass. [Build and watch a plugin](/docs/dev/plugins/build) explains what ends up in `dist`.
+Compiling and type checking run at the same time, and both must pass. In a plugin package the type check also writes the declarations (`.d.ts`).
+
+An API app's build compiles every script under `src`, not only what `src/index.ts` imports, and keeps the name `tsc` would give it: `src/job.mts` becomes `dist/job.mjs`. Files that are not code, such as JSON or templates, are copied to the same place under `dist`, so `readFile(new URL("./data.json", import.meta.url))` and `import data from "./data.json" with { type: "json" }` both find them. Tests are left out, and a `.cts` source is not compiled because the output is ES modules only.
+
+An API app on Node needs `tsdown` in its `devDependencies`, as a plugin package does. Projects from `create-vitnode-app` have it. In an older API app, add it and remove `tsc-alias`, which `vitnode build` no longer runs. [Build and watch a plugin](/docs/dev/plugins/build) explains what ends up in `dist`.
 
 ## When a build fails
 

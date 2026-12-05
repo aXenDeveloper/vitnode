@@ -6,6 +6,7 @@ import { useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { UserFormat } from "@/components/user-format";
 
 import type { NotificationItemView } from "./notifications-query";
 
@@ -43,21 +44,34 @@ const NotificationTitle = ({ item }: { item: NotificationItemView }) => {
         item.unread ? "text-foreground" : "text-muted-foreground",
       )}
     >
-      {parts.map(part =>
-        part.emphasis ? (
-          <strong
-            className={cn(
-              "text-foreground",
-              item.unread ? "font-semibold" : "font-medium",
-            )}
-            key={part.start}
-          >
+      {parts.map(part => {
+        const emphasis = cn(
+          "text-foreground",
+          item.unread ? "font-semibold" : "font-medium",
+        );
+        const actor = part.actor
+          ? item.actors.find(({ name }) => name === part.actor)
+          : undefined;
+
+        if (actor) {
+          return (
+            <UserFormat
+              className={cn(emphasis, "align-bottom")}
+              format
+              key={part.start}
+              user={actor}
+            />
+          );
+        }
+
+        return part.emphasis ? (
+          <strong className={emphasis} key={part.start}>
             {part.text}
           </strong>
         ) : (
           <React.Fragment key={part.start}>{part.text}</React.Fragment>
-        ),
-      )}
+        );
+      })}
     </span>
   );
 };
@@ -71,7 +85,7 @@ const NotificationItemContent = ({ item }: { item: NotificationItemView }) => {
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <NotificationTitle item={item} />
         <span className="text-muted-foreground text-xs">
-          <DateFormat date={item.lastActivityAt} />
+          <DateFormat date={item.lastActivityAt} timeOnly />
         </span>
       </span>
       {item.unread ? <span className="sr-only">{t("unread")}</span> : null}
@@ -138,13 +152,11 @@ export const NotificationItem = ({
   onToggleRead,
 }: NotificationItemProps) => {
   const content = <NotificationItemContent item={item} />;
-  const className = cn(itemClassName, item.unread && "bg-primary/5");
-
   return (
     <div className="group/row relative pb-1">
       {item.target !== null ? (
         <a
-          className={className}
+          className={itemClassName}
           data-sidebar="menu-button"
           href={item.target}
           onClick={event => {
@@ -157,7 +169,7 @@ export const NotificationItem = ({
         </a>
       ) : (
         <button
-          className={className}
+          className={itemClassName}
           data-sidebar="menu-button"
           onClick={() => onOpen(item, { newTab: false })}
           type="button"

@@ -82,19 +82,21 @@ const dockerDevScript = (appName: string) =>
   `docker compose -f ./docker-compose.yml -p ${appName}-vitnode-dev up -d`;
 
 /**
- * The root of a generated monorepo, and the one place its database is gated.
+ * The root of a generated monorepo.
  *
- * `dev` runs the bootstrap to completion *before* Turbo starts anything, and
- * that ordering is the reason it is a `&&` at the root rather than a
- * `dependsOn` inside `turbo.json`: `dev` is a persistent task, Turbo starts
- * persistent tasks as soon as their dependencies are satisfied *per package*,
- * and a monorepo has two of them. Gating here is one sequence point for the
- * whole workspace - the schema is ready, then both runtimes start - instead of a
- * race whose outcome depends on which package Turbo happens to schedule first.
+ * `dev` is a single `turbo dev`. What has to happen first - building the
+ * plugins an app imports, and the database bootstrap - is declared as the
+ * `dev` task's `dependsOn` in `turbo.json` (see `turbo-config.ts`), so Turbo
+ * plans it as one graph.
  *
- * `db:prepare` resolves to whichever package owns the schema (the API, or the
- * single app that mounts it); the web app of a split deployment declares no such
- * script, so nothing in this line makes the frontend own migrations.
+ * The bootstrap is one sequence point for the whole workspace: every
+ * `dev` task waits for the `db:prepare` of the package that owns the schema
+ * (the API, or the single app that mounts it). The web app of a split
+ * deployment declares no such script and never owns migrations.
+ *
+ * `-- --no-db-prepare` reaches every package's `vitnode dev`: Turbo has just
+ * prepared the database, so the app that owns it does not do it a second time
+ * on start. Only this script passes the flag.
  */
 export const rootScripts = (
   enableOxlint: boolean,
@@ -106,7 +108,7 @@ export const rootScripts = (
   "db:migrate": "turbo db:migrate",
   "db:prepare": "turbo db:prepare",
   "build:plugins": "turbo build:plugins",
-  dev: "turbo build:plugins && turbo db:prepare && turbo dev",
+  dev: "turbo dev -- --no-db-prepare",
   build: "turbo build",
   start: "turbo start",
   ...i18nRootScripts(pm, i18nAppDir),
@@ -121,17 +123,18 @@ export const rootScripts = (
 /**
  * The API app, which owns the database in every shape that has one.
  *
- * `dev` gates on the bootstrap unconditionally, including inside a monorepo
- * whose root also gates. That redundancy is deliberate: `cd apps/api && pnpm dev`
- * and `turbo dev --filter=api` are both things people do, and neither goes
- * through the root script. An app that reads a schema is responsible for having
- * one.
+ * `dev` runs the bootstrap itself (`vitnode dev` does, for a project that owns
+ * a schema): `cd apps/api && pnpm dev` and `turbo dev --filter=api` are both
+ * things people do, and neither goes through the root script. An app that
+ * reads a schema is responsible for having one. Started from the root script
+ * it is told the workspace already did (`--no-db-prepare`) and skips it.
  *
- * Running the bootstrap twice is safe *because* of `withMigrationLock`: the
- * second run waits for the first, then finds nothing pending. Without that lock
- * two gates in one monorepo race on `CREATE SCHEMA IF NOT EXISTS drizzle` and one
- * of them fails - measured, not theorised. See `@vitnode/api`'s
- * `scripts/prepare-database.ts`.
+ * Where the bootstrap does run twice - `turbo dev --filter=api` waits for
+ * `db:prepare` and the app then runs its own - that is safe *because* of
+ * `withMigrationLock`: the second run waits for the first, then finds nothing
+ * pending. Without that lock two gates in one monorepo race on
+ * `CREATE SCHEMA IF NOT EXISTS drizzle` and one of them fails - measured, not
+ * theorised. See `@vitnode/api`'s `scripts/prepare-database.ts`.
  */
 export const apiScripts = (
   pm: string,
@@ -259,7 +262,8 @@ const apiDevDeps = (oxlint: boolean, runtime: Runtime) => ({
   cn: versionsPackageJson.cn,
   "@vitnode/config": "",
   ...withIf(oxlint, oxcDevDeps),
-  "tsc-alias": versionsPackageJson.tscAlias,
+  // What `vitnode build` compiles a Node API with; Bun runs the sources.
+  ...(runtime === "bun" ? {} : { tsdown: versionsPackageJson.tsdown }),
   tsx: versionsPackageJson.tsx,
   typescript: versionsPackageJson.typescript,
 });

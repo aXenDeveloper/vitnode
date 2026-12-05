@@ -21,6 +21,8 @@ export type {
 export {
   RICH_TEXT_SLOT,
   RICH_TEXT_VOID_TAGS,
+  richTextImageSizes,
+  richTextImageVariantsOf,
   richTextMarkElement,
   richTextNodeElement,
   sanitizeRichTextAlign,
@@ -35,6 +37,8 @@ export type {
   RichTextElementChild,
 } from "./elements";
 export { escapeRichTextHtml, richTextToHtml } from "./html";
+export { richTextMediaOf, zodRichTextMedia } from "./media";
+export type { RichTextMedia } from "./media";
 export {
   RICH_TEXT_MENTION_LABEL_MAX,
   RICH_TEXT_MENTION_NODE,
@@ -44,3 +48,10 @@ export {
 } from "./mentions";
 export type { RichTextMention } from "./mentions";
 export { richTextToPlainText } from "./plain-text";
+export {
+  RICH_TEXT_YOUTUBE_NODE,
+  youtubeEmbedUrl,
+  youtubeStartOf,
+  youtubeThumbnailUrl,
+  youtubeVideoIdOf,
+} from "./youtube";

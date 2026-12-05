@@ -3,10 +3,16 @@ import { startTransition, useEffect, useRef, useState } from 'react'
 const NEAR_VIEWPORT = '120px 0px'
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
+/**
+ * Steps through `durations` in a loop while the element is near the viewport.
+ * It starts on the last step, so server renders and reduced motion show the
+ * finished frame. `cycle` counts completed loops, for feeds that gain an item
+ * each time round.
+ */
 export const useLoopStep = (durations: readonly number[]) => {
   const ref = useRef<HTMLDivElement>(null)
   const lastStep = durations.length - 1
-  const [step, setStep] = useState(lastStep)
+  const [state, setState] = useState({ cycle: 0, step: lastStep })
   const stepRef = useRef(lastStep)
 
   useEffect(() => {
@@ -23,11 +29,14 @@ export const useLoopStep = (durations: readonly number[]) => {
 
     const schedule = () => {
       timer = window.setTimeout(() => {
-        stepRef.current = (stepRef.current + 1) % durations.length
-        const next = stepRef.current
+        const next = (stepRef.current + 1) % durations.length
 
+        stepRef.current = next
         startTransition(() => {
-          setStep(next)
+          setState(({ cycle }) => ({
+            cycle: next === 0 ? cycle + 1 : cycle,
+            step: next,
+          }))
         })
         schedule()
       }, durations[stepRef.current])
@@ -54,5 +63,5 @@ export const useLoopStep = (durations: readonly number[]) => {
     }
   }, [durations])
 
-  return { ref, step }
+  return { ...state, ref }
 }

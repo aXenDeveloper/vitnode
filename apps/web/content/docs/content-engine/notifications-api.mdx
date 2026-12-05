@@ -71,6 +71,38 @@ A member who is both the root's author and the parent's author gets one notifica
 
 Without `rootAuthorField` the rule notifies replies only, so the root type needs no author. `{title}` reads the root's own row, so a localized title field gives an empty string. Leave `{title}` out of the texts or pass `title`.
 
+## `containerPublication` preset
+
+Tells members who [follow a container](/docs/content-engine/container-follows) that a record was first published in it. Runs on the record's [first publication](#triggers-and-deduplication). The content type needs a `field.container()`, and its collection needs `follow: true`.
+
+| Name                     | Type                      | Required | Default            | Description                                                           |
+| ------------------------ | ------------------------- | -------- | ------------------ | --------------------------------------------------------------------- |
+| `recipients.authorField` | author field of `content` | Yes      |                    | Who wrote the record: shown as `{actor}`, never notified              |
+| `messages.label`         | API message key           | Yes      |                    | The type's name in preferences                                        |
+| `messages.description`   | API message key           | No       |                    | One line under the label                                              |
+| `messages.published`     | API message key           | Yes      |                    | Receives `{actor}`, `{title}` and `{container}`, the container's name |
+| `target`                 | `({ content }) => string` | Yes      |                    | Same-site path the notification opens                                 |
+| `title`                  | `({ content }) => string` | No       | `admin.titleField` | The `{title}` value, cut at 300 characters                            |
+
+```ts title="plugins/forum/src/api/lib/notifications.ts"
+newTopics: {
+  id: "forum.forum_topic",
+  preset: "containerPublication",
+  recipients: { authorField: "author" },
+  messages: {
+    label: "@vitnode/forum.notifications.forum_topic.label",
+    description: "@vitnode/forum.notifications.forum_topic.description",
+    published: "@vitnode/forum.notifications.forum_topic.published",
+  },
+  target: ({ content }) => topicHref(content.slug),
+  email: true,
+},
+```
+
+Recipients are the active followers of the container the record is filed in, whose follow started before the record was published. Followers of a parent container are not included. The record's author and whoever made it public never receive it, and each follower gets the delivery saved on their follow. Followers are read 1000 at a time, each page its own notification event, so a large audience is never loaded at once. Like `threadReply`, the record must stay public and readable by the recipient.
+
+`buildContentNotifications()` throws when the content type has no `field.container()`, its collection has no `follow`, or `authorField` is not a to-one `field.user()`.
+
 ## `moderationDecision` preset
 
 Tells the submitter of a [moderated](/docs/content-engine/approvals) create or edit what a moderator decided.

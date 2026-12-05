@@ -72,6 +72,16 @@ npm run dev
 
 Open `http://localhost:3000`, then sign in at `/admin`.
 
+In a Turborepo workspace, every plugin package runs the TypeScript type checker
+in watch mode while you develop. If that uses more memory than you have, turn it
+off; your editor and the build still report type errors:
+
+```bash
+VITNODE_DEV_TYPECHECK=0 pnpm dev
+```
+
+See [Run without the type checker](https://vitnode.com/docs/dev/cli/dev#run-without-the-type-checker).
+
 ## Build features as plugins
 
 1. [Create a plugin](https://vitnode.com/docs/dev/plugins/create).

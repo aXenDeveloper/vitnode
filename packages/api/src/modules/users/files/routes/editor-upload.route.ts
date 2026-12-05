@@ -1,6 +1,7 @@
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
+import { resolveEditorUploadKinds } from "@/lib/editor-upload-policy";
 import {
   editorUploadRequest,
   editorUploadResponses,
@@ -11,7 +12,7 @@ export const uploadEditorFileRoute = buildRoute({
   route: {
     method: "post",
     description:
-      "Upload an image dropped, pasted or picked in an editor. Stored in core_files and owned by the signed-in user.",
+      "Upload an image, video or attachment dropped, pasted or picked in an editor. Which kinds the user may upload comes from their roles. Stored in core_files and owned by the signed-in user.",
     path: "/editor",
     request: editorUploadRequest,
     responses: {
@@ -29,11 +30,13 @@ export const uploadEditorFileRoute = buildRoute({
     const outcome = await storeEditorUpload(c, {
       contentType,
       session: "member",
-      attachments: false,
       file,
+      kinds: await resolveEditorUploadKinds(c),
       userId: user.id,
     });
-    if (outcome.status === 400) return c.json({ error: outcome.error }, 400);
+    if (outcome.status !== 200) {
+      return c.json({ error: outcome.error }, outcome.status);
+    }
 
     return c.json(outcome.result, 200);
   },

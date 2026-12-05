@@ -60,10 +60,25 @@ export const commentNotifications = buildContentNotifications({
   },
 });
 
-/** Topics awaiting approval and moderation decisions on topics. Server-only. */
+/**
+ * New topics in a forum a member follows, topics awaiting approval and
+ * moderation decisions on topics. Server-only.
+ */
 export const topicNotifications = buildContentNotifications({
   content: topicContentType,
   rules: {
+    newTopics: {
+      id: "forum.forum_topic",
+      preset: "containerPublication",
+      recipients: { authorField: "author" },
+      messages: {
+        label: "@vitnode/forum.notifications.forum_topic.label",
+        description: "@vitnode/forum.notifications.forum_topic.description",
+        published: "@vitnode/forum.notifications.forum_topic.published",
+      },
+      target: ({ content }) => topicHref(content.slug),
+      email: true,
+    },
     decisions: {
       id: "forum.topic_decision",
       preset: "moderationDecision",

@@ -1,0 +1,321 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "abd02457-7845-47d3-bf31-ca27f1e8bf24",
+  "prevIds": [
+    "999c3cb3-5d88-4d57-80a3-fce01d92d817"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_read_markers"
+      ],
+      "writes": [
+        "s|tbl|public.forum_read_markers",
+        "n|tbl|public.forum_read_markers",
+        "e|tbl|public.forum_read_markers",
+        "n|rel|public.forum_read_markers",
+        "n|type|public.forum_read_markers",
+        "n|rel|public.forum_read_markers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_reads"
+      ],
+      "writes": [
+        "s|tbl|public.forum_topic_reads",
+        "n|tbl|public.forum_topic_reads",
+        "e|tbl|public.forum_topic_reads",
+        "n|rel|public.forum_topic_reads",
+        "n|type|public.forum_topic_reads",
+        "n|rel|public.forum_topic_reads_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_read_markers"
+      ],
+      "writes": [
+        "s|fk|public.forum_read_markers.forum_read_markers_userId_core_users_id_fkey",
+        "n|fk|public.forum_read_markers.forum_read_markers_userId_core_users_id_fkey",
+        "e|fk|public.forum_read_markers.forum_read_markers_userId_core_users_id_fkey",
+        "n|con|public.forum_read_markers.forum_read_markers_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_read_markers",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.forum_read_markers.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_reads"
+      ],
+      "writes": [
+        "s|fk|public.forum_topic_reads.forum_topic_reads_userId_core_users_id_fkey",
+        "n|fk|public.forum_topic_reads.forum_topic_reads_userId_core_users_id_fkey",
+        "e|fk|public.forum_topic_reads.forum_topic_reads_userId_core_users_id_fkey",
+        "n|con|public.forum_topic_reads.forum_topic_reads_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topic_reads",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.forum_topic_reads.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_reads"
+      ],
+      "writes": [
+        "s|fk|public.forum_topic_reads.forum_topic_reads_topicId_forum_topics_id_fkey",
+        "n|fk|public.forum_topic_reads.forum_topic_reads_topicId_forum_topics_id_fkey",
+        "e|fk|public.forum_topic_reads.forum_topic_reads_topicId_forum_topics_id_fkey",
+        "n|con|public.forum_topic_reads.forum_topic_reads_topicId_forum_topics_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topic_reads",
+        "n|sch|public",
+        "n|tbl|public.forum_topics",
+        "n|sch|public",
+        "n|col|public.forum_topic_reads.topicId",
+        "n|col|public.forum_topics.id",
+        "e|uniqueness|public.forum_topics.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "forum_read_markers",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "forum_topic_reads",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_read_markers",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_read_markers",
+        "name": "allReadAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_reads",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_reads",
+        "name": "topicId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_reads",
+        "name": "commentCount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_reads",
+        "name": "readAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_read_markers",
+        "name": "forum_read_markers_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_reads",
+        "name": "forum_topic_reads_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_reads",
+        "name": "forum_topic_reads_topicId_forum_topics_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "topicId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "forum_topics",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_reads",
+        "name": "forum_topic_reads_pkey",
+        "columns": [
+          "userId",
+          "topicId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_read_markers",
+        "name": "forum_read_markers_pkey",
+        "columns": [
+          "userId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

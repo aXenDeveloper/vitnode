@@ -32,6 +32,7 @@ const NewNotificationToastsForUser = ({ userId }: { userId: number }) => {
       id => (
         <NotificationToastBanner
           item={item}
+          onDismiss={() => toast.dismiss(id)}
           onOpen={() => {
             toast.dismiss(id);
             actions.open(item, { newTab: false });

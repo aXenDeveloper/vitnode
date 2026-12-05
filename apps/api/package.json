@@ -20,9 +20,9 @@
     "i18n:update:ai": "vitnode i18n update-ai"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.111",
-    "@ai-sdk/google": "^4.0.128",
-    "@hono/zod-openapi": "^1.6.3",
+    "@ai-sdk/anthropic": "^4.0.114",
+    "@ai-sdk/google": "^4.0.132",
+    "@hono/zod-openapi": "^1.6.4",
     "@vitnode/api": "workspace:*",
     "@vitnode/node-cron": "workspace:*",
     "@vitnode/stripe": "workspace:*",
@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@hono/node-server": "^2.1.11",
-    "@react-email/ui": "^6.11.17",
+    "@react-email/ui": "^6.11.19",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -50,10 +50,10 @@
     "@vitnode/nodemailer": "workspace:*",
     "dotenv": "^18.0.10",
     "newsroom": "workspace:*",
-    "oxlint": "^1.95.0",
+    "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "react-email": "^6.11.17",
-    "tsc-alias": "^1.9.12",
+    "react-email": "^6.11.19",
+    "tsdown": "^0.23.8",
     "tsx": "^4.23.15",
     "typescript": "7.1.0-beta"
   }

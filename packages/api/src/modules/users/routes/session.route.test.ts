@@ -33,8 +33,8 @@ const sessionApp = (shape: null | Shape) => {
     [
       core_roles,
       [
-        { id: ROOT_ROLE, root: true },
-        { id: MEMBER_ROLE, root: false },
+        { editorUploadKinds: ["image"], id: ROOT_ROLE, root: true },
+        { editorUploadKinds: ["image"], id: MEMBER_ROLE, root: false },
       ],
     ],
     [core_admin_permissions, []],
