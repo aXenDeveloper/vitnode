@@ -833,13 +833,11 @@ export class SsoConnectionModel {
       if (!providerId) continue;
 
       const adapter = this.adapters.find(one => one.id === providerId);
-      if (
-        !(
-          connected.has(providerId) &&
-          adapter &&
-          supportedProfileFields(adapter).includes(field)
-        )
-      ) {
+      if (!(
+        connected.has(providerId) &&
+        adapter &&
+        supportedProfileFields(adapter).includes(field)
+      )) {
         throw new SsoConnectionError("invalid_source", 400);
       }
     }

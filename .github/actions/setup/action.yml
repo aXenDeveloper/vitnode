@@ -4,11 +4,11 @@ description: Install pnpm, Node.js and dependencies
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@v6.1.0
+    - uses: pnpm/action-setup@v6.1.1
       name: Install pnpm
 
     - name: Install Node.js
-      uses: actions/setup-node@v7.0.0
+      uses: actions/setup-node@v7.2.0
       with:
         registry-url: "https://registry.npmjs.org/"
         node-version: 24

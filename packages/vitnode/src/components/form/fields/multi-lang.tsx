@@ -64,6 +64,7 @@ const useMultiLangSelection = (
   const language = lockedLanguage ?? selected;
   const reportShown = React.use(MultiLangShownLanguageContext);
   React.useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent, react-you-might-not-need-an-effect/no-pass-live-state-to-parent -- the field sits inside a form, so the shown language reaches an ancestor editor only through context
     reportShown?.(language);
   }, [language, reportShown]);
 

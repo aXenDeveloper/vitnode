@@ -33,7 +33,7 @@ jobs:
         run: pnpm build
 
       - name: Upload packages
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: packages-dist
           path: |
@@ -57,7 +57,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Download packages
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8.0.2
         with:
           name: packages-dist
 
@@ -80,7 +80,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Download packages
-        uses: actions/download-artifact@v8.0.1
+        uses: actions/download-artifact@v8.0.2
         with:
           name: packages-dist
 
