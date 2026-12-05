@@ -2,8 +2,10 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 import type { z } from "zod";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 
+import type { ContentId } from "../../ids";
+import type { AnyContentModel } from "../../server/model";
 import type { ContentDatabase } from "../../server/service";
 import type { AnyContentTypeDefinition } from "../../types";
 import type {
@@ -13,6 +15,7 @@ import type {
 } from "../policies";
 import type {
   AnyContentContainerDefinition,
+  ContentContainerContentDisposal,
   ContentContainerCreateInput,
   ContentContainerErrorCode,
   ContentContainerMoveInput,
@@ -24,6 +27,7 @@ import type {
 } from "../types";
 
 import { core_content_containers } from "../../../database/content-containers";
+import { core_content_drafts } from "../../../database/content-drafts";
 import {
   contentContainerCreatedEvent,
   contentContainerDeletedEvent,
@@ -33,7 +37,11 @@ import {
 import { invalidatePageCacheTags } from "../../../page-cache/store.server";
 import { expireContentAccessFamily } from "../../access/server/invalidate";
 import { deleteContentAccessRules } from "../../access/server/rules";
-import { contentContainerTag } from "../../cache";
+import {
+  contentContainerTag,
+  contentPublicItemTag,
+  contentPublicListTag,
+} from "../../cache";
 import { contentLocalesMatch } from "../../locale";
 import { listContentLanguages } from "../../server/language-resolver";
 import { contentDefinitionOf } from "../../server/model";
@@ -41,12 +49,14 @@ import {
   bumpContentContainerGeneration,
   rememberContentContainerTree,
 } from "../../server/public-cache";
+import { deleteContentRecord } from "../../server/remove";
 import { syncContentSearchContainerDependents } from "../../server/search-sync";
 import { slugify } from "../../slug";
 import {
   contentContainerFieldOf,
   contentContainerSourceOf,
 } from "../association";
+import { normalizeContentContainerColors } from "../color";
 import {
   CONTENT_CONTAINER_MAX_PER_DEFINITION,
   CONTENT_CONTAINER_SLUG_MAX_LENGTH,
@@ -94,21 +104,42 @@ export interface ContentContainerReferencingModel {
   table: PgTable;
 }
 
+/** A content model that files its records in a container collection. */
+export interface ContentContainerReferencingEntry extends ContentContainerReferencingModel {
+  /** The container field's name, also the column's key on `model.columns`. */
+  field: string;
+  model: AnyContentModel;
+  /** The plugin that owns the content type. */
+  pluginId: string;
+}
+
 export const contentContainerReferencingModels = (
   c: Context,
   definitionId: string,
-): ContentContainerReferencingModel[] => {
+): ContentContainerReferencingEntry[] => {
   const models = c.get("core")?.contentModels ?? [];
 
-  return models.flatMap(({ model }) => {
+  return models.flatMap(({ model, pluginId }) => {
     const container = contentContainerFieldOf(contentDefinitionOf(model));
     if (container?.field.definition.id !== definitionId) return [];
 
     const column = (model.columns as Record<string, PgColumn>)[container.name];
 
-    return column ? [{ column, table: model.table }] : [];
+    return column
+      ? [{ column, field: container.name, model, pluginId, table: model.table }]
+      : [];
   });
 };
+
+/** How many records of one content type a container holds directly. */
+export interface ContentContainerUsage {
+  contentTypeId: string;
+  count: number;
+  pluginId: string;
+}
+
+/** Records deleted per round trip when a container delete takes its content with it. */
+const CONTENT_DELETE_BATCH = 100;
 
 export const contentContainerUsageFrom =
   (
@@ -139,7 +170,14 @@ export interface ContentContainerService<
   create: (
     input: ContentContainerCreateInput<TDefinition>,
   ) => Promise<ContentContainerRecord<TDefinition>>;
-  delete: (id: number) => Promise<void>;
+  /**
+   * Deletes a container without children. One that still holds content is
+   * refused with `hasContent` unless `content` says what to do with it.
+   */
+  delete: (
+    id: number,
+    options?: { content?: ContentContainerContentDisposal },
+  ) => Promise<void>;
   descendantIds: (id: number) => Promise<null | number[]>;
   findById: (id: number) => Promise<ContentContainerRecord<TDefinition> | null>;
   findBySlug: (
@@ -163,6 +201,8 @@ export interface ContentContainerService<
     id: number,
     overrides: unknown,
   ) => Promise<ContentContainerPolicyReport>;
+  /** The records filed directly in a container, per content type that has any. */
+  usage: (id: number) => Promise<ContentContainerUsage[]>;
 }
 
 export interface ContentContainerPolicyReport {
@@ -248,11 +288,8 @@ export const createContentContainerService = <
     maxDepth: definition.hierarchy.maxDepth,
     mode: definition.ordering.mode,
   };
-  const inUse =
-    usage ??
-    contentContainerUsageFrom(
-      contentContainerReferencingModels(c, definitionId),
-    );
+  const referencing = contentContainerReferencingModels(c, definitionId);
+  const inUse = usage ?? contentContainerUsageFrom(referencing);
 
   const refuse = (code: ContentContainerErrorCode, message?: string): never => {
     throw new ContentContainerError({ code, definitionId, message });
@@ -333,6 +370,13 @@ export const createContentContainerService = <
 
     return parsed.data as Record<string, unknown>;
   };
+
+  const normalizeColors = (
+    metadata: Record<string, unknown>,
+  ): Record<string, unknown> =>
+    normalizeContentContainerColors(definition, metadata, message =>
+      refuse("invalidMetadata", message),
+    );
 
   const normalizeSlug = (value: string): string => {
     const slug = slugify(value, CONTENT_CONTAINER_SLUG_MAX_LENGTH);
@@ -567,6 +611,81 @@ export const createContentContainerService = <
     };
   };
 
+  /**
+   * Re-files every record of `id` in `targetId`, in the delete's transaction.
+   * A structural change like a cascading foreign key, so it records no
+   * revision; open live drafts follow too, or publishing one would point the
+   * record back at a container that no longer exists.
+   */
+  const moveContainedContent = async (
+    tx: ContentDatabase,
+    id: number,
+    targetId: number,
+  ): Promise<{ entry: ContentContainerReferencingEntry; ids: unknown[] }[]> => {
+    const moved: {
+      entry: ContentContainerReferencingEntry;
+      ids: unknown[];
+    }[] = [];
+
+    for (const entry of referencing) {
+      const primary = (entry.model.columns as Record<string, PgColumn>).id;
+      if (!primary) continue;
+
+      const rows = (await tx
+        .update(entry.table)
+        .set({ [entry.field]: targetId })
+        .where(eq(entry.column, id))
+        .returning({ id: primary })) as { id: unknown }[];
+      if (rows.length === 0) continue;
+
+      const contentTypeId = contentDefinitionOf(entry.model).id;
+      await tx
+        .update(core_content_drafts)
+        .set({
+          values: sql`jsonb_set(${core_content_drafts.values}, ${`{${entry.field}}`}::text[], to_jsonb(${targetId}::int))`,
+        })
+        .where(
+          and(
+            eq(core_content_drafts.contentTypeId, contentTypeId),
+            sql`${core_content_drafts.values} -> ${entry.field} = to_jsonb(${id}::int)`,
+          ),
+        );
+
+      moved.push({ entry, ids: rows.map(row => row.id) });
+    }
+
+    return moved;
+  };
+
+  /**
+   * Deletes every record filed directly in `id`, a page at a time, through
+   * {@link deleteContentRecord} so each one leaves no search document, live
+   * room or revision gap behind. Not one transaction: a failure part way
+   * leaves the container with whatever is left, and a retry carries on.
+   */
+  const deleteContainedContent = async (id: number): Promise<void> => {
+    for (const entry of referencing) {
+      const primary = (entry.model.columns as Record<string, PgColumn>).id;
+      if (!primary) continue;
+
+      for (;;) {
+        const page = (await c
+          .get("db")
+          .select({ id: primary })
+          .from(entry.table)
+          .where(eq(entry.column, id))
+          .limit(CONTENT_DELETE_BATCH)) as { id: ContentId }[];
+        if (page.length === 0) break;
+
+        // Each delete removes its row or finds it already gone, so every
+        // round reads fewer rows; one that cannot go throws.
+        for (const { id: itemId } of page) {
+          await deleteContentRecord(c, entry, itemId);
+        }
+      }
+    }
+  };
+
   return {
     ancestors: async id => {
       const rows = await readAll(c.get("db"));
@@ -594,7 +713,9 @@ export const createContentContainerService = <
         translations?: ContentContainerTranslations;
       };
       const metadata = await normalizeContentContainerIcons(c, iconScope, {
-        metadata: parseMetadata(definition.schemas.metadata, values.metadata),
+        metadata: normalizeColors(
+          parseMetadata(definition.schemas.metadata, values.metadata),
+        ),
         previous: {},
         refuse: message => refuse("invalidIcon", message),
       });
@@ -650,12 +771,35 @@ export const createContentContainerService = <
       return created;
     },
 
-    delete: async id => {
+    delete: async (id, { content } = {}) => {
+      const target = content?.action === "move" ? content.targetId : null;
+
+      if (content?.action === "delete") {
+        // Checked before a single record goes: a refusal after the content
+        // is gone would leave the container standing and empty.
+        const plan = planContentContainerDelete(await readAll(c.get("db")), id);
+        if (!plan.ok) refuse(plan.code);
+
+        await deleteContainedContent(id);
+      }
+
       const removed = await c.get("db").transaction(async tx => {
         await lock(tx);
         const rows = await readAll(tx);
         const plan = planContentContainerDelete(rows, id);
         if (!plan.ok) return refuse(plan.code);
+
+        let moved: {
+          entry: ContentContainerReferencingEntry;
+          ids: unknown[];
+        }[] = [];
+        let targetRow: ContainerRow | undefined;
+        if (target !== null) {
+          targetRow = rows.find(candidate => candidate.id === target);
+          if (!targetRow || target === id) refuse("invalidTarget");
+
+          moved = await moveContainedContent(tx, id, target);
+        }
         if (await inUse(tx, [id])) refuse("hasContent");
 
         const row =
@@ -672,8 +816,10 @@ export const createContentContainerService = <
         await applyPlacements(tx, plan.shifted);
 
         return {
+          moved,
           row,
           stillUsed: iconsInUse(rows.filter(candidate => candidate.id !== id)),
+          targetRow,
         };
       });
 
@@ -684,6 +830,29 @@ export const createContentContainerService = <
         removed.stillUsed,
       );
       await expire("hard");
+      if (removed.moved.length > 0) {
+        await invalidatePageCacheTags(
+          removed.moved.flatMap(({ entry, ids }) => {
+            const contentTypeId = contentDefinitionOf(entry.model).id;
+
+            return [
+              contentPublicListTag(contentTypeId),
+              ...ids.map(itemId =>
+                contentPublicItemTag(contentTypeId, itemId as ContentId),
+              ),
+            ];
+          }),
+          { mode: "hard" },
+        );
+      }
+      if (removed.targetRow && removed.moved.length > 0) {
+        // The moved records carry the old container's name and URL in their
+        // search documents.
+        await syncContentSearchContainerDependents(c, {
+          container: removed.targetRow,
+          containerType: definitionId,
+        });
+      }
       await c.get("events").emit(contentContainerDeletedEvent, {
         definitionId,
         pluginId,
@@ -716,6 +885,29 @@ export const createContentContainerService = <
     },
 
     list: async () => ordered(await readAll(c.get("db"))),
+
+    usage: async id => {
+      const rows = await readAll(c.get("db"));
+      if (!rows.some(row => row.id === id)) refuse("notFound");
+
+      const counts = await Promise.all(
+        referencing.map(async ({ column, model, pluginId: owner, table }) => {
+          const [row] = await c
+            .get("db")
+            .select({ count: count() })
+            .from(table)
+            .where(eq(column, id));
+
+          return {
+            contentTypeId: contentDefinitionOf(model).id,
+            count: row?.count ?? 0,
+            pluginId: owner,
+          };
+        }),
+      );
+
+      return counts.filter(entry => entry.count > 0);
+    },
 
     move: async (id, input) => {
       const { parentId, position } = parseInput(
@@ -901,14 +1093,16 @@ export const createContentContainerService = <
                 });
           const metadata = patch
             ? await normalizeContentContainerIcons(c, iconScope, {
-                metadata: parseMetadata(definition.schemas.metadata, {
-                  ...Object.fromEntries(
-                    Object.entries(row.metadata).filter(([key]) =>
-                      Object.hasOwn(definition.fields, key),
+                metadata: normalizeColors(
+                  parseMetadata(definition.schemas.metadata, {
+                    ...Object.fromEntries(
+                      Object.entries(row.metadata).filter(([key]) =>
+                        Object.hasOwn(definition.fields, key),
+                      ),
                     ),
-                  ),
-                  ...patch,
-                }),
+                    ...patch,
+                  }),
+                ),
                 previous: row.metadata,
                 refuse: message => refuse("invalidIcon", message),
               })

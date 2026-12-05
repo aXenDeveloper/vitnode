@@ -20,6 +20,7 @@ import { storageUrlOf } from "../../../lib/storage-url";
 import { StorageImageUnprocessableError } from "../../../models/storage";
 import { buildContentAccessAdminRoutes } from "../../access/server/admin-routes";
 import { CONTENT_PERMISSIONS } from "../../const";
+import { contentDefinitionOf } from "../../server/model";
 import {
   CONTENT_CONTAINER_ERROR_CODES,
   CONTENT_CONTAINER_ICON_UPLOAD_ERROR_CODES,
@@ -41,6 +42,7 @@ import {
 } from "./icons";
 import {
   contentContainerInputRefusal,
+  contentContainerReferencingModels,
   createContentContainerService,
 } from "./service";
 
@@ -86,6 +88,24 @@ export const zodContentContainerPolicyReport = z.object({
   ),
   id: z.number(),
   overrides: zodContentContainerPolicyOverrides,
+});
+
+const zodContentContainerUsage = z.object({
+  contentTypeId: z.string(),
+  count: z.number().int().nonnegative(),
+  pluginId: z.string(),
+});
+
+const zodContainerDeleteBody = z.object({
+  content: z
+    .discriminatedUnion("action", [
+      z.object({ action: z.literal("delete") }),
+      z.object({
+        action: z.literal("move"),
+        targetId: z.number().int().positive(),
+      }),
+    ])
+    .optional(),
 });
 
 const idParams = z.object({
@@ -249,6 +269,39 @@ export const buildContentContainerAdminRoutes = <
     },
   });
 
+  const usageRoute = buildRoute({
+    pluginId,
+    hook: validationHook,
+    adminStaffPermission: staffPermission(CONTENT_PERMISSIONS.view),
+    route: {
+      method: "get",
+      path: "/{id}/usage",
+      description: `Count the records filed directly in a container of ${definition.id}, per content type (Admin only)`,
+      request: { params: idParams },
+      responses: {
+        200: {
+          content: {
+            "application/json": {
+              schema: z.object({ items: z.array(zodContentContainerUsage) }),
+            },
+          },
+          description: "Only content types with at least one record",
+        },
+        403: { description: "Access Denied" },
+        404: errorResponse("No such container in this collection"),
+      },
+    },
+    handler: async c => {
+      try {
+        const { id } = c.req.valid("param");
+
+        return c.json({ items: await service(c).usage(id) }, 200);
+      } catch (error) {
+        return containerError(error);
+      }
+    },
+  });
+
   const remove = buildRoute({
     pluginId,
     hook: validationHook,
@@ -256,18 +309,57 @@ export const buildContentContainerAdminRoutes = <
     route: {
       method: "delete",
       path: "/{id}",
-      description: `Delete an empty container from ${definition.id} (Admin only)`,
-      request: { params: idParams },
+      description: `Delete a container without children from ${definition.id}. One that holds content needs \`content\`: move it to another container (needs edit permission on each content type) or delete it with the container (needs delete permission) (Admin only)`,
+      request: {
+        params: idParams,
+        body: {
+          required: false,
+          content: { "application/json": { schema: zodContainerDeleteBody } },
+        },
+      },
       responses: {
         204: { description: "Container deleted" },
+        400: errorResponse("The move target is not another container here"),
         403: { description: "Access Denied" },
         404: errorResponse("No such container in this collection"),
         409: errorResponse("The container still has children or content"),
       },
     },
     handler: async c => {
+      const { id } = c.req.valid("param");
+      // Optional, so a plain `DELETE` with no body still deletes an empty
+      // container.
+      const body = zodContainerDeleteBody.safeParse(
+        await c.req.json().catch(() => ({})),
+      );
+      if (!body.success) {
+        return c.json(contentContainerInputRefusal(body.error), 400);
+      }
+      const { content } = body.data;
+
+      if (content) {
+        const permission =
+          content.action === "move"
+            ? CONTENT_PERMISSIONS.edit
+            : CONTENT_PERMISSIONS.delete;
+        const allowed = await Promise.all(
+          contentContainerReferencingModels(c, definition.id).map(
+            async entry =>
+              await checkStaffPermission(c, {
+                module: contentDefinitionOf(entry.model).permissionModule,
+                permission,
+                plugin: entry.pluginId,
+                type: "admin",
+              }),
+          ),
+        );
+        if (!allowed.every(Boolean)) {
+          throw new HTTPException(403, { message: "Access Denied" });
+        }
+      }
+
       try {
-        await service(c).delete(c.req.valid("param").id);
+        await service(c).delete(id, { content });
 
         return c.body(null, 204);
       } catch (error) {
@@ -433,7 +525,16 @@ export const buildContentContainerAdminRoutes = <
     : [];
 
   if (!definition.policies.enabled) {
-    return [list, create, update, move, remove, ...uploads, ...access];
+    return [
+      list,
+      create,
+      update,
+      move,
+      usageRoute,
+      remove,
+      ...uploads,
+      ...access,
+    ];
   }
 
   const policies = buildRoute({
@@ -517,6 +618,7 @@ export const buildContentContainerAdminRoutes = <
     create,
     update,
     move,
+    usageRoute,
     remove,
     policies,
     updatePolicies,

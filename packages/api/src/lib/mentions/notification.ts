@@ -8,8 +8,8 @@ import { findMentionTarget } from "./targets";
 
 /**
  * Sent to a member `@mentioned` in rich text, once the target is public and
- * they can read it. Every mention is its own inbox item; removing a mention
- * retracts its notification.
+ * they can read it. Every mention is its own inbox item; removing a mention,
+ * or deleting the account that wrote it, retracts its notification.
  */
 export const mentionNotification = buildNotificationType({
   id: "core.mention",
@@ -29,6 +29,7 @@ export const mentionNotification = buildNotificationType({
   description: "core.notifications.types.mention.description",
   defaults: { email: "immediate", inApp: true },
   email: true,
+  requiresActor: true,
   // The mention must still be in the text, and the target readable now.
   access: async ({ c, data, userIds }) => {
     if (userIds.length === 0) return [];

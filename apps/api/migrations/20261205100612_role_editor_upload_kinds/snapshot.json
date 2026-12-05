@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "999c3cb3-5d88-4d57-80a3-fce01d92d817",
+  "prevIds": [
+    "ee17d4e7-f9c4-4c35-9739-707dbe68655e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_roles",
+        "editorUploadKinds"
+      ],
+      "writes": [
+        "s|col|public.core_roles.editorUploadKinds",
+        "n|col|public.core_roles.editorUploadKinds",
+        "e|col|public.core_roles.editorUploadKinds"
+      ],
+      "reads": [
+        "n|tbl|public.core_roles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_roles",
+        "name": "editorUploadKinds",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{image}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

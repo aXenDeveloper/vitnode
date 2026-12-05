@@ -6,6 +6,7 @@ import type { ContentContainerPoliciesInput } from "./policies";
 import type {
   ContentContainerAdminInput,
   ContentContainerDefinition,
+  ContentContainerDeliveryInput,
   ContentContainerFieldDescriptor,
   ContentContainerFieldMap,
   ContentContainerHierarchyInput,
@@ -16,6 +17,7 @@ import type {
   ResolvedContentContainerLocalization,
 } from "./types";
 
+import { parseRoutePath } from "../../routing/path";
 import { resolveContentAccessScopeInput } from "../access/policy";
 import {
   CONTENT_ADMIN_PATH_SEGMENT_PATTERN,
@@ -26,6 +28,7 @@ import {
   CONTENT_PUBLIC_RESERVED_PATHS,
   CONTENT_TABLE_NAME_PATTERN,
 } from "../const";
+import { resolveContentDeliveryPath } from "../delivery";
 import { ContentEngineError } from "../errors";
 import { scalarFieldConstraintIssue } from "../field-constraints";
 import { isContentLocaleShaped } from "../locale";
@@ -35,6 +38,7 @@ import {
   contentFieldSelectSchema,
   contentFieldValuesObject,
 } from "../schemas";
+import { CONTENT_CONTAINER_COLOR_MAX_LENGTH } from "./color";
 import {
   CONTENT_CONTAINER_ABSOLUTE_MAX_DEPTH,
   CONTENT_CONTAINER_DEFAULT_MAX_DEPTH,
@@ -141,7 +145,7 @@ const assertContainerField = (
     );
   }
 
-  if (fieldValue.kind === "icon") return;
+  if (fieldValue.kind === "icon" || fieldValue.kind === "color") return;
 
   const issue = scalarFieldConstraintIssue(name, fieldValue);
   if (issue) fail(id, issue);
@@ -173,12 +177,15 @@ const resolveLocalization = (
 const schemaFieldOf = (
   fieldValue: ContentContainerFieldDescriptor,
 ): ContentFieldDescriptor =>
-  fieldValue.kind === "icon"
+  fieldValue.kind === "icon" || fieldValue.kind === "color"
     ? {
         defaultValue: undefined,
         kind: "text",
         localized: false,
-        maxLength: CONTENT_CONTAINER_ICON_MAX_LENGTH,
+        maxLength:
+          fieldValue.kind === "icon"
+            ? CONTENT_CONTAINER_ICON_MAX_LENGTH
+            : CONTENT_CONTAINER_COLOR_MAX_LENGTH,
         nullable: fieldValue.nullable,
         required: fieldValue.required,
       }
@@ -280,6 +287,60 @@ const resolvePublicApi = (
   }
 
   return { enabled: true, fields: exposed, path };
+};
+
+const resolveIndexPath = (id: string, indexPath: unknown): string => {
+  if (indexPath === undefined) return "";
+
+  const parsed =
+    typeof indexPath === "string" ? parseRoutePath(indexPath) : null;
+  if (!parsed?.ok) {
+    return fail(
+      id,
+      `delivery.indexPath ${JSON.stringify(indexPath)} is not a valid route path.`,
+    );
+  }
+  if (parsed.segments.some(segment => segment.kind !== "static")) {
+    fail(
+      id,
+      `delivery.indexPath "${indexPath as string}" is the page that lists the collection, so it takes no parameter.`,
+    );
+  }
+  const [first] = parsed.segments;
+  if (first?.kind === "static" && ["admin", "api"].includes(first.value)) {
+    fail(
+      id,
+      `delivery.indexPath "${indexPath as string}" starts with "/${first.value}", which is never served as a public page.`,
+    );
+  }
+
+  return parsed.path;
+};
+
+const resolveDelivery = (
+  id: string,
+  delivery: ContentContainerDeliveryInput | false | undefined,
+): ContentContainerDefinition["delivery"] => {
+  if (delivery === undefined || delivery === false) {
+    return { enabled: false, indexPath: "", path: "" };
+  }
+  assertKnownKeys(id, "delivery", delivery, ["indexPath", "path"]);
+  if (typeof delivery.path !== "string") {
+    fail(
+      id,
+      'delivery.path is the route of a container\'s page, such as "/forum/:slug".',
+    );
+  }
+
+  return {
+    enabled: true,
+    indexPath: resolveIndexPath(id, delivery.indexPath),
+    path: resolveContentDeliveryPath({
+      id,
+      path: delivery.path,
+      publicPath: "",
+    }),
+  };
 };
 
 const resolveAdmin = (
@@ -456,6 +517,7 @@ export const defineContentContainer = <
 >({
   access,
   admin,
+  delivery,
   fields = {} as TFields,
   hierarchy,
   id,
@@ -479,6 +541,11 @@ export const defineContentContainer = <
    */
   access?: boolean | ContentAccessScopeInput;
   admin?: ContentContainerAdminInput;
+  /**
+   * Where a container's public page lives, such as `{ path: "/forum/:slug" }`.
+   * The AdminCP shows the resulting URL beside the slug while staff type it.
+   */
+  delivery?: ContentContainerDeliveryInput | false;
   fields?: TFields;
   hierarchy?: ContentContainerHierarchyInput;
   id: TId;
@@ -537,6 +604,7 @@ export const defineContentContainer = <
   return {
     access: resolvedAccess,
     admin: resolveAdmin(id, admin),
+    delivery: resolveDelivery(id, delivery),
     fields,
     hierarchy: resolveHierarchy(id, hierarchy),
     id,

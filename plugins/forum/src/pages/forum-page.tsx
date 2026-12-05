@@ -179,7 +179,10 @@ const ForumPage = ({
       description={container.metadata.description}
       title={
         <>
-          <ForumIcon icon={container.metadata.icon} />
+          <ForumIcon
+            color={container.metadata.color}
+            icon={container.metadata.icon}
+          />
           {container.name}
         </>
       }

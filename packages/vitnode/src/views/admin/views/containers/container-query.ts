@@ -12,6 +12,7 @@ import type { ContentContainerApiTarget } from "./container-request";
 import {
   fetchContentContainerPolicies,
   fetchContentContainers,
+  fetchContentContainerUsage,
 } from "./container-request";
 
 export const contentContainerQueryRoot = (definitionId: string) =>
@@ -49,6 +50,26 @@ export const contentContainerPoliciesQuery = ({
     queryFn: async ({ signal }) =>
       await fetchContentContainerPolicies(target, id, { signal }),
     queryKey: [...contentContainerQueryRoot(definitionId), "policies", id],
+    refetchOnWindowFocus: false,
+    retry: (failureCount, error) =>
+      !(isAdminRequestError(error) && error.status < 500) && failureCount < 2,
+    staleTime: 0,
+  });
+
+/** Fresh on every open: what a delete would take with it must be current. */
+export const contentContainerUsageQuery = ({
+  definitionId,
+  id,
+  target,
+}: {
+  definitionId: string;
+  id: number;
+  target: ContentContainerApiTarget;
+}) =>
+  queryOptions({
+    queryFn: async ({ signal }) =>
+      await fetchContentContainerUsage(target, id, { signal }),
+    queryKey: [...contentContainerQueryRoot(definitionId), "usage", id],
     refetchOnWindowFocus: false,
     retry: (failureCount, error) =>
       !(isAdminRequestError(error) && error.status < 500) && failureCount < 2,

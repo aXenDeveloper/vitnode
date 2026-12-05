@@ -168,16 +168,20 @@ export const checkNotificationAccess = async ({
   c,
   data,
   event,
+  hasActor = event.actorId !== null,
   registered,
   userIds,
 }: {
   c: NotificationsContext;
   data: unknown;
   event: NotificationEventRow;
+  /** Whether anyone who caused it still has an account; defaults to the event's own actor. */
+  hasActor?: boolean;
   registered: RegisteredNotificationType;
   userIds: number[];
 }): Promise<Set<number>> => {
-  const { access } = registered.definition;
+  const { access, requiresActor } = registered.definition;
+  if (requiresActor && !hasActor) return new Set();
   if (!access) return new Set(userIds);
 
   return new Set(await access({ c, data, subject: subjectOf(event), userIds }));

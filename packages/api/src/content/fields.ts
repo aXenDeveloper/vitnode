@@ -1,6 +1,7 @@
 import type { BlockAllowedSpec } from "../blocks/types";
 import type {
   AnyContentContainerDefinition,
+  ContentContainerColorField,
   ContentContainerIconField,
 } from "./containers/types";
 import type {
@@ -19,6 +20,7 @@ import type {
   ContentRelationTarget,
   ContentRepeatableField,
   ContentRichTextField,
+  ContentRichTextUploads,
   ContentSlugField,
   ContentSlugRequired,
   ContentTextareaField,
@@ -144,8 +146,14 @@ const richText = <
       /**
        * Lets the AdminCP editor accept dropped, pasted and inserted images,
        * stored in `core_files`. Needs the staff permission `files:can_upload`.
+       * Pass `{ videos: true }` to also accept MP4/WebM videos, played in
+       * place, and `{ files: true }` for PDF, Word, PowerPoint and ZIP
+       * attachments.
+       *
+       * @example
+       * body: field.richText({ uploads: { videos: true } }),
        */
-      uploads?: boolean;
+      uploads?: boolean | ContentRichTextUploads;
     } = {},
 ): ContentRichTextField<TRequired, TNullable, TLocalized> => ({
   ...args,
@@ -520,6 +528,18 @@ const icon = <
   };
 };
 
+const color = <
+  TRequired extends boolean = false,
+  TNullable extends boolean = false,
+>(
+  args: SharedArgs<TRequired, TNullable> = {},
+): ContentContainerColorField<TRequired, TNullable> => ({
+  ...args,
+  ...shared(args),
+  kind: "color",
+  localized: false,
+});
+
 /**
  * Field builders for the `fields` map of `defineContentType()`.
  *
@@ -550,6 +570,12 @@ export const field = {
   blocks,
   /** A `boolean` column. */
   boolean,
+  /**
+   * A container's color, picked from the AdminCP palette or typed as hex,
+   * `rgb()`, `hsl()` or `oklch()`. Containers only - stored normalized; read it
+   * with `parseContentContainerColor()`.
+   */
+  color,
   /**
    * A container's icon: an emoji, a Lucide icon or an image uploaded in the
    * AdminCP. Containers only - stored as `emoji:…`, `icon:…` or `image:<url>`.

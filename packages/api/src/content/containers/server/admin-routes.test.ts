@@ -236,6 +236,7 @@ describe("permission matrix", () => {
   const DOCUMENTED: Record<string, string> = {
     "DELETE /{id}": CONTENT_PERMISSIONS.delete,
     "GET /": CONTENT_PERMISSIONS.view,
+    "GET /{id}/usage": CONTENT_PERMISSIONS.view,
     "PATCH /{id}": CONTENT_PERMISSIONS.edit,
     "POST /": CONTENT_PERMISSIONS.create,
     "POST /{id}/move": CONTENT_PERMISSIONS.edit,
@@ -244,6 +245,7 @@ describe("permission matrix", () => {
   const REQUESTS: Record<string, [string, string, unknown]> = {
     "DELETE /{id}": ["DELETE", `/${BOARD.CHILD}`, undefined],
     "GET /": ["GET", "/", undefined],
+    "GET /{id}/usage": ["GET", `/${BOARD.CHILD}/usage`, undefined],
     "PATCH /{id}": ["PATCH", `/${BOARD.CHILD}`, { name: "Renamed" }],
     "POST /": ["POST", "/", { name: "New board" }],
     "POST /{id}/move": [

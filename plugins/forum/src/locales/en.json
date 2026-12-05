@@ -8,7 +8,8 @@
         "desc": "The forum tree members post their topics into. Drag to reorder or nest forums, and set who publishes straight away.",
         "fields": {
           "description": "Description",
-          "icon": "Icon"
+          "icon": "Icon",
+          "color": "Color"
         }
       }
     },
@@ -75,6 +76,11 @@
       },
       "pagination": "Topic pages",
       "comment_count": "{count, plural, =0 {No comments} one {# comment} other {# comments}}",
+      "media": {
+        "play": "Play the video in “{title}”",
+        "video_title": "YouTube video in “{title}”",
+        "open_topic": "Open topic"
+      },
       "errors": {
         "title": "That did not go through",
         "unknown": "Something went wrong. Please try again in a moment.",

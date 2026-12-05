@@ -3,13 +3,14 @@ import type { Editor } from "@tiptap/react";
 
 import { NodeSelection, Selection } from "@tiptap/pm/state";
 import {
-  EDITOR_ATTACHMENT_MAX_BYTES,
   EDITOR_IMAGE_MAX_ALT_LENGTH,
-  EDITOR_IMAGE_MAX_BYTES,
   editorAttachmentMimeTypeFor,
+  type EditorUploadKind,
+  editorUploadMaxBytes,
   type EditorUploadResult,
   isEditorAttachment,
   isEditorImageMimeType,
+  isEditorVideoMimeType,
   isRemoteEditorImageUrl,
 } from "@vitnode/api/lib/shared/editor-uploads";
 
@@ -19,10 +20,22 @@ export const EDITOR_IMAGE_NODE = "image";
 
 export const EDITOR_ATTACHMENT_NODE = "attachment";
 
+export const EDITOR_VIDEO_NODE = "video";
+
 export const EDITOR_UPLOAD_NODES: ReadonlySet<string> = new Set([
   EDITOR_ATTACHMENT_NODE,
   EDITOR_IMAGE_NODE,
+  EDITOR_VIDEO_NODE,
 ]);
+
+/** The upload kind each upload node holds. */
+export const EDITOR_UPLOAD_NODE_KINDS: Readonly<
+  Record<string, EditorUploadKind>
+> = {
+  [EDITOR_ATTACHMENT_NODE]: "attachment",
+  [EDITOR_IMAGE_NODE]: "image",
+  [EDITOR_VIDEO_NODE]: "video",
+};
 
 const previews = new Map<string, string>();
 const finished = new Map<string, EditorUploadResult>();
@@ -56,6 +69,17 @@ export const uploadedNodeAttrs = (
         src: result.url,
         uploadId: null,
       };
+
+/** The kind a picked, dropped or pasted file would be uploaded as. */
+export const editorUploadKindOf = (file: File): EditorUploadKind | null => {
+  if (isEditorImageMimeType(file.type)) return "image";
+  if (isEditorVideoMimeType(file.type)) return "video";
+  if (isEditorAttachment(file) || editorAttachmentMimeTypeFor(file.name)) {
+    return "attachment";
+  }
+
+  return null;
+};
 
 const findUploadPos = (
   doc: ProseMirrorNode,
@@ -101,45 +125,40 @@ const settleUpload = (
   editor.view.dispatch(tr.setMeta("addToHistory", false));
 };
 
-type PreparedFile =
-  | { file: File; kind: "attachment" }
-  | { file: File; kind: "image" };
+interface PreparedFile {
+  file: File;
+  kind: EditorUploadKind;
+}
 
 const prepareFile = (
   runtime: EditorUploadRuntime,
   file: File,
 ): null | PreparedFile => {
-  if (isEditorImageMimeType(file.type)) {
-    if (file.size > EDITOR_IMAGE_MAX_BYTES) {
-      runtime.onReject("too_large", file);
-
-      return null;
-    }
-
-    return { file, kind: "image" };
-  }
-
-  const mimeType = isEditorAttachment(file)
-    ? file.type
-    : editorAttachmentMimeTypeFor(file.name);
-  if (!runtime.attachments || mimeType === null) {
+  const kind = editorUploadKindOf(file);
+  if (kind === null || !runtime.kinds.has(kind)) {
     runtime.onReject("type", file);
 
     return null;
   }
-
-  if (file.size > EDITOR_ATTACHMENT_MAX_BYTES) {
+  if (file.size > editorUploadMaxBytes(kind)) {
     runtime.onReject("too_large", file);
 
     return null;
   }
+  if (kind !== "attachment") return { file, kind };
+
+  // Browsers leave the type of some Office files empty or vague: the
+  // extension decides it, so the server checks the bytes against that.
+  const mimeType = isEditorAttachment(file)
+    ? file.type
+    : (editorAttachmentMimeTypeFor(file.name) ?? file.type);
 
   return {
     file:
       mimeType === file.type
         ? file
         : new File([file], file.name, { type: mimeType }),
-    kind: "attachment",
+    kind,
   };
 };
 
@@ -199,23 +218,27 @@ const nodeFor = (
   { file, kind }: PreparedFile,
   uploadId: string,
   textAlign: null | string,
-) =>
-  kind === "image"
-    ? { attrs: { textAlign, uploadId }, type: EDITOR_IMAGE_NODE }
-    : {
-        attrs: {
-          mimeType: file.type,
-          name: file.name,
-          size: file.size,
-          uploadId,
-        },
-        type: EDITOR_ATTACHMENT_NODE,
-      };
+) => {
+  if (kind === "image") {
+    return { attrs: { textAlign, uploadId }, type: EDITOR_IMAGE_NODE };
+  }
+
+  const attrs = {
+    mimeType: file.type,
+    name: file.name,
+    size: file.size,
+    uploadId,
+  };
+
+  return kind === "video"
+    ? { attrs: { ...attrs, textAlign }, type: EDITOR_VIDEO_NODE }
+    : { attrs, type: EDITOR_ATTACHMENT_NODE };
+};
 
 /**
  * Inserts a placeholder for each accepted file at `pos` (the selection when
- * omitted): an image node for images, an attachment card for documents and
- * archives. Uploads run in parallel; a failed one removes its placeholder and
+ * omitted): an image node for images, a player for videos, an attachment card
+ * for documents and archives. Uploads run in parallel; a failed one removes its placeholder and
  * reports through the runtime.
  */
 export const insertEditorFiles = (
@@ -229,7 +252,7 @@ export const insertEditorFiles = (
     if (!prepared) return [];
 
     const uploadId = crypto.randomUUID();
-    if (prepared.kind === "image") {
+    if (prepared.kind !== "attachment") {
       previews.set(uploadId, URL.createObjectURL(prepared.file));
     }
 
@@ -305,9 +328,9 @@ export const insertReusedEditorUploads = (
     .insertContent(
       uploads.map(({ attrs, type }) => ({
         attrs:
-          type === EDITOR_IMAGE_NODE
-            ? { ...attrs, textAlign, uploadId: null }
-            : { ...attrs, uploadId: null },
+          type === EDITOR_ATTACHMENT_NODE
+            ? { ...attrs, uploadId: null }
+            : { ...attrs, textAlign, uploadId: null },
         type,
       })),
     )

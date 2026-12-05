@@ -21,7 +21,6 @@ import { MarketingPage } from '@/site/marketing/marketing-page'
 import { ScreenFrame } from '@/site/marketing/screen-frame'
 import { SCREENS } from '@/site/marketing/screens'
 import {
-  CanaryNotice,
   Eyebrow,
   MarketingActions,
   MarketingSection,
@@ -308,7 +307,6 @@ export const PluginsPage = () => (
           Read the plugin guide
         </TextLink>
       </div>
-      <CanaryNotice />
     </MarketingSection>
   </MarketingPage>
 )

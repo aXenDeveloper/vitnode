@@ -1,10 +1,15 @@
-import { EDITOR_ATTACHMENT_ACCEPT } from "@vitnode/api/lib/shared/editor-uploads";
+import {
+  EDITOR_ATTACHMENT_ACCEPT,
+  EDITOR_VIDEO_ACCEPT,
+} from "@vitnode/api/lib/shared/editor-uploads";
 import {
   AudioLinesIcon,
   ChevronDownIcon,
+  FilmIcon,
   ImageIcon,
   PaperclipIcon,
   PlusIcon,
+  SquarePlayIcon,
 } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -28,6 +33,7 @@ import { useEditorUploadRuntime } from "../../uploads/runtime";
 import { useToolbarEditor } from "../use-toolbar-editor";
 import { AudioDialog } from "./audio-action";
 import { ImageDialog } from "./image-action";
+import { YoutubeDialog } from "./youtube-action";
 
 const INSERT_COMMANDS = BLOCK_COMMANDS.filter(
   command => command.group === "insert" || command.id === "quote",
@@ -38,8 +44,13 @@ export const InsertAction = () => {
   const { editor } = useToolbarEditor();
   const [isAudioOpen, setIsAudioOpen] = React.useState(false);
   const [isImageOpen, setIsImageOpen] = React.useState(false);
+  const [isYoutubeOpen, setIsYoutubeOpen] = React.useState(false);
   const uploadRuntime = useEditorUploadRuntime();
   const attachmentInputRef = React.useRef<HTMLInputElement>(null);
+  const videoInputRef = React.useRef<HTMLInputElement>(null);
+  const canUploadImages = uploadRuntime?.kinds.has("image") === true;
+  const canUploadVideos = uploadRuntime?.kinds.has("video") === true;
+  const canUploadFiles = uploadRuntime?.kinds.has("attachment") === true;
 
   return (
     <>
@@ -77,7 +88,7 @@ export const InsertAction = () => {
                 </span>
               </DropdownMenuItem>
             ))}
-            {uploadRuntime && (
+            {canUploadImages && (
               <DropdownMenuItem onClick={() => setIsImageOpen(true)}>
                 <ImageIcon />
                 <span className="flex min-w-0 flex-col">
@@ -88,7 +99,18 @@ export const InsertAction = () => {
                 </span>
               </DropdownMenuItem>
             )}
-            {uploadRuntime?.attachments && (
+            {canUploadVideos && (
+              <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
+                <FilmIcon />
+                <span className="flex min-w-0 flex-col">
+                  <span>{t("video.label")}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {t("video.hint")}
+                  </span>
+                </span>
+              </DropdownMenuItem>
+            )}
+            {canUploadFiles && (
               <DropdownMenuItem
                 onClick={() => attachmentInputRef.current?.click()}
               >
@@ -110,6 +132,15 @@ export const InsertAction = () => {
                 </span>
               </span>
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setIsYoutubeOpen(true)}>
+              <SquarePlayIcon />
+              <span className="flex min-w-0 flex-col">
+                <span>{t("youtube.label")}</span>
+                <span className="text-muted-foreground text-xs">
+                  {t("youtube.hint")}
+                </span>
+              </span>
+            </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <p className="text-muted-foreground px-2 py-1.5 text-xs leading-relaxed">
@@ -121,10 +152,27 @@ export const InsertAction = () => {
       </DropdownMenu>
 
       <AudioDialog onOpenChange={setIsAudioOpen} open={isAudioOpen} />
-      {uploadRuntime && (
+      <YoutubeDialog onOpenChange={setIsYoutubeOpen} open={isYoutubeOpen} />
+      {canUploadImages && (
         <ImageDialog onOpenChange={setIsImageOpen} open={isImageOpen} />
       )}
-      {uploadRuntime?.attachments && (
+      {uploadRuntime && canUploadVideos && (
+        <input
+          accept={EDITOR_VIDEO_ACCEPT}
+          aria-hidden="true"
+          className="sr-only"
+          multiple
+          onChange={event => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            insertEditorFiles(editor, uploadRuntime, files);
+          }}
+          ref={videoInputRef}
+          tabIndex={-1}
+          type="file"
+        />
+      )}
+      {uploadRuntime && canUploadFiles && (
         <input
           accept={EDITOR_ATTACHMENT_ACCEPT}
           aria-hidden="true"

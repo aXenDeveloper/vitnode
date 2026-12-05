@@ -8,9 +8,9 @@ import {
 } from "@tiptap/react";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import {
-  EDITOR_ATTACHMENT_MAX_BYTES,
-  EDITOR_IMAGE_MAX_BYTES,
-  isEditorImageMimeType,
+  EDITOR_UPLOAD_KINDS,
+  type EditorUploadKind,
+  editorUploadMaxBytes,
 } from "@vitnode/api/lib/shared/editor-uploads";
 import { cn } from "cn";
 import React from "react";
@@ -26,6 +26,7 @@ import { useCanMention } from "./mention/use-can-mention";
 import { QuickAskPopover } from "./quick-ask/quick-ask-popover";
 import { editorEmojiItems, toRichTextDocument } from "./rich-text-json";
 import { TipTapToolbar } from "./toolbar/tiptap-toolbar";
+import { editorUploadKindOf } from "./uploads/flow";
 import { ReusableUploadsBar } from "./uploads/reusable-uploads-bar";
 import {
   type EditorReusableUpload,
@@ -36,32 +37,35 @@ import {
   EditorUploadRuntimeContext,
 } from "./uploads/runtime";
 import { uploadEditorFile } from "./uploads/upload";
+import { useSessionUploadKinds } from "./uploads/use-session-upload-kinds";
 
 /**
- * Options for an editor that accepts uploads. `session: "member"` (the
- * default) posts to `/users/files/editor` as the signed-in user and accepts
- * images only. `session: "admin"` posts to `/admin/files/editor` with the
- * AdminCP session, needs the staff permission `files:can_upload`, and can
- * also accept `files`.
+ * Options for an editor that accepts uploads. Images are always on; `videos`
+ * and `files` add more kinds. `session: "member"` (the default) posts to
+ * `/users/files/editor` as the signed-in user and offers only the kinds their
+ * roles grant (AdminCP → Roles → **Uploads in editors**). `session: "admin"`
+ * posts to `/admin/files/editor` with the AdminCP session and needs the staff
+ * permission `files:can_upload`.
  */
-export type EditorUploadsOptions = (
-  | {
-      /**
-       * Also accepts PDF, Word, PowerPoint and ZIP files as downloadable
-       * attachment cards. Defaults to `false`.
-       */
-      files?: boolean;
-      session: "admin";
-    }
-  | { session?: "member" }
-) & {
+export interface EditorUploadsOptions {
   /**
    * The content type the document belongs to, e.g. `blog.post`. One with
    * access rules has its uploads stored privately and served only to readers
    * its rules let in. Leave it out for documents that are not content.
    */
   contentType?: string;
-};
+  /**
+   * Also accepts PDF, Word, PowerPoint and ZIP files as downloadable
+   * attachment cards. Defaults to `false`.
+   */
+  files?: boolean;
+  session?: "admin" | "member";
+  /**
+   * Also accepts MP4 and WebM videos (up to 20 MB), played in place with the
+   * browser's controls. Defaults to `false`.
+   */
+  videos?: boolean;
+}
 
 export type TipTapEditorBaseProps = Omit<
   React.ComponentProps<"div">,
@@ -86,9 +90,9 @@ export type TipTapEditorBaseProps = Omit<
   reusableUploads?: EditorReusableUpload[];
   undoRedo?: boolean;
   /**
-   * Lets people drop, paste or insert images (and, with `files`, attachments).
-   * Off by default: an editor without it keeps the images and attachments a
-   * document already has but accepts no new ones. Uploads are stored in
+   * Lets people drop, paste or insert images (and, with `videos` and
+   * `files`, videos and attachments). Off by default: an editor without it
+   * keeps the uploads a document already has but accepts no new ones. Uploads are stored in
    * `core_files`; `editor.images.remote` in the app config also allows
    * `https://` image addresses.
    */
@@ -129,6 +133,28 @@ const textboxAttributesOf = ({
 const ON_CHANGE_DELAY_MS = 200;
 
 const NO_REUSABLE_UPLOADS: EditorReusableUpload[] = [];
+
+/**
+ * What an editor accepts: the kinds its options ask for that the session may
+ * upload, joined with `,`. Staff get every kind (the API checks
+ * `files:can_upload`); members get what their roles grant.
+ */
+const editorUploadKindsOf = (
+  options: EditorUploadsOptions,
+  sessionKinds: string,
+): string => {
+  const asked = new Set<EditorUploadKind>([
+    "image",
+    ...(options.videos ? (["video"] as const) : []),
+    ...(options.files ? (["attachment"] as const) : []),
+  ]);
+  const granted =
+    options.session === "admin" ? null : new Set(sessionKinds.split(","));
+
+  return EDITOR_UPLOAD_KINDS.filter(
+    kind => asked.has(kind) && (granted === null || granted.has(kind)),
+  ).join(",");
+};
 
 /** Whether the `@` popup may open, read by the mention extension on each `@`. */
 class MentionsSwitch {
@@ -184,24 +210,24 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     typeof uploads === "object" ? uploads : {};
   const uploadSession = uploads ? (uploadOptions.session ?? "member") : null;
   const uploadContentType = uploadOptions.contentType;
-  const allowsAttachments =
-    uploadOptions.session === "admin" && uploadOptions.files === true;
+  const sessionUploadKinds = useSessionUploadKinds();
+  const uploadKinds = editorUploadKindsOf(uploadOptions, sessionUploadKinds);
   const allowsRemoteImages = images?.remote === true;
   const uploadRuntime = React.useMemo<EditorUploadRuntime | null>(
     () =>
-      uploadSession === null
+      uploadSession === null || uploadKinds === ""
         ? null
         : {
-            attachments: allowsAttachments,
+            kinds: new Set(uploadKinds.split(",") as EditorUploadKind[]),
             onReject: (rejection, file, detail) => {
               toast.error(t("uploads.errors.title"), {
                 description: [
                   t(`uploads.errors.${rejection}`, {
                     name: file.name,
                     size: formatBytes(
-                      isEditorImageMimeType(file.type)
-                        ? EDITOR_IMAGE_MAX_BYTES
-                        : EDITOR_ATTACHMENT_MAX_BYTES,
+                      editorUploadMaxBytes(
+                        editorUploadKindOf(file) ?? "attachment",
+                      ),
                       0,
                     ),
                   }),
@@ -217,13 +243,7 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
                 contentType: uploadContentType,
               }),
           },
-    [
-      allowsAttachments,
-      allowsRemoteImages,
-      t,
-      uploadContentType,
-      uploadSession,
-    ],
+    [allowsRemoteImages, t, uploadContentType, uploadKinds, uploadSession],
   );
 
   // Stable options keep `useEditor` from calling `setOptions` on every render.

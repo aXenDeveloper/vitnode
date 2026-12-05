@@ -1,322 +1,181 @@
-import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { ArrowLeft, ChevronDown, Languages, Save } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Baseline,
+  Bold,
+  ChevronDown,
+  Italic,
+  Link,
+  List,
+  ListOrdered,
+  LoaderCircle,
+  Pilcrow,
+  Save,
+} from 'lucide-react'
 import { useTranslations } from 'use-intl'
 
 import {
-  Fit,
-  MEMBER_TONE,
+  entering,
+  feedIds,
+  GUTTER,
+  pick,
   SceneAvatar,
+  SURFACE,
+  Variant,
 } from '@/site/home/illustrations/bento/scene'
+import { useLoopStep } from '@/site/home/illustrations/bento/use-loop-step'
 
-const CYCLE = 9000
-const FADE_AT = 7600
-const IDLE_AFTER = 450
-const SELECT_FROM = 3400
-const SELECT_TO = 3800
-const SELECTION_STEPS = 12
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+const DURATIONS = [900, 900, 2400] as const
+const LINES = 9
+const WIDTHS = [92, 78, 100, 64, 86, 72, 96, 58] as const
+const TYPED = [0.3, 0.65, 1] as const
+const SELECTION = [
+  'left-1/5 w-1/5',
+  'left-1/5 w-2/5',
+  'left-1/5 w-3/5',
+] as const
 
-const jitter = (index: number, seed: number) => {
-  const value = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453
+const FLAG =
+  'absolute bottom-full left-0 mb-0.5 flex h-4 items-center rounded-md rounded-bl-none px-1.5 text-xs leading-none font-semibold whitespace-nowrap'
+const TOOL =
+  'text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-md'
+const RULE = 'bg-border mx-1 h-5 w-px shrink-0'
 
-  return value - Math.floor(value)
-}
-
-const schedule = (
-  text: string,
+const TOOLS = [
   {
-    base,
-    seed,
-    spread,
-    startAt,
-  }: { base: number; seed: number; spread: number; startAt: number },
-) => {
-  const times: number[] = []
-  let at = startAt
-
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index]
-    at += base + jitter(index, seed) * spread
-    if (char === ' ') at += 40
-    if (char === '.' || char === ',') at += 160
-    times.push(at)
-  }
-
-  return times
-}
-
-const countAt = (times: readonly number[], t: number) => {
-  let count = 0
-
-  while (count < times.length && times[count] <= t) count += 1
-
-  return count
-}
-
-const isIdle = (times: readonly number[], count: number, t: number) =>
-  count === 0 || t - times[count - 1] > IDLE_AFTER
-
-const editorFrame = (
-  t: number,
-  olaTimes: readonly number[],
-  kubaTimes: readonly number[],
-) => {
-  const ola = countAt(olaTimes, t)
-  const kuba = countAt(kubaTimes, t)
-
-  return {
-    fading: t >= FADE_AT,
-    kuba,
-    kubaIdle: isIdle(kubaTimes, kuba, t),
-    ola,
-    olaIdle: isIdle(olaTimes, ola, t),
-    selection: Math.min(
-      1,
-      Math.max(0, (t - SELECT_FROM) / (SELECT_TO - SELECT_FROM)),
-    ),
-  }
-}
-
-const useAnimationClock = (
-  cycle: number,
-  still: number,
-  frameKey: (t: number) => string,
-) => {
-  const ref = useRef<HTMLDivElement>(null)
-  const [t, setT] = useState(still)
-
-  useEffect(() => {
-    const node = ref.current
-
-    if (!node || window.matchMedia(REDUCED_MOTION).matches) return
-
-    let frame = 0
-    let origin = 0
-    let elapsed = 0
-    let shownKey = ''
-
-    const tick = (now: number) => {
-      if (!origin) origin = now - elapsed
-
-      const next = (now - origin) % cycle
-      const key = frameKey(next)
-
-      if (key !== shownKey) {
-        shownKey = key
-        setT(next)
-      }
-
-      frame = requestAnimationFrame(tick)
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        if (!frame) frame = requestAnimationFrame(tick)
-
-        return
-      }
-
-      if (frame) {
-        cancelAnimationFrame(frame)
-        frame = 0
-        elapsed = performance.now() - origin
-        origin = 0
-      }
-    })
-
-    observer.observe(node)
-
-    return () => {
-      observer.disconnect()
-      cancelAnimationFrame(frame)
-    }
-  }, [cycle, frameKey])
-
-  return { ref, t }
-}
-
-const Caret = ({
-  className,
-  idle,
-  name,
-}: {
-  className: string
-  idle: boolean
-  name: string
-}) => (
-  <span className="relative inline-block h-4 w-px align-middle">
-    <span
-      className={cn('absolute inset-0', className, idle && 'mk-anim-blink')}
-    />
-    <span
-      className={cn(
-        'absolute -top-4 left-0 rounded-sm px-1 text-xs leading-4 font-semibold whitespace-nowrap',
-        className,
-      )}
-    >
-      {name}
-    </span>
-  </span>
-)
+    key: 'format',
+    tools: [
+      { Icon: Bold, key: 'bold' },
+      { Icon: Italic, key: 'italic' },
+      { Icon: Baseline, key: 'color' },
+    ],
+  },
+  {
+    key: 'lists',
+    tools: [
+      { Icon: List, key: 'bullets' },
+      { Icon: ListOrdered, key: 'ordered' },
+    ],
+  },
+] as const
 
 export const EditorScene = () => {
   const t = useTranslations('site.home.bento.live')
-  const olaText = t('ola')
-  const kubaText = t('kuba')
-  const olaTimes = useMemo(
-    () => schedule(olaText, { base: 46, seed: 1, spread: 50, startAt: 500 }),
-    [olaText],
-  )
-  const kubaTimes = useMemo(
-    () => schedule(kubaText, { base: 40, seed: 2, spread: 44, startAt: 1500 }),
-    [kubaText],
-  )
-  const frameKey = useCallback(
-    (at: number) => {
-      const next = editorFrame(at, olaTimes, kubaTimes)
-
-      return [
-        next.ola,
-        next.kuba,
-        next.olaIdle,
-        next.kubaIdle,
-        Math.floor(next.selection * SELECTION_STEPS),
-        next.fading,
-      ].join(':')
-    },
-    [olaTimes, kubaTimes],
-  )
-  const { ref, t: time } = useAnimationClock(CYCLE, FADE_AT - 1, frameKey)
-  const { fading, kuba, kubaIdle, ola, olaIdle, selection } = editorFrame(
-    time,
-    olaTimes,
-    kubaTimes,
-  )
-  const saving = !fading && (!olaIdle || !kubaIdle)
+  const { cycle, ref, step } = useLoopStep(DURATIONS)
+  const reviewed = cycle - 3 - (Math.abs(cycle) % 2)
+  const saved = step === DURATIONS.length - 1
 
   return (
-    <div className="flex w-full justify-center" ref={ref}>
-      <Fit height={232} width={340}>
-        <span className="bg-card absolute inset-x-2 inset-y-1 flex flex-col overflow-hidden rounded-xl border shadow-lg">
-          <span className="flex items-center justify-between gap-2 border-b px-2 py-1.5">
-            <span className="flex items-center gap-1.5">
-              <span className="flex size-5 items-center justify-center">
-                <ArrowLeft aria-hidden className="size-3.5" />
-              </span>
-              <span
-                className={cn(
-                  buttonVariants({ size: 'sm', variant: 'outline' }),
-                  'h-6 gap-1.5 px-2 text-xs',
-                )}
-              >
-                <Languages aria-hidden className="size-3.5" />
-                {t('translate')}
-              </span>
-            </span>
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="flex shrink-0">
-                <SceneAvatar
-                  className={cn(
-                    'ring-card size-5 text-xs ring-2',
-                    MEMBER_TONE.ola,
-                  )}
-                  initial="O"
-                />
-                <SceneAvatar
-                  className={cn(
-                    'ring-card -ml-1.5 size-5 text-xs ring-2',
-                    MEMBER_TONE.kuba,
-                  )}
-                  initial="K"
-                />
-              </span>
-              <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                <span
-                  className={cn(
-                    'size-1.5 shrink-0 rounded-full transition-colors duration-200',
-                    saving ? 'bg-amber-500' : 'bg-success',
-                  )}
-                />
-                <span className="truncate">
-                  {saving ? t('saving') : t('saved')}
-                </span>
-              </span>
-              <span className="flex shrink-0">
-                <span
-                  className={cn(
-                    buttonVariants({ size: 'sm' }),
-                    'h-6 rounded-r-none px-1.5',
-                  )}
-                >
-                  <Save aria-hidden className="size-3.5" />
-                </span>
-                <span
-                  className={cn(
-                    buttonVariants({ size: 'sm' }),
-                    'border-l-primary-foreground/25 h-6 rounded-l-none px-1',
-                  )}
-                >
-                  <ChevronDown aria-hidden className="size-3.5" />
-                </span>
-              </span>
-            </span>
+    <div className={cn('absolute top-0', GUTTER)} ref={ref}>
+      <span className={cn('flex h-80 flex-col overflow-hidden', SURFACE)}>
+        <span className="flex h-11 shrink-0 items-center gap-2.5 border-b px-3">
+          <span className="flex shrink-0">
+            <SceneAvatar
+              className="ring-card dark:ring-muted bg-primary text-primary-foreground size-6 text-xs ring-2"
+              initial={t('first').charAt(0)}
+            />
+            <SceneAvatar
+              className="ring-card dark:ring-muted -ml-1.5 size-6 bg-amber-400 text-xs text-amber-950 ring-2"
+              initial={t('second').charAt(0)}
+            />
           </span>
-          <span className="flex flex-col gap-1.5 px-4 pt-3 pb-4">
-            <span className="truncate text-base font-semibold tracking-tight">
-              {t('heading')}
+          <span className="text-muted-foreground grid min-w-0 flex-1 text-xs">
+            <Variant className="flex items-center gap-1.5" shown={!saved}>
+              <LoaderCircle
+                aria-hidden
+                className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+              />
+              {t('saving')}
+            </Variant>
+            <Variant
+              className="flex min-w-0 items-center gap-1.5"
+              shown={saved}
+            >
+              <span className="bg-warn size-2 shrink-0 rounded-full" />
+              <span className="truncate">{t('saved')}</span>
+            </Variant>
+          </span>
+          <span className="flex shrink-0 gap-px">
+            <span className="bg-primary text-primary-foreground flex size-7 items-center justify-center rounded-l-md">
+              <Save aria-hidden className="size-3.5" />
             </span>
-            <span className="flex flex-col gap-1 text-sm leading-7">
-              <span>
-                {t('first')}{' '}
-                <span className="relative">
-                  <span
-                    className={cn(
-                      'bg-primary/20 absolute -inset-x-0.5 inset-y-1 origin-left rounded-sm transition-opacity duration-300',
-                      fading ? 'opacity-0' : 'opacity-100',
-                    )}
-                    style={{ transform: `scaleX(${selection})` }}
-                  />
-                  <span className="relative">{t('selected')}</span>
-                </span>
-                {t('first_end')}
-                <span
-                  className={cn(
-                    'transition-opacity duration-500',
-                    fading ? 'opacity-0' : 'opacity-100',
-                  )}
-                >
-                  {olaText.slice(0, ola)}
-                </span>
-                <Caret className={MEMBER_TONE.ola} idle={olaIdle} name="Ola" />
-                <span aria-hidden className="text-transparent">
-                  {olaText.slice(ola)}
-                </span>
-              </span>
-              <span>
-                {t('second')}
-                <span
-                  className={cn(
-                    'transition-opacity duration-500',
-                    fading ? 'opacity-0' : 'opacity-100',
-                  )}
-                >
-                  {kubaText.slice(0, kuba)}
-                </span>
-                <Caret
-                  className={MEMBER_TONE.kuba}
-                  idle={kubaIdle}
-                  name="Kuba"
-                />
-                <span aria-hidden className="text-transparent">
-                  {kubaText.slice(kuba)}
-                </span>
-              </span>
+            <span className="bg-primary text-primary-foreground flex h-7 w-5 items-center justify-center rounded-r-md">
+              <ChevronDown aria-hidden className="size-3" />
             </span>
           </span>
         </span>
-      </Fit>
+
+        <span className="flex h-10 shrink-0 items-center border-b px-1.5">
+          <span className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium">
+            <Pilcrow aria-hidden className="text-muted-foreground size-3.5" />
+            {t('block')}
+            <ChevronDown aria-hidden className="text-muted-foreground size-3" />
+          </span>
+          {TOOLS.map(({ key, tools }) => (
+            <span className="flex shrink-0 items-center" key={key}>
+              <span className={RULE} />
+              {tools.map(({ Icon, key: tool }) => (
+                <span className={TOOL} key={tool}>
+                  <Icon aria-hidden className="size-4" />
+                </span>
+              ))}
+            </span>
+          ))}
+          <span className="hidden shrink-0 items-center @sm:flex">
+            <span className={RULE} />
+            <span className={TOOL}>
+              <Link aria-hidden className="size-4" />
+            </span>
+          </span>
+        </span>
+
+        <span className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-4 pb-16">
+          {feedIds(cycle, LINES, 'oldest').map((id) => {
+            const typing = id === cycle
+            const width = pick(WIDTHS, id) * (typing ? TYPED[step] : 1)
+
+            return (
+              <span
+                className={cn(
+                  'flex h-6 shrink-0 items-center',
+                  entering(id, cycle),
+                )}
+                key={id}
+              >
+                <span
+                  className="bg-foreground/10 relative block h-2 rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none"
+                  style={{ width: `${width}%` }}
+                >
+                  <span
+                    className={cn(
+                      'absolute -inset-y-1 rounded-xs bg-amber-400/30 transition-[opacity,width] duration-700 ease-out motion-reduce:transition-none',
+                      SELECTION[step],
+                      id === reviewed ? 'opacity-100' : 'opacity-0',
+                    )}
+                  >
+                    <span className="absolute inset-y-0 left-full w-0.5 bg-amber-500">
+                      <span className={cn(FLAG, 'bg-amber-400 text-amber-950')}>
+                        {t('second')}
+                      </span>
+                    </span>
+                  </span>
+                  {typing ? (
+                    <span className="bg-primary absolute -inset-y-1 left-full ml-0.5 w-0.5">
+                      <span
+                        className={cn(
+                          FLAG,
+                          'bg-primary text-primary-foreground',
+                        )}
+                      >
+                        {t('first')}
+                      </span>
+                    </span>
+                  ) : null}
+                </span>
+              </span>
+            )
+          })}
+        </span>
+      </span>
     </div>
   )
 }

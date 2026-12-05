@@ -24,7 +24,7 @@ const ForumRow = ({
   return (
     <article className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:gap-6">
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <ForumIcon icon={forum.metadata.icon} />
+        <ForumIcon color={forum.metadata.color} icon={forum.metadata.icon} />
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="text-foreground font-semibold text-balance">
             <HrefLink

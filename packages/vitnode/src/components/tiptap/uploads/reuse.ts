@@ -7,7 +7,7 @@ import type { EditorUploadResult } from "@vitnode/api/lib/shared/editor-uploads"
 
 import React from "react";
 
-/** An image or file already in another language version of the same field. */
+/** An image, video or file already in another language version of the same field. */
 export interface EditorReusableUpload {
   attrs: RichTextAttrs;
   key: string;
@@ -21,7 +21,7 @@ type CollectedUploads = Map<
 >;
 
 const isUploadType = (type: string): type is EditorReusableUpload["type"] =>
-  type === "attachment" || type === "image";
+  type === "attachment" || type === "image" || type === "video";
 
 const uploadKeyOf = (attrs: RichTextAttrs): null | string => {
   if (attrs.deleted === true || typeof attrs.src !== "string") return null;

@@ -93,6 +93,7 @@ export const useAdminRoleMutations = (): {
           allowUploadFiles: values.allowUploadFiles,
           color: values.color,
           editOwnContentMinutes: values.editOwnContentMinutes,
+          editorUploadKinds: values.editorUploadKinds,
           maxAvatarSize: values.maxAvatarSize,
           maxCoverSize: values.maxCoverSize,
           maxStorageForSubmit: values.maxStorageForSubmit,

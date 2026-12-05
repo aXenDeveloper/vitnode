@@ -47,6 +47,7 @@ export const ADMIN_DEBUG_NAMESPACES = [
   "admin.advanced.queue",
   "admin.ai",
   "admin.debug",
+  "admin.global.unstable",
   "admin.user.deletions",
   "admin.system.integrations",
   "admin.system.plugins",

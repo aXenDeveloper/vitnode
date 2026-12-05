@@ -20,23 +20,25 @@ icon: HardDrive
 Create `src/api/modules/admin/notes/routes/upload-image.route.ts`:
 
 ```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/upload-image.route.ts"
-import { z } from "@hono/zod-openapi";
+import { z } from '@hono/zod-openapi'
 
-import { buildRoute } from "@/api/builders";
-import { staffPermissions } from "@/staff-permissions";
+import { buildRoute } from '@/api/builders'
+import { staffPermissions } from '@/staff-permissions'
 
 export const uploadNoteImageRoute = buildRoute({
   adminStaffPermission: staffPermissions.admin.notes.canCreate,
   route: {
-    method: "post",
-    path: "/images",
+    method: 'post',
+    path: '/images',
     request: {
       body: {
         required: true,
         content: {
-          "multipart/form-data": {
+          'multipart/form-data': {
             schema: z.object({
-              file: z.instanceof(File).openapi({ type: "string", format: "binary" }),
+              file: z
+                .instanceof(File)
+                .openapi({ type: 'string', format: 'binary' }),
             }),
           },
         },
@@ -45,7 +47,7 @@ export const uploadNoteImageRoute = buildRoute({
     responses: {
       201: {
         content: {
-          "application/json": {
+          'application/json': {
             schema: z.object({
               id: z.number(),
               url: z.string(),
@@ -54,18 +56,18 @@ export const uploadNoteImageRoute = buildRoute({
             }),
           },
         },
-        description: "The stored image.",
+        description: 'The stored image.',
       },
     },
   },
-  handler: async c => {
-    const { file } = c.req.valid("form");
-    const image = await c.get("storage").upload({
+  handler: async (c) => {
+    const { file } = c.req.valid('form')
+    const image = await c.get('storage').upload({
       file,
-      folder: "site-notes",
+      folder: 'site-notes',
       maxBytes: 2 * 1024 * 1024,
-      allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
-    });
+      allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    })
 
     return c.json(
       {
@@ -75,9 +77,9 @@ export const uploadNoteImageRoute = buildRoute({
         height: image.dimensions?.height ?? null,
       },
       201,
-    );
+    )
   },
-});
+})
 ```
 
 - **`adminStaffPermission`** keeps uploads to administrators with **Create notes**. An upload route without a guard lets any visitor fill your bucket.
@@ -94,32 +96,32 @@ export const uploadNoteImageRoute = buildRoute({
 Create `src/api/modules/admin/notes/routes/delete-image.route.ts`. It deletes by the file's **id**, the number `upload()` returned:
 
 ```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/delete-image.route.ts"
-import { z } from "@hono/zod-openapi";
+import { z } from '@hono/zod-openapi'
 
-import { buildRoute } from "@/api/builders";
-import { staffPermissions } from "@/staff-permissions";
+import { buildRoute } from '@/api/builders'
+import { staffPermissions } from '@/staff-permissions'
 
 export const deleteNoteImageRoute = buildRoute({
   adminStaffPermission: staffPermissions.admin.notes.canCreate,
   route: {
-    method: "delete",
-    path: "/images/{id}",
+    method: 'delete',
+    path: '/images/{id}',
     request: {
       params: z.object({ id: z.coerce.number().int().positive() }),
     },
     responses: {
-      204: { description: "The image and its file record are gone." },
-      404: { description: "No file has this id." },
-      409: { description: "Content still uses the file." },
+      204: { description: 'The image and its file record are gone.' },
+      404: { description: 'No file has this id.' },
+      409: { description: 'Content still uses the file.' },
     },
   },
-  handler: async c => {
-    const { id } = c.req.valid("param");
-    await c.get("storage").deleteFile(id);
+  handler: async (c) => {
+    const { id } = c.req.valid('param')
+    await c.get('storage').deleteFile(id)
 
-    return c.body(null, 204);
+    return c.body(null, 204)
   },
-});
+})
 ```
 
 Add both routes to the `routes` of `adminNotesModule` in `src/api/modules/admin/notes/notes.module.ts`.
@@ -133,52 +135,52 @@ Add both routes to the `routes` of `adminNotesModule` in `src/api/modules/admin/
 Add a temporary component that uploads a picked image with `fetcher`, shows it, and deletes it again. Create `src/pages/check-note-image.tsx`:
 
 ```tsx title="plugins/site-notes/src/pages/check-note-image.tsx"
-import { Button } from "@vitnode/core/components/ui/button";
-import { fetcher } from "@vitnode/core/tanstack/fetcher";
-import { useState } from "react";
+import { Button } from '@vitnode/core/components/ui/button'
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+import { useState } from 'react'
 
-import { manifest } from "@/manifest.gen";
+import { manifest } from '@/manifest.gen'
 
 export const CheckNoteImage = () => {
-  const [image, setImage] = useState<{ id: number; url: string }>();
-  const [status, setStatus] = useState<number>();
-  const [isPending, setIsPending] = useState(false);
+  const [image, setImage] = useState<{ id: number; url: string }>()
+  const [status, setStatus] = useState<number>()
+  const [isPending, setIsPending] = useState(false)
 
   const upload = async (file: File) => {
-    const formData = new FormData();
-    formData.append("file", file);
+    const formData = new FormData()
+    formData.append('file', file)
 
-    setIsPending(true);
+    setIsPending(true)
     try {
       const response = await fetcher({
         plugin: manifest.id,
-        method: "post",
-        module: "admin/notes",
-        path: "/images",
+        method: 'post',
+        module: 'admin/notes',
+        path: '/images',
         formData,
-      });
-      setStatus(response.status);
-      if (response.status === 201) setImage(await response.json());
+      })
+      setStatus(response.status)
+      if (response.status === 201) setImage(await response.json())
     } finally {
-      setIsPending(false);
+      setIsPending(false)
     }
-  };
+  }
 
   const remove = async (id: number) => {
-    setIsPending(true);
+    setIsPending(true)
     try {
       const response = await fetcher({
         plugin: manifest.id,
-        method: "delete",
-        module: "admin/notes",
-        path: "/images/{id}",
+        method: 'delete',
+        module: 'admin/notes',
+        path: '/images/{id}',
         args: { params: { id } },
-      });
-      setStatus(response.status);
+      })
+      setStatus(response.status)
     } finally {
-      setIsPending(false);
+      setIsPending(false)
     }
-  };
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -186,24 +188,32 @@ export const CheckNoteImage = () => {
         accept="image/*"
         aria-label="Image to upload"
         disabled={isPending}
-        onChange={event => {
-          const file = event.target.files?.[0];
-          if (file) void upload(file);
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          if (file) void upload(file)
         }}
         type="file"
       />
       {status ? <output>{status}</output> : null}
       {image ? (
         <>
-          <img alt="Uploaded test" className="max-w-xs rounded-md" src={image.url} />
-          <Button isLoading={isPending} onClick={() => remove(image.id)} variant="destructive">
+          <img
+            alt="Uploaded test"
+            className="max-w-xs rounded-md"
+            src={image.url}
+          />
+          <Button
+            isLoading={isPending}
+            onClick={() => remove(image.id)}
+            variant="destructive"
+          >
             Delete it
           </Button>
         </>
       ) : null}
     </div>
-  );
-};
+  )
+}
 ```
 
 `formData` replaces `args` for a multipart route. `fetcher` sends it as the body and lets the browser set the boundary.
@@ -218,24 +228,26 @@ The upload's `width` and `height` are only filled in when [image processing](#im
 
 ## What `upload()` returns
 
-| Field | What it is |
-| --- | --- |
-| `id` | The `core_files` row. Store this in your own tables, and pass it to `deleteFile()`. |
-| `key` | Where the adapter stored the bytes, such as `2026/10/site-notes/cf8e….webp`. |
-| `url` | The public URL of those bytes, for `<img src>`. |
-| `name` | The file name, changed to `.webp` when the image was converted. |
-| `mimeType` | The stored type, after any conversion. |
-| `size` | Bytes stored, after any processing. |
-| `dimensions` | `{ width, height }`, or `null` when image processing did not read the file. |
+| Field         | What it is                                                                                                                                                        |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | The `core_files` row. Store this in your own tables, and pass it to `deleteFile()`.                                                                               |
+| `key`         | Where the adapter stored the bytes, such as `2026/10/site-notes/cf8e….webp`.                                                                                      |
+| `url`         | The public URL of those bytes, for `<img src>`.                                                                                                                   |
+| `name`        | The file name, changed to `.webp` when the image was converted.                                                                                                   |
+| `mimeType`    | The stored type, after any conversion.                                                                                                                            |
+| `size`        | Bytes stored, after any processing.                                                                                                                               |
+| `dimensions`  | `{ width, height }`, or `null` when image processing did not read the file.                                                                                       |
+| `variants`    | Smaller copies of a public image as `{ url, width, height }`, for `srcset`. Empty without image processing, for private files and for images 356 px wide or less. |
+| `placeholder` | A ThumbHash of the image (about 30 characters of base64) for a blurred preview, or `null` without image processing.                                               |
 
 Save the `id`, not the URL. The adapter builds the URL from the key, so it changes if you move to another bucket or domain.
 
 ## Deleting files
 
-| Call | What it removes |
-| --- | --- |
-| `deleteFile(id)` | The `core_files` row and the stored bytes. Use this for anything `upload()` created. |
-| `delete(key)` | Only the bytes in the bucket. The row stays, pointing at nothing. Meant for adapter-level cleanup. |
+| Call             | What it removes                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `deleteFile(id)` | The `core_files` row and the stored bytes. Use this for anything `upload()` created.               |
+| `delete(key)`    | Only the bytes in the bucket. The row stays, pointing at nothing. Meant for adapter-level cleanup. |
 
 `deleteFile()` protects files that are still in use:
 
@@ -278,6 +290,28 @@ storage: {
 
 Without `image`, files are stored exactly as uploaded and `dimensions` is `null`. GIF and SVG are never converted, to keep animation and vectors, and an image wider or taller than 16,383 px keeps its format because WebP cannot hold it.
 
+### Smaller sizes and placeholders
+
+Image processing also stores smaller copies of each public image, 320, 640, 1080 and 1920 px wide, next to the original. It only makes the ones narrower than the image itself, so a 900 px photo gets 320 and 640. The copies use the same format and quality as the original and are named after it: `cf8e….webp` gets `cf8e…-w640.webp`. VitNode also records a [ThumbHash](https://evanw.github.io/thumbhash/) placeholder for every processed image, private ones included.
+
+Both are saved in `core_files.metadata` as `variants` and `placeholder`. Content Engine reads add them to rich-text images, so `RichTextContent` picks the right size with `srcset` and blurs the picture in. Show your own uploads the same way with `Img`:
+
+```tsx
+import { Img } from '@vitnode/core/components/ui/img'
+
+;<Img
+  alt={note.imageAlt}
+  height={image.height}
+  placeholder={image.placeholder}
+  sizes="(min-width: 48rem) 40rem, 100vw"
+  src={image.url}
+  variants={image.variants.map(({ url, width }) => ({ src: url, width }))}
+  width={image.width}
+/>
+```
+
+`deleteFile()` removes the copies along with the original. Making a file private deletes its public copies too, so their URLs stop working. Copies are best-effort: if one fails to encode or store, the upload still succeeds without it.
+
 `maxPixels` guards against image bombs, tiny files that claim huge dimensions and would unpack into gigabytes of memory. VitNode refuses such a file with `400` before decoding it. The type check from the upload route runs whether or not `image` is set.
 
 ## Test your adapter
@@ -287,8 +321,24 @@ In the AdminCP, open **Debug Panel → Services** (`/admin/core/debug/services`)
 ## Adapters
 
 <Cards>
-  <Card title="Local disk" description="Files in public/uploads, for development and single servers" href="/docs/dev/storage/local" />
-  <Card title="S3 and R2" description="AWS S3, Cloudflare R2 and other S3-compatible buckets" href="/docs/dev/storage/s3-r2" />
-  <Card title="Supabase" description="Supabase Storage buckets" href="/docs/dev/storage/supabase" />
-  <Card title="Custom adapter" description="Store files anywhere else" href="/docs/dev/storage/custom-adapter" />
+  <Card
+    title="Local disk"
+    description="Files in public/uploads, for development and single servers"
+    href="/docs/dev/storage/local"
+  />
+  <Card
+    title="S3 and R2"
+    description="AWS S3, Cloudflare R2 and other S3-compatible buckets"
+    href="/docs/dev/storage/s3-r2"
+  />
+  <Card
+    title="Supabase"
+    description="Supabase Storage buckets"
+    href="/docs/dev/storage/supabase"
+  />
+  <Card
+    title="Custom adapter"
+    description="Store files anywhere else"
+    href="/docs/dev/storage/custom-adapter"
+  />
 </Cards>

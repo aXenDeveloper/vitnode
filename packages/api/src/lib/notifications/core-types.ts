@@ -1,5 +1,7 @@
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { core_reactions_entries } from "@/database/reactions";
 import { resolveLangValue } from "@/lib/helpers/multi-lang";
 import { mentionNotification } from "@/lib/mentions/notification";
 
@@ -153,7 +155,9 @@ export const suspensionRevokedNotification = buildNotificationType({
 
 /**
  * Sent to the author of something members reacted to. Repeat reactions to
- * the same target within a day are grouped into one inbox item.
+ * the same target within a day are grouped into one inbox item. It goes away
+ * once the target has no reactions left (the content was deleted, or every
+ * reaction was taken back) or none of the people who reacted has an account.
  */
 export const reactionReceivedNotification = buildNotificationType({
   id: "core.reaction_received",
@@ -175,6 +179,26 @@ export const reactionReceivedNotification = buildNotificationType({
   grouping: {
     key: ({ data }) => `${data.pluginId}:${data.targetType}:${data.targetId}`,
     windowMinutes: 60 * 24,
+  },
+  requiresActor: true,
+  // Deleting the target deletes its reactions (`deleteReactions`, or the
+  // nightly cleanup after a cascade), so a reaction left on it means it exists.
+  access: async ({ c, data, userIds }) => {
+    if (userIds.length === 0) return [];
+    const [reaction] = await c
+      .get("db")
+      .select({ one: sql`1` })
+      .from(core_reactions_entries)
+      .where(
+        and(
+          eq(core_reactions_entries.pluginId, data.pluginId),
+          eq(core_reactions_entries.targetType, data.targetType),
+          eq(core_reactions_entries.targetId, data.targetId),
+        ),
+      )
+      .limit(1);
+
+    return reaction ? userIds : [];
   },
   present: ({ actorCount, actors, data, t }) => ({
     body: data.title

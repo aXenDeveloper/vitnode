@@ -1,0 +1,328 @@
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { cn } from "cn";
+import useEmblaCarousel, {
+  type UseEmblaCarouselType,
+} from "embla-carousel-react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  XIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "lucide-react";
+import { useReducedMotion } from "motion/react";
+import React from "react";
+import { useTranslations } from "use-intl";
+
+import { MotionFeatures } from "@/components/motion-features";
+
+import type { LightboxItem } from "./types";
+
+import { LightboxSlide, type LightboxSlideHandle } from "./slide";
+import { setLightboxThumbHidden } from "./thumb";
+
+const ZOOM_STEP = 1.5;
+
+type EmblaApi = NonNullable<UseEmblaCarouselType[1]>;
+
+/** How much smaller and dimmer a picture is one full slide off centre. */
+const SLIDE_AWAY_SCALE = 0.1;
+const SLIDE_AWAY_DIM = 0.6;
+
+/**
+ * Shrinks and dims each picture by how far it is from the middle, read from
+ * the live scroll position: the outgoing picture recedes and the incoming one
+ * grows into place, under a finger as much as after a button or key. Written
+ * straight to the DOM on Embla's scroll frames; transform and opacity only.
+ */
+const tweenSlides = (api: EmblaApi) => {
+  const snaps = api.scrollSnapList();
+  if (snaps.length < 2) return;
+  const progress = api.scrollProgress();
+  const span = snaps.length - 1;
+
+  api.slideNodes().forEach((node, index) => {
+    const picture = node.firstElementChild;
+    if (!(picture instanceof HTMLElement)) return;
+    const distance = Math.min(1, Math.abs(snaps[index] - progress) * span);
+
+    // Within a hair of the middle counts as there, so a settled picture
+    // keeps no leftover transform.
+    if (distance < 0.01) {
+      picture.style.transform = "";
+      picture.style.opacity = "";
+
+      return;
+    }
+    picture.style.transform = `scale(${1 - distance * SLIDE_AWAY_SCALE})`;
+    picture.style.opacity = String(1 - distance * SLIDE_AWAY_DIM);
+  });
+};
+
+const CONTROL_CLASS_NAME =
+  "pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-black/70 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none";
+
+/**
+ * The full-screen viewer of a {@link LightboxGroup}: a carousel of pictures
+ * with zoom, pan and drag-to-close. Loaded on demand by the group.
+ */
+export const LightboxDialog = ({
+  footer,
+  index,
+  items,
+  label,
+  morph,
+  onClose,
+  onClosed,
+  onIndexChange,
+  open,
+}: {
+  footer?: (item: LightboxItem, index: number) => React.ReactNode;
+  index: number;
+  items: LightboxItem[];
+  label?: string;
+  /** Opened by a view transition: the dialog skips its own fade. */
+  morph: boolean;
+  onClose: (index: number) => void;
+  onClosed: () => void;
+  onIndexChange: (index: number) => void;
+  open: boolean;
+}) => {
+  const t = useTranslations("core.global.lightbox");
+  const tGlobal = useTranslations("core.global");
+  const shouldReduceMotion = useReducedMotion();
+  const zoomedRef = React.useRef(false);
+  const slidesRef = React.useRef(new Map<number, LightboxSlideHandle>());
+  const activeSlide = () => slidesRef.current.get(selected);
+  const backdropRef = React.useRef<HTMLDivElement>(null);
+  const chromeRef = React.useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = React.useState(index);
+  const [zoomed, setZoomed] = React.useState(false);
+  // Kept the same object for the dialog's life: Embla re-initialises on new
+  // options, which would snap mid-scroll to the selected picture on every
+  // render.
+  const [options] = React.useState(() => ({
+    duration: 16,
+    startIndex: index,
+    // A zoomed picture pans instead, and two fingers pinch.
+    watchDrag: (_api: EmblaApi, event: MouseEvent | TouchEvent) =>
+      !zoomedRef.current && !("touches" in event && event.touches.length > 1),
+  }));
+  const [emblaRef, emblaApi] = useEmblaCarousel(options);
+
+  React.useEffect(() => {
+    if (!emblaApi) return;
+    const onSelect = () => {
+      const next = emblaApi.selectedScrollSnap();
+      // The picture left behind starts over unzoomed.
+      slidesRef.current.get(emblaApi.previousScrollSnap())?.jumpToRest();
+      setSelected(next);
+      zoomedRef.current = false;
+      setZoomed(false);
+      onIndexChange(next);
+    };
+    emblaApi.on("select", onSelect);
+
+    return () => {
+      emblaApi.off("select", onSelect);
+    };
+  }, [emblaApi, onIndexChange]);
+
+  // With reduced motion the pictures slide without the depth, and buttons and
+  // keys jump.
+  React.useEffect(() => {
+    if (!emblaApi || shouldReduceMotion) return;
+    tweenSlides(emblaApi);
+    emblaApi.on("scroll", tweenSlides).on("reInit", tweenSlides);
+
+    return () => {
+      emblaApi.off("scroll", tweenSlides).off("reInit", tweenSlides);
+    };
+  }, [emblaApi, shouldReduceMotion]);
+
+  const go = (next: number) => {
+    emblaApi?.scrollTo(next, shouldReduceMotion === true);
+  };
+
+  // Written straight to the DOM: it changes on every frame of a drag.
+  const onDragProgress = (opacity: number) => {
+    // The backdrop thins as the picture is dragged: its page copy would show
+    // through, so it steps aside until the picture springs back.
+    setLightboxThumbHidden(items[selected]?.thumb(), opacity < 1);
+    if (backdropRef.current) {
+      backdropRef.current.style.opacity = opacity < 1 ? String(opacity) : "";
+    }
+    if (chromeRef.current) {
+      chromeRef.current.style.opacity =
+        opacity < 1 ? String(Math.max(0, opacity * 2 - 1)) : "";
+    }
+  };
+
+  const item = items[selected];
+  const total = items.length;
+
+  return (
+    <MotionFeatures>
+      <DialogPrimitive.Root
+        onOpenChange={next => {
+          if (!next) onClose(selected);
+        }}
+        onOpenChangeComplete={next => {
+          if (!next) onClosed();
+        }}
+        open={open}
+      >
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Backdrop
+            className={cn(
+              "reduced-transparency:bg-black fixed inset-0 z-50 bg-black/90",
+              !morph &&
+                "transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:opacity-0",
+            )}
+            data-slot="lightbox-backdrop"
+            ref={backdropRef}
+          />
+          <DialogPrimitive.Popup
+            aria-label={label ?? t("title")}
+            className={cn(
+              "fixed inset-0 z-50 text-white outline-none",
+              !morph &&
+                "transition-[opacity,scale] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100",
+            )}
+            data-slot="lightbox"
+            onKeyDown={event => {
+              if (event.key === "ArrowLeft") go(selected - 1);
+              else if (event.key === "ArrowRight") go(selected + 1);
+              else if (event.key === "+" || event.key === "=") {
+                activeSlide()?.zoomBy(ZOOM_STEP);
+              } else if (event.key === "-") {
+                activeSlide()?.zoomBy(1 / ZOOM_STEP);
+              } else if (event.key === "0") activeSlide()?.reset();
+              else return;
+              event.preventDefault();
+            }}
+          >
+            <div className="size-full overflow-hidden" ref={emblaRef}>
+              {/* Starts on the opened picture before Embla measures, so the
+                  view transition captures the right slide. */}
+              <div
+                className="flex h-full"
+                style={{ transform: `translate3d(${-index * 100}%, 0, 0)` }}
+              >
+                {items.map((slide, slideIndex) => (
+                  <div
+                    aria-hidden={slideIndex !== selected}
+                    aria-label={t("position", {
+                      current: slideIndex + 1,
+                      total,
+                    })}
+                    aria-roledescription="slide"
+                    className="relative h-full min-w-0 flex-[0_0_100%]"
+                    key={slide.id}
+                    role="group"
+                  >
+                    <LightboxSlide
+                      active={slideIndex === selected}
+                      item={slide}
+                      near={Math.abs(slideIndex - selected) <= 1}
+                      onClose={() => {
+                        onClose(slideIndex);
+                      }}
+                      onDragProgress={onDragProgress}
+                      onZoomChange={next => {
+                        zoomedRef.current = next;
+                        setZoomed(next);
+                      }}
+                      ref={handle => {
+                        if (handle) slidesRef.current.set(slideIndex, handle);
+                        else slidesRef.current.delete(slideIndex);
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className="pointer-events-none absolute inset-0 flex flex-col justify-between transition-opacity duration-150 motion-reduce:transition-none"
+              ref={chromeRef}
+            >
+              <div className="flex items-center justify-between gap-2 bg-linear-to-b from-black/50 to-transparent p-3 sm:p-4">
+                <p
+                  aria-live="polite"
+                  className="ps-2 text-sm leading-relaxed text-white/90 tabular-nums"
+                >
+                  {total > 1 ? (
+                    <>
+                      <span aria-hidden="true">
+                        {selected + 1} / {total}
+                      </span>
+                      <span className="sr-only">
+                        {t("position", { current: selected + 1, total })}
+                      </span>
+                    </>
+                  ) : null}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    aria-label={zoomed ? t("zoom_out") : t("zoom_in")}
+                    className={CONTROL_CLASS_NAME}
+                    onClick={() => activeSlide()?.toggleZoom()}
+                    type="button"
+                  >
+                    {zoomed ? (
+                      <ZoomOutIcon aria-hidden="true" className="size-5" />
+                    ) : (
+                      <ZoomInIcon aria-hidden="true" className="size-5" />
+                    )}
+                  </button>
+                  <DialogPrimitive.Close
+                    aria-label={tGlobal("close")}
+                    className={CONTROL_CLASS_NAME}
+                  >
+                    <XIcon aria-hidden="true" className="size-5" />
+                  </DialogPrimitive.Close>
+                </div>
+              </div>
+
+              {total > 1 ? (
+                <div className="hidden items-center justify-between px-4 sm:flex">
+                  <button
+                    aria-label={t("previous")}
+                    className={CONTROL_CLASS_NAME}
+                    disabled={selected === 0}
+                    onClick={() => {
+                      go(selected - 1);
+                    }}
+                    type="button"
+                  >
+                    <ChevronLeftIcon aria-hidden="true" className="size-5" />
+                  </button>
+                  <button
+                    aria-label={t("next")}
+                    className={CONTROL_CLASS_NAME}
+                    disabled={selected === total - 1}
+                    onClick={() => {
+                      go(selected + 1);
+                    }}
+                    type="button"
+                  >
+                    <ChevronRightIcon aria-hidden="true" className="size-5" />
+                  </button>
+                </div>
+              ) : null}
+
+              <div className="flex min-h-16 items-end justify-center bg-linear-to-t from-black/50 to-transparent p-4 text-sm leading-relaxed">
+                {footer && item ? (
+                  <div className="pointer-events-auto">
+                    {footer(item, selected)}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </DialogPrimitive.Popup>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
+    </MotionFeatures>
+  );
+};

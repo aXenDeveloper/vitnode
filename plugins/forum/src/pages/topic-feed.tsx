@@ -37,6 +37,7 @@ import { manifest } from "@/manifest.gen";
 import type { FeedTopic, Forum } from "./forum-data";
 import type { ForumSearch } from "./forum-links";
 
+import { FeedMedia } from "./feed-media";
 import { forumHref, topicHref, topicNewHref } from "./forum-links";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 
@@ -158,7 +159,10 @@ const FeedCard = ({
               href={forumHref(forum.slug)}
               tabIndex={-1}
             >
-              <ForumIcon icon={forum.metadata.icon} />
+              <ForumIcon
+                color={forum.metadata.color}
+                icon={forum.metadata.icon}
+              />
             </HrefLink>
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -202,6 +206,14 @@ const FeedCard = ({
               <p className="text-muted-foreground line-clamp-3 leading-relaxed text-pretty break-words">
                 {topic.excerpt}
               </p>
+            ) : null}
+
+            {topic.media.length > 0 ? (
+              <FeedMedia
+                href={topicHref(topic.slug)}
+                media={topic.media}
+                title={topic.title}
+              />
             ) : null}
           </div>
         </div>

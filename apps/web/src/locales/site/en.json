@@ -3,127 +3,181 @@
     "home": {
       "bento": {
         "eyebrow": "Built in",
-        "title": "Everything a community needs.",
-        "content": {
-          "title": "One file, a whole feature",
-          "desc": "Tables, typed API and AdminCP screens from one definition.",
-          "admin": {
-            "heading": "Articles",
-            "create": "Create Article",
-            "search": "Search…",
-            "nav": {
-              "group": "Blog",
-              "articles": "Articles",
-              "categories": "Categories",
-              "core": "Core",
-              "dashboard": "Dashboard",
-              "users": "Users"
-            },
-            "columns": {
-              "title": "Title",
-              "authors": "Authors",
-              "status": "Status",
-              "updated": "Updated"
-            },
-            "published": "Published",
-            "draft": "Draft",
-            "rows": {
-              "fresh": {
-                "title": "Spring menu launches Monday",
-                "author": "Ola",
-                "updated": "Just now"
-              },
-              "recap": {
-                "title": "Our summer meetup recap",
-                "author": "Kuba",
-                "updated": "2 days ago"
-              },
-              "guide": {
-                "title": "A guide for new moderators",
-                "author": "Marta",
-                "updated": "5 days ago"
-              },
-              "rules": {
-                "title": "Membership rules, rewritten",
-                "author": "Ola",
-                "updated": "Last week"
-              }
-            }
-          }
+        "title": "From your first member to your first sale.",
+        "account": {
+          "title": "One account for everything your community does.",
+          "desc": "Add a blog, a forum or paid access later. Members keep one login and one profile.",
+          "email": "Email",
+          "password": "Password",
+          "login": "Login",
+          "signed_in_as": "Signed in as",
+          "menu": {
+            "profile": "My Profile",
+            "files": "My Files",
+            "settings": "Settings",
+            "logout": "Log out"
+          },
+          "members": {
+            "marta": "Marta",
+            "jonas": "Jonas"
+          },
+          "pages": {
+            "blog": "Blog",
+            "forum": "Forum",
+            "shop": "Shop"
+          },
+          "guest_comment": "Sign in to comment",
+          "comment": "Write a comment…",
+          "reply": "Write a reply",
+          "points": "points",
+          "buy": "Buy now"
         },
         "notifications": {
-          "title": "News that finds its people",
-          "desc": "An inbox, a live count and email digests.",
+          "title": "Members come back without an ad.",
+          "desc": "Replies, mentions and email digests bring people back.",
           "heading": "Notifications",
           "tabs": {
             "unread": "Unread",
             "mentions": "Mentions",
             "all": "All"
           },
+          "today": "Today",
           "mark_all": "Mark all as read",
           "items": {
-            "reply": {
-              "who": "Kuba",
-              "action": "replied to",
-              "target": "Summer meetup photos",
-              "time": "Just now"
-            },
             "comment": {
-              "who": "Ola",
+              "who": "Kuba",
               "action": "commented on",
-              "target": "Our summer meetup recap",
-              "time": "2 min ago"
+              "subject": "Meetup recap"
             },
             "mention": {
-              "who": "Marta",
+              "who": "Ola",
               "action": "mentioned you in",
-              "target": "Meet the moderators",
-              "time": "1 hour ago"
+              "subject": "Rooftop photos"
+            },
+            "reaction": {
+              "who": "Iga",
+              "action": "and 4 others reacted to your post",
+              "subject": ""
+            },
+            "reply": {
+              "who": "Jan",
+              "action": "commented on",
+              "subject": "Weekend plans"
+            },
+            "again": {
+              "who": "Maks",
+              "action": "mentioned you in",
+              "subject": "Introductions"
             }
           }
         },
         "live": {
-          "title": "Write together in real time",
-          "desc": "Rich text takes several cursors at once, and every change saves itself.",
+          "title": "Write together, live.",
+          "desc": "Watch teammates’ cursors move as they type in the same post. Every change saves itself.",
+          "first": "Ewa",
+          "second": "Piotr",
           "saving": "Saving…",
-          "saved": "Saved",
-          "first": "Forty-two members met on the",
-          "selected": "rooftop",
-          "first_end": ".",
-          "ola": " The pizza ran out by eight.",
-          "second": "Next year we are booking",
-          "kuba": " a bigger venue and two more ovens.",
-          "heading": "Our summer meetup recap",
-          "translate": "Translate"
+          "saved": "Autosaved just now",
+          "block": "Paragraph"
         },
         "ai": {
-          "title": "AI that does the chores",
-          "desc": "ALT text and translations, any provider, on a budget.",
-          "actions": {
-            "alt": "Generate image ALT text",
-            "translate": "Translate content",
-            "rewrite": "Rewrite selected text",
-            "review": "Review article before publishing"
+          "title": "One post, read in every language.",
+          "desc": "AI translates it once, within a monthly budget you set.",
+          "author": "Yuki",
+          "source": "Original",
+          "notice": "Translated from Japanese",
+          "languages": {
+            "original": "日本語",
+            "first": "Polski",
+            "second": "English"
           },
-          "budget": "{percent}% of monthly budget"
+          "texts": {
+            "original": "週末のミートアップ、最高でした。みんなありがとう！",
+            "first": "Weekendowy meetup był świetny. Dzięki, że byliście!",
+            "second": "The weekend meetup was amazing. Thanks for coming!"
+          },
+          "time": "2 h ago",
+          "show_original": "Show original",
+          "show_translation": "Show translation"
+        },
+        "moderation": {
+          "title": "A safe place, even while you sleep.",
+          "desc": "Reports, escalating warnings and approval for first posts.",
+          "columns": {
+            "new": "New",
+            "progress": "In progress"
+          },
+          "unassigned": "Unassigned",
+          "assignee": "Zofia",
+          "kinds": {
+            "topic": "Topic",
+            "comment": "Comment"
+          },
+          "reports": {
+            "spam": {
+              "reason": "Spam",
+              "title": "Cheap ovens, click here"
+            },
+            "abuse": {
+              "reason": "Abusive content",
+              "title": "Reply in Weekend plans"
+            },
+            "rules": {
+              "reason": "Rule violation",
+              "title": "Selling a used grinder"
+            }
+          }
         },
         "search": {
-          "title": "Found before you finish typing",
-          "desc": "Suggestions update on every key, ranked by what people read.",
-          "queries": "m|me|mem|me|mee|meet",
-          "suggestions": {
-            "recap": "Meetup recap 2026",
-            "photos": "Meetup photos",
-            "moderators": "Meet the moderators",
-            "rules": "Membership rules",
-            "events": "Mentoring evenings",
-            "library": "Media library tips"
-          },
+          "title": "Old answers stop new questions.",
+          "desc": "Members find the answer while they type.",
+          "placeholder": "Search…",
           "group": "Suggestions",
+          "where": "in Events",
+          "all": "See all results for “{query}”",
+          "results": {
+            "recap": {
+              "title": "Meetup recap",
+              "date": "Oct 12"
+            },
+            "library": {
+              "title": "Media library",
+              "date": "Oct 9"
+            },
+            "photos": {
+              "title": "Meetup photos",
+              "date": "Oct 4"
+            }
+          },
+          "complete": "to complete",
           "navigate": "to navigate",
           "open": "to open",
-          "close": "to close",
-          "esc": "Esc"
+          "close": "to close"
+        },
+        "earn": {
+          "title": "Get paid and keep all of it.",
+          "desc": "Sell access with Stripe. VitNode takes no cut.",
+          "buy": "Buy now",
+          "owned": "You own this item",
+          "pay_with": "Pay with",
+          "activity": "Activity",
+          "started": "Started a payment",
+          "succeeded": "Payment succeeded",
+          "area": "Site",
+          "products": {
+            "annual": {
+              "name": "Annual pass",
+              "buyer": "Nina"
+            },
+            "pass": {
+              "name": "Supporter pass",
+              "buyer": "Oskar"
+            },
+            "workshop": {
+              "name": "Dough workshop",
+              "buyer": "Tomek"
+            }
+          }
         }
       },
       "cta": {

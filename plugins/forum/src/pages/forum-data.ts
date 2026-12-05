@@ -1,3 +1,4 @@
+import { zodRichTextMedia } from "@vitnode/api/content/rich-text";
 import { zodContentPublicPerson } from "@vitnode/core/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { z } from "zod";
@@ -60,6 +61,8 @@ export const zodFeedTopic = z.object({
   forum: z.number(),
   id: z.number(),
   lastActivityAt: z.string().nullable(),
+  // A card without media still renders if an older API leaves it out.
+  media: z.array(zodRichTextMedia).catch([]),
   points: z.number(),
   publishedAt: z.string().nullable(),
   slug: z.string(),

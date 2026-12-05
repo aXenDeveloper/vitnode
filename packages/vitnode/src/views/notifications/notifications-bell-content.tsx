@@ -99,7 +99,7 @@ export const NotificationsBellContent = ({
             </div>
             <TabsList
               aria-label={t("filters_label")}
-              className="w-full bg-transparent"
+              className="bg-foreground/5 dark:bg-foreground/8 w-full"
             >
               {NOTIFICATIONS_FEED_FILTERS.map(value => (
                 <TabsTrigger key={value} value={value}>

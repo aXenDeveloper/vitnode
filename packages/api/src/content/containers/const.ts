@@ -1,5 +1,6 @@
 export const CONTENT_CONTAINER_FIELD_KINDS = [
   "boolean",
+  "color",
   "enum",
   "icon",
   "number",
@@ -53,6 +54,7 @@ export const CONTENT_CONTAINER_ERROR_CODES = [
   "invalidMetadata",
   "invalidPolicy",
   "invalidPosition",
+  "invalidTarget",
   "limitReached",
   "maxDepth",
   "notFound",

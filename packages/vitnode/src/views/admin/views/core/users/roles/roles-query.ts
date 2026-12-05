@@ -63,6 +63,8 @@ export interface AdminRoleRow {
   color: null | string;
   createdAt: Date | string;
   default: boolean;
+  /** What members may upload into editors: `image`, `video`, `attachment`. */
+  editorUploadKinds: string[];
   editOwnContentMinutes: null | number;
   forceBrowseAnonymously: boolean;
   /** The role has a row in `core_admin_permissions`, so editing it is elevated. */

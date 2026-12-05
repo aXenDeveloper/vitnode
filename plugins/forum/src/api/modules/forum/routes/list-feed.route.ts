@@ -3,7 +3,11 @@ import {
   CONTENT_ACCESS_REQUIRED_CODE,
   zodContentPublicPerson,
 } from "@vitnode/api/content";
-import { richTextToPlainText } from "@vitnode/api/content/rich-text";
+import {
+  richTextMediaOf,
+  richTextToPlainText,
+  zodRichTextMedia,
+} from "@vitnode/api/content/rich-text";
 import { createContentAccess } from "@vitnode/api/content/server";
 import { HTTPException } from "hono/http-exception";
 
@@ -24,6 +28,8 @@ import { forumStatsHeaders, iso } from "../lib/stats";
 import { readableForumIds } from "./list-forum-stats.route";
 
 const EXCERPT_LENGTH = 280;
+/** Pictures and videos a card previews, like a post with a photo grid. */
+const MEDIA_LIMIT = 4;
 
 const excerptOf = (body: unknown): string => {
   const text = richTextToPlainText(
@@ -42,7 +48,7 @@ const excerptOf = (body: unknown): string => {
 /**
  * One page of a topic feed - every forum the viewer may read, or one forum -
  * ranked `hot`, `new`, `active` or `top`. Each topic comes with a plain-text
- * excerpt of its body, its points from reactions and its public comment stats.
+ * excerpt of its body, up to four of its pictures and YouTube videos, its points from reactions and its public comment stats.
  */
 export const forumFeedRoute = buildRoute({
   route: {
@@ -82,6 +88,7 @@ export const forumFeedRoute = buildRoute({
                   forum: z.number(),
                   id: z.number(),
                   lastActivityAt: z.string().nullable(),
+                  media: z.array(zodRichTextMedia),
                   points: z.number(),
                   publishedAt: z.string().nullable(),
                   slug: z.string(),
@@ -170,6 +177,7 @@ export const forumFeedRoute = buildRoute({
               forum: row.forum,
               id: row.id,
               lastActivityAt: item.lastActivityAt,
+              media: richTextMediaOf(row.body, { limit: MEDIA_LIMIT }),
               points: item.points,
               publishedAt: iso(row.publishedAt),
               slug: row.slug,

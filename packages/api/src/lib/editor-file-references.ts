@@ -16,7 +16,11 @@ import { core_content_revisions } from "@/database/content";
 import { core_content_drafts } from "@/database/content-drafts";
 import { invalidatePageCacheTags } from "@/page-cache/store.server";
 
-const UPLOAD_NODE_TYPES: ReadonlySet<string> = new Set(["attachment", "image"]);
+const UPLOAD_NODE_TYPES: ReadonlySet<string> = new Set([
+  "attachment",
+  "image",
+  "video",
+]);
 
 const FILE_REFERENCE_PATH = "$.** ? (@.attrs.fileId == $fileId)";
 
@@ -160,8 +164,8 @@ const rewriteEditorFileReferences = async (
 };
 
 /**
- * After a file is deleted, replaces every image or attachment that pointed at
- * it in Content Engine rich text (records, translations, repeatable rows,
+ * After a file is deleted, replaces every image, video or attachment that
+ * pointed at it in Content Engine rich text (records, translations, repeatable rows,
  * revision snapshots, live-editing drafts and live documents) with a
  * "deleted" placeholder, then expires the cached reads of each content type
  * it touched. Best-effort: the file is already gone, so a failure is logged

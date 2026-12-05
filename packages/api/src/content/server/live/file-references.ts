@@ -1,6 +1,10 @@
 import * as Y from "yjs";
 
-const UPLOAD_NODE_NAMES: ReadonlySet<string> = new Set(["attachment", "image"]);
+const UPLOAD_NODE_NAMES: ReadonlySet<string> = new Set([
+  "attachment",
+  "image",
+  "video",
+]);
 
 const LIVE_FRAGMENT = "default";
 

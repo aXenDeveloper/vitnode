@@ -14,6 +14,7 @@ import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 
 import { assertCanManageAdminRole } from "../lib/assert-manage-admin-role";
 import {
+  zodRoleEditorUploadKindsSchema,
   zodRoleEditOwnContentMinutesSchema,
   zodRoleImageSizeSchema,
   zodRoleMaxMentionsPerItemSchema,
@@ -30,6 +31,7 @@ export const zodUpdateRoleAdminSchema = z
     allowUploadFiles: z.boolean(),
     totalMaxStorage: zodRoleStorageSchema,
     maxStorageForSubmit: zodRoleStorageSchema,
+    editorUploadKinds: zodRoleEditorUploadKindsSchema,
     allowUploadAvatar: z.boolean(),
     allowEditPersonalInfo: z.boolean(),
     allowDeleteAccount: z.boolean(),
@@ -156,6 +158,9 @@ export const updateRoleAdminRoute = buildRoute({
     }
     if (body.allowHideOwnContent !== undefined) {
       values.allowHideOwnContent = body.allowHideOwnContent;
+    }
+    if (body.editorUploadKinds !== undefined) {
+      values.editorUploadKinds = [...new Set(body.editorUploadKinds)];
     }
     if (body.allowMentions !== undefined) {
       values.allowMentions = body.allowMentions;

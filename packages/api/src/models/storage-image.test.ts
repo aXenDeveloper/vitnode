@@ -127,6 +127,7 @@ describe("StorageModel image optimization", () => {
     expect(insertValues.mock.calls[0][0].metadata).toEqual({
       alt: "a cat",
       dimensions: { width: 320, height: 180 },
+      placeholder: expect.any(String),
     });
   });
 
@@ -291,6 +292,7 @@ describe("StorageModel image optimization", () => {
       expect(insertValues.mock.calls[0][0].metadata).toEqual({
         alt: "a tall thing",
         dimensions: { width: 200, height: 16384 },
+        placeholder: expect.any(String),
         skippedConversion: "webp-dimension-limit",
       });
     });
@@ -305,6 +307,7 @@ describe("StorageModel image optimization", () => {
 
       expect(insertValues.mock.calls[0][0].metadata).toEqual({
         dimensions: { width: 200, height: 16384 },
+        placeholder: expect.any(String),
       });
     });
 

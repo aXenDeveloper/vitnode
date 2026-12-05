@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { and, eq, getColumns, inArray, sql } from "drizzle-orm";
 import { type PgColumn, PgTable } from "drizzle-orm/pg-core";
 
+import type { ImageVariant } from "../../../lib/shared/images";
 import type { ContentFileDescriptor } from "../../files";
 import type { ContentId } from "../../ids";
 import type { AnyContentModel } from "../../server/model";
@@ -11,6 +12,10 @@ import type { ContentAccessFlags } from "../policy";
 
 import { core_files } from "../../../database/files";
 import { CONFIG } from "../../../lib/config";
+import {
+  storedImagePlaceholderOf,
+  storedImageVariantsOf,
+} from "../../../models/storage-image-variants";
 import { contentIdKey, parseContentId } from "../../ids";
 import { CONTENT_ACCESS_OPEN_FLAGS } from "../policy";
 import { contentRecordAccessFlags } from "./decide";
@@ -20,12 +25,23 @@ const UPLOAD_NODE_TYPES: ReadonlySet<string> = new Set([
   "attachment",
   "audio",
   "image",
+  "video",
+]);
+
+/** Shown in place, so they follow `read` rather than the download right. */
+const INLINE_MEDIA_NODE_TYPES: ReadonlySet<string> = new Set([
+  "image",
+  "video",
 ]);
 
 const FILE_REFERENCE_PATH = "$.** ? (@.attrs.fileId == $fileId)";
 
 interface FileFacts {
   isImage: boolean;
+  /** The ThumbHash recorded at upload, for a blurred preview. */
+  placeholder: null | string;
+  /** Smaller public copies for `srcset`; never for a private file. */
+  variants: ImageVariant[];
   visibility: "private" | "public";
 }
 
@@ -115,20 +131,34 @@ const readFileFacts = async (
     .get("db")
     .select({
       id: core_files.id,
+      metadata: core_files.metadata,
       mimeType: core_files.mimeType,
       visibility: core_files.visibility,
     })
     .from(core_files)
     .where(inArray(core_files.id, [...ids]));
+  const getUrl = c.get("core")?.storage?.adapter?.getUrl;
 
   return new Map(
-    rows.map(row => [
-      row.id,
-      {
-        isImage: row.mimeType?.startsWith("image/") === true,
-        visibility: row.visibility,
-      },
-    ]),
+    rows.map(row => {
+      const isImage = row.mimeType?.startsWith("image/") === true;
+
+      return [
+        row.id,
+        {
+          isImage,
+          placeholder: isImage ? storedImagePlaceholderOf(row.metadata) : null,
+          variants:
+            isImage && getUrl && row.visibility === "public"
+              ? storedImageVariantsOf(row.metadata).map(variant => ({
+                  src: getUrl(variant.key),
+                  width: variant.width,
+                }))
+              : [],
+          visibility: row.visibility,
+        },
+      ];
+    }),
   );
 };
 
@@ -137,7 +167,10 @@ const readFileFacts = async (
  * becomes the authorized download route, and an attachment (anything but an
  * image) the reader may not download loses its name, size and link - in file
  * fields and in rich-text documents alike. Images follow `read`; a reader
- * who can read the record sees them, and can save what they see.
+ * who can read the record sees them, and can save what they see. A
+ * rich-text image also gets the `variants` (smaller public copies, for
+ * `srcset`) and `placeholder` (a ThumbHash) its upload recorded; whatever
+ * the stored document said for those two is dropped.
  *
  * Runs on every public read after the file descriptors are resolved.
  * Server-only.
@@ -238,9 +271,28 @@ export const protectContentPublicRowFiles = async (
       }
       const id = positiveId(node.attrs.fileId);
       const fact = id === null ? undefined : facts.get(id);
+      if (node.type === "image") {
+        // Only the file record vouches for these: an author cannot point
+        // `srcset` somewhere else through the stored document.
+        const {
+          placeholder: _placeholder,
+          variants: _variants,
+          ...attrs
+        } = node.attrs;
+        next.attrs = {
+          ...attrs,
+          ...(fact?.placeholder ? { placeholder: fact.placeholder } : {}),
+          ...(fact && fact.variants.length > 0
+            ? { variants: fact.variants }
+            : {}),
+        };
+      }
       if (!fact || id === null) return next;
 
-      if (node.type !== "image" && !rowFlags.canDownloadAttachments) {
+      if (
+        !INLINE_MEDIA_NODE_TYPES.has(node.type) &&
+        !rowFlags.canDownloadAttachments
+      ) {
         next.attrs = {
           fileId: null,
           mimeType: null,
@@ -254,7 +306,10 @@ export const protectContentPublicRowFiles = async (
         return next;
       }
       if (fact.visibility === "private") {
-        next.attrs = { ...node.attrs, src: urlOf(id) };
+        next.attrs = {
+          ...(next.attrs as Record<string, unknown>),
+          src: urlOf(id),
+        };
       }
 
       return next;

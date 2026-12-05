@@ -232,6 +232,46 @@ html[data-header-search-morph="close"] {
   animation: vitnode-auth-step-out 120ms ease-in both;
 }
 
+/* The lightbox: a picture grows from its place on the page into the viewer
+   and shrinks back into whichever picture is showing when it closes. Only the
+   picture and the page take part. */
+html[data-lightbox-morph]
+  [style*="view-transition-name"]:not([style*="vitnode-lightbox"]) {
+  view-transition-name: none !important;
+}
+
+html[data-lightbox-morph] {
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+}
+
+::view-transition-group(vitnode-lightbox) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* A cropped thumbnail and the whole picture have different shapes: both
+   snapshots cover the moving box, so neither stretches. */
+::view-transition-old(vitnode-lightbox),
+::view-transition-new(vitnode-lightbox) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Closing is quicker: the visitor has already moved on. */
+html[data-lightbox-morph="close"] {
+  &::view-transition-old(root),
+  &::view-transition-new(root),
+  &::view-transition-group(vitnode-lightbox),
+  &::view-transition-old(vitnode-lightbox),
+  &::view-transition-new(vitnode-lightbox) {
+    animation-duration: 220ms;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

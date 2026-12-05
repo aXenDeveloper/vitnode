@@ -8,7 +8,10 @@ import type {
   UniqueIdentifier,
 } from "@dnd-kit/core";
 import type { ContentContainerLabels } from "@vitnode/api/content/admin/containers";
-import type { AnyContentContainerDefinition } from "@vitnode/api/content/containers/types";
+import type {
+  AnyContentContainerDefinition,
+  ContentContainerContentDisposal,
+} from "@vitnode/api/content/containers/types";
 
 import {
   closestCenter,
@@ -29,14 +32,19 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import { planContentContainerCreate } from "@vitnode/api/content/containers/tree";
 import { cn } from "cn";
-import { FolderTreeIcon, PlusIcon, RotateCwIcon } from "lucide-react";
+import {
+  ExternalLinkIcon,
+  FolderTreeIcon,
+  PlusIcon,
+  RotateCwIcon,
+} from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { toast } from "sonner";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -53,6 +61,7 @@ import {
   LIFTED_DROP_ANIMATION,
 } from "@/lib/dnd/drag-motion";
 import { FinePointerSensor } from "@/lib/dnd/sensors";
+import { getIntlRuntime } from "@/tanstack/i18n/runtime";
 import { isAdminRequestError } from "@/views/admin/admin-request";
 import { ContentAccessDialog } from "@/views/admin/views/access/access-dialog";
 
@@ -77,12 +86,15 @@ import {
   contentContainerErrorKey,
   invalidateContentContainers,
 } from "./container-query";
+import { contentContainerApiTarget } from "./container-request";
 import {
   ContainerDragChip,
   type ContainerRowActions,
   type ContainerRowMoves,
   SortableContainerRow,
 } from "./container-row";
+import { containerSelectOptions } from "./container-select";
+import { containerPublicHref, containerSlugIn } from "./container-slug-url";
 import {
   applyContainerPlacements,
   canRearrangeContainers,
@@ -105,7 +117,10 @@ export interface ContentContainerManagerProps {
   icon?: React.ReactNode;
   isPending: boolean;
   labels: ContentContainerLabels;
-  onDelete: (id: number) => Promise<ContentContainerMutationResult<null>>;
+  onDelete: (
+    id: number,
+    content?: ContentContainerContentDisposal,
+  ) => Promise<ContentContainerMutationResult<null>>;
   onMove: (move: {
     id: number;
     parentId: null | number;
@@ -233,6 +248,9 @@ export const ContentContainerManager = ({
   records,
 }: ContentContainerManagerProps) => {
   const t = useTranslations("core.containers");
+  const tGlobal = useTranslations("core.global");
+  const locale = useLocale();
+  const { localeRouting: routing } = getIntlRuntime();
   const reduceMotion = useReducedMotion();
   const rules = containerTreeRules(definition);
   const permissionOf = (permission: string) => ({
@@ -251,6 +269,10 @@ export const ContentContainerManager = ({
   );
   const canMove = canEdit && canRearrangeContainers(rules);
   const permissions = { canCreate, canDelete, canEdit, canMove };
+  const deleteTargets = React.useMemo(
+    () => containerSelectOptions(records ?? []),
+    [records],
+  );
 
   const [ordered, setOrdered] = React.useState(records ?? []);
   const [synced, setSynced] = React.useState(records);
@@ -554,6 +576,21 @@ export const ContentContainerManager = ({
     </Button>
   ) : null;
 
+  const indexHref = containerPublicHref({ definition, locale, routing });
+  const viewSiteButton = indexHref ? (
+    // A real link, not `Button render`: that would announce it as a button.
+    <a
+      className={buttonVariants({ variant: "outline" })}
+      href={indexHref}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      <ExternalLinkIcon aria-hidden="true" />
+      {t("list.viewIndex", { name: labels.plural })}
+      <span className="sr-only">{tGlobal("opens_in_new_tab")}</span>
+    </a>
+  ) : null;
+
   const renderBody = () => {
     if (records === undefined && isPending) return <ContainerListSkeleton />;
 
@@ -650,6 +687,7 @@ export const ContentContainerManager = ({
                       isActive && projection ? projection.depth : record.depth
                     }
                     disabled={isMoving}
+                    hasExpanders={parentIds.length > 0}
                     icon={icon}
                     isCollapsed={collapsed.has(record.id)}
                     isInvalidDrop={
@@ -658,6 +696,12 @@ export const ContentContainerManager = ({
                     key={record.id}
                     moves={movesOf(record)}
                     permissions={permissions}
+                    publicHref={containerPublicHref({
+                      definition,
+                      locale,
+                      routing,
+                      slug: containerSlugIn(record, locale),
+                    })}
                   />
                 );
               })}
@@ -706,7 +750,15 @@ export const ContentContainerManager = ({
   return (
     <>
       <PageTitle desc={labels.desc} h1={labels.title}>
-        {records === undefined || ordered.length === 0 ? null : createButton}
+        {viewSiteButton ||
+        (records !== undefined && ordered.length > 0 && createButton) ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {viewSiteButton}
+            {records === undefined || ordered.length === 0
+              ? null
+              : createButton}
+          </div>
+        ) : null}
       </PageTitle>
 
       {renderBody()}
@@ -772,10 +824,13 @@ export const ContentContainerManager = ({
           deletingContainer ? (childCounts.get(deletingContainer.id) ?? 0) : 0
         }
         container={deletingContainer}
+        definitionId={definition.id}
         onDelete={onDelete}
         onOpenChange={deleting.setOpen}
         open={deleting.isOpen}
         singular={labels.singular}
+        target={contentContainerApiTarget({ definition, pluginId })}
+        targets={deleteTargets}
       />
     </>
   );

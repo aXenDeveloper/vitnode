@@ -1,0 +1,1 @@
+ALTER TABLE "core_roles" ADD COLUMN "editorUploadKinds" varchar(16)[] DEFAULT '{image}'::varchar(16)[] NOT NULL;

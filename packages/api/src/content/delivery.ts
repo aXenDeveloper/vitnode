@@ -187,7 +187,11 @@ const RESERVED_DELIVERY_PREFIXES: ReadonlySet<string> = new Set([
   "api",
 ]);
 
-const resolveContentDeliveryPath = ({
+/**
+ * Validates a `delivery.path` route: exactly one `:slug`, no other parameter,
+ * nothing under `/admin` or `/api`. Falls back to `/{publicPath}/:slug`.
+ */
+export const resolveContentDeliveryPath = ({
   id,
   path,
   publicPath,

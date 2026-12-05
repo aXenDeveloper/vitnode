@@ -71,7 +71,7 @@ const NotificationItemContent = ({ item }: { item: NotificationItemView }) => {
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <NotificationTitle item={item} />
         <span className="text-muted-foreground text-xs">
-          <DateFormat date={item.lastActivityAt} />
+          <DateFormat date={item.lastActivityAt} timeOnly />
         </span>
       </span>
       {item.unread ? <span className="sr-only">{t("unread")}</span> : null}

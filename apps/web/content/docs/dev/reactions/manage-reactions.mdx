@@ -4,10 +4,10 @@ description: Add emoji, icon or uploaded GIF reactions in the VitNode AdminCP, s
 icon: Settings2
 ---
 
-import { ImgDocs } from '@/components/fumadocs/img'
-import list from './reactions-admincp-list.webp'
-import dialog from './reactions-admincp-dialog.webp'
-import roleTab from './reactions-role-tab.webp'
+import { ImgDocs } from "@/components/fumadocs/img";
+import list from "./reactions-admincp-list.webp";
+import dialog from "./reactions-admincp-dialog.webp";
+import roleTab from "./reactions-role-tab.webp";
 
 The reactions members can use, what they are worth and who may use them are AdminCP settings. This page adds a reaction and limits it for one role.
 
@@ -65,12 +65,12 @@ Open **AdminCP → Users → Roles**, edit a role and open the **Reactions** tab
   alt="The Reactions tab of the Edit role dialog with Can react, Can react to own content, Reactions per item and Reactions per day"
 />
 
-| Setting                        | Default   | What it does                                                                                                                  |
-| ------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Can react**                  | On        | Members with this role can react. Off for the Guest role.                                                                     |
-| **Can react to own content**   | On        | Members can react to posts and comments they wrote. Those reactions never earn them reputation.                               |
-| **Reactions per item**         | 1         | Different reactions one member gives one item. At 1, a new pick replaces the old one; above 1, the picker stops at the limit. |
-| **Reactions per day**          | Unlimited | Every reaction counts. The count resets at midnight in the member's time zone.                                                |
+| Setting                      | Default   | What it does                                                                                                                  |
+| ---------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Can react**                | On        | Members with this role can react. Off for the Guest role.                                                                     |
+| **Can react to own content** | On        | Members can react to posts and comments they wrote. Those reactions never earn them reputation.                               |
+| **Reactions per item**       | 1         | Different reactions one member gives one item. At 1, a new pick replaces the old one; above 1, the picker stops at the limit. |
+| **Reactions per day**        | Unlimited | Every reaction counts. The count resets at midnight in the member's time zone.                                                |
 
 A member with several roles gets the most generous value of each setting. Click **Save changes**.
 

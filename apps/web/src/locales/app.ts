@@ -1,4 +1,4 @@
-import type { AppMessagesMap } from '@vitnode/core/lib/i18n/types'
+import type { AppMessagesMap } from "@vitnode/core/lib/i18n/types";
 
 /**
  * This app's own translations, merged over whatever each package ships.
@@ -11,11 +11,11 @@ import type { AppMessagesMap } from '@vitnode/core/lib/i18n/types'
  */
 export const appMessages: AppMessagesMap = {
   en: {
-    site: async () => await import('./site/en.json'),
+    site: async () => await import("./site/en.json"),
   },
   pl: {
-    '@vitnode/blog': async () => await import('./@vitnode/blog/pl.json'),
-    '@vitnode/core': async () => await import('./@vitnode/core/pl.json'),
-    site: async () => await import('./site/pl.json'),
+    "@vitnode/blog": async () => await import("./@vitnode/blog/pl.json"),
+    "@vitnode/core": async () => await import("./@vitnode/core/pl.json"),
+    site: async () => await import("./site/pl.json"),
   },
-}
+};

@@ -175,12 +175,15 @@ const presentNotificationRows = async (
   }: NotificationRow): Promise<PresentedListItem> => {
     const resolved = resolveEvent(c, event);
     if (!resolved) return "gone";
+    const actors = summaries.get(item.id) ?? { actorCount: 0, actors: [] };
 
     try {
       const allowed = await checkNotificationAccess({
         c,
         data: resolved.data,
         event,
+        // A grouped item outlives its latest actor while others remain.
+        hasActor: actors.actorCount > 0,
         registered: resolved.registered,
         userIds: [userId],
       });
@@ -189,7 +192,6 @@ const presentNotificationRows = async (
       return "skipped";
     }
 
-    const actors = summaries.get(item.id) ?? { actorCount: 0, actors: [] };
     const presented = presentNotification(c, {
       actors,
       data: resolved.data,

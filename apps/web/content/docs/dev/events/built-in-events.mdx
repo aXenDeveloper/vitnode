@@ -14,21 +14,21 @@ events of your own, start with [Events](/docs/dev/events). A listener names its
 event with the event's **definition**, so each section says which export to
 import. You never register another plugin's definition yourself.
 
-| Domain                                               | Names                                       | Import the definition from                    |
-| :--------------------------------------------------- | :------------------------------------------ | :-------------------------------------------- |
-| [Core](#core-events-vitnodecore)                     | `user.*`, `file.editor.uploaded`, `role.*`  | `@vitnode/api/events/users`, `files`, `roles` |
-| [Notifications](#notification-events)                | `notifications.*`                           | `@vitnode/api/events/notifications`      |
-| [Moderation](#moderation-events)                     | `moderation.*`                              | `@vitnode/api/events/moderation`         |
-| [Reactions](#reaction-events)                        | `reaction.*`, `reputation.changed`          | `@vitnode/api/events/reactions`          |
-| [AI](#ai-events)                                     | `ai.run.*`, `files.alt.updated`             | `@vitnode/api/events/ai`, `files`        |
-| [Payments](#payment-events)                          | `payment.*`                                 | `@vitnode/api/events/payments`           |
-| [Page layouts](#page-layout-events)                  | `core.page-layout.updated`                  | `@vitnode/api/events/pages`              |
-| [Content Engine](#content-engine-events)             | `content.<content type id>.<action>`        | `contentEvent()` from `@vitnode/core/content` |
-| [Content containers](#content-container-events)      | `content.container.*`                       | `@vitnode/api/events/content-containers` |
-| [Content access](#content-access-events)             | `content.access.updated`                    | `@vitnode/api/events/content-access`     |
-| [Content approvals](#content-approval-events)        | `content.approval.*`                        | `@vitnode/api/events/content-approvals`  |
-| [Blog](#blog-events-vitnodeblog)                     | `blog.post.*`, `blog.category.*`            | `@vitnode/blog/api/event-definitions`         |
-| [Newsroom](#newsroom-events-newsroom)                | `newsroom.correction.filed`                 | `newsroom/api/events`                         |
+| Domain                                          | Names                                      | Import the definition from                    |
+| :---------------------------------------------- | :----------------------------------------- | :-------------------------------------------- |
+| [Core](#core-events-vitnodecore)                | `user.*`, `file.editor.uploaded`, `role.*` | `@vitnode/api/events/users`, `files`, `roles` |
+| [Notifications](#notification-events)           | `notifications.*`                          | `@vitnode/api/events/notifications`           |
+| [Moderation](#moderation-events)                | `moderation.*`                             | `@vitnode/api/events/moderation`              |
+| [Reactions](#reaction-events)                   | `reaction.*`, `reputation.changed`         | `@vitnode/api/events/reactions`               |
+| [AI](#ai-events)                                | `ai.run.*`, `files.alt.updated`            | `@vitnode/api/events/ai`, `files`             |
+| [Payments](#payment-events)                     | `payment.*`                                | `@vitnode/api/events/payments`                |
+| [Page layouts](#page-layout-events)             | `core.page-layout.updated`                 | `@vitnode/api/events/pages`                   |
+| [Content Engine](#content-engine-events)        | `content.<content type id>.<action>`       | `contentEvent()` from `@vitnode/core/content` |
+| [Content containers](#content-container-events) | `content.container.*`                      | `@vitnode/api/events/content-containers`      |
+| [Content access](#content-access-events)        | `content.access.updated`                   | `@vitnode/api/events/content-access`          |
+| [Content approvals](#content-approval-events)   | `content.approval.*`                       | `@vitnode/api/events/content-approvals`       |
+| [Blog](#blog-events-vitnodeblog)                | `blog.post.*`, `blog.category.*`           | `@vitnode/blog/api/event-definitions`         |
+| [Newsroom](#newsroom-events-newsroom)           | `newsroom.correction.filed`                | `newsroom/api/events`                         |
 
 Export names follow the event name in camelCase with an `Event` suffix:
 `user.created` is `userCreatedEvent`, `moderation.report.note_deleted` is
@@ -69,9 +69,7 @@ export const welcomeListener = buildEventListener({
   event: userCreatedEvent, // [!code ++]
   name: 'queue-welcome-member',
   handler: async (c, payload) => {
-    await c
-      .get('queue')
-      .dispatch(welcomeMemberTask, { userId: payload.userId })
+    await c.get('queue').dispatch(welcomeMemberTask, { userId: payload.userId })
   },
 })
 ```
@@ -94,12 +92,12 @@ event as for one of your own.
 A listener runs inside the request that emitted the event and receives **that
 request's** `c`. For `user.created`, that is core's sign-up request, so:
 
-| On `c`             | Belongs to                                                                                      |
-| :----------------- | :---------------------------------------------------------------------------------------------- |
-| `c.get('plugin')`  | The emitting plugin (here `@vitnode/core`), not yours.                                          |
-| `c.get('queue')`   | Works as in your routes: a task is stored under the plugin that defines it, not the emitter.    |
-| `c.get('cache')`   | Works as in your routes: a cache entry is stored under the plugin that defines it.              |
-| `c.get('user')`    | Whoever triggered the event, if anyone; the envelope's `actor` says the same.                   |
+| On `c`            | Belongs to                                                                                   |
+| :---------------- | :------------------------------------------------------------------------------------------- |
+| `c.get('plugin')` | The emitting plugin (here `@vitnode/core`), not yours.                                       |
+| `c.get('queue')`  | Works as in your routes: a task is stored under the plugin that defines it, not the emitter. |
+| `c.get('cache')`  | Works as in your routes: a cache entry is stored under the plugin that defines it.           |
+| `c.get('user')`   | Whoever triggered the event, if anyone; the envelope's `actor` says the same.                |
 
 Content Engine events emitted by core's scheduled-publishing task show the
 split most clearly. `c.get('plugin')` is `@vitnode/core` there too,
@@ -121,29 +119,29 @@ Twenty-one names. The `user.*` definitions are exported from
 `roleDeletedEvent`). Every one fires **after** the write it describes has
 committed.
 
-| Event                          | Payload                                   | Fires when                                                                                                               |
-| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `user.created`                 | `{ userId, email, name, emailVerified }`  | A user row is inserted - public sign-up, AdminCP creation, or SSO sign-up                                                |
-| `user.updated`                 | `{ userId, email, name }`                 | A user is edited in the AdminCP, or a member saves their own profile, time zone or **Browse anonymously** in **Settings → Overview** |
+| Event                          | Payload                                   | Fires when                                                                                                                                   |
+| ------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user.created`                 | `{ userId, email, name, emailVerified }`  | A user row is inserted - public sign-up, AdminCP creation, or SSO sign-up                                                                    |
+| `user.updated`                 | `{ userId, email, name }`                 | A user is edited in the AdminCP, or a member saves their own profile, time zone or **Browse anonymously** in **Settings → Overview**         |
 | `user.deletion.requested`      | `{ userId, scheduledAt, source }`         | An [account deletion](/docs/dev/working-with-users/account-deletion) is scheduled by the member in **Settings → Privacy & data** or by staff |
-| `user.deletion.cancelled`      | `{ userId }`                              | The member or staff cancel a pending deletion                                                             |
-| `user.deleted`                 | `{ userId, email }`                       | An account was erased, after every plugin's `personalData.erase` ran and the account row was deleted                           |
-| `user.email.verified`          | `{ userId, email }`                       | An address is [confirmed](/docs/dev/working-with-users/email-verification) - by its link, a completed reset, or by staff  |
-| `user.password.updated`        | `{ userId }`                              | A password is set - by a member completing a reset, or by staff on the AdminCP user page                                 |
-| `user.sessions.revoked`        | `{ userId, deviceId, sessions }`          | A user is signed out remotely - one device or all of them, by the member or by staff, or after a password change         |
-| `user.sso.linked`              | `{ userId, email, providerId }`           | An SSO identity is linked to an existing account - at login with its password, or from **Settings → Connected accounts** |
-| `user.sso.unlinked`            | `{ userId, providerId }`                  | A provider is disconnected - by the member in **Settings → Connected accounts**, or by staff in the AdminCP              |
-| `user.sso.preferences_updated` | `{ userId, sources, sync }`               | Profile-field sources or sync-on-sign-in settings are saved - by the member or by staff                                  |
-| `user.sso.profile_synced`      | `{ userId, providerId, fields, trigger }` | Profile fields were copied from a provider - by **Sync now**, **Import** or an opted-in sign-in                          |
-| `user.passkey.created`         | `{ userId, passkeyId }`                   | A member adds a [passkey](/docs/dev/passkeys) in **Settings → Security**                                                 |
-| `user.passkey.updated`         | `{ userId, passkeyId, name }`             | A passkey is renamed - by its owner or by staff                                                                          |
-| `user.passkey.deleted`         | `{ userId, passkeyId }`                   | A passkey is removed - by its owner or by staff                                                                          |
-| `user.avatar.updated`          | `{ userId, fileId }`                      | An avatar is uploaded or removed - by the user on their profile, or by staff in the AdminCP                              |
-| `user.cover.updated`           | `{ userId, fileId }`                      | A profile cover is uploaded or removed - by the user on their profile, or by staff in the AdminCP                        |
-| `file.editor.uploaded`         | `{ fileId, userId, kind }`                | An image or attachment is dropped, pasted or inserted into an [editor that allows uploads](/docs/ui/editor#images-and-files)        |
-| `role.created`                 | `{ roleId }`                              | A role is created in the AdminCP                                                                                         |
-| `role.updated`                 | `{ roleId }`                              | A role is edited in the AdminCP                                                                                          |
-| `role.deleted`                 | `{ roleId }`                              | A role is deleted in the AdminCP                                                                                         |
+| `user.deletion.cancelled`      | `{ userId }`                              | The member or staff cancel a pending deletion                                                                                                |
+| `user.deleted`                 | `{ userId, email }`                       | An account was erased, after every plugin's `personalData.erase` ran and the account row was deleted                                         |
+| `user.email.verified`          | `{ userId, email }`                       | An address is [confirmed](/docs/dev/working-with-users/email-verification) - by its link, a completed reset, or by staff                     |
+| `user.password.updated`        | `{ userId }`                              | A password is set - by a member completing a reset, or by staff on the AdminCP user page                                                     |
+| `user.sessions.revoked`        | `{ userId, deviceId, sessions }`          | A user is signed out remotely - one device or all of them, by the member or by staff, or after a password change                             |
+| `user.sso.linked`              | `{ userId, email, providerId }`           | An SSO identity is linked to an existing account - at login with its password, or from **Settings → Connected accounts**                     |
+| `user.sso.unlinked`            | `{ userId, providerId }`                  | A provider is disconnected - by the member in **Settings → Connected accounts**, or by staff in the AdminCP                                  |
+| `user.sso.preferences_updated` | `{ userId, sources, sync }`               | Profile-field sources or sync-on-sign-in settings are saved - by the member or by staff                                                      |
+| `user.sso.profile_synced`      | `{ userId, providerId, fields, trigger }` | Profile fields were copied from a provider - by **Sync now**, **Import** or an opted-in sign-in                                              |
+| `user.passkey.created`         | `{ userId, passkeyId }`                   | A member adds a [passkey](/docs/dev/passkeys) in **Settings → Security**                                                                     |
+| `user.passkey.updated`         | `{ userId, passkeyId, name }`             | A passkey is renamed - by its owner or by staff                                                                                              |
+| `user.passkey.deleted`         | `{ userId, passkeyId }`                   | A passkey is removed - by its owner or by staff                                                                                              |
+| `user.avatar.updated`          | `{ userId, fileId }`                      | An avatar is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                  |
+| `user.cover.updated`           | `{ userId, fileId }`                      | A profile cover is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                            |
+| `file.editor.uploaded`         | `{ fileId, userId, kind }`                | An image, video or attachment is dropped, pasted or inserted into an [editor that allows uploads](/docs/ui/editor#images-and-files)                 |
+| `role.created`                 | `{ roleId }`                              | A role is created in the AdminCP                                                                                                             |
+| `role.updated`                 | `{ roleId }`                              | A role is edited in the AdminCP                                                                                                              |
+| `role.deleted`                 | `{ roleId }`                              | A role is deleted in the AdminCP                                                                                                             |
 
 <Accordions>
 <Accordion title="user.created">
@@ -258,7 +256,7 @@ same two triggers.
 </Accordion>
 <Accordion title="file.editor.uploaded">
 
-Emitted after an editor image or attachment is stored in `core_files`, from the member route
+Emitted after an editor image, video or attachment is stored in `core_files`, from the member route
 (`POST /users/files/editor`) or the AdminCP one (`POST /admin/files/editor`).
 The file is not part of any saved document yet, and the person may still remove
 it before saving.
@@ -275,8 +273,8 @@ it before saving.
     },
     kind: {
       description:
-        '`image` for a picture, `attachment` for a PDF, Word, PowerPoint or ZIP file.',
-      type: '"image" | "attachment"',
+        '`image` for a picture, `video` for an MP4 or WebM clip, `attachment` for a PDF, Word, PowerPoint or ZIP file.',
+      type: '"image" | "video" | "attachment"',
     },
   }}
 />
@@ -608,19 +606,19 @@ own preferences are saved, by them or by staff on their AdminCP user page.
 The three follow events are about one member's
 [follows](/docs/content-engine/follows) and fire after the change is saved.
 
-| Event                               | Payload               | Fires when                                                                 |
-| ----------------------------------- | --------------------- | -------------------------------------------------------------------------- |
-| `notifications.type.updated`        | `{ typeId }`          | What a type does by default (list, push, email, member can edit) changes   |
-| `notifications.preferences_updated` | `{ userId, typeIds }` | One member's preferences are saved - `typeIds` are the types in the save   |
-| `notifications.preferences_reset`   | `{ members }`         | **Reset all members to defaults** ran - `members` is how many were reset   |
-| `notifications.paused`              | `{}`                  | Notifications were paused from the danger zone                             |
-| `notifications.resumed`             | `{ requeuedEvents }`  | Notifications were resumed - `requeuedEvents` waited while paused          |
-| `notifications.emails_cancelled`    | `{ count }`           | Queued emails were cancelled - `count` is how many deliveries were skipped |
-| `notifications.read_all`            | `{ items, members }`  | Everything was marked as read for everyone                                 |
-| `notifications.deleted_all`         | `{ items }`           | Every member's notifications were deleted                                  |
-| `notifications.follow_saved`        | `{ userId, contentTypeId, itemId, delivery, auto }` | A member followed a record or changed its delivery - `auto` is `true` when a reply followed it |
-| `notifications.unfollowed`          | `{ userId, contentTypeId, itemId }` | A member stopped following a record                          |
-| `notifications.follow_preferences_updated` | `{ userId, autoFollowOnReply, defaultDelivery }` | A member saved their account follow defaults        |
+| Event                                      | Payload                                             | Fires when                                                                                     |
+| ------------------------------------------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `notifications.type.updated`               | `{ typeId }`                                        | What a type does by default (list, push, email, member can edit) changes                       |
+| `notifications.preferences_updated`        | `{ userId, typeIds }`                               | One member's preferences are saved - `typeIds` are the types in the save                       |
+| `notifications.preferences_reset`          | `{ members }`                                       | **Reset all members to defaults** ran - `members` is how many were reset                       |
+| `notifications.paused`                     | `{}`                                                | Notifications were paused from the danger zone                                                 |
+| `notifications.resumed`                    | `{ requeuedEvents }`                                | Notifications were resumed - `requeuedEvents` waited while paused                              |
+| `notifications.emails_cancelled`           | `{ count }`                                         | Queued emails were cancelled - `count` is how many deliveries were skipped                     |
+| `notifications.read_all`                   | `{ items, members }`                                | Everything was marked as read for everyone                                                     |
+| `notifications.deleted_all`                | `{ items }`                                         | Every member's notifications were deleted                                                      |
+| `notifications.follow_saved`               | `{ userId, contentTypeId, itemId, delivery, auto }` | A member followed a record or changed its delivery - `auto` is `true` when a reply followed it |
+| `notifications.unfollowed`                 | `{ userId, contentTypeId, itemId }`                 | A member stopped following a record                                                            |
+| `notifications.follow_preferences_updated` | `{ userId, autoFollowOnReply, defaultDelivery }`    | A member saved their account follow defaults                                                   |
 
 **A listener would** post an audit entry to your staff channel when someone
 pauses, deletes or resets everything, or note when staff changed how a single
@@ -653,10 +651,10 @@ after `syncMentions` commits, which for Content Engine records happens in the
 `content-mentions` queue task right after the write. See
 [Mentions](/docs/dev/mentions).
 
-| Event             | Payload                                                       | Fires when                                                                 |
-| ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `mention.created` | `{ pluginId, targetType, targetId, actorId, users }`          | Members are `@mentioned` in a target for the first time                    |
-| `mention.removed` | `{ pluginId, targetType, targetId, actorId, userIds }`        | An edit removed mentions; their notifications are already retracted        |
+| Event             | Payload                                                | Fires when                                                          |
+| ----------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| `mention.created` | `{ pluginId, targetType, targetId, actorId, users }`   | Members are `@mentioned` in a target for the first time             |
+| `mention.removed` | `{ pluginId, targetType, targetId, actorId, userIds }` | An edit removed mentions; their notifications are already retracted |
 
 `users` is `{ id, notified }[]`. `notified` is `false` for a member who got no
 notification: they can't read the target, the author's role may not mention,
@@ -676,28 +674,28 @@ administrator for `report_reason.*`, `warning_reason.*` and
 staff note. Adding an internal note emits nothing. See
 [Moderation](/docs/dev/moderation).
 
-| Event                        | Payload                                                | Fires when                                                                  |
-| ---------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `moderation.report.created`  | `{ reportId, pluginId, targetType, targetId, reason }` | A signed-in user files a report. `reason` is the reason's `code`            |
-| `moderation.report.assigned` | `{ reportId, assigneeId, previousAssigneeId }`         | A moderator takes, reassigns or unassigns a report. `assigneeId` may be `null` |
-| `moderation.report.action`   | `{ reportId, action, pluginId, targetType, targetId }` | A content action from the ModCP changed the content. `action` is `hide` or `unhide` |
-| `moderation.report.resolved` | `{ reportId, resolution }`                             | A report is closed with an outcome                                          |
-| `moderation.report.reopened` | `{ reportId }`                                         | A closed report is reopened                                                 |
-| `moderation.report.note_updated` | `{ reportId, noteId }`                             | A moderator edits an internal note                                          |
-| `moderation.report.note_deleted` | `{ reportId, noteId }`                             | A moderator deletes an internal note                                        |
-| `moderation.report_reason.created` | `{ reasonId, code }`                             | An admin adds a [report reason](/docs/dev/moderation/manage-report-reasons) |
-| `moderation.report_reason.updated` | `{ reasonId, code }`                             | An admin edits a report reason                                              |
-| `moderation.report_reason.deleted` | `{ reasonId, code }`                             | An admin deletes a report reason. Its reports stay                          |
-| `moderation.report_reason.reordered` | `{ reasonIds }`                                | An admin saves a new order. `reasonIds` lists every reason in that order    |
-| `moderation.warning.issued` | `{ warningId, userId, issuedById, points, reasonId, reportId, pluginId, targetType, targetId }` | A moderator issues a [warning](/docs/dev/moderation/warnings). Not emitted again for a retried request |
-| `moderation.warning.revoked` | `{ warningId, userId, revokedById }` | A moderator revokes a warning |
-| `moderation.sanction.applied` | `{ sanctionId, userId, type, source, endsAt, thresholdId, warningId }` | A threshold suspends an account. `endsAt` is a `Date` for listeners (an ISO string when emitted), or `null` for an indefinite suspension |
-| `moderation.sanction.revoked` | `{ sanctionId, userId, revokedById }` | A moderator lifts a suspension |
-| `moderation.warning_reason.created` | `{ reasonId }` | An admin adds a warning reason |
-| `moderation.warning_reason.updated` | `{ reasonId }` | An admin edits or disables a warning reason |
-| `moderation.warning_threshold.created` | `{ thresholdId }` | An admin adds a warning threshold |
-| `moderation.warning_threshold.updated` | `{ thresholdId }` | An admin edits, enables or disables a threshold |
-| `moderation.warning_threshold.deleted` | `{ thresholdId }` | An admin deletes a threshold |
+| Event                                  | Payload                                                                                         | Fires when                                                                                                                               |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `moderation.report.created`            | `{ reportId, pluginId, targetType, targetId, reason }`                                          | A signed-in user files a report. `reason` is the reason's `code`                                                                         |
+| `moderation.report.assigned`           | `{ reportId, assigneeId, previousAssigneeId }`                                                  | A moderator takes, reassigns or unassigns a report. `assigneeId` may be `null`                                                           |
+| `moderation.report.action`             | `{ reportId, action, pluginId, targetType, targetId }`                                          | A content action from the ModCP changed the content. `action` is `hide` or `unhide`                                                      |
+| `moderation.report.resolved`           | `{ reportId, resolution }`                                                                      | A report is closed with an outcome                                                                                                       |
+| `moderation.report.reopened`           | `{ reportId }`                                                                                  | A closed report is reopened                                                                                                              |
+| `moderation.report.note_updated`       | `{ reportId, noteId }`                                                                          | A moderator edits an internal note                                                                                                       |
+| `moderation.report.note_deleted`       | `{ reportId, noteId }`                                                                          | A moderator deletes an internal note                                                                                                     |
+| `moderation.report_reason.created`     | `{ reasonId, code }`                                                                            | An admin adds a [report reason](/docs/dev/moderation/manage-report-reasons)                                                              |
+| `moderation.report_reason.updated`     | `{ reasonId, code }`                                                                            | An admin edits a report reason                                                                                                           |
+| `moderation.report_reason.deleted`     | `{ reasonId, code }`                                                                            | An admin deletes a report reason. Its reports stay                                                                                       |
+| `moderation.report_reason.reordered`   | `{ reasonIds }`                                                                                 | An admin saves a new order. `reasonIds` lists every reason in that order                                                                 |
+| `moderation.warning.issued`            | `{ warningId, userId, issuedById, points, reasonId, reportId, pluginId, targetType, targetId }` | A moderator issues a [warning](/docs/dev/moderation/warnings). Not emitted again for a retried request                                   |
+| `moderation.warning.revoked`           | `{ warningId, userId, revokedById }`                                                            | A moderator revokes a warning                                                                                                            |
+| `moderation.sanction.applied`          | `{ sanctionId, userId, type, source, endsAt, thresholdId, warningId }`                          | A threshold suspends an account. `endsAt` is a `Date` for listeners (an ISO string when emitted), or `null` for an indefinite suspension |
+| `moderation.sanction.revoked`          | `{ sanctionId, userId, revokedById }`                                                           | A moderator lifts a suspension                                                                                                           |
+| `moderation.warning_reason.created`    | `{ reasonId }`                                                                                  | An admin adds a warning reason                                                                                                           |
+| `moderation.warning_reason.updated`    | `{ reasonId }`                                                                                  | An admin edits or disables a warning reason                                                                                              |
+| `moderation.warning_threshold.created` | `{ thresholdId }`                                                                               | An admin adds a warning threshold                                                                                                        |
+| `moderation.warning_threshold.updated` | `{ thresholdId }`                                                                               | An admin edits, enables or disables a threshold                                                                                          |
+| `moderation.warning_threshold.deleted` | `{ thresholdId }`                                                                               | An admin deletes a threshold                                                                                                             |
 
 A hide or restore from the ModCP also emits the content type's own
 `content.{id}.hidden` or `unhidden` event, because it goes through the same
@@ -739,11 +737,11 @@ Exported from `@vitnode/api/events/content-translations` and emitted by
 [automatic translation](/docs/dev/ai/automatic-translation). Payloads carry ids
 and counts only, never the text.
 
-| Event                           | Payload                                                                           | Fires when                                                                 |
-| ------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `content.translation.completed` | `{ contentTypeId, recordId, field, targetLocale, latencyMs, runId }`              | A new translation was stored. `latencyMs` runs from the first request     |
-| `content.translation.failed`    | `{ contentTypeId, recordId, field, targetLocale, reason, retrying }`              | A queued job ended without a result: skipped, stale, gone or a model error |
-| `content.translation.served`    | `{ locale, mode, ready, pending, queued, skipped }`                               | A lookup or request was answered                                           |
+| Event                           | Payload                                                              | Fires when                                                                 |
+| ------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `content.translation.completed` | `{ contentTypeId, recordId, field, targetLocale, latencyMs, runId }` | A new translation was stored. `latencyMs` runs from the first request      |
+| `content.translation.failed`    | `{ contentTypeId, recordId, field, targetLocale, reason, retrying }` | A queued job ended without a result: skipped, stale, gone or a model error |
+| `content.translation.served`    | `{ locale, mode, ready, pending, queued, skipped }`                  | A lookup or request was answered                                           |
 
 `runId` is `null` when another worker had already stored the result. `mode` is
 `lookup`, `automatic` or `manual`. Budget and AI-slot waits emit nothing; the
@@ -761,12 +759,12 @@ committed, once per status change, whichever path found it: the webhook route,
 a customer's status refresh or the `reconcile-payments` cron job. Every event
 has the same payload.
 
-| Event                | Payload                                                                       | Fires when                                                                          |
-| -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `payment.processing` | `{ amount, currency, paymentId, pluginId, providerId, reference, userId }`    | The customer finished the checkout, but a delayed payment method has not settled    |
-| `payment.succeeded`  | same                                                                          | The provider confirmed the payment                                                  |
-| `payment.failed`     | same                                                                          | The provider reported a final failure, or refused to create the checkout            |
-| `payment.expired`    | same                                                                          | The checkout closed unpaid, or an attempt whose checkout was never created expired  |
+| Event                | Payload                                                                    | Fires when                                                                         |
+| -------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `payment.processing` | `{ amount, currency, paymentId, pluginId, providerId, reference, userId }` | The customer finished the checkout, but a delayed payment method has not settled   |
+| `payment.succeeded`  | same                                                                       | The provider confirmed the payment                                                 |
+| `payment.failed`     | same                                                                       | The provider reported a final failure, or refused to create the checkout           |
+| `payment.expired`    | same                                                                       | The checkout closed unpaid, or an attempt whose checkout was never created expired |
 
 `amount` is in minor units, `pluginId` is the plugin that created the payment
 and `reference` is that plugin's own id, so filter on `pluginId` first. A
@@ -787,9 +785,9 @@ One name, exported from `@vitnode/api/events/site` as
 `siteStatusUpdatedEvent`. It fires **after** the save has committed and the
 cached status is expired.
 
-| Event                 | Payload                                         | Fires when                                                                      |
-| --------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
-| `site.status.updated` | `{ offline, switched, opensAt, changedById }`   | An admin switches the site off or on, or edits its message, in the **Site status** card on **AdminCP → Debug Panel** |
+| Event                 | Payload                                       | Fires when                                                                                                           |
+| --------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `site.status.updated` | `{ offline, switched, opensAt, changedById }` | An admin switches the site off or on, or edits its message, in the **Site status** card on **AdminCP → Debug Panel** |
 
 <Accordions>
 <Accordion title="site.status.updated">
@@ -809,7 +807,8 @@ message fires it too, with `switched: false`. See
       type: 'boolean',
     },
     opensAt: {
-      description: 'The planned opening time as an ISO string, or `null` without a countdown.',
+      description:
+        'The planned opening time as an ISO string, or `null` without a countdown.',
       type: 'string | null',
     },
     changedById: {
@@ -830,9 +829,9 @@ message fires it too, with `switched: false`. See
 One name, exported from `@vitnode/api/events/queue` as `queueCleanedEvent`.
 It fires **after** the tasks are deleted.
 
-| Event           | Payload                              | Fires when                                                                    |
-| --------------- | ------------------------------------ | ----------------------------------------------------------------------------- |
-| `queue.cleaned` | `{ scope, deleted, cleanedById }`    | An admin presses **Clean up** on **AdminCP → Debug Panel → Queue**            |
+| Event           | Payload                           | Fires when                                                         |
+| --------------- | --------------------------------- | ------------------------------------------------------------------ |
+| `queue.cleaned` | `{ scope, deleted, cleanedById }` | An admin presses **Clean up** on **AdminCP → Debug Panel → Queue** |
 
 <Accordions>
 <Accordion title="queue.cleaned">
@@ -844,7 +843,8 @@ Emitted by `POST /admin/advanced/queue/clean`. The hourly retention sweep
 <TypeTable
   type={{
     scope: {
-      description: '`failed` removed failed tasks; `finished` removed completed and failed ones.',
+      description:
+        '`failed` removed failed tasks; `finished` removed completed and failed ones.',
       type: "'failed' | 'finished'",
     },
     deleted: {
@@ -1042,8 +1042,7 @@ carries neither.
       type: 'ContentIdOf<TDefinition>',
     },
     publishedAt: {
-      description:
-        'Published only - when the record first went live.',
+      description: 'Published only - when the record first went live.',
       type: 'Date',
     },
     scheduledBy: {
@@ -1186,7 +1185,8 @@ already hidden emits nothing.
 <TypeTable
   type={{
     actorUserId: {
-      description: 'The staff member who hid or unhid it, or null for the system.',
+      description:
+        'The staff member who hid or unhid it, or null for the system.',
       type: 'null | number',
     },
     contentId: {
@@ -1458,12 +1458,12 @@ the write's transaction has committed. A refused write, such as deleting a desk
 that still has letters, emits nothing, and so does an update that changes
 nothing.
 
-| Event                       | Payload                                                                     | Fires when                                                   |
-| --------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `content.container.created` | `{ definitionId, pluginId, containerId, parentId }`                         | A container is created                                       |
+| Event                       | Payload                                                                     | Fires when                                                                   |
+| --------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `content.container.created` | `{ definitionId, pluginId, containerId, parentId }`                         | A container is created                                                       |
 | `content.container.updated` | `{ definitionId, pluginId, containerId, parentId, changedFields }`          | Its name, slug, a metadata field or its publishing policies actually changed |
-| `content.container.moved`   | `{ definitionId, pluginId, containerId, parentId, fromParentId, position }` | It moved to another parent, another position, or both        |
-| `content.container.deleted` | `{ definitionId, pluginId, containerId, parentId }`                         | An empty container is deleted                                |
+| `content.container.moved`   | `{ definitionId, pluginId, containerId, parentId, fromParentId, position }` | It moved to another parent, another position, or both                        |
+| `content.container.deleted` | `{ definitionId, pluginId, containerId, parentId }`                         | A container is deleted, after its content was moved or deleted               |
 
 <Accordions>
 <Accordion title="content.container.*">
@@ -1534,9 +1534,9 @@ export const deskDeletedListener = buildEventListener({
 One name, exported from `@vitnode/api/events/content-access` as
 `contentAccessUpdatedEvent`.
 
-| Event                    | Payload                                                         | Emitted when                                                      |
-| ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `content.access.updated` | `{ family, scopeId, pluginId, changedActions, userId }`         | An administrator saved [access rules](/docs/content-engine/access) that changed at least one action of a container, a blog category or another scope |
+| Event                    | Payload                                                 | Emitted when                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content.access.updated` | `{ family, scopeId, pluginId, changedActions, userId }` | An administrator saved [access rules](/docs/content-engine/access) that changed at least one action of a container, a blog category or another scope |
 
 <Accordions>
 <Accordion title="content.access.updated">
@@ -1601,11 +1601,11 @@ that waits for [approval](/docs/content-engine/approvals) under a container's
 **after** its transaction commits. A refused decision, such as a `409 stale`,
 emits nothing.
 
-| Event                        | Payload                                                                                                   | Fires when                                                                    |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Event                        | Payload                                                                                                   | Fires when                                                                             |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `content.approval.submitted` | `{ submissionId, replacedSubmissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId }` | A member's create or edit starts waiting, including a resubmission or a newer proposal |
-| `content.approval.approved`  | `{ submissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId, reviewerId }`           | A moderator approves a submission                                             |
-| `content.approval.rejected`  | `{ submissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId, reviewerId, reason }`   | A moderator rejects a submission                                              |
+| `content.approval.approved`  | `{ submissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId, reviewerId }`           | A moderator approves a submission                                                      |
+| `content.approval.rejected`  | `{ submissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId, reviewerId, reason }`   | A moderator rejects a submission                                                       |
 
 The record's own events are never duplicated. A pending create emits the
 content type's `created` when it is stored, and its `published` only when it is
@@ -1632,19 +1632,23 @@ already pending refreshes that submission and emits no approval event.
       type: 'string',
     },
     contentTypeId: {
-      description: 'The content type, such as `forum.topic`. Filter on it, because every content type shares these names.',
+      description:
+        'The content type, such as `forum.topic`. Filter on it, because every content type shares these names.',
       type: 'string',
     },
     contentId: {
-      description: 'The record id, always as a string, whatever the id strategy.',
+      description:
+        'The record id, always as a string, whatever the id strategy.',
       type: 'string',
     },
     containerId: {
-      description: 'The container the record lives in: at submission time on `submitted`, as resolved again at decision time on the other two.',
+      description:
+        'The container the record lives in: at submission time on `submitted`, as resolved again at decision time on the other two.',
       type: 'number | null',
     },
     kind: {
-      description: '`create` for a new record, `edit` for a proposed change to a published one.',
+      description:
+        '`create` for a new record, `edit` for a proposed change to a published one.',
       type: '"create" | "edit"',
     },
     authorId: {
@@ -1652,7 +1656,8 @@ already pending refreshes that submission and emits no approval event.
       type: 'number | null',
     },
     replacedSubmissionId: {
-      description: '`submitted` only. The pending proposal this one replaced, now `superseded`, or `null`.',
+      description:
+        '`submitted` only. The pending proposal this one replaced, now `superseded`, or `null`.',
       type: 'number | null',
     },
     reviewerId: {
@@ -1678,9 +1683,11 @@ export const approvalRejectedListener = buildEventListener({
   handler: async (c, payload) => {
     if (payload.authorId === null) return
 
-    await c.get('log').debug(
-      `Submission ${payload.submissionId} by user ${payload.authorId} was rejected`,
-    )
+    await c
+      .get('log')
+      .debug(
+        `Submission ${payload.submissionId} by user ${payload.authorId} was rejected`,
+      )
   },
 })
 ```
@@ -1697,9 +1704,9 @@ export const approvalRejectedListener = buildEventListener({
   publication transitions, per-locale translation events and slug history. The
   six names below are re-emitted from those by listeners registered on the
   plugin's own `admin` module, so existing consumers keep working. Prefer the
-  `content.*` ones for anything new, through `contentEvent()`. A duplicated article re-emits
-  `blog.post.created` once; `duplicated`, `hidden` and `unhidden` have no blog
-  adapter.
+  `content.*` ones for anything new, through `contentEvent()`. A duplicated
+  article re-emits `blog.post.created` once; `duplicated`, `hidden` and
+  `unhidden` have no blog adapter.
 </Callout>
 
 Each one has a definition in `@vitnode/blog/api/event-definitions`:
@@ -1796,8 +1803,8 @@ The newsroom demo plugin defines one event of its own, in
 `buildApiPlugin({ eventDefinitions })`. Its stories, articles and other content
 types also emit the [Content Engine events](#content-engine-events).
 
-| Event                       | Export                 | Payload                       | Fires when                                                                 |
-| --------------------------- | ---------------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| Event                       | Export                 | Payload                       | Fires when                                                                |
+| --------------------------- | ---------------------- | ----------------------------- | ------------------------------------------------------------------------- |
 | `newsroom.correction.filed` | `correctionFiledEvent` | `{ articleId, correctionId }` | An editor files a correction on an article, after its transaction commits |
 
 <TypeTable

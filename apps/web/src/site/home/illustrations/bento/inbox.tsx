@@ -1,153 +1,130 @@
-import { Badge } from '@vitnode/core/components/ui/badge'
 import { cn } from 'cn'
-import {
-  AtSign,
-  CheckCheck,
-  MessageCircle,
-  Reply,
-  SlidersHorizontal,
-} from 'lucide-react'
-import { useTranslations } from 'use-intl'
+import { AtSign, CheckCheck, Reply, Settings2, SmilePlus } from 'lucide-react'
+import { useFormatter, useTranslations } from 'use-intl'
 
 import {
-  Fit,
-  MEMBER_TONE,
+  entering,
+  feedIds,
+  GUTTER,
+  pick,
   SceneAvatar,
 } from '@/site/home/illustrations/bento/scene'
 import { useLoopStep } from '@/site/home/illustrations/bento/use-loop-step'
 
-const DURATIONS = [350, 1500, 700, 1500, 3200] as const
-const PRESS_STEP = 0
-const READ_STEP = 1
-const RESET_STEP = 2
-const STRIDE = 52
+const DURATIONS = [3600] as const
+const ROWS = 5
+const UNREAD_BEFORE = 3
+const BADGE_LIMIT = 99
+const FIRST_MINUTE = 9 * 60 + 41
+const MINUTES_APART = 4
+const TABS = ['unread', 'mentions', 'all'] as const
 
 const ITEMS = [
-  { from: 4, Icon: Reply, key: 'reply', member: 'kuba' },
-  { from: 3, Icon: MessageCircle, key: 'comment', member: 'ola' },
-  { from: 0, Icon: AtSign, key: 'mention', member: 'marta' },
+  { Icon: Reply, key: 'comment', tone: 'bg-amber-400 text-amber-950' },
+  { Icon: AtSign, key: 'mention', tone: 'bg-fuchsia-600 text-white' },
+  { Icon: SmilePlus, key: 'reaction', tone: 'bg-teal-600 text-white' },
+  { Icon: Reply, key: 'reply', tone: 'bg-rose-500 text-white' },
+  { Icon: AtSign, key: 'again', tone: 'bg-sky-600 text-white' },
 ] as const
-
-const TABS = ['unread', 'mentions', 'all'] as const
 
 export const InboxScene = () => {
   const t = useTranslations('site.home.bento.notifications')
-  const { ref, step } = useLoopStep(DURATIONS)
-  const present = (from: number) =>
-    from === 0 || step >= from || step === PRESS_STEP || step === READ_STEP
-  const visible = ITEMS.filter((item) => present(item.from))
-  const cleared = step === READ_STEP || step === RESET_STEP
-  const count = cleared ? 0 : visible.length - 1
+  const format = useFormatter()
+  const { cycle, ref } = useLoopStep(DURATIONS)
+  const unread = cycle + UNREAD_BEFORE
+  const count = unread > BADGE_LIMIT ? `${BADGE_LIMIT}+` : unread
+  const timeOf = (id: number) => {
+    const minute = FIRST_MINUTE + id * MINUTES_APART
+
+    return format.dateTime(
+      new Date(Date.UTC(2026, 0, 5, Math.floor(minute / 60), minute % 60)),
+      { hour: 'numeric', minute: '2-digit' },
+    )
+  }
 
   return (
-    <div className="flex w-full justify-center" ref={ref}>
-      <Fit height={232} width={340}>
-        <span className="bg-muted absolute inset-x-2 top-1 flex flex-col gap-1.5 overflow-hidden rounded-xl border p-1.5 shadow-lg">
-          <span className="flex h-6 items-center justify-between px-1.5">
-            <span className="text-sm font-medium">{t('heading')}</span>
-            <SlidersHorizontal
-              aria-hidden
-              className="text-muted-foreground size-3.5"
-            />
+    <div className={cn('absolute top-6 sm:top-8', GUTTER)} ref={ref}>
+      <span className="bg-background dark:bg-muted flex flex-col gap-1 rounded-xl border p-1 shadow-lg">
+        <span className="flex h-9 shrink-0 items-center justify-between px-2.5">
+          <span className="font-medium">{t('heading')}</span>
+          <Settings2 aria-hidden className="text-muted-foreground size-4" />
+        </span>
+        <span className="bg-foreground/5 grid h-8 shrink-0 grid-cols-3 rounded-lg p-0.5 text-xs font-medium">
+          {TABS.map((tab, index) => (
+            <span
+              className={cn(
+                'flex min-w-0 items-center justify-center gap-1.5 rounded-md px-1',
+                index === 0
+                  ? 'bg-card dark:bg-background shadow-sm'
+                  : 'text-muted-foreground',
+              )}
+              key={tab}
+            >
+              <span className="truncate">{t(`tabs.${tab}`)}</span>
+              {index === 0 ? (
+                <span className="bg-foreground/10 flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 leading-none tabular-nums">
+                  {count}
+                </span>
+              ) : null}
+            </span>
+          ))}
+        </span>
+        <span className="bg-card dark:bg-background flex h-48 shrink-0 flex-col overflow-hidden rounded-lg border p-1.5">
+          <span className="text-muted-foreground flex h-6 shrink-0 items-center gap-2 px-1 text-xs font-medium">
+            {t('today')}
+            <span className="bg-border h-px flex-1" />
           </span>
+          {feedIds(cycle, ROWS).map((id) => {
+            const { Icon, key, tone } = pick(ITEMS, id)
+            const subject = t(`items.${key}.subject`)
 
-          <span className="flex h-7 gap-0.5">
-            {TABS.map((tab, index) => (
+            return (
               <span
                 className={cn(
-                  'flex flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent text-xs font-medium',
-                  index === 0
-                    ? 'bg-card border-border shadow-xs'
-                    : 'text-muted-foreground',
+                  'flex h-13 shrink-0 items-start overflow-hidden pb-1',
+                  entering(id, cycle),
                 )}
-                key={tab}
+                key={id}
               >
-                <span className="relative">
-                  {t(`tabs.${tab}`)}
-                  {index === 0 ? (
-                    <Badge
-                      className={cn(
-                        'absolute top-1/2 left-full ml-1.5 h-4 -translate-y-1/2 px-1.5 transition-opacity duration-200 motion-reduce:transition-none',
-                        count > 0 ? 'opacity-100' : 'opacity-0',
-                      )}
-                      variant="secondary"
-                    >
-                      {Math.max(count, 1)}
-                    </Badge>
-                  ) : null}
-                </span>
-              </span>
-            ))}
-          </span>
-
-          <span className="bg-card relative h-27 overflow-hidden rounded-lg border">
-            {ITEMS.map(({ from, Icon, key, member }) => {
-              const slot = visible.findIndex((item) => item.key === key)
-              const shown = slot !== -1
-              const unread = from > 0 && shown && !cleared
-
-              return (
-                <span
-                  className={cn(
-                    'bg-muted/70 absolute inset-x-1 top-1 flex h-12 items-center gap-2.5 rounded-md px-2 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
-                    shown ? 'opacity-100' : 'opacity-0 duration-200',
-                  )}
-                  key={key}
-                  style={{
-                    transform: `translateY(${(shown ? slot : -0.6) * STRIDE}px)`,
-                  }}
-                >
+                <span className="bg-primary/5 flex h-12 min-w-0 flex-1 items-start gap-2.5 rounded-md p-1.5">
                   <span className="relative shrink-0">
                     <SceneAvatar
-                      className={cn('size-7 text-xs', MEMBER_TONE[member])}
+                      className={cn('size-9 text-sm', tone)}
                       initial={t(`items.${key}.who`).charAt(0)}
                     />
-                    <span className="bg-primary text-primary-foreground ring-card absolute -right-1 -bottom-1 flex size-3.5 items-center justify-center rounded-full ring-2">
-                      <Icon aria-hidden className="size-2" strokeWidth={3} />
-                    </span>
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col text-xs leading-snug">
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="truncate">
-                        <span className="font-semibold">
-                          {t(`items.${key}.who`)}
-                        </span>{' '}
-                        {t(`items.${key}.action`)}
-                      </span>
-                      <span className="text-muted-foreground shrink-0">
-                        {t(`items.${key}.time`)}
-                      </span>
-                    </span>
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="truncate font-semibold">
-                        {t(`items.${key}.target`)}
-                      </span>
-                      <span
-                        className={cn(
-                          'bg-primary size-2 shrink-0 rounded-full transition-opacity duration-300 motion-reduce:transition-none',
-                          unread ? 'opacity-100' : 'opacity-0',
-                        )}
+                    <span className="bg-primary text-primary-foreground ring-card dark:ring-background absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full ring-2">
+                      <Icon
+                        aria-hidden
+                        className="size-2.5"
+                        strokeWidth={2.5}
                       />
                     </span>
                   </span>
+                  <span className="flex min-w-0 flex-1 flex-col text-sm leading-snug">
+                    <span className="truncate">
+                      <span className="font-semibold">
+                        {t(`items.${key}.who`)}
+                      </span>{' '}
+                      {t(`items.${key}.action`)}
+                      {subject ? (
+                        <span className="font-semibold"> {subject}</span>
+                      ) : null}
+                    </span>
+                    <span className="text-muted-foreground text-xs tabular-nums">
+                      {timeOf(id)}
+                    </span>
+                  </span>
+                  <span className="bg-primary mt-1 size-2.5 shrink-0 rounded-full" />
                 </span>
-              )
-            })}
-          </span>
-
-          <span className="flex h-6 items-center justify-end">
-            <span
-              className={cn(
-                'flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-[transform,background-color] duration-150 ease-out motion-reduce:transition-none',
-                step === PRESS_STEP ? 'bg-card scale-96' : 'bg-transparent',
-              )}
-            >
-              <CheckCheck aria-hidden className="size-3.5" />
-              {t('mark_all')}
-            </span>
-          </span>
+              </span>
+            )
+          })}
         </span>
-      </Fit>
+        <span className="flex h-8 shrink-0 items-center justify-end gap-1.5 px-2 text-xs font-medium">
+          <CheckCheck aria-hidden className="size-3.5 shrink-0" />
+          <span className="truncate">{t('mark_all')}</span>
+        </span>
+      </span>
     </div>
   )
 }

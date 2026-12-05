@@ -280,7 +280,12 @@ export const ContentField = ({
             multiLang={multiLang}
             uploads={
               spec.uploads
-                ? { contentType: spec.uploadsFor, session: "admin" }
+                ? {
+                    contentType: spec.uploadsFor,
+                    files: spec.uploads.files,
+                    session: "admin",
+                    videos: spec.uploads.videos,
+                  }
                 : undefined
             }
             {...props}

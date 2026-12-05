@@ -1,0 +1,76 @@
+import type { Client } from "./lib/client";
+import type { DemoImageStore } from "./lib/images";
+import type { DemoVideoStore } from "./lib/videos";
+import type { MentionResolver } from "./lib/rich-text";
+
+/** A demo account, signed in with its own user session. */
+export interface DemoMember {
+  client: Client;
+  handle: string;
+  id: number;
+  name: string;
+}
+
+export interface DemoContext {
+  /** Records that a member did something at `at`, for their join and last-seen dates. */
+  activity: (userId: number, at: Date) => void;
+  /** The admin account's AdminCP session, for staff-only setup. */
+  admin: Client;
+  base: URL;
+  /** How many days the demo timeline spans, ending now. */
+  days: number;
+  images: DemoImageStore;
+  log: (line: string) => void;
+  /** Every demo member by handle, `staff` included (the admin's user session). */
+  member: (handle: string) => DemoMember;
+  members: readonly DemoMember[];
+  /** `@handle` → mention, for `richText`. */
+  mention: MentionResolver;
+  /** The end of the timeline: nothing is dated later. */
+  now: Date;
+  /** Seeded, so a re-run with the same `--seed` reacts the same way. */
+  random: () => number;
+  videos: DemoVideoStore;
+  /** Writes the run manifest, so an interrupted run can still be cleaned up. */
+  save: () => Promise<void>;
+}
+
+/** Runs one SQL statement with `$1`-style parameters. */
+export type DemoSql = (
+  query: string,
+  params?: (null | number | string)[],
+) => Promise<Record<string, unknown>[]>;
+
+/**
+ * One area of VitNode the demo fills (forum, blog, …). `state` is the module's
+ * part of the run manifest: what it created, so `cleanup` can remove it, and
+ * when each thing should look like it happened, for `backdate`.
+ */
+export interface DemoModule<TState extends object = object> {
+  /**
+   * Moves what `seed` created back to the times it planned, straight in the
+   * database: the APIs always stamp "now". Runs inside one transaction.
+   */
+  backdate?: (sql: DemoSql, state: TState) => Promise<void>;
+  /**
+   * Removes what the APIs keep after `cleanup`, such as the slugs deleted
+   * topics still reserve for redirects. Skipped without database access.
+   */
+  cleanupDatabase?: (sql: DemoSql, state: TState) => Promise<void>;
+  cleanup: (
+    admin: Client,
+    state: TState,
+    log: (line: string) => void,
+  ) => Promise<void>;
+  description: string;
+  id: string;
+  initialState: () => TState;
+  /** Redis key prefixes holding data `backdate` makes stale. */
+  cachePrefixes?: string[];
+  seed: (context: DemoContext, state: TState) => Promise<void>;
+}
+
+/** Defines a module with its state type checked. */
+export const defineDemoModule = <TState extends object>(
+  module: DemoModule<TState>,
+): DemoModule<TState> => module;

@@ -74,6 +74,7 @@ const user: AuthUser = {
   birthday: null,
   canMention: true,
   coverUrl: null,
+  editorUploadKinds: ["image"],
   createdAt: "2026-01-01T00:00:00.000Z",
   email: "test@test.com",
   emailVerified: true,

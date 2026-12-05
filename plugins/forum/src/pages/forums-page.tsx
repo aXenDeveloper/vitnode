@@ -92,6 +92,7 @@ const SidebarForums = ({
           >
             <ForumIcon
               className={depth === 0 ? "size-8" : "size-6"}
+              color={node.metadata.color}
               icon={node.metadata.icon}
             />
             <span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
@@ -202,7 +203,11 @@ const ForumsPage = ({
                 href={forumHref(node.slug)}
                 key={node.id}
               >
-                <ForumIcon className="size-5" icon={node.metadata.icon} />
+                <ForumIcon
+                  className="size-5"
+                  color={node.metadata.color}
+                  icon={node.metadata.icon}
+                />
                 {node.name}
               </HrefLink>
             ))}

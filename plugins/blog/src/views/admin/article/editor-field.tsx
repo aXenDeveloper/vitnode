@@ -22,7 +22,12 @@ export const BlogArticleEditorField = (props: ItemAutoFormComponentProps) => {
         disableScroll
         format="json"
         label={t("content.label")}
-        uploads={{ contentType: "blog.post", files: true, session: "admin" }}
+        uploads={{
+          contentType: "blog.post",
+          files: true,
+          session: "admin",
+          videos: true,
+        }}
         {...props}
       />
     </React.Suspense>

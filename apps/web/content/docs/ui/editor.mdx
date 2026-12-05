@@ -70,7 +70,7 @@ One row, even in a narrow form. Everyday tools sit up front, the rest in menus:
   alignment, _Clear formatting_.
 - **Text color**, **lists** (bulleted, numbered, task), **link**, **emoji**,
   **table**, **code block**.
-- **+ Insert**: quote, code block, table, divider, emoji, audio and panels,
+- **+ Insert**: quote, code block, table, divider, emoji, audio, YouTube video and panels,
   plus images and files when the editor allows [uploads](#images-and-files).
   Images and files from other languages show in a **Reuse** bar under the toolbar.
 
@@ -198,6 +198,12 @@ const value = [
 Save it with `saveLanguageWords`. See
 [Auto Form - Multi-language fields](/docs/ui/auto-form#multi-language-fields).
 
+## YouTube videos
+
+Paste a YouTube link into the editor, or pick **+ Insert → YouTube video** and paste it there. The dialog accepts `youtube.com` (`watch`, `shorts`, `live`, `embed`) and `youtu.be` links, and keeps a start time such as `t=45`.
+
+The document stores a `youtube` node with the link as `src`. `RichTextContent` never renders that link as is: it reads the video id from it and builds a privacy-enhanced `youtube-nocookie.com` embed, lazy-loaded and sandboxed. A `src` that is not a YouTube video link renders nothing, so a document cannot frame any other page.
+
 ## Images and files
 
 Every `Editor` keeps the images a document already has, but accepts new ones only when you pass `uploads`. Turn it on where pictures belong (an article, a forum topic) and leave it off where they don't (a moderator note). Uploaded images land in `core_files`, like avatars and Content Engine files.
@@ -231,7 +237,7 @@ By default the editor uploads as the signed-in member (`POST /users/files/editor
 />
 ```
 
-That posts to `POST /admin/files/editor` and needs the staff permission **Files → Upload images in editors** (`files:can_upload`).
+That posts to `POST /admin/files/editor` and needs the staff permission **Files → Upload images, videos and files in editors** (`files:can_upload`). Staff with it may upload every kind the editor offers.
 
 ### Attach files
 
@@ -254,7 +260,34 @@ A dropped or pasted document becomes a card with its icon, name, type and size, 
   withoutBackground
 />
 
-`files` needs `session: 'admin'`. The member route accepts images only, so TypeScript refuses `files` without it.
+### Upload videos
+
+Add `videos: true` to accept MP4 and WebM clips:
+
+```tsx
+<AutoFormEditor
+  {...props}
+  format="json"
+  label="Content"
+  uploads={{ session: 'admin', videos: true }}
+/>
+```
+
+A dropped or pasted video shows a local preview with a spinner while it uploads, then plays in place with the browser's own controls. **+ Insert → Video** opens a file picker. Drag the bar under a video to move it, or use its trash button to remove it. A video follows the editor's **Alignment** like an image does.
+
+### Choose what members may upload
+
+Member editors (`session: 'member'`, the default) offer only what the member's roles allow. To change them, go to **AdminCP → Users → Roles**, edit a role and open the **Content** tab:
+
+| Switch                          | Upload kind  | Default |
+| ------------------------------- | ------------ | ------- |
+| **Upload images in editors**    | `image`      | On      |
+| **Upload videos in editors**    | `video`      | Off     |
+| **Attach documents in editors** | `attachment` | Off     |
+
+A member with several roles gets every kind any of them allows. The editor offers a kind only when both its `uploads` option asks for it and the member's roles allow it, so `uploads={{ files: true, videos: true }}` shows **+ Insert → Video** only to members who may upload videos. The session (`GET /users/session`) carries the allowed kinds as `editorUploadKinds`.
+
+`POST /users/files/editor` checks the roles again and answers `403` for a kind they don't allow, so a request sent straight to the API cannot get around the switches.
 
 ### Content Engine fields
 
@@ -262,6 +295,12 @@ A Content Engine rich text field turns uploads on with one option. The AdminCP f
 
 ```ts
 body: field.richText({ required: true, uploads: true }),
+```
+
+Images are always on. Pass an object to accept videos or attachments too:
+
+```ts
+body: field.richText({ uploads: { files: true, videos: true } }),
 ```
 
 ### Edit an image
@@ -298,7 +337,7 @@ Both point at the same `core_files` file, so nothing is uploaded again, and dele
 
 ### When a file is deleted
 
-Deleting an uploaded file, from **Settings → Files** or from **AdminCP → Files**, also removes it from every document that showed it. The image or attachment is replaced by a placeholder saying **Image deleted** or **File deleted**, with its old ALT text or file name crossed out. Nothing in it links to the removed file.
+Deleting an uploaded file, from **Settings → Files** or from **AdminCP → Files**, also removes it from every document that showed it. The image, video or attachment is replaced by a placeholder saying **Image deleted**, **Video deleted** or **File deleted**, with its old ALT text or file name crossed out. Nothing in it links to the removed file.
 
 This happens once, right after the delete, in Content Engine rich text: records, translations, repeatable rows, revision history, live-editing drafts, and editors open at that moment. Cached public pages of the affected content types are expired. The author can remove the placeholder like any other block.
 
@@ -320,14 +359,14 @@ The setting decides what the editor offers. A request sent straight to your API 
 
 ### Upload limits
 
-| Limit        | Images                     | Attachments (`files: true`)    |
-| ------------ | -------------------------- | ------------------------------ |
-| File types   | PNG, JPEG, WebP, GIF, AVIF | PDF, DOC, DOCX, PPT, PPTX, ZIP |
-| Size         | 10 MB each                 | 20 MB each                     |
-| Storage path | `editor/` folder           | `editor/` folder               |
-| Owner        | The uploader               | The uploader                   |
+| Limit        | Images                     | Videos (`videos: true`) | Attachments (`files: true`)    |
+| ------------ | -------------------------- | ----------------------- | ------------------------------ |
+| File types   | PNG, JPEG, WebP, GIF, AVIF | MP4, WebM               | PDF, DOC, DOCX, PPT, PPTX, ZIP |
+| Size         | 10 MB each                 | 20 MB each              | 20 MB each                     |
+| Storage path | `editor/` folder           | `editor/` folder        | `editor/` folder               |
+| Owner        | The uploader               | The uploader            | The uploader                   |
 
-SVG is left out on purpose, because an SVG can carry scripts. An attachment must have the extension that matches its type, and its first bytes must look like that format (`%PDF`, a ZIP header, or the legacy Office header), so a renamed executable is refused. With `storage.image` set in the API config, images are re-encoded (to WebP by default) like every other upload. Without a `storage.adapter`, uploads fail with a `500`.
+SVG is left out on purpose, because an SVG can carry scripts. An attachment must have the extension that matches its type, and its first bytes must look like that format (`%PDF`, a ZIP header, or the legacy Office header), so a renamed executable is refused. A video's first bytes must be an MP4 `ftyp` box or a WebM header. The 20 MB video limit stays under the API's default 25 MB `maxBodySize`, so an upload never fails on that limit first. With `storage.image` set in the API config, images are re-encoded (to WebP by default) like every other upload. Without a `storage.adapter`, uploads fail with a `500`.
 
 ### How images and files are stored
 
@@ -367,6 +406,25 @@ An attachment is an `attachment` node:
 ```
 
 It renders as `<a class="tiptap-attachment">` opening the file in a new tab, labelled `PDF · 388 KB`. HTML editors store the same markup, and `EditorContent` keeps both through sanitizing.
+
+A video is a `video` node:
+
+```json
+{
+  "type": "video",
+  "attrs": {
+    "src": "https://cdn.example.com/2026/12/editor/7a0d.webm",
+    "name": "espresso-routine.webm",
+    "mimeType": "video/webm",
+    "size": 6449336,
+    "fileId": 44,
+    "width": null,
+    "textAlign": null
+  }
+}
+```
+
+It renders as `<figure class="tiptap-video">` with `<video controls playsinline preload="metadata">`, so readers download only the clip's metadata until they press play. Like images, videos in content with access rules follow the reader's `read` access, not the attachment download right.
 
 After [the file is deleted](#when-a-file-is-deleted), the node keeps its `name` (or `alt`) and layout but has `"deleted": true`, `"src": null` and `"fileId": null`. `RichTextContent` renders the translated placeholder; `richTextToHtml` leaves it out.
 
@@ -432,8 +490,8 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
     uploads: {
       description:
-        'Lets people drop, paste and insert images, stored in core_files. `{ session: "admin" }` uploads with the AdminCP session; add `files: true` for PDF, Word, PowerPoint and ZIP attachments. See Images and files.',
-      type: 'boolean | { session?: "member" } | { session: "admin"; files?: boolean }',
+        'Lets people drop, paste and insert images, stored in core_files. `{ session: "admin" }` uploads with the AdminCP session; add `videos: true` for MP4 and WebM clips and `files: true` for PDF, Word, PowerPoint and ZIP attachments. Member editors offer only the kinds their roles allow. See Images and files.',
+      type: 'boolean | { session?: "admin" | "member"; contentType?: string; files?: boolean; videos?: boolean }',
       default: 'false',
     },
   }}

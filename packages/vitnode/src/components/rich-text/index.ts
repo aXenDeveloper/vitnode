@@ -9,6 +9,7 @@ export type {
 
 export {
   isRichTextEmpty,
+  richTextMediaOf,
   richTextToHtml,
   richTextToPlainText,
   sanitizeRichTextHref,
@@ -16,5 +17,6 @@ export {
 export type {
   RichTextDocument,
   RichTextMark,
+  RichTextMedia,
   RichTextNode,
 } from "@vitnode/api/content/rich-text";

@@ -552,6 +552,7 @@
     "semver": "^7.8.6",
     "sharp": "^0.35.6",
     "takumi-js": "^2.22.1",
+    "thumbhash": "^0.1.1",
     "use-intl": "^4.15.1",
     "y-protocols": "^1.0.7",
     "yjs": "^13.6.33"

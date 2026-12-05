@@ -1,7 +1,12 @@
-import { FileLockIcon, FileXIcon, ImageOffIcon } from "lucide-react";
+import {
+  FileLockIcon,
+  FileXIcon,
+  ImageOffIcon,
+  VideoOffIcon,
+} from "lucide-react";
 import { useTranslations } from "use-intl";
 
-/** Whether a rich-text node is an image or attachment whose file was deleted. */
+/** Whether a rich-text node is an upload whose file was deleted. */
 export const isDeletedUploadNode = ({
   attrs,
   type,
@@ -9,10 +14,11 @@ export const isDeletedUploadNode = ({
   attrs?: Record<string, unknown>;
   type: string;
 }): boolean =>
-  (type === "image" || type === "attachment") && attrs?.deleted === true;
+  (type === "image" || type === "attachment" || type === "video") &&
+  attrs?.deleted === true;
 
 /**
- * The placeholder shown instead of an image or attachment whose file was
+ * The placeholder shown instead of an image, video or attachment whose file was
  * deleted from `core_files`: the name or ALT text it had, and a note that it
  * is gone. Nothing in it links to the removed file.
  */
@@ -30,14 +36,24 @@ export const DeletedUpload = ({
   return (
     <span className="tiptap-upload-deleted" data-drag-image="" role="note">
       <span aria-hidden="true" className="tiptap-upload-deleted-icon">
-        {isImage ? <ImageOffIcon /> : <FileXIcon />}
+        {isImage ? (
+          <ImageOffIcon />
+        ) : type === "video" ? (
+          <VideoOffIcon />
+        ) : (
+          <FileXIcon />
+        )}
       </span>
       <span className="flex min-w-0 flex-col">
         {typeof label === "string" && label !== "" && (
           <span className="tiptap-attachment-name">{label}</span>
         )}
         <span className="tiptap-attachment-meta">
-          {isImage ? t("deleted_image") : t("deleted_file")}
+          {isImage
+            ? t("deleted_image")
+            : type === "video"
+              ? t("deleted_video")
+              : t("deleted_file")}
         </span>
       </span>
     </span>

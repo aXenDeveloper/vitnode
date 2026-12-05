@@ -1,5 +1,8 @@
 import type { ContentContainerPolicyOverrides } from "@vitnode/api/content/containers/policies";
-import type { ContentContainerErrorCode } from "@vitnode/api/content/containers/types";
+import type {
+  ContentContainerContentDisposal,
+  ContentContainerErrorCode,
+} from "@vitnode/api/content/containers/types";
 
 import {
   CONTENT_CONTAINER_ERROR_CODES,
@@ -59,6 +62,8 @@ export type AdminContentContainer = z.infer<
 > & {
   glyph?: null | string;
   label?: string;
+  /** The definition's first color field, parsed; tints the row's glyph. */
+  tint?: null | string;
 };
 
 const listSchema = z.object({ items: z.array(adminContentContainerSchema) });
@@ -179,15 +184,66 @@ export const moveContentContainer = async (
     path: "/{id}/move",
   });
 
+/**
+ * Deletes a container. `content` says what happens to the records still filed
+ * in it; without it, a container that holds any is refused with `hasContent`.
+ */
 export const deleteContentContainer = async (
   target: ContentContainerApiTarget,
   id: number,
+  content?: ContentContainerContentDisposal,
 ): Promise<ContentContainerMutationResult<null>> =>
   await send(target, {
+    ...(content ? { body: { content } } : {}),
     method: "delete",
     params: { id },
     path: "/{id}",
   });
+
+const usageSchema = z.object({
+  items: z.array(
+    z.object({
+      contentTypeId: z.string(),
+      count: z.number().int().nonnegative(),
+      pluginId: z.string(),
+    }),
+  ),
+});
+
+export type AdminContentContainerUsage = z.infer<
+  typeof usageSchema
+>["items"][number];
+
+/** The records filed directly in a container, per content type that has any. */
+export const fetchContentContainerUsage = async (
+  target: ContentContainerApiTarget,
+  id: number,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<AdminContentContainerUsage[]> => {
+  const description = `the content of container ${String(id)} in ${describe(target)}`;
+  const response = await rawFetcher({
+    ...requestArgs(target),
+    method: "get",
+    options: { signal },
+    params: { id },
+    path: "/{id}/usage",
+  });
+
+  if (!response.ok) {
+    throw new AdminRequestError(response.status, description);
+  }
+
+  const parsed = usageSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new AdminRequestError(
+      response.status,
+      description,
+      "the API returned a response this collection does not describe",
+    );
+  }
+
+  return parsed.data.items;
+};
 
 const policySourceSchema = z.union([
   z.object({ containerId: z.number(), kind: z.literal("container") }),
