@@ -21,7 +21,7 @@ const TABS = ['unread', 'mentions', 'all'] as const
 
 const ITEMS = [
   { Icon: Reply, key: 'comment', tone: 'bg-amber-400 text-amber-950' },
-  { Icon: AtSign, key: 'mention', tone: 'bg-fuchsia-600 text-white' },
+  { Icon: AtSign, key: 'mention', tone: 'bg-emerald-600 text-white' },
   { Icon: SmilePlus, key: 'reaction', tone: 'bg-teal-600 text-white' },
   { Icon: Reply, key: 'reply', tone: 'bg-rose-500 text-white' },
   { Icon: AtSign, key: 'again', tone: 'bg-sky-600 text-white' },

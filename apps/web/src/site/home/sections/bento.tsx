@@ -36,7 +36,7 @@ const TILES: readonly Tile[] = [
     copy: 'top',
     key: 'account',
     order: 0,
-    picture: 'min-h-96 @3xl:min-h-76',
+    picture: 'min-h-72 @3xl:min-h-84',
     Scene: OneAccountScene,
   },
   {

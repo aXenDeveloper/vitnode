@@ -18,16 +18,19 @@
             "logout": "Wyloguj"
           },
           "members": {
-            "marta": "Marta",
-            "jonas": "Jonas"
+            "marta": "Marta"
           },
           "pages": {
             "blog": "Blog",
             "forum": "Forum",
             "shop": "Sklep"
           },
+          "article_title": "Wiosenne wydanie wtyczek",
           "guest_comment": "Zaloguj się, aby komentować",
           "comment": "Napisz komentarz…",
+          "plugins": "Wtyczki",
+          "topic_title": "Plany na weekendowy meetup",
+          "product_title": "Karnet wspierającego",
           "reply": "Odpowiedz",
           "points": "punkty",
           "buy": "Kup teraz"

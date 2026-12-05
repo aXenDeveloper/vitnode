@@ -18,16 +18,19 @@
             "logout": "Log out"
           },
           "members": {
-            "marta": "Marta",
-            "jonas": "Jonas"
+            "marta": "Marta"
           },
           "pages": {
             "blog": "Blog",
             "forum": "Forum",
             "shop": "Shop"
           },
+          "article_title": "Spring plugin release",
           "guest_comment": "Sign in to comment",
           "comment": "Write a comment…",
+          "plugins": "Plugins",
+          "topic_title": "Weekend meetup plans",
+          "product_title": "Supporter pass",
           "reply": "Write a reply",
           "points": "points",
           "buy": "Buy now"

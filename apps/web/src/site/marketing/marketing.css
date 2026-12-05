@@ -89,6 +89,13 @@
   }
 }
 
+/* A picture that starts over: the new round fades in, it does not rewind. */
+@keyframes mk-scene-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .mk-enter {
     animation: mk-enter 600ms cubic-bezier(0.3, 0.75, 0.1, 1) backwards;
@@ -96,6 +103,10 @@
 
   .mk-arrive {
     animation: mk-arrive 500ms cubic-bezier(0.3, 0.75, 0.1, 1) backwards;
+  }
+
+  .mk-scene-in {
+    animation: mk-scene-in 350ms ease-out backwards;
   }
 }
 
