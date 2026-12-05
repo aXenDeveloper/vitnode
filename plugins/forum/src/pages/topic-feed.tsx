@@ -15,6 +15,7 @@ import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentTarget } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
+import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionBar, ReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
@@ -23,6 +24,7 @@ import {
   ArrowUpIcon,
   CheckCheckIcon,
   ChevronRightIcon,
+  EyeIcon,
   FlameIcon,
   MessageSquareIcon,
   MessagesSquareIcon,
@@ -42,6 +44,7 @@ import {
   FORUM_FEED_DEFAULT_TOP_WINDOW,
   FORUM_FEED_SORTS,
   FORUM_FEED_TOP_WINDOWS,
+  isWindowedForumFeedSort,
 } from "@/feed-sorts";
 import { manifest } from "@/manifest.gen";
 
@@ -71,6 +74,7 @@ const SORT_ICONS: Record<ForumFeedSort, typeof FlameIcon> = {
   hot: FlameIcon,
   new: SparklesIcon,
   top: TrophyIcon,
+  views: EyeIcon,
 };
 
 /** Builds the URL of the same feed with another sort or window. */
@@ -199,14 +203,14 @@ export const FeedSortNav = ({
     search.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW,
   );
 
-  const isTop = sort === "top";
+  const isTop = isWindowedForumFeedSort(sort);
 
   return (
     <div className="flex min-w-0 flex-col">
       <Tabs
         onValueChange={value => {
           const next = value as ForumFeedSort;
-          const opens = next === "top";
+          const opens = isWindowedForumFeedSort(next);
           const togglesRange = opens !== isTop && !prefersReducedMotion();
           chooseSort(next);
           switchFeed(
@@ -252,7 +256,7 @@ export const FeedSortNav = ({
                 const next = value as ForumFeedTopWindow;
                 chooseRange(next);
                 switchFeed(
-                  hrefFor({ sort: "top", t: next }),
+                  hrefFor({ sort, t: next }),
                   Math.sign(
                     FORUM_FEED_TOP_WINDOWS.indexOf(next) -
                       FORUM_FEED_TOP_WINDOWS.indexOf(range),
@@ -676,7 +680,13 @@ const FeedCard = ({
             <ReactionPoints initial={topic.points} target={target} />
             <ReactionBar target={target} />
           </div>
-          <CommentCount topic={topic} />
+          <div className="flex items-center gap-2">
+            <ContentViewCount
+              className="text-muted-foreground text-sm"
+              value={topic.viewCount}
+            />
+            <CommentCount topic={topic} />
+          </div>
         </footer>
 
         <CardReplies state={state} topic={topic} />
@@ -849,7 +859,7 @@ export const TopicFeed = ({
 
   if (topics.length === 0 && fresh.length === 0) {
     const isTopWindow =
-      request.sort === "top" &&
+      isWindowedForumFeedSort(request.sort) &&
       (request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW) !== "all";
 
     return (

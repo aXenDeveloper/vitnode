@@ -107,7 +107,8 @@
           "hot": "Hot",
           "new": "New",
           "active": "Active",
-          "top": "Top"
+          "top": "Top",
+          "views": "Most viewed"
         },
         "window": {
           "label": "Top topics from",

@@ -98,6 +98,9 @@ const PAYMENT_WEBHOOK_PATH = /\/@vitnode\/core\/payments\/webhooks\/[^/]+$/;
 
 const AUTO_TRANSLATE_LOOKUP_PATH = "/@vitnode/core/content/translations/lookup";
 
+/** A page view beacon: a reader opening a page, so it counts as a read. */
+const CONTENT_VIEW_PATH = "/@vitnode/core/content/views";
+
 const AUTO_TRANSLATE_REQUEST_PATH =
   "/@vitnode/core/content/translations/request";
 
@@ -108,7 +111,9 @@ export const rateLimiterCategoriesFor = (
   if (method === "OPTIONS") return ["safety"];
   if (
     READ_METHODS.has(method) ||
-    (method === "POST" && path.endsWith(AUTO_TRANSLATE_LOOKUP_PATH))
+    (method === "POST" &&
+      (path.endsWith(AUTO_TRANSLATE_LOOKUP_PATH) ||
+        path.endsWith(CONTENT_VIEW_PATH)))
   ) {
     return ["safety", "read"];
   }

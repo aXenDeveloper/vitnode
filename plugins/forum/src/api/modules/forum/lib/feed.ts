@@ -1,6 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import type { Context } from "hono";
 
+import { core_content_views } from "@vitnode/api/database/content-views";
 import { and, count, desc, eq, gte, max, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -20,14 +21,21 @@ import { iso } from "./stats";
 const FORUM_FEED_MAX_RANKED = FORUM_FEED_MAX_PAGES * FORUM_FEED_PAGE_SIZE;
 
 /**
- * Reactions are not forum writes, so they do not move the stats generation.
- * Rankings are cut into one-minute buckets instead: a new reaction (and the
- * `hot` decay) reaches the feed within a minute, a new topic or comment at once.
+ * Reactions and views are not forum writes, so they do not move the stats
+ * generation. Rankings are cut into one-minute buckets instead: a new reaction
+ * or view (and the `hot` decay) reaches the feed within a minute, a new topic
+ * or comment at once.
  */
 const FEED_BUCKET_SECONDS = 60;
 
 /** Reddit's hot decay: ten times the engagement is worth 12.5 hours of age. */
 const HOT_DECAY_SECONDS = 45_000;
+
+/**
+ * How many views weigh as much as one point or one comment in `hot`: reading
+ * is far cheaper than reacting or replying, so views only nudge the ranking.
+ */
+const HOT_VIEWS_PER_POINT = 20;
 
 const TOP_WINDOW_INTERVALS: Record<
   Exclude<ForumFeedTopWindow, "all">,
@@ -45,6 +53,7 @@ const zodRankedTopic = z.object({
   id: z.number().int(),
   lastActivityAt: z.iso.datetime().nullable(),
   points: z.number().int(),
+  viewCount: z.number().int(),
 });
 
 type RankedTopic = z.infer<typeof zodRankedTopic>;
@@ -56,7 +65,7 @@ type RankedTopic = z.infer<typeof zodRankedTopic>;
  */
 const feedRankingCache = defineCacheEntry({
   name: "feed.ranking",
-  version: 2,
+  version: 3,
   key: (
     generation: string,
     bucket: number,
@@ -103,12 +112,13 @@ const rankTopics = async (
 
   const commentCount = sql<number>`coalesce(${commentStats.commentCount}, 0)::int`;
   const points = sql<number>`coalesce(${reactionPoints.points}, 0)::int`;
+  const viewCount = sql<number>`coalesce(${core_content_views.count}, 0)::int`;
   // `greatest` skips nulls: a topic without comments was last active when it
   // was published.
   const lastActivityAt = sql<
     Date | null | string
   >`greatest(${topics.publishedAt}, ${commentStats.lastCommentAt})`;
-  const engagement = sql`(${points} + ${commentCount})`;
+  const engagement = sql`(${points} + ${commentCount} + ${viewCount}::float8 / ${HOT_VIEWS_PER_POINT})`;
   const hot = sql`sign(${engagement}) * log(greatest(abs(${engagement}), 1)) + extract(epoch from ${topics.publishedAt}) / ${HOT_DECAY_SECONDS}`;
 
   const order: SQL[] = {
@@ -116,7 +126,9 @@ const rankTopics = async (
     hot: [desc(hot)],
     new: [desc(topics.publishedAt)],
     top: [desc(points), desc(commentCount), desc(topics.publishedAt)],
+    views: [desc(viewCount), desc(points), desc(topics.publishedAt)],
   }[sort];
+  const windowed = sort === "top" || sort === "views";
 
   const rows = await db
     .select({
@@ -125,6 +137,7 @@ const rankTopics = async (
       id: topics.id,
       lastActivityAt,
       points,
+      viewCount,
     })
     .from(topics)
     .leftJoin(commentStats, eq(commentStats.topicId, topics.id))
@@ -132,11 +145,18 @@ const rankTopics = async (
       reactionPoints,
       eq(reactionPoints.targetId, sql`cast(${topics.id} as varchar)`),
     )
+    .leftJoin(
+      core_content_views,
+      and(
+        eq(core_content_views.contentTypeId, topicContentType.id),
+        eq(core_content_views.itemId, sql`cast(${topics.id} as varchar)`),
+      ),
+    )
     .where(
       and(
         publicTopic(),
         forumId === null ? undefined : eq(topics.forum, forumId),
-        sort === "top" && window !== "all"
+        windowed && window !== "all"
           ? gte(
               topics.publishedAt,
               sql`now() - cast(${TOP_WINDOW_INTERVALS[window]} as interval)`,
@@ -153,6 +173,7 @@ const rankTopics = async (
     id: row.id,
     lastActivityAt: iso(row.lastActivityAt),
     points: row.points,
+    viewCount: row.viewCount,
   }));
 };
 
@@ -167,8 +188,10 @@ export const loadFeedRanking = async (
 ): Promise<RankedTopic[]> => {
   const generation = await readForumStatsGeneration(c);
   const bucket = Math.floor(Date.now() / 1000 / FEED_BUCKET_SECONDS);
-  // `window` only shapes `top`; folding it away keeps one entry per sort.
-  const window = options.sort === "top" ? options.window : "all";
+  // `window` only shapes `top` and `views`; folding it away keeps one entry per
+  // sort.
+  const window =
+    options.sort === "top" || options.sort === "views" ? options.window : "all";
 
   return await c
     .get("cache")

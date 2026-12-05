@@ -126,20 +126,22 @@ reactions and pictures keep their own clicks, text stays selectable, and
 Cmd/Ctrl-click opens a new tab. A card shows the forum's icon with the
 author's avatar on its corner, the forum, author and age, the title, a short
 excerpt and up to four pictures or videos. Its footer holds the points and
-reactions - members react right from the feed - and a link to the comments.
+reactions - members react right from the feed - the
+[view count](/docs/content-engine/views) and a link to the comments.
 Under it, the first reply and a reply box invite the reader into the thread.
 
-| Sort   | URL                | Shows first                                                  |
-| ------ | ------------------ | ------------------------------------------------------------ |
-| Hot    | `/forum`           | Busy topics that are still fresh - the default               |
-| New    | `?sort=new`        | The newest topics                                            |
-| Active | `?sort=active`     | Topics with the latest comment, like a classic forum         |
-| Top    | `?sort=top&t=week` | The most points today, this week, month or year, or all time |
+| Sort        | URL                  | Shows first                                                   |
+| ----------- | -------------------- | ------------------------------------------------------------- |
+| Hot         | `/forum`             | Busy topics that are still fresh - the default                |
+| New         | `?sort=new`          | The newest topics                                             |
+| Active      | `?sort=active`       | Topics with the latest comment, like a classic forum          |
+| Top         | `?sort=top&t=week`   | The most points today, this week, month or year, or all time  |
+| Most viewed | `?sort=views&t=week` | The most views, over the same time ranges as Top              |
 
 The feed loads 25 topics at a time as the reader scrolls, up to 40 pages. The
 ranking is shared by everyone and cached for a minute; a new topic or comment
-refreshes it at once, a new reaction - or a new value for a reaction in
-AdminCP - within a minute. Topics in forums the visitor cannot read never make
+refreshes it at once, a new reaction or view - or a new value for a reaction
+in AdminCP - within a minute. Topics in forums the visitor cannot read never make
 it into their feed.
 
 Need the feed in your own component? Call the same route:

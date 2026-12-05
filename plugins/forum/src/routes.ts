@@ -26,7 +26,7 @@ export const routes = definePluginRoutes([
   page("/forum", {
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forums-page")),
-    messages: ["@vitnode/forum.forums"],
+    messages: ["@vitnode/forum.forums", "core.views"],
     pendingComponent: FeedPendingSkeleton,
     search: forumSearch,
   }),
@@ -42,7 +42,7 @@ export const routes = definePluginRoutes([
   page("/forum/:slug", {
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forum-page")),
-    messages: ["@vitnode/forum.forums"],
+    messages: ["@vitnode/forum.forums", "core.views"],
     pendingComponent: FeedPendingSkeleton,
     search: forumSearch,
   }),
@@ -68,6 +68,7 @@ export const routes = definePluginRoutes([
       "@vitnode/forum.forums",
       "@vitnode/forum.topics",
       "core.comments",
+      "core.views",
     ],
     pendingComponent: RoutePendingSkeleton,
     search: topicSearch,

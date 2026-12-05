@@ -14,6 +14,7 @@ import { UserFormat } from "@vitnode/core/components/user-format";
 import { UserPreview } from "@vitnode/core/components/user-preview";
 import { richTextNodeElement } from "@vitnode/core/content/rich-text";
 import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
+import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
@@ -143,7 +144,13 @@ const PostAuthors = ({ authors }: { authors: BlogArticleItem["authorId"] }) => {
   );
 };
 
-const PostDates = ({ item }: { item: BlogArticleItem }) => {
+const PostDates = ({
+  item,
+  viewCount,
+}: {
+  item: BlogArticleItem;
+  viewCount?: number;
+}) => {
   const t = useTranslations("@vitnode/blog.post");
   const format = useFormatter();
   const minutes = postReadingMinutes(item.content);
@@ -182,6 +189,12 @@ const PostDates = ({ item }: { item: BlogArticleItem }) => {
         </>
       ) : null}
       <span>{t("reading_time", { minutes })}</span>
+      {viewCount === undefined ? null : (
+        <>
+          <span aria-hidden="true">·</span>
+          <ContentViewCount value={viewCount} />
+        </>
+      )}
     </p>
   );
 };
@@ -197,6 +210,7 @@ export const BlogArticle = ({
   locale,
   meta,
   note,
+  viewCount,
 }: {
   categories: BlogCategory[];
   children?: React.ReactNode;
@@ -210,6 +224,8 @@ export const BlogArticle = ({
   meta?: React.ReactNode;
   /** Rendered right under the body, e.g. an `AutoTranslateNote`. */
   note?: React.ReactNode;
+  /** Shown after the reading time once known; omit for a preview. */
+  viewCount?: number;
 }) => {
   const t = useTranslations("@vitnode/blog.post");
   const outline = React.useMemo(
@@ -265,7 +281,7 @@ export const BlogArticle = ({
         <div className="text-muted-foreground flex flex-col items-center gap-3 text-sm leading-relaxed">
           <PostAuthors authors={item.authorId} />
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-            <PostDates item={item} />
+            <PostDates item={item} viewCount={viewCount} />
             {meta}
           </div>
         </div>

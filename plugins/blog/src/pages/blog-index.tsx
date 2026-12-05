@@ -13,6 +13,7 @@ import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
   ContentAccessRequired,
   ContentListPagination,
+  useContentViewCounts,
 } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import {
@@ -23,6 +24,8 @@ import {
 } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
+
+import { blogPostContentType } from "@/content/post";
 
 import type { BlogListSearch } from "./blog-list";
 import type {
@@ -67,9 +70,11 @@ const BlogEmpty = ({
 const TopStories = ({
   categories,
   posts,
+  viewCounts,
 }: {
   categories: ReadonlyMap<number, BlogCategory>;
   posts: BlogPostCardData[];
+  viewCounts: Map<string, number> | undefined;
 }) => {
   const t = useTranslations("@vitnode/blog.list");
   const [lead, ...rest] = posts;
@@ -85,15 +90,25 @@ const TopStories = ({
           className="lg:col-span-2 lg:row-span-2 lg:aspect-auto"
           isLead
           post={lead}
+          viewCount={viewCounts?.get(String(lead.id))}
         />
         {rest.slice(0, 2).map(post => (
-          <BlogPostTile categories={categories} key={post.id} post={post} />
+          <BlogPostTile
+            categories={categories}
+            key={post.id}
+            post={post}
+            viewCount={viewCounts?.get(String(post.id))}
+          />
         ))}
       </div>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {rest.slice(2).map(post => (
           <li key={post.id}>
-            <BlogPostTile categories={categories} post={post} />
+            <BlogPostTile
+              categories={categories}
+              post={post}
+              viewCount={viewCounts?.get(String(post.id))}
+            />
           </li>
         ))}
       </ul>
@@ -155,6 +170,11 @@ export const BlogIndex = ({
     categories.items.map(category => [category.id, category]),
   );
   const edges = posts?.edges ?? [];
+  // After hydration: the list itself renders once, shared by every reader.
+  const viewCounts = useContentViewCounts({
+    contentTypeId: blogPostContentType.id,
+    ids: edges.map(post => post.id),
+  });
   const hasTop = !selected && page === 1 && edges.length >= TOP_STORIES;
   const list = hasTop ? edges.slice(TOP_STORIES) : edges;
   const nav = {
@@ -225,7 +245,11 @@ export const BlogIndex = ({
           <ul aria-label={t("articles")} className="flex flex-col gap-5">
             {list.map(post => (
               <li key={post.id}>
-                <BlogPostCard categories={categoryById} post={post} />
+                <BlogPostCard
+                  categories={categoryById}
+                  post={post}
+                  viewCount={viewCounts?.get(String(post.id))}
+                />
               </li>
             ))}
           </ul>
@@ -265,6 +289,7 @@ export const BlogIndex = ({
         <TopStories
           categories={categoryById}
           posts={edges.slice(0, TOP_STORIES)}
+          viewCounts={viewCounts}
         />
       ) : null}
 

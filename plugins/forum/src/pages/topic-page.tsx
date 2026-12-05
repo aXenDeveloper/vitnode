@@ -27,6 +27,8 @@ import {
 import {
   ContentAccessRequired,
   contentPageItem,
+  ContentViewCount,
+  useContentView,
 } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
@@ -35,7 +37,6 @@ import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { ReactionBar, ReactionPoints } from "@vitnode/core/tanstack/reactions";
-import { useRecordView } from "@vitnode/core/tanstack/search";
 import { PencilIcon } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -462,7 +463,12 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   const created = search.created === true;
   const announcedRef = useRef(false);
   const forum = trail.at(-1);
-  useRecordView({ itemId: topic.id, itemType: topicContentType.id });
+  // Counts the view and ranks the topic in search, in one request. A hidden
+  // topic is not counted.
+  const viewCount = useContentView({
+    contentTypeId: topicContentType.id,
+    id: topic.id,
+  });
   useMarkTopicRead(topic.id);
   const bodyRef = useRef<HTMLDivElement>(null);
   // Before the page is captured for the morph from its feed card. No deps:
@@ -534,9 +540,17 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
               </span>
               <div className="flex flex-col text-sm leading-relaxed">
                 <PersonName person={topic.author} />
-                <span className="text-muted-foreground">
-                  {t("posted")}{" "}
-                  <TimeAgo date={topic.publishedAt ?? topic.createdAt} />
+                <span className="text-muted-foreground flex flex-wrap items-center gap-x-2">
+                  <span>
+                    {t("posted")}{" "}
+                    <TimeAgo date={topic.publishedAt ?? topic.createdAt} />
+                  </span>
+                  {viewCount === undefined ? null : (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <ContentViewCount value={viewCount} />
+                    </>
+                  )}
                 </span>
               </div>
             </div>
