@@ -33,15 +33,16 @@ const Columns = ({ count }: { count: number }) => (
         style={{ '--mk-duration': duration } as React.CSSProperties}
       >
         {/* The list is doubled so the drift can loop without a seam. */}
-        {[...screens, ...screens].map((screen, index) => (
-          <div
-            className="bg-card overflow-hidden rounded-xl border shadow-lg"
-            // oxlint-disable-next-line react/no-array-index-key -- the list is doubled on purpose and never reorders
-            key={index}
-          >
-            <ScreenShot screen={screen} />
-          </div>
-        ))}
+        {(['first', 'second'] as const).flatMap((copy) =>
+          screens.map((screen) => (
+            <div
+              className="bg-card overflow-hidden rounded-xl border shadow-lg"
+              key={`${copy}-${screen.url}`}
+            >
+              <ScreenShot screen={screen} />
+            </div>
+          )),
+        )}
       </div>
     ))}
   </>
