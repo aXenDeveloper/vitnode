@@ -6,7 +6,10 @@ import type { ContentId } from "@/content/ids";
 
 import { buildRoute } from "@/builders";
 import { CONTENT_ACCESS_PRIVATE_HEADERS } from "@/content/access/server/http";
-import { CONTENT_ID_KEY_LENGTH } from "@/content/const";
+import {
+  CONTENT_ID_KEY_LENGTH,
+  CONTENT_LOCALE_MAX_LENGTH,
+} from "@/content/const";
 import { contentIdKey, parseContentId } from "@/content/ids";
 import { contentDefinitionOf, findContentModel } from "@/content/server/model";
 import { readablePublicContentIds } from "@/content/server/reaction-target";
@@ -42,6 +45,8 @@ const viewsModelOf = (c: Context, contentTypeId: string) => {
 };
 
 const zodContentTypeId = z.string().trim().min(1).max(100);
+/** The locale the page read the records in; only localized types use it. */
+const zodLocale = z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH).optional();
 
 export const contentViewRecordRoute = buildRoute({
   route: {
@@ -59,6 +64,7 @@ export const contentViewRecordRoute = buildRoute({
                 z.string().trim().min(1).max(CONTENT_ID_KEY_LENGTH),
                 z.number().int().positive(),
               ]),
+              locale: zodLocale,
             }),
           },
         },
@@ -87,7 +93,12 @@ export const contentViewRecordRoute = buildRoute({
       return c.json(notCounted, 200, CONTENT_ACCESS_PRIVATE_HEADERS);
     }
 
-    const readable = await readablePublicContentIds(c, model, [itemId]);
+    const readable = await readablePublicContentIds(
+      c,
+      model,
+      [itemId],
+      body.locale,
+    );
     if (!readable.has(contentIdKey(itemId))) {
       return c.json(notCounted, 200, CONTENT_ACCESS_PRIVATE_HEADERS);
     }
@@ -151,6 +162,7 @@ export const contentViewCountsRoute = buildRoute({
       query: z.object({
         contentTypeId: zodContentTypeId,
         ids: z.string().regex(ITEM_IDS).openapi({ example: "12,13,14" }),
+        locale: zodLocale,
       }),
     },
     responses: {
@@ -187,7 +199,12 @@ export const contentViewCountsRoute = buildRoute({
         }),
       ).values(),
     ] as ContentId[];
-    const readable = await readablePublicContentIds(c, model, ids);
+    const readable = await readablePublicContentIds(
+      c,
+      model,
+      ids,
+      query.locale,
+    );
     const visible = ids.filter(id => readable.has(contentIdKey(id)));
     const counts = await readContentViewCounts(c.get("db"), {
       contentTypeId: definition.id,

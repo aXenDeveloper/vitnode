@@ -78,7 +78,7 @@ if (args.help) {
   --admin-password <pw>   (default Test123!)
   --seed <text>           Changes who reacts to what (default vitnode-demo)
   --days <n>              How far back the content goes (default 42)
-  --no-backdate           Leave everything dated now (no database access)
+  --no-backdate           Leave everything dated now and unviewed (no database access)
   --database-url <url>    Postgres for backdating (default POSTGRES_URL, from apps/web/.env)
   --redis-url <url>       Redis to clear after backdating (default REDIS_URL)
   --cleanup <runId|last>  Delete everything a run created, then exit

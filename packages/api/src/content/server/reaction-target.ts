@@ -25,12 +25,15 @@ const PREVIEW_TITLE_LENGTH = 200;
 
 /**
  * The ids among `ids` the visitor can read publicly, as the public API decides
- * it: published, visible and inside scopes they may read. Server-only.
+ * it: published, visible and inside scopes they may read. A localized type is
+ * read in `locale` (the default locale when omitted), so a record published
+ * only in another language counts as readable there. Server-only.
  */
 export const readablePublicContentIds = async (
   c: Context,
   model: AnyContentModel,
   ids: ContentId[],
+  locale?: string,
 ): Promise<Set<string>> => {
   const service = model.publicService?.(c);
   if (!service || ids.length === 0) return new Set();
@@ -46,7 +49,9 @@ export const readablePublicContentIds = async (
 
   // Localized types have no batch read; a page of reactions is small.
   const found = await Promise.all(
-    ids.map(async id => ((await service.findById(id as never)) ? id : null)),
+    ids.map(async id =>
+      (await service.findById(id as never, { locale })) ? id : null,
+    ),
   );
 
   return new Set(found.flatMap(id => (id === null ? [] : [contentIdKey(id)])));

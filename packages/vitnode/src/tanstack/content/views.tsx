@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { EyeIcon } from "lucide-react";
 import React from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { ShortNumber } from "@/components/ui/short-number";
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
@@ -25,9 +25,15 @@ const CONTENT_VIEWS_QUERY_ROOT = ["@vitnode/core", "content-views"] as const;
 export const recordContentView = async ({
   contentTypeId,
   itemId,
+  locale,
 }: {
   contentTypeId: string;
   itemId: number | string;
+  /**
+   * The locale the page shows the record in. A localized record is readable,
+   * and so counted, when this translation is published.
+   */
+  locale?: string;
 }): Promise<null | { counted: boolean; viewCount: number }> => {
   try {
     const res = await fetcher({
@@ -35,7 +41,7 @@ export const recordContentView = async ({
       method: "post",
       module: "content",
       path: "/views",
-      args: { body: { contentTypeId, itemId } },
+      args: { body: { contentTypeId, itemId, locale } },
     });
     if (!res.ok) return null;
 
@@ -50,7 +56,8 @@ export const recordContentView = async ({
  * count: the live count once the server answered, `initial` until then. Fires
  * once per record in the browser, never during a server render; pass `id:
  * null` to skip, for a hidden record or one not loaded yet. Failures are
- * ignored. The content type needs `views: true`.
+ * ignored. The content type needs `views: true`. Sends the page's locale, so
+ * a localized record counts in the translation the reader opened.
  *
  * The same request ranks the record in search, so a page that uses this hook
  * does not also need `useRecordView`.
@@ -78,6 +85,7 @@ export const useContentView = ({
   /** A count the server already rendered, shown until the live one is in. */
   initial?: number;
 }): number | undefined => {
+  const locale = useLocale();
   const key = id === null ? null : `${contentTypeId}:${id}`;
   const [live, setLive] = React.useState<{ key: string; value: number }>();
 
@@ -86,29 +94,35 @@ export const useContentView = ({
     if (id === null || key === null) return;
     let isCurrent = true;
 
-    void recordContentView({ contentTypeId, itemId: id }).then(result => {
-      if (isCurrent && result) setLive({ key, value: result.viewCount });
-    });
+    void recordContentView({ contentTypeId, itemId: id, locale }).then(
+      result => {
+        if (isCurrent && result) setLive({ key, value: result.viewCount });
+      },
+    );
 
     return () => {
       isCurrent = false;
     };
-  }, [contentTypeId, id, key]);
+  }, [contentTypeId, id, key, locale]);
 
   return live !== undefined && live.key === key ? live.value : initial;
 };
 
 /**
  * View counts of up to 100 records of one content type with `views`, keyed by
- * id as a string; records the reader may not read are missing. For lists that
- * render server-side without counts and fill them in after hydration.
+ * id as a string; records the reader may not read in `locale` are missing.
+ * For lists that render server-side without counts and fill them in after
+ * hydration.
  */
 export const contentViewCountsQueryOptions = ({
   contentTypeId,
   ids,
+  locale,
 }: {
   contentTypeId: string;
   ids: readonly (number | string)[];
+  /** The locale the list shows the records in. */
+  locale?: string;
 }) => {
   const unique = [...new Set(ids.map(String))].slice(0, 100);
 
@@ -120,7 +134,7 @@ export const contentViewCountsQueryOptions = ({
         method: "get",
         module: "content",
         path: "/views",
-        args: { query: { contentTypeId, ids: unique.join(",") } },
+        args: { query: { contentTypeId, ids: unique.join(","), locale } },
         options: { signal },
       });
       if (!res.ok) throw new Error("Loading the view counts failed.");
@@ -128,15 +142,21 @@ export const contentViewCountsQueryOptions = ({
 
       return new Map(items.map(item => [item.id, item.viewCount]));
     },
-    queryKey: [...CONTENT_VIEWS_QUERY_ROOT, contentTypeId, unique] as const,
+    queryKey: [
+      ...CONTENT_VIEWS_QUERY_ROOT,
+      contentTypeId,
+      locale,
+      unique,
+    ] as const,
     staleTime: OPERATIONAL_STALE_TIME,
   });
 };
 
 /**
  * View counts of a list of records, loaded in the browser after hydration so
- * the server render stays shared. `undefined` until they are in, or when they
- * failed: a list shows no count rather than a wrong one.
+ * the server render stays shared, in the page's locale. `undefined` until
+ * they are in, or when they failed: a list shows no count rather than a wrong
+ * one.
  *
  * @example
  * ```tsx
@@ -152,8 +172,11 @@ export const contentViewCountsQueryOptions = ({
 export const useContentViewCounts = (input: {
   contentTypeId: string;
   ids: readonly (number | string)[];
-}): Map<string, number> | undefined =>
-  useQuery(contentViewCountsQueryOptions(input)).data;
+}): Map<string, number> | undefined => {
+  const locale = useLocale();
+
+  return useQuery(contentViewCountsQueryOptions({ ...input, locale })).data;
+};
 
 const ContentViewCountInner = ({
   className,

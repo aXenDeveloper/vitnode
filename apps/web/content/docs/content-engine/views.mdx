@@ -61,7 +61,10 @@ export const topicContentType = defineContentType({
 Call `useContentView` in the topic page component, `plugins/forum/src/pages/topic-page.tsx`, and render the count it returns with `ContentViewCount`:
 
 ```tsx title="plugins/forum/src/pages/topic-page.tsx"
-import { ContentViewCount, useContentView } from '@vitnode/core/tanstack/content'
+import {
+  ContentViewCount,
+  useContentView,
+} from '@vitnode/core/tanstack/content'
 
 import { topicContentType } from '@/content/topic'
 
@@ -120,11 +123,11 @@ npm run db:migrate
 
 The server counts a view when all of these hold:
 
-| Rule                     | Behavior                                                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| The reader may read it   | The record is published, not hidden and inside scopes the reader may read. Drafts, previews and hidden records are never counted.            |
-| Not a repeat             | One view per reader and record every 30 minutes. A member is keyed by their id, a guest by a short-lived hash of their network and browser. |
-| Not a bot or a prefetch  | Requests without a user agent, from crawlers and HTTP libraries, and prefetches (`Sec-Purpose: prefetch`) are not counted.                   |
+| Rule                    | Behavior                                                                                                                                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The reader may read it  | The record is published, not hidden and inside scopes the reader may read. A localized record is checked in the page's locale, which the hooks send. Drafts, previews and hidden records are never counted. |
+| Not a repeat            | One view per reader and record every 30 minutes. A member is keyed by their id, a guest by a short-lived hash of their network and browser.                                                                 |
+| Not a bot or a prefetch | Requests without a user agent, from crawlers and HTTP libraries, and prefetches (`Sec-Purpose: prefetch`) are not counted.                                                                                  |
 
 Authors' own views count. Nothing about a guest is stored in the database, and no cookie is set: the hash only lives in the cache for the 30-minute window. Without Redis, each API process keeps its own window in memory, so a reader switching between processes can count twice.
 
@@ -155,7 +158,7 @@ Records the reader may not read are left out of the answer. A plugin route that 
 
 ## Blog articles
 
-Blog articles work the same way. `views: true` goes on `blog.post` in `plugins/blog/src/content/post.ts`, and the article page passes `metadata.itemId` to `useContentView`, or `null` while the article is hidden. The count appears after the reading time, and the `/blog` cards load theirs with `useContentViewCounts`. Localized pages of one article share one count.
+Blog articles work the same way. `views: true` goes on `blog.post` in `plugins/blog/src/content/post.ts`, and the article page passes `metadata.itemId` to `useContentView`, or `null` while the article is hidden. The count appears after the reading time, and the `/blog` cards load theirs with `useContentViewCounts`. Localized pages of one article share one count, and an article published only in Polish still counts its views on the Polish page.
 
 Deleting a record deletes its count in the same transaction. Duplicating a record starts the copy at zero.
 
