@@ -8,7 +8,11 @@ import { PaymentReceivedScene } from '@/site/home/illustrations/bento/payment-re
 import { ReportQueueScene } from '@/site/home/illustrations/bento/report-queue'
 import { SearchDialogScene } from '@/site/home/illustrations/bento/search-dialog'
 import { TranslatedPostScene } from '@/site/home/illustrations/bento/translated-post'
-import { MarketingSection, SectionHeading } from '@/site/marketing/shared'
+import {
+  headingMark,
+  MarketingSection,
+  SectionHeading,
+} from '@/site/marketing/shared'
 
 type TileKey =
   | 'account'
@@ -108,7 +112,7 @@ export const BentoSection = () => {
         align="center"
         eyebrow={t('eyebrow')}
         id="features-title"
-        title={t('title')}
+        title={t.rich('title', { mark: headingMark })}
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">

@@ -3,7 +3,7 @@
     "home": {
       "bento": {
         "eyebrow": "Built in",
-        "title": "From your first member to your first sale.",
+        "title": "From your first member to your <mark>first sale</mark>.",
         "account": {
           "title": "One account for everything your community does.",
           "desc": "Add a blog, a forum or paid access later. Members keep one login and one profile.",
@@ -184,13 +184,16 @@
         }
       },
       "cta": {
-        "description": "One command gives you accounts, roles, moderation and an admin panel. Free, open source and yours to host.",
-        "star": "Star on GitHub",
-        "title": "Start building your community today."
+        "title": "Everything a community needs, <mark>from the first minute</mark>.",
+        "points": {
+          "core": "Members, roles, moderation and an admin panel",
+          "agents": "Docs your AI agent can read, so it builds with you",
+          "license": "Open source under the MIT licence"
+        }
       },
       "faq": {
         "eyebrow": "FAQ",
-        "title": "What people ask before installing",
+        "title": "<mark>Good question.</mark> The cat asked that too.",
         "items": {
           "what": {
             "question": "What is VitNode?",
@@ -198,7 +201,7 @@
           },
           "free": {
             "question": "Is VitNode free to use?",
-            "answer": "Yes. VitNode is <license>MIT-licensed</license>: no paid tiers, no per-member pricing, no lock-in. You run it on your own server and own your data. The only bills are your hosting and, if you switch them on, your AI providers."
+            "answer": "Yes. VitNode is <license>MIT-licensed</license> open source, with no per-member pricing and no lock-in. Your members and your data stay yours. If you switch AI features on, your AI provider bills you for them."
           },
           "ready": {
             "question": "Can I run my community on VitNode today?",
@@ -209,8 +212,8 @@
             "answer": "Day-to-day running happens in the AdminCP, no code needed. Installing and extending still need a terminal, and that is where an AI coding agent like Claude Code earns its keep: the docs ship as <code>llms-full.txt</code>, so your agent can read them and do the setup with you."
           },
           "hosting": {
-            "question": "Where can I host it, and what does it need to run?",
-            "answer": "Anywhere Node.js 22+ or Bun runs: your own server, Docker or Cloudflare Workers. It needs PostgreSQL; Redis is optional and speeds up caching. The generator can add a Docker Compose file with both. Start with the <setup>setup guide</setup>."
+            "question": "What does it need to run?",
+            "answer": "Node.js 22+ or Bun, and PostgreSQL. Redis is optional and speeds up caching. The generator can add a Docker Compose file with both. Start with the <setup>setup guide</setup>."
           },
           "plugins": {
             "question": "How do I add features VitNode does not ship with, like a forum, a blog or paid content for members?",
@@ -223,14 +226,17 @@
           "ai": {
             "question": "Which AI models does it work with, and who pays for them?",
             "answer": "Any model the Vercel AI SDK supports: OpenAI, Anthropic, Google and more. You bring your own keys, set a monthly budget in the AdminCP and choose which roles get AI. Members spend AI points, so nobody burns through the budget in an afternoon."
+          },
+          "catch": {
+            "question": "Is there a catch?",
+            "answer": "Yes. 2.0 is still a canary, so expect rough edges and breaking changes. That is the whole list."
           }
         }
       },
       "hero": {
         "copied": "Copied",
         "copy_command": "Copy install command",
-        "description": "Add whatever your community needs as it grows, all on one account. Every member and every cent you earn stays with you.",
-        "explore": "Explore what you can build",
+        "description": "Members and an admin panel come first. A forum, a blog, a shop or that idea you had in the shower come later as plugins, all behind one login.",
         "scene": {
           "all": {
             "off": "Connect them all",
@@ -265,15 +271,263 @@
             "walker": "Crossing over with the account they already have."
           }
         },
-        "start": "Get started",
+        "start": "Create your app",
         "title": {
-          "accent": "a place to belong",
-          "lead": "Give your people"
+          "accent": "your community lives in",
+          "lead": "Build the app"
         },
-        "trust": {
-          "agents": "Made for AI coding agents",
-          "license": "MIT licence",
-          "open_source": "Open source"
+        "note": "No credit card required. There is nowhere to put one.",
+        "source": "Steal our code (legally)",
+        "docs": "Docs",
+        "canary": "VitNode 2.0 · Canary · very early build"
+      },
+      "gallery": {
+        "eyebrow": "What you can build",
+        "label": "Screens from a VitNode app",
+        "show": "Show the {name} screen",
+        "previous": "Previous screen",
+        "next": "Next screen",
+        "pause": "Pause the strip",
+        "play": "Play the strip",
+        "shots": {
+          "forum": {
+            "label": "Forum",
+            "title": "Answer a question once.",
+            "line": "The forum keeps it, search engines find it, and you stop typing the same reply every Monday."
+          },
+          "topic": {
+            "label": "Topic",
+            "title": "Let members do the talking.",
+            "line": "Replies, reactions and points. The best answer rises to the top, and you never have to referee."
+          },
+          "blog": {
+            "label": "Blog",
+            "title": "Publish while you sleep.",
+            "line": "Write it on Sunday, schedule it for Tuesday, take the credit on Wednesday."
+          },
+          "shop": {
+            "label": "Shop",
+            "title": "Get paid without the awkward invoice.",
+            "line": "A Stripe checkout for members who are already signed in. VitNode takes no cut."
+          },
+          "profile": {
+            "label": "Members",
+            "title": "Know who your regulars are.",
+            "line": "Roles, reputation and a timeline for every member, so you can tell a founding member from someone who joined on Tuesday."
+          },
+          "admin": {
+            "label": "Admin panel",
+            "title": "Run it without calling a developer.",
+            "line": "Articles, members and roles in one admin panel. The developer can stay on holiday."
+          }
+        }
+      },
+      "ai": {
+        "eyebrow": "AI, built in",
+        "title": "<mark>One budget</mark> feeds every AI feature. Pick one to see it.",
+        "description": "You bring the model and the keys. VitNode shares them with the whole site and keeps the bill inside the limit you set, so the invoice is never the surprise.",
+        "diagram": "OpenAI, Anthropic, Google Gemini or any other model you connect feeds one monthly budget, and that budget feeds every AI feature below.",
+        "features_label": "AI features",
+        "pause": "Stop the features from changing by themselves",
+        "play": "Let the features change by themselves",
+        "features": {
+          "write": {
+            "label": "Quick Ask",
+            "text": "Select some text and this opens right next to it. Proofread, rewrite, shorten or soften the reply you wrote while annoyed.",
+            "alt": "The new topic page of the forum with a sentence selected in the editor and the Quick Ask popover open beside it."
+          },
+          "translate": {
+            "label": "Translation",
+            "text": "Readers get each post in their own language. It is translated once and shared with everyone, so you pay for it once too.",
+            "alt": "A forum topic read in Polish, with a note under the post saying it was automatically translated and a link to show the original."
+          },
+          "alt": {
+            "label": "Alt text",
+            "text": "Each uploaded image is described once and the description follows it into every language, so nobody types “photo of a cat” by hand. Text you wrote is never replaced.",
+            "alt": "The files screen of the admin panel with the ALT text sheet open for a photo of an iced latte."
+          },
+          "review": {
+            "label": "Article review",
+            "text": "Before an article goes out, the blog reads it and says what is unclear or missing, like an editor who never sighs. Nothing changes until you apply a fix.",
+            "alt": "The article editor in the admin panel with the AI review sheet open, listing one thing worth fixing and two nice to have."
+          },
+          "actions": {
+            "label": "AI actions",
+            "text": "Every AI feature is a switch in the admin panel, with its own model and limits. Off is also a setting.",
+            "alt": "The AI actions screen of the admin panel, a list of AI features from the blog and core plugins, each with a switch."
+          },
+          "more": {
+            "label": "And more",
+            "text": "Plugins add their own AI actions. All of them draw on the same budget and show up in one overview.",
+            "alt": "The AI overview of the admin panel with this month's spend, cost per run, runs and a chart of the running total."
+          }
+        },
+        "budget": {
+          "label": "Monthly budget",
+          "unit": "a month",
+          "using": "Using it now:",
+          "waiting": "Waiting:",
+          "notice": "The monthly budget is used up, so new AI work waits until next month or a higher limit."
+        }
+      },
+      "companies": {
+        "eyebrow": "For companies",
+        "title": "Your members, your data and your domain stay yours.",
+        "description": "VitNode is open source under the MIT licence, so your community is never rented. The licence costs the same at a hundred members as at a million.",
+        "meter": {
+          "members": "Members",
+          "cost": "Licence cost",
+          "caption": "We tried to make this number go up. It refused.",
+          "note": "AI features, if you switch them on, are billed by your AI provider."
+        },
+        "values": {
+          "account": {
+            "title": "One account for every product",
+            "desc": "Forum, blog and shop share one login, with 15 sign-in providers and passkeys."
+          },
+          "control": {
+            "title": "Roles and audit logs",
+            "desc": "Decide who can do what with roles and staff permissions, then see who did it."
+          },
+          "stack": {
+            "title": "Built on a stack you know",
+            "desc": "TanStack Start, Hono, Drizzle and PostgreSQL, so your team can read every line."
+          },
+          "data": {
+            "title": "Your data stays yours",
+            "desc": "Members, posts and payments live in standard PostgreSQL, in no proprietary format."
+          },
+          "languages": {
+            "title": "Every language you sell in",
+            "desc": "Translate field by field with a fallback language. AI translation stays inside a monthly budget."
+          },
+          "code": {
+            "title": "Your roadmap in your code",
+            "desc": "Internal features are plugins that your team or your agent writes and owns."
+          }
+        },
+        "canary": "VitNode 2.0 is a canary build. Evaluate and prototype now, and plan production for the stable release.",
+        "solutions": "See all solutions"
+      },
+      "pet": {
+        "label": "Pet Tabby, the VitNode cat",
+        "nudge": "Nudge Tabby off the block",
+        "hide": "Make Tabby hide",
+        "read": "Let Tabby read the headline",
+        "type": "Let Tabby type the install command"
+      }
+    },
+    "plugins": {
+      "section": {
+        "eyebrow": "Plugins",
+        "title": "<mark>Forum</mark> today, <mark>blog</mark> tomorrow, the rest when you like.",
+        "description": "Each plugin brings its own pages and admin screens. Members keep the account they already have, and nobody has to reset a password.",
+        "views": "Screens of the {name} plugin",
+        "own": "Need something neither of them does? Every feature in VitNode is a plugin, and the next one can be yours. The cat is not a plugin.",
+        "own_link": "How plugins work"
+      },
+      "page": {
+        "eyebrow": "Plugin",
+        "start": "Create your app",
+        "live": "See it on this site",
+        "included": {
+          "eyebrow": "Comes with VitNode",
+          "title": "The parts this plugin never had to build.",
+          "description": "Every plugin stands on the same base, so these work from the first day.",
+          "items": {
+            "account": {
+              "title": "One account",
+              "text": "Members sign in once and use every plugin with the same profile."
+            },
+            "search": {
+              "title": "Search",
+              "text": "Members find an old answer before they finish typing the question."
+            },
+            "notifications": {
+              "title": "Notifications",
+              "text": "Replies and mentions bring people back, on the site and by email."
+            },
+            "moderation": {
+              "title": "Moderation",
+              "text": "Reports, escalating warnings and approval for first posts."
+            },
+            "languages": {
+              "title": "Languages",
+              "text": "AI translates a post once, within a monthly budget you set."
+            },
+            "roles": {
+              "title": "Roles",
+              "text": "Decide who reads, who posts and who moderates."
+            }
+          }
+        }
+      },
+      "items": {
+        "forum": {
+          "name": "Forum",
+          "promise": "Members answer each other, and every answer becomes a page people find. You get to stop being the help desk.",
+          "link": "See the forum plugin",
+          "heading": "A forum where the best answer rises on its own.",
+          "lead": "Topics, replies, reactions and points, in a tree of forums you arrange yourself. Every answer is a public page that search engines can send new people to.",
+          "views": {
+            "list": {
+              "label": "Topic feed",
+              "text": "Hot, new, active or top. Members choose how they read.",
+              "title": "A feed that puts the good topics first.",
+              "detail": "Members sort by hot, new, active or top, for this week or for all time. The tree of forums stays beside the feed, so nobody gets lost."
+            },
+            "page": {
+              "label": "Topic",
+              "text": "Replies, reactions and points in one thread, with a follow button for people who need to know how it ends.",
+              "title": "One question, one page, every answer.",
+              "detail": "Points lift the useful replies, and a reaction says thanks without a new post. Members who follow a topic hear about every reply."
+            },
+            "admin": {
+              "label": "Admin panel",
+              "text": "Drag forums into a tree, up to four levels deep.",
+              "title": "Arrange your forums by dragging them.",
+              "detail": "Nest forums up to four levels deep, reorder them by hand and decide who publishes straight away. The developer can stay out of it."
+            },
+            "extra": {
+              "label": "Single forum",
+              "text": "Each forum gets a cover, a description and its own follow button.",
+              "title": "Every forum has its own front door.",
+              "detail": "A cover photo, a description, topic and comment counts, and a follow button for members who only came for the espresso."
+            }
+          }
+        },
+        "blog": {
+          "name": "Blog",
+          "promise": "Publish with drafts, scheduling and a translation for every field. The writing is still up to you.",
+          "link": "See the blog plugin",
+          "heading": "A blog that publishes while you sleep.",
+          "lead": "Articles with categories, several authors, cover images and comments. Write the draft on Sunday, schedule it for Tuesday and translate it field by field.",
+          "views": {
+            "list": {
+              "label": "Blog page",
+              "text": "The newest article up front, the others beside it with their categories.",
+              "title": "A front page that leads with your newest article.",
+              "detail": "The latest article gets the big cover and the earlier ones line up next to it. Each category has a page of its own."
+            },
+            "page": {
+              "label": "Article",
+              "text": "A cover, the authors, a table of contents and comments, for readers with opinions.",
+              "title": "An article page built for reading.",
+              "detail": "A cover photo, the authors, the reading time and a table of contents. Members comment below with the account they already have."
+            },
+            "admin": {
+              "label": "Admin panel",
+              "text": "Drafts and published articles in one list, with filters for the drafts you forgot about.",
+              "title": "Every article in one list.",
+              "detail": "Search the list, filter it by status and visibility, and see who wrote what. Drafts sit next to published articles."
+            },
+            "extra": {
+              "label": "Editor",
+              "text": "Each field has a language switch, and a draft has a private preview link.",
+              "title": "Write once, translate field by field.",
+              "detail": "The title, the address and the text each have a language switch. Save a draft, share a private preview link, or schedule the article for later."
+            }
+          }
         }
       }
     },
@@ -290,7 +544,8 @@
       "discover_description": "Fresh posts from every corner of the site.",
       "browse": "Browse",
       "browse_description": "A paginated list, shipped by the newsroom plugin.",
-      "search": "Search"
+      "search": "Search",
+      "solutions": "Solutions"
     },
     "meta": {
       "home": {
@@ -300,6 +555,14 @@
       "plugins": {
         "title": "Plugins - The Blog, the Example and Features of Your Own",
         "description": "Every VitNode feature ships as a plugin. Meet the blog plugin, the example plugin for learning, and see what a plugin of your own looks like."
+      },
+      "plugin_forum": {
+        "title": "Forum Plugin - Topics, Replies, Reactions and Points",
+        "description": "The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens."
+      },
+      "plugin_blog": {
+        "title": "Blog Plugin - Drafts, Scheduling and Translations",
+        "description": "The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens."
       },
       "solutions": {
         "title": "Solutions - Five Sites Built with VitNode",

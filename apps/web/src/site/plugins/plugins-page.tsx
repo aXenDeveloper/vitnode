@@ -16,7 +16,7 @@ import {
 import type { ScreenKey } from '@/site/marketing/screens'
 
 import { InfiniteSlider } from '@/site/home/infinite-slider'
-import { PLUGIN_IDEAS } from '@/site/home/sections/plugins'
+import { PLUGIN_IDEAS } from '@/site/home/plugin-ideas'
 import { MarketingPage } from '@/site/marketing/marketing-page'
 import { ScreenFrame } from '@/site/marketing/screen-frame'
 import { SCREENS } from '@/site/marketing/screens'

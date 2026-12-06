@@ -1,16 +1,23 @@
 import { Link } from '@tanstack/react-router'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
+import { SpacePet } from '@/site/home/illustrations/space-pet'
 import { InstallCommand } from '@/site/marketing/install-command'
-import { REPOSITORY_URL } from '@/site/marketing/links'
 import { ParallaxDust } from '@/site/marketing/parallax-dust'
-import { BUTTON, GitHubIcon } from '@/site/marketing/shared'
+import { BUTTON, headingMark } from '@/site/marketing/shared'
+
+/** Three true lines before the button, for a reader who needs a last reason. */
+const POINTS = ['core', 'agents', 'license'] as const
 
 export const FinalCtaSection = () => {
   const t = useTranslations('site.home')
+  // Tabby floats in the blue: its ship fires up when the main button is in reach, and it is delighted when the command is copied.
+  const [isReady, setIsReady] = useState(false)
+  const [copies, setCopies] = useState(0)
 
   return (
     <section
@@ -27,16 +34,26 @@ export const FinalCtaSection = () => {
         <span className="absolute inset-0 bg-linear-to-r from-blue-950/80 via-blue-950/30 to-transparent" />
       </div>
 
-      <div className="dark container mx-auto flex flex-col gap-6 px-4 pt-24 pb-48 sm:px-6 sm:pt-32">
+      <div className="dark relative container mx-auto flex flex-col gap-6 px-4 pt-24 pb-48 sm:px-6 sm:pt-32">
         <h2
-          className="max-w-xl text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl"
+          className="mk-title-on-color max-w-xl text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl"
           id="final-cta-title"
         >
-          {t('cta.title')}
+          {t.rich('cta.title', { mark: headingMark })}
         </h2>
-        <p className="max-w-lg text-lg leading-relaxed text-pretty text-white/80">
-          {t('cta.description')}
-        </p>
+        <ul className="flex max-w-xl flex-col gap-3">
+          {POINTS.map((point) => (
+            <li
+              className="flex items-start gap-3 text-lg leading-snug text-pretty text-white/90"
+              key={point}
+            >
+              <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15">
+                <Check aria-hidden className="size-3.5 text-white" />
+              </span>
+              {t(`cta.points.${point}`)}
+            </li>
+          ))}
+        </ul>
         <div className="flex flex-wrap items-center gap-3">
           <Link
             className={cn(
@@ -44,31 +61,40 @@ export const FinalCtaSection = () => {
               BUTTON,
               'mk-press bg-white text-blue-950 hover:bg-white/90',
             )}
+            onBlur={() => {
+              setIsReady(false)
+            }}
+            onFocus={() => {
+              setIsReady(true)
+            }}
+            onMouseEnter={() => {
+              setIsReady(true)
+            }}
+            onMouseLeave={() => {
+              setIsReady(false)
+            }}
             params={{ _splat: 'dev/setup' }}
             to="/docs/$"
           >
             {t('hero.start')}
             <ArrowRight aria-hidden />
           </Link>
-          <a
-            className={cn(
-              buttonVariants({ size: 'lg', variant: 'outline' }),
-              BUTTON,
-              'mk-press border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white',
-            )}
-            href={REPOSITORY_URL}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            <GitHubIcon />
-            {t('cta.star')}
-          </a>
           <InstallCommand
-            className="bg-white/10 ring-white/20 text-white [&_button]:text-white/70 [&_span]:text-white/60"
+            className="bg-white/10 text-white ring-white/20 [&_button]:text-white/70 [&_span]:text-white/60"
             copiedLabel={t('hero.copied')}
             copyLabel={t('hero.copy_command')}
+            onCopy={() => {
+              setCopies((count) => count + 1)
+            }}
           />
         </div>
+
+        {/* In the flow on phones, so it never covers the text; beside the text on wide screens. */}
+        <SpacePet
+          burst={{ key: copies, state: 'love' }}
+          className="mk-cta-pet w-56 self-end sm:w-64 lg:w-96"
+          isBoosting={isReady}
+        />
       </div>
     </section>
   )

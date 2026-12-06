@@ -100,6 +100,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/news/:slug' },
   { path: '/stories/:slug' },
   { path: '/users/:nameCode' },
+  { path: '/plugins/:slug' },
   { path: '/solutions/:slug' },
   { path: '/admin/:section/*' },
   { path: '/admin' },

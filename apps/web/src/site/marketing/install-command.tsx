@@ -9,12 +9,31 @@ const COPIED_MS = 1500
 
 export const InstallCommand = ({
   className,
+  command = INSTALL_COMMAND,
   copiedLabel,
   copyLabel,
+  isMultiline = false,
+  onCopy,
+  prefix = '$',
+  typed,
 }: {
   className?: string
+  /** The text shown and copied. Defaults to the create-app command. */
+  command?: string
   copiedLabel: string
   copyLabel: string
+  /** Lets a long text wrap onto more lines on a narrow screen. */
+  isMultiline?: boolean
+  /** Runs after the text has reached the clipboard. */
+  onCopy?: () => void
+  /** The prompt character drawn before the text. */
+  prefix?: string
+  /**
+   * How many characters of the text are drawn, for typing it out. The rest
+   * keeps its room, so the card never changes size, and the whole text is
+   * still what gets copied and read out. Leave it out to draw all of it.
+   */
+  typed?: number
 }) => {
   const [isCopied, setIsCopied] = useState(false)
   const timer = useRef<number | undefined>(undefined)
@@ -28,12 +47,13 @@ export const InstallCommand = ({
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(INSTALL_COMMAND)
+      await navigator.clipboard.writeText(command)
     } catch {
       return
     }
 
     setIsCopied(true)
+    onCopy?.()
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
       setIsCopied(false)
@@ -43,14 +63,35 @@ export const InstallCommand = ({
   return (
     <Card
       className={cn(
-        'h-11 w-fit max-w-full flex-row items-center gap-2 py-0 pr-1 pl-4 font-mono',
+        'w-fit max-w-full flex-row items-center gap-2 pr-1 pl-4 font-mono',
+        isMultiline ? 'min-h-11 py-1' : 'h-11 py-0',
         className,
       )}
     >
       <span aria-hidden className="text-muted-foreground select-none">
-        $
+        {prefix}
       </span>
-      <code className="truncate">{INSTALL_COMMAND}</code>
+      <code
+        className={cn(
+          'min-w-0 flex-1',
+          isMultiline ? 'text-sm leading-relaxed wrap-anywhere' : 'truncate',
+        )}
+      >
+        {typed === undefined ? (
+          command
+        ) : (
+          <>
+            <span className="sr-only">{command}</span>
+            <span aria-hidden>{command.slice(0, typed)}</span>
+            <span aria-hidden className="mk-anim-caret text-primary">
+              ▍
+            </span>
+            <span aria-hidden className="invisible">
+              {command.slice(typed + 1)}
+            </span>
+          </>
+        )}
+      </code>
       <button
         aria-label={isCopied ? copiedLabel : copyLabel}
         className="mk-press text-muted-foreground hover:text-foreground hover:bg-muted relative flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors before:absolute before:-inset-1"
