@@ -120,183 +120,6 @@
   }
 }
 
-@keyframes mk-plug {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  5% {
-    opacity: 1;
-  }
-  20%,
-  86% {
-    offset-distance: 100%;
-    opacity: 1;
-  }
-  92%,
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
-  }
-}
-
-.mk-anim-plug {
-  offset-rotate: 0deg;
-  animation: mk-plug 12s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-@keyframes mk-plug-nav {
-  0%,
-  18% {
-    opacity: 0.3;
-  }
-  24%,
-  86% {
-    opacity: 1;
-  }
-  92%,
-  100% {
-    opacity: 0.3;
-  }
-}
-
-.mk-anim-plug-nav {
-  animation: mk-plug-nav 12s ease-in-out infinite;
-}
-
-.mk-integration-comb {
-  --hex-w: min(8rem, (100vw - 2rem) / 4.35);
-  --hex-gap: calc(var(--hex-w) * 0.1);
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mk-integration-comb[data-layout='wide'] {
-  display: none;
-}
-
-@media (width < 40rem) {
-  .mk-integration-mark {
-    width: calc(var(--hex-w) * 0.42);
-    height: calc(var(--hex-w) * 0.42);
-  }
-}
-
-@media (width >= 40rem) {
-  .mk-integration-comb {
-    --hex-w: 5.5rem;
-  }
-
-  .mk-integration-comb[data-layout='compact'] {
-    display: none;
-  }
-
-  .mk-integration-comb[data-layout='wide'] {
-    display: flex;
-  }
-}
-
-@media (width >= 64rem) {
-  .mk-integration-comb {
-    --hex-w: 7rem;
-  }
-}
-
-.mk-integration-column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--hex-gap);
-}
-
-.mk-integration-column + .mk-integration-column {
-  margin-left: calc(var(--hex-w) * -0.25 + var(--hex-gap) * 0.8660254);
-}
-
-.mk-integration-tile {
-  display: grid;
-  width: var(--hex-w);
-  aspect-ratio: 100 / 86.6;
-  pointer-events: none;
-}
-
-.mk-integration-tile > * {
-  grid-area: 1 / 1;
-}
-
-.mk-integration-tile:focus-visible {
-  outline: none;
-}
-
-.mk-integration-hit path {
-  fill: transparent;
-  pointer-events: all;
-}
-
-.mk-integration-face {
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 8px 10px rgb(from var(--brand) r g b / 0));
-  transition:
-    translate 220ms cubic-bezier(0.23, 1, 0.32, 1),
-    scale 150ms ease-out,
-    filter 220ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.mk-integration-face > * {
-  grid-area: 1 / 1;
-}
-
-.mk-integration-outline path {
-  fill: var(--card);
-  stroke: var(--border);
-  transition: stroke 150ms ease-out;
-}
-
-.mk-integration-tile:focus-visible .mk-integration-outline path {
-  stroke: var(--ring);
-  stroke-width: 2;
-}
-
-.mk-integration-mark {
-  transition: scale 220ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mk-integration-tile:hover .mk-integration-face {
-    translate: 0 -4px;
-    filter: drop-shadow(0 8px 10px rgb(from var(--brand) r g b / 0.3));
-  }
-
-  .mk-integration-tile:hover .mk-integration-outline path {
-    stroke: color-mix(in oklch, var(--brand) 45%, transparent);
-  }
-
-  .mk-integration-tile:hover .mk-integration-mark {
-    scale: 1.08;
-  }
-}
-
-.mk-integration-tile:active .mk-integration-face {
-  scale: 0.96;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mk-integration-face,
-  .mk-integration-mark,
-  .mk-integration-outline path {
-    transition: none;
-  }
-
-  .mk-integration-tile:hover .mk-integration-face,
-  .mk-integration-tile:active .mk-integration-face,
-  .mk-integration-tile:hover .mk-integration-mark {
-    translate: none;
-    scale: none;
-  }
-}
-
 @keyframes mk-hero-rise {
   from {
     opacity: 0;
@@ -1360,4 +1183,1006 @@ body:has(.mk-final-cta) .mk-footer-rule {
   .mk-isles-flag[data-wave] {
     animation: none;
   }
+}
+
+/* Home: a control answers the pointer with one small step. */
+.mk-lift:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mk-step {
+    transition:
+      translate 150ms ease-out,
+      scale 150ms ease-out,
+      background-color 150ms ease-out;
+  }
+
+  .mk-step:hover {
+    translate: 0 -1px;
+  }
+
+  .mk-lift {
+    transition:
+      translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 180ms ease-out;
+  }
+
+  .mk-lift:hover {
+    translate: 0 -2px;
+    box-shadow: 0 14px 24px -14px rgb(0 0 0 / 0.18);
+  }
+}
+
+/* Hero: the headline rises line by line out of a mask. */
+.mk-hero-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.mk-hero-line > span {
+  display: block;
+}
+
+@keyframes mk-hero-line {
+  from {
+    translate: 0 110%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-hero-line > span {
+    animation: mk-hero-line 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--mk-n, 0) * 90ms);
+  }
+
+  [data-hero-seen] .mk-hero-line > span {
+    animation: none;
+  }
+}
+
+/* Hero: the copy stands in a clearing in a leaning wall of real screens whose columns drift slowly. */
+.mk-wall,
+.mk-wall-fade {
+  display: none;
+}
+
+.mk-wall-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mk-wall-gap);
+}
+
+@keyframes mk-wall-drift {
+  to {
+    translate: 0 calc(-50% - var(--mk-wall-gap) / 2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-anim-wall {
+    animation: mk-wall-drift var(--mk-duration, 80s) linear infinite;
+  }
+
+  .mk-anim-wall[data-reverse] {
+    animation-direction: reverse;
+  }
+}
+
+/* Narrow screens: the wall is a band of its own under the copy, at full strength. */
+.mk-wall-band-frame {
+  position: relative;
+  height: 20rem;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, black 30%);
+}
+
+.mk-wall-band {
+  --mk-wall-gap: 0.75rem;
+
+  position: absolute;
+  inset: -25% -12%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--mk-wall-gap);
+  rotate: -6deg;
+}
+
+@media (width >= 64rem) {
+  .mk-wall-band-frame {
+    display: none;
+  }
+
+  .mk-wall {
+    --mk-wall-gap: 1.25rem;
+
+    position: absolute;
+    inset: -12% -6%;
+    z-index: -1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--mk-wall-gap);
+    rotate: -6deg;
+    scale: 1.12;
+    opacity: 0.85;
+    mask-image: radial-gradient(
+      ellipse 46% 42% at 50% 52%,
+      transparent 0 48%,
+      black 100%
+    );
+  }
+
+  .mk-wall-fade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    background:
+      linear-gradient(to bottom, var(--background), transparent 22%),
+      linear-gradient(to top, var(--background), transparent 22%);
+  }
+}
+
+.mk-cell {
+  transition: fill 160ms ease-out;
+}
+
+/* Screens: an endless strip. The middle screen stands in front and its neighbours tuck in behind it. */
+.mk-strip {
+  scrollbar-width: none;
+}
+
+.mk-strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* A screen grows as it nears the middle of the strip and shrinks as it leaves, tied to the scroll itself. */
+@keyframes mk-strip-slide {
+  0%,
+  100% {
+    z-index: 0;
+    opacity: 0.35;
+    scale: 0.72;
+  }
+  50% {
+    z-index: 10;
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .mk-strip-slide {
+      animation: mk-strip-slide linear both;
+      animation-timeline: view(inline);
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+/* AI: one budget feeds every feature, and each feature is a full screen of the app. The panel is always dark. */
+.mk-ai-panel {
+  background:
+    radial-gradient(
+      60% 70% at 72% 40%,
+      color-mix(in oklab, var(--primary) 32%, transparent),
+      transparent 70%
+    ),
+    var(--background);
+}
+
+.mk-ai-surface {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, white 10%, transparent),
+    0 1px 0 0 color-mix(in oklab, white 12%, transparent) inset,
+    0 30px 60px -30px rgb(0 0 0 / 0.7);
+}
+
+/* The window: six screens in one cell, dimmed, with one bright region. */
+.mk-ai-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 1600 / 866;
+  container-type: size;
+}
+
+.mk-ai-stack {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+
+.mk-ai-shot {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mk-ai-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: rgb(3 6 14 / 0.5);
+  transition: background-color 300ms ease-out;
+}
+
+.mk-ai-frame[data-paused] .mk-ai-veil {
+  background-color: rgb(3 6 14 / 0.82);
+}
+
+/* The filter sits outside the clip, so the bright region gets a hairline and a glow. */
+.mk-ai-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.6))
+    drop-shadow(
+      0 0 1.25rem color-mix(in oklab, var(--primary) 60%, transparent)
+    );
+  transition: opacity 300ms ease-out;
+}
+
+.mk-ai-frame[data-paused] .mk-ai-glow {
+  opacity: 0.3;
+}
+
+/* The bright region is already on screen and moves to its next place: ease in and out. */
+.mk-ai-spot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  clip-path: inset(
+    var(--mk-ai-t) var(--mk-ai-r) var(--mk-ai-b) var(--mk-ai-l) round
+      clamp(0.25rem, 1.2cqw, 0.75rem)
+  );
+  transition: clip-path 420ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.mk-ai-chip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 9rem;
+  pointer-events: none;
+  translate: min(
+      calc(var(--mk-ai-cx) * 1cqw + var(--mk-ai-cdx)),
+      var(--mk-ai-cmax, calc(100cqw - 9.5rem))
+    )
+    calc(var(--mk-ai-cy) * 1cqh + var(--mk-ai-cdy));
+  transition:
+    translate 420ms cubic-bezier(0.65, 0, 0.35, 1),
+    transform 420ms cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 300ms ease-out;
+}
+
+/* A spot as tall as the frame leaves no room above or below: stand to its left. */
+.mk-ai-chip[data-beside] {
+  --mk-ai-cmax: 100cqw;
+
+  transform: translateX(-100%);
+}
+
+.mk-ai-frame[data-paused] .mk-ai-chip {
+  opacity: 0;
+}
+
+.mk-ai-notice {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 0.5rem;
+  transition:
+    opacity 150ms ease-out,
+    translate 150ms ease-out,
+    visibility 0s linear 150ms;
+}
+
+.mk-ai-notice[data-shown] {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 240ms ease-out,
+    translate 240ms cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0s;
+}
+
+.mk-ai-tab {
+  transition:
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    scale 150ms ease-out;
+}
+
+.mk-ai-tab:active {
+  scale: 0.97;
+}
+
+.mk-ai-tab[data-active] {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, white 10%, transparent),
+    0 1px 0 0 color-mix(in oklab, white 12%, transparent) inset;
+}
+
+.mk-ai-tab-icon {
+  transition:
+    background-color 200ms ease-out,
+    color 200ms ease-out;
+}
+
+/* The picked feature opens its line; the row grows on the fr track, not by height. */
+.mk-ai-more {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms ease-out;
+}
+
+.mk-ai-tab[data-active] .mk-ai-more {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 240ms ease-out 80ms;
+}
+
+/* The budget strip: the budget as a liquid in a tank. The tank is the slider. */
+.mk-ai-logo {
+  transition: opacity 300ms ease-out;
+}
+
+.mk-ai-budget[data-paused] .mk-ai-logo {
+  opacity: 0.3;
+}
+
+.mk-ai-tank {
+  box-shadow: 0 0 0 1px color-mix(in oklab, white 10%, transparent) inset;
+}
+
+/*
+ * The liquid's front edge stands under the middle of the handle (0.625rem
+ * wide), which itself never leaves the tank. The curve overshoots a little, so
+ * the liquid sloshes when it is poured.
+ */
+.mk-ai-tank-liquid {
+  translate: calc(var(--mk-ai-part) * (100% - 0.625rem) + 0.3125rem - 100%) 0;
+  transition: translate 700ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* Longer than the tank on the left, so an overshoot never shows a gap there. */
+.mk-ai-tank-body {
+  left: -4rem;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--primary) 55%, black),
+    var(--primary)
+  );
+}
+
+.mk-ai-tank-edge {
+  margin-left: -1px;
+  transition: opacity 200ms ease-out;
+}
+
+.mk-ai-tank-bubble {
+  opacity: 0;
+}
+
+.mk-ai-budget[data-paused] .mk-ai-tank-edge {
+  opacity: 0;
+}
+
+@keyframes mk-ai-tank-wave {
+  to {
+    translate: 0 -40px;
+  }
+}
+
+@keyframes mk-ai-tank-bubble {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  100% {
+    translate: 0 -4rem;
+    opacity: 0;
+  }
+}
+
+@keyframes mk-ai-live {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-anim-ai-tank-wave {
+    animation: mk-ai-tank-wave 2.2s linear infinite;
+  }
+
+  .mk-ai-budget:not([data-paused]) .mk-anim-ai-tank-bubble {
+    animation: mk-ai-tank-bubble 3.2s ease-in infinite;
+    animation-delay: calc(var(--mk-n, 0) * 0.55s);
+  }
+
+  .mk-anim-ai-live {
+    animation: mk-ai-live 1.6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-ai-spot,
+  .mk-ai-tank-liquid {
+    transition: none;
+  }
+
+  .mk-ai-chip {
+    transition: opacity 150ms ease-out;
+  }
+
+  .mk-ai-notice,
+  .mk-ai-notice[data-shown] {
+    translate: none;
+    transition:
+      opacity 150ms ease-out,
+      visibility 0s;
+  }
+
+  .mk-ai-tab:active {
+    scale: none;
+  }
+
+  .mk-ai-more,
+  .mk-ai-tab[data-active] .mk-ai-more {
+    transition: opacity 150ms ease-out;
+  }
+}
+
+/* Layers that share one grid cell and cross-fade; the shown one carries data-active. */
+.mk-swap {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.985;
+  transition:
+    opacity 180ms ease-out,
+    scale 180ms ease-out,
+    visibility 0s linear 180ms;
+}
+
+.mk-swap[data-active] {
+  visibility: visible;
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 280ms ease-out 40ms,
+    scale 320ms cubic-bezier(0.32, 0.72, 0, 1) 40ms,
+    visibility 0s;
+}
+
+/* Plugins: each plugin's screens are whole windows fanned in a stack; the picked one comes to the front. */
+.mk-plugin-note {
+  transition:
+    background-color 150ms ease-out,
+    scale 150ms ease-out;
+}
+
+.mk-plugin-note:active {
+  scale: 0.98;
+}
+
+.mk-plugin-note-icon {
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.mk-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Room for the two windows that stand behind, up and to the side. */
+  padding-top: 11%;
+  padding-inline-end: 12%;
+}
+
+.mk-deck[data-flipped] {
+  padding-inline-end: 0;
+  padding-inline-start: 12%;
+}
+
+.mk-deck-card {
+  grid-area: 1 / 1;
+  min-width: 0;
+  --mk-deck-x: 0%;
+  --mk-deck-y: 0%;
+  --mk-deck-s: 1;
+  translate: calc(var(--mk-deck-x) * var(--mk-deck-dir, 1)) var(--mk-deck-y);
+  scale: var(--mk-deck-s);
+  transform-origin: top center;
+  transition:
+    translate 460ms cubic-bezier(0.32, 0.72, 0, 1),
+    scale 460ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.mk-deck[data-flipped] .mk-deck-card {
+  --mk-deck-dir: -1;
+}
+
+.mk-deck-card[data-place='0'] {
+  z-index: 3;
+}
+
+.mk-deck-card[data-place='1'] {
+  z-index: 2;
+  --mk-deck-x: 6.5%;
+  --mk-deck-y: -6.5%;
+  --mk-deck-s: 0.94;
+}
+
+.mk-deck-card[data-place='2'] {
+  z-index: 1;
+  --mk-deck-x: 13%;
+  --mk-deck-y: -12.5%;
+  --mk-deck-s: 0.88;
+}
+
+/* A window at the back is dimmed by a veil, never by its own opacity, so nothing shows through it. */
+.mk-deck-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--background);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+}
+
+.mk-deck-card[data-place='1'] .mk-deck-veil {
+  opacity: 0.45;
+}
+
+.mk-deck-card[data-place='2'] .mk-deck-veil {
+  opacity: 0.7;
+}
+
+.mk-deck-pick {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.mk-deck-card[data-place='0'] .mk-deck-pick {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mk-deck-card:not([data-place='0']):hover .mk-deck-veil {
+    opacity: 0.2;
+  }
+
+  .mk-deck-card:not([data-place='0']):hover {
+    translate: calc(var(--mk-deck-x) * var(--mk-deck-dir, 1))
+      calc(var(--mk-deck-y) - 1.5%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-swap,
+  .mk-swap[data-active] {
+    scale: none;
+    transition:
+      opacity 150ms ease-out,
+      visibility 0s;
+  }
+
+  .mk-plugin-note:active {
+    scale: none;
+  }
+
+  .mk-deck-card {
+    transition: none;
+  }
+
+  .mk-deck-veil {
+    transition: opacity 150ms ease-out;
+  }
+}
+
+/* Tabby on the home page: a press, a small lift on hover and a pop when the pose changes. */
+.mk-pet {
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 150ms ease-out;
+}
+
+.mk-pet:active {
+  scale: 0.95;
+}
+
+.mk-pet-pose {
+  transform-origin: 50% 100%;
+}
+
+@keyframes mk-pet-pop {
+  from {
+    scale: 0.9;
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-pet-pose {
+    animation: mk-pet-pop 280ms cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mk-pet-pose {
+    transition: translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mk-pet:hover .mk-pet-pose {
+    translate: 0 -0.1875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-pet:active {
+    scale: none;
+  }
+}
+
+/* Tabby in space, on the blue field of the final call to action. */
+.mk-space-light {
+  border-radius: 999px;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.3),
+    rgb(255 255 255 / 0.1) 55%,
+    transparent
+  );
+}
+
+/* The pet keeps its own 7:8 box, right of centre, so the ship has room behind it. */
+.mk-space-pet {
+  left: 34%;
+  top: 26%;
+  width: 50%;
+  aspect-ratio: 400 / 460;
+}
+
+@keyframes mk-space-float {
+  from {
+    translate: 0 -0.5rem;
+    rotate: -4deg;
+  }
+  to {
+    translate: 0.375rem 0.5rem;
+    rotate: 5deg;
+  }
+}
+
+@keyframes mk-space-star {
+  0%,
+  100% {
+    opacity: 0.35;
+    scale: 0.7;
+  }
+  50% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes mk-space-planet {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: -0.5rem 0.375rem;
+  }
+}
+
+.mk-space-star {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* The flame is drawn pointing down from the engine and burns from there. */
+.mk-space-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transition: scale 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-boosting] .mk-space-flame {
+  scale: 1.25 1.7;
+}
+
+@keyframes mk-space-ship {
+  from {
+    translate: 0 0.25rem;
+  }
+  to {
+    translate: 0.25rem -0.375rem;
+  }
+}
+
+@keyframes mk-space-flame {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-anim-space-float {
+    animation: mk-space-float 7s ease-in-out infinite alternate;
+  }
+
+  .mk-anim-space-star {
+    animation: mk-space-star 3.2s ease-in-out infinite;
+    animation-delay: calc(var(--mk-n, 0) * -0.7s);
+  }
+
+  .mk-anim-space-planet {
+    animation: mk-space-planet 11s ease-in-out infinite alternate;
+  }
+
+  .mk-anim-space-ship {
+    animation: mk-space-ship 5s ease-in-out infinite alternate;
+  }
+
+  .mk-anim-space-flame {
+    animation: mk-space-flame 160ms ease-in-out infinite alternate;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-space-flame {
+    transition: none;
+  }
+}
+
+/* Wide screens: the scene stands in the empty right half, level with the text. */
+@media (min-width: 64rem) {
+  .mk-cta-pet {
+    position: absolute;
+    top: 50%;
+    right: 6%;
+    translate: 0 -62%;
+  }
+}
+
+/*
+ * Cat moments: Tabby living on the page's own blocks. A block that carries one
+ * gets mk-cat-block, so the cat stands on its top edge and can measure it.
+ */
+.mk-cat-block {
+  position: relative;
+  container-type: inline-size;
+}
+
+.mk-cat {
+  display: block;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Ledge: Tabby lies on the block's top edge, slips off when nudged, and climbs back. */
+.mk-cat-ledge {
+  position: absolute;
+  top: 0;
+  right: 9%;
+  width: 11.5rem;
+}
+
+/* 71.5% of the lying drawing is above the ledge. */
+.mk-cat-ledge-lift {
+  width: 100%;
+  translate: 0 -71.5%;
+}
+
+.mk-cat-ledge-body {
+  display: block;
+  transform-origin: 30% 72%;
+}
+
+.mk-cat .mk-cat-ledge-body[data-phase='slip'] {
+  rotate: 9deg;
+  translate: -3% 5%;
+  transition:
+    rotate 220ms ease-in,
+    translate 220ms ease-in;
+}
+
+/* Falling is gravity: it starts slowly and keeps speeding up. */
+.mk-cat .mk-cat-ledge-body[data-phase='fall'] {
+  rotate: 104deg;
+  translate: -14% var(--mk-cat-drop, 22rem);
+  opacity: 0;
+  transition:
+    rotate 620ms cubic-bezier(0.5, 0, 0.9, 0.5),
+    translate 620ms cubic-bezier(0.55, 0, 1, 0.45),
+    opacity 140ms linear 480ms;
+}
+
+.mk-cat .mk-cat-ledge-body[data-phase='gone'],
+.mk-cat .mk-cat-ledge-body[data-phase='paws'],
+.mk-cat .mk-cat-ledge-body[data-phase='climb'] {
+  visibility: hidden;
+}
+
+@keyframes mk-cat-settle {
+  from {
+    scale: 0.92;
+    translate: 0 -8%;
+    opacity: 0.4;
+  }
+}
+
+.mk-cat .mk-cat-ledge-body[data-phase='back'] {
+  animation: mk-cat-settle 300ms cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* The way back up: the head rises behind the edge, paws first. */
+.mk-cat-climb {
+  position: absolute;
+  top: 0;
+  left: 4%;
+  width: 46%;
+  overflow: hidden;
+  translate: 0 -100%;
+  pointer-events: none;
+}
+
+.mk-cat-climb > * {
+  translate: 0 104%;
+  transition: translate 200ms ease-in;
+}
+
+.mk-cat-climb[data-up] > * {
+  translate: 0 0;
+  transition: translate 460ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Peek: only the head shows over the edge; it ducks and comes up somewhere else. */
+.mk-cat-peek {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5.5rem;
+  overflow: hidden;
+  /* The whole clip sits above the block; where along the edge is a transform. */
+  translate: calc(var(--mk-cat-at) * (100cqw - 5.5rem)) -100%;
+}
+
+.mk-cat-peek-head {
+  translate: 0 0;
+  transition: translate 420ms cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+
+.mk-cat-peek[data-down] .mk-cat-peek-head {
+  translate: 0 104%;
+  transition: translate 200ms ease-in;
+}
+
+/* Reader: Tabby walks under the headline and the word above it lights up. */
+.mk-cat-word {
+  position: relative;
+  transition: color 200ms ease-out;
+}
+
+.mk-cat-word::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -0.08em;
+  height: 0.07em;
+  border-radius: 999px;
+  background: var(--primary);
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.mk-cat-word[data-read] {
+  color: var(--primary);
+}
+
+.mk-cat-word[data-read]::after {
+  scale: 1 1;
+}
+
+/* Tabby is already on screen and walks to the next word: ease in and out. */
+.mk-cat-reader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: var(--mk-cat-x, 0) 0;
+  transition: translate 520ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@keyframes mk-cat-step {
+  0%,
+  50%,
+  100% {
+    translate: 0 0;
+  }
+  25%,
+  75% {
+    translate: 0 -0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-cat-reader[data-walking] > * {
+    animation: mk-cat-step 520ms ease-in-out;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mk-cat > * {
+    transition: translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mk-cat:hover > * {
+    translate: 0 -0.1875rem;
+  }
+}
+
+/* Reduced motion: nothing falls, ducks or walks. Things change place with a short fade. */
+@media (prefers-reduced-motion: reduce) {
+  .mk-cat .mk-cat-ledge-body[data-phase='slip'],
+  .mk-cat .mk-cat-ledge-body[data-phase='fall'] {
+    rotate: none;
+    translate: none;
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+
+  .mk-cat .mk-cat-ledge-body[data-phase='back'] {
+    animation: none;
+  }
+
+  .mk-cat-climb > *,
+  .mk-cat-climb[data-up] > *,
+  .mk-cat-peek-head,
+  .mk-cat-peek[data-down] .mk-cat-peek-head,
+  .mk-cat-reader,
+  .mk-cat-word::after {
+    transition: none;
+  }
+}
+
+/* The caret that stands after the command while Tabby types it. */
+@keyframes mk-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-anim-caret {
+    animation: mk-caret 700ms steps(1) infinite;
+  }
+}
+
+/* The words that carry the point of a heading. */
+.mk-title-mark {
+  color: var(--mk-title-mark, var(--primary));
+}
+
+/* On a blue surface the primary colour disappears, so the words go pale. */
+.mk-title-on-color {
+  --mk-title-mark: color-mix(in oklab, var(--primary) 28%, white);
 }

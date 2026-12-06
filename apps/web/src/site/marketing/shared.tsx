@@ -1,7 +1,7 @@
 import { createLink, Link } from '@tanstack/react-router'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, TriangleAlert } from 'lucide-react'
 
 import { REPOSITORY_URL } from './links'
 
@@ -33,18 +33,36 @@ export const GitHubIcon = ({ className }: { className?: string }) => (
 export const Eyebrow = ({
   children,
   className,
+  style,
 }: {
   children: React.ReactNode
   className?: string
+  style?: React.CSSProperties
 }) => (
   <p
     className={cn(
       'text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase',
       className,
     )}
+    style={style}
   >
     {children}
   </p>
+)
+
+/** Sets `--mk-n`, the step a staggered entrance or animation delay counts from. */
+export const staggerStyle = (order: number) =>
+  ({ '--mk-n': order }) as React.CSSProperties
+
+/**
+ * Renders the `<mark>` tag of a heading message: the words that carry the
+ * point of the heading, painted in the primary colour.
+ *
+ * @example
+ * <SectionHeading title={t.rich('title', { mark: headingMark })} />
+ */
+export const headingMark = (chunks: React.ReactNode) => (
+  <span className="mk-title-mark">{chunks}</span>
 )
 
 export const SectionHeading = ({
@@ -58,7 +76,7 @@ export const SectionHeading = ({
   children?: React.ReactNode
   eyebrow?: string
   id: string
-  title: string
+  title: React.ReactNode
 }) => (
   <div
     className={cn(
@@ -184,17 +202,34 @@ export const MarketingActions = ({ className }: { className?: string }) => (
   </div>
 )
 
-export const CanaryPill = ({ className }: { className?: string }) => (
+export const CanaryPill = ({
+  children = 'VitNode 2.0 · Canary · very early build',
+  className,
+  tone = 'primary',
+}: {
+  /** The label; pass a translated one where the page is translated. */
+  children?: React.ReactNode
+  className?: string
+  /** `warning` swaps the pulsing dot for a warning sign, in the warning colour. */
+  tone?: 'primary' | 'warning'
+}) => (
   <span
     className={cn(
-      'bg-primary/10 text-primary inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold',
+      'inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold',
+      tone === 'warning'
+        ? 'bg-warn/10 text-warn dark:bg-warn/20'
+        : 'bg-primary/10 text-primary',
       className,
     )}
   >
-    <span aria-hidden className="relative flex size-2">
-      <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:animate-none" />
-      <span className="bg-primary relative inline-flex size-2 rounded-full" />
-    </span>
-    VitNode 2.0 · Canary · very early build
+    {tone === 'warning' ? (
+      <TriangleAlert aria-hidden className="size-3.5 shrink-0" />
+    ) : (
+      <span aria-hidden className="relative flex size-2">
+        <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:animate-none" />
+        <span className="bg-primary relative inline-flex size-2 rounded-full" />
+      </span>
+    )}
+    {children}
   </span>
 )

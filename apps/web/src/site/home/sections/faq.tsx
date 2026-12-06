@@ -5,10 +5,12 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@vitnode/core/components/ui/accordion'
+import { useRef, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
+import { ReaderHeadline } from '@/site/home/illustrations/cat-moments'
 import { LICENSE_URL } from '@/site/marketing/links'
-import { MarketingSection, SectionHeading } from '@/site/marketing/shared'
+import { MarketingSection } from '@/site/marketing/shared'
 
 const FAQ_ITEMS = [
   'what',
@@ -19,7 +21,11 @@ const FAQ_ITEMS = [
   'plugins',
   'languages',
   'ai',
+  'catch',
 ] as const
+
+/** Answers open on load. Replaced, never mutated, so one instance is shared. */
+const OPEN_ON_LOAD: ReadonlySet<unknown> = new Set([FAQ_ITEMS[0]])
 
 const LINK = 'text-primary font-medium underline-offset-4 hover:underline'
 
@@ -27,6 +33,9 @@ const plainText = (chunks: string) => chunks
 
 export const FaqSection = () => {
   const t = useTranslations('site.home.faq')
+  // Tabby reads the headline, and cheers each time the visitor opens an answer.
+  const open = useRef(OPEN_ON_LOAD)
+  const [found, setFound] = useState(0)
 
   const structuredData = {
     '@context': 'https://schema.org',
@@ -48,17 +57,26 @@ export const FaqSection = () => {
 
   return (
     <MarketingSection id="faq" labelledBy="faq-title">
-      <SectionHeading
-        align="center"
+      <ReaderHeadline
+        burst={{ key: found, state: 'celebrate' }}
         eyebrow={t('eyebrow')}
         id="faq-title"
-        title={t('title')}
+        title={t.markup('title', {
+          mark: (chunks) => `<mark>${chunks}</mark>`,
+        })}
       />
 
       <Accordion
         className="bg-card mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border"
         defaultValue={[FAQ_ITEMS[0]]}
         hiddenUntilFound
+        onValueChange={(value: unknown[]) => {
+          if (value.some((item) => !open.current.has(item))) {
+            setFound((count) => count + 1)
+          }
+
+          open.current = new Set(value)
+        }}
       >
         {FAQ_ITEMS.map((key) => (
           <AccordionItem

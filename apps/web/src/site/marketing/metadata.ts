@@ -37,7 +37,12 @@ export interface MarketingPageText {
 
 const MARKETING_META_NAMESPACE = 'site.meta'
 
-type TranslatedMarketingPage = 'home' | 'plugins' | 'solutions'
+type TranslatedMarketingPage =
+  | 'home'
+  | 'plugin_blog'
+  | 'plugin_forum'
+  | 'plugins'
+  | 'solutions'
 
 const messageAt = (
   messages: AbstractIntlMessages,
@@ -76,6 +81,26 @@ const everyLocale = (path: string) =>
 
 export const MARKETING_PAGES = {
   home: { description: HOME_DESCRIPTION, path: '/', title: HOME_TITLE },
+  plugin_blog: {
+    breadcrumbs: [
+      { name: 'Plugins', path: '/plugins' },
+      { name: 'Blog', path: '/plugins/blog' },
+    ],
+    description:
+      'The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens.',
+    path: '/plugins/blog',
+    title: 'Blog Plugin - Drafts, Scheduling and Translations',
+  },
+  plugin_forum: {
+    breadcrumbs: [
+      { name: 'Plugins', path: '/plugins' },
+      { name: 'Forum', path: '/plugins/forum' },
+    ],
+    description:
+      'The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens.',
+    path: '/plugins/forum',
+    title: 'Forum Plugin - Topics, Replies, Reactions and Points',
+  },
   plugins: {
     breadcrumbs: [{ name: 'Plugins', path: '/plugins' }],
     description:

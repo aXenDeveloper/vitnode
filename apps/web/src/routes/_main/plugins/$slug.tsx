@@ -1,0 +1,45 @@
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { intlQueryOptions } from '@vitnode/core/tanstack/i18n'
+
+import {
+  loadMarketingPageText,
+  MARKETING_PAGES,
+  marketingHead,
+} from '@/site/marketing/metadata'
+import { PluginBreadcrumb } from '@/site/plugins/breadcrumb'
+import { findPluginEntry, pluginEntry } from '@/site/plugins/catalog'
+import { PLUGIN_PAGE_NAMESPACES, PluginPage } from '@/site/plugins/plugin-page'
+
+const PluginRoute = () => {
+  const { slug } = Route.useLoaderData()
+
+  return <PluginPage plugin={pluginEntry(slug)} />
+}
+
+export const Route = createFileRoute('/_main/plugins/$slug')({
+  loader: async ({ context, params }) => {
+    const plugin = findPluginEntry(params.slug)
+
+    // oxlint-disable-next-line typescript/only-throw-error
+    if (!plugin) throw notFound()
+
+    const [, text] = await Promise.all([
+      context.queryClient.query({
+        ...intlQueryOptions({
+          locale: context.locale,
+          namespaces: PLUGIN_PAGE_NAMESPACES,
+        }),
+        staleTime: 'static',
+      }),
+      loadMarketingPageText(context, plugin.meta),
+    ])
+
+    return { meta: plugin.meta, slug: plugin.slug, text }
+  },
+  head: ({ loaderData }) =>
+    loaderData
+      ? marketingHead(MARKETING_PAGES[loaderData.meta], loaderData.text)
+      : {},
+  staticData: { breadcrumb: PluginBreadcrumb },
+  component: PluginRoute,
+})

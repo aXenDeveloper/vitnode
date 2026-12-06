@@ -1,108 +1,82 @@
 import {
   AMBER,
   BLUE,
-  CatMouth,
+  DEEP,
   DroopyEars,
   DROP_PATH,
   Ears,
+  Facet,
   FlatMouth,
   HappyEyes,
   HEART_PATH,
-  INDIGO,
-  LeftArm,
-  LIMP_TAIL,
-  LookUpEyes,
+  hexagon,
+  HexEye,
+  ICE,
+  LIT,
+  LOW,
   MARK_PATH,
   NAVY,
   OpenEyes,
   OpenMouth,
-  Paw,
   PINK,
-  RAISED_TAIL,
-  RightArm,
-  ShinyEye,
-  StripedTail,
+  RaisedArm,
+  ReachArm,
+  SKY,
+  SleepyEyes,
   Tabby,
-  TabbyTail,
+  Tail,
   WHITE,
+  ZigzagMouth,
 } from "./parts";
+
+const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const Idle = () => <Tabby />;
 
-const Hello = () => (
-  <Tabby
-    arms={
-      <>
-        <g className="vn-pet-wave" style={{ transformOrigin: "52px 152px" }}>
-          <ellipse
-            cx="36"
-            cy="170"
-            fill={BLUE}
-            rx="22"
-            ry="36"
-            transform="rotate(38 36 170)"
-          />
-        </g>
-        <RightArm />
-      </>
-    }
-    mouth={<OpenMouth />}
-    tail={<TabbyTail d={RAISED_TAIL} duration="1s" origin="334px 384px" />}
-  />
-);
+const Hello = () => <Tabby arms={<RaisedArm />} mouth={<OpenMouth />} />;
 
 const Coding = () => (
   <Tabby
-    arms={null}
     back={
       <>
-        <rect
+        <path
+          d="M322 2H396V40H346L334 54L336 40H322Z"
           fill={WHITE}
-          height="40"
-          rx="14"
           stroke={BLUE}
+          strokeLinejoin="round"
           strokeWidth="4"
-          width="76"
-          x="320"
-          y="0"
         />
         <text
           fill={BLUE}
-          fontFamily="ui-monospace, SFMono-Regular, monospace"
+          fontFamily={MONO}
           fontSize="22"
           fontWeight="700"
           textAnchor="middle"
-          x="358"
-          y="28"
+          x="359"
+          y="29"
         >
           {"</>"}
         </text>
       </>
     }
-    belly={false}
-    eyes={
-      <>
-        <ShinyEye cx={158} cy={212} />
-        <ShinyEye cx={242} cy={212} />
-      </>
-    }
-    feet={null}
+    eyes={<OpenEyes dy={6} />}
     front={
       <>
-        <rect fill={NAVY} height="128" rx="16" width="232" x="84" y="288" />
+        <Facet fill={NAVY} points="112,344 200,344 200,428 100,428" />
+        <Facet fill="#141A33" points="200,344 288,344 300,428 200,428" />
         <path
           d={MARK_PATH}
           fill={WHITE}
           fillRule="evenodd"
           opacity="0.92"
-          transform="translate(145.6 299.3) scale(0.29)"
+          transform="translate(162.5 348.4) scale(0.2)"
         />
-        <rect fill={BLUE} height="18" rx="9" width="292" x="54" y="410" />
+        <Facet fill={SKY} points="84,428 316,428 326,442 74,442" />
         <g className="vn-pet-type">
-          <ellipse cx="150" cy="290" fill={BLUE} rx="24" ry="15" />
+          <Facet fill={WHITE} points="140,344 150,328 172,328 182,344" />
         </g>
         <g className="vn-pet-type" style={{ animationDelay: "0.18s" }}>
-          <ellipse cx="250" cy="290" fill={BLUE} rx="24" ry="15" />
+          <Facet fill={ICE} points="218,344 228,328 250,328 260,344" />
         </g>
       </>
     }
@@ -111,46 +85,27 @@ const Coding = () => (
 
 const Coffee = () => (
   <Tabby
-    arms={null}
-    belly={false}
     eyes={<HappyEyes />}
     front={
       <>
         {[186, 200, 214].map((x, index) => (
           <path
             className="vn-pet-steam"
-            d={`M${x} 294q-5 -8 0 -15q5 -8 0 -15`}
+            d={`M${x} 342q-5 -7 0 -14q5 -7 0 -14`}
             key={x}
-            stroke={BLUE}
+            stroke={SKY}
             strokeLinecap="round"
             strokeWidth="4"
             style={{ animationDelay: `${index * 0.5}s` }}
           />
         ))}
-        <path
-          d="M232 314C258 314 258 352 232 352"
-          stroke={INDIGO}
-          strokeLinecap="round"
-          strokeWidth="9"
-        />
-        <rect
-          fill={WHITE}
-          height="72"
-          rx="12"
-          stroke={INDIGO}
-          strokeWidth="5"
-          width="68"
-          x="166"
-          y="298"
-        />
-        <path
-          d={MARK_PATH}
-          fill={BLUE}
-          fillRule="evenodd"
-          transform="translate(178.4 313.1) scale(0.115)"
-        />
-        <Paw cx={164} cy={340} />
-        <Paw cx={252} cy={334} />
+        <Facet fill={NAVY} points="161,347 239,347 235,358 165,358" />
+        <Facet fill={WHITE} points="166,358 200,358 200,426 173,426" />
+        <Facet fill={ICE} points="200,358 234,358 227,426 200,426" />
+        <Facet fill={BLUE} points="168,376 200,376 200,402 171,402" />
+        <Facet fill={LOW} points="200,376 232,376 229,402 200,402" />
+        <ReachArm />
+        <ReachArm flip />
       </>
     }
   />
@@ -158,329 +113,223 @@ const Coffee = () => (
 
 const Love = () => (
   <Tabby
-    arms={null}
-    belly={false}
     eyes={<HappyEyes />}
     front={
       <>
-        <g transform="translate(200 334) scale(4)">
-          <path className="vn-pet-pulse" d={HEART_PATH} fill={PINK} />
-        </g>
-        <Paw cx={152} cy={322} />
-        <Paw cx={248} cy={322} />
-        {[
-          { delay: "0s", x: 110, y: 84 },
-          { delay: "0.9s", x: 296, y: 74 },
-          { delay: "1.8s", x: 70, y: 150 },
-        ].map(heart => (
-          <g
-            key={heart.delay}
-            transform={`translate(${heart.x} ${heart.y}) scale(1.5)`}
-          >
-            <path
-              className="vn-pet-heart"
-              d={HEART_PATH}
+        <g transform="translate(200 384)">
+          <g className="vn-pet-pulse">
+            <Facet
               fill={PINK}
-              style={{ animationDelay: heart.delay }}
+              points="0,40 -48,-8 -48,-28 -30,-44 -12,-40 0,-26"
+            />
+            <Facet
+              fill="#EE86A0"
+              points="0,40 48,-8 48,-28 30,-44 12,-40 0,-26"
             />
           </g>
-        ))}
+        </g>
+        <Facet fill={WHITE} points="138,386 156,370 160,398" />
+        <Facet fill={ICE} points="262,386 244,370 240,398" />
       </>
     }
+    over={[
+      { delay: "0s", x: 110, y: 84 },
+      { delay: "0.9s", x: 296, y: 74 },
+      { delay: "1.8s", x: 70, y: 150 },
+    ].map(heart => (
+      <g
+        key={heart.delay}
+        transform={`translate(${heart.x} ${heart.y}) scale(1.5)`}
+      >
+        <path
+          className="vn-pet-heart"
+          d={HEART_PATH}
+          fill={PINK}
+          style={{ animationDelay: heart.delay }}
+        />
+      </g>
+    ))}
   />
 );
 
 const Music = () => (
   <Tabby
     eyes={<HappyEyes />}
-    front={
+    motion="vn-pet-groove"
+    mouth={<OpenMouth />}
+    onHead={
       <>
         <path
-          d="M68 214C68 84 332 84 332 214"
+          d="M58 214L92 118L200 92L308 118L342 214"
           stroke={NAVY}
           strokeLinecap="round"
+          strokeLinejoin="round"
           strokeWidth="12"
         />
-        <rect fill={NAVY} height="68" rx="16" width="36" x="50" y="184" />
-        <rect fill={NAVY} height="68" rx="16" width="36" x="314" y="184" />
-        <rect fill={AMBER} height="40" rx="6" width="12" x="56" y="198" />
-        <rect fill={AMBER} height="40" rx="6" width="12" x="332" y="198" />
-        <g
-          fill={BLUE}
-          fontFamily="system-ui, sans-serif"
-          fontSize="44"
-          fontWeight="700"
-        >
-          <text className="vn-pet-rise-note" x="340" y="112">
-            ♪
-          </text>
-          <text
-            className="vn-pet-rise-note"
-            style={{ animationDelay: "0.8s" }}
-            x="26"
-            y="96"
-          >
-            ♫
-          </text>
-          <text
-            className="vn-pet-rise-note"
-            style={{ animationDelay: "1.6s" }}
-            x="362"
-            y="60"
-          >
-            ♪
-          </text>
-        </g>
+        {[50, 350].map(cx => (
+          <g key={cx}>
+            <polygon fill={NAVY} points={hexagon(cx, 232, 26)} />
+            <polygon fill={AMBER} points={hexagon(cx, 232, 11)} />
+          </g>
+        ))}
       </>
     }
-    motion="vn-pet-groove"
-    mouth={
-      <path d="M186 242H214Q214 258 200 258Q186 258 186 242Z" fill={NAVY} />
+    over={
+      <g
+        fill={BLUE}
+        fontFamily="system-ui, sans-serif"
+        fontSize="44"
+        fontWeight="700"
+      >
+        <text className="vn-pet-rise-note" x="352" y="112">
+          ♪
+        </text>
+        <text
+          className="vn-pet-rise-note"
+          style={{ animationDelay: "0.8s" }}
+          x="14"
+          y="96"
+        >
+          ♫
+        </text>
+        <text
+          className="vn-pet-rise-note"
+          style={{ animationDelay: "1.6s" }}
+          x="372"
+          y="56"
+        >
+          ♪
+        </text>
+      </g>
     }
-    tail={<TabbyTail duration="0.5s" />}
+    tail={<Tail duration="0.5s" />}
   />
 );
 
 const Sleeping = () => (
   <Tabby
-    arms={null}
     ears={<Ears twitch={false} />}
-    eyes={
-      <path
-        d="M138 206Q158 224 178 206M222 206Q242 224 262 206"
-        stroke={NAVY}
-        strokeLinecap="round"
-        strokeWidth="7"
-      />
-    }
-    feet={null}
-    front={
-      <>
-        <ellipse cx="152" cy="404" fill={WHITE} rx="24" ry="14" />
-        <ellipse cx="248" cy="404" fill={WHITE} rx="24" ry="14" />
-        <StripedTail d="M352 352C372 410 300 432 226 420" />
-        <circle
-          className="vn-pet-snore"
-          cx="222"
-          cy="232"
-          fill={BLUE}
-          fillOpacity="0.15"
-          r="13"
-          stroke={BLUE}
-          strokeWidth="3"
-        />
-        <g
-          fill={BLUE}
-          fontFamily="ui-rounded, system-ui, sans-serif"
-          fontWeight="800"
-        >
-          <text className="vn-pet-rise-note" fontSize="52" x="326" y="116">
-            z
-          </text>
-          <text
-            className="vn-pet-rise-note"
-            fontSize="40"
-            style={{ animationDelay: "0.8s" }}
-            x="356"
-            y="74"
-          >
-            z
-          </text>
-          <text
-            className="vn-pet-rise-note"
-            fontSize="30"
-            style={{ animationDelay: "1.6s" }}
-            x="378"
-            y="38"
-          >
-            z
-          </text>
-        </g>
-      </>
-    }
+    eyes={<SleepyEyes />}
+    headTransform="translate(0 8)"
     motion="vn-pet-breathe"
-    tail={null}
+    over={
+      <g fill={BLUE} fontFamily={MONO} fontWeight="800">
+        {[
+          { delay: "0s", size: 52, x: 338, y: 132 },
+          { delay: "0.8s", size: 40, x: 364, y: 88 },
+          { delay: "1.6s", size: 30, x: 384, y: 50 },
+        ].map(z => (
+          <text
+            className="vn-pet-rise-note"
+            fontSize={z.size}
+            key={z.delay}
+            style={{ animationDelay: z.delay }}
+            x={z.x}
+            y={z.y}
+          >
+            z
+          </text>
+        ))}
+      </g>
+    }
+    tail={<Tail rest={0} />}
   />
 );
 
 const Thinking = () => (
   <Tabby
-    arms={<LeftArm />}
     back={
-      <>
-        <circle
-          cx="340"
-          cy="88"
-          fill={WHITE}
-          r="6"
-          stroke={BLUE}
-          strokeWidth="4"
-        />
-        <circle
-          cx="350"
-          cy="62"
-          fill={WHITE}
-          r="9"
-          stroke={BLUE}
-          strokeWidth="4"
-        />
-        <ellipse
-          cx="364"
-          cy="22"
-          fill={WHITE}
-          rx="40"
-          ry="24"
-          stroke={BLUE}
-          strokeWidth="4"
-        />
-        {[346, 364, 382].map((cx, index) => (
-          <circle
+      <g fill={BLUE}>
+        {[172, 200, 228].map((cx, index) => (
+          <path
             className="vn-pet-dot"
-            cx={cx}
-            cy="22"
-            fill={BLUE}
+            d={`M${cx} 70l10 10l-10 10l-10-10Z`}
             key={cx}
-            r="5"
-            style={{ animationDelay: `${index * 0.15}s` }}
+            style={{ animationDelay: `${index * 0.18}s` }}
           />
         ))}
-      </>
+      </g>
     }
-    eyes={<LookUpEyes />}
+    eyes={<OpenEyes dx={4} dy={-6} />}
     front={
       <>
-        <ellipse
-          cx="270"
-          cy="306"
-          fill={BLUE}
-          rx="20"
-          ry="38"
-          stroke={INDIGO}
-          strokeWidth="5"
-          transform="rotate(-40 270 306)"
-        />
-        <Paw cx={244} cy={280} />
+        <Facet fill={DEEP} points="262,400 286,380 236,326 212,346" />
+        <Facet fill={ICE} points="236,326 212,346 204,312" />
       </>
     }
-    mouth={<FlatMouth />}
+    headClassName="vn-pet-tilt"
   />
 );
 
 const CONFETTI = [
-  { color: AMBER, delay: "0s", x: 60, y: 30 },
-  { color: PINK, delay: "0.3s", x: 120, y: -10 },
-  { color: BLUE, delay: "0.6s", x: 176, y: 10 },
-  { color: AMBER, delay: "0.9s", x: 236, y: -6 },
-  { color: PINK, delay: "1.2s", x: 292, y: 20 },
-  { color: BLUE, delay: "1.5s", x: 344, y: 0 },
-  { color: AMBER, delay: "0.45s", x: 30, y: 90 },
-  { color: PINK, delay: "1.05s", x: 376, y: 70 },
+  { color: AMBER, delay: "0s", x: 52, y: 46 },
+  { color: PINK, delay: "0.5s", x: 104, y: 12 },
+  { color: BLUE, delay: "1.1s", x: 168, y: -8 },
+  { color: SKY, delay: "0.3s", x: 232, y: -2 },
+  { color: AMBER, delay: "0.8s", x: 294, y: 14 },
+  { color: PINK, delay: "1.4s", x: 342, y: 48 },
+  { color: BLUE, delay: "0.45s", x: 22, y: 100 },
+  { color: SKY, delay: "1.05s", x: 370, y: 104 },
 ];
 
 const Celebrate = () => (
   <Tabby
     arms={
       <>
-        <g className="vn-pet-cheer" style={{ transformOrigin: "54px 150px" }}>
-          <ellipse
-            cx="38"
-            cy="170"
-            fill={BLUE}
-            rx="22"
-            ry="36"
-            transform="rotate(38 38 170)"
-          />
-        </g>
-        <g
-          className="vn-pet-cheer"
-          style={{ animationDelay: "0.4s", transformOrigin: "346px 150px" }}
-        >
-          <ellipse
-            cx="362"
-            cy="170"
-            fill={BLUE}
-            rx="22"
-            ry="36"
-            transform="rotate(-38 362 170)"
-          />
-        </g>
+        <RaisedArm />
+        <RaisedArm flip />
       </>
     }
     eyes={<HappyEyes />}
-    front={CONFETTI.map(piece => (
-      <g
+    mouth={<OpenMouth />}
+    over={CONFETTI.map(piece => (
+      <path
+        className="vn-pet-confetti"
+        d={`M${piece.x} ${piece.y}l16 4l-10 12Z`}
+        fill={piece.color}
         key={`${piece.x}-${piece.y}`}
-        transform={`translate(${piece.x} ${piece.y})`}
-      >
-        <rect
-          className="vn-pet-confetti"
-          fill={piece.color}
-          height="16"
-          rx="2"
-          style={{ animationDelay: piece.delay }}
-          width="10"
-          x="-5"
-          y="-8"
-        />
-      </g>
+        style={{ animationDelay: piece.delay }}
+      />
     ))}
-    mouth={
-      <>
-        <path d="M178 240H222Q222 270 200 270Q178 270 178 240Z" fill={NAVY} />
-        <ellipse cx="206" cy="262" fill={PINK} rx="9" ry="5" />
-      </>
-    }
-    tail={<TabbyTail d={RAISED_TAIL} duration="0.5s" origin="334px 384px" />}
+    tail={<Tail duration="0.6s" />}
   />
 );
 
 const Searching = () => (
   <Tabby
-    arms={<LeftArm />}
-    eyes={<ShinyEye cx={158} cy={206} />}
+    eyes={<HexEye cx={126} />}
     front={
       <g className="vn-pet-scan">
-        <ellipse
-          cx="336"
-          cy="318"
-          fill={BLUE}
-          rx="18"
-          ry="30"
-          stroke={INDIGO}
-          strokeWidth="5"
-          transform="rotate(-35 336 318)"
+        <Facet
+          fill={DEEP}
+          points="266.9,372.2 342.9,284.2 361.1,299.8 285.1,387.8"
         />
-        <circle cx="242" cy="206" fill={WHITE} r="42" />
-        <g className="vn-pet-blink">
-          <ellipse cx="242" cy="208" fill={NAVY} rx="26" ry="34" />
-          <circle cx="252" cy="194" fill={WHITE} r="9" />
-          <circle cx="234" cy="222" fill={WHITE} r="4" />
-        </g>
-        <circle
-          cx="242"
-          cy="206"
+        <polygon fill={WHITE} points={hexagon(274, 214, 46)} />
+        <HexEye cx={274} size={33} />
+        <polygon
           fill={BLUE}
           fillOpacity="0.08"
-          r="42"
+          points={hexagon(274, 214, 46)}
           stroke={NAVY}
+          strokeLinejoin="round"
           strokeWidth="10"
         />
         <path
-          d="M274 238L318 286"
+          d="M316 244L350 290"
           stroke={NAVY}
           strokeLinecap="round"
           strokeWidth="14"
         />
-        <Paw cx={318} cy={290} r={16} />
+        <Facet fill={ICE} points="352,276 368,292 352,308 336,292" />
       </g>
     }
   />
 );
 
 const WIFI_ARCS = [
-  "M-12 0Q0 -12 12 0",
-  "M-24 -12Q0 -34 24 -12",
-  "M-36 -24Q0 -56 36 -24",
+  "M-12 0L0 -10L12 0",
+  "M-24 -12L0 -32L24 -12",
+  "M-36 -24L0 -54L36 -24",
 ];
 
 const Offline = () => (
@@ -488,7 +337,7 @@ const Offline = () => (
     eyes={
       <>
         <path
-          d="M140 174Q156 162 174 170"
+          d="M104 184L148 172"
           stroke={NAVY}
           strokeLinecap="round"
           strokeWidth="5"
@@ -496,10 +345,11 @@ const Offline = () => (
         <OpenEyes />
       </>
     }
-    front={
+    mouth={<FlatMouth />}
+    over={
       <>
-        <g transform="translate(364 70)">
-          <circle cx="0" cy="12" fill={BLUE} r="6" />
+        <g transform="translate(364 74)">
+          <path d="M0 6l7 7l-7 7l-7-7Z" fill={BLUE} />
           {WIFI_ARCS.map((d, index) => (
             <path
               className="vn-pet-signal"
@@ -507,6 +357,7 @@ const Offline = () => (
               key={d}
               stroke={BLUE}
               strokeLinecap="round"
+              strokeLinejoin="round"
               strokeWidth="7"
               style={{ animationDelay: `${index * 0.25}s` }}
             />
@@ -524,62 +375,59 @@ const Offline = () => (
             strokeWidth="7"
           />
         </g>
-        <g transform="translate(318 152)">
-          <path className="vn-pet-drip" d={DROP_PATH} fill={WHITE} />
+        <g transform="translate(346 196) scale(1.3)">
+          <path className="vn-pet-drip" d={DROP_PATH} fill={SKY} />
         </g>
       </>
     }
-    mouth={<FlatMouth />}
-    tail={<TabbyTail d={LIMP_TAIL} duration="3s" origin="330px 400px" />}
+    tail={<Tail rest={58} />}
   />
 );
 
 const Oops = () => (
   <Tabby
     ears={<DroopyEars />}
-    eyes={
-      <>
-        <path
-          d="M140 182L172 172M260 182L228 172"
-          stroke={NAVY}
-          strokeLinecap="round"
-          strokeWidth="5"
-        />
-        <OpenEyes />
-        <g transform="translate(146 238)">
-          <path className="vn-pet-drip" d={DROP_PATH} fill={BLUE} />
-        </g>
-      </>
+    eyes={<OpenEyes wide />}
+    mouth={<ZigzagMouth />}
+    over={
+      <g transform="translate(352 112) scale(1.5)">
+        <path className="vn-pet-drip" d={DROP_PATH} fill={SKY} />
+      </g>
     }
-    mouth={
-      <path
-        d="M184 254Q192 246 200 252Q208 246 216 254"
-        stroke={NAVY}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="5"
-      />
-    }
-    tail={<TabbyTail d={LIMP_TAIL} duration="3s" origin="330px 400px" />}
+    tail={<Tail rest={58} />}
   />
 );
 
-const STAR_PATH = "M0 -12L3.5 -4L12 -4L5 2L8 11L0 6L-8 11L-5 2L-12 -4L-3.5 -4Z";
+const STAR_PATH = "M0 -13L4 -4L13 0L4 4L0 13L-4 4L-13 0L-4 -4Z";
 
 const Dizzy = () => (
   <Tabby
-    eyes={[158, 242].map(cx => (
+    eyes={[126, 274].map(cx => (
       <path
         className="vn-pet-spin"
-        d={`M${cx - 2} 206a2 2 0 1 1 4 0a6 6 0 1 1 -12 0a10 10 0 1 1 20 0a14 14 0 1 1 -28 0`}
+        d={`M${cx - 4} 210h9v9h-18v-18h27v27h-36v-36h45`}
         key={cx}
         stroke={NAVY}
         strokeLinecap="round"
-        strokeWidth="4.5"
+        strokeLinejoin="round"
+        strokeWidth="6"
       />
     ))}
-    front={
-      <g transform="translate(200 66)">
+    motion="vn-pet-woozy"
+    mouth={
+      <>
+        <ZigzagMouth />
+        <polygon
+          fill={PINK}
+          points="204,298 220,298 212,312"
+          stroke={PINK}
+          strokeLinejoin="round"
+          strokeWidth="2"
+        />
+      </>
+    }
+    over={
+      <g transform="translate(200 70)">
         {["0s", "-0.8s", "-1.6s"].map(delay => (
           <path
             className="vn-pet-orbit"
@@ -591,77 +439,47 @@ const Dizzy = () => (
         ))}
       </g>
     }
-    motion="vn-pet-woozy"
-    mouth={
-      <>
-        <path
-          d="M182 250Q188 242 194 250Q200 258 206 250Q212 242 218 250"
-          stroke={NAVY}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="5"
-        />
-        <ellipse cx="208" cy="258" fill={PINK} rx="6" ry="7" />
-      </>
-    }
   />
 );
 
 const Building = () => (
   <Tabby
-    arms={<LeftArm />}
     front={
-      <>
-        <path d="M116 124C116 30 284 30 284 124Z" fill={AMBER} />
-        <path
-          d="M200 60V118"
-          stroke={WHITE}
-          strokeLinecap="round"
-          strokeOpacity="0.5"
-          strokeWidth="10"
+      <g transform="translate(400 0) scale(-1 1)">
+        <Facet
+          fill={LIT}
+          points="264.2,366.9 352.2,290.9 367.8,309.1 279.8,385.1"
         />
-        <rect fill={AMBER} height="16" rx="8" width="200" x="100" y="116" />
-        <ellipse
-          cx="354"
-          cy="276"
-          fill={BLUE}
-          rx="18"
-          ry="34"
-          stroke={INDIGO}
-          strokeWidth="5"
-          transform="rotate(-24 354 276)"
-        />
-        <g className="vn-pet-hammer" style={{ transformOrigin: "340px 240px" }}>
+        <g className="vn-pet-hammer" style={{ transformOrigin: "360px 300px" }}>
           <path
-            d="M340 240V172"
+            d="M360 300V222"
             stroke={WHITE}
             strokeLinecap="round"
             strokeWidth="18"
           />
           <path
-            d="M340 240V172"
+            d="M360 300V222"
             stroke={NAVY}
             strokeLinecap="round"
             strokeWidth="10"
           />
-          <rect
+          <polygon
             fill={NAVY}
-            height="22"
-            rx="4"
+            points="334,204 386,204 386,228 334,228"
             stroke={WHITE}
+            strokeLinejoin="round"
             strokeWidth="4"
-            width="50"
-            x="315"
-            y="152"
           />
-          <Paw cx={340} cy={240} r={16} />
+          <Facet fill={WHITE} points="360,284 376,300 360,316 344,300" />
         </g>
-      </>
+      </g>
     }
-    mouth={
+    onHead={
       <>
-        <CatMouth />
-        <ellipse cx="214" cy="252" fill={PINK} rx="5" ry="6" />
+        <Facet fill="#F8C768" points="136,132 148,84 176,62 184,132" />
+        <Facet fill={AMBER} points="184,132 176,62 224,62 216,132" />
+        <Facet fill="#DE9A2B" points="216,132 224,62 252,84 264,132" />
+        <Facet fill="#E8A736" points="104,130 296,130 304,148 96,148" />
       </>
     }
   />

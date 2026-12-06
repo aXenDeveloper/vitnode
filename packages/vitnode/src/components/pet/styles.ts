@@ -4,11 +4,9 @@ export const PET_CSS = `
 .vn-pet-ear{animation:vn-pet-ear 5s ease-in-out infinite}
 @keyframes vn-pet-ear{0%,84%,100%{transform:rotate(0)}88%{transform:rotate(-12deg)}92%{transform:rotate(4deg)}}
 .vn-pet-sway{animation:vn-pet-sway 1.6s ease-in-out infinite alternate}
-@keyframes vn-pet-sway{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+@keyframes vn-pet-sway{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
 .vn-pet-wave{animation:vn-pet-wave .8s ease-in-out infinite alternate}
-@keyframes vn-pet-wave{from{transform:rotate(-12deg)}to{transform:rotate(16deg)}}
-.vn-pet-cheer{animation:vn-pet-cheer 1.2s ease-in-out infinite alternate}
-@keyframes vn-pet-cheer{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+@keyframes vn-pet-wave{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
 .vn-pet-type{animation:vn-pet-type .36s ease-in-out infinite alternate}
 @keyframes vn-pet-type{from{transform:translateY(0)}to{transform:translateY(-10px)}}
 .vn-pet-heart{transform-box:fill-box;transform-origin:center;opacity:0;animation:vn-pet-heart 2.7s ease-out infinite}
@@ -25,8 +23,6 @@ export const PET_CSS = `
 @keyframes vn-pet-confetti{0%{opacity:0;transform:translateY(0) rotate(0)}10%{opacity:1}100%{opacity:0;transform:translateY(130px) rotate(540deg)}}
 .vn-pet-pulse{transform-box:fill-box;transform-origin:center;animation:vn-pet-pulse 1.1s ease-in-out infinite}
 @keyframes vn-pet-pulse{0%,30%,100%{transform:scale(1)}15%{transform:scale(1.12)}45%{transform:scale(1.08)}}
-.vn-pet-snore{transform-box:fill-box;transform-origin:0% 50%;animation:vn-pet-snore 3.2s ease-in-out infinite}
-@keyframes vn-pet-snore{0%,100%{transform:scale(.3)}50%{transform:scale(1)}}
 .vn-pet-drip{transform-box:fill-box;animation:vn-pet-drip 1.8s ease-in infinite}
 @keyframes vn-pet-drip{0%{opacity:0;transform:translateY(-4px)}20%{opacity:1}100%{opacity:0;transform:translateY(30px)}}
 .vn-pet-steam{transform-box:fill-box;opacity:0;animation:vn-pet-steam 2.1s ease-out infinite}
@@ -43,5 +39,7 @@ export const PET_CSS = `
 @keyframes vn-pet-woozy{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 .vn-pet-hammer{animation:vn-pet-hammer .9s ease-in-out infinite}
 @keyframes vn-pet-hammer{0%,100%{transform:rotate(-10deg)}35%{transform:rotate(40deg)}}
-@media (prefers-reduced-motion:reduce){.vitnode-pet *{animation:none}}
+.vn-pet-tilt{animation:vn-pet-tilt 2.4s ease-in-out infinite alternate}
+@keyframes vn-pet-tilt{from{transform:rotate(-2deg)}to{transform:rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.vitnode-pet *{animation:none}.vn-pet-rise-note,.vn-pet-heart,.vn-pet-confetti{opacity:1}.vn-pet-steam{opacity:.7}}
 `;

@@ -15,12 +15,13 @@ import { Route as MainRouteImport } from './routes/_main'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MainIndexRouteImport } from './routes/_main/index'
-import { Route as MainPluginsRouteImport } from './routes/_main/plugins'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DocsSearchRouteImport } from './routes/docs.search'
 import { Route as DocsChar123Char125DotmdRouteImport } from './routes/docs.{$}[.]md'
 import { Route as DocsDocsIndexRouteImport } from './routes/_docs/docs.index'
 import { Route as DocsDocsSplatRouteImport } from './routes/_docs/docs.$'
+import { Route as MainPluginsIndexRouteImport } from './routes/_main/plugins/index'
+import { Route as MainPluginsSlugRouteImport } from './routes/_main/plugins/$slug'
 import { Route as MainSolutionsIndexRouteImport } from './routes/_main/solutions/index'
 import { Route as MainSolutionsSlugRouteImport } from './routes/_main/solutions/$slug'
 import { Route as AdminAdminCoreIndexRouteImport } from './routes/_admin/admin.core.index'
@@ -52,11 +53,6 @@ const MainIndexRoute = MainIndexRouteImport.update({
   path: '/',
   getParentRoute: () => MainRoute,
 } as any)
-const MainPluginsRoute = MainPluginsRouteImport.update({
-  id: '/plugins',
-  path: '/plugins',
-  getParentRoute: () => MainRoute,
-} as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
@@ -82,6 +78,16 @@ const DocsDocsSplatRoute = DocsDocsSplatRouteImport.update({
   path: '/docs/$',
   getParentRoute: () => DocsRoute,
 } as any)
+const MainPluginsIndexRoute = MainPluginsIndexRouteImport.update({
+  id: '/plugins/',
+  path: '/plugins/',
+  getParentRoute: () => MainRoute,
+} as any)
+const MainPluginsSlugRoute = MainPluginsSlugRouteImport.update({
+  id: '/plugins/$slug',
+  path: '/plugins/$slug',
+  getParentRoute: () => MainRoute,
+} as any)
 const MainSolutionsIndexRoute = MainSolutionsIndexRouteImport.update({
   id: '/solutions/',
   path: '/solutions/',
@@ -102,13 +108,14 @@ export interface FileRoutesByFullPath {
   '/': typeof MainIndexRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
-  '/plugins': typeof MainPluginsRoute
   '/api/$': typeof ApiSplatRoute
   '/docs/search': typeof DocsSearchRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/docs/$': typeof DocsDocsSplatRoute
+  '/plugins/$slug': typeof MainPluginsSlugRoute
   '/solutions/$slug': typeof MainSolutionsSlugRoute
   '/docs/': typeof DocsDocsIndexRoute
+  '/plugins/': typeof MainPluginsIndexRoute
   '/solutions/': typeof MainSolutionsIndexRoute
   '/admin/core/': typeof AdminAdminCoreIndexRoute
 }
@@ -116,13 +123,14 @@ export interface FileRoutesByTo {
   '/': typeof MainIndexRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
-  '/plugins': typeof MainPluginsRoute
   '/api/$': typeof ApiSplatRoute
   '/docs/search': typeof DocsSearchRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/docs/$': typeof DocsDocsSplatRoute
+  '/plugins/$slug': typeof MainPluginsSlugRoute
   '/solutions/$slug': typeof MainSolutionsSlugRoute
   '/docs': typeof DocsDocsIndexRoute
+  '/plugins': typeof MainPluginsIndexRoute
   '/solutions': typeof MainSolutionsIndexRoute
   '/admin/core': typeof AdminAdminCoreIndexRoute
 }
@@ -133,14 +141,15 @@ export interface FileRoutesById {
   '/_main': typeof MainRouteWithChildren
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
-  '/_main/plugins': typeof MainPluginsRoute
   '/api/$': typeof ApiSplatRoute
   '/docs/search': typeof DocsSearchRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/_main/': typeof MainIndexRoute
   '/_docs/docs/$': typeof DocsDocsSplatRoute
+  '/_main/plugins/$slug': typeof MainPluginsSlugRoute
   '/_main/solutions/$slug': typeof MainSolutionsSlugRoute
   '/_docs/docs/': typeof DocsDocsIndexRoute
+  '/_main/plugins/': typeof MainPluginsIndexRoute
   '/_main/solutions/': typeof MainSolutionsIndexRoute
   '/_admin/admin/core/': typeof AdminAdminCoreIndexRoute
 }
@@ -150,13 +159,14 @@ export interface FileRouteTypes {
     | '/'
     | '/llms-full.txt'
     | '/llms.txt'
-    | '/plugins'
     | '/api/$'
     | '/docs/search'
     | '/docs/{$}.md'
     | '/docs/$'
+    | '/plugins/$slug'
     | '/solutions/$slug'
     | '/docs/'
+    | '/plugins/'
     | '/solutions/'
     | '/admin/core/'
   fileRoutesByTo: FileRoutesByTo
@@ -164,13 +174,14 @@ export interface FileRouteTypes {
     | '/'
     | '/llms-full.txt'
     | '/llms.txt'
-    | '/plugins'
     | '/api/$'
     | '/docs/search'
     | '/docs/{$}.md'
     | '/docs/$'
+    | '/plugins/$slug'
     | '/solutions/$slug'
     | '/docs'
+    | '/plugins'
     | '/solutions'
     | '/admin/core'
   id:
@@ -180,14 +191,15 @@ export interface FileRouteTypes {
     | '/_main'
     | '/llms-full.txt'
     | '/llms.txt'
-    | '/_main/plugins'
     | '/api/$'
     | '/docs/search'
     | '/docs/{$}.md'
     | '/_main/'
     | '/_docs/docs/$'
+    | '/_main/plugins/$slug'
     | '/_main/solutions/$slug'
     | '/_docs/docs/'
+    | '/_main/plugins/'
     | '/_main/solutions/'
     | '/_admin/admin/core/'
   fileRoutesById: FileRoutesById
@@ -247,13 +259,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainIndexRouteImport
       parentRoute: typeof MainRoute
     }
-    '/_main/plugins': {
-      id: '/_main/plugins'
-      path: '/plugins'
-      fullPath: '/plugins'
-      preLoaderRoute: typeof MainPluginsRouteImport
-      parentRoute: typeof MainRoute
-    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
@@ -288,6 +293,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/docs/$'
       preLoaderRoute: typeof DocsDocsSplatRouteImport
       parentRoute: typeof DocsRoute
+    }
+    '/_main/plugins/': {
+      id: '/_main/plugins/'
+      path: '/plugins'
+      fullPath: '/plugins/'
+      preLoaderRoute: typeof MainPluginsIndexRouteImport
+      parentRoute: typeof MainRoute
+    }
+    '/_main/plugins/$slug': {
+      id: '/_main/plugins/$slug'
+      path: '/plugins/$slug'
+      fullPath: '/plugins/$slug'
+      preLoaderRoute: typeof MainPluginsSlugRouteImport
+      parentRoute: typeof MainRoute
     }
     '/_main/solutions/': {
       id: '/_main/solutions/'
@@ -336,16 +355,18 @@ const DocsRouteChildren: DocsRouteChildren = {
 const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 
 interface MainRouteChildren {
-  MainPluginsRoute: typeof MainPluginsRoute
   MainIndexRoute: typeof MainIndexRoute
+  MainPluginsSlugRoute: typeof MainPluginsSlugRoute
   MainSolutionsSlugRoute: typeof MainSolutionsSlugRoute
+  MainPluginsIndexRoute: typeof MainPluginsIndexRoute
   MainSolutionsIndexRoute: typeof MainSolutionsIndexRoute
 }
 
 const MainRouteChildren: MainRouteChildren = {
-  MainPluginsRoute: MainPluginsRoute,
   MainIndexRoute: MainIndexRoute,
+  MainPluginsSlugRoute: MainPluginsSlugRoute,
   MainSolutionsSlugRoute: MainSolutionsSlugRoute,
+  MainPluginsIndexRoute: MainPluginsIndexRoute,
   MainSolutionsIndexRoute: MainSolutionsIndexRoute,
 }
 

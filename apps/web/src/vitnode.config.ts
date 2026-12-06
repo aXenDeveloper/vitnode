@@ -5,6 +5,7 @@ import { forumPlugin } from '@vitnode/forum/config'
 import {
   BookOpenIcon,
   CompassIcon,
+  LightbulbIcon,
   ListIcon,
   MessagesSquareIcon,
   NewspaperIcon,
@@ -55,6 +56,11 @@ export const vitNodeConfig = buildConfig({
     header: [
       { href: '/docs', icon: BookOpenIcon, title: 'site.menu.docs' },
       { href: '/plugins', icon: PuzzleIcon, title: 'site.menu.plugins' },
+      {
+        href: '/solutions',
+        icon: LightbulbIcon,
+        title: 'site.menu.solutions',
+      },
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
       {
         href: '/forum',

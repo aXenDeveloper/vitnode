@@ -8,7 +8,7 @@ import {
 import { PluginsBreadcrumb } from '@/site/plugins/breadcrumb'
 import { PluginsPage } from '@/site/plugins/plugins-page'
 
-export const Route = createFileRoute('/_main/plugins')({
+export const Route = createFileRoute('/_main/plugins/')({
   loader: async ({ context }) => ({
     text: await loadMarketingPageText(context, 'plugins'),
   }),
