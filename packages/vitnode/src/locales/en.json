@@ -2010,10 +2010,6 @@
         "oldest": "Oldest",
         "top": "Most points"
       },
-      "gap": {
-        "hidden": "{count, plural, one {# hidden conversation} other {# hidden conversations}}",
-        "load": "Load more…"
-      },
       "edits": {
         "trigger": "edited",
         "trigger_label": "Edited {count, plural, one {# time} other {# times}}. Show the edit history",

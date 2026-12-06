@@ -14,7 +14,10 @@ import {
   CONTENT_BLOCKS_DEFAULT_MAX,
 } from "../blocks/const";
 import { parseBlockId } from "../blocks/namespace";
-import { CONTENT_FIELD_NAME_PATTERN } from "./const";
+import {
+  CONTENT_FIELD_NAME_PATTERN,
+  CONTENT_SLUG_DEFAULT_LENGTH,
+} from "./const";
 import { isContentContainerDefinition } from "./containers/guard";
 import {
   editorialFields,
@@ -29,6 +32,7 @@ import {
   normalizeContentFileExtensions,
   normalizeContentFileMimeTypes,
 } from "./files";
+import { CONTENT_BIGINT_MAX, CONTENT_SERIAL_MAX } from "./ids";
 import { RICH_TEXT_ABSOLUTE_MAX_BYTES } from "./rich-text/document";
 
 /** A slug can only be derived from a field that holds a single line of text. */
@@ -456,6 +460,23 @@ export const assertSlugSources = (
         `Slug field "${name}" is \`idPrefix: true\` on a content type with \`idStrategy: "uuid"\`. A UUID in front of every slug is not a readable URL - use a \`serial\` or \`bigint\` id, or drop \`idPrefix\`.`,
         { contentTypeId: id },
       );
+    }
+
+    if (fieldValue.idPrefix === true && idStrategy !== "uuid") {
+      // The largest id, its `-`, and at least one character of the title.
+      const largestId =
+        idStrategy === "bigint"
+          ? CONTENT_BIGINT_MAX
+          : String(CONTENT_SERIAL_MAX);
+      const minLength = largestId.length + 2;
+      const maxLength = fieldValue.maxLength ?? CONTENT_SLUG_DEFAULT_LENGTH;
+
+      if (maxLength < minLength) {
+        throw new ContentEngineError(
+          `Slug field "${name}" is \`idPrefix: true\` with a maxLength of ${maxLength}, which cannot hold a \`${idStrategy}\` id, its "-" and a title. Use a maxLength of at least ${minLength}.`,
+          { contentTypeId: id },
+        );
+      }
     }
 
     if (fieldValue.generated && fieldValue.source !== undefined) {

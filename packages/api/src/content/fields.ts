@@ -229,7 +229,9 @@ const slug = <
      * Prefix the slug with the record's id, e.g. `42-hello-world`. Two records
      * can then share a title, and a link keeps working after the title part
      * changes: the delivery resolver redirects any `42-...` to the current
-     * slug. Needs a `serial` or `bigint` `idStrategy`; not with `generated`.
+     * slug. Needs a `serial` or `bigint` `idStrategy` and a `maxLength` that
+     * fits the largest id, its `-` and one character (12 for `serial`, 21 for
+     * `bigint`); not with `generated`.
      */
     idPrefix?: boolean;
     /** `varchar` length and the truncation point. Defaults to 160. */

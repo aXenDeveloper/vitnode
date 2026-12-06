@@ -31,6 +31,7 @@ import {
 } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
+import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
@@ -209,7 +210,10 @@ const loadTopic = async (
   if ("redirect" in loaded && loaded.redirect) {
     // oxlint-disable-next-line typescript/only-throw-error
     throw redirect({
-      href: loaded.redirect.location,
+      // Topics are not localized, so the resolver answers in the default
+      // locale. An `href` skips the router's locale rewrite, so put the
+      // viewer's own locale back on it here.
+      href: localizeHref(loaded.redirect.location, locale),
       statusCode: loaded.redirect.status,
     });
   }

@@ -13,6 +13,7 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentTarget } from "@vitnode/core/content";
+import { useWindowVirtualList } from "@vitnode/core/hooks/use-window-virtual-list";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
@@ -603,7 +604,8 @@ const FeedCard = ({
   onMarkRead,
   state,
   topic,
-}: {
+  ...props
+}: Omit<React.ComponentProps<"li">, "children"> & {
   /** The topic's forum; omit on the forum's own page. */
   forum?: Forum;
   /** When the feed loaded the card, for the live updates. */
@@ -623,7 +625,7 @@ const FeedCard = ({
   const isUnread = state.kind === "unread" || isUpdated;
 
   return (
-    <li>
+    <li {...props}>
       <article
         aria-labelledby={titleId}
         className="group bg-card has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-background hover:border-foreground/20 flex cursor-pointer flex-col rounded-xl border shadow-xs transition-[border-color,box-shadow] duration-150 ease-out hover:shadow-md has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-offset-2"
@@ -697,6 +699,14 @@ const CommentCount = ({ topic }: { topic: FeedTopic }) => {
     </HrefLink>
   );
 };
+
+/** A card with a reply preview and no pictures, before it is measured. */
+const CARD_ESTIMATE_PX = 360;
+const SEPARATOR_ESTIMATE_PX = 28;
+/** Matches the feed's `gap-3`. */
+const ROW_GAP_PX = 12;
+
+type FeedRow = { kind: "earlier" } | { kind: "topic"; topic: FeedTopic };
 
 /**
  * The bottom of the feed: loads the next page well before the reader gets
@@ -800,18 +810,26 @@ export const TopicFeed = ({
   const listRef = React.useRef<HTMLDivElement>(null);
   useFeedEntrance(listRef, JSON.stringify(request));
   const loadedAt = feed.dataUpdatedAt;
-  const card = (topic: FeedTopic) => (
-    <FeedCard
-      forum={forums?.get(topic.forum)}
-      key={topic.id}
-      loadedAt={loadedAt}
-      onMarkRead={() => {
-        void reads.markRead([topic]);
-      }}
-      state={reads.stateOf(topic)}
-      topic={topic}
-    />
-  );
+  const rows: FeedRow[] = [
+    ...fresh.map(topic => ({ kind: "topic", topic }) as const),
+    ...(fresh.length > 0 && topics.length > 0
+      ? [{ kind: "earlier" } as const]
+      : []),
+    ...topics.map(topic => ({ kind: "topic", topic }) as const),
+  ];
+  const list = useWindowVirtualList<HTMLUListElement>({
+    count: rows.length,
+    estimateSize: index =>
+      rows.at(index)?.kind === "earlier"
+        ? SEPARATOR_ESTIMATE_PX
+        : CARD_ESTIMATE_PX,
+    gap: ROW_GAP_PX,
+    getItemKey: index => {
+      const row = rows.at(index);
+
+      return row?.kind === "topic" ? row.topic.id : "earlier";
+    },
+  });
   const newTopicsButton =
     pending.length > 0 ? (
       <div className="pointer-events-none sticky top-20 z-10 flex justify-center">
@@ -873,18 +891,35 @@ export const TopicFeed = ({
     >
       <MorphStyles />
       {newTopicsButton}
-      <ul className="flex flex-col gap-3">
-        {fresh.map(card)}
-        {fresh.length > 0 && topics.length > 0 ? (
-          <li
-            aria-label={t("feed.earlier")}
-            className="text-muted-foreground before:bg-border after:bg-border flex items-center gap-3 py-1 text-sm font-medium before:h-px before:flex-1 after:h-px after:flex-1"
-            role="separator"
-          >
-            {t("feed.earlier")}
-          </li>
-        ) : null}
-        {topics.map(card)}
+      <ul className="flex flex-col gap-3" {...list.listProps}>
+        {list.items.map(item => {
+          const row = rows.at(item.index);
+          if (!row) return null;
+
+          return row.kind === "earlier" ? (
+            <li
+              aria-label={t("feed.earlier")}
+              className="text-muted-foreground before:bg-border after:bg-border flex items-center gap-3 py-1 text-sm font-medium before:h-px before:flex-1 after:h-px after:flex-1"
+              key={item.key}
+              role="separator"
+              {...list.rowProps(item)}
+            >
+              {t("feed.earlier")}
+            </li>
+          ) : (
+            <FeedCard
+              forum={forums?.get(row.topic.forum)}
+              key={item.key}
+              loadedAt={loadedAt}
+              onMarkRead={() => {
+                void reads.markRead([row.topic]);
+              }}
+              state={reads.stateOf(row.topic)}
+              topic={row.topic}
+              {...list.rowProps(item)}
+            />
+          );
+        })}
       </ul>
       <FeedEnd
         feed={feed}

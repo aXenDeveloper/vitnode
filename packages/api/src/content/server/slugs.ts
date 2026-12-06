@@ -44,7 +44,8 @@ export const contentIdPrefixedSlug = (
       : slug.startsWith(prefix)
         ? slug.slice(prefix.length)
         : slug;
-  const body = slugify(rest, maxLength - prefix.length);
+  // Never negative: `slice(0, -n)` would keep most of the title, not none of it.
+  const body = slugify(rest, Math.max(0, maxLength - prefix.length));
 
   return body === "" ? String(id) : `${prefix}${body}`;
 };
