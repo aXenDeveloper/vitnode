@@ -624,7 +624,7 @@ export const defineContentType = <
     assertField(id, name, fieldMap[name]);
   }
 
-  assertSlugSources(id, fieldMap);
+  assertSlugSources(id, fieldMap, resolvedIdStrategy);
   assertSingleContainerField(id, fieldMap);
   assertFieldAiAssist(id, fieldMap);
 

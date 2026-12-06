@@ -8,7 +8,8 @@ export const topicContentType = defineContentType({
 
   fields: {
     title: field.text({ required: true, minLength: 3, maxLength: 200 }),
-    slug: field.slug({ source: "title" }),
+    // `42-hello-world`: titles may repeat, and an edited title keeps old links.
+    slug: field.slug({ source: "title", idPrefix: true }),
     body: field.richText({ required: true }),
     author: field.user(),
     forum: field.container({ definition: forumContainers, required: true }),

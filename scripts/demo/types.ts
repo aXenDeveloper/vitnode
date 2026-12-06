@@ -30,6 +30,8 @@ export interface DemoContext {
   /** Seeded, so a re-run with the same `--seed` reacts the same way. */
   random: () => number;
   videos: DemoVideoStore;
+  /** Warning reason ids by key (`warnings.ts`); empty when they could not be set up. */
+  warningReasons: ReadonlyMap<string, number>;
   /** Writes the run manifest, so an interrupted run can still be cleaned up. */
   save: () => Promise<void>;
 }

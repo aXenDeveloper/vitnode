@@ -11,12 +11,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentTarget } from "@vitnode/core/content";
+import { useWindowVirtualList } from "@vitnode/core/hooks/use-window-virtual-list";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { ReactionBar, ReactionPoints } from "@vitnode/core/tanstack/reactions";
+import { ReactionBar } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
 import {
   ActivityIcon,
@@ -56,8 +56,10 @@ import { FeedMedia } from "./feed-media";
 import { useFeedReads } from "./feed-reads";
 import { forumHref, loginHref, topicHref, topicNewHref } from "./forum-links";
 import { feedInfiniteQueryOptions } from "./forum-queries";
+import { FeedCardSkeleton } from "./forum-skeletons";
 import { forumLinkPart, forumScope, morphForum } from "./forum-transitions";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
+import { TopicPoints } from "./topic-points";
 import {
   morphTopicCard,
   topicCardAvatarTransition,
@@ -433,7 +435,7 @@ const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => {
           <PersonAvatar person={topic.author} size={40} />
         </span>
       )}
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         {forum && scope ? (
           <HrefLink
             className="text-foreground truncate font-semibold underline-offset-4 hover:underline"
@@ -460,6 +462,7 @@ const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => {
           ) : null}
         </p>
       </div>
+      <TopicPoints initial={topic.points} size="sm" topicId={topic.id} />
     </header>
   );
 };
@@ -601,7 +604,8 @@ const FeedCard = ({
   onMarkRead,
   state,
   topic,
-}: {
+  ...props
+}: Omit<React.ComponentProps<"li">, "children"> & {
   /** The topic's forum; omit on the forum's own page. */
   forum?: Forum;
   /** When the feed loaded the card, for the live updates. */
@@ -621,7 +625,7 @@ const FeedCard = ({
   const isUnread = state.kind === "unread" || isUpdated;
 
   return (
-    <li>
+    <li {...props}>
       <article
         aria-labelledby={titleId}
         className="group bg-card has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-background hover:border-foreground/20 flex cursor-pointer flex-col rounded-xl border shadow-xs transition-[border-color,box-shadow] duration-150 ease-out hover:shadow-md has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-offset-2"
@@ -672,10 +676,7 @@ const FeedCard = ({
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <ReactionPoints initial={topic.points} target={target} />
-            <ReactionBar target={target} />
-          </div>
+          <ReactionBar target={target} />
           <CommentCount topic={topic} />
         </footer>
 
@@ -699,23 +700,13 @@ const CommentCount = ({ topic }: { topic: FeedTopic }) => {
   );
 };
 
-const CardSkeleton = () => (
-  <div
-    aria-hidden="true"
-    className="bg-card flex flex-col gap-3 rounded-xl border p-4 shadow-xs"
-  >
-    <div className="flex items-center gap-3">
-      <Skeleton className="size-11 rounded-xl" />
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-3 w-24" />
-      </div>
-    </div>
-    <Skeleton className="h-6 w-3/4" />
-    <Skeleton className="h-4 w-full" />
-    <Skeleton className="h-4 w-2/3" />
-  </div>
-);
+/** A card with a reply preview and no pictures, before it is measured. */
+const CARD_ESTIMATE_PX = 360;
+const SEPARATOR_ESTIMATE_PX = 28;
+/** Matches the feed's `gap-3`. */
+const ROW_GAP_PX = 12;
+
+type FeedRow = { kind: "earlier" } | { kind: "topic"; topic: FeedTopic };
 
 /**
  * The bottom of the feed: loads the next page well before the reader gets
@@ -725,9 +716,12 @@ const CardSkeleton = () => (
 const FeedEnd = ({
   feed,
   loaded,
+  withForum,
 }: {
   feed: TopicFeedState["feed"];
   loaded: number;
+  /** Whether the cards carry their forum, to draw the skeletons alike. */
+  withForum: boolean;
 }) => {
   const t = useTranslations("@vitnode/forum.forums.feed");
   const ref = React.useRef<HTMLDivElement>(null);
@@ -756,8 +750,8 @@ const FeedEnd = ({
       </p>
       {isFetchingNextPage ? (
         <>
-          <CardSkeleton />
-          <CardSkeleton />
+          <FeedCardSkeleton withForum={withForum} />
+          <FeedCardSkeleton withForum={withForum} />
         </>
       ) : hasNextPage ? (
         <Button
@@ -816,18 +810,26 @@ export const TopicFeed = ({
   const listRef = React.useRef<HTMLDivElement>(null);
   useFeedEntrance(listRef, JSON.stringify(request));
   const loadedAt = feed.dataUpdatedAt;
-  const card = (topic: FeedTopic) => (
-    <FeedCard
-      forum={forums?.get(topic.forum)}
-      key={topic.id}
-      loadedAt={loadedAt}
-      onMarkRead={() => {
-        void reads.markRead([topic]);
-      }}
-      state={reads.stateOf(topic)}
-      topic={topic}
-    />
-  );
+  const rows: FeedRow[] = [
+    ...fresh.map(topic => ({ kind: "topic", topic }) as const),
+    ...(fresh.length > 0 && topics.length > 0
+      ? [{ kind: "earlier" } as const]
+      : []),
+    ...topics.map(topic => ({ kind: "topic", topic }) as const),
+  ];
+  const list = useWindowVirtualList<HTMLUListElement>({
+    count: rows.length,
+    estimateSize: index =>
+      rows.at(index)?.kind === "earlier"
+        ? SEPARATOR_ESTIMATE_PX
+        : CARD_ESTIMATE_PX,
+    gap: ROW_GAP_PX,
+    getItemKey: index => {
+      const row = rows.at(index);
+
+      return row?.kind === "topic" ? row.topic.id : "earlier";
+    },
+  });
   const newTopicsButton =
     pending.length > 0 ? (
       <div className="pointer-events-none sticky top-20 z-10 flex justify-center">
@@ -889,20 +891,41 @@ export const TopicFeed = ({
     >
       <MorphStyles />
       {newTopicsButton}
-      <ul className="flex flex-col gap-3">
-        {fresh.map(card)}
-        {fresh.length > 0 && topics.length > 0 ? (
-          <li
-            aria-label={t("feed.earlier")}
-            className="text-muted-foreground before:bg-border after:bg-border flex items-center gap-3 py-1 text-sm font-medium before:h-px before:flex-1 after:h-px after:flex-1"
-            role="separator"
-          >
-            {t("feed.earlier")}
-          </li>
-        ) : null}
-        {topics.map(card)}
+      <ul className="flex flex-col gap-3" {...list.listProps}>
+        {list.items.map(item => {
+          const row = rows.at(item.index);
+          if (!row) return null;
+
+          return row.kind === "earlier" ? (
+            <li
+              aria-label={t("feed.earlier")}
+              className="text-muted-foreground before:bg-border after:bg-border flex items-center gap-3 py-1 text-sm font-medium before:h-px before:flex-1 after:h-px after:flex-1"
+              key={item.key}
+              role="separator"
+              {...list.rowProps(item)}
+            >
+              {t("feed.earlier")}
+            </li>
+          ) : (
+            <FeedCard
+              forum={forums?.get(row.topic.forum)}
+              key={item.key}
+              loadedAt={loadedAt}
+              onMarkRead={() => {
+                void reads.markRead([row.topic]);
+              }}
+              state={reads.stateOf(row.topic)}
+              topic={row.topic}
+              {...list.rowProps(item)}
+            />
+          );
+        })}
       </ul>
-      <FeedEnd feed={feed} loaded={topics.length} />
+      <FeedEnd
+        feed={feed}
+        loaded={topics.length}
+        withForum={forums !== undefined}
+      />
     </div>
   );
 };

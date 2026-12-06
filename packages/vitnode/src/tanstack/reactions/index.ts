@@ -13,5 +13,9 @@ export {
   REACTIONS_NAMESPACES,
 } from "./reaction-bar";
 export { ReactionIcon, type ReactionLook } from "./reaction-icon";
-export { reactionPoints, ReactionPoints } from "./reaction-points";
+export {
+  reactionPoints,
+  ReactionPoints,
+  useReactionPoints,
+} from "./reaction-points";
 export { Reputation } from "./reputation";

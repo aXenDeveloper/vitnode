@@ -101,7 +101,7 @@ The complete section, and the look every comment section in VitNode shares - Blo
 - Each top-level comment is a **card**: avatar, author, date and actions menu on a tinted header, then the text, its reactions, **Quote** and **Share**.
 - Its replies sit inside the card in the order they were written, joined by a thin line. A reply to a reply says whom it answers ("In reply to Ada"), so deep conversations stay readable without indenting.
 - A **Write a reply** field closes each card for members who can answer.
-- Readers sort conversations by **Oldest**, **Newest** or **Most points** (each conversation's reaction points). A thread with more than ten conversations folds the middle ones behind a **Load more…** gap.
+- Readers sort conversations by **Oldest**, **Newest** or **Most points** (each conversation's reaction points). Conversations render as a virtual list in the page's scroll, so only those near the screen are mounted; a `#comment-…` link keeps its conversation mounted and scrolls to it.
 - Hidden comments fold behind a notice their author and moderators can open.
 
 Below the conversations come **Load more comments**, the live status and the composer (hidden from guests). It scrolls to and rings the comment a `#comment-...` link points to, loading more pages until it appears.
@@ -131,7 +131,7 @@ Below the conversations come **Load more comments**, the live status and the com
 | `render.meta(record)`    | Adds details after the date, such as a badge                                                                       |
 | `render.actions(record)` | Adds buttons next to **Quote** and **Share**                                                                       |
 
-The section's element id is `comments`, so `#comments` links scroll to it. Its messages live in the `core.comments` namespace; add it to the page's route `messages` to load them with the page.
+The section's element id is `comments`, so `#comments` links scroll to it. Pass `id` to change it, or `id={null}` when a wrapper of yours carries the id, such as one with a scroll margin that clears a sticky header. Its messages live in the `core.comments` namespace; add it to the page's route `messages` to load them with the page.
 
 ## Your own layout
 

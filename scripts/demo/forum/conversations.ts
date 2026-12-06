@@ -1,9 +1,11 @@
 /**
  * What the demo forum holds: a coffee community with announcements, welcomes,
- * help threads that get solved, a debate, recipes, a weekly thread and one
- * spam post the members report. Posts use the Markdown-like syntax of
- * `lib/rich-text.ts`; `@handle` mentions a member from `people.ts`.
+ * help threads that get solved, a debate that gets heated, recipes, a weekly
+ * thread and one spam post the members report. Staff warn the spammer and the
+ * member who crossed the line in the debate. Posts use the Markdown-like
+ * syntax of `lib/rich-text.ts`; `@handle` mentions a member from `people.ts`.
  */
+import type { DemoWarning } from "../warnings";
 
 export type DemoReaction =
   | "disagree"
@@ -56,6 +58,8 @@ export interface DemoReply {
   text: string;
   /** Hours after the previous post in the thread. Unset: a natural gap. */
   wait?: number;
+  /** Staff warn the author for it, a few hours later. */
+  warning?: DemoWarning;
 }
 
 export interface DemoTopic {
@@ -72,6 +76,8 @@ export interface DemoTopic {
   reportedBy?: { by: string; description: string }[];
   text: string;
   title: string;
+  /** Staff warn the author for it, after the reports come in; the warning resolves the first. */
+  warning?: DemoWarning;
 }
 
 export const DEMO_FORUMS: DemoForum[] = [
@@ -1665,13 +1671,23 @@ I laughed, but a Kenyan from the roastery near me changed my mind. Not lemon at 
         react: { haha: 2, love: 2 },
       },
       {
+        by: "jonas",
+        text: 'Honestly, light roast people are the most insufferable crowd on the internet. If you enjoy paying 20 euros for sour water, fine, but stop acting like everyone else is too dumb to taste the "notes".',
+        react: { disagree: 5, sad: 2 },
+        warning: {
+          reason: "conduct",
+          note: "First time from @jonas, usually fine. Points expire in a month.",
+        },
+      },
+      {
         by: "nadia",
-        text: `Good debate, keeping it open. A reminder from the guidelines:
+        re: 5,
+        text: `@jonas that one crossed the line, and the team has been in touch. Good debate otherwise, so I'm keeping it open. A reminder from the guidelines:
 
 > Be kind. Everyone started with sour shots.
 
 Which feels extra fitting in this thread 😄`,
-        react: { haha: 3, like: 4 },
+        react: { like: 6, thanks: 2 },
       },
       {
         by: "oliver",
@@ -1774,6 +1790,10 @@ Visit our shop and order now, free delivery, best deals every day. Contact us fo
       },
       { by: "hana", description: "Looks like a scam shop." },
     ],
+    warning: {
+      reason: "spam",
+      note: "Brand new account, same shop link in the blog comments too.",
+    },
     replies: [
       {
         by: "oliver",

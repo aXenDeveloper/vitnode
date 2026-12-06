@@ -646,7 +646,7 @@ export const createContentTranslationEditorialService = <
           });
         }
 
-        const patch = withUpdateSlugs(parsed.data);
+        const patch = withUpdateSlugs(parsed.data, { id: itemId });
         const currentValues = current.values as Record<string, unknown>;
         // Canonical paths, and group-aware: `current.values` is the *logical*
         // shape, so a scalar diff would compare two `seo` objects by identity and

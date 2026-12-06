@@ -236,9 +236,10 @@
       },
       "detail": {
         "edit": "Edit",
-        "new": "New topic",
-        "posted": "Posted",
         "actions": "Topic actions",
+        "replies": "{count, plural, one {# reply} other {# replies}}",
+        "read_time": "{minutes} min read",
+        "edited": "edited",
         "report_type": "topic",
         "created": {
           "title": "Topic posted",

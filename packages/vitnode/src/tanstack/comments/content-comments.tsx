@@ -37,6 +37,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { UserFormat } from "@/components/user-format";
 import { UserPreview } from "@/components/user-preview";
 import { useRevealHashTarget } from "@/hooks/use-reveal-hash-target";
+import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
 import {
   reactionsCatalogQueryOptions,
   reactionSummaryQueryOptions,
@@ -405,16 +406,15 @@ export const ContentCommentsLoadMore = ({
  */
 export const ContentCommentsNewSeparator = ({
   className,
-}: {
-  className?: string;
-}) => {
+  ...props
+}: Omit<React.ComponentProps<"li">, "children">) => {
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
   const count = comments.newCommentIds.length;
   if (count === 0) return null;
 
   return (
-    <li className={cn("flex items-center gap-2", className)}>
+    <li {...props} className={cn("flex items-center gap-2", className)}>
       <span aria-hidden="true" className="bg-primary/60 h-px min-w-0 flex-1" />
       <span className="border-primary/60 bg-background text-primary shrink-0 rounded-full border px-3 py-1 text-sm font-semibold tabular-nums">
         {t("live.new_count", { count })}
@@ -560,12 +560,6 @@ export const ContentCommentsComposer = ({
   );
 };
 
-/** A long thread shows its first and last conversations and folds the rest. */
-const COLLAPSE_AFTER = 10;
-const HEAD_COUNT = 5;
-const TAIL_COUNT = 2;
-const REVEAL_STEP = 10;
-
 type CommentSort = "newest" | "oldest" | "top";
 
 type PointTotals = ReadonlyMap<ContentId, number>;
@@ -698,88 +692,50 @@ const useAnimateEntries = () => {
   return ready;
 };
 
-const Zigzag = () => {
-  const patternId = React.useId();
+/** A conversation card before it is measured: a short comment, no replies. */
+const CONVERSATION_ESTIMATE_PX = 240;
+const SEPARATOR_ESTIMATE_PX = 32;
+/** Matches the list's `gap-4`. */
+const ROW_GAP_PX = 16;
+type ConversationRow =
+  | { kind: "conversation"; node: CommentTreeNode }
+  | { kind: "separator" };
 
-  return (
-    <svg
-      aria-hidden="true"
-      className="text-border h-2 min-w-0 flex-1"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <pattern
-          height="8"
-          id={patternId}
-          patternUnits="userSpaceOnUse"
-          width="12"
-        >
-          <path
-            d="M0 6 L6 1.5 L12 6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.25"
-          />
-        </pattern>
-      </defs>
-      <rect fill={`url(#${patternId})`} height="100%" width="100%" />
-    </svg>
-  );
-};
+const containsAnchor = (
+  node: CommentTreeNode,
+  anchorId: string,
+  display: AnyDisplay,
+): boolean =>
+  commentAnchorIdOf(node, display) === anchorId ||
+  node.children.some(child => containsAnchor(child, anchorId, display));
 
-const HiddenConversations = ({
-  count,
-  onLoad,
-}: {
-  count: number;
-  onLoad: () => void;
+/**
+ * One conversation in the virtual list. Scrolling mounts a card again, so its
+ * entry animation waits for the row's first frame: only comments that arrive
+ * while the row is on screen animate in.
+ */
+const ConversationRowCard = ({
+  node,
+  ...props
+}: Omit<React.ComponentProps<typeof ContentCommentCard>, "node"> & {
+  node: CommentTreeNode;
 }) => {
-  const t = useTranslations("core.comments");
+  const thread = React.use(CardThreadContext);
+  const ready = useAnimateEntries();
+  const value = React.useMemo<CardThreadContextValue | null>(
+    () =>
+      thread
+        ? { ...thread, animateEntries: thread.animateEntries && ready }
+        : null,
+    [ready, thread],
+  );
 
   return (
-    <div className="flex items-center gap-2 py-2">
-      <Zigzag />
-      <div className="bg-background flex shrink-0 flex-col items-center rounded-lg border px-6 py-2 text-center">
-        <span className="text-muted-foreground text-sm tabular-nums">
-          {t("gap.hidden", { count })}
-        </span>
-        <button
-          className="text-primary focus-visible:ring-ring/50 rounded-sm text-sm font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-3"
-          onClick={onLoad}
-          type="button"
-        >
-          {t("gap.load")}
-        </button>
-      </div>
-      <Zigzag />
-    </div>
+    <CardThreadContext value={value}>
+      <ContentCommentCard node={node} {...props} />
+    </CardThreadContext>
   );
 };
-
-const subscribeToHash = (onChange: () => void) => {
-  window.addEventListener("hashchange", onChange);
-
-  return () => {
-    window.removeEventListener("hashchange", onChange);
-  };
-};
-
-const linksToComment = () =>
-  window.location.hash.startsWith(`#${CONTENT_COMMENT_ANCHOR_PREFIX}`);
-
-const ConversationRows = ({
-  firstNewId,
-  nodes,
-}: {
-  firstNewId: ContentId | undefined;
-  nodes: readonly CommentTreeNode[];
-}) =>
-  nodes.map(node => (
-    <React.Fragment key={String(node.id)}>
-      {node.id === firstNewId ? <ContentCommentsNewSeparator /> : null}
-      <ContentCommentCard node={node} />
-    </React.Fragment>
-  ));
 
 const SORT_ICONS = {
   newest: ArrowDownWideNarrowIcon,
@@ -787,7 +743,20 @@ const SORT_ICONS = {
   top: TrendingUpIcon,
 } as const;
 
-const CommentList = ({ display }: { display: AnyDisplay }) => {
+/**
+ * The conversations as a window-scrolled virtual list: only the cards near the
+ * screen are mounted, so a thread with hundreds of conversations stays fast.
+ * The conversation a `#comment-...` link points to stays mounted wherever it
+ * is, so the link can find, scroll to and focus it.
+ */
+const CommentList = ({
+  display,
+  targetId,
+}: {
+  display: AnyDisplay;
+  /** The comment anchor in the URL hash, such as `comment-42`. */
+  targetId: null | string;
+}) => {
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
   const { tree } = comments;
@@ -796,34 +765,36 @@ const CommentList = ({ display }: { display: AnyDisplay }) => {
   const { resort, visible } = useStableOrder(tree, sort, points);
   const [isRanking, setIsRanking] = React.useState(false);
   const loadPoints = usePointTotals(tree);
-  const [revealed, setRevealed] = React.useState(0);
-  const showAll = React.useSyncExternalStore(
-    subscribeToHash,
-    linksToComment,
-    () => false,
-  );
 
-  const hiddenCount =
-    !showAll && visible.length > COLLAPSE_AFTER
-      ? Math.max(0, visible.length - HEAD_COUNT - TAIL_COUNT - revealed)
-      : 0;
-  const head =
-    hiddenCount > 0 ? visible.slice(0, HEAD_COUNT + revealed) : visible;
-  const tail = hiddenCount > 0 ? visible.slice(-TAIL_COUNT) : [];
   const newIdSet = new Set<ContentId>(comments.newCommentIds);
   const firstNewId = visible.find(node => newIdSet.has(node.id))?.id;
+  const rows: ConversationRow[] = visible.flatMap(node =>
+    node.id === firstNewId
+      ? [{ kind: "separator" }, { kind: "conversation", node }]
+      : [{ kind: "conversation", node }],
+  );
+  const targetIndex = targetId
+    ? rows.findIndex(
+        row =>
+          row.kind === "conversation" &&
+          containsAnchor(row.node, targetId, display),
+      )
+    : -1;
 
-  const revealMore = () => {
-    const firstRevealed = visible.at(head.length);
-    setRevealed(current => current + REVEAL_STEP);
-    const anchorId = firstRevealed
-      ? commentAnchorIdOf(firstRevealed, display)
-      : null;
-    if (!anchorId) return;
-    requestAnimationFrame(() => {
-      document.getElementById(anchorId)?.focus();
-    });
-  };
+  const list = useWindowVirtualList<HTMLOListElement>({
+    count: rows.length,
+    estimateSize: index =>
+      rows.at(index)?.kind === "separator"
+        ? SEPARATOR_ESTIMATE_PX
+        : CONVERSATION_ESTIMATE_PX,
+    gap: ROW_GAP_PX,
+    getItemKey: index => {
+      const row = rows.at(index);
+
+      return row?.kind === "conversation" ? String(row.node.id) : "new";
+    },
+    keepMounted: targetIndex,
+  });
 
   const pick = async (next: CommentSort) => {
     if (next === sort || isRanking) return;
@@ -831,7 +802,6 @@ const CommentList = ({ display }: { display: AnyDisplay }) => {
       withViewTransition(() => {
         setSort(next);
         resort(next, points);
-        setRevealed(0);
       });
 
       return;
@@ -843,7 +813,6 @@ const CommentList = ({ display }: { display: AnyDisplay }) => {
         setPoints(totals);
         setSort("top");
         resort("top", totals);
-        setRevealed(0);
       });
     } finally {
       setIsRanking(false);
@@ -882,17 +851,26 @@ const CommentList = ({ display }: { display: AnyDisplay }) => {
           "flex flex-col gap-4 transition-opacity duration-150 ease-out motion-reduce:transition-none",
           isRanking && "opacity-60",
         )}
+        {...list.listProps}
       >
-        <ConversationRows firstNewId={firstNewId} nodes={head} />
+        {list.items.map(item => {
+          const row = rows.at(item.index);
+          if (!row) return null;
+
+          return row.kind === "separator" ? (
+            <ContentCommentsNewSeparator
+              key={item.key}
+              {...list.rowProps(item)}
+            />
+          ) : (
+            <ConversationRowCard
+              key={item.key}
+              node={row.node}
+              {...list.rowProps(item)}
+            />
+          );
+        })}
       </ol>
-      {hiddenCount > 0 ? (
-        <>
-          <HiddenConversations count={hiddenCount} onLoad={revealMore} />
-          <ol className="flex flex-col gap-4">
-            <ConversationRows firstNewId={firstNewId} nodes={tail} />
-          </ol>
-        </>
-      ) : null}
     </div>
   );
 };
@@ -900,10 +878,12 @@ const CommentList = ({ display }: { display: AnyDisplay }) => {
 const ContentCommentsSection = ({
   className,
   display,
+  id,
   title,
 }: {
   className?: string;
   display: AnyDisplay;
+  id: null | string;
   title?: React.ReactNode;
 }) => {
   const t = useTranslations("core.comments");
@@ -950,7 +930,7 @@ const ContentCommentsSection = ({
     <section
       aria-labelledby={headingId}
       className={cn("flex flex-col gap-6", className)}
-      id="comments"
+      id={id ?? undefined}
     >
       <CardThreadContext value={thread}>
         <h2
@@ -1000,7 +980,7 @@ const ContentCommentsSection = ({
           </Empty>
         ) : (
           <div aria-busy={comments.isRefreshing}>
-            <CommentList display={display} />
+            <CommentList display={display} targetId={anchor.targetId} />
           </div>
         )}
 
@@ -1031,8 +1011,9 @@ const ContentCommentsSection = ({
  * order written, each naming whom it answers, and a reply field at the bottom.
  * Comments carry reactions, **Quote**, **Share**, the actions menu and, with
  * `history`, an "edited" link to the edit history. The reader sorts by
- * Oldest, Newest or Most points (reaction points); long threads fold their
- * middle conversations. Below: load more, live status and the composer or a
+ * Oldest, Newest or Most points (reaction points); the conversations are a
+ * window-scrolled virtual list, so only those near the screen are mounted.
+ * Below: load more, live status and the composer or a
  * sign-in link. Scrolls to and rings the comment a `#comment-...` link points
  * to, loading more pages until it appears.
  *
@@ -1053,12 +1034,20 @@ const ContentCommentsSection = ({
 export const ContentComments = <TRecord, TId extends ContentId>({
   className,
   comments,
+  id = "comments",
   title,
   ...display
 }: ContentCommentsDisplay<TRecord> & {
   className?: string;
   /** From `useContentComments`. */
   comments: ContentCommentsController<TRecord, TId>;
+  /**
+   * The section's element id, what `#comments` links scroll to. Pass `null`
+   * when a wrapper of yours carries the id instead, such as one with a scroll
+   * margin that also exists while the comments load.
+   * @default "comments"
+   */
+  id?: null | string;
   /** Replaces the "N comments" heading. */
   title?: React.ReactNode;
 }) => {
@@ -1072,6 +1061,7 @@ export const ContentComments = <TRecord, TId extends ContentId>({
       <ContentCommentsSection
         className={className}
         display={display as AnyDisplay}
+        id={id}
         title={title}
       />
     </ContentCommentsRoot>

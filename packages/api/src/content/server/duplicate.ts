@@ -406,7 +406,13 @@ export const runContentDuplicate = async <TBase, TTranslation>(
           : from !== undefined && typeof values[from] === "string"
             ? slugify(values[from], maxLength)
             : "";
-        const current = typeof source[name] === "string" ? source[name] : "";
+        const stored = typeof source[name] === "string" ? source[name] : "";
+        // The source's own id in front of an `idPrefix` slug belongs to the
+        // source; the copy's create puts its own id there.
+        const current =
+          fieldValue.kind === "slug" && fieldValue.idPrefix === true
+            ? stored.replace(new RegExp(`^${String(id)}(?:-|$)`), "")
+            : stored;
 
         return {
           base:

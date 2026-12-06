@@ -1,5 +1,6 @@
 import type { PostMedia } from "../lib/post-document";
 import type { DemoContext, DemoMember } from "../types";
+import type { DemoWarning } from "../warnings";
 import type {
   DemoEdit,
   DemoForum,
@@ -11,12 +12,14 @@ import {
   backdateFollows,
   backdateReactions,
   backdateReports,
+  backdateWarnings,
   deleteSlugHistory,
 } from "../lib/backdate";
 import { api, CORE_PLUGIN } from "../lib/client";
 import { reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
 import { defineDemoModule } from "../types";
+import { issueDemoWarning } from "../warnings";
 import { DEMO_FORUMS, DEMO_TOPICS } from "./conversations";
 
 const FORUM_PLUGIN = "@vitnode/forum";
@@ -61,6 +64,7 @@ interface ForumState {
     }[];
     reports: { at: string; topicId: number; userId: number }[];
     topics: PostStamp[];
+    warnings: { at: string; id: number }[];
   };
 }
 
@@ -100,7 +104,7 @@ const newPost = (
 export const forumDemo = defineDemoModule<ForumState>({
   id: "forum",
   description:
-    "Forum tree with subforums, conversations over weeks with nested replies, photos, an uploaded video, reactions, follows, edited posts and a reported spam topic",
+    "Forum tree with subforums, conversations over weeks with nested replies, photos, an uploaded video, reactions, follows, edited posts, a reported spam topic and warnings for it and a heated reply",
   initialState: () => ({
     forums: [],
     roleUploads: null,
@@ -111,6 +115,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       reactions: [],
       reports: [],
       topics: [],
+      warnings: [],
     },
   }),
   cachePrefixes: [
@@ -178,6 +183,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       videos: 0,
       replies: 0,
       reports: 0,
+      warnings: 0,
     };
     /** The editor document for `text`, uploading its photos and clips as `author`. */
     const documentOf = async (post: Post, author: DemoMember, text: string) =>
@@ -410,19 +416,26 @@ export const forumDemo = defineDemoModule<ForumState>({
           counts.edits += await applyEdits(post, reply.edits, threadEnd);
       }
 
+      const reportIds: number[] = [];
+      let lastReportAt = topicAt;
       for (const report of reason ? (topic.reportedBy ?? []) : []) {
         const reporter = member(report.by);
-        await reporter.client.send(api(CORE_PLUGIN, "/moderation/reports"), {
-          body: {
-            description: report.description,
-            pluginId: FORUM_PLUGIN,
-            reason,
-            targetId: String(created.id),
-            targetType: TOPIC_TYPE,
+        const filed = await reporter.client.send<Created>(
+          api(CORE_PLUGIN, "/moderation/reports"),
+          {
+            body: {
+              description: report.description,
+              pluginId: FORUM_PLUGIN,
+              reason,
+              targetId: String(created.id),
+              targetType: TOPIC_TYPE,
+            },
+            method: "POST",
           },
-          method: "POST",
-        });
+        );
+        reportIds.push(filed.id);
         const at = within(new Date(topicAt.getTime() + 15 * MINUTE), 2);
+        if (at > lastReportAt) lastReportAt = at;
         timeline.reports.push({
           at: at.toISOString(),
           topicId: created.id,
@@ -432,12 +445,42 @@ export const forumDemo = defineDemoModule<ForumState>({
         counts.reports++;
       }
 
+      // Staff step in after the reports, or a few hours after a reply.
+      const warn = async (
+        post: Post,
+        warning: DemoWarning | undefined,
+        from: Date,
+        reportId?: number,
+      ) => {
+        if (!warning) return;
+        const id = await issueDemoWarning(context, {
+          content: {
+            pluginId: FORUM_PLUGIN,
+            targetId: post.id,
+            targetType: post.kind === "topic" ? TOPIC_TYPE : COMMENT_TYPE,
+          },
+          reportId,
+          userId: member(post.authorHandle).id,
+          warning,
+        });
+        if (id === null) return;
+        const at = within(new Date(from.getTime() + HOUR), 3);
+        timeline.warnings.push({ at: at.toISOString(), id });
+        context.activity(member("staff").id, at);
+        counts.warnings++;
+      };
+      await warn(topicPost, topic.warning, lastReportAt, reportIds[0]);
+      for (const [index, reply] of topic.replies.entries()) {
+        const post = replies[index];
+        if (post) await warn(post, reply.warning, post.at);
+      }
+
       await context.save();
       log(`topic: ${topic.title}`);
     }
 
     log(
-      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports`,
+      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
     );
   },
 
@@ -517,6 +560,7 @@ export const forumDemo = defineDemoModule<ForumState>({
         userId,
       })),
     );
+    await backdateWarnings(sql, timeline.warnings);
   },
 
   cleanupDatabase: async (sql, { timeline }) => {

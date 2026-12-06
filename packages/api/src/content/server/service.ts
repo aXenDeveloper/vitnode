@@ -110,7 +110,11 @@ import {
   resolveReferenceTargets,
   toLabel,
 } from "./references";
-import { createSlugNormalizer } from "./slugs";
+import {
+  createSlugNormalizer,
+  hasIdPrefixedSlug,
+  reserveContentId,
+} from "./slugs";
 import { assertContentThreadPlacement } from "./thread";
 import {
   isInVisibilityState,
@@ -545,6 +549,7 @@ export const createContentService = <
   });
   const store = advanced;
   const contentTypeId = definition.id;
+  const idPrefixedSlug = hasIdPrefixedSlug(fields);
   const primaryCursor = columns.id as PaginationCursorColumn;
   const publication = definition.publication.enabled;
 
@@ -1061,9 +1066,23 @@ export const createContentService = <
           },
         );
 
+        // An `idPrefix` slug needs the id before the row exists.
+        const reservedId = idPrefixedSlug
+          ? requireContentId(
+              definition.idStrategy,
+              await reserveContentId(tx, table),
+              contentTypeId,
+            )
+          : null;
         const [row] = await tx
           .insert(table)
-          .values(toInsertColumns(fields, withCreateSlugs(parsed)))
+          .values({
+            ...toInsertColumns(
+              fields,
+              withCreateSlugs(parsed, { id: reservedId }),
+            ),
+            ...(reservedId === null ? {} : { id: reservedId }),
+          })
           .returning(ownSelection());
 
         // In the same transaction as the row it belongs to: a create that
@@ -1369,7 +1388,7 @@ export const createContentService = <
         // a query - and never reaches Drizzle. Normalised before the diff, so
         // re-sending the stored slug in a different case counts as no change
         // rather than as a pointless write.
-        const patch = withUpdateSlugs(schemas.update.parse(values));
+        const patch = withUpdateSlugs(schemas.update.parse(values), { id });
 
         if (!(await lockRow(tx, id))) return null;
 

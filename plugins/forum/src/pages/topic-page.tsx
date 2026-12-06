@@ -2,15 +2,16 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import { queryOptions } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { redirect, useRouter } from "@tanstack/react-router";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
+import { SharePopover } from "@vitnode/core/components/share-popover";
 import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@vitnode/core/components/ui/breadcrumb";
-import { buttonVariants } from "@vitnode/core/components/ui/button";
+import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   contentTarget,
   richTextToPlainText,
@@ -30,33 +31,45 @@ import {
 } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
+import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
-import { ReactionBar, ReactionPoints } from "@vitnode/core/tanstack/reactions";
+import { ReactionBar } from "@vitnode/core/tanstack/reactions";
 import { useRecordView } from "@vitnode/core/tanstack/search";
-import { PencilIcon } from "lucide-react";
+import {
+  loadPageWidgets,
+  PageWidgets,
+  PageWidgetsZone,
+  usePageWidgetsZoneActive,
+} from "@vitnode/core/tanstack/widgets";
+import { cn } from "cn";
+import {
+  ChevronRightIcon,
+  MessageSquareIcon,
+  PencilIcon,
+  Share2Icon,
+} from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
 import { topicContentType } from "@/content/topic";
+import {
+  FORUM_TOPIC_ZONE_IDS,
+  forumTopicPage,
+} from "@/editable-pages/forum-topic";
 import { manifest } from "@/manifest.gen";
 
 import type { ForumPerson } from "./forum-data";
 import type { TopicSearch } from "./forum-links";
 
 import { useMarkTopicRead } from "./feed-reads";
+import { forumColor, ForumIconTile } from "./forum-cover";
 import { zodPerson } from "./forum-data";
-import {
-  FORUM_HREF,
-  forumHref,
-  topicEditHref,
-  topicHref,
-  topicNewHref,
-} from "./forum-links";
+import { FORUM_HREF, forumHref, topicEditHref, topicHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
 import {
   forumQueryKeys,
@@ -70,6 +83,7 @@ import {
   TopicComments,
   topicCommentsQueryOptions,
 } from "./topic-comments";
+import { TopicPoints } from "./topic-points";
 import {
   morphTopicBack,
   nameTopicPicture,
@@ -101,6 +115,18 @@ const excerptOf = (text: string): string => {
   return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 };
 
+const WORDS_PER_MINUTE = 230;
+
+/** Whole minutes to read a text at an average pace; at least one. */
+const readMinutesOf = (text: string): number =>
+  Math.max(
+    1,
+    Math.round(text.split(" ").filter(Boolean).length / WORDS_PER_MINUTE),
+  );
+
+/** Updated more than a minute after it was published: an edit, not the save. */
+const EDITED_AFTER_MS = 60_000;
+
 const absoluteUrl = (path: string, base: string): string => {
   try {
     return new URL(path, base).href;
@@ -121,7 +147,24 @@ const topicQueryOptions = (slug: string) =>
         args: { params: { slug: encodeURIComponent(slug) } },
       });
 
-      if (res.status === 404) return { shared: false, topic: null };
+      // An unknown slug may still name a topic: an old title, or the id alone.
+      if (res.status === 404) {
+        const resolution = await fetcher({
+          plugin: manifest.id,
+          method: "get",
+          module: "content/topics",
+          path: "/delivery/resolve/{slug}",
+          args: { params: { slug: encodeURIComponent(slug) } },
+        });
+        const resolved =
+          resolution.status === 200 ? await resolution.json() : null;
+
+        return {
+          redirect: resolved?.type === "redirect" ? resolved : null,
+          shared: false,
+          topic: null,
+        };
+      }
       // In a forum the viewer may see but not read: no topic, only the fact.
       if (res.status === 403) {
         return { accessRequired: true as const, shared: false, topic: null };
@@ -164,6 +207,16 @@ const loadTopic = async (
 ) => {
   const loaded = await queryClient.query(topicQueryOptions(slug));
   if ("accessRequired" in loaded) return { accessRequired: true as const };
+  if ("redirect" in loaded && loaded.redirect) {
+    // oxlint-disable-next-line typescript/only-throw-error
+    throw redirect({
+      // Topics are not localized, so the resolver answers in the default
+      // locale. An `href` skips the router's locale rewrite, so put the
+      // viewer's own locale back on it here.
+      href: localizeHref(loaded.redirect.location, locale),
+      statusCode: loaded.redirect.status,
+    });
+  }
   const topic = contentPageItem(loaded.topic);
 
   const [forum, comments, ogImage] = await Promise.all([
@@ -174,6 +227,8 @@ const loadTopic = async (
       .infiniteQuery(topicCommentsQueryOptions(topic.id))
       .catch(() => null),
     queryClient.query(topicOgImageQueryOptions(topic.id)).catch(() => null),
+    // Never throws: without a layout the page renders without its zones.
+    loadPageWidgets(queryClient, forumTopicPage),
   ]);
 
   const trail = forum ? [...forum.ancestors, forum.container] : [];
@@ -197,16 +252,19 @@ const loadTopic = async (
       link => link.rel === "canonical",
     )?.href ?? path;
 
+  const plainText = richTextToPlainText(topic.body).replace(/\s+/g, " ");
+
   return {
     accessRequired: false as const,
     canComment: forum?.container.access.canComment ?? true,
     canonicalUrl,
     commentCount: comments?.pages.at(-1)?.replyCount ?? 0,
-    description: excerptOf(
-      richTextToPlainText(topic.body).replace(/\s+/g, " "),
-    ),
+    description: excerptOf(plainText),
+    /** The forum's color and icon, for the header's tile and glow. */
+    forumMetadata: forum?.container.metadata ?? null,
     locale,
     ogImage,
+    readMinutes: readMinutesOf(plainText),
     topic,
     trail: trail.map(({ id, name, slug: forumSlug }) => ({
       id,
@@ -283,11 +341,14 @@ export const route = defineRoute<TopicPageData, TopicSearch>({
   },
 });
 
+const topicTarget = (topicId: number) =>
+  contentTarget(manifest.id, topicContentType, topicId);
+
 /**
  * Asked in the browser, so a cached page stays shared: the Content Engine says
  * whether this visitor may edit or report the topic.
  */
-const TopicViewerActions = ({
+const TopicModerationActions = ({
   author,
   title,
   topicId,
@@ -301,10 +362,9 @@ const TopicViewerActions = ({
 
   return (
     <>
-      <TopicFollowButton topicId={topicId} />
       {canEdit ? (
         <HrefLink
-          className={buttonVariants({ size: "sm", variant: "outline" })}
+          className={buttonVariants({ size: "sm", variant: "ghost" })}
           href={topicEditHref(topicId)}
         >
           <PencilIcon aria-hidden="true" />
@@ -315,17 +375,62 @@ const TopicViewerActions = ({
         <ReportButton
           className="text-muted-foreground"
           preview={{ meta: author?.name ?? null, title }}
-          target={contentTarget(manifest.id, topicContentType, topicId)}
+          target={topicTarget(topicId)}
           typeLabel={t("report_type")}
         />
       ) : null}
-      <ReactionPoints
-        target={contentTarget(manifest.id, topicContentType, topicId)}
-      />
-      <ReactionBar
-        target={contentTarget(manifest.id, topicContentType, topicId)}
-      />
     </>
+  );
+};
+
+/**
+ * Where the topic lives, from the top-level forum down: "Email › Components".
+ * Deeper trees keep both ends - the top-level forum and the topic's own - and
+ * fold the middle; the page's breadcrumb still has every step.
+ */
+const TopicForumPath = ({
+  trail,
+}: {
+  trail: { id: number; name: string; slug: string }[];
+}) => {
+  const forum = trail.at(-1);
+  if (!forum) return null;
+  const root = trail.length > 1 ? trail[0] : null;
+
+  return (
+    <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+      {root ? (
+        <>
+          <HrefLink
+            className="text-muted-foreground hover:text-foreground font-medium underline-offset-4 transition-colors duration-150 hover:underline"
+            href={forumHref(root.slug)}
+          >
+            {root.name}
+          </HrefLink>
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="text-muted-foreground/60 size-3.5 shrink-0"
+          />
+          {trail.length > 2 ? (
+            <>
+              <span aria-hidden="true" className="text-muted-foreground">
+                …
+              </span>
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="text-muted-foreground/60 size-3.5 shrink-0"
+              />
+            </>
+          ) : null}
+        </>
+      ) : null}
+      <HrefLink
+        className="font-semibold text-[color-mix(in_oklch,var(--forum)_75%,var(--foreground))] underline-offset-4 hover:underline"
+        href={forumHref(forum.slug)}
+      >
+        {forum.name}
+      </HrefLink>
+    </p>
   );
 };
 
@@ -452,13 +557,16 @@ type TopicViewProps = Omit<
 
 const TopicView = (props: TopicViewProps) => (
   <AutoTranslateScope initial={props.loaderData.translations}>
-    <TopicViewInner {...props} />
+    <PageWidgets page={forumTopicPage}>
+      <TopicViewInner {...props} />
+    </PageWidgets>
   </AutoTranslateScope>
 );
 
 const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
-  const { canComment, topic, trail } = loaderData;
+  const tShare = useTranslations("core.global.share");
+  const { canComment, forumMetadata, topic, trail } = loaderData;
   const created = search.created === true;
   const announcedRef = useRef(false);
   const forum = trail.at(-1);
@@ -499,85 +607,220 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
     void navigate({ resetScroll: false, search: {} });
   }, [created, navigate, t]);
 
+  // A column beside the topic only once a widget is in it: one layout serves
+  // every topic, and most never need the room.
+  const sidebar = usePageWidgetsZoneActive(FORUM_TOPIC_ZONE_IDS.sidebar);
+  const commentsRef = useRef<HTMLDivElement>(null);
+  const scrollToComments = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    const target = commentsRef.current;
+    if (!target || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    target.scrollIntoView({
+      behavior: reduce.matches ? "auto" : "smooth",
+      block: "start",
+    });
+    // Where the next Tab starts from, as following the anchor would set it.
+    target.focus({ preventScroll: true });
+  };
+
+  const color = forumMetadata ? forumColor({ metadata: forumMetadata }) : null;
+  const posted = topic.publishedAt ?? topic.createdAt;
+  const edited =
+    new Date(topic.updatedAt).getTime() - new Date(posted).getTime() >
+    EDITED_AFTER_MS;
+
   return (
-    <div className="container mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 md:py-12">
+    <div
+      className={cn(
+        "container mx-auto grid gap-8 px-4 pt-10 pb-8 md:pt-12 md:pb-12",
+        sidebar
+          ? "max-w-7xl lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
+          : "max-w-5xl",
+      )}
+    >
       <TopicJsonLd data={loaderData} />
       <MorphStyles />
 
-      <article className="flex flex-col gap-6" ref={elementRef}>
-        <header className="flex flex-col gap-4">
-          {forum ? (
-            <HrefLink
-              className="text-primary self-start text-sm font-medium hover:underline"
-              href={forumHref(forum.slug)}
-            >
-              {forum.name}
-            </HrefLink>
-          ) : null}
+      {/* Full width, above the sidebar too: the first thing on the page. */}
+      <PageWidgetsZone
+        className="col-span-full flex flex-col gap-6"
+        id={FORUM_TOPIC_ZONE_IDS.header}
+      />
 
-          <h1
-            className="text-foreground text-3xl font-semibold tracking-tight text-balance md:text-4xl"
-            data-topic-morph="title"
-            style={topicTitleTransition(topic.id)}
+      <div className="flex min-w-0 flex-col gap-8">
+        <article className="flex flex-col gap-8" ref={elementRef}>
+          <header
+            className="bg-card ring-foreground/10 relative isolate flex flex-col gap-4 rounded-2xl px-5 pb-6 shadow-xs ring-1 md:px-8 md:pb-8"
+            style={
+              { "--forum": color ?? "var(--primary)" } as React.CSSProperties
+            }
           >
-            {topic.title}
-          </h1>
+            {/* The forum's color, fading down from the top edge in eased stops
+              so it never bands. */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 rounded-t-2xl select-none"
+              style={{
+                backgroundImage:
+                  "linear-gradient(to bottom, color-mix(in oklch, var(--forum) 24%, transparent), color-mix(in oklch, var(--forum) 15%, transparent) 30%, color-mix(in oklch, var(--forum) 7%, transparent) 60%, color-mix(in oklch, var(--forum) 2%, transparent) 85%, transparent)",
+              }}
+            />
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span
-                className="flex shrink-0 rounded-full"
-                data-topic-morph="avatar"
-                style={topicAvatarTransition(topic.id)}
+            {/* The tile overhangs the card by 16px (20px on md), shallow enough
+              for the actions to share its bottom edge and still sit inside. */}
+            <div
+              className={cn(
+                "flex items-end justify-between gap-3",
+                forum && forumMetadata ? "-mt-4 md:-mt-5" : "pt-5 md:pt-6",
+              )}
+            >
+              {forum && forumMetadata ? (
+                // The forum's name links right below: one link, not two.
+                <HrefLink
+                  aria-hidden="true"
+                  className="group flex shrink-0 rounded-2xl transition-[scale] duration-150 ease-out active:scale-97"
+                  href={forumHref(forum.slug)}
+                  tabIndex={-1}
+                >
+                  <ForumIconTile
+                    className="bg-card size-16 transition-shadow duration-150 ease-out group-hover:shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_6px_16px_-4px_rgb(0_0_0/0.18)] md:size-18 dark:group-hover:shadow-[0_0_0_1px_rgb(255_255_255/0.16)]"
+                    forum={{ metadata: forumMetadata }}
+                    glyphClassName="*:size-7 *:text-3xl"
+                  />
+                </HrefLink>
+              ) : (
+                <span />
+              )}
+              <nav
+                aria-label={t("actions")}
+                className="flex items-center gap-1"
               >
-                <PersonAvatar person={topic.author} size={40} />
-              </span>
-              <div className="flex flex-col text-sm leading-relaxed">
-                <PersonName person={topic.author} />
-                <span className="text-muted-foreground">
-                  {t("posted")}{" "}
-                  <TimeAgo date={topic.publishedAt ?? topic.createdAt} />
+                <SharePopover
+                  align="end"
+                  title={topic.title}
+                  url={topicHref(topic.slug)}
+                >
+                  <Button
+                    aria-label={tShare("title")}
+                    size="icon-sm"
+                    variant="ghost"
+                  >
+                    <Share2Icon aria-hidden="true" />
+                  </Button>
+                </SharePopover>
+                {/* The outline segments are translucent; over the forum's glow
+                  they need the card's surface behind them to read as solid. */}
+                <span className="bg-card flex rounded-md">
+                  <TopicFollowButton topicId={topic.id} />
                 </span>
-              </div>
+              </nav>
             </div>
 
-            <nav
-              aria-label={t("actions")}
-              className="flex flex-wrap items-center gap-2"
-            >
-              <TopicViewerActions
-                author={topic.author}
-                title={topic.title}
-                topicId={topic.id}
-              />
-              {forum ? (
-                <HrefLink
-                  className={buttonVariants({ size: "sm", variant: "ghost" })}
-                  href={topicNewHref(forum.id)}
-                >
-                  {t("new")}
-                </HrefLink>
-              ) : null}
-            </nav>
-          </div>
-        </header>
+            <TopicForumPath trail={trail} />
 
-        <div ref={bodyRef}>
-          <RichTextContent
-            className="text-foreground leading-relaxed text-pretty"
-            content={translation.values.body}
+            <div className="flex items-start gap-5 md:gap-8">
+              <h1
+                className="text-foreground min-w-0 flex-1 text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl md:text-4xl"
+                data-topic-morph="title"
+                style={topicTitleTransition(topic.id)}
+              >
+                {topic.title}
+              </h1>
+              <span
+                aria-hidden="true"
+                className="bg-border w-px shrink-0 self-stretch"
+              />
+              <TopicPoints topicId={topic.id} />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-1">
+              <div className="flex min-w-0 items-center gap-3 text-sm leading-relaxed">
+                <span
+                  className="flex shrink-0 rounded-full"
+                  data-topic-morph="avatar"
+                  style={topicAvatarTransition(topic.id)}
+                >
+                  <PersonAvatar person={topic.author} size={40} />
+                </span>
+                <div className="flex min-w-0 flex-col">
+                  <PersonName person={topic.author} />
+                  <span className="text-muted-foreground tabular-nums">
+                    <TimeAgo date={posted} />
+                    {edited ? ` · ${t("edited")}` : null}
+                    {" · "}
+                    {t("read_time", { minutes: loaderData.readMinutes })}
+                  </span>
+                </div>
+              </div>
+              <a
+                className="text-muted-foreground hover:text-foreground -my-2 flex items-center gap-1.5 py-2 text-sm whitespace-nowrap tabular-nums transition-colors duration-150"
+                href="#comments"
+                onClick={scrollToComments}
+              >
+                <MessageSquareIcon aria-hidden="true" className="size-4" />
+                {t("replies", { count: loaderData.commentCount })}
+              </a>
+            </div>
+          </header>
+
+          <div className="flex flex-col gap-6">
+            <div ref={bodyRef}>
+              <RichTextContent
+                className="text-foreground leading-relaxed text-pretty"
+                content={translation.values.body}
+              />
+            </div>
+            <AutoTranslateNote translation={translation} />
+
+            <footer className="border-border flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+              <ReactionBar target={topicTarget(topic.id)} />
+              <div className="flex flex-wrap items-center gap-1">
+                <TopicModerationActions
+                  author={topic.author}
+                  title={topic.title}
+                  topicId={topic.id}
+                />
+              </div>
+            </footer>
+          </div>
+        </article>
+
+        <PageWidgetsZone id={FORUM_TOPIC_ZONE_IDS.afterPost} />
+
+        {/* The `#comments` target, here rather than on the comment section so
+          it exists while the comments load. Clears the sticky site header when
+          scrolled to, and takes focus after the jump so the next Tab moves
+          into the comments. */}
+        <div
+          className="scroll-mt-24 outline-none"
+          id="comments"
+          ref={commentsRef}
+          tabIndex={-1}
+        >
+          <TopicComments
+            canComment={canComment}
+            starterId={topic.author?.id ?? null}
+            topicId={topic.id}
+            topicSlug={topic.slug}
+            topicTitle={topic.title}
           />
         </div>
-        <AutoTranslateNote translation={translation} />
-      </article>
 
-      <TopicComments
-        canComment={canComment}
-        starterId={topic.author?.id ?? null}
-        topicId={topic.id}
-        topicSlug={topic.slug}
-        topicTitle={topic.title}
-      />
+        <PageWidgetsZone id={FORUM_TOPIC_ZONE_IDS.footer} />
+      </div>
+
+      {sidebar ? (
+        <aside className="hidden flex-col gap-4 lg:flex">
+          <PageWidgetsZone
+            className="flex flex-col gap-4"
+            id={FORUM_TOPIC_ZONE_IDS.sidebar}
+          />
+        </aside>
+      ) : null}
     </div>
   );
 };

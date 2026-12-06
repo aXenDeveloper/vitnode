@@ -1,0 +1,186 @@
+---
+title: useWindowVirtualList
+description: Render a long feed or thread that scrolls with the page, mounting only the rows near the screen.
+icon: Rows3
+---
+
+`useWindowVirtualList` keeps a long list fast by mounting only the rows near the screen and adding the rest as the reader scrolls. Use it for feeds and threads that sit in the page's own scroll and can grow to hundreds of rows, such as topic feeds or comment sections. Rows can have any height: each one is measured once it renders.
+
+## Usage
+
+```ts
+import { useWindowVirtualList } from '@vitnode/core/hooks/use-window-virtual-list'
+```
+
+```tsx title="topic-list.tsx"
+import { useWindowVirtualList } from '@vitnode/core/hooks/use-window-virtual-list'
+
+export const TopicList = ({
+  topics,
+}: {
+  topics: { id: number; title: string }[]
+}) => {
+  const list = useWindowVirtualList<HTMLUListElement>({
+    count: topics.length,
+    estimateSize: () => 120,
+    gap: 12,
+    getItemKey: (index) => topics[index].id,
+  })
+
+  return (
+    <ul className="flex flex-col gap-3" {...list.listProps}>
+      {list.items.map((item) => (
+        <li
+          className="rounded-xl border p-4"
+          key={item.key}
+          {...list.rowProps(item)}
+        >
+          {topics[item.index].title}
+        </li>
+      ))}
+    </ul>
+  )
+}
+```
+
+Spread `listProps` on the list element. Spread `rowProps(item)` on the root element of each row: it sets the `ref` that measures the row, its `data-index`, and its position. Use `item.key` as the React key and `item.index` to find the row's data.
+
+Style the list as a `flex flex-col gap-*` column, and pass the same spacing in pixels as `gap` (`gap-3` is `12`). The server render lays rows out with that column, and the virtualizer uses `gap` once rows are positioned. If the two differ, rows jump after hydration.
+
+## Rows rendered by a component
+
+When a row is its own component, pass the row props through to the component's root element. In React 19 `ref` is a regular prop, so spreading the rest of the props is enough:
+
+```tsx title="topic-card.tsx"
+export const TopicCard = ({
+  topic,
+  ...props
+}: Omit<React.ComponentProps<'li'>, 'children'> & {
+  topic: { id: number; title: string }
+}) => (
+  <li className="rounded-xl border p-4" {...props}>
+    {topic.title}
+  </li>
+)
+```
+
+```tsx
+{
+  list.items.map((item) => (
+    <TopicCard
+      key={item.key}
+      topic={topics[item.index]}
+      {...list.rowProps(item)}
+    />
+  ))
+}
+```
+
+The row needs `style` from `rowProps` to be positioned. If the component also sets its own `style`, merge the two instead of replacing one with the other.
+
+## Keep a linked row mounted
+
+Rows far from the screen are not in the DOM, so `document.getElementById` cannot find them. Pass a row's index as `keepMounted` to keep that row rendered wherever it is, such as the comment a `#comment-42` link points to. Combine it with `useRevealHashTarget` from `@vitnode/core/hooks/use-reveal-hash-target`, which scrolls to and focuses the element:
+
+```tsx
+const targetIndex = comments.findIndex(
+  (comment) => `comment-${comment.id}` === targetId,
+)
+
+const list = useWindowVirtualList<HTMLOListElement>({
+  count: comments.length,
+  estimateSize: () => 240,
+  gap: 16,
+  getItemKey: (index) => comments[index].id,
+  keepMounted: targetIndex,
+})
+```
+
+`findIndex` returns `-1` when nothing matches, which keeps no extra row.
+
+## Good to know
+
+- **Page scroll only.** The hook follows the window's scroll. For a list inside its own scroll box, such as a dialog or dropdown, use `useVirtualizer` from `@tanstack/react-virtual` with that box as the scroll element.
+- **Server-rendered first screen.** The server has no layout to measure, so it renders about one screen of rows in normal flow. The first client render matches it, and rows are positioned just before the first paint. The first rows are in the HTML before JavaScript loads.
+- **Estimate on the tall side.** `estimateSize` sets a row's height until it renders. A generous estimate keeps the page height close to the real one while the reader scrolls fast or the browser restores a scroll position.
+- **Content above the list can move.** The hook watches the page's size and updates the list's position when images or embeds above it finish loading.
+- **Load more yourself.** The hook only renders rows. Fetch the next page with your own trigger, such as an `IntersectionObserver` below the list or a **Load more** button.
+
+## Options
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    count: {
+      description: 'How many rows the list has.',
+      type: 'number',
+      required: true,
+    },
+    estimateSize: {
+      description:
+        "A row's height in pixels before it is measured. Err on the tall side.",
+      type: '(index: number) => number',
+      required: true,
+    },
+    getItemKey: {
+      description:
+        'A stable key for the row at `index`, such as its id. Returned as `item.key`.',
+      type: '(index: number) => number | string',
+      required: true,
+    },
+    gap: {
+      description: "Pixels between rows. Match the list's `gap-*` class.",
+      type: 'number',
+      default: '0',
+    },
+    keepMounted: {
+      description:
+        'The index of a row to keep rendered wherever it is. `-1` keeps none.',
+      type: 'number',
+      default: '-1',
+    },
+    overscan: {
+      description: 'Rows mounted past each edge of the screen.',
+      type: 'number',
+      default: '4',
+    },
+  }}
+/>
+
+## Returns
+
+<TypeTable
+  type={{
+    items: {
+      description:
+        'The rows to render, in order. Each has `index`, `key`, `start` and `size`.',
+      type: 'VirtualItem[]',
+    },
+    listProps: {
+      description:
+        'Spread on the list element: its `ref`, and once measured, its full height.',
+      type: '{ ref, style }',
+    },
+    rowProps: {
+      description:
+        "Spread on each row's root element: `ref` for measuring, `data-index` and its position.",
+      type: '(item: VirtualItem) => { "data-index", ref, style }',
+    },
+    isMeasured: {
+      description:
+        '`false` on the server and the first client render, while rows are still in normal flow.',
+      type: 'boolean',
+    },
+    virtualizer: {
+      description:
+        'The underlying TanStack Virtual instance, for calls such as `scrollToIndex`.',
+      type: 'Virtualizer<Window, Element>',
+    },
+  }}
+/>
+
+## Related
+
+- [useIntersectionObserver](/docs/ui/hooks/use-intersection-observer): load the next page as the end of the list scrolls into view.
+- [Comments API](/docs/content-engine/comments-api): the comment section built on this hook.

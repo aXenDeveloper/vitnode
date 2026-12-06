@@ -4,27 +4,27 @@ description: Reference for every Content Engine field helper, such as field.text
 icon: LayoutGrid
 ---
 
-import { ImgDocs } from "@/components/fumadocs/img";
-import formBasic from "./fields-article-form-basic.webp";
-import formReferences from "./fields-article-form-references.webp";
+import { ImgDocs } from '@/components/fumadocs/img'
+import formBasic from './fields-article-form-basic.webp'
+import formReferences from './fields-article-form-references.webp'
 
 A field is one property of a content type, such as a title or a view count. You build each one with a helper from `field`, exported by `@vitnode/core/content`. The helper decides three things at once: the Postgres column, the validation of every write and the control in the AdminCP form.
 
 ```ts title="plugins/newsroom/src/content/story.ts (excerpt)"
-import { defineContentType, field } from "@vitnode/core/content";
+import { defineContentType, field } from '@vitnode/core/content'
 
 export const storyContentType = defineContentType({
-  id: "newsroom.story",
-  tableName: "newsroom_stories",
+  id: 'newsroom.story',
+  tableName: 'newsroom_stories',
 
   fields: {
     title: field.text({ required: true, minLength: 3, maxLength: 200 }),
-    slug: field.slug({ source: "title" }),
+    slug: field.slug({ source: 'title' }),
     views: field.number({ integer: true, min: 0, defaultValue: 0 }),
     featured: field.boolean({ defaultValue: false }),
     author: field.user(),
   },
-});
+})
 ```
 
 The newsroom plugin's story form shows most controls. The first half holds the plain values:
@@ -105,10 +105,10 @@ Set `maxLength` on every `text` field. Without it, validation accepts any length
 content: field.richText({ localized: true, required: true }),
 ```
 
-| Name        | Type      | Required | Default | Description                                             |
-| ----------- | --------- | -------- | ------- | ------------------------------------------------------- |
-| `maxBytes`  | `number`  | No       | 1 MB    | Largest document, measured as UTF-8 JSON. At most 16 MB |
-| `localized` | `boolean` | No       | `false` | One document per language                               |
+| Name        | Type      | Required | Default | Description                                                                                        |
+| ----------- | --------- | -------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `maxBytes`  | `number`  | No       | 1 MB    | Largest document, measured as UTF-8 JSON. At most 16 MB                                            |
+| `localized` | `boolean` | No       | `false` | One document per language                                                                          |
 | `uploads`   | `boolean` | No       | `false` | The AdminCP editor accepts images, see [Editor images and files](/docs/ui/editor#images-and-files) |
 
 The value is a ProseMirror JSON document. A rich text field has no `defaultValue`, so set `required` or `nullable`. With `required: true` a document without any text or media is refused. Documents nested deeper than 64 levels are refused too. [Rich text](/docs/content-engine/rich-text) covers rendering and the plain text and HTML helpers.
@@ -166,15 +166,18 @@ There is no `defaultValue`. Send dates as ISO 8601 strings.
 slug: field.slug({ source: "title" }),
 ```
 
-| Name          | Type                 | Required | Default | Description                                                |
-| ------------- | -------------------- | -------- | ------- | ---------------------------------------------------------- |
-| `source`      | name of a text field | No       |         | Fills the slug from that field when a create sends no slug |
+| Name          | Type                 | Required | Default | Description                                                         |
+| ------------- | -------------------- | -------- | ------- | ------------------------------------------------------------------- |
+| `source`      | name of a text field | No       |         | Fills the slug from that field when a create sends no slug          |
 | `generated`   | `boolean`            | No       | `false` | Mints a random token when a create sends no slug. Not with `source` |
-| `maxLength`   | `number`             | No       | `160`   | `varchar` length and the point where long slugs are cut    |
-| `localized`   | `boolean`            | No       | `false` | One slug per language                                      |
-| `description` | `string`             | No       |         | Shown under the input                                      |
+| `maxLength`   | `number`             | No       | `160`   | `varchar` length and the point where long slugs are cut             |
+| `localized`   | `boolean`            | No       | `false` | One slug per language                                               |
+| `idPrefix`    | `boolean`            | No       | `false` | Stores the record id in front: `42-weekend-pancakes`                |
+| `description` | `string`             | No       |         | Shown under the input                                               |
 
 A slug has no `required` or `nullable` option. It is required when there is no `source`, and it is never empty. Every value is normalized, so `"Weekend Pancakes!"` becomes `weekend-pancakes`. Slugs are unique across the table, or within each language when localized. The slug is derived only on create, so renaming the title later keeps the old URL. `source` must name a `field.text()`, and a localized slug needs a localized source.
+
+For records whose titles repeat, such as forum topics, use `field.slug({ source: "title", idPrefix: true })`. The server puts the record id in front of every slug it writes, so two topics called "Help" get `41-help` and `42-help`. A title with no letters or digits gets the id alone. The [delivery resolver](/docs/content-engine/seo#retired-slugs) redirects `/forum/topics/42` and any other `42-...` address to the current slug. `idPrefix` needs a `serial` or `bigint` [id strategy](/docs/content-engine/id-strategy), and does not combine with `generated`.
 
 For records without a natural title, such as forum comments, use `field.slug({ generated: true })`. The server mints a random token of lowercase letters and digits, 10 characters or `maxLength` if shorter, such as `k3v9q2m7xa`. A generated slug cannot be `localized` or have a `source`, and it is never [publicly writable](/docs/content-engine/public-write-api#writable-fields). See [Comments](/docs/content-engine/threads).
 
@@ -225,15 +228,15 @@ The public API returns a file as `{ id, name, url, mimeType, size, width, height
 category: field.relation({ required: true, onDelete: "restrict", target: () => categoryContentType }),
 ```
 
-| Name       | Type                                        | Required           | Default      | Description                                                                  |
-| ---------- | ------------------------------------------- | ------------------ | ------------ | ---------------------------------------------------------------------------- |
-| `target`   | `() => ContentTypeDefinition`               | Yes, unless `self` |              | The linked content type                                                      |
-| `self`     | `true`                                      | No                 | `false`      | Links to the same content type. Do not combine with `target`                 |
-| `multiple` | `boolean`                                   | No                 | `false`      | Uses a junction table, up to 500 targets per record                          |
-| `ordered`  | `boolean`                                   | No                 | `false`      | Keeps the editor's order. Needs `multiple`                                   |
-| `min`      | `number`                                    | No                 |              | Fewest targets, 1 to 500. Needs `multiple`                                   |
-| `onDelete` | `"restrict"` \| `"cascade"` \| `"set null"` | No                 | `"restrict"` | What deleting the target does. `"set null"` needs a nullable single relation |
-| `container` | `boolean`                                  | No                 | `false`      | The record lives in the target record's [container](#container). Required, to-one, never `self` |
+| Name        | Type                                        | Required           | Default      | Description                                                                                     |
+| ----------- | ------------------------------------------- | ------------------ | ------------ | ----------------------------------------------------------------------------------------------- |
+| `target`    | `() => ContentTypeDefinition`               | Yes, unless `self` |              | The linked content type                                                                         |
+| `self`      | `true`                                      | No                 | `false`      | Links to the same content type. Do not combine with `target`                                    |
+| `multiple`  | `boolean`                                   | No                 | `false`      | Uses a junction table, up to 500 targets per record                                             |
+| `ordered`   | `boolean`                                   | No                 | `false`      | Keeps the editor's order. Needs `multiple`                                                      |
+| `min`       | `number`                                    | No                 |              | Fewest targets, 1 to 500. Needs `multiple`                                                      |
+| `onDelete`  | `"restrict"` \| `"cascade"` \| `"set null"` | No                 | `"restrict"` | What deleting the target does. `"set null"` needs a nullable single relation                    |
+| `container` | `boolean`                                   | No                 | `false`      | The record lives in the target record's [container](#container). Required, to-one, never `self` |
 
 A single relation must be `required` or `nullable`. A to-many relation can be neither. A to-one `self: true` relation, such as the reply a reply answers, must be `nullable`, because the first record has nothing to point at.
 

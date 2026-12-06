@@ -784,7 +784,14 @@ const ThreadReplyField = ({
  * **Share**, then every reply below it in the order written - each naming
  * whom it answers - and a reply field at the bottom.
  */
-export const ContentCommentCard = ({ node }: { node: CommentTreeNode }) => {
+export const ContentCommentCard = ({
+  className,
+  node,
+  style,
+  ...props
+}: Omit<React.ComponentProps<"li">, "children" | "id" | "tabIndex"> & {
+  node: CommentTreeNode;
+}) => {
   const t = useTranslations("core.comments");
   const entry = useEntry(node);
   const { clearQuote, quote, startQuote } = useQuoteReply(entry);
@@ -799,8 +806,13 @@ export const ContentCommentCard = ({ node }: { node: CommentTreeNode }) => {
 
   return (
     <li
-      {...anchorProps(entry, cn(entry.thread.animateEntries && ENTER_CLASS))}
+      {...props}
+      {...anchorProps(
+        entry,
+        cn(entry.thread.animateEntries && ENTER_CLASS, className),
+      )}
       style={{
+        ...style,
         viewTransitionName: `content-comment-thread-${String(node.id)}`,
       }}
     >
