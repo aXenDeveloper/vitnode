@@ -14,6 +14,7 @@ import { api, CORE_PLUGIN } from "../lib/client";
 import { ADMIN_EDITOR_UPLOAD } from "../lib/images";
 import { reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
+import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
 import { issueDemoWarning } from "../warnings";
 import { DEMO_ARTICLES, DEMO_BLOG_CATEGORIES } from "./articles";
@@ -40,6 +41,8 @@ interface Stamp {
   /** When each edit happened, in order. */
   edits: string[];
   id: number;
+  /** Articles only: how often it was opened. */
+  views?: number;
 }
 
 interface BlogState {
@@ -256,6 +259,7 @@ export const blogDemo = defineDemoModule<BlogState>({
 
     const reason = await reportReason(context);
     const articles = [...DEMO_ARTICLES].sort((a, b) => b.daysAgo - a.daysAgo);
+    const discussed: { comments: number; stamp: Stamp }[] = [];
     for (const article of articles) {
       const authors = article.authors.map(member);
       const [lead] = authors;
@@ -421,6 +425,7 @@ export const blogDemo = defineDemoModule<BlogState>({
         counts.comments++;
       }
       const lastComment = previousAt;
+      discussed.push({ comments: comments.length, stamp });
 
       await react(
         { at, id: created.id, type: POST_TYPE },
@@ -587,6 +592,22 @@ export const blogDemo = defineDemoModule<BlogState>({
       log(`article: ${article.title}`);
     }
 
+    // Drawn after everything else, so the views leave the rest of a seeded
+    // run as it was. Articles are read more than they are discussed.
+    for (const { comments, stamp } of discussed) {
+      stamp.views = demoViewCount({
+        at: stamp.at,
+        now,
+        random,
+        reactions: timeline.reactions.filter(
+          reaction => reaction.type === POST_TYPE && reaction.id === stamp.id,
+        ).length,
+        replies: comments,
+        weight: 2.5,
+      });
+    }
+    await context.save();
+
     log(
       `${String(counts.articles)} articles, ${String(counts.covers)} covers, ${String(counts.comments)} comments, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
     );
@@ -664,6 +685,7 @@ export const blogDemo = defineDemoModule<BlogState>({
       );
     }
 
+    await setDemoViews(sql, POST_TYPE, timeline.articles);
     await backdateReactions(sql, BLOG_PLUGIN, timeline.reactions);
     await backdateFollows(
       sql,

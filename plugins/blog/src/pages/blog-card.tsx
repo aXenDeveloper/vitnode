@@ -4,6 +4,7 @@ import { Avatar } from "@vitnode/core/components/avatar";
 import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
+import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
@@ -160,12 +161,14 @@ const BlogPostByline = ({
   post,
   ringClassName,
   size = 24,
+  viewCount,
 }: {
   className?: string;
   onImage?: boolean;
   post: BlogPostCardData;
   ringClassName: string;
   size?: number;
+  viewCount?: number;
 }) => {
   const t = useTranslations("@vitnode/blog.list");
   const format = useFormatter();
@@ -215,6 +218,12 @@ const BlogPostByline = ({
           </time>
         </span>
       ) : null}
+      {viewCount === undefined ? null : (
+        <>
+          <span aria-hidden="true">·</span>
+          <ContentViewCount className="tabular-nums" value={viewCount} />
+        </>
+      )}
     </div>
   );
 };
@@ -322,11 +331,14 @@ export const BlogPostTile = ({
   className,
   isLead = false,
   post,
+  viewCount,
 }: {
   categories: Categories;
   className?: string;
   isLead?: boolean;
   post: BlogPostCardData;
+  /** Loaded after hydration; the byline shows it once known. */
+  viewCount?: number;
 }) => {
   const lang = usePostLang(post);
 
@@ -385,6 +397,7 @@ export const BlogPostTile = ({
             post={post}
             ringClassName="ring-black/40"
             size={isLead ? 28 : 24}
+            viewCount={viewCount}
           />
         </div>
       </div>
@@ -394,15 +407,18 @@ export const BlogPostTile = ({
 
 /**
  * One article in the `/blog` list: its cover beside up to three categories,
- * the title, and its authors and date. The whole card is the link; the title
- * is its accessible name.
+ * the title, and its authors, date and view count. The whole card is the link;
+ * the title is its accessible name.
  */
 export const BlogPostCard = ({
   categories,
   post,
+  viewCount,
 }: {
   categories: Categories;
   post: BlogPostCardData;
+  /** Loaded after hydration; the byline shows it once known. */
+  viewCount?: number;
 }) => {
   const lang = usePostLang(post);
 
@@ -440,6 +456,7 @@ export const BlogPostCard = ({
           className="text-muted-foreground mt-auto pt-1"
           post={post}
           ringClassName="ring-card"
+          viewCount={viewCount}
         />
       </div>
     </article>

@@ -12,6 +12,7 @@ import { z } from "zod";
 import {
   FORUM_FEED_DEFAULT_SORT,
   FORUM_FEED_DEFAULT_TOP_WINDOW,
+  isWindowedForumFeedSort,
 } from "@/feed-sorts";
 import { manifest } from "@/manifest.gen";
 
@@ -96,7 +97,7 @@ export const feedInfiniteQueryOptions = (request: FeedRequest) => {
   const key: FeedRequest = {
     ...(request.forumId === undefined ? {} : { forumId: request.forumId }),
     sort: request.sort ?? FORUM_FEED_DEFAULT_SORT,
-    ...(request.sort === "top"
+    ...(isWindowedForumFeedSort(request.sort)
       ? { t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW }
       : {}),
   };

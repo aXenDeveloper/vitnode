@@ -4101,6 +4101,10 @@
         "gone": "This page is no longer available to you.",
         "load": "Your follow didn't load."
       }
+    },
+    "views": {
+      "count": "{count, plural, one {view} other {views}}",
+      "label": "{count, plural, one {# view} other {# views}}"
     }
   },
   "admin": {

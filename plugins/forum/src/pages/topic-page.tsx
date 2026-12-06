@@ -28,6 +28,8 @@ import {
 import {
   ContentAccessRequired,
   contentPageItem,
+  ContentViewCount,
+  useContentView,
 } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
@@ -37,7 +39,6 @@ import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
-import { useRecordView } from "@vitnode/core/tanstack/search";
 import {
   loadPageWidgets,
   PageWidgets,
@@ -570,7 +571,12 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   const created = search.created === true;
   const announcedRef = useRef(false);
   const forum = trail.at(-1);
-  useRecordView({ itemId: topic.id, itemType: topicContentType.id });
+  // Counts the view and ranks the topic in search, in one request. A hidden
+  // topic is not counted.
+  const viewCount = useContentView({
+    contentTypeId: topicContentType.id,
+    id: topic.id,
+  });
   useMarkTopicRead(topic.id);
   const bodyRef = useRef<HTMLDivElement>(null);
   // Before the page is captured for the morph from its feed card. No deps:
@@ -756,14 +762,22 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                   </span>
                 </div>
               </div>
-              <a
-                className="text-muted-foreground hover:text-foreground -my-2 flex items-center gap-1.5 py-2 text-sm whitespace-nowrap tabular-nums transition-colors duration-150"
-                href="#comments"
-                onClick={scrollToComments}
-              >
-                <MessageSquareIcon aria-hidden="true" className="size-4" />
-                {t("replies", { count: loaderData.commentCount })}
-              </a>
+              <div className="flex items-center gap-4">
+                {viewCount === undefined ? null : (
+                  <ContentViewCount
+                    className="text-muted-foreground text-sm"
+                    value={viewCount}
+                  />
+                )}
+                <a
+                  className="text-muted-foreground hover:text-foreground -my-2 flex items-center gap-1.5 py-2 text-sm whitespace-nowrap tabular-nums transition-colors duration-150"
+                  href="#comments"
+                  onClick={scrollToComments}
+                >
+                  <MessageSquareIcon aria-hidden="true" className="size-4" />
+                  {t("replies", { count: loaderData.commentCount })}
+                </a>
+              </div>
             </div>
           </header>
 

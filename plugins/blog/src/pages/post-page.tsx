@@ -21,6 +21,7 @@ import {
   ContentAccessRequired,
   contentDeliveryPage,
   contentDeliveryPageHead,
+  useContentView,
 } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
@@ -28,7 +29,6 @@ import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
-import { useRecordView } from "@vitnode/core/tanstack/search";
 import { ArrowLeftIcon, Share2Icon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
@@ -232,9 +232,10 @@ const BlogPostArticle = ({
     [item.authorId],
   );
 
-  useRecordView({
-    itemId: metadata.hidden ? null : metadata.itemId,
-    itemType: blogPostContentType.id,
+  // Counts the view and ranks the article in search, in one request.
+  const viewCount = useContentView({
+    contentTypeId: blogPostContentType.id,
+    id: metadata.hidden ? null : metadata.itemId,
   });
 
   return (
@@ -304,6 +305,7 @@ const BlogPostArticle = ({
       item={{ ...item, content: translation.values.content }}
       locale={metadata.locale}
       note={<AutoTranslateNote translation={translation} />}
+      viewCount={viewCount}
     >
       {metadata.itemId !== null ? (
         <PostComments

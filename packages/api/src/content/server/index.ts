@@ -512,6 +512,11 @@ export type {
   ContentVisibilityColumnBuilders,
 } from "./types";
 export {
+  deleteContentViews,
+  incrementContentViews,
+  readContentViewCounts,
+} from "./views";
+export {
   editorialVisibilityMethods,
   isContentBaseRowPublic,
   visibilityMethods,

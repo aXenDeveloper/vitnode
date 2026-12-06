@@ -1097,6 +1097,16 @@ export interface ResolvedContentFollowConfig<
   enabled: TEnabled;
 }
 
+/**
+ * `true` counts how often records of this type are opened, guests included.
+ * Needs `publicApi`.
+ */
+export type ContentViewsInput = boolean;
+
+export interface ResolvedContentViewsConfig {
+  enabled: boolean;
+}
+
 /** Options for `autoTranslate`. */
 export interface ContentAutoTranslateConfig<TField extends string = string> {
   /**
@@ -2271,6 +2281,8 @@ export interface ContentTypeDefinition<
   tableName: string;
   /** Replies answering replies under one root, or the disabled default. */
   thread: ResolvedContentThreadConfig;
+  /** View counting, or the disabled default when `views` is omitted. */
+  views: ResolvedContentViewsConfig;
   visibility: ResolvedContentVisibilityConfig<TVisibilityEnabled>;
 }
 

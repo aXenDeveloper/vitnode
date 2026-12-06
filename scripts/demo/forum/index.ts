@@ -18,6 +18,7 @@ import {
 import { api, CORE_PLUGIN } from "../lib/client";
 import { reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
+import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
 import { issueDemoWarning } from "../warnings";
 import { DEMO_FORUMS, DEMO_TOPICS } from "./conversations";
@@ -42,6 +43,8 @@ interface PostStamp {
   /** When each edit happened, in order. */
   edits: string[];
   id: number;
+  /** Topics only: how often it was opened. */
+  views?: number;
 }
 
 interface ForumState {
@@ -292,6 +295,7 @@ export const forumDemo = defineDemoModule<ForumState>({
 
     const reason = await reportReason(context);
     const topics = [...DEMO_TOPICS].sort((a, b) => b.daysAgo - a.daysAgo);
+    const threads: { replies: number; stamp: PostStamp }[] = [];
 
     for (const topic of topics) {
       const author = member(topic.by);
@@ -382,6 +386,7 @@ export const forumDemo = defineDemoModule<ForumState>({
         counts.replies++;
       }
       const threadEnd = previousAt;
+      threads.push({ replies: replies.length, stamp: topicPost.stamp });
 
       // Nobody reacts to the spam itself, only to the replies calling it out.
       if (!topic.reportedBy) {
@@ -479,6 +484,21 @@ export const forumDemo = defineDemoModule<ForumState>({
       log(`topic: ${topic.title}`);
     }
 
+    // Drawn after everything else, so the views leave the rest of a seeded
+    // run as it was.
+    for (const { replies, stamp } of threads) {
+      stamp.views = demoViewCount({
+        at: stamp.at,
+        now,
+        random,
+        reactions: timeline.reactions.filter(
+          reaction => reaction.type === TOPIC_TYPE && reaction.id === stamp.id,
+        ).length,
+        replies,
+      });
+    }
+    await context.save();
+
     log(
       `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
     );
@@ -541,6 +561,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       );
     }
 
+    await setDemoViews(sql, TOPIC_TYPE, timeline.topics);
     await backdateReactions(sql, FORUM_PLUGIN, timeline.reactions);
     await backdateFollows(
       sql,

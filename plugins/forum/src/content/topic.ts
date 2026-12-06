@@ -21,6 +21,7 @@ export const topicContentType = defineContentType({
   reports: true,
   reactions: true,
   follow: true,
+  views: true,
   editorial: { revisions: { retention: 20 } },
 
   indexes: [{ on: ["forum", "publishedAt"] }],

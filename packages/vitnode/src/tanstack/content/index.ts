@@ -46,3 +46,11 @@ export type {
 } from "./permissions";
 export { useContentPermissions } from "./permissions";
 export { useContentPublicWrite } from "./public-write";
+export {
+  CONTENT_VIEWS_NAMESPACES,
+  ContentViewCount,
+  contentViewCountsQueryOptions,
+  recordContentView,
+  useContentView,
+  useContentViewCounts,
+} from "./views";
