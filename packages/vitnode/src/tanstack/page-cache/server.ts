@@ -125,13 +125,37 @@ const isHtml = (headers: Headers): boolean =>
 const forbidsSharing = (cacheControl: null | string): boolean =>
   cacheControl !== null && /\b(?:private|no-store)\b/i.test(cacheControl);
 
+/**
+ * The visitor's address, as the server adapter reports it on the request it
+ * hands the app (`request.ip`, which srvx sets on Node and Cloudflare). A
+ * `new Request(...)` drops it, and a render without it sends its API calls
+ * from no address at all: the API counts every one of them against the same
+ * fallback IP, so one rate limit ends up shared by every visitor.
+ */
+const clientIpOf = (request: Request): string | undefined => {
+  const { ip } = request as { ip?: unknown };
+
+  return typeof ip === "string" && ip.length > 0 ? ip : undefined;
+};
+
+/** Gives a request built here the address of the visitor it renders for. */
+const withClientIp = <R extends Request>(
+  request: R,
+  ip: string | undefined,
+): R => (ip === undefined ? request : Object.assign(request, { ip }));
+
+interface PendingRender {
+  ip?: string;
+  rest: never[];
+}
+
 const withoutRenderMarker = (request: Request): Request => {
   if (!request.headers.has(PAGE_CACHE_RENDER_HEADER)) return request;
 
   const headers = new Headers(request.headers);
   headers.delete(PAGE_CACHE_RENDER_HEADER);
 
-  return new Request(request, { headers });
+  return withClientIp(new Request(request, { headers }), clientIpOf(request));
 };
 
 /** The URL a shared render is keyed on, or `null` when the query rules it out. */
@@ -236,15 +260,18 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
 
   const renderShared = async (
     event: HTTPEvent,
-    rest: never[],
+    { ip, rest }: PendingRender,
   ): Promise<Response> => {
     const headers = new Headers(event.req.headers);
     headers.set(PAGE_CACHE_RENDER_HEADER, pageCacheRenderToken());
-    const request = new Request(event.req.url, {
-      headers,
-      method: event.req.method,
-      signal: event.req.signal,
-    });
+    const request = withClientIp(
+      new Request(event.req.url, {
+        headers,
+        method: event.req.method,
+        signal: event.req.signal,
+      }),
+      ip,
+    );
     const state = { isPrivate: false, tags: new Set<string>() };
     const renderedAt = Date.now();
     const response = await runPageCacheRender(
@@ -295,7 +322,10 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
     notShareableUntil.set(key, Date.now() + NOT_SHAREABLE_TTL_MS);
   };
 
-  const pending = new WeakMap<HTTPEvent, never[]>();
+  // What a shared render needs from the request that triggered it. Kept beside
+  // the event rather than on it: the cache layer swaps `event.req` for a
+  // narrowed copy that keeps neither the server's extra arguments nor `ip`.
+  const pending = new WeakMap<HTTPEvent, PendingRender>();
   const sharedOwner = {};
   const handlersByOwner = new WeakMap<
     object,
@@ -316,7 +346,8 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
     if (existing) return existing;
 
     const handler = defineCachedHandler(
-      async event => await renderShared(event, pending.get(event) ?? []),
+      async event =>
+        await renderShared(event, pending.get(event) ?? { rest: [] }),
       {
         cacheStatusHeader: PAGE_CACHE_STATUS_HEADER,
         group: "vitnode/pages",
@@ -392,7 +423,7 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
           { waitUntil: (incoming as { waitUntil?: unknown }).waitUntil },
         ) as HTTPEvent["req"],
       };
-      pending.set(event, rest);
+      pending.set(event, { ip: clientIpOf(request), rest });
 
       return event;
     };
