@@ -123,6 +123,8 @@ Content-Type: application/json
 
 If Redis stops answering, each instance falls back to counting in memory until it returns, so requests keep flowing and limits keep holding.
 
+If the limiter itself fails, the request goes through instead of getting a `429`, and the API logs `Rate limiter failed` with the error, once per process. A fault in the limiter never locks visitors out.
+
 ```ts title="apps/api/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
   redis: process.env.REDIS_URL

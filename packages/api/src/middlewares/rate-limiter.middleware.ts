@@ -311,17 +311,31 @@ export const rateLimiterMiddleware = (
     );
   };
 
+  // A limiter that throws (a broken store, a runtime the library trips on) is
+  // not a visitor over their limit. Refusing them would turn every such fault
+  // into a 429 for everyone, so the request goes through and the fault is
+  // reported, once per process to keep a persistent one out of every request.
+  let limiterFaultReported = false;
+  const reportLimiterFault = (limiter: CategoryLimiter, error: unknown) => {
+    if (limiterFaultReported) return;
+    limiterFaultReported = true;
+
+    // oxlint-disable-next-line no-console
+    console.error(
+      `\x1b[34m[VitNode]\x1b[0m \x1b[31mRate limiter failed\x1b[0m (category: ${CATEGORY_HEADER_VALUES[limiter.category]}, store: ${store}); requests are let through while it fails. Further failures are not logged.`,
+      error,
+    );
+  };
+
   const reject = (
     c: Context,
     limiter: CategoryLimiter,
     subject: RateLimitSubject,
-    rejection: unknown,
+    res: RateLimiterRes,
   ) => {
-    // `rate-limiter-flexible` rejects with a `RateLimiterRes` carrying
-    // `msBeforeNext` when the limit is hit. Reply with JSON (not plain text)
-    // so clients that expect a JSON body don't choke while parsing, and
-    // advertise when to retry via the standard `Retry-After` header.
-    const res = rateLimiterResOf(rejection);
+    // Reply with JSON (not plain text) so clients that expect a JSON body
+    // don't choke while parsing, and advertise when to retry via the standard
+    // `Retry-After` header.
     const retryAfter = retryAfterOf(limiter, res);
     const [retryAfterHeader, categoryHeader] = RATE_LIMIT_RESPONSE_HEADERS;
 
@@ -348,7 +362,15 @@ export const rateLimiterMiddleware = (
       try {
         await limiters[category].limiter.consume(key);
       } catch (rejection) {
-        return reject(c, limiters[category], subject, rejection);
+        // `rate-limiter-flexible` rejects with a `RateLimiterRes` when the
+        // limit is hit; anything else is the limiter failing.
+        const res = rateLimiterResOf(rejection);
+        if (!res) {
+          reportLimiterFault(limiters[category], rejection);
+          continue;
+        }
+
+        return reject(c, limiters[category], subject, res);
       }
     }
 
@@ -366,7 +388,12 @@ export const rateLimiterMiddleware = (
         try {
           await limiter.limiter.consume(ipIdentity(c).key);
         } catch (rejection) {
-          logFirstRefusal(c, limiter, "ip", rateLimiterResOf(rejection), 204);
+          const res = rateLimiterResOf(rejection);
+          if (res) {
+            logFirstRefusal(c, limiter, "ip", res, 204);
+          } else {
+            reportLimiterFault(limiter, rejection);
+          }
         }
       }
 

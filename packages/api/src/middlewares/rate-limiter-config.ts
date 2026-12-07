@@ -4,7 +4,8 @@ import type { IRateLimiterOptions } from "rate-limiter-flexible";
  * One category's limit, passed to `rate-limiter-flexible`: `points` requests
  * per `duration` seconds. A request over the limit gets `429` with
  * `Retry-After` and `X-RateLimit-Category` headers (`OPTIONS` preflights are
- * never refused). Off in development.
+ * never refused). A limiter that fails lets the request through and logs the
+ * error once per process. Off in development.
  */
 export type RateLimiterCategoryOptions = Partial<
   Pick<

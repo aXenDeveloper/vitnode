@@ -197,6 +197,10 @@ export const runDevCommand = async (
         toProcess(project, watcher, {
           env: {
             ...env,
+            // `tsx watch` and `bun --hot` set no `NODE_ENV`, unlike Vite in
+            // an app. Without it the API runs as in production - rate
+            // limiter included - while being developed.
+            NODE_ENV: env.NODE_ENV ?? "development",
             PORT: String(port),
             ...(host === undefined ? {} : { HOST: host }),
           },
