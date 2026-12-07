@@ -62,15 +62,32 @@ export const Route = createFileRoute('/_main/pricing')({
 
 Keep the strings in a leaf file without UI imports, so `head` does not pull components into the client entry bundle. See [Performance](/docs/dev/performance#1-isolate-metadata-in-file-routes).
 
+## Set the home page title
+
+Pass `home: true` from the home route's `pageHead`. When the site has a home title, it becomes the page's whole `<title>` and `og:title`, without the site name. Administrators set it in **AdminCP → System → General → Home page title**, and `metadata.homeTitle` in `src/vitnode.config.ts` is its default. Without a home title, `title` works as on any other page. New apps already pass `home: true`.
+
+```tsx title="src/routes/_main/index.tsx"
+export const Route = createFileRoute('/_main/')({
+  head: () =>
+    pageHead({
+      home: true,
+      title: 'Welcome',
+      description: 'Makers in Kraków share builds and plan meetups.',
+    }),
+})
+```
+
+With the home title `Kraków Makers Forum – builds and meetups`, the home page gets `<title>Kraków Makers Forum – builds and meetups</title>`. Without one, it keeps `<title>Welcome - Makers HQ</title>`.
+
 ## Keep a page out of search results
 
 Set `robots` to one of three values:
 
-| Value               | Use it for                                                              |
-| ------------------- | ----------------------------------------------------------------------- |
-| `index, follow`     | A normal public page. Same as leaving `robots` out.                     |
+| Value               | Use it for                                                                      |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `index, follow`     | A normal public page. Same as leaving `robots` out.                             |
 | `noindex, follow`   | A view of other pages, such as a filtered or sorted list: its links still count |
-| `noindex, nofollow` | A page with nothing for search, such as a member's own files            |
+| `noindex, nofollow` | A page with nothing for search, such as a member's own files                    |
 
 ```tsx title="plugins/site-notes/src/pages/notes-page.tsx"
 export const route = defineRoute({

@@ -15,6 +15,11 @@ import {
   VitNodeRootProviders,
 } from '@vitnode/core/tanstack/layout'
 import { documentSocialMeta } from '@vitnode/core/tanstack/metadata'
+import {
+  loadSiteSettings,
+  siteDocumentHead,
+  SiteThemeColorMeta,
+} from '@vitnode/core/tanstack/site-settings'
 
 import type { Locale } from '@/vitnode.config'
 
@@ -24,7 +29,7 @@ import { vitNodeConfig } from '@/vitnode.config'
 
 import appCss from '../styles.css?url'
 
-const { editor, i18n, logo, metadata, theme } = vitNodeConfig
+const { editor, i18n, logo, theme } = vitNodeConfig
 
 export interface RootRouterContext {
   queryClient: QueryClient
@@ -41,51 +46,47 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
   },
   component: RootComponent,
   loader: async ({ context }) => {
-    await context.queryClient.query({
-      ...intlQueryOptions({ locale: context.locale }),
-      staleTime: 'static',
-    })
-  },
-  head: ({ match, matches }) => ({
-    links: [
-      ...(matches.some(({ routeId }) => isDocsRouteId(routeId))
-        ? []
-        : [{ href: withoutHmrTimestamp(appCss), rel: 'stylesheet' }]),
-      {
-        as: 'font',
-        crossOrigin: 'anonymous',
-        href: geistLatin,
-        rel: 'preload',
-        type: 'font/woff2',
-      },
-
-      {
-        href: '/favicon.ico',
-        rel: 'icon',
-        sizes: '32x32',
-        type: 'image/x-icon',
-      },
-      { href: '/logo_vitnode_icon.svg', rel: 'icon', type: 'image/svg+xml' },
-      {
-        href: '/apple-touch-icon.png',
-        rel: 'apple-touch-icon',
-        sizes: '180x180',
-      },
-      { href: '/site.webmanifest', rel: 'manifest' },
-    ],
-    meta: [
-      { charSet: 'utf-8' },
-      {
-        content: 'width=device-width, initial-scale=1, viewport-fit=cover',
-        name: 'viewport',
-      },
-      { title: metadata.title },
-      ...documentSocialMeta({
-        locale: match.context.locale,
-        pathname: match.context.publicPathname,
+    await Promise.all([
+      context.queryClient.query({
+        ...intlQueryOptions({ locale: context.locale }),
+        staleTime: 'static',
       }),
-    ],
-  }),
+      // One public snapshot of AdminCP → System → General per render, shared
+      // by the title, icons, logo, theme color and hydration.
+      loadSiteSettings(context),
+    ])
+  },
+  head: ({ match, matches }) => {
+    const site = siteDocumentHead(vitNodeConfig, match.context.locale)
+
+    return {
+      links: [
+        ...(matches.some(({ routeId }) => isDocsRouteId(routeId))
+          ? []
+          : [{ href: withoutHmrTimestamp(appCss), rel: 'stylesheet' }]),
+        {
+          as: 'font',
+          crossOrigin: 'anonymous',
+          href: geistLatin,
+          rel: 'preload',
+          type: 'font/woff2',
+        },
+        ...site.links,
+      ],
+      meta: [
+        { charSet: 'utf-8' },
+        {
+          content: 'width=device-width, initial-scale=1, viewport-fit=cover',
+          name: 'viewport',
+        },
+        ...site.meta,
+        ...documentSocialMeta({
+          locale: match.context.locale,
+          pathname: match.context.publicPathname,
+        }),
+      ],
+    }
+  },
   shellComponent: RootDocument,
 })
 
@@ -107,16 +108,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <style href={STYLESHEET_ORDER_ANCHOR} precedence="default" />
         <DocumentHead />
-        <meta
-          content="#f9fafb"
-          media="(prefers-color-scheme: light)"
-          name="theme-color"
-        />
-        <meta
-          content="#0c0e12"
-          media="(prefers-color-scheme: dark)"
-          name="theme-color"
-        />
+        <SiteThemeColorMeta />
         <ThemeScript {...theme} />
       </head>
 

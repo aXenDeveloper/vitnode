@@ -172,6 +172,11 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
       icon: <ServerIcon />,
       items: [
         {
+          title: key("admin.global.nav.system.general"),
+          href: "/admin/core/system/general",
+          permission: staffPermissionArgs(admin.site_settings.canManage),
+        },
+        {
           title: key("admin.global.nav.system.plugins"),
           href: ADMIN_PLUGINS_HREF,
           permission: staffPermissionArgs(admin.plugins.canView),

@@ -54,6 +54,8 @@ export const vitNodeConfig = buildConfig({
 });
 ```
 
+Admins can change both defaults without a deploy: **Default social image** and **X profile** in **AdminCP → System → General** override `metadata.ogImage` and `metadata.twitterSite`. A page's own `openGraph.image` still comes first.
+
 Pages that pass no canonical URL or locale still get `og:url` and `og:locale` from the root route. Add `documentSocialMeta` to its `head`, and give it the public pathname from `beforeLoad`:
 
 ```tsx title="apps/web/src/routes/__root.tsx"

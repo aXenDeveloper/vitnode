@@ -82,13 +82,39 @@ export const dispatchContentRevalidation = async (
     return { attempted: 0, delivered: 0 };
   }
 
+  return await postToOrigins(c, JSON.stringify(input));
+};
+
+/**
+ * The body {@link dispatchSiteSettingsRevalidation} posts: the site's
+ * General settings changed, so every page that rendered them, and the web
+ * app's own copies of them, must go.
+ */
+export const SITE_SETTINGS_REVALIDATION = {
+  kind: "site-settings",
+  mode: "immediate",
+} as const;
+
+/**
+ * Tells external front ends that AdminCP → System → General was saved, on the
+ * same endpoint, secret and rules as {@link dispatchContentRevalidation}.
+ * Best effort and never throws. Server-only.
+ */
+export const dispatchSiteSettingsRevalidation = async (
+  c: Context,
+): Promise<{ attempted: number; delivered: number }> =>
+  await postToOrigins(c, JSON.stringify(SITE_SETTINGS_REVALIDATION));
+
+const postToOrigins = async (
+  c: Context,
+  body: string,
+): Promise<{ attempted: number; delivered: number }> => {
   // Not logged: no configured origin is the default, not a misconfiguration.
   // A front end that wants to be told says so through `content.revalidateOrigins`.
   const origins = originsFor(c);
   if (origins.length === 0) return { attempted: 0, delivered: 0 };
 
   const secret = c.get("core")?.cronSecret ?? CONFIG.cronJobSecret;
-
   if (isCronSecretRejected(secret)) {
     warnOnce(
       c,
@@ -98,8 +124,6 @@ export const dispatchContentRevalidation = async (
 
     return { attempted: origins.length, delivered: 0 };
   }
-
-  const body = JSON.stringify(input);
 
   // One origin failing must not stop the others: they are separate deployments
   // with separate caches, and a stale page on one is not a reason for a stale

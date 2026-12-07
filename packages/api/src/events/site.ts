@@ -22,5 +22,24 @@ export const siteStatusUpdatedEvent = defineEvent({
   }),
 });
 
+/**
+ * AdminCP → System → General was saved with a change: the site name,
+ * branding, social sharing defaults or app colors. Fires after the write has
+ * committed and the caches were expired. A save that changed nothing does
+ * not fire it. Read the new values with `GET /api/@vitnode/core/site/settings`.
+ */
+export const siteSettingsUpdatedEvent = defineEvent({
+  pluginId,
+  name: "site.settings.updated",
+  payload: z.object({
+    /** The revision the save stored. */
+    revision: z.number().int(),
+    updatedById: z.number().int().nullable(),
+  }),
+});
+
 /** Every `site.*` event core defines. */
-export const siteEventDefinitions = [siteStatusUpdatedEvent];
+export const siteEventDefinitions = [
+  siteStatusUpdatedEvent,
+  siteSettingsUpdatedEvent,
+];

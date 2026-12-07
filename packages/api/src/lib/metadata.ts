@@ -9,6 +9,13 @@ export interface VitNodeMetadata {
    */
   description?: string;
   /**
+   * The home page's whole `<title>` and `og:title`, used as written: no
+   * site name is appended. Applies to the route whose `pageHead` passes
+   * `home: true`; without it that route keeps `{title} - {shortTitle}`.
+   * Optional. Read by the web app only.
+   */
+  homeTitle?: string;
+  /**
    * The `og:image` of pages that set none of their own. Defaults to
    * `"generated"`: the site card the API draws at
    * `/api/@vitnode/core/og/site`, with each page's own title and description

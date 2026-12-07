@@ -184,6 +184,12 @@ export interface StorageUploadOptions {
   file: File;
   /** Sub-folder under the dated prefix, e.g. `avatars` -> `2026/07/avatars/…`. */
   folder: string;
+  /**
+   * Store the bytes exactly as uploaded, skipping `storage.image`
+   * re-encoding (no WebP conversion, no smaller copies) - for files whose
+   * format is the point, like a PNG app icon or an `.ico` favicon.
+   */
+  keepFormat?: boolean;
   /** Maximum file size in bytes. Omit for no limit. */
   maxBytes?: number;
   /** Extra data stored in the `core_files.metadata` JSON column. */
@@ -786,6 +792,7 @@ export class StorageModel {
     allowedMimeTypes,
     file,
     folder,
+    keepFormat = false,
     maxBytes,
     metadata,
     userId,
@@ -814,9 +821,19 @@ export class StorageModel {
     const body = Buffer.from(await file.arrayBuffer());
     assertDeclaredImageType(body, file.type);
 
-    const processed = await this.processImage(body, file.type, {
-      withVariants: !privateStore,
-    });
+    const processed: ProcessedImage = keepFormat
+      ? {
+          body,
+          dimensions: null,
+          extension: null,
+          mimeType: file.type,
+          placeholder: null,
+          skippedConversion: null,
+          variants: [],
+        }
+      : await this.processImage(body, file.type, {
+          withVariants: !privateStore,
+        });
 
     // When a conversion changed the format, reflect the new extension in both
     // the stored key and the display name so downloads and previews are honest.

@@ -1,6 +1,7 @@
 import handler from '@tanstack/react-start/server-entry'
 import { withPageCache } from '@vitnode/core/tanstack/page-cache/server'
 import { withSeo } from '@vitnode/core/tanstack/seo/server'
+import { withSiteManifest } from '@vitnode/core/tanstack/site-settings/server'
 
 import { unprefixedDocsPath } from './docs/redirects'
 import { docsSitemapSource } from './docs/sitemap.server'
@@ -10,18 +11,22 @@ import { vitNodeConfig } from './vitnode.config'
 import { vitNodeServerConfig } from './vitnode.server.config'
 
 // `withSeo` sits outside the page cache, so a cached page gets the same
-// indexing policy as a fresh render.
-const entry = withSeo(
-  withPageCache(handler, {
-    buildId: pageCacheBuildId,
-    config: vitNodeConfig,
-    routes: pageCacheRoutes,
-  }),
-  {
-    config: vitNodeServerConfig,
-    sitemap: sitemapManifest,
-    sources: [docsSitemapSource],
-  },
+// indexing policy as a fresh render. `withSiteManifest` serves the runtime
+// `/site.webmanifest` before either of them.
+const entry = withSiteManifest(
+  withSeo(
+    withPageCache(handler, {
+      buildId: pageCacheBuildId,
+      config: vitNodeConfig,
+      routes: pageCacheRoutes,
+    }),
+    {
+      config: vitNodeServerConfig,
+      sitemap: sitemapManifest,
+      sources: [docsSitemapSource],
+    },
+  ),
+  { config: vitNodeConfig },
 )
 
 const DOCS_LOCALE_PREFIXES = vitNodeConfig.i18n.locales

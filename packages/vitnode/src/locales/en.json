@@ -40,6 +40,8 @@
   "@vitnode/core:site_status:can_view": "View whether the site is online and its offline message",
   "@vitnode/core:site_status:can_manage": "Switch the site off and on, and edit its offline message",
   "@vitnode/core:site_status:can_access_offline": "Access the site while it's offline",
+  "@vitnode/core:site_settings": "General settings",
+  "@vitnode/core:site_settings:can_manage": "View and change the site name, branding, social sharing defaults and app colors",
   "@vitnode/core:queue": "Queue Tasks",
   "@vitnode/core:queue:can_view": "View queue tasks",
   "@vitnode/core:queue:can_clean": "Clean up finished queue tasks",
@@ -916,6 +918,7 @@
         }
       },
       "unsaved_changes": "Unsaved changes",
+      "discard": "Discard",
       "content_write": {
         "title": "Couldn't save",
         "unknown": "Something went wrong on our side. Please try again.",
@@ -4395,6 +4398,7 @@
         },
         "system": {
           "title": "System",
+          "general": "General",
           "files": "Files",
           "plugins": "Plugins"
         },
@@ -4440,6 +4444,10 @@
           "files": {
             "desc": "Every uploaded file, its storage and alt text.",
             "keywords": "uploads, media, images, attachments, storage, alt text, disk"
+          },
+          "general": {
+            "desc": "Site name, logo, favicon, social image and app colors.",
+            "keywords": "site name, title, branding, logo, favicon, description, social image, og image, twitter, x, manifest, pwa, theme color, app icon"
           },
           "notifications": {
             "desc": "Notification types and the channels they are delivered through.",
@@ -5860,6 +5868,242 @@
           },
           "description": "Description",
           "placeholder": "What does the image show, and why is it here?"
+        }
+      },
+      "general": {
+        "title": "General",
+        "desc": "Your site's name, logo, link previews and app. Prerendered pages update on your next deploy.",
+        "last_saved": "Last saved",
+        "by": "by {name}",
+        "sections": {
+          "identity": {
+            "title": "Site identity"
+          },
+          "branding": {
+            "title": "Branding"
+          },
+          "social": {
+            "title": "Social sharing",
+            "additional": "Additional options"
+          },
+          "app": {
+            "title": "Installed app"
+          }
+        },
+        "fields": {
+          "site_name": {
+            "label": "Site name",
+            "desc": "Used in browser tabs, emails and the installed app.",
+            "api_default": "Until you set one, emails and link previews use “{name}” from the API config."
+          },
+          "short_name": {
+            "label": "Short name",
+            "desc": "Added to page titles and shown under the app icon.",
+            "tip": "Leave empty to use the site name."
+          },
+          "home_title": {
+            "label": "Home page title",
+            "desc": "The whole title of your home page in tabs, search results and link previews.",
+            "tip": "Used as typed: the site name isn't added. Leave empty to keep the home page's own title."
+          },
+          "description": {
+            "label": "Site description",
+            "desc": "Shown in search results and link previews when a page has none."
+          },
+          "logo": {
+            "label": "Header logo",
+            "desc": "Shown 32px high in the site header.",
+            "tip": "PNG, JPEG, WebP, GIF or SVG, up to 5 MB.",
+            "inherited": "The logo from the config"
+          },
+          "logo_dark": {
+            "label": "Dark header logo",
+            "desc": "Shown in dark mode.",
+            "inherited": "Same as the header logo"
+          },
+          "favicon": {
+            "label": "Favicon",
+            "desc": "The icon in browser tabs and bookmarks.",
+            "tip": "PNG, SVG or ICO. Square works best.",
+            "inherited": "The favicon from the config"
+          },
+          "social_image": {
+            "label": "Default social image",
+            "desc": "Used by pages that have no image of their own.",
+            "inherited": {
+              "generated": "Generate a card for each page, as the config does.",
+              "image": "The image set in the config.",
+              "none": "No image, as the config does."
+            },
+            "modes": {
+              "inherit": {
+                "label": "From config"
+              },
+              "generated": {
+                "label": "Generate automatically",
+                "desc": "A card with each page's title and description."
+              },
+              "image": {
+                "label": "Choose image",
+                "desc": "One image for every page. 1200×630 works best."
+              },
+              "none": {
+                "label": "No default image",
+                "desc": "Links show text only."
+              }
+            }
+          },
+          "x_profile": {
+            "label": "X profile",
+            "desc": "Your site's X account. Shared links credit it."
+          },
+          "theme_color": {
+            "label": "Theme color",
+            "desc": "The browser and app title bar color.",
+            "tip": "Your site's theme stays the same."
+          },
+          "background_color": {
+            "label": "Launch background color",
+            "desc": "Shown behind the icon while the app opens."
+          },
+          "app_icon": {
+            "label": "App icon",
+            "desc": "Your site's icon on home screens and desktops.",
+            "tip": "A square image, at least 512×512.",
+            "custom": "Custom icon, 192 and 512 pixels",
+            "inherited": "The icons from the config",
+            "choose": "Choose image",
+            "upload": "Upload image",
+            "generated": {
+              "title": "Icon ready to save",
+              "cropped": "The image was not square, so its center was used.",
+              "upscaled": "The image is smaller than 512×512 and may look blurry."
+            },
+            "errors": {
+              "title": "Couldn't make the app icon",
+              "upload": "The icon couldn't be saved. Try again.",
+              "decode": "That image couldn't be read. Try a PNG or JPEG.",
+              "tainted": "That image is stored where the browser can't read it. Upload the file instead.",
+              "size": "Choose an image up to {max}."
+            }
+          }
+        },
+        "counter": {
+          "count": "{count} / {max} recommended",
+          "count_compact": "{count}/{max}",
+          "count_range": "{count} characters · {min}–{max} recommended",
+          "empty": "Cleared · up to {max} recommended",
+          "empty_inherited": "Not set in the config · up to {max} recommended",
+          "inherited_long": "The config value is longer than recommended. It still works.",
+          "hint_long": {
+            "siteName": "Tabs and search results may cut it off.",
+            "shortName": "It may be cut off under the app icon.",
+            "homeTitle": "Tabs and search results may cut it off.",
+            "description": "Search results may cut it off.",
+            "twitterSite": "Longer than recommended."
+          },
+          "hint_short": {
+            "siteName": "Shorter than recommended.",
+            "shortName": "Shorter than recommended.",
+            "homeTitle": "Shorter than recommended.",
+            "description": "Search engines may write their own summary instead.",
+            "twitterSite": "Shorter than recommended."
+          }
+        },
+        "inherit": {
+          "from_config": "From config",
+          "use_default": "Use config default",
+          "cleared": "Cleared. Nothing is published for this."
+        },
+        "image": {
+          "choose": "Choose image",
+          "replace": "Replace",
+          "upload": "Upload",
+          "unavailable": "Image no longer available",
+          "upload_error": {
+            "title": "Couldn't upload the image",
+            "type": "This slot doesn't accept that file type.",
+            "size": "Choose an image up to {max}.",
+            "desc": "Something went wrong. Try again."
+          },
+          "library": {
+            "title": "Choose an image",
+            "desc": "Public images from your file library. Uploads go to the library too.",
+            "search": "Search images",
+            "label": "Images",
+            "empty": {
+              "title": "No images to choose from",
+              "desc": "Upload one, or try another search."
+            },
+            "load_error": {
+              "title": "Images didn't load",
+              "desc": "Check your connection and try again.",
+              "retry": "Try again"
+            }
+          }
+        },
+        "restore": {
+          "button": "Restore config defaults",
+          "toast": {
+            "title": "Config defaults restored in the form",
+            "desc": "Nothing is published until you save."
+          }
+        },
+        "save_bar": {
+          "saved": "All changes saved.",
+          "save": "Save changes"
+        },
+        "conflict": {
+          "title": "Someone else saved first",
+          "desc": "Your changes are still in the form. Load the latest settings to continue.",
+          "alert": "These settings changed since you opened this page. Your draft is kept until you load the latest version.",
+          "reload": "Load latest"
+        },
+        "newer": {
+          "title": "A newer version was saved",
+          "desc": "Someone else saved these settings. Load the latest version before you change anything."
+        },
+        "errors": {
+          "site_name_required": "Enter a site name, or use the config default.",
+          "over_limit": "Too long: {count} characters. The limit is {max}.",
+          "x_handle": "Use 1–15 letters, numbers or underscores.",
+          "color": "Enter a hex color, like #1f2937.",
+          "social_image": "Choose an image, or pick another option.",
+          "save_title": "Couldn't save",
+          "invalid_image": "One of the images is private, deleted or the wrong type. Choose another one.",
+          "forbidden": "You don't have permission to change these settings."
+        },
+        "toast": {
+          "saved": {
+            "title": "Settings saved",
+            "desc": "Your site, emails and app use them now."
+          },
+          "unchanged": {
+            "desc": "Nothing had changed, so nothing was published."
+          }
+        },
+        "preview": {
+          "title": "Preview",
+          "header": {
+            "light": "Header, light mode",
+            "dark": "Header, dark mode"
+          },
+          "tab": {
+            "label": "Browser tab",
+            "sample_page": "Forum"
+          },
+          "social": {
+            "label": "Shared link",
+            "no_image": "No image",
+            "x_profile": "Credits @{handle}"
+          },
+          "app": {
+            "label": "Installed app",
+            "home_screen": "Home screen icon",
+            "launch": "Launch screen",
+            "theme_color": "Theme",
+            "background_color": "Launch"
+          }
         }
       },
       "plugins": {

@@ -106,12 +106,12 @@ supports it, `AutoFormArray` included.
 
 Pick the right slot for your text:
 
-| Prop          | Shows                                      | Use it for                                |
-| ------------- | ------------------------------------------ | ----------------------------------------- |
-| `label`       | Always, above the control                  | The field's name                          |
-| `description` | Always, below the control                  | What the field does, in one line          |
-| `tip`         | Only when asked, in a bubble by the label  | Background, edge cases, "why would I..."  |
-| `labelRight`  | Always, at the end of the label row        | Actions, badges, a language switcher      |
+| Prop          | Shows                                     | Use it for                               |
+| ------------- | ----------------------------------------- | ---------------------------------------- |
+| `label`       | Always, above the control                 | The field's name                         |
+| `description` | Always, below the control                 | What the field does, in one line         |
+| `tip`         | Only when asked, in a bubble by the label | Background, edge cases, "why would I..." |
+| `labelRight`  | Always, at the end of the label row       | Actions, badges, a language switcher     |
 
 - **Mouse:** hover the icon for a moment, then move onto the bubble to read it.
   Or click the icon: the bubble stays open until you click it again or
@@ -200,6 +200,66 @@ Send `captchaToken` along with your request.
   Inside a [Dialog](/docs/ui/dialog), AutoForm renders a footer with Cancel and
   Submit. Any form with unsaved changes asks before the page unloads.
 </Callout>
+
+### Sticky save bar
+
+<Preview name="auto-form-sticky-footer" className="*:max-w-full" />
+
+On a long settings page the submit button scrolls out of sight. Add
+`stickyFooter` and AutoForm puts it in a bar that stays at the bottom of the
+screen instead. The bar says "Unsaved changes", shows Discard once something
+changes, and keeps Save disabled until then. The note cross-fades when it
+changes and Discard fades in and out; with reduced motion, nothing moves. Edit a
+field above, then scroll.
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={fields}
+  stickyFooter
+  onSubmit={async (values, form) => {
+    await saveSettings(values)
+    form.reset(values)
+  }}
+/>
+```
+
+Call `form.reset(values)` after a successful save. Discard returns the form to
+its default values, and the reset makes the saved values the new defaults.
+`submitButtonProps.children` replaces the save icon and label, and
+`submitButtonProps.disabled` still blocks saving. Inside a
+[Dialog](/docs/ui/dialog) `stickyFooter` is ignored, because the dialog has its
+own footer.
+
+With a custom [`layout`](#layout), `stickyFooter` adds the bar after your
+layout. To place it yourself or show a note after a save, render
+`AutoFormStickyFooter` at the end of the layout instead:
+
+```tsx
+import { AutoFormStickyFooter } from '@vitnode/core/components/form/auto-form-sticky-footer'
+```
+
+```tsx
+<AutoForm
+  layout={(rendered) => (
+    <>
+      {rendered.name}
+      {rendered.rules}
+      <AutoFormStickyFooter
+        className="-mx-4 px-4 sm:-mx-6 sm:px-6"
+        status={savedAt ? 'All changes saved.' : null}
+      />
+    </>
+  )}
+/>
+```
+
+| Prop        | Type        | Default              | Description                                                                      |
+| ----------- | ----------- | -------------------- | -------------------------------------------------------------------------------- |
+| `children`  | `ReactNode` | Save icon and "Save" | The submit button's content.                                                     |
+| `status`    | `ReactNode` | -                    | Shown instead of "Unsaved changes" while nothing is unsaved.                     |
+| `disabled`  | `boolean`   | `false`              | Disables Save even with unsaved changes.                                         |
+| `className` | `string`    | -                    | The bar spans its parent. Negative margins run it edge to edge in a padded page. |
 
 ### Errors from the server
 
@@ -347,8 +407,9 @@ For a simple grid, `className` is enough:
 <Preview name="auto-form-layout" className="*:max-w-full" />
 
 For full control, `layout` receives every rendered field by `id`. You place
-the submit button yourself with `AutoFormSubmitButton`. Give it an `intent` to
-tell buttons apart in `onSubmit`.
+the submit button yourself with `AutoFormSubmitButton`, or end the layout with
+a [sticky save bar](#sticky-save-bar). Give `AutoFormSubmitButton` an `intent`
+to tell buttons apart in `onSubmit`.
 
 ```tsx
 import {
@@ -513,6 +574,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     submitButtonProps: {
       description: 'Props for the default submit button.',
       type: 'ButtonProps',
+    },
+    stickyFooter: {
+      description:
+        'Replaces the submit button with a save bar fixed to the bottom of the screen. Ignored in a Dialog.',
+      type: 'boolean',
+      default: 'false',
     },
     captcha: {
       description: "The route's captcha config. Adds the widget and a token.",

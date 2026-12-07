@@ -38,6 +38,7 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "../ui/tabs";
+import { AutoFormStickyFooter } from "./auto-form-sticky-footer";
 import { AutoFormFieldCollapse } from "./common/field-collapse";
 import { AUTO_FORM_TIP_SLOT } from "./common/tip";
 
@@ -403,6 +404,8 @@ const emptySubmitMeta: FormSubmitMeta = {};
  *   blocked.
  * - With `layout`, no submit button is rendered: add `AutoFormSubmitButton`, or
  *   `AutoFormSheetFooter` in a sheet.
+ * - `stickyFooter` swaps the submit button for a save bar that stays at the
+ *   bottom of the screen, for long settings pages.
  *
  * Browser-only interaction, but safe to render during SSR.
  *
@@ -440,6 +443,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
   layout,
   tabs,
   submitButtonProps,
+  stickyFooter,
   children,
   ...props
 }: Omit<React.ComponentProps<"form">, "onSubmit"> & {
@@ -473,6 +477,14 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
    */
   mode?: FormMode;
   onSubmit?: AutoFormOnSubmit<T>;
+  /**
+   * Replaces the submit button with a save bar that stays at the bottom of
+   * the screen while the form scrolls: an "Unsaved changes" note, Discard and
+   * Submit ({@link AutoFormStickyFooter}). Also added after a custom `layout`.
+   * Ignored inside a `Dialog`, which has its own footer. `submitButtonProps`
+   * `children` and `disabled` still apply.
+   */
+  stickyFooter?: boolean;
   /** Props of the built-in submit button; `children` replaces its label. */
   submitButtonProps?: SubmitButtonProps;
   /** Splits the fields into tabs; a tab with an error is marked. */
@@ -619,10 +631,19 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
       renderField(item)
     );
 
+  const isSubmitDisabled =
+    (!!captcha && !isReady) || !!submitButtonProps?.disabled;
+  const stickyFooterBar =
+    stickyFooter && !setIsDirty ? (
+      <AutoFormStickyFooter disabled={isSubmitDisabled}>
+        {submitButtonProps?.children}
+      </AutoFormStickyFooter>
+    ) : null;
+
   const submitButton = (
     <Button
       {...submitButtonProps}
-      disabled={(!!captcha && !isReady) || submitButtonProps?.disabled}
+      disabled={isSubmitDisabled}
       isLoading={isSubmitting}
       type="submit"
     >
@@ -644,6 +665,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
         {children}
 
         {captcha && <div id="vitnode_captcha" />}
+        {stickyFooterBar}
       </Form>
     );
   }
@@ -707,7 +729,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
           {submitButton}
         </DialogFooter>
       ) : (
-        submitButton
+        (stickyFooterBar ?? submitButton)
       )}
     </Form>
   );

@@ -48,6 +48,8 @@ export const vitNodeConfig = buildConfig({
   },
   logo: LogoVitNodeBrand,
   metadata: {
+    description:
+      'Build community sites with plugins: a TanStack Start front end, a Hono API, PostgreSQL and an AdminCP.',
     shortTitle: 'VitNode',
     title: 'VitNode',
     twitterSite: '@vitnode',
@@ -96,6 +98,42 @@ export const vitNodeConfig = buildConfig({
   ],
   theme: {
     defaultTheme: 'system',
+  },
+  // Defaults of the runtime `/site.webmanifest` and the document icons;
+  // AdminCP → System → General can override the name, colors and icons.
+  webApp: {
+    backgroundColor: '#f9fafb',
+    documentThemeColor: { dark: '#0c0e12', light: '#f9fafb' },
+    favicons: [
+      {
+        href: '/favicon.ico',
+        rel: 'icon',
+        sizes: '32x32',
+        type: 'image/x-icon',
+      },
+      { href: '/logo_vitnode_icon.svg', rel: 'icon', type: 'image/svg+xml' },
+      {
+        href: '/apple-touch-icon.png',
+        rel: 'apple-touch-icon',
+        sizes: '180x180',
+      },
+    ],
+    icons: [
+      { sizes: '192x192', src: '/icon-192.png', type: 'image/png' },
+      { sizes: '512x512', src: '/icon-512.png', type: 'image/png' },
+      {
+        purpose: 'maskable',
+        sizes: '512x512',
+        src: '/icon-maskable-512.png',
+        type: 'image/png',
+      },
+      {
+        sizes: 'any',
+        src: '/logo_vitnode_icon.svg',
+        type: 'image/svg+xml',
+      },
+    ],
+    themeColor: '#f9fafb',
   },
 })
 

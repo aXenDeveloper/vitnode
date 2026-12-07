@@ -13,10 +13,11 @@ import type { ThemeProviderProps } from "./components/theme-provider";
 import type { NavigationConfig } from "./lib/navigation";
 import type { BuildPluginReturn } from "./lib/plugin";
 import type { VitNodeSeoConfig } from "./tanstack/seo/types";
+import type { VitNodeWebAppConfig } from "./tanstack/site-settings/web-app";
 
 import { assertNavigationConfig } from "./lib/navigation";
 
-export type { LocaleConfig, VitNodeSeoConfig };
+export type { LocaleConfig, VitNodeSeoConfig, VitNodeWebAppConfig };
 
 /**
  * An app's frontend configuration, written in `src/vitnode.config.ts` with
@@ -62,6 +63,14 @@ export interface VitNodeConfig<
    * from `@vitnode/core/tanstack/view-transitions`. Defaults to on.
    */
   viewTransitions?: boolean;
+  /**
+   * The installable web app and the document's icons and chrome colors: the
+   * defaults of the runtime `/site.webmanifest` and of the favicon and
+   * `theme-color` tags. AdminCP → System → General can override the name,
+   * colors, favicon and app icon at runtime; `id`, `startUrl`, `scope` and
+   * `display` stay here. See {@link VitNodeWebAppConfig}.
+   */
+  webApp?: VitNodeWebAppConfig;
 }
 
 /**

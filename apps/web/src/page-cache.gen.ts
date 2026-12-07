@@ -42,6 +42,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/admin/core/staff/admins' },
   { path: '/admin/core/staff/moderators' },
   { path: '/admin/core/system/files' },
+  { path: '/admin/core/system/general' },
   { path: '/admin/core/system/plugins' },
   { path: '/admin/core/users/notifications' },
   { path: '/admin/core/users/reactions' },
