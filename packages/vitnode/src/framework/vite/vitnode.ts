@@ -13,6 +13,10 @@ import { vitNodeOptimizeDeps } from "./optimize-deps";
 import { vitNodePluginRoutes } from "./plugin-routes";
 import { vitNodePrerenderGuard } from "./prerender-guard";
 import { vitNodeSsrExternals } from "./ssr-externals";
+import {
+  vitNodeStaticManifestGuard,
+  vitNodeStaticManifestNitroGuard,
+} from "./static-manifest-guard";
 import { vitNodeTailwindSources } from "./tailwind-sources";
 import { vitNodeWebSocket } from "./websocket";
 
@@ -79,10 +83,15 @@ export const vitnode = ({
   vitNodeTailwindSources({ appRoot }),
   vitNodePluginRoutes({ appRoot, hostRoutesDir }),
   vitNodeDevError(),
+  vitNodeStaticManifestGuard({ appRoot }),
   vitNodeWebSocket({ nitroPreset: nitro?.preset, webSocket }),
   ...nitroPlugin({
     ...nitro,
     features: { fastResponse: false, ...nitro?.features },
-    modules: [...(nitro?.modules ?? []), vitNodePrerenderGuard],
+    modules: [
+      ...(nitro?.modules ?? []),
+      vitNodePrerenderGuard,
+      vitNodeStaticManifestNitroGuard,
+    ],
   }),
 ];

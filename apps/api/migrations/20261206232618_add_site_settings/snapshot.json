@@ -1,0 +1,531 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d46ece58-87a3-4903-a0ee-da306f243769",
+  "prevIds": [
+    "53ed1263-70e3-4ef5-9bed-fbdf61650727"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_site_settings"
+      ],
+      "writes": [
+        "s|tbl|public.core_site_settings",
+        "n|tbl|public.core_site_settings",
+        "e|tbl|public.core_site_settings",
+        "n|rel|public.core_site_settings",
+        "n|type|public.core_site_settings",
+        "n|rel|public.core_site_settings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_site_settings"
+      ],
+      "writes": [
+        "s|fk|public.core_site_settings.core_site_settings_logoFileId_core_files_id_fkey",
+        "n|fk|public.core_site_settings.core_site_settings_logoFileId_core_files_id_fkey",
+        "e|fk|public.core_site_settings.core_site_settings_logoFileId_core_files_id_fkey",
+        "n|con|public.core_site_settings.core_site_settings_logoFileId_core_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_site_settings",
+        "n|sch|public",
+        "n|tbl|public.core_files",
+        "n|sch|public",
+        "n|col|public.core_site_settings.logoFileId",
+        "n|col|public.core_files.id",
+        "e|uniqueness|public.core_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_site_settings"
+      ],
+      "writes": [
+        "s|fk|public.core_site_settings.core_site_settings_logoDarkFileId_core_files_id_fkey",
+        "n|fk|public.core_site_settings.core_site_settings_logoDarkFileId_core_files_id_fkey",
+        "e|fk|public.core_site_settings.core_site_settings_logoDarkFileId_core_files_id_fkey",
+        "n|con|public.core_site_settings.core_site_settings_logoDarkFileId_core_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_site_settings",
+        "n|sch|public",
+        "n|tbl|public.core_files",
+        "n|sch|public",
+        "n|col|public.core_site_settings.logoDarkFileId",
+        "n|col|public.core_files.id",
+        "e|uniqueness|public.core_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_site_settings"
+      ],
+      "writes": [
+        "s|fk|public.core_site_settings.core_site_settings_faviconFileId_core_files_id_fkey",
+        "n|fk|public.core_site_settings.core_site_settings_faviconFileId_core_files_id_fkey",
+        "e|fk|public.core_site_settings.core_site_settings_faviconFileId_core_files_id_fkey",
+        "n|con|public.core_site_settings.core_site_settings_faviconFileId_core_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_site_settings",
+        "n|sch|public",
+        "n|tbl|public.core_files",
+        "n|sch|public",
+        "n|col|public.core_site_settings.faviconFileId",
+        "n|col|public.core_files.id",
+        "e|uniqueness|public.core_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_site_settings"
+      ],
+      "writes": [
+        "s|fk|public.core_site_settings.core_site_settings_socialImageFileId_core_files_id_fkey",
+        "n|fk|public.core_site_settings.core_site_settings_socialImageFileId_core_files_id_fkey",
+        "e|fk|public.core_site_settings.core_site_settings_socialImageFileId_core_files_id_fkey",
+        "n|con|public.core_site_settings.core_site_settings_socialImageFileId_core_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_site_settings",
+        "n|sch|public",
+        "n|tbl|public.core_files",
+        "n|sch|public",
+        "n|col|public.core_site_settings.socialImageFileId",
+        "n|col|public.core_files.id",
+        "e|uniqueness|public.core_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_site_settings"
+      ],
+      "writes": [
+        "s|fk|public.core_site_settings.core_site_settings_appIcon192FileId_core_files_id_fkey",
+        "n|fk|public.core_site_settings.core_site_settings_appIcon192FileId_core_files_id_fkey",
+        "e|fk|public.core_site_settings.core_site_settings_appIcon192FileId_core_files_id_fkey",
+        "n|con|public.core_site_settings.core_site_settings_appIcon192FileId_core_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_site_settings",
+        "n|sch|public",
+        "n|tbl|public.core_files",
+        "n|sch|public",
+        "n|col|public.core_site_settings.appIcon192FileId",
+        "n|col|public.core_files.id",
+        "e|uniqueness|public.core_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_site_settings"
+      ],
+      "writes": [
+        "s|fk|public.core_site_settings.core_site_settings_appIcon512FileId_core_files_id_fkey",
+        "n|fk|public.core_site_settings.core_site_settings_appIcon512FileId_core_files_id_fkey",
+        "e|fk|public.core_site_settings.core_site_settings_appIcon512FileId_core_files_id_fkey",
+        "n|con|public.core_site_settings.core_site_settings_appIcon512FileId_core_files_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_site_settings",
+        "n|sch|public",
+        "n|tbl|public.core_files",
+        "n|sch|public",
+        "n|col|public.core_site_settings.appIcon512FileId",
+        "n|col|public.core_files.id",
+        "e|uniqueness|public.core_files.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_site_settings"
+      ],
+      "writes": [
+        "s|fk|public.core_site_settings.core_site_settings_updatedById_core_users_id_fkey",
+        "n|fk|public.core_site_settings.core_site_settings_updatedById_core_users_id_fkey",
+        "e|fk|public.core_site_settings.core_site_settings_updatedById_core_users_id_fkey",
+        "n|con|public.core_site_settings.core_site_settings_updatedById_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_site_settings",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_site_settings.updatedById",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_site_settings",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "id",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "overrides",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "logoFileId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "logoDarkFileId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "faviconFileId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "socialImageFileId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "appIcon192FileId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "appIcon512FileId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "revision",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "updatedById",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "updatedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "core_site_settings_logoFileId_core_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "logoFileId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "core_site_settings_logoDarkFileId_core_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "logoDarkFileId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "core_site_settings_faviconFileId_core_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "faviconFileId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "core_site_settings_socialImageFileId_core_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "socialImageFileId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "core_site_settings_appIcon192FileId_core_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "appIcon192FileId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "core_site_settings_appIcon512FileId_core_files_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "appIcon512FileId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_files",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "core_site_settings_updatedById_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "updatedById"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_site_settings",
+        "name": "core_site_settings_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

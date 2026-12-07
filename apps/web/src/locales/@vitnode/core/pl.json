@@ -27,6 +27,8 @@
   "@vitnode/core:site_status:can_view": "Podgląd, czy strona jest dostępna, i jej komunikatu o przerwie",
   "@vitnode/core:site_status:can_manage": "Wyłączanie i włączanie strony oraz edycja komunikatu o przerwie",
   "@vitnode/core:site_status:can_access_offline": "Dostęp do strony, gdy jest wyłączona",
+  "@vitnode/core:site_settings": "Ustawienia ogólne",
+  "@vitnode/core:site_settings:can_manage": "Podgląd i zmiana nazwy strony, wyglądu marki, domyślnych ustawień udostępniania i kolorów aplikacji",
   "@vitnode/core:plugins": "Wtyczki",
   "@vitnode/core:plugins:can_view": "Przeglądanie zainstalowanych wtyczek i ich wersji",
   "@vitnode/core:queue": "Zadania w kolejce",
@@ -519,7 +521,8 @@
         "system": {
           "files": "Pliki",
           "plugins": "Wtyczki",
-          "title": "System"
+          "title": "System",
+          "general": "Ogólne"
         },
         "user_bar": {
           "debug": "Panel debugowania",
@@ -636,6 +639,10 @@
           "files": {
             "desc": "Wszystkie przesłane pliki, ich magazyn i tekst alternatywny.",
             "keywords": "przesłane, media, obrazy, załączniki, magazyn, tekst alternatywny, dysk"
+          },
+          "general": {
+            "desc": "Nazwa strony, logo, favicon, obraz udostępniania i kolory aplikacji.",
+            "keywords": "nazwa strony, tytuł, marka, logo, favicon, opis, obraz udostępniania, og image, twitter, x, manifest, pwa, kolor motywu, ikona aplikacji"
           },
           "moderator_logs": {
             "desc": "Co i kiedy zrobili moderatorzy.",
@@ -1252,6 +1259,237 @@
           },
           "description": "Opis",
           "placeholder": "Co przedstawia obraz i po co tu jest?"
+        }
+      },
+      "general": {
+        "title": "Ogólne",
+        "desc": "Nazwa, wygląd, domyślne udostępnianie i instalowana aplikacja. Jedno zapisanie publikuje wszystko.",
+        "last_saved": "Ostatnio zapisano",
+        "by": "przez {name}",
+        "prerender_note": "Strony prerenderowane podczas budowania zachowują wartości z konfiguracji do następnej kompilacji. Pozostałe strony od razu korzystają z zapisanych zmian.",
+        "sections": {
+          "identity": {
+            "title": "Tożsamość strony",
+            "desc": "Jak strona przedstawia się w kartach, wynikach wyszukiwania i e-mailach."
+          },
+          "branding": {
+            "title": "Wygląd marki",
+            "desc": "Logo w nagłówku i ikona w kartach przeglądarki."
+          },
+          "social": {
+            "title": "Udostępnianie",
+            "desc": "Co pokazuje link do strony po udostępnieniu. Własny obraz strony ma zawsze pierwszeństwo.",
+            "additional": "Więcej opcji"
+          },
+          "app": {
+            "title": "Zainstalowana aplikacja",
+            "desc": "Jak strona wygląda po zainstalowaniu na ekranie głównym lub pulpicie."
+          }
+        },
+        "fields": {
+          "site_name": {
+            "label": "Nazwa strony",
+            "desc": "Tytuł w przeglądarce, gdy strona nie ma własnego, domyślny podpis e-maili i pełna nazwa aplikacji.",
+            "api_default": "Dopóki nie ustawisz nazwy, e-maile i karta udostępniania używają „{name}” z konfiguracji API."
+          },
+          "short_name": {
+            "label": "Krótka nazwa",
+            "desc": "Dodawana do tytułu każdej strony i wyświetlana pod ikoną aplikacji. Zostaw puste, aby użyć nazwy strony."
+          },
+          "description": {
+            "label": "Opis strony",
+            "desc": "Zwykły tekst do wyników wyszukiwania i podglądów linków stron bez własnego opisu."
+          },
+          "logo": {
+            "label": "Logo w nagłówku",
+            "desc": "PNG, JPEG, WebP, GIF lub SVG, do 5 MB. Wyświetlane w wysokości 32 px.",
+            "inherited": "Logo z konfiguracji"
+          },
+          "logo_dark": {
+            "label": "Logo w trybie ciemnym",
+            "desc": "Dla trybu ciemnego. Bez niego tryb ciemny używa logo z nagłówka.",
+            "inherited": "To samo co logo w nagłówku"
+          },
+          "favicon": {
+            "label": "Favicon",
+            "desc": "PNG, SVG lub ICO. Najlepiej kwadratowy.",
+            "inherited": "Favicon z konfiguracji"
+          },
+          "social_image": {
+            "label": "Domyślny obraz udostępniania",
+            "desc": "Używany przez strony bez własnego obrazu.",
+            "inherited": {
+              "generated": "Generuj kartę dla każdej strony, jak w konfiguracji.",
+              "image": "Obraz ustawiony w konfiguracji.",
+              "none": "Bez obrazu, jak w konfiguracji."
+            },
+            "modes": {
+              "inherit": {
+                "label": "Z konfiguracji"
+              },
+              "generated": {
+                "label": "Generuj automatycznie",
+                "desc": "Karta z tytułem i opisem każdej strony."
+              },
+              "image": {
+                "label": "Wybierz obraz",
+                "desc": "Jeden obraz dla każdej strony. Najlepiej 1200×630."
+              },
+              "none": {
+                "label": "Bez domyślnego obrazu",
+                "desc": "Linki pokazują tylko tekst, chyba że strona ma własny obraz."
+              }
+            }
+          },
+          "x_profile": {
+            "label": "Profil w X",
+            "desc": "Konto strony w X, z @ lub bez. Udostępnione linki je wskazują."
+          },
+          "theme_color": {
+            "label": "Kolor motywu",
+            "desc": "Kolor paska przeglądarki i aplikacji. Nie zmienia motywu strony."
+          },
+          "background_color": {
+            "label": "Kolor tła przy uruchamianiu",
+            "desc": "Ekran za ikoną podczas otwierania zainstalowanej aplikacji."
+          },
+          "app_icon": {
+            "label": "Ikona aplikacji",
+            "desc": "Jeden kwadratowy obraz, co najmniej 512×512. VitNode tworzy z niego ikony 192 i 512 px.",
+            "custom": "Własna ikona, 192 i 512 px",
+            "inherited": "Ikony z konfiguracji",
+            "choose": "Wybierz obraz",
+            "upload": "Prześlij obraz",
+            "generated": {
+              "title": "Ikona gotowa do zapisania",
+              "cropped": "Obraz nie był kwadratowy, więc użyto jego środka.",
+              "upscaled": "Obraz jest mniejszy niż 512×512 i może być nieostry."
+            },
+            "errors": {
+              "title": "Nie udało się utworzyć ikony",
+              "upload": "Nie udało się zapisać ikony. Spróbuj ponownie.",
+              "decode": "Nie można odczytać tego obrazu. Spróbuj PNG lub JPEG.",
+              "tainted": "Ten obraz jest przechowywany tam, gdzie przeglądarka go nie odczyta. Prześlij plik.",
+              "size": "Wybierz obraz do {max}."
+            }
+          }
+        },
+        "counter": {
+          "count": "{count} / {max} zalecanych",
+          "count_range": "{count} znaków · zalecane {min}–{max}",
+          "empty": "Wyczyszczone · zalecane do {max}",
+          "empty_inherited": "Nie ustawiono w konfiguracji · zalecane do {max}",
+          "inherited_long": "Wartość z konfiguracji jest dłuższa niż zalecana. Nadal działa.",
+          "hint_long": {
+            "siteName": "Dłuższa niż zalecana: karty i wyniki wyszukiwania mogą ją uciąć. Nadal możesz zapisać.",
+            "shortName": "Dłuższa niż zalecana: pod ikoną aplikacji może zostać ucięta. Nadal możesz zapisać.",
+            "description": "Dłuższy niż zalecany: wyniki wyszukiwania mogą go uciąć. Nadal możesz zapisać.",
+            "twitterSite": "Dłuższy niż zalecany."
+          },
+          "hint_short": {
+            "siteName": "Krótsza niż zalecana.",
+            "shortName": "Krótsza niż zalecana.",
+            "description": "Krótszy niż zalecany: wyszukiwarki mogą napisać własne podsumowanie. Nadal możesz zapisać.",
+            "twitterSite": "Krótszy niż zalecany."
+          }
+        },
+        "inherit": {
+          "from_config": "Z konfiguracji",
+          "use_default": "Użyj wartości z konfiguracji",
+          "cleared": "Celowo wyczyszczone: nic nie jest publikowane."
+        },
+        "image": {
+          "choose": "Wybierz obraz",
+          "replace": "Zmień",
+          "upload": "Prześlij",
+          "unavailable": "Obraz nie jest już dostępny",
+          "upload_error": {
+            "title": "Nie udało się przesłać obrazu",
+            "type": "To pole nie przyjmuje tego typu pliku.",
+            "size": "Wybierz obraz do {max}.",
+            "desc": "Coś poszło nie tak. Spróbuj ponownie."
+          },
+          "library": {
+            "title": "Wybierz obraz",
+            "desc": "Publiczne obrazy z biblioteki plików. Przesłane pliki też do niej trafiają.",
+            "search": "Szukaj obrazów",
+            "label": "Obrazy",
+            "empty": {
+              "title": "Brak obrazów do wyboru",
+              "desc": "Prześlij obraz lub zmień wyszukiwanie."
+            },
+            "load_error": {
+              "title": "Nie udało się wczytać obrazów",
+              "desc": "Sprawdź połączenie i spróbuj ponownie.",
+              "retry": "Spróbuj ponownie"
+            }
+          }
+        },
+        "restore": {
+          "button": "Przywróć wartości z konfiguracji",
+          "toast": {
+            "title": "Przywrócono wartości z konfiguracji w formularzu",
+            "desc": "Nic nie zostanie opublikowane, dopóki nie zapiszesz."
+          }
+        },
+        "save_bar": {
+          "unsaved": "Masz niezapisane zmiany.",
+          "saved": "Wszystkie zmiany zapisane.",
+          "discard": "Odrzuć",
+          "save": "Zapisz zmiany"
+        },
+        "conflict": {
+          "title": "Ktoś zapisał pierwszy",
+          "desc": "Twoje zmiany są nadal w formularzu. Wczytaj najnowsze ustawienia, aby kontynuować.",
+          "alert": "Ustawienia zmieniły się od otwarcia tej strony. Twój szkic zostaje, dopóki nie wczytasz najnowszej wersji.",
+          "reload": "Wczytaj najnowsze"
+        },
+        "newer": {
+          "title": "Zapisano nowszą wersję",
+          "desc": "Ktoś inny zapisał te ustawienia. Wczytaj najnowszą wersję, zanim coś zmienisz."
+        },
+        "errors": {
+          "site_name_required": "Wpisz nazwę strony lub użyj wartości z konfiguracji.",
+          "over_limit": "Za długie: {count} znaków. Limit to {max}.",
+          "x_handle": "Użyj 1–15 liter, cyfr lub podkreśleń.",
+          "color": "Wpisz kolor szesnastkowy, np. #1f2937.",
+          "social_image": "Wybierz obraz lub inną opcję.",
+          "save_title": "Nie udało się zapisać",
+          "invalid_image": "Jeden z obrazów jest prywatny, usunięty lub złego typu. Wybierz inny.",
+          "forbidden": "Nie masz uprawnień do zmiany tych ustawień."
+        },
+        "toast": {
+          "saved": {
+            "title": "Zapisano ustawienia",
+            "desc": "Strona, e-maile i manifest aplikacji już z nich korzystają."
+          },
+          "unchanged": {
+            "desc": "Nic się nie zmieniło, więc nic nie opublikowano."
+          }
+        },
+        "preview": {
+          "title": "Podgląd",
+          "desc": "Twój szkic tak, jak zobaczą go odwiedzający po zapisaniu.",
+          "header": {
+            "light": "Nagłówek, tryb jasny",
+            "dark": "Nagłówek, tryb ciemny"
+          },
+          "tab": {
+            "label": "Karta przeglądarki",
+            "sample_page": "Forum"
+          },
+          "social": {
+            "label": "Udostępniony link",
+            "no_image": "Bez obrazu",
+            "x_profile": "Wskazuje @{handle}"
+          },
+          "app": {
+            "label": "Zainstalowana aplikacja",
+            "home_screen": "Ikona na ekranie głównym",
+            "launch": "Ekran uruchamiania",
+            "theme_color": "Motyw",
+            "background_color": "Tło"
+          }
         }
       },
       "integrations": {

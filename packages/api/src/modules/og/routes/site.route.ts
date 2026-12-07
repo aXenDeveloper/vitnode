@@ -16,6 +16,7 @@ import {
   ogImageResponse,
   ogImageVersion,
 } from "@/lib/og-image";
+import { loadApiSiteIdentity } from "@/lib/site-settings.server";
 
 const pageText = (value: string | undefined): null | string => {
   const text = value?.replaceAll(/\s+/g, " ").trim() ?? "";
@@ -59,7 +60,11 @@ export const siteOgImageRoute = buildRoute({
     }
 
     const query = c.req.valid("query");
-    const base = ogImageBaseProps(c);
+    // The name and description saved in AdminCP → System → General, over
+    // the API config's `metadata`.
+    const locale = pageText(query.locale);
+    const identity = await loadApiSiteIdentity(c, locale ?? undefined);
+    const base = { ...ogImageBaseProps(c), siteName: identity.title };
     const title = pageText(query.title);
     const category = pageText(query.category);
     const theme =
@@ -68,7 +73,7 @@ export const siteOgImageRoute = buildRoute({
         : { ...base.theme, accent: query.accent };
     const description =
       pageText(query.description) ??
-      (title === null ? (c.get("core").metadata.description ?? null) : null);
+      (title === null ? (identity.description ?? null) : null);
 
     return await ogImageResponse(
       c,
@@ -78,13 +83,15 @@ export const siteOgImageRoute = buildRoute({
         description,
         kind: "site",
         layout: query.layout,
-        locale: pageText(query.locale),
+        locale,
         theme,
         title: title ?? base.siteName,
       },
       {
         version: ogImageVersion(c, [
           "site",
+          locale,
+          identity.title,
           title,
           description,
           query.layout,

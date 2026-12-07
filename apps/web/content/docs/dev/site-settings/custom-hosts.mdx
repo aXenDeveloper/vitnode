@@ -1,0 +1,188 @@
+---
+title: Site settings in a custom host
+description: Wire AdminCP → System → General into a customized VitNode web app, a split API and web deployment, prerendered pages and your own components.
+icon: Wrench
+---
+
+New apps from `create-vitnode-app` already apply the settings saved in **AdminCP → System → General** on every page. Follow this guide if you changed `src/routes/__root.tsx` or `src/server.ts`, run the API on its own origin, or want the saved values in your own components.
+
+## Wire the web app
+
+<Steps>
+
+<Step>
+
+### Load the settings in the root route
+
+Call `loadSiteSettings` in the root `loader`, and use `siteDocumentHead` in the root `head` instead of your own `<title>`, favicon and manifest links:
+
+```tsx title="src/routes/__root.tsx"
+import {
+  loadSiteSettings,
+  siteDocumentHead,
+  SiteThemeColorMeta,
+} from '@vitnode/core/tanstack/site-settings'
+
+export const Route = createRootRouteWithContext<RootRouterContext>()({
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.query({
+        ...intlQueryOptions({ locale: context.locale }),
+        staleTime: 'static',
+      }),
+      loadSiteSettings(context), // [!code ++]
+    ])
+  },
+  head: ({ match }) => {
+    const site = siteDocumentHead(vitNodeConfig, match.context.locale) // [!code ++]
+
+    return {
+      links: [{ href: appCss, rel: 'stylesheet' }, ...site.links], // [!code highlight]
+      meta: [{ charSet: 'utf-8' }, ...site.meta], // [!code highlight]
+    }
+  },
+})
+```
+
+`loadSiteSettings` makes one request per render, served from the API's cache, and never throws. When the API cannot answer, the page renders with the config values and `Cache-Control: no-store`, so the fallback is never cached.
+
+</Step>
+
+<Step>
+
+### Render the theme color
+
+Put `<SiteThemeColorMeta />` in the document `<head>`, after `<DocumentHead />`. Remove any hardcoded `<meta name="theme-color">` tags:
+
+```tsx title="src/routes/__root.tsx"
+<head>
+  <DocumentHead />
+  <SiteThemeColorMeta /> {/* [!code ++] */}
+  <ThemeScript {...theme} />
+</head>
+```
+
+A page that sets its own `theme-color` in its `head` keeps it; `SiteThemeColorMeta` then renders nothing.
+
+</Step>
+
+<Step>
+
+### Serve the manifest
+
+Wrap the server entry with `withSiteManifest`. It answers `GET` and `HEAD` for `/site.webmanifest` and passes every other request through:
+
+```ts title="src/server.ts"
+import { withSiteManifest } from '@vitnode/core/tanstack/site-settings/server'
+
+export default withSiteManifest(
+  // [!code ++]
+  withSeo(withPageCache(handler, {/* ... */}), {/* ... */}),
+  { config: vitNodeConfig }, // [!code ++]
+)
+```
+
+The manifest is served as `application/manifest+json` with an `ETag`, so browsers get `304 Not Modified` until the settings change.
+
+</Step>
+
+<Step>
+
+### Delete the static manifest
+
+Delete `public/site.webmanifest`. Files in `public/` are served before `withSiteManifest` runs, so a static manifest would hide every saved change. Builds leave the file out on Node and Cloudflare, but `vitnode dev` still serves it and prints a warning while it exists.
+
+</Step>
+
+</Steps>
+
+## Set the config defaults
+
+`webApp` in `src/vitnode.config.ts` is what the site uses for any field the AdminCP leaves unset, and for prerendered pages:
+
+```ts title="src/vitnode.config.ts"
+export const vitNodeConfig = buildConfig({
+  metadata: {
+    description: 'A friendly place for makers.',
+    shortTitle: 'Makers',
+    title: 'Makers Forum',
+  },
+  webApp: {
+    backgroundColor: '#f9fafb',
+    documentThemeColor: { dark: '#0c0e12', light: '#f9fafb' },
+    favicons: [{ href: '/favicon.ico', rel: 'icon', sizes: '32x32' }],
+    icons: [
+      { sizes: '192x192', src: '/icon-192.png', type: 'image/png' },
+      { sizes: '512x512', src: '/icon-512.png', type: 'image/png' },
+    ],
+    themeColor: '#f9fafb',
+  },
+  // ...
+})
+```
+
+| Name                 | Type              | Default        | Description                                                                                                                   |
+| -------------------- | ----------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `themeColor`         | `string`          | `#ffffff`      | Manifest `theme_color` and the browser chrome color                                                                           |
+| `backgroundColor`    | `string`          | `themeColor`   | Manifest `background_color`                                                                                                   |
+| `documentThemeColor` | `{ dark, light }` | `themeColor`   | `<meta name="theme-color">` per color scheme. A theme color saved in the AdminCP replaces both                                |
+| `favicons`           | link list         | `/favicon.ico` | Favicon and `apple-touch-icon` links. A saved favicon replaces the `icon` links; a saved app icon replaces `apple-touch-icon` |
+| `icons`              | icon list         | none           | Manifest icons. A saved app icon replaces the whole list, `maskable` icons included                                           |
+| `display`            | `string`          | `standalone`   | Manifest `display`                                                                                                            |
+| `startUrl`, `scope`  | `string`          | `/`            | Manifest `start_url` and `scope`                                                                                              |
+| `id`                 | `string`          | none           | Manifest `id`. Never change it once people have installed the app                                                             |
+
+The AdminCP never changes `id`, `start_url`, `scope` or `display`, so an installed app keeps its identity when the branding changes.
+
+## Prerendered pages
+
+Prerendered HTML is built without the API, so it uses `metadata`, `logo` and `webApp` from the config. A saved change shows on those pages after the next build. Pages rendered on request, the manifest and emails pick it up right away.
+
+## Split API and web deployments
+
+When the API runs on its own origin, a save expires the API's cache at once. The web app learns about it from the [revalidate endpoint](/docs/content-engine/caching#notify-a-separate-front-end): list the web origin in the API config and set the same `CRON_SECRET` on both.
+
+```ts title="apps/api/src/vitnode.api.config.ts"
+export const vitNodeApiConfig = buildApiConfig({
+  content: {
+    revalidateOrigins: ['https://www.example.com'], // [!code ++]
+  },
+})
+```
+
+On a save, the API posts `{ "kind": "site-settings", "mode": "immediate" }` to `{origin}/api/vitnode/content/revalidate`. A VitNode web app wrapped in `withSeo` handles it: it drops its manifest copy and every [cached page](/docs/dev/cache/pages) that rendered the settings. Without a listed origin, the web app's manifest catches up within 15 seconds, and cached pages when their cache entry expires.
+
+A front end that is not a VitNode web app reads the settings from `GET /api/@vitnode/core/site/settings`. The endpoint needs no session, returns only public values and answers while the site is offline.
+
+## Read the settings in your components
+
+These hooks from `@vitnode/core/tanstack/site-settings` read the snapshot the root loader stored, with no extra request:
+
+| Hook                         | Returns                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `useSiteMetadata()`          | `metadata` from the config with the saved site name, short name, description and X profile applied |
+| `useSiteLogoComponent(logo)` | The saved header logo as a component, or `logo` when none is saved                                 |
+| `useSiteSettings()`          | The raw saved values, or `null` on a prerendered page or during an API outage                      |
+
+```tsx title="src/components/footer.tsx"
+import { useSiteMetadata } from '@vitnode/core/tanstack/site-settings'
+
+export const Footer = () => {
+  const { title } = useSiteMetadata()
+
+  return <footer className="text-muted-foreground text-sm">© {title}</footer>
+}
+```
+
+To react to a save on the server, listen to the [`site.settings.updated` event](/docs/dev/events/built-in-events#site-settings-events).
+
+## Check the result
+
+1. Open `/site.webmanifest` on the web origin. It answers `200` with `content-type: application/manifest+json`.
+2. Change **Short name** in **AdminCP → System → General** and save.
+3. Reload the manifest. `short_name` shows the new value, and a public page's tab title ends with it.
+
+## Related
+
+- [Configuration](/docs/dev/configuration)
+- [Page cache](/docs/dev/cache/pages)

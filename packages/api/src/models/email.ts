@@ -13,6 +13,8 @@ import { sendEmailQueueTask } from "@/modules/queue/tasks/send-email.task";
 import type { DefaultTemplateEmailProps } from "../emails/default-template";
 
 import { CONFIG } from "../lib/config";
+import { resolveSiteIdentity } from "../lib/site-settings";
+import { loadPublicSiteSettings } from "../lib/site-settings.server";
 
 interface EmailModelSendArgsWithUser {
   locale?: never;
@@ -89,6 +91,38 @@ export interface BuiltEmail {
   to: string;
 }
 
+/** Email clients render these; SVG and icons are left to the text fallback. */
+const EMAIL_LOGO_MIME_TYPES = new Set(["image/gif", "image/jpeg", "image/png"]);
+
+/**
+ * The default email branding after AdminCP → System → General: the effective
+ * site name and short name, and the published header logo when the API
+ * config sets no `email.logo` of its own. The names are read in the
+ * recipient's `locale`. Falls back to the config when the settings cannot be
+ * read.
+ */
+const emailBrandingOf = async (
+  c: Context,
+  locale: string,
+): Promise<{
+  logo?: { src: string };
+  metadata: { shortTitle: string; title: string };
+}> => {
+  const settings = await loadPublicSiteSettings(c).catch(() => null);
+  const identity = resolveSiteIdentity(c.get("core").metadata, settings, {
+    defaultLocale: c.get("i18n").defaultLocale,
+    locale,
+  });
+  const logo = settings?.logo;
+
+  return {
+    ...(logo?.mimeType && EMAIL_LOGO_MIME_TYPES.has(logo.mimeType)
+      ? { logo: { src: logo.url } }
+      : {}),
+    metadata: { shortTitle: identity.shortTitle, title: identity.title },
+  };
+};
+
 /**
  * Renders React Email templates and sends them through the configured email
  * adapter, read in a route as `c.get("email")`.
@@ -139,7 +173,10 @@ export class EmailModel {
     const locale = i18n.resolveSupportedLocale(
       localeFromArgs ?? user?.language,
     );
-    const messages = await i18n.getMessages(locale);
+    const [messages, branding] = await Promise.all([
+      i18n.getMessages(locale),
+      emailBrandingOf(this.c, locale),
+    ]);
 
     const htmlContent =
       html ??
@@ -151,9 +188,10 @@ export class EmailModel {
         templateProps: {
           metadata: {
             ...core.metadata,
+            ...branding.metadata,
             url: CONFIG.web.href,
           },
-          logo: core.email?.logo,
+          logo: core.email?.logo ?? branding.logo,
           tailwindConfig: core.email?.tailwindConfig,
         },
         user,

@@ -8,8 +8,11 @@ import {
 import {
   CONTENT_REVALIDATE_MAX_SKEW_MS,
   CONTENT_REVALIDATE_TIMESTAMP_HEADER,
+  SITE_SETTINGS_REVALIDATION,
 } from "@vitnode/api/content/server/revalidate-bridge";
 import { CONFIG, isCronSecretRejected } from "@vitnode/api/lib/config";
+import { SITE_SETTINGS_PAGE_CACHE_TAG } from "@vitnode/api/lib/site-settings";
+import { notifySiteSettingsChanged } from "@vitnode/api/lib/site-settings-signal";
 import { invalidatePageCacheTags } from "@vitnode/api/page-cache/store.server";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -160,11 +163,16 @@ export const contentRevalidationSitemapTags = (
 const answer = (status: number): Response =>
   new Response(null, { headers: { "cache-control": "no-store" }, status });
 
+/** Whether a revalidation body announces a General settings save. */
+export const isSiteSettingsRevalidation = (body: unknown): boolean =>
+  isRecord(body) && body.kind === SITE_SETTINGS_REVALIDATION.kind;
+
 /**
  * Answers `POST /api/vitnode/content/revalidate` from an API that lists this
  * site in `content.revalidateOrigins`: checks the bearer `CRON_SECRET` in
  * constant time and the timestamp, then expires the affected sitemap files.
  * `immediate` is a hard invalidation - the old XML is never served again.
+ * A General settings save hard-invalidates every page that rendered them.
  */
 export const handleContentRevalidation = async (
   request: Request,
@@ -177,6 +185,16 @@ export const handleContentRevalidation = async (
     body = await request.json();
   } catch {
     return answer(400);
+  }
+  if (isSiteSettingsRevalidation(body)) {
+    notifySiteSettingsChanged();
+    ensureStore();
+    const result = await invalidatePageCacheTags(
+      [SITE_SETTINGS_PAGE_CACHE_TAG],
+      { mode: "hard" },
+    );
+
+    return answer(result.status === "failed" ? 503 : 204);
   }
   const input = readContentRevalidation(body);
   if (input === null) return answer(400);

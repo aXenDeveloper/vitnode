@@ -24,6 +24,8 @@ const ISOLATED = [
   "src/tanstack/admin/content/slots.test.ts",
   "src/tanstack/admin/transport.test.ts",
   "src/tanstack/auth/transport.test.ts",
+  // Registers listeners on the process-wide site settings signal.
+  "src/tanstack/site-settings/server.test.ts",
 ];
 
 export default defineConfig({

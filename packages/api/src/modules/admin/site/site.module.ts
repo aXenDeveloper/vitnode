@@ -1,9 +1,22 @@
 import { buildModule } from "@/builders";
 
+import { uploadSiteAppIconAdminRoute } from "./routes/general-app-icon.route";
+import { listSiteSettingsImagesAdminRoute } from "./routes/general-images.route";
+import { showSiteSettingsAdminRoute } from "./routes/general-show.route";
+import { updateSiteSettingsAdminRoute } from "./routes/general-update.route";
+import { uploadSiteSettingsImageAdminRoute } from "./routes/general-upload.route";
 import { showSiteStatusAdminRoute } from "./routes/show.route";
 import { updateSiteStatusAdminRoute } from "./routes/update.route";
 
 export const siteAdminModule = buildModule({
   name: "site",
-  routes: [showSiteStatusAdminRoute, updateSiteStatusAdminRoute],
+  routes: [
+    showSiteStatusAdminRoute,
+    updateSiteStatusAdminRoute,
+    showSiteSettingsAdminRoute,
+    updateSiteSettingsAdminRoute,
+    listSiteSettingsImagesAdminRoute,
+    uploadSiteSettingsImageAdminRoute,
+    uploadSiteAppIconAdminRoute,
+  ],
 });

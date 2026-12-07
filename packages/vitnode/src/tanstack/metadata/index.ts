@@ -11,11 +11,14 @@ import {
   SITE_OG_IMAGE_DESCRIPTION_MAX,
   SITE_OG_IMAGE_TITLE_MAX,
 } from "@vitnode/api/lib/metadata";
+import { xHandleMeta } from "@vitnode/api/lib/site-settings";
 
 import { getVitNodeConfig } from "@/vitnode.config";
 
 import type { LocaleAlternates, RouteHeadLink } from "./alternates";
 
+import { currentSiteSettings } from "../site-settings/current";
+import { resolveSiteMetadata } from "../site-settings/web-app";
 import { localeAlternateLinks, X_DEFAULT_HREFLANG } from "./alternates";
 import { OG_LOCALE_ALTERNATE_NAME_PREFIX } from "./og-locale-alternate";
 
@@ -106,6 +109,13 @@ export interface RouteHeadOptions {
   canonical?: string;
   /** The `<meta name="description">`, when the page has one. */
   description?: string;
+  /**
+   * Marks the site's home page. When the site has a home title
+   * (`metadata.homeTitle`, or the one saved in AdminCP → System → General),
+   * it becomes the whole `<title>` and the `og:title`, with no site name
+   * appended. Without one, `title` works as on any other page.
+   */
+  home?: boolean;
 
   /**
    * The locale being rendered: picks the canonical link of `alternates` and
@@ -153,6 +163,11 @@ interface SiteImagePage {
   description?: string;
   layout?: RouteOpenGraphImageLayout;
   locale?: string;
+  /**
+   * The General settings revision, so a saved rename gives the generated
+   * card a new URL and caches keyed by URL drop the old picture.
+   */
+  revision?: string;
   title: string;
 }
 
@@ -185,6 +200,7 @@ const generatedSiteImageUrl = (page: SiteImagePage): string => {
   }
   if (page.layout) imageUrl.searchParams.set("layout", page.layout);
   if (page.locale) imageUrl.searchParams.set("locale", page.locale);
+  if (page.revision) imageUrl.searchParams.set("rev", page.revision);
 
   return imageUrl.href;
 };
@@ -252,12 +268,6 @@ const named = (name: string, content: null | string | undefined) =>
     ? []
     : [{ content, name }];
 
-const twitterHandle = (value: string | undefined): string | undefined => {
-  const handle = value?.trim().replace(/^@/, "");
-
-  return handle && /^\w{1,15}$/.test(handle) ? `@${handle}` : undefined;
-};
-
 const property = (name: string, content: null | number | string | undefined) =>
   content === null || content === undefined || content === ""
     ? []
@@ -270,6 +280,7 @@ const socialMeta = (
     description,
     locale,
     openGraph,
+    revision,
     title,
     url,
   }: Pick<
@@ -277,6 +288,7 @@ const socialMeta = (
     "description" | "locale" | "openGraph" | "title"
   > & {
     alternateLocales?: readonly string[];
+    revision?: string;
     url?: string;
   },
 ): RouteHeadMeta[] => {
@@ -291,6 +303,7 @@ const socialMeta = (
           description: ogDescription,
           layout: openGraph?.imageLayout,
           locale,
+          revision,
           title: ogTitle,
         })
       : pageImage(openGraph.image);
@@ -319,7 +332,7 @@ const socialMeta = (
       content: image === undefined ? "summary" : "summary_large_image",
       name: "twitter:card",
     },
-    ...named("twitter:site", twitterHandle(metadata.twitterSite)),
+    ...named("twitter:site", xHandleMeta(metadata.twitterSite)),
     ...named("twitter:title", ogTitle),
     ...named("twitter:description", ogDescription),
     ...named("twitter:image", image?.url),
@@ -344,18 +357,28 @@ const routeMeta = (
   {
     alternateLocales,
     description,
+    exactTitle,
     locale,
     openGraph,
+    revision,
     robots,
     title,
     url,
   }: Pick<
     RouteHeadOptions,
     "description" | "locale" | "openGraph" | "robots" | "title"
-  > & { alternateLocales?: readonly string[]; url?: string },
+  > & {
+    alternateLocales?: readonly string[];
+    /** Uses `title` as the whole `<title>`, without the site name. */
+    exactTitle?: boolean;
+    revision?: string;
+    url?: string;
+  },
 ): RouteHeadMeta[] => [
   ...(robots ? [{ content: robots, name: "robots" }] : []),
-  ...(title ? [{ title: formatPageTitle(metadata, title) }] : []),
+  ...(title
+    ? [{ title: exactTitle ? title : formatPageTitle(metadata, title) }]
+    : []),
   ...(description ? [{ content: description, name: "description" }] : []),
   /*
    * Open Graph is `property`, not `name`, and that is not cosmetic: it is what
@@ -369,6 +392,7 @@ const routeMeta = (
     description,
     locale,
     openGraph,
+    revision,
     title,
     url,
   }),
@@ -381,11 +405,18 @@ export const routeHead = (
     alternates,
     canonical,
     description,
+    home,
     locale,
     openGraph,
     robots,
     title,
   }: RouteHeadOptions = {},
+  {
+    revision,
+  }: {
+    /** The General settings revision, versioning the generated card's URL. */
+    revision?: string;
+  } = {},
 ): RouteHeadResult => {
   const links = alternateLinksOf(alternates, locale);
   let url = links.find(link => link.rel === "canonical")?.href;
@@ -400,15 +431,20 @@ export const routeHead = (
       : [],
   );
 
+  const homeTitle = home ? nonEmpty(metadata.homeTitle?.trim()) : undefined;
+
   return {
     ...(links.length > 0 ? { links } : {}),
     meta: routeMeta(metadata, {
       alternateLocales,
       description,
+      exactTitle: homeTitle !== undefined,
       locale,
-      openGraph,
+      // The admin's home title wins over the route's own social title too.
+      openGraph: homeTitle ? { ...openGraph, title: homeTitle } : openGraph,
+      revision,
       robots,
-      title,
+      title: homeTitle ?? title,
       url,
     }),
   };
@@ -452,8 +488,9 @@ export const createRouteHead =
     routeHead(metadata, options);
 
 /**
- * A route's `head` from translated page data: title (suffixed with the site
- * name from `buildConfig({ metadata })`), description, robots, canonical
+ * A route's `head` from translated page data: title (suffixed with the site's
+ * short name - `buildConfig({ metadata })`, or the one saved in AdminCP →
+ * System → General), description, robots, canonical
  * link, locale alternates, and Open Graph and X card tags with the page's
  * image (or the site's, `metadata.ogImage`). Universal; use it in a route's `head`, written after
  * `loader` so `loaderData` is typed.
@@ -472,5 +509,19 @@ export const createRouteHead =
  *   }),
  * ```
  */
-export const pageHead = (options: RouteHeadOptions = {}): RouteHeadResult =>
-  routeHead(getVitNodeConfig().metadata, options);
+export const pageHead = (options: RouteHeadOptions = {}): RouteHeadResult => {
+  const settings = currentSiteSettings();
+  const config = getVitNodeConfig();
+
+  return routeHead(
+    resolveSiteMetadata(config.metadata, settings, {
+      defaultLocale: config.i18n.defaultLocale,
+      locale: options.locale,
+    }),
+    options,
+    {
+      revision:
+        settings && settings.version !== "0" ? settings.version : undefined,
+    },
+  );
+};

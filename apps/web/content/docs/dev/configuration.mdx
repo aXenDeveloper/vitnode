@@ -10,12 +10,12 @@ Use it when you change the site's languages, logo, menus or plugins, add
 request middleware, or tune the Vite build. A new app already has all four
 files, filled in with working defaults.
 
-| File                           | Holds                                                              | Runs in                                | Section                                       |
-| :----------------------------- | :----------------------------------------------------------------- | :------------------------------------- | :-------------------------------------------- |
-| `src/vitnode.config.ts`        | Locales, metadata, logo, menus, theme, enabled plugins             | Browser, server **and** your Vite build | [Shared config](#shared-config)               |
-| `src/vitnode.server.config.ts` | Message loaders, SEO policy                                        | Server only                            | [Server config](#server-config)               |
-| `src/start.ts`                 | The request middleware                                             | Server                                 | [Request pipeline](#request-pipeline)         |
-| `vite.config.ts`               | The `vitnode()` Vite plugin and its options                        | Vite (dev and build)                   | [Vite config](#vite-config)                   |
+| File                           | Holds                                                  | Runs in                                 | Section                               |
+| :----------------------------- | :----------------------------------------------------- | :-------------------------------------- | :------------------------------------ |
+| `src/vitnode.config.ts`        | Locales, metadata, logo, menus, theme, enabled plugins | Browser, server **and** your Vite build | [Shared config](#shared-config)       |
+| `src/vitnode.server.config.ts` | Message loaders, SEO policy                            | Server only                             | [Server config](#server-config)       |
+| `src/start.ts`                 | The request middleware                                 | Server                                  | [Request pipeline](#request-pipeline) |
+| `vite.config.ts`               | The `vitnode()` Vite plugin and its options            | Vite (dev and build)                    | [Vite config](#vite-config)           |
 
 The line between the first two is one question: **may a browser hold this?**
 The API has its own `src/vitnode.api.config.ts`, covered in the callout under
@@ -53,17 +53,20 @@ export const vitNodeConfig = buildConfig({
 
 ### Options
 
-| Name              | Type                     | Required | Default        | Description                                                                                      |
-| :---------------- | :----------------------- | :------- | :------------- | :----------------------------------------------------------------------------------------------- |
-| `i18n`            | object                   | Yes      | -              | Languages and locale routing. See [Languages & Localization](/docs/dev/i18n)                     |
-| `metadata`        | object                   | Yes      | -              | Site title, used in page titles as `{page} - {shortTitle ?? title}`. `metadata.ogImage` sets the default social image and `metadata.twitterSite` the X handle, see [Social images](/docs/dev/seo/social-images) |
-| `plugins`         | `buildPlugin()` results  | Yes      | -              | The installed plugins' frontend factories. See [Enabled plugins](#enabled-plugins)               |
-| `editor`          | object                   | No       | -              | Settings shared by every `Editor` in the app                                                     |
-| `logo`            | component                | No       | VitNode logo   | The header logo. See [Logo](#logo)                                                               |
-| `navigation`      | object                   | No       | -              | The header menu and the phone bottom bar. See [Navigation](#navigation)                          |
-| `pageCache`       | object                   | No       | -              | Server-rendered HTML cache storage and per-route overrides. See [Page cache reference](/docs/dev/cache/pages-reference) |
-| `theme`           | object                   | No       | -              | Theme provider options, such as `defaultTheme: 'system'`                                         |
-| `viewTransitions` | `boolean`                | No       | `true`         | `false` turns off the page fade and logo morph. See [View transitions](#view-transitions)        |
+| Name              | Type                    | Required | Default      | Description                                                                                                                                                                                                                                                                                                                                    |
+| :---------------- | :---------------------- | :------- | :----------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `i18n`            | object                  | Yes      | -            | Languages and locale routing. See [Languages & Localization](/docs/dev/i18n)                                                                                                                                                                                                                                                                   |
+| `metadata`        | object                  | Yes      | -            | Site title, used in page titles as `{page} - {shortTitle ?? title}`. `metadata.homeTitle` is the home page's whole title, see [Page metadata](/docs/dev/seo/page-metadata#set-the-home-page-title). `metadata.ogImage` sets the default social image and `metadata.twitterSite` the X handle, see [Social images](/docs/dev/seo/social-images) |
+| `plugins`         | `buildPlugin()` results | Yes      | -            | The installed plugins' frontend factories. See [Enabled plugins](#enabled-plugins)                                                                                                                                                                                                                                                             |
+| `editor`          | object                  | No       | -            | Settings shared by every `Editor` in the app                                                                                                                                                                                                                                                                                                   |
+| `logo`            | component               | No       | VitNode logo | The header logo. See [Logo](#logo)                                                                                                                                                                                                                                                                                                             |
+| `navigation`      | object                  | No       | -            | The header menu and the phone bottom bar. See [Navigation](#navigation)                                                                                                                                                                                                                                                                        |
+| `pageCache`       | object                  | No       | -            | Server-rendered HTML cache storage and per-route overrides. See [Page cache reference](/docs/dev/cache/pages-reference)                                                                                                                                                                                                                        |
+| `theme`           | object                  | No       | -            | Theme provider options, such as `defaultTheme: 'system'`                                                                                                                                                                                                                                                                                       |
+| `viewTransitions` | `boolean`               | No       | `true`       | `false` turns off the page fade and logo morph. See [View transitions](#view-transitions)                                                                                                                                                                                                                                                      |
+| `webApp`          | object                  | No       | -            | Favicons, manifest icons and colors of the installed web app. See [Site settings in a custom host](/docs/dev/site-settings/custom-hosts#set-the-config-defaults)                                                                                                                                                                               |
+
+Admins can override `metadata` (name, short name, description, X profile), `logo` and `webApp` at runtime in **AdminCP → System → General**. The config stays the default for every field they leave unset, and for prerendered pages.
 
 ### Who reads it
 
@@ -118,6 +121,8 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
+A header logo saved in **AdminCP → System → General** replaces this component on pages rendered on request.
+
 Pass the component itself, not `<Logo />`. Keep it lean: your Vite build
 executes this file too, so a logo that imports half your UI makes every
 regeneration pass slower.
@@ -133,7 +138,9 @@ import { CompassIcon } from 'lucide-react'
 export const vitNodeConfig = buildConfig({
   // ...
   navigation: {
-    header: [{ href: '/discover', icon: CompassIcon, title: 'app.menu.discover' }],
+    header: [
+      { href: '/discover', icon: CompassIcon, title: 'app.menu.discover' },
+    ],
     mobileBottomBar: [
       { href: '/discover', icon: CompassIcon, title: 'app.menu.discover' },
     ],
@@ -182,18 +189,18 @@ modules instead, and they never pass through this object.
 What a TanStack Start app **renders** comes back through generated projections
 of those modules, and that is the part worth knowing:
 
-| Generated file                | From                          | Loaded                                                         |
-| :---------------------------- | :---------------------------- | :------------------------------------------------------------- |
-| `src/plugin-routes.gen.ts`    | the plugin's `src/routes.ts`  | per route, behind `lazy()`                                     |
-| `src/admin-nav.gen.ts`        | the plugin's `admin/nav`      | with the AdminCP shell                                         |
-| `src/content-registry.gen.ts` | the plugin's `admin/content`  | behind a dynamic `import()` in `src/router.tsx`                |
-| `src/content-modules.gen.ts`  | the plugin's `content` module | by the API, through `buildApiConfig({ contentModules })`       |
-| `src/blocks.gen.ts`           | the plugin's `widgets` module | only by routes that render blocks                              |
-| `src/package-messages.gen.ts` | the factory's `localeFiles`   | per request, one locale at a time                              |
-| `src/page-cache.gen.ts`       | route `cache` options         | by `src/server.ts`, to pick each page's HTML cache policy      |
-| `src/sitemap-sources.gen.ts`  | content types' `delivery.sitemap` | by `src/server.ts`, to list their records in `/sitemap.xml` |
-| `src/api-registry.gen.ts`     | the plugin's `config.api`     | never. Type-only, it teaches the fetcher which plugins exist   |
-| `src/plugin-inventory.gen.ts` | the factory's `metadata`      | by the API only, through `buildApiConfig({ frontendPlugins })` |
+| Generated file                | From                              | Loaded                                                         |
+| :---------------------------- | :-------------------------------- | :------------------------------------------------------------- |
+| `src/plugin-routes.gen.ts`    | the plugin's `src/routes.ts`      | per route, behind `lazy()`                                     |
+| `src/admin-nav.gen.ts`        | the plugin's `admin/nav`          | with the AdminCP shell                                         |
+| `src/content-registry.gen.ts` | the plugin's `admin/content`      | behind a dynamic `import()` in `src/router.tsx`                |
+| `src/content-modules.gen.ts`  | the plugin's `content` module     | by the API, through `buildApiConfig({ contentModules })`       |
+| `src/blocks.gen.ts`           | the plugin's `widgets` module     | only by routes that render blocks                              |
+| `src/package-messages.gen.ts` | the factory's `localeFiles`       | per request, one locale at a time                              |
+| `src/page-cache.gen.ts`       | route `cache` options             | by `src/server.ts`, to pick each page's HTML cache policy      |
+| `src/sitemap-sources.gen.ts`  | content types' `delivery.sitemap` | by `src/server.ts`, to list their records in `/sitemap.xml`    |
+| `src/api-registry.gen.ts`     | the plugin's `config.api`         | never. Type-only, it teaches the fetcher which plugins exist   |
+| `src/plugin-inventory.gen.ts` | the factory's `metadata`          | by the API only, through `buildApiConfig({ frontendPlugins })` |
 
 The Vite plugin rewrites these files on every `vite dev` and `vite build`, so
 never edit them by hand. A generated app lists `src/*.gen.ts` in its
@@ -264,12 +271,12 @@ where you reword a string a package translates differently to how you want it.
 
 ### Options
 
-| Name              | Type                          | Required | Default | Description                                                                                       |
-| ----------------- | ----------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `config`          | `VitNodeConfig`               | Yes      | -       | The shared config from `src/vitnode.config.ts`.                                                   |
-| `messages`        | `AppMessagesMap`              | No       | -       | The app's own translations, merged over the packages' strings.                                    |
-| `packageMessages` | `Record<string, LocaleMessagesMap>` | No | -       | The generated `src/package-messages.gen.ts`.                                                      |
-| `seo`             | `VitNodeSeoConfig`            | No       | `{ indexing: true }` | Search indexing, `/robots.txt`, `/sitemap.xml` and AI crawler rules, served by `withSeo`. |
+| Name              | Type                                | Required | Default              | Description                                                                               |
+| ----------------- | ----------------------------------- | -------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| `config`          | `VitNodeConfig`                     | Yes      | -                    | The shared config from `src/vitnode.config.ts`.                                           |
+| `messages`        | `AppMessagesMap`                    | No       | -                    | The app's own translations, merged over the packages' strings.                            |
+| `packageMessages` | `Record<string, LocaleMessagesMap>` | No       | -                    | The generated `src/package-messages.gen.ts`.                                              |
+| `seo`             | `VitNodeSeoConfig`                  | No       | `{ indexing: true }` | Search indexing, `/robots.txt`, `/sitemap.xml` and AI crawler rules, served by `withSeo`. |
 
 `seo` is served by `withSeo` in `src/server.ts` and defaults `indexing` to `true`:
 
@@ -310,17 +317,17 @@ export const startInstance = createVitNodeStart({ config: vitNodeConfig })
 `createVitNodeStart` installs two middleware before any of yours, and neither is
 optional:
 
-| Order | Middleware   | What it does                                                                                                                       |
-| :---- | :----------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | **CSRF**     | Rejects cross-site requests to server functions (`handlerType === 'serverFn'`)                                                     |
-| 2     | **Locale**   | Canonical `308` redirects and the remembered-locale cookie; on every HTML response, forces `Cache-Control: private, no-store` and adds the security headers |
-| 3     | Your own     | Whatever `requestMiddleware` lists, in order                                                                                       |
+| Order | Middleware | What it does                                                                                                                                                |
+| :---- | :--------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | **CSRF**   | Rejects cross-site requests to server functions (`handlerType === 'serverFn'`)                                                                              |
+| 2     | **Locale** | Canonical `308` redirects and the remembered-locale cookie; on every HTML response, forces `Cache-Control: private, no-store` and adds the security headers |
+| 3     | Your own   | Whatever `requestMiddleware` lists, in order                                                                                                                |
 
-| Option              | Type                              | Required | Default | Description                                                            |
-| :------------------ | :-------------------------------- | :------- | :------ | :--------------------------------------------------------------------- |
-| `config`            | `vitNodeConfig`                   | Yes      | -       | The shared config; its `i18n` drives the locale redirects              |
-| `requestMiddleware` | TanStack Start middleware array   | No       | `[]`    | Your own middleware, run after CSRF and locale handling                |
-| `securityHeaders`   | `Record<string, string \| false>` | No       | -       | Adds, changes or (`false`) removes a default security header           |
+| Option              | Type                              | Required | Default | Description                                                  |
+| :------------------ | :-------------------------------- | :------- | :------ | :----------------------------------------------------------- |
+| `config`            | `vitNodeConfig`                   | Yes      | -       | The shared config; its `i18n` drives the locale redirects    |
+| `requestMiddleware` | TanStack Start middleware array   | No       | `[]`    | Your own middleware, run after CSRF and locale handling      |
+| `securityHeaders`   | `Record<string, string \| false>` | No       | -       | Adds, changes or (`false`) removes a default security header |
 
 <Callout type="warn" title="Why the factory exists">
   Start installs its own CSRF middleware *only* while an app declares no
@@ -439,13 +446,13 @@ single app that embeds the API passes `webSocket: true`.
 
 ### `vitnode()` options
 
-| Name            | Type                 | Required | Default                                  | Description                                                                                       |
-| :-------------- | :------------------- | :------- | :--------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| `appRoot`       | `string`             | Yes      | -                                        | The app folder, where `src/vitnode.config.ts` lives. Always `import.meta.dirname`                 |
-| `clientEnv`     | `string[]`           | No       | `[]`                                     | Extra environment variables published to the browser                                              |
-| `hostRoutesDir` | `string \| null`     | No       | `routesDirectory` in `tsr.config.json`, else `src/routes` | Where the app's own route files are, checked for collisions with plugin routes; `null` reads none |
-| `nitro`         | Nitro config         | No       | -                                        | Nitro's own options: `preset`, `routeRules`, `handlers`, `prerender` and the rest                  |
-| `webSocket`     | `boolean`            | No       | `false`                                  | Mounts the WebSocket route, so the app serves `/api/ws` itself. For an app that embeds the API    |
+| Name            | Type             | Required | Default                                                   | Description                                                                                       |
+| :-------------- | :--------------- | :------- | :-------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| `appRoot`       | `string`         | Yes      | -                                                         | The app folder, where `src/vitnode.config.ts` lives. Always `import.meta.dirname`                 |
+| `clientEnv`     | `string[]`       | No       | `[]`                                                      | Extra environment variables published to the browser                                              |
+| `hostRoutesDir` | `string \| null` | No       | `routesDirectory` in `tsr.config.json`, else `src/routes` | Where the app's own route files are, checked for collisions with plugin routes; `null` reads none |
+| `nitro`         | Nitro config     | No       | -                                                         | Nitro's own options: `preset`, `routeRules`, `handlers`, `prerender` and the rest                 |
+| `webSocket`     | `boolean`        | No       | `false`                                                   | Mounts the WebSocket route, so the app serves `/api/ws` itself. For an app that embeds the API    |
 
 ### Nitro
 

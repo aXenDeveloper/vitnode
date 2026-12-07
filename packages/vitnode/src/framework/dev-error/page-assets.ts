@@ -1,11 +1,11 @@
 const LIGHT_TOKENS = `
   color-scheme: light;
-  --background: oklch(0.975 0.005 258);
+  --background: oklch(0.982 0.004 258);
   --foreground: oklch(0.21 0.018 258);
   --card: oklch(1 0 0);
-  --muted: oklch(0.958 0.007 258);
+  --muted: oklch(0.952 0.008 258);
   --muted-foreground: oklch(0.49 0.022 258);
-  --border: oklch(0.915 0.01 258);
+  --border: oklch(0.89 0.011 258);
   --primary: oklch(0.52 0.2 264);
   --destructive: oklch(0.565 0.209 27);
   --success: oklch(0.6 0.14 155);
@@ -16,16 +16,16 @@ const LIGHT_TOKENS = `
 
 const DARK_TOKENS = `
   color-scheme: dark;
-  --background: oklch(0.13 0.012 258);
+  --background: oklch(0.15 0.012 258);
   --foreground: oklch(0.97 0.004 258);
-  --card: oklch(0.165 0.015 258);
-  --muted: oklch(0.215 0.02 258);
+  --card: oklch(0.2 0.016 258);
+  --muted: oklch(0.25 0.02 258);
   --muted-foreground: oklch(0.72 0.03 258);
-  --border: oklch(0.255 0.024 258);
+  --border: oklch(0.29 0.022 258);
   --primary: oklch(0.7 0.14 264);
   --destructive: oklch(0.709 0.17 27);
   --success: oklch(0.78 0.13 155);
-  --code-bg: oklch(0.145 0.013 258);
+  --code-bg: oklch(0.175 0.014 258);
   --elevation: 0 0 0 1px rgb(255 255 255 / 0.08);
   --elevation-flat: 0 0 0 1px rgb(255 255 255 / 0.08);
 `;

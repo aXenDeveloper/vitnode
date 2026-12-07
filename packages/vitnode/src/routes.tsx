@@ -27,6 +27,7 @@ import {
 } from "./tanstack/admin/debug/route-search";
 import { ADMIN_FILES_NAMESPACES } from "./tanstack/admin/files/route";
 import { normalizeAdminFilesRouteSearch } from "./tanstack/admin/files/route-search";
+import { ADMIN_GENERAL_NAMESPACES } from "./tanstack/admin/general/route";
 import { ADMIN_NOTIFICATIONS_NAMESPACES } from "./tanstack/admin/notifications/route";
 import { ADMIN_PLUGINS_NAMESPACES } from "./tanstack/admin/plugins/route";
 import { normalizeQueueRouteSearch } from "./tanstack/admin/queue/route-search";
@@ -356,6 +357,13 @@ export const routes = defineRoutes([
         search: normalizeAiHistoryRouteSearch,
       }),
     ],
+  }),
+
+  page("/admin/core/system/general", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/general")),
+    messages: ADMIN_GENERAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
   }),
 
   page("/admin/core/system/files", {

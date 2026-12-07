@@ -47,6 +47,7 @@ export const Route = createFileRoute("/_main/")({
   head: ({ loaderData }) =>
     pageHead({
       description: loaderData?.description,
+      home: true,
       robots: "index, follow",
       title: loaderData?.title,
     }),

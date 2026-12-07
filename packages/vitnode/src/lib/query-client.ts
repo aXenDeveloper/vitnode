@@ -17,10 +17,20 @@ const shouldDehydrateQuery = (query: Query): boolean =>
   query.meta?.dehydrate !== false &&
   (defaultShouldDehydrateQuery(query) || query.state.status === "pending");
 
+let browserQueryClient: QueryClient | undefined;
+
+/**
+ * The query client the browser's router was created with, for framework code
+ * that runs outside React and a loader - a route's `head`, for one. Always
+ * `undefined` on the server, where every request has a client of its own.
+ */
+export const getBrowserQueryClient = (): QueryClient | undefined =>
+  browserQueryClient;
+
 export const createVitNodeQueryClient = (
   config?: QueryClientConfig,
-): QueryClient =>
-  new QueryClient({
+): QueryClient => {
+  const client = new QueryClient({
     ...config,
     defaultOptions: {
       ...config?.defaultOptions,
@@ -37,3 +47,7 @@ export const createVitNodeQueryClient = (
       },
     },
   });
+  if (typeof window !== "undefined") browserQueryClient = client;
+
+  return client;
+};

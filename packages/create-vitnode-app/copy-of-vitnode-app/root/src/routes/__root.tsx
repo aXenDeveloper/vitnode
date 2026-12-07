@@ -13,6 +13,11 @@ import {
   DocumentScripts,
   VitNodeRootProviders,
 } from "@vitnode/core/tanstack/layout";
+import {
+  loadSiteSettings,
+  siteDocumentHead,
+  SiteThemeColorMeta,
+} from "@vitnode/core/tanstack/site-settings";
 
 import type { Locale } from "@/vitnode.config";
 
@@ -22,7 +27,7 @@ import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal
 
 import appCss from "../styles.css?url";
 
-const { editor, i18n, logo, metadata, theme } = vitNodeConfig;
+const { editor, i18n, logo, theme } = vitNodeConfig;
 
 export interface RootRouterContext {
   queryClient: QueryClient;
@@ -34,35 +39,37 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
   }),
   component: RootComponent,
   loader: async ({ context }) => {
-    await context.queryClient.query({
-      ...intlQueryOptions({ locale: context.locale }),
-      staleTime: "static",
-    });
+    await Promise.all([
+      context.queryClient.query({
+        ...intlQueryOptions({ locale: context.locale }),
+        staleTime: "static",
+      }),
+      // AdminCP → System → General: name, icons, logo and theme color.
+      loadSiteSettings(context),
+    ]);
   },
-  head: () => ({
-    links: [
-      { href: appCss, rel: "stylesheet" },
-      {
-        as: "font",
-        crossOrigin: "anonymous",
-        href: geistLatin,
-        rel: "preload",
-        type: "font/woff2",
-      },
+  head: ({ match }) => {
+    const site = siteDocumentHead(vitNodeConfig, match.context.locale);
 
-      {
-        href: "/favicon.ico",
-        rel: "icon",
-        sizes: "32x32",
-        type: "image/x-icon",
-      },
-    ],
-    meta: [
-      { charSet: "utf-8" },
-      { content: "width=device-width, initial-scale=1, viewport-fit=cover", name: "viewport" },
-      { title: metadata.title },
-    ],
-  }),
+    return {
+      links: [
+        { href: appCss, rel: "stylesheet" },
+        {
+          as: "font",
+          crossOrigin: "anonymous",
+          href: geistLatin,
+          rel: "preload",
+          type: "font/woff2",
+        },
+        ...site.links,
+      ],
+      meta: [
+        { charSet: "utf-8" },
+        { content: "width=device-width, initial-scale=1, viewport-fit=cover", name: "viewport" },
+        ...site.meta,
+      ],
+    };
+  },
   shellComponent: RootDocument,
 });
 
@@ -83,6 +90,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html lang={locale} suppressHydrationWarning>
       <head>
         <DocumentHead />
+        <SiteThemeColorMeta />
         <ThemeScript {...theme} />
       </head>
 

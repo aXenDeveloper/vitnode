@@ -196,6 +196,7 @@ export const marketingHead = (
   const head = pageHead({
     alternates: everyLocale(page.path),
     description,
+    home: page.path === '/',
     locale,
     openGraph: { description, title: socialTitle, type: 'website' },
     robots: 'index, follow',

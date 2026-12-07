@@ -824,6 +824,42 @@ message fires it too, with `switched: false`. See
 </Accordion>
 </Accordions>
 
+## Site settings events
+
+One name, exported from `@vitnode/api/events/site` as
+`siteSettingsUpdatedEvent`. It fires **after** the save has committed and the
+cached settings are expired.
+
+| Event                   | Payload                       | Fires when                                                       |
+| ----------------------- | ----------------------------- | ---------------------------------------------------------------- |
+| `site.settings.updated` | `{ revision, updatedById }`   | An admin saves a change in **AdminCP → System → General**        |
+
+<Accordions>
+<Accordion title="site.settings.updated">
+
+Emitted by `PUT /admin/site/general`. A save that changes nothing does not
+fire it. The payload carries no values: read them from
+`GET /api/@vitnode/core/site/settings`.
+
+<TypeTable
+  type={{
+    revision: {
+      description: 'The settings revision this save stored. It grows by one with every save.',
+      type: 'number',
+    },
+    updatedById: {
+      description: 'Id of the admin who saved it.',
+      type: 'number | null',
+    },
+  }}
+/>
+
+**A listener would** purge a CDN in front of a static front end, so its
+pages pick up the new site name.
+
+</Accordion>
+</Accordions>
+
 ## Queue events
 
 One name, exported from `@vitnode/api/events/queue` as `queueCleanedEvent`.
