@@ -83,6 +83,28 @@ describe('Terms acceptance route policy', () => {
 
 Labels start with the module name, as in `METHOD /module/path`. Core pins its own list in `packages/api/src/terms-acceptance-policy.test.ts`.
 
+### Test an enforced route with a fake database
+
+The guard reads the legal tables through `c.get('db')` on every enforced
+request from a signed-in member. A route test whose `db` is a hand-rolled fake
+therefore answers `500` until the guard has something to read. Seed the
+request's legal snapshot instead of modelling those tables:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/create.route.test.ts"
+import {
+  emptyLegalSnapshot,
+  rememberLegalSnapshot,
+} from '@vitnode/api/lib/legal.server'
+
+app.use('*', async (c, next) => {
+  c.set('user', { id: 7 } as never)
+  c.set('db', fakeDb as never)
+  // No Terms version is effective, so every Terms check passes.
+  rememberLegalSnapshot(c, emptyLegalSnapshot())
+  await next()
+})
+```
+
 ## Handle the error in a client
 
 Declare the `403` in the route's responses, so the fetcher types the body:

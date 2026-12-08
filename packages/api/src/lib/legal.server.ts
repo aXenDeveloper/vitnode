@@ -154,6 +154,29 @@ export const loadLegalSnapshot = async (c: Context): Promise<LegalSnapshot> => {
   return await loading;
 };
 
+/**
+ * Seeds this request's legal snapshot, so the Terms guard and every other
+ * legal read in the request use it instead of Postgres. Meant for route
+ * tests whose `db` is a fake: with {@link emptyLegalSnapshot} no Terms
+ * version is effective and every Terms check passes. Server-only.
+ *
+ * @example
+ * ```ts
+ * app.use("*", async (c, next) => {
+ *   c.set("db", fakeDb);
+ *   rememberLegalSnapshot(c, emptyLegalSnapshot());
+ *   await next();
+ * });
+ * ```
+ */
+export const rememberLegalSnapshot = (c: Context, snapshot: LegalSnapshot) => {
+  perRequest.set(c, Promise.resolve(snapshot));
+};
+
+/** A snapshot with no announced version of either document. Pure. */
+export const emptyLegalSnapshot = (now = new Date()): LegalSnapshot =>
+  legalSnapshotOf([], now);
+
 /** Forgets the per-request snapshot, e.g. after this request announced a version. */
 export const forgetLegalSnapshot = (c: Context) => {
   perRequest.delete(c);

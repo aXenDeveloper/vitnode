@@ -15,11 +15,18 @@ import {
 } from "@/blocks/registry";
 import { defineEditablePage } from "@/content/editor/define";
 import { field } from "@/content/fields";
+import { core_legal_documents, core_legal_versions } from "@/database/legal";
 import { registerEditablePage } from "@/lib/editable-pages";
 import { createTestCache } from "@/tests/cache";
+import { createMemoryDb } from "@/tests/memory-db";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
 
 import { buildPageLayoutRoutes } from "./pages.module";
+
+const isLegalTable = (
+  table: unknown,
+): table is typeof core_legal_documents | typeof core_legal_versions =>
+  table === core_legal_documents || table === core_legal_versions;
 
 const heroBlock = defineBlockSchema({
   fields: { title: field.text({ maxLength: 40, required: true }) },
@@ -167,6 +174,19 @@ const harness = async ({
   const events: EmittedEvent[] = [];
   const writes: string[] = [];
 
+  // The Terms acceptance guard reads the legal tables on every write; none
+  // holds a version here, so the policy is inactive.
+  const legalReads = createMemoryDb().db;
+  const pageLayoutReads = () => ({
+    where: (condition: unknown) => ({
+      limit: async () => {
+        if (readFails) throw new Error("connection terminated");
+        const row = store.get(pageIdOf(condition));
+
+        return await Promise.resolve(row === undefined ? [] : [row]);
+      },
+    }),
+  });
   const db = {
     execute: async () => await Promise.resolve([]),
     transaction: async <TResult>(
@@ -195,17 +215,11 @@ const harness = async ({
         }),
       }),
     }),
-    select: () => ({
-      from: () => ({
-        where: (condition: unknown) => ({
-          limit: async () => {
-            if (readFails) throw new Error("connection terminated");
-            const row = store.get(pageIdOf(condition));
-
-            return await Promise.resolve(row === undefined ? [] : [row]);
-          },
-        }),
-      }),
+    select: (fields?: Record<string, unknown>) => ({
+      from: (table: unknown) =>
+        isLegalTable(table)
+          ? legalReads.select(fields).from(table)
+          : pageLayoutReads(),
     }),
   };
 

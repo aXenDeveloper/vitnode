@@ -23,6 +23,7 @@ import {
   SsoConnectionModel,
   ssoIdentityOf,
 } from "@/models/sso-connection";
+import { createMemoryDb } from "@/tests/memory-db";
 import {
   createMemorySsoConnectionStore,
   type MemorySsoAccount,
@@ -171,6 +172,8 @@ const harness = ({
     } as EnvVariablesVitNode["core"]);
     c.set("user", viewer as unknown as Context["var"]["user"]);
     c.set("events", { emit } as unknown as Context["var"]["events"]);
+    // Read by the Terms acceptance guard; no Terms version is effective.
+    c.set("db", createMemoryDb().db as unknown as Context["var"]["db"]);
     await next();
   });
   app.route("/", ssoConnectionsModule.hono);

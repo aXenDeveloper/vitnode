@@ -2,6 +2,10 @@ import type { PaymentErrorCode } from "@vitnode/api/lib/payments/errors";
 import type { Context } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
+import {
+  emptyLegalSnapshot,
+  rememberLegalSnapshot,
+} from "@vitnode/api/lib/legal.server";
 import { PaymentError } from "@vitnode/api/lib/payments/errors";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -37,6 +41,8 @@ const request = async ({
       c.set("user", { id: 7 } as unknown as Context["var"]["user"]);
     }
     c.set("db", db as unknown as Context["var"]["db"]);
+    // No Terms version is effective, so the Terms guard never reads the fake db.
+    rememberLegalSnapshot(c as Context, emptyLegalSnapshot());
     c.set("payments", {
       createCheckout,
       listByReference: async () =>

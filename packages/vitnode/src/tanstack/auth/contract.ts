@@ -4,6 +4,7 @@ import type {
   zodPasskeyAuthenticationResponseSchema,
 } from "@vitnode/api/modules/users/passkeys/passkeys.schema";
 
+import { isTermsAcceptanceRequiredError } from "@vitnode/api/lib/legal";
 import { z } from "zod";
 
 import type { AccountDeletionHold } from "@/views/auth/sign-in/deletion-hold/schema";
@@ -492,7 +493,12 @@ export const signUpResultFromStatus = (
   if (status === 400) return { ok: false, reason: "invalid" };
   // `TERMS_ACCEPTANCE_REQUIRED` (Terms took effect after the form loaded) or
   // `TERMS_VERSION_SUPERSEDED` (a newer version did): show the new text.
-  if (status === 403) return { ok: false, reason: "terms_changed" };
+  // Any other 403 (e.g. password sign-in turned off) is not about the Terms.
+  if (status === 403) {
+    return isTermsAcceptanceRequiredError(body)
+      ? { ok: false, reason: "terms_changed" }
+      : { ok: false, reason: "server_error" };
+  }
   if (status === 409) {
     if (conflict?.includes("TERMS_VERSION_SUPERSEDED")) {
       return { ok: false, reason: "terms_changed" };

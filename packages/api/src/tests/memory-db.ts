@@ -9,6 +9,7 @@ import {
   StringChunk,
   Table,
 } from "drizzle-orm";
+import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { randomUUID } from "node:crypto";
 
 export type MemoryRow = Record<string, unknown>;
@@ -530,6 +531,19 @@ const call = (
       member => !isMissing(evaluate(argument, member, undefined)),
     ).length;
   }
+  if (node.name === "max" || node.name === "min") {
+    if (!group) return unsupported(`${node.name}() outside an aggregate query`);
+    const [argument] = node.args === "*" ? [] : node.args;
+    if (!argument || node.args.length > 1) return unsupported(`${node.name}()`);
+    const present = group
+      .map(member => evaluate(argument, member, undefined))
+      .filter(value => !isMissing(value));
+    if (present.length === 0) return null;
+
+    return present.reduce((best, value) =>
+      compare(value, node.name === "max" ? ">" : "<", best) ? value : best,
+    );
+  }
   if (node.args === "*") return unsupported(`${node.name}(*)`);
   const args = node.args.map(argument => evaluate(argument, scope, group));
   if (
@@ -573,6 +587,8 @@ const isAggregate = (node: Node): boolean => {
     case "call":
       return (
         node.name === "count" ||
+        node.name === "max" ||
+        node.name === "min" ||
         (node.args !== "*" && node.args.some(isAggregate))
       );
     case "cast":
@@ -796,10 +812,43 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     );
   };
 
-  const uniqueKeys = (table: Table): string[] =>
-    Object.entries(columnsOf(table))
+  /**
+   * Every unique constraint as the column keys it spans: single-column
+   * primary/unique columns, composite primary keys and unique indexes
+   * without a `WHERE` (partial indexes and expressions are not enforced).
+   */
+  const uniqueKeys = (table: Table): string[][] => {
+    const columns = Object.entries(columnsOf(table));
+    const keyByName = new Map(
+      columns.map(([key, column]) => [column.name, key]),
+    );
+    const singles = columns
       .filter(([, column]) => column.primary || column.isUnique)
-      .map(([key]) => key);
+      .map(([key]) => [key]);
+    const config = getTableConfig(table as PgTable);
+    const composites = [
+      ...config.primaryKeys.map(primaryKey =>
+        primaryKey.columns.map(column => column.name),
+      ),
+      ...config.indexes
+        .filter(index => index.config.unique && !index.config.where)
+        .map(index =>
+          index.config.columns.map(column =>
+            "name" in column && typeof column.name === "string"
+              ? column.name
+              : undefined,
+          ),
+        ),
+    ].flatMap(names => {
+      const keys = names.map(name =>
+        name === undefined ? undefined : keyByName.get(name),
+      );
+
+      return keys.every(key => key !== undefined) ? [keys] : [];
+    });
+
+    return [...singles, ...composites];
+  };
 
   const conflictOf = (
     table: Table,
@@ -821,7 +870,9 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     row: MemoryRow,
     ignore?: MemoryRow,
   ): string | undefined =>
-    uniqueKeys(table).find(key => conflictOf(table, row, [key], ignore));
+    uniqueKeys(table)
+      .find(keys => conflictOf(table, row, keys, ignore))
+      ?.join(", ");
 
   const applySet = (
     table: Table,
@@ -1043,7 +1094,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
               ? conflictOf(table, row, targetKeys)
               : policy
                 ? uniqueKeys(table)
-                    .map(key => conflictOf(table, row, [key]))
+                    .map(keys => conflictOf(table, row, keys))
                     .find(Boolean)
                 : undefined;
             if (conflicting && policy?.action === "nothing") continue;
@@ -1137,11 +1188,11 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
           }));
           for (const { next, row } of changes) {
             const violated = uniqueKeys(table).find(
-              key =>
-                !equal(next[key], row[key]) &&
-                conflictOf(table, next, [key], row),
+              keys =>
+                keys.some(key => !equal(next[key], row[key])) &&
+                conflictOf(table, next, keys, row),
             );
-            if (violated) throw uniqueViolation(table, violated);
+            if (violated) throw uniqueViolation(table, violated.join(", "));
           }
           for (const { next, row } of changes) {
             const before = { ...row };

@@ -11,6 +11,7 @@ import {
 import { MemoryAiLedger } from "@/lib/ai/memory-ledger";
 import { collectAiActions } from "@/lib/ai/registry";
 import { AIModel } from "@/models/ai";
+import { createMemoryDb } from "@/tests/memory-db";
 
 import { estimateAiRoute } from "./estimate.route";
 import { streamAiRoute } from "./stream.route";
@@ -54,6 +55,8 @@ const createApp = (
   app.use("*", async (c, next) => {
     c.set("user", { id: USER_ID } as never);
     c.set("admin", null);
+    // Read by the Terms acceptance guard; no Terms version is effective.
+    c.set("db", createMemoryDb().db as unknown as Context["var"]["db"]);
     c.set(
       "core" as never,
       {
