@@ -52,6 +52,8 @@ export const forumQueryKeys = {
   thread: (topicId: number) => [...all, "thread", topicId] as const,
   topic: (slug: string) => [...topicDetails, slug] as const,
   topicDetails: () => topicDetails,
+  topicPin: (userId: number, topicId: number) =>
+    [...all, "pin", userId, topicId] as const,
   topicFeed: (request: FeedRequest) =>
     [...topicLists, "feed", request] as const,
   topicFeeds: () => [...topicLists, "feed"] as const,
@@ -168,6 +170,44 @@ export const topicReadsQueryOptions = (
     queryKey: forumQueryKeys.topicReads(userId, ids),
     staleTime: OPERATIONAL_STALE_TIME,
   });
+
+/**
+ * Whether a topic is pinned and whether the signed-in member may pin it.
+ * Private, so it is fetched in the browser only, and only for moderators.
+ */
+export const topicPinQueryOptions = (userId: number, topicId: number) =>
+  queryOptions({
+    queryFn: async () => {
+      const res = await fetcher({
+        plugin: manifest.id,
+        method: "get",
+        module: "forum",
+        path: "/topics/{id}/pin",
+        args: { params: { id: topicId } },
+      });
+      if (res.status === 404) return { canPin: false, pinned: false };
+      if (res.status !== 200) throw new Error("Loading the pin state failed.");
+
+      return await res.json();
+    },
+    queryKey: forumQueryKeys.topicPin(userId, topicId),
+    staleTime: OPERATIONAL_STALE_TIME,
+  });
+
+/** Pins a topic to the top of its forum, or unpins it, as a moderator. */
+export const saveTopicPin = async (
+  topicId: number,
+  pinned: boolean,
+): Promise<void> => {
+  const res = await fetcher({
+    plugin: manifest.id,
+    method: "put",
+    module: "forum",
+    path: "/topics/{id}/pin",
+    args: { body: { pinned }, params: { id: topicId } },
+  });
+  if (res.status !== 200) throw new Error("Saving the pin state failed.");
+};
 
 /** Marks topics read for the signed-in member, up to their comments now. */
 export const markTopicsRead = async (ids: number[]): Promise<void> => {

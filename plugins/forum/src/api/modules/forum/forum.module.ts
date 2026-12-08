@@ -9,6 +9,7 @@ import { forumFeedRoute } from "./routes/list-feed.route";
 import { forumStatsRoute } from "./routes/list-forum-stats.route";
 import { topicStatsRoute } from "./routes/list-topic-stats.route";
 import { forumTopicsRoute } from "./routes/list-topics.route";
+import { topicPinRoute, updateTopicPinRoute } from "./routes/pin.route";
 import {
   markAllReadRoute,
   markTopicsReadRoute,
@@ -25,6 +26,8 @@ export const forumModule = buildModule({
     topicStatsRoute,
     topicSlugRoute,
     forumTopicsRoute,
+    topicPinRoute,
+    updateTopicPinRoute,
     topicReadsRoute,
     markTopicsReadRoute,
     markAllReadRoute,

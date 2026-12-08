@@ -1,7 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
-import { queryOptions } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { redirect, useRouter } from "@tanstack/react-router";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { SharePopover } from "@vitnode/core/components/share-popover";
@@ -18,6 +23,7 @@ import {
   zodRichTextDocument,
 } from "@vitnode/core/content";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
+import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
   autoTranslateItem,
   AutoTranslateNote,
@@ -50,6 +56,8 @@ import {
   ChevronRightIcon,
   MessageSquareIcon,
   PencilIcon,
+  PinIcon,
+  PinOffIcon,
   Share2Icon,
 } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
@@ -76,7 +84,9 @@ import {
   forumQueryKeys,
   isSharedResponse,
   queryForum,
+  saveTopicPin,
   TOPIC_STALE_TIME,
+  topicPinQueryOptions,
 } from "./forum-queries";
 import { PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import {
@@ -346,6 +356,62 @@ const topicTarget = (topicId: number) =>
   contentTarget(manifest.id, topicContentType, topicId);
 
 /**
+ * Pin the topic to the top of its forum, or unpin it. Shown only to a
+ * moderator the API says may edit topics in this forum; asked in the browser,
+ * so a cached page stays shared.
+ */
+const TopicPinButton = ({ topicId }: { topicId: number }) => {
+  const t = useTranslations("@vitnode/forum.topics.detail.pin");
+  const tErrors = useTranslations("core.global.errors");
+  const queryClient = useQueryClient();
+  const user = useSessionQuery().data?.user;
+  const options = topicPinQueryOptions(user?.id ?? 0, topicId);
+  const pin = useQuery({ ...options, enabled: user?.isModerator === true });
+  const mutation = useMutation({
+    mutationFn: async (pinned: boolean) => {
+      await saveTopicPin(topicId, pinned);
+
+      return pinned;
+    },
+    onError: () => {
+      toast.error(tErrors("title"), {
+        description: tErrors("internal_server_error"),
+      });
+    },
+    onSuccess: async pinned => {
+      queryClient.setQueryData(options.queryKey, { canPin: true, pinned });
+      toast.success(t(pinned ? "pinned.title" : "unpinned.title"), {
+        description: t(pinned ? "pinned.desc" : "unpinned.desc"),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: forumQueryKeys.topicLists(),
+      });
+    },
+  });
+
+  if (!pin.data?.canPin) return null;
+  const { pinned } = pin.data;
+
+  return (
+    <Button
+      isLoading={mutation.isPending}
+      onClick={() => {
+        mutation.mutate(!pinned);
+      }}
+      size="sm"
+      variant="ghost"
+    >
+      {pinned ? (
+        <PinOffIcon aria-hidden="true" />
+      ) : (
+        <PinIcon aria-hidden="true" />
+      )}
+      {pinned ? t("unpin") : t("pin")}
+    </Button>
+  );
+};
+
+/**
  * Asked in the browser, so a cached page stays shared: the Content Engine says
  * whether this visitor may edit or report the topic.
  */
@@ -363,6 +429,7 @@ const TopicModerationActions = ({
 
   return (
     <>
+      <TopicPinButton topicId={topicId} />
       {canEdit ? (
         <HrefLink
           className={buttonVariants({ size: "sm", variant: "ghost" })}

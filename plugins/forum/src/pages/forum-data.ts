@@ -84,6 +84,8 @@ export const zodFeedTopic = z.object({
   id: z.number(),
   lastActivityAt: z.string().nullable(),
   media: z.array(zodRichTextMedia),
+  /** Pinned to the top of its forum; only ever set in one forum's feed. */
+  pinned: z.boolean(),
   points: z.number(),
   publishedAt: z.string().nullable(),
   // The first reply and the newest ones (newest last).

@@ -136,7 +136,8 @@
         "end": "That is every topic.",
         "back_to_top": "Back to top",
         "show_new": "{count, plural, one {Show # new topic} other {Show # new topics}}",
-        "earlier": "Earlier topics"
+        "earlier": "Earlier topics",
+        "pinned": "Pinned"
       },
       "new_topic_in": "Start in…",
       "new_topic_choose": "Choose a forum to start in",
@@ -245,6 +246,18 @@
         "created": {
           "title": "Topic posted",
           "desc": "Your topic is live. Now we wait for the comments to roll in."
+        },
+        "pin": {
+          "pin": "Pin",
+          "unpin": "Unpin",
+          "pinned": {
+            "title": "Topic pinned",
+            "desc": "It now stays at the top of its forum."
+          },
+          "unpinned": {
+            "title": "Topic unpinned",
+            "desc": "It goes back to its place in the forum."
+          }
         }
       }
     },

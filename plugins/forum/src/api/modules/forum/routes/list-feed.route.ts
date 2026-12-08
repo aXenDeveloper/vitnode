@@ -32,7 +32,8 @@ const MEDIA_LIMIT = 4;
 
 /**
  * One page of a topic feed - every forum the viewer may read, or one forum -
- * ranked `hot`, `new`, `active` or `top`. Each topic comes with a plain-text
+ * ranked `hot`, `new`, `active` or `top`. One forum's feed opens with its
+ * pinned topics. Each topic comes with a plain-text
  * excerpt of its body, up to four of its pictures and YouTube videos, its
  * points from reactions, its view count, its public comment stats and a
  * preview of its replies: the first one and the two newest.
@@ -76,6 +77,8 @@ export const forumFeedRoute = buildRoute({
                   id: z.number(),
                   lastActivityAt: z.string().nullable(),
                   media: z.array(zodRichTextMedia),
+                  /** Pinned to the top of the forum; only in one forum's feed. */
+                  pinned: z.boolean(),
                   points: z.number(),
                   publishedAt: z.string().nullable(),
                   /** The first reply, and the newest ones (newest last). */
@@ -168,6 +171,7 @@ export const forumFeedRoute = buildRoute({
               id: row.id,
               lastActivityAt: item.lastActivityAt,
               media: richTextMediaOf(row.body, { limit: MEDIA_LIMIT }),
+              pinned: item.pinned,
               points: item.points,
               publishedAt: iso(row.publishedAt),
               replies: replies.get(row.id) ?? { first: null, latest: [] },
