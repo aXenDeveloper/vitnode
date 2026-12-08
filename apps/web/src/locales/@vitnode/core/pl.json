@@ -522,7 +522,8 @@
           "files": "Pliki",
           "plugins": "Wtyczki",
           "title": "System",
-          "general": "Ogólne"
+          "general": "Ogólne",
+          "legal": "Dokumenty prawne"
         },
         "user_bar": {
           "debug": "Panel debugowania",
@@ -685,6 +686,10 @@
           "warnings": {
             "desc": "Powody ostrzeżeń, punkty i czas ich wygaśnięcia.",
             "keywords": "ostrzeżenie, punkty, sankcje, wygaśnięcie, wykroczenia"
+          },
+          "legal": {
+            "desc": "Wersjonowany Regulamin i Polityka prywatności, ogłoszenia, e-maile i akceptacje.",
+            "keywords": "regulamin, warunki korzystania, prywatność, polityka prywatności, rodo, gdpr, prawne, zgoda, akceptacja, polityka, ogłoszenie, terms, privacy"
           }
         },
         "placeholder": "Szukaj ustawień, stron i użytkowników...",
@@ -1893,6 +1898,177 @@
             "desc": "Pokazuj odliczanie na żywo. Po wyłączeniu odwiedzający widzą tylko datę."
           }
         }
+      },
+      "legal": {
+        "title": "Dokumenty prawne",
+        "desc": "Wersjonowany Regulamin i Polityka prywatności: twórz szkice, ogłaszaj je z określoną datą wejścia w życie i śledź e-maile z ogłoszeniem oraz akceptacje.",
+        "desc_terms": "Członkowie muszą zaakceptować wersję wymagającą akceptacji, zanim będą mogli dalej korzystać z funkcji dla członków.",
+        "desc_privacy": "Członkowie są informowani o każdej nowej wersji. Nigdy nie wymaga ona akceptacji.",
+        "public_page": "Strona publiczna",
+        "edit_draft": "Edytuj szkic",
+        "effective": "Obowiązująca",
+        "upcoming": "Nadchodząca",
+        "draft": "Szkic",
+        "no_effective": "Żadna wersja nie obowiązuje.",
+        "no_upcoming": "Nic nie jest zaplanowane.",
+        "no_draft": "Brak szkicu.",
+        "draft_announced": "Ogłoszony jako wersja {version}. Ponowne zapisanie rozpocznie kolejną wersję.",
+        "draft_revision": "Rewizja {revision}",
+        "draft_updated": "Zapisano {date}, autor: {name}",
+        "history": "Wersje",
+        "history_empty": "Nic jeszcze nie ogłoszono.",
+        "version_title": "v{version} - {title}",
+        "version_number": "Wersja {version}",
+        "takes_effect": "Wchodzi w życie {date}",
+        "effective_since": "Obowiązuje od {date}",
+        "published_by": "Ogłosił: {name}",
+        "view": "Wyświetl",
+        "language": "Język",
+        "previous": "Poprzednia",
+        "next": "Następna",
+        "no_email_title": "Nie skonfigurowano adaptera e-mail",
+        "no_email_desc": "Każda nowa wersja jest ogłaszana wszystkim członkom e-mailem, dlatego ogłaszanie jest zablokowane do czasu skonfigurowania adaptera e-mail. Nadal możesz tworzyć szkice i oglądać ich podgląd.",
+        "columns": {
+          "version": "Wersja",
+          "status": "Status",
+          "effective": "Data wejścia w życie",
+          "emails": "E-maile",
+          "acceptances": "Zaakceptowało",
+          "actions": "Akcje"
+        },
+        "action": {
+          "require": "Wymaga akceptacji",
+          "inform": "Informacyjna"
+        },
+        "email_status": {
+          "none": "Brak e-maili",
+          "preparing": "Przygotowywanie odbiorców",
+          "sending": "Wysyłanie",
+          "done": "Zakończono",
+          "counts": "Przekazane dostawcy: {accepted}, pominięte: {skipped}, nieudane: {failed}, oczekujące: {pending}"
+        },
+        "tabs": {
+          "text": "Tekst",
+          "emails": "E-maile",
+          "acceptances": "Akceptacje"
+        },
+        "load_error": {
+          "title": "Nie udało się wczytać tej sekcji",
+          "desc": "Sprawdź połączenie i spróbuj ponownie.",
+          "retry": "Spróbuj ponownie"
+        },
+        "deliveries": {
+          "status": "Status",
+          "all": "Wszystkie statusy",
+          "member": "Członek",
+          "details": "Szczegóły",
+          "empty": "Brak pasujących wysyłek.",
+          "attempts": "{count, plural, one {# próba} few {# próby} many {# prób} other {# próby}}",
+          "statuses": {
+            "queued": "W kolejce",
+            "attempted": "Wysyłanie",
+            "accepted": "Przekazano dostawcy",
+            "skipped": "Pominięto",
+            "failed": "Nieudana"
+          },
+          "skip_reasons": {
+            "deleted": "Konto usunięte",
+            "deletion_pending": "Konto oczekuje na usunięcie",
+            "no_email": "Brak adresu e-mail",
+            "unverified_email": "Niezweryfikowany adres e-mail"
+          }
+        },
+        "acceptances": {
+          "empty": "Nikt jeszcze nie zaakceptował tej wersji.",
+          "accepted_at": "Zaakceptowano"
+        },
+        "retry": {
+          "desc": "{count, plural, one {# e-maila nie udało się} few {# e-maili nie udało się} many {# e-maili nie udało się} other {# e-maila nie udało się}} dostarczyć mimo wszystkich prób.",
+          "action": "Ponów {count, plural, one {# nieudany e-mail} few {# nieudane e-maile} many {# nieudanych e-maili} other {# nieudanego e-maila}}",
+          "success_title": "E-maile ponownie w kolejce",
+          "success_desc": "{count, plural, one {# e-mail jest} few {# e-maile są} many {# e-maili jest} other {# e-maila jest}} wysyłanych ponownie.",
+          "error_title": "Nie udało się ponowić e-maili",
+          "error_desc": "Spróbuj ponownie za chwilę."
+        },
+        "editor": {
+          "title": "Edycja: {document}",
+          "desc": "Zmiany są zapisywane jako szkic. Nic nie zostanie opublikowane, dopóki go nie ogłosisz.",
+          "back": "Dokumenty prawne",
+          "start_from": "Zacznij od",
+          "start_blank": "Pusty dokument",
+          "start_version": "Wersja {version}",
+          "start_apply": "Wczytaj do szkicu",
+          "start_confirm": "Zastępuje niezapisany formularz tekstem wybranej wersji.",
+          "save": "Zapisz szkic",
+          "saved_title": "Szkic zapisany",
+          "saved_desc": "Rewizja {revision} jest gotowa do przejrzenia.",
+          "stale_title": "Ktoś inny zapisał ten szkic",
+          "stale_desc": "Wczytaj go ponownie, aby zobaczyć jego zmiany, a następnie wprowadź swoje jeszcze raz. Twoje zmiany nie zostały zapisane.",
+          "reload": "Wczytaj szkic ponownie",
+          "past_title": "Data wejścia w życie jest w przeszłości",
+          "past_desc": "Wybierz datę w przyszłości albo zostaw pole puste, aby wersja weszła w życie w chwili ogłoszenia.",
+          "error_title": "Nie udało się zapisać szkicu",
+          "error_desc": "Spróbuj ponownie za chwilę.",
+          "unsaved": "Przegląd i ogłoszenie korzystają z ostatnio zapisanej rewizji. Najpierw zapisz zmiany."
+        },
+        "fields": {
+          "title": "Tytuł",
+          "summary": "Podsumowanie zmian",
+          "summary_desc": "Wyświetlane nad tekstem, w e-mailu z ogłoszeniem i na ekranie akceptacji.",
+          "acceptance_label": "Etykieta pola akceptacji",
+          "acceptance_label_desc": "Wymagana dla Regulaminu: oświadczenie, które akceptują członkowie, obok pola przy rejestracji i nad przyciskiem akceptacji.",
+          "body": "Tekst",
+          "effective_at": "Data wejścia w życie",
+          "effective_at_desc": "Zostaw puste, aby wersja weszła w życie w chwili ogłoszenia. Godziny są w strefie czasowej Twojej przeglądarki.",
+          "terms_action": "Po wejściu w życie",
+          "terms_action_require": "Członkowie muszą ją zaakceptować",
+          "terms_action_require_desc": "Członkowie, którzy jej nie zaakceptowali, mogą przeglądać stronę i zarządzać swoimi danymi, ale do czasu akceptacji nie mogą korzystać z pozostałych funkcji dla członków.",
+          "terms_action_inform": "Członkowie są tylko informowani",
+          "terms_action_inform_desc": "Wcześniejsze akceptacje pozostają ważne. Użyj tej opcji przy poprawkach, które niczego istotnego nie zmieniają."
+        },
+        "review": {
+          "title": "Przegląd i ogłoszenie",
+          "desc": "Rewizja {revision}, w zapisanej postaci.",
+          "nothing": "Zapisz szkic, aby go przejrzeć.",
+          "issues_title": "Popraw to przed ogłoszeniem",
+          "preview": "Podgląd",
+          "compare": "Porównaj z obowiązującą wersją",
+          "compare_none": "Nie ma obowiązującej wersji do porównania.",
+          "email": "Podgląd e-maila",
+          "email_load": "Wygeneruj e-mail",
+          "email_error": "Nie udało się wygenerować e-maila.",
+          "announce": "Ogłoś wersję {version}",
+          "issue": {
+            "defaultLanguage": "Dodaj tłumaczenie w języku domyślnym ({language}).",
+            "title": "Dodaj tytuł w języku: {language}.",
+            "body": "Dodaj tekst w języku: {language}.",
+            "summary": "Dodaj podsumowanie zmian w języku: {language}.",
+            "acceptanceLabel": "Dodaj etykietę pola akceptacji w języku: {language}."
+          }
+        },
+        "announce": {
+          "title": "Ogłosić wersję {version} – {document}?",
+          "desc": "Ogłoszenie jest ostateczne: wersji nie można edytować ani wycofać, a każdy członek otrzyma e-mail.",
+          "effective_now": "Wchodzi w życie natychmiast po ogłoszeniu.",
+          "effective_at": "Wchodzi w życie {date} ({timeZone}).",
+          "requires": "Po wejściu w życie członkowie będą musieli ją zaakceptować.",
+          "informs": "Członkowie są informowani; akceptacja nie jest wymagana.",
+          "languages": "Języki: {languages}",
+          "confirm": "Ogłoś wersję {version}",
+          "cancel": "Anuluj",
+          "success_title": "Ogłoszono wersję {version}",
+          "success_desc": "Trwa wysyłka e-maili do członków. Wchodzi w życie {date}.",
+          "errors": {
+            "STALE_DRAFT": "Szkic zmienił się po Twoim przeglądzie. Przejrzyj najnowszą rewizję jeszcze raz.",
+            "UPCOMING_RELEASE_EXISTS": "Inna wersja jest już zaplanowana. Poczekaj, aż wejdzie w życie.",
+            "EFFECTIVE_AT_IN_PAST": "Data wejścia w życie minęła. Wybierz nową i zapisz szkic.",
+            "INCOMPLETE_TRANSLATIONS": "Niektóre tłumaczenia są niekompletne.",
+            "EMAIL_UNAVAILABLE": "Nie skonfigurowano adaptera e-mail.",
+            "NO_DRAFT": "Nie ma szkicu do ogłoszenia.",
+            "unknown": "Wersja nie została ogłoszona. Spróbuj ponownie za chwilę."
+          },
+          "error_title": "Nie udało się ogłosić"
+        }
       }
     },
     "user": {
@@ -2711,7 +2887,8 @@
           "notifications": "Powiadomienia",
           "ai": "Użycie AI",
           "standing": "Status konta",
-          "privacy": "Prywatność i dane"
+          "privacy": "Prywatność i dane",
+          "legal": "Dokumenty prawne"
         },
         "overview": {
           "accountTitle": "Konto",
@@ -3297,7 +3474,11 @@
         "terms": {
           "desc": "Akceptujesz nasze <link>dokumenty prawne i polityki</link>.",
           "label": "Akceptuję regulamin",
-          "required": "Musisz zaakceptować regulamin."
+          "required": "Musisz zaakceptować regulamin.",
+          "desc_versioned": "Akceptujesz wersję {version} naszego <terms>Regulaminu</terms>.",
+          "desc_versioned_privacy": "Akceptujesz wersję {version} naszego <terms>Regulaminu</terms> i zapoznałeś się z naszą <privacy>Polityką prywatności</privacy>.",
+          "changed_title": "Regulamin się zmienił",
+          "changed_desc": "Nowa wersja weszła w życie, gdy wypełniałeś formularz. Przeczytaj ją i zaznacz pole ponownie."
         },
         "unavailable": {
           "desc": "Ta strona nie przyjmuje teraz nowych kont. Zajrzyj później.",
@@ -6454,6 +6635,97 @@
         "gone": "Ta strona nie jest już dla ciebie dostępna.",
         "load": "Nie udało się wczytać obserwowania."
       }
+    },
+    "legal": {
+      "kind": {
+        "terms": "Regulamin",
+        "privacy": "Polityka prywatności"
+      },
+      "status": {
+        "upcoming": "Nadchodząca",
+        "effective": "Obowiązująca",
+        "archived": "Archiwalna"
+      },
+      "version": "Wersja {version}",
+      "takes_effect": "Wchodzi w życie {date}",
+      "effective_since": "Obowiązuje od {date}",
+      "summary": "Podsumowanie zmian",
+      "print": "Drukuj",
+      "fallback_notice": "Ta wersja nie została opublikowana w Twoim języku, dlatego jest wyświetlana w języku: {language}.",
+      "not_effective_yet": "Żadna wersja jeszcze nie obowiązuje. Pierwsza została ogłoszona i pojawi się poniżej, gdy wejdzie w życie.",
+      "upcoming_notice": "Wersja {version} została ogłoszona i wchodzi w życie {date}.",
+      "upcoming_read": "Przeczytaj wersję {version}",
+      "history": {
+        "link": "Historia wersji",
+        "title": "{document}: historia wersji",
+        "desc": "Każda ogłoszona wersja, zachowana bez zmian pod własnym adresem.",
+        "empty": "Nic jeszcze nie opublikowano.",
+        "requires_acceptance": "Wymaga akceptacji",
+        "compare_previous": "Porównaj z poprzednią wersją"
+      },
+      "changes": {
+        "link": "Zobacz, co się zmieniło",
+        "title": "Co się zmieniło: {document} (wersja {version})",
+        "desc": "Porównanie wersji {before} z wersją {after}.",
+        "first": "To pierwsza wersja, więc nie ma wcześniejszej do porównania.",
+        "language_mismatch": "Te wersje nie zostały opublikowane we wspólnym języku: wcześniejsza jest wyświetlana w języku {before}, a nowsza w języku {after}, więc każdy akapit może wyglądać na zmieniony."
+      },
+      "diff": {
+        "added": "Dodano",
+        "removed": "Usunięto",
+        "changed": "Zmieniono",
+        "stats": "{added, plural, one {# dodanie} few {# dodania} many {# dodań} other {# dodania}}, {changed, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}, {removed, plural, one {# usunięcie} few {# usunięcia} many {# usunięć} other {# usunięcia}}.",
+        "no_changes": "Tekst się nie zmienił."
+      },
+      "accept": {
+        "title_first": "Zaakceptuj Regulamin",
+        "title_updated": "Regulamin się zmienił",
+        "desc_first": "Aby dalej korzystać z konta, przeczytaj i zaakceptuj wersję {version}, obowiązującą od {date}.",
+        "desc_updated": "Zaakceptowałeś wersję {last}. Wersja {version} obowiązuje od {date}. Przejrzyj zmiany i zaakceptuj ją, aby dalej korzystać z konta.",
+        "tab_changes": "Zmiany od wersji {version}",
+        "tab_full": "Pełny tekst",
+        "accept": "Akceptuję wersję {version}",
+        "sign_out": "Wyloguj się",
+        "personal_data": "Nawet bez akceptacji możesz wyeksportować swoje dane lub usunąć konto.",
+        "personal_data_link": "Zarządzaj swoimi danymi",
+        "accepted_title": "Regulamin zaakceptowany",
+        "accepted_desc": "Zaakceptowałeś wersję {version} Regulaminu.",
+        "superseded_title": "Obowiązuje nowsza wersja",
+        "superseded_desc": "Regulamin zmienił się w trakcie czytania. Przejrzyj obecną wersję i zaakceptuj ją.",
+        "error_title": "Coś poszło nie tak",
+        "error_desc": "Twój wybór nie został zapisany. Spróbuj ponownie za chwilę.",
+        "up_to_date": "Wszystko aktualne",
+        "up_to_date_desc": "Obecnie nie masz nic do zaakceptowania.",
+        "continue": "Kontynuuj"
+      },
+      "banner": {
+        "terms_title": "Zaktualizowany Regulamin",
+        "terms_desc": "Zaakceptuj wersję {version}, aby dalej publikować i korzystać z funkcji dla członków. W międzyczasie nadal możesz przeglądać stronę.",
+        "terms_action": "Przejrzyj wersję {version}",
+        "privacy_title": "Nasza Polityka prywatności się zmieniła",
+        "privacy_desc_effective": "Wersja {version} obowiązuje od {date}.",
+        "privacy_desc_upcoming": "Wersja {version} wchodzi w życie {date}.",
+        "privacy_read": "Przeczytaj politykę",
+        "privacy_changes": "Zobacz, co się zmieniło",
+        "privacy_dismiss": "Zamknij",
+        "dismiss_error_title": "Nie udało się zamknąć powiadomienia",
+        "dismiss_error_desc": "Spróbuj ponownie za chwilę."
+      },
+      "records": {
+        "title": "Dokumenty prawne",
+        "desc": "Zaakceptowane przez Ciebie wersje Regulaminu i zamknięte powiadomienia o Polityce prywatności.",
+        "acceptances": "Zaakceptowane wersje Regulaminu",
+        "acceptances_empty": "Nie zaakceptowałeś jeszcze żadnej wersji.",
+        "dismissals": "Zamknięte powiadomienia o Polityce prywatności",
+        "dismissals_empty": "Nie zamknąłeś żadnego powiadomienia.",
+        "accepted_on": "Zaakceptowano {date}, język: {language}",
+        "dismissed_on": "Zamknięto {date}",
+        "source": {
+          "sign_up": "Przy rejestracji",
+          "prompt": "Po aktualizacji"
+        },
+        "documents": "Obecne dokumenty"
+      }
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",
@@ -6502,5 +6774,11 @@
   "@vitnode/core:warning_settings": "Ustawienia ostrzeżeń",
   "@vitnode/core:warning_settings:can_view": "Wyświetlanie powodów i działań ostrzeżeń",
   "@vitnode/core:warning_settings:can_manage": "Zarządzanie powodami i działaniami ostrzeżeń",
-  "@vitnode/core:moderation:can_warn": "Ostrzeganie autorów tej treści"
+  "@vitnode/core:moderation:can_warn": "Ostrzeganie autorów tej treści",
+  "@vitnode/core:legal": "Dokumenty prawne",
+  "@vitnode/core:legal:can_view": "Wyświetlanie wersji Regulaminu i Polityki prywatności oraz ich szkiców",
+  "@vitnode/core:legal:can_edit": "Edycja szkiców i podgląd ich e-maili",
+  "@vitnode/core:legal:can_publish": "Ogłaszanie nowej wersji i wysyłka e-maila do wszystkich członków",
+  "@vitnode/core:legal:can_view_records": "Wgląd w wysyłki e-maili i akceptacje Regulaminu poszczególnych członków",
+  "@vitnode/core:legal:can_retry_deliveries": "Ponawianie nieudanych e-maili z ogłoszeniem"
 }
