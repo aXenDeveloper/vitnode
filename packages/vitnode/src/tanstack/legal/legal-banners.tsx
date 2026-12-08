@@ -137,6 +137,10 @@ const PrivacyNoticeBanner = ({
  * no dismissal - accepting is the only way to clear it) and an updated
  * Privacy Policy (dismissible per version, never an acceptance). Renders
  * nothing for guests or when there is nothing to say.
+ *
+ * The wrapper carries `data-legal-banners`, so a page that pulls itself under
+ * the sticky header can step aside while a notice shows, e.g.
+ * `[body:has([data-legal-banners])_&]:mt-0`.
  */
 export const LegalBanners = () => {
   const { data } = useSessionQuery();
@@ -156,7 +160,10 @@ export const LegalBanners = () => {
   return (
     <React.Suspense fallback={null}>
       <RouteMessages namespaces={LEGAL_NAMESPACES}>
-        <div className="container mx-auto flex flex-col gap-3 px-4 pt-4 print:hidden">
+        <div
+          className="relative z-10 container mx-auto flex flex-col gap-3 px-4 pt-4 print:hidden"
+          data-legal-banners=""
+        >
           {terms === null ? null : <TermsPendingBanner version={terms} />}
           {notice ? <PrivacyNoticeBanner notice={notice} /> : null}
         </div>

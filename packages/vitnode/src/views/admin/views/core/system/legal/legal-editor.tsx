@@ -154,7 +154,8 @@ export const LegalEditor = ({
         <LegalDraftForm
           key={formKey}
           kind={kind}
-          onSaved={async next => {
+          onSaved={async (next, saved) => {
+            setSeed(saved);
             setRevision(next);
             await queryClient.invalidateQueries({
               queryKey: adminLegalQueryRoot,

@@ -117,7 +117,8 @@ export const LegalDraftForm = ({
   seed,
 }: {
   kind: LegalDocumentKind;
-  onSaved: (revision: number) => Promise<void> | void;
+  /** After a save, with the new revision and the state that was saved. */
+  onSaved: (revision: number, saved: LegalDraftSeed) => Promise<void> | void;
   onStale: () => Promise<void> | void;
   revision: number;
   seed: LegalDraftSeed;
@@ -125,20 +126,31 @@ export const LegalDraftForm = ({
   const t = useTranslations("admin.system.legal");
   const formSchema = createSchema(seed);
 
-  const onSubmit: AutoFormOnSubmit<LegalDraftFormSchema> = async values => {
-    const result = await saveAdminLegalDraft(kind, {
+  const onSubmit: AutoFormOnSubmit<LegalDraftFormSchema> = async (
+    values,
+    form,
+  ) => {
+    const translations = legalTranslationsOf(values);
+    const saved: LegalDraftSeed = {
       effectiveAt: values.effectiveAt,
-      revision,
       sourceVersion: seed.sourceVersion,
       termsAction: kind === "terms" ? values.termsAction : "inform",
-      translations: legalTranslationsOf(values),
+      translations,
+    };
+    const result = await saveAdminLegalDraft(kind, {
+      ...saved,
+      revision,
+      translations,
     });
 
     if (!isAdminMutationError(result)) {
       toast.success(t("editor.saved_title"), {
         description: t("editor.saved_desc", { revision: result.data.revision }),
       });
-      await onSaved(result.data.revision);
+      // The saved values are the new baseline: nothing is unsaved any more,
+      // and the parent's seed follows so re-renders keep them.
+      form.reset(values);
+      await onSaved(result.data.revision, saved);
 
       return;
     }

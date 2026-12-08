@@ -106,9 +106,11 @@ export const HeroSection = () => {
   useIntroOnce()
 
   return (
+    // The hero slides under the sticky header, except when legal notices
+    // sit between them.
     <section
       aria-labelledby="hero-title"
-      className="relative isolate -mt-14 flex flex-col justify-center overflow-hidden sm:-mt-16 lg:min-h-svh"
+      className="relative isolate -mt-14 flex flex-col justify-center overflow-hidden sm:-mt-16 lg:min-h-svh [body:has([data-legal-banners])_&]:mt-0"
     >
       {/* Constant script that skips the intro before paint; no user input. */}
       {/* oxlint-disable-next-line react/no-danger */}

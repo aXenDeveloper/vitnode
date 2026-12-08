@@ -1,6 +1,7 @@
 /**
  * A legal date with its time zone spelled out ("June 1, 2027 at 09:00 CEST"):
- * effective dates must be unambiguous, so never relative.
+ * effective dates must be unambiguous, so never relative. Uses explicit
+ * fields because `Intl` rejects `dateStyle`/`timeStyle` with `timeZoneName`.
  */
 export const formatLegalDate = (
   value: Date | string,
@@ -8,8 +9,11 @@ export const formatLegalDate = (
   timeZone?: string,
 ): string =>
   new Intl.DateTimeFormat(locale, {
-    dateStyle: "long",
-    timeStyle: "short",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
     timeZone,
     timeZoneName: "short",
   }).format(typeof value === "string" ? new Date(value) : value);

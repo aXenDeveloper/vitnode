@@ -445,7 +445,34 @@ export type LegalDiffBlock =
   | { before: RichTextNode; kind: "removed" }
   | { kind: "unchanged"; node: RichTextNode };
 
-const blockKey = (node: RichTextNode): string => JSON.stringify(node);
+/**
+ * Canonical form of a node for equality: keys sorted, `null`/`undefined`
+ * values and empty objects dropped. Editors write defaults such as
+ * `attrs: { textAlign: null }` and jsonb reorders keys, neither of which is
+ * a change a reader can see.
+ */
+const canonical = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value === null || typeof value !== "object") return value;
+  const entries = Object.entries(value)
+    .filter(([, item]) => item !== null && item !== undefined)
+    .map(([key, item]) => [key, canonical(item)] as const)
+    .filter(
+      ([, item]) =>
+        !(
+          item !== null &&
+          typeof item === "object" &&
+          !Array.isArray(item) &&
+          Object.keys(item).length === 0
+        ),
+    )
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
+
+  return Object.fromEntries(entries);
+};
+
+const blockKey = (node: RichTextNode): string =>
+  JSON.stringify(canonical(node));
 
 /** Text similarity of two blocks, 0..1, by shared words. */
 const similarity = (a: RichTextNode, b: RichTextNode): number => {
