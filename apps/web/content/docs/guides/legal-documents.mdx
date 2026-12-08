@@ -1,0 +1,270 @@
+---
+title: Publish Terms of Service and Privacy Policy Updates
+description: Write, review and announce a new version of your Terms of Service or Privacy Policy in the VitNode AdminCP, follow the announcement emails, and check what members see.
+icon: Scale
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import overview from './legal-documents-overview.webp'
+import compare from './legal-documents-compare.webp'
+import announceDialog from './legal-documents-announce-dialog.webp'
+import versionEmails from './legal-documents-version-emails.webp'
+import termsAccept from './legal-documents-terms-accept.webp'
+import privacyNotice from './legal-documents-privacy-notice.webp'
+import settingsLegal from './legal-documents-settings-legal.webp'
+
+VitNode keeps your Terms of Service and Privacy Policy as numbered versions.
+You write a draft in **AdminCP → System → Legal documents**, review it,
+and announce it with an effective date. Every member is emailed, and once a
+Terms version that requires acceptance takes effect, members accept it before
+they can keep using member features.
+
+This guide publishes a new Terms of Service version. The Privacy Policy works
+the same way, except that its versions are always informational: members are
+told about them and never have to accept them.
+
+## Before you begin
+
+- **An email adapter.** Every announcement is emailed to all members, so
+  announcing is blocked until the API has a transactional
+  [email adapter](/docs/dev/email). You can still write and preview drafts
+  without one.
+- **Something that runs cron every minute.** The emails are sent by core's
+  queue, which the `process-queue` [cron job](/docs/dev/cron) drains.
+- **Staff permissions** under **Legal documents** for the admins who take part:
+
+| Permission             | What it allows                                          |
+| :--------------------- | :------------------------------------------------------ |
+| `can_view`             | Open the page and read every version and draft          |
+| `can_edit`             | Edit and save drafts, preview their emails              |
+| `can_publish`          | Announce a new version and email every member           |
+| `can_view_records`     | See member-level email deliveries and Terms acceptances |
+| `can_retry_deliveries` | Retry announcement emails that failed                   |
+
+Each permission needs the one above it in its chain (`can_publish` needs
+`can_edit`, `can_retry_deliveries` needs `can_view_records`). Grant them in
+**AdminCP → Staff → Administrators**; see
+[Staff permissions](/docs/dev/working-with-users/staff-permissions).
+
+## Publish a new version
+
+<Steps>
+<Step>
+
+### Open Legal documents
+
+Go to **AdminCP → System → Legal documents** (`/admin/core/system/legal`).
+Each document has three cards and a version table:
+
+- **Effective**: the version members are bound by now, with the progress of
+  its announcement email.
+- **Upcoming**: a version that is announced but not effective yet. There can
+  be only one at a time.
+- **Draft**: the one editable draft. After an announcement it stays linked to
+  the version it produced, so the next edit starts from the published text.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={overview}
+  alt="Legal documents page with a Terms of Service section and a Privacy Policy section. Each has Effective, Upcoming and Draft cards and a Versions table with Version, Status, Effective date, Emails and, for the Terms, Accepted by columns"
+/>
+
+</Step>
+<Step>
+
+### Write the draft
+
+Press **Edit draft**. To begin from published text, pick a version in
+**Start from** and press **Load into the draft**. This replaces the unsaved
+form, so do it first.
+
+Fill in each field. The language menu next to a field switches the language
+you are editing:
+
+| Field                         | Shown to members                                                         |
+| :---------------------------- | :----------------------------------------------------------------------- |
+| **Title**                     | As the page heading and in lists                                         |
+| **Summary of changes**        | Above the text, in the announcement email and on the acceptance screen   |
+| **Acceptance checkbox label** | Terms only: next to the sign-up checkbox and above the **Accept** button |
+| **Text**                      | The document itself                                                      |
+
+The text holds text and structure only: headings, paragraphs, lists, tables,
+quotes, code and links. Images, uploads, embeds and mentions are refused,
+because a published version must stay readable forever.
+
+Set the **Effective date**, or leave it empty to take effect the moment you
+announce. Times are in your browser's time zone. For the Terms, choose what
+happens **After it takes effect**:
+
+- **Members must accept it**: members who have not accepted it can still read
+  the site and manage their data, but cannot use other member features until
+  they accept.
+- **Members are only informed**: earlier acceptances keep counting. Use it for
+  corrections that change nothing material.
+
+The first Terms version always requires acceptance, whatever you choose.
+
+Press **Save draft**. Each save creates a new revision. If another admin saved
+the draft after you opened it, your save is refused with **Someone else saved
+this draft**: press **Reload the draft** and make your changes again.
+
+</Step>
+<Step>
+
+### Review the saved revision
+
+The **Review and announce** panel shows the last saved revision, in the
+language you pick. Save your changes first, because review and announce never
+use unsaved text.
+
+- **Preview** shows the text as members will read it.
+- **Compare with the effective version** marks every added, removed and
+  changed block.
+- **Email preview** renders the announcement email without sending it.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={compare}
+  alt="Draft editor for the Terms of Service with Start from, Title, Summary of changes, Acceptance checkbox label, Text, Effective date and After it takes effect fields. The Review and announce panel on the right shows Compare with the effective version, with one block marked Added, and an Announce version 3 button"
+/>
+
+If something is missing, the panel lists it under **Fix these before
+announcing**. The site's default language needs a title, text and summary
+(and an acceptance label for the Terms). Every other language you filled in
+needs the same.
+
+</Step>
+<Step>
+
+### Announce the version
+
+Press **Announce version N**. The dialog states the exact effective date and
+time zone, whether members will have to accept it, and the languages.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={announceDialog}
+  alt="Announce Terms of Service version 2 dialog: Takes effect December 8, 2026 at 11:03 PM GMT+1 (Europe/Warsaw), Members will have to accept it once it takes effect, Languages: English, and the warning that announcing is final, with Cancel and Announce version 2 buttons"
+/>
+
+Announcing is final: the version cannot be edited or withdrawn, and every
+member is emailed. Press **Announce version N** to confirm. The version shows
+up as **Upcoming** until its effective date, then as **Effective**, without
+any job having to run.
+
+While a version is upcoming, you can keep editing the draft, but you cannot
+announce another version until the upcoming one takes effect.
+
+</Step>
+<Step>
+
+### Follow the announcement emails
+
+The **Emails** column shows each campaign's state (**Preparing recipients**,
+**Sending**, **Finished**) and its counts. For details, press **View** on a
+version and open **Emails**.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={versionEmails}
+  alt="Terms of Service Version 2 sheet with Text, Emails and Acceptances tabs. The Emails tab has a Status filter and a table of members, each Delivered to provider after 1 attempt"
+/>
+
+Every account that existed when you announced gets one email in its own
+language. The email is mandatory: notification and newsletter preferences do
+not apply. Each delivery ends in one of these states:
+
+| Status                    | Meaning                                                                          |
+| :------------------------ | :------------------------------------------------------------------------------- |
+| **Delivered to provider** | The email provider accepted the message. It does not prove it reached the inbox. |
+| **Skipped**               | Account deleted, deletion pending, no email address, or email not verified       |
+| **Failed**                | Five attempts failed                                                             |
+| **Queued** / **Sending**  | Not finished yet                                                                 |
+
+When some emails failed, for example during a provider outage, press
+**Retry N failed emails** on the **Emails** tab. For the Terms, the
+**Acceptances** tab lists who accepted the version.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open the public pages at `/terms` and `/privacy`. Each has a version history
+at `/terms/versions`, a permanent address for every version such as
+`/terms/versions/2`, and a comparison with the previous version at
+`/terms/versions/2/changes`.
+
+Then sign in as a member who accepted an older version. Once a version that
+requires acceptance is effective, member pages send them to `/terms/accept`.
+The screen shows your summary, the changes since the version they last
+accepted, and the full text, with **Accept version N** and **Sign out**.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={termsAccept}
+  alt="The Terms of Service have changed screen: You accepted version 1, a summary of changes, the Changes since version 1 tab with removed and added blocks, the acceptance statement, and Accept version 2 and Sign out buttons with a link to manage personal data"
+/>
+
+Public pages stay readable, with a banner asking the member to review the new
+version. Until they accept, the API refuses their posts and other member
+actions. Signing out, exporting their data and deleting their account still
+work.
+
+A new Privacy Policy version shows an informational banner under the header
+for members who joined before it was announced. **Dismiss** hides it for that
+version only. Dismissing is never an acceptance.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={privacyNotice}
+  alt="Banner under the site header: Our Privacy Policy has changed. Version 2 has been in effect since December 8, 2026 at 11:04 PM GMT+1, with Read the policy, See what changed and Dismiss"
+/>
+
+Members find their own record in **Account settings → Legal**
+(`/settings/legal`): the Terms versions they accepted, when, in which language
+and where (at sign-up or after an update), and the Privacy Policy notices they
+dismissed.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={settingsLegal}
+  alt="Account settings Legal page listing Accepted Terms (Version 2 after an update, Version 1 at sign-up), Dismissed Privacy Policy notices, and links to the current documents"
+/>
+
+## If announcing fails
+
+| Message                                 | What to do                                                                         |
+| :-------------------------------------- | :--------------------------------------------------------------------------------- |
+| The draft changed after you reviewed it | Another admin saved a new revision. Review the latest revision and announce again. |
+| Another version is already scheduled    | Wait until the upcoming version takes effect.                                      |
+| The effective date has passed           | Choose a new date in the future, or clear it, and save the draft.                  |
+| Some translations are incomplete        | Fill in the fields listed under **Fix these before announcing**.                   |
+| No email adapter is configured          | Configure an [email adapter](/docs/dev/email) in the API config.                   |
+
+## Related
+
+<Cards>
+  <Card
+    title="Legal documents for developers"
+    href="/docs/dev/legal"
+    description="Public pages, footer links, notices and how versions resolve."
+  />
+  <Card
+    title="Terms acceptance in API routes"
+    href="/docs/dev/legal/terms-acceptance"
+    description="Which routes a pending acceptance blocks, and how a client handles the error."
+  />
+  <Card
+    title="Run legal documents in production"
+    href="/docs/dev/legal/production"
+    description="Email campaigns, caching, split deployments and personal data."
+  />
+</Cards>

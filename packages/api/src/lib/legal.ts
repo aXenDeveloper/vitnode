@@ -610,8 +610,9 @@ export const legalDiffStats = (blocks: readonly LegalDiffBlock[]) => ({
 
 /**
  * The page-cache tag of every render that shows a current legal document
- * (the `/terms` and `/privacy` pages, the footer links). Versioned pages are
- * immutable and carry only their own tag.
+ * (the `/terms` and `/privacy` pages, the footer links). Versioned and
+ * comparison pages carry no tag: their text never changes, but their status
+ * does, so they share the same short `legalPublicCacheControl` lifetime.
  */
 export const LEGAL_PAGE_CACHE_TAG = "core:legal";
 

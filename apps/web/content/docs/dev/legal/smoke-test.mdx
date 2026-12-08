@@ -1,0 +1,174 @@
+---
+title: Manual Smoke Run
+description: Check VitNode's versioned Terms of Service and Privacy Policy end to end against a live Postgres, a real email adapter and the cron endpoint - announcement, email deliveries, the acceptance gate, the privacy notice and member records.
+icon: ClipboardCheck
+---
+
+The automated tests cover legal documents without any running service. Before
+a release, or after changing the announcement flow, run this checklist against
+live services: it exercises the parts that only exist there, such as the
+database clock, the email provider and the cron-driven queue.
+
+## Before you begin
+
+- A local checkout with dependencies installed and Docker running.
+- An email adapter in the API config. For a local run, point the
+  [Nodemailer adapter](/docs/dev/email/nodemailer) at an SMTP catcher such as
+  Mailpit, so no real member gets mail. Keep this change local.
+- A `CRON_SECRET` in the API's environment. In development the built-in default
+  also works.
+
+## Run the checks
+
+<Steps>
+<Step>
+
+### Start the services
+
+Run these from the repository root:
+
+```bash
+pnpm docker:dev
+pnpm db:migrate
+pnpm dev
+```
+
+Sign in at `/admin` with the seeded admin account, `test@test.com` /
+`Test123!`. **AdminCP → System → Legal documents** shows both documents with
+**No version is in effect** and no **No email adapter configured** warning.
+
+</Step>
+<Step>
+
+### Announce the first versions
+
+Write and announce Terms v1 and Privacy Policy v1, following
+[Publish Terms of Service and Privacy Policy updates](/docs/guides/legal-documents).
+Leave the effective date empty so they take effect at once.
+
+Expect both on the overview as **Effective**, Terms v1 marked **Requires
+acceptance** even if you chose **Members are only informed**, and the email
+column at **Preparing recipients**.
+
+</Step>
+<Step>
+
+### Tick the cron endpoint
+
+The campaign is sent by the `process-queue` cron job. Run it by hand:
+
+```bash
+curl -X POST http://localhost:3000/api/@vitnode/core/cron \
+  -H "Authorization: Bearer $CRON_SECRET" \
+  -H "Content-Type: application/json" \
+  -H "Origin: http://localhost:3000"
+```
+
+```text
+Cron jobs processed. Executed N jobs.
+```
+
+Reload the overview. The campaign moves to **Finished** with one email
+**delivered to the provider** per account, and the SMTP catcher holds one
+message per member in their language, with links to `/terms/versions/1`.
+**View → Emails** lists each member with **Delivered to provider** and
+**1 attempt**.
+
+</Step>
+<Step>
+
+### Register a member
+
+In a private window, register at `/register`. The checkbox shows the acceptance
+label you wrote and "You agree to version 1". After sign-up, open
+**Account settings → Legal** (`/settings/legal`): Terms v1 is listed as
+**At sign-up**, in the language of the form. The admin's **Acceptances** tab
+for v1 lists the member.
+
+</Step>
+<Step>
+
+### Check the acceptance gate
+
+As the admin, announce Terms v2 with **Members must accept it**. To see the
+upcoming state first, set the effective date a few minutes ahead: the overview
+shows it under **Upcoming**, and announcing another version now fails with
+"Another version is already scheduled". Tick the cron endpoint again.
+
+Once v2 is effective, as the member:
+
+- Open a member page such as `/settings`. You are redirected to `/terms/accept` with a `returnTo`.
+  The screen shows the summary, **Changes since version 1** and **Full text**.
+- Open the home page. It is readable, with the **Updated Terms of Service**
+  banner.
+- Try a write, such as posting a comment. The API answers
+  `403 { "code": "TERMS_ACCEPTANCE_REQUIRED", "effectiveVersion": 2 }`.
+- Open `/settings/privacy`. It stays open, and data export works.
+- Press **Accept version 2**. You land back on the `returnTo` page, the banner
+  is gone and the write succeeds.
+
+`/settings/legal` now lists v2 as **After an update**.
+
+</Step>
+<Step>
+
+### Check the privacy notice
+
+As the admin, announce Privacy Policy v2 and tick the cron endpoint. As the
+member, the **Our Privacy Policy has changed** banner shows under the header
+with **Read the policy**, **See what changed** and **Dismiss**. Press
+**Dismiss**: the banner disappears and stays gone after a reload.
+
+`/settings/legal` lists the notice under **Dismissed Privacy Policy notices**,
+and no new Terms acceptance appears. Open `/privacy/versions/2/changes` and
+check that only the edited blocks are marked.
+
+</Step>
+<Step>
+
+### Retry failed deliveries
+
+Make the provider fail, for example by stopping the SMTP catcher, then
+announce a new version of either document. Tick the cron endpoint about once a
+minute: each delivery backs off (10, 20, 40 and 80 seconds) and turns
+**Failed** after its fifth attempt.
+
+Start the catcher again. On the version's **Emails** tab, press **Retry N
+failed emails**, then tick the cron endpoint once more. The deliveries move to
+**Delivered to provider** and the campaign to **Finished**. The audit log has a
+`legal.deliveries_retried` entry.
+
+</Step>
+</Steps>
+
+## Check the result
+
+The run passes when every expectation above held, and:
+
+- The API logs contain no email bodies, recipient addresses or provider
+  payloads, including for the failed attempts.
+- **AdminCP → Debug Panel → Cron & queue** (`/admin/core/debug/cron`) shows
+  `process-queue` and `legal-campaign-watchdog` with recent runs and no failed
+  `legal-campaign` tasks left.
+- `/terms/versions` lists every version with its status, and each
+  `/terms/versions/N` still shows its frozen text.
+
+## Related
+
+<Cards>
+  <Card
+    title="Run legal documents in production"
+    href="/docs/dev/legal/production"
+    description="How the campaign, caching and split deployments work."
+  />
+  <Card
+    title="Cron over REST"
+    href="/docs/dev/cron/rest-api"
+    description="The cron endpoint, its secret and what the response means."
+  />
+  <Card
+    title="Terms acceptance in API routes"
+    href="/docs/dev/legal/terms-acceptance"
+    description="The route policy and the error codes the gate returns."
+  />
+</Cards>

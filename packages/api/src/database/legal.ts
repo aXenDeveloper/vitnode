@@ -234,7 +234,7 @@ export const core_legal_email_deliveries = camelCase.table.withRLS(
     attempts: t.integer().notNull().default(0),
     /** When a worker may (re)try it; also the lease end of an `attempted` row. */
     nextAttemptAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
-    /** Why it was skipped, e.g. `deleted`, `no_email`, `unconfirmed`, `suspended`. */
+    /** Why it was skipped: `deleted`, `deletion_pending`, `no_email` or `unverified_email`. */
     skipReason: t.varchar({ length: 32 }),
     /** The provider's message id once it accepted the message. */
     providerMessageId: t.varchar({ length: 255 }),

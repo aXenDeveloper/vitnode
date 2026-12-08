@@ -52,7 +52,8 @@ export const SignUpFormContent = ({
     termsDocument,
   });
 
-  // An empty label means the admin kept the built-in one.
+  // Announced Terms always carry a label; the built-in one covers sites
+  // without published Terms.
   const termsLabel =
     termsDocument && termsDocument.acceptanceLabel !== ""
       ? termsDocument.acceptanceLabel

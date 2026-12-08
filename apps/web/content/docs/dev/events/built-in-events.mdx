@@ -22,6 +22,7 @@ import. You never register another plugin's definition yourself.
 | [Reactions](#reaction-events)                   | `reaction.*`, `reputation.changed`         | `@vitnode/api/events/reactions`               |
 | [AI](#ai-events)                                | `ai.run.*`, `files.alt.updated`            | `@vitnode/api/events/ai`, `files`             |
 | [Payments](#payment-events)                     | `payment.*`                                | `@vitnode/api/events/payments`                |
+| [Legal documents](#legal-document-events)       | `legal.*`                                  | `@vitnode/api/events/legal`                   |
 | [Page layouts](#page-layout-events)             | `core.page-layout.updated`                 | `@vitnode/api/events/pages`                   |
 | [Content Engine](#content-engine-events)        | `content.<content type id>.<action>`       | `contentEvent()` from `@vitnode/core/content` |
 | [Content containers](#content-container-events) | `content.container.*`                      | `@vitnode/api/events/content-containers`      |
@@ -856,6 +857,160 @@ fire it. The payload carries no values: read them from
 
 **A listener would** purge a CDN in front of a static front end, so its
 pages pick up the new site name.
+
+</Accordion>
+</Accordions>
+
+## Legal document events
+
+Four names, exported from `@vitnode/api/events/legal` as
+`legalDraftSavedEvent`, `legalVersionAnnouncedEvent`, `legalTermsAcceptedEvent`
+and `legalPrivacyNoticeDismissedEvent`. Each fires **after** its write has
+committed. See [Legal documents](/docs/dev/legal).
+
+| Event                            | Payload                                                                         | Fires when                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `legal.draft.saved`              | `{ kind, revision, updatedById }`                                               | An admin saves a draft in **AdminCP → System → Legal documents**         |
+| `legal.version.announced`        | `{ kind, versionId, version, action, announcedAt, effectiveAt, publishedById }` | An admin announces a Terms of Service or Privacy Policy version          |
+| `legal.terms.accepted`           | `{ userId, versionId, version, languageCode, source }`                          | A member accepts a Terms version, at sign-up or on the acceptance screen |
+| `legal.privacy_notice.dismissed` | `{ userId, versionId, version }`                                                | A member dismisses the notice of a Privacy Policy version                |
+
+<Accordions>
+<Accordion title="legal.draft.saved">
+
+Emitted by `PUT /admin/legal/{kind}/draft`. Drafts are never public, so the
+payload carries no text: read the draft with
+`GET /admin/legal/{kind}/draft` if you need it.
+
+<TypeTable
+  type={{
+    kind: {
+      description: 'Which document the draft belongs to.',
+      type: "'terms' | 'privacy'",
+    },
+    revision: {
+      description:
+        'The revision this save stored. It grows by one with every save.',
+      type: 'number',
+    },
+    updatedById: {
+      description: 'Id of the admin who saved it.',
+      type: 'number | null',
+    },
+  }}
+/>
+
+**A listener would** ping the legal team's chat that a new revision is
+ready to review.
+
+</Accordion>
+<Accordion title="legal.version.announced">
+
+Emitted by `POST /admin/legal/{kind}/announce`, after the version, its email
+campaign and the audit entry have committed. A retried request that returns
+the version it already created does not fire it again. No second event fires
+when the version becomes effective: activation is derived from `effectiveAt`.
+
+<TypeTable
+  type={{
+    kind: {
+      description: 'Which document was announced.',
+      type: "'terms' | 'privacy'",
+    },
+    versionId: {
+      description: 'Id of the version row.',
+      type: 'number',
+    },
+    version: {
+      description: 'The public version number, as in `/terms/versions/3`.',
+      type: 'number',
+    },
+    action: {
+      description:
+        '`require` when members must accept it (Terms only), else `inform`. The first Terms version is always `require`.',
+      type: "'inform' | 'require'",
+    },
+    announcedAt: {
+      description: 'When it was announced, as an ISO string (database clock).',
+      type: 'string',
+    },
+    effectiveAt: {
+      description: 'When it takes or took effect, as an ISO string.',
+      type: 'string',
+    },
+    publishedById: {
+      description: 'Id of the admin who announced it.',
+      type: 'number | null',
+    },
+  }}
+/>
+
+**A listener would** post "Terms of Service v3 take effect on 1 March" to the
+community's announcement channel.
+
+</Accordion>
+<Accordion title="legal.terms.accepted">
+
+Emitted by `POST /users/sign_up` (with `source: "sign_up"`) and
+`POST /legal/terms/accept` (with `source: "prompt"`). It fires once per member
+and version: a retried acceptance of the same version does not fire it again.
+
+<TypeTable
+  type={{
+    userId: {
+      description: 'Id of the member who accepted.',
+      type: 'number',
+    },
+    versionId: {
+      description: 'Id of the accepted version row.',
+      type: 'number',
+    },
+    version: {
+      description: 'The accepted version number.',
+      type: 'number',
+    },
+    languageCode: {
+      description:
+        'The language of the text the member accepted, resolved on the server.',
+      type: 'string',
+    },
+    source: {
+      description:
+        '`sign_up` on the registration form, `prompt` on the acceptance screen.',
+      type: "'prompt' | 'sign_up'",
+    },
+  }}
+/>
+
+**A listener would** sync the acceptance to an external CRM that keeps
+consent records.
+
+</Accordion>
+<Accordion title="legal.privacy_notice.dismissed">
+
+Emitted by `POST /legal/privacy/dismiss`, once per member and version.
+Informational only: a dismissal is not consent and never counts as a Terms
+acceptance.
+
+<TypeTable
+  type={{
+    userId: {
+      description: 'Id of the member who dismissed the notice.',
+      type: 'number',
+    },
+    versionId: {
+      description: 'Id of the Privacy Policy version row.',
+      type: 'number',
+    },
+    version: {
+      description: 'The Privacy Policy version number.',
+      type: 'number',
+    },
+  }}
+/>
+
+**A listener would** count how many members have seen the new policy, for a
+compliance dashboard.
 
 </Accordion>
 </Accordions>

@@ -1,0 +1,189 @@
+---
+title: Legal Documents
+description: How VitNode core versions the Terms of Service and Privacy Policy, which public pages and API routes it serves, how translations fall back, and how to add the footer links and notices to your layout.
+icon: Scale
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import publicTermsChanges from './public-terms-changes.webp'
+
+VitNode core manages two legal documents, the Terms of Service (`terms`) and
+the Privacy Policy (`privacy`), as append-only lists of numbered versions. Staff
+write and announce them in the AdminCP (see
+[Publish Terms of Service and Privacy Policy updates](/docs/guides/legal-documents));
+core serves the public pages, emails every member, and blocks member writes
+until a required Terms version is accepted. There is nothing to install: the
+feature ships in `@vitnode/core` and stays inactive until the first version is
+announced.
+
+## How versions resolve
+
+Each document has one editable draft and immutable versions. A version is
+announced at `announcedAt` and becomes effective at `effectiveAt`. Its status
+is never stored. It is derived from those timestamps against the Postgres
+clock, so a version activates the moment its time passes, on every API
+instance, with no job involved:
+
+| Status      | When                                                      |
+| :---------- | :-------------------------------------------------------- |
+| `upcoming`  | `effectiveAt` is in the future. At most one per document. |
+| `effective` | The newest version whose `effectiveAt` has passed         |
+| `archived`  | An older version that was effective before                |
+
+A Terms version carries an action: `require` makes members accept it, `inform`
+only tells them. The first Terms version is always `require`, and Privacy Policy
+versions are always `inform`.
+
+A member is cleared when they accepted the newest effective `require` version
+or any later one. With v1 `require` (accepted), v2 `require` and v3 `inform`,
+the effective version is v3 and the member must accept v2 or v3. Accepting v1
+alone no longer clears them, and v3 never blocks anyone on its own.
+
+`resolveLegalDocumentState` and `resolveTermsStanding` in
+`@vitnode/api/lib/legal` implement these rules as pure functions.
+
+## Public pages
+
+| Path                               | Shows                                                                |
+| :--------------------------------- | :------------------------------------------------------------------- |
+| `/terms`, `/privacy`               | The effective version, and a notice when another version is upcoming |
+| `/terms/versions`                  | Every announced version, newest first                                |
+| `/terms/versions/:version`         | One version's frozen text, at a permanent address                    |
+| `/terms/versions/:version/changes` | That version compared with the previous one, or `?from=N`            |
+| `/terms/accept`                    | The acceptance screen, for signed-in members                         |
+| `/settings/legal`                  | The member's accepted versions and dismissed notices                 |
+
+The Privacy Policy has the same `/privacy/versions/...` pages, without an
+acceptance screen. `/terms` and `/privacy` answer `404` until a first version
+is announced, so link to them with [`LegalLinks`](#add-the-footer-links).
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={publicTermsChanges}
+  alt="What changed in Terms of Service (version 2) page with a Print button, the summary of changes, the Effective badge, the counts 1 addition, 1 edit, 0 removals, and a Changed block showing the removed and the added paragraph"
+/>
+
+Comparisons are computed block by block (paragraphs, headings, lists, tables)
+by `diffLegalDocuments`. It returns rich-text nodes, which the normal sanitized
+renderer draws; no HTML is ever built from the diff. A removed block followed
+by a similar one of the same type pairs up as one **Changed** block. Every
+version page has a **Print** button, and the print styles hide the site
+chrome and the notices.
+
+## Read a document in your own code
+
+The public routes live in core's `legal` module. Read the effective Terms with
+`fetcher`:
+
+```ts title="plugins/site-notes/src/pages/terms-summary.ts"
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const response = await fetcher({
+  plugin: '@vitnode/core',
+  method: 'get',
+  module: 'legal',
+  path: '/{kind}',
+  args: { params: { kind: 'terms' }, query: { locale: 'en' } },
+})
+
+if (response.ok) {
+  const { effective, upcoming } = await response.json()
+  // effective: null until the first version takes effect
+}
+```
+
+| Route                                          | Returns                                                                         |
+| :--------------------------------------------- | :------------------------------------------------------------------------------ |
+| `GET /legal/{kind}`                            | `{ effective, upcoming }`: the effective version's text, the upcoming summary   |
+| `GET /legal/{kind}/versions`                   | `{ versions }`: summaries, newest first                                         |
+| `GET /legal/{kind}/versions/{version}`         | One version's text, or `404 { code: "NOT_FOUND" }`                              |
+| `GET /legal/{kind}/versions/{version}/changes` | `{ before, after, languageMismatch }`; pass both bodies to `diffLegalDocuments` |
+| `GET /legal/terms/acceptance`                  | Private: the member's standing, the effective and the last accepted version     |
+| `POST /legal/terms/accept`                     | Private: accepts the exact version shown                                        |
+| `POST /legal/privacy/dismiss`                  | Private: dismisses one Privacy Policy notice                                    |
+| `GET /legal/me`                                | Private: the member's acceptances and dismissals                                |
+
+Every read takes an optional `locale` query; without it, the API uses the
+request's language. The signed-in member's standing also comes with the
+session as `session.legal`, so the UI never needs an extra request to know
+whether acceptance is pending. See
+[Terms acceptance in API routes](/docs/dev/legal/terms-acceptance) for the
+member routes and their errors.
+
+## Add the footer links
+
+`LegalLinks` renders links to `/terms` and `/privacy` once a version is
+announced, and to your own pages until then. It renders a fragment, so the
+parent decides the layout:
+
+```tsx title="apps/web/src/site/footer.tsx"
+import { LegalLinks } from '@vitnode/core/tanstack/legal'
+
+export const Footer = () => (
+  <nav aria-label="Legal" className="flex flex-wrap gap-4">
+    <LegalLinks
+      className="underline-offset-4 hover:underline"
+      fallback={{ privacy: '/privacy-policy' }}
+    />
+  </nav>
+)
+```
+
+A document with neither a published version nor a `fallback` renders no link.
+`LegalLinks` never suspends: the links appear once the reads resolve.
+
+## Show the notices under the header
+
+`LegalBanners` shows two notices to signed-in members: a persistent one while
+a Terms acceptance is pending, and a dismissible one for a Privacy Policy
+version announced after the member joined. VitNode's `MainHeader` already
+renders it, so a layout built on it needs nothing.
+
+The wrapper carries `data-legal-banners`. A page that pulls itself under a
+sticky header can step aside while a notice shows:
+
+```tsx title="apps/web/src/site/home/sections/hero.tsx (excerpt)"
+<section className="-mt-14 sm:-mt-16 [body:has([data-legal-banners])_&]:mt-0">
+```
+
+A custom header that does not use `MainHeader` renders
+`<LegalBanners />` right below itself.
+
+## Language fallback
+
+Each version freezes its languages and a default language: the site's default
+locale at the moment it was announced. `pickLegalTranslation(translations,
+languageCode, defaultLanguageCode)` picks the reader's language, else the
+frozen default, else the first translation. It reports `isFallback`, and the
+public pages then show "This version was not published in your language".
+
+| Where                | Language used                                                                                                                                         |
+| :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public pages and API | The `locale` query or request language, with the fallback above                                                                                       |
+| Announcement email   | The member's language, resolved to a supported locale, with the fallback above                                                                        |
+| Acceptance record    | The language the member was shown, resolved on the server to one the version was published in                                                         |
+| Comparisons          | A language both versions share, else the newer version's default if the older one has it, else each side's own fallback with `languageMismatch: true` |
+
+Adding a language to the site later does not change published versions. It
+only applies to versions announced after it.
+
+## Related
+
+<Cards>
+  <Card
+    title="Terms acceptance in API routes"
+    href="/docs/dev/legal/terms-acceptance"
+    description="The termsAcceptance route option, the typed errors and how a client handles them."
+  />
+  <Card
+    title="Run legal documents in production"
+    href="/docs/dev/legal/production"
+    description="Email campaigns, caching, split deployments, personal data and upgrades."
+  />
+  <Card
+    title="Built-in events"
+    href="/docs/dev/events/built-in-events#legal-document-events"
+    description="legal.draft.saved, legal.version.announced, legal.terms.accepted and more."
+  />
+</Cards>

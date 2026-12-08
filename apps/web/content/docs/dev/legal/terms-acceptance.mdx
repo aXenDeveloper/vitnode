@@ -1,0 +1,260 @@
+---
+title: Terms Acceptance in API Routes
+description: Control which VitNode API routes a pending Terms of Service acceptance blocks with buildRoute's termsAcceptance option, handle TERMS_ACCEPTANCE_REQUIRED and the other legal error codes in a client, and accept the Terms from your own UI.
+icon: ShieldCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import registerVersionedTerms from './register-versioned-terms.webp'
+
+When a Terms of Service version that requires acceptance is effective, a
+signed-in member who has not accepted it can still read the site, but the API
+refuses their writes with `403 TERMS_ACCEPTANCE_REQUIRED`. The policy is
+applied by `buildRoute`, so every plugin and Content Engine route is covered
+without opting in. This page shows how to change a route's policy and how a
+client reacts to the error.
+
+## The default policy
+
+`buildRoute` resolves each route's `termsAcceptance` option and adds the
+`termsAcceptanceGuard` middleware when the result is `"enforce"`. It runs after
+the offline-site guard and before the staff-permission and captcha checks.
+
+| Name              | Type                    | Required | Default                                                   | Description                                                  |
+| :---------------- | :---------------------- | :------- | :-------------------------------------------------------- | :----------------------------------------------------------- |
+| `termsAcceptance` | `"enforce" \| "exempt"` | No       | `"exempt"` for `GET`, `HEAD`, `OPTIONS`; else `"enforce"` | Whether a member with a pending acceptance may use the route |
+
+Even on an enforced route, these requests always pass:
+
+- guests, who have no acceptance to give;
+- AdminCP routes: paths under `/admin/` and routes with `adminStaffPermission`;
+- every request while no Terms version is effective.
+
+The guard reads the member's standing from Postgres with the database clock on
+every guarded request (memoized per request), never from a cache. A session
+that was cleared before a `require` version took effect is blocked on its next
+write.
+
+## Exempt a member write
+
+Exempt only what a member must still reach while acceptance is pending: signing
+in and out, recovery, accepting the Terms, data export and account deletion,
+and passive counters that guests can call too. The forum's read markers are an
+example:
+
+```ts title="plugins/forum/src/api/modules/forum/routes/reads.route.ts (excerpt)"
+export const markTopicsReadRoute = buildRoute({
+  // Passive read markers: a member with a pending Terms acceptance still browses.
+  termsAcceptance: 'exempt', // [!code ++]
+  route: {
+    method: 'post',
+    path: '/reads',
+    // ...
+  },
+  handler: async (c) => {
+    // ...
+  },
+})
+```
+
+The opposite also exists: set `termsAcceptance: 'enforce'` on a `GET` that
+exposes a member feature, such as a private inbox.
+
+### Pin the exemptions in a test
+
+`findWriteRoutesExemptFromTerms` lists every non-read route outside `/admin/`
+that is not guarded, as sorted `METHOD /path` labels. Pin the list so a new
+exemption is always a deliberate change:
+
+```ts title="plugins/site-notes/src/api/terms-acceptance-policy.test.ts"
+import { findWriteRoutesExemptFromTerms } from '@vitnode/api/lib/route'
+import { describe, expect, it } from 'vitest'
+
+import { siteNotesApiPlugin } from '@/config.api'
+
+describe('Terms acceptance route policy', () => {
+  it('enforces every member write except the listed exemptions', () => {
+    const { hono } = siteNotesApiPlugin()
+
+    expect(findWriteRoutesExemptFromTerms(hono)).toEqual(['POST /notes/reads'])
+  })
+})
+```
+
+Labels start with the module name, as in `METHOD /module/path`. Core pins its own list in `packages/api/src/terms-acceptance-policy.test.ts`.
+
+## Handle the error in a client
+
+Declare the `403` in the route's responses, so the fetcher types the body:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/create.route.ts (excerpt)"
+import { zodTermsAcceptanceRequiredError } from '@vitnode/api/lib/legal'
+
+export const createNoteRoute = buildRoute({
+  route: {
+    method: 'post',
+    path: '/',
+    responses: {
+      // ...
+      // [!code ++:6]
+      403: {
+        content: {
+          'application/json': { schema: zodTermsAcceptanceRequiredError },
+        },
+        description: 'The member must accept the current Terms of Service',
+      },
+    },
+  },
+  // ...
+})
+```
+
+The body is `{ code: "TERMS_ACCEPTANCE_REQUIRED", effectiveVersion }`, where
+`effectiveVersion` is the version the member can accept now. In the client,
+check it with `isTermsAcceptanceRequiredError` and send the member to the
+acceptance screen. `returnTo` brings them back after they accept:
+
+```ts title="plugins/site-notes/src/pages/use-create-note.ts"
+import { useMutation } from '@tanstack/react-query'
+import { useLocation, useRouter } from '@tanstack/react-router'
+import { isTermsAcceptanceRequiredError } from '@vitnode/api/lib/legal'
+import { returnToFor } from '@vitnode/core/tanstack/auth'
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+import { TERMS_ACCEPT_PATH } from '@vitnode/core/tanstack/legal'
+
+import { manifest } from '@/manifest.gen'
+
+export const useCreateNote = () => {
+  const router = useRouter()
+  const location = useLocation()
+
+  return useMutation({
+    mutationFn: async (title: string) => {
+      const response = await fetcher({
+        plugin: manifest.id,
+        method: 'post',
+        module: 'notes',
+        path: '/',
+        args: { body: { title } },
+      })
+
+      if (response.status === 403) {
+        const body = await response.json()
+        if (isTermsAcceptanceRequiredError(body)) {
+          await router.navigate({
+            to: TERMS_ACCEPT_PATH,
+            search: { returnTo: returnToFor(location) },
+          })
+
+          return null
+        }
+      }
+      if (!response.ok) throw new Error('Could not create the note.')
+
+      return await response.json()
+    },
+  })
+}
+```
+
+Member pages already redirect to `/terms/accept`, and the header shows a
+banner, so this branch only runs when a version took effect while the page was
+open. To hide write actions up front, read the session:
+`isTermsAcceptanceRequired(session)` from `@vitnode/core/tanstack/legal`
+returns `true` while acceptance is pending.
+
+## Accept the Terms from your own UI
+
+The built-in screen at `/terms/accept` covers most sites. A custom one sends
+the exact version and language it displayed to `POST /legal/terms/accept`:
+
+```ts title="apps/web/src/site/accept-terms.ts"
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const response = await fetcher({
+  plugin: '@vitnode/core',
+  method: 'post',
+  module: 'legal',
+  path: '/terms/accept',
+  args: { body: { accepted: true, languageCode: 'en', version: 2 } },
+})
+
+if (response.status === 409) {
+  const { effectiveVersion } = await response.json()
+  // A newer version took effect while the member was reading: show it instead.
+}
+```
+
+A `200` returns `{ created, languageCode, version }`. `created` is `false`
+when the member had already accepted that version: retries are idempotent and
+keep the original time and language. The server resolves `languageCode` to a
+language the version was published in. Read what to display from
+`GET /legal/terms/acceptance`, and invalidate the session afterwards with
+`invalidateSession(queryClient)` from `@vitnode/core/tanstack/auth`.
+
+## Sign-up records the accepted version
+
+While a Terms version is effective, the password sign-up form shows its
+acceptance label on the checkbox and links the exact version.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={registerVersionedTerms}
+  alt="Register form with Username, Email and Password fields, a checked I agree to the Terms of Service checkbox reading You agree to version 1 of our Terms of Service and have read our Privacy Policy, an optional Newsletter checkbox and a Register button"
+/>
+
+`POST /users/sign_up` then takes a `terms` field,
+`{ accepted: true, languageCode, version }`. The API checks under a lock that
+the version is still the effective one and writes the acceptance in the same
+transaction as the account, so an account never exists without the record:
+
+- no `terms` while a version is effective: `403 TERMS_ACCEPTANCE_REQUIRED`;
+- a version that is no longer effective: `409 TERMS_VERSION_SUPERSEDED`, and
+  the form shows the new text.
+
+Accounts created through SSO carry no acceptance. After their first sign-in,
+they land on `/terms/accept` like any other member with a pending acceptance.
+
+## Error codes
+
+`LEGAL_ERROR_CODES` in `@vitnode/api/lib/legal` lists every code. Bodies are
+JSON with a `code` field:
+
+| Code                        | Status | Returned by                                       | Extra fields                                          |
+| :-------------------------- | :----- | :------------------------------------------------ | :---------------------------------------------------- |
+| `TERMS_ACCEPTANCE_REQUIRED` | `403`  | Any enforced route, `POST /users/sign_up`         | `effectiveVersion`                                    |
+| `TERMS_VERSION_SUPERSEDED`  | `409`  | `POST /legal/terms/accept`, `POST /users/sign_up` | `effectiveVersion` (`null` when nothing is effective) |
+| `STALE_DRAFT`               | `409`  | AdminCP draft save and announce                   | `revision` (the current one)                          |
+| `UPCOMING_RELEASE_EXISTS`   | `409`  | AdminCP announce                                  | `version`                                             |
+| `EFFECTIVE_AT_IN_PAST`      | `400`  | AdminCP draft save and announce                   | `now` (database clock)                                |
+| `INCOMPLETE_TRANSLATIONS`   | `400`  | AdminCP announce                                  | `issues`                                              |
+| `EMAIL_UNAVAILABLE`         | `400`  | AdminCP announce                                  | none                                                  |
+| `NO_DRAFT`                  | `404`  | AdminCP announce                                  | none                                                  |
+
+The AdminCP codes come from `PUT /admin/legal/{kind}/draft` and
+`POST /admin/legal/{kind}/announce`. The draft carries a `revision`; a save or
+announce names the revision it was loaded or reviewed at, and any other one is
+`STALE_DRAFT`. Announce also takes a `requestKey` (a UUID per confirmation), so
+retrying the same request returns the version it created with
+`replayed: true`.
+
+## Related
+
+<Cards>
+  <Card
+    title="Legal documents"
+    href="/docs/dev/legal"
+    description="How versions resolve, the public pages and the layout components."
+  />
+  <Card
+    title="Routes"
+    href="/docs/dev/plugins/api/routes"
+    description="Everything else buildRoute accepts."
+  />
+  <Card
+    title="Fetcher"
+    href="/docs/dev/fetcher"
+    description="Typed status codes and bodies for every route call."
+  />
+</Cards>

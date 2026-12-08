@@ -228,6 +228,7 @@ export const acceptTermsRoute = buildRoute({
  * A dismissal, not consent; it never writes a Terms acceptance.
  */
 export const dismissPrivacyNoticeRoute = buildRoute({
+  allowWhenOffline: true,
   termsAcceptance: "exempt",
   route: {
     method: "post",
