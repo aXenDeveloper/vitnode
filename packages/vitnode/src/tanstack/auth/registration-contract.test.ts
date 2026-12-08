@@ -154,12 +154,13 @@ describe("the sign-up input schema", () => {
     expect(signUpInputSchema.safeParse({ ...valid, name }).success).toBe(true);
   });
 
-  it("does not accept a terms field it would forward", () => {
-    // The tick is a local precondition; the API has no field for it, so it is
-    // stripped rather than sent.
-    const parsed = signUpInputSchema.parse({ ...valid, terms: true });
+  it("forwards the exact Terms version and language, never a bare tick", () => {
+    const terms = { accepted: true, languageCode: "en", version: 3 };
 
-    expect(parsed).not.toHaveProperty("terms");
+    expect(signUpInputSchema.parse({ ...valid, terms }).terms).toEqual(terms);
+    expect(signUpInputSchema.safeParse({ ...valid, terms: true }).success).toBe(
+      false,
+    );
   });
 });
 

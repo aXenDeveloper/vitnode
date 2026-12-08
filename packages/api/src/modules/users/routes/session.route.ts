@@ -6,6 +6,10 @@ import { resolveEditorUploadKinds } from "@/lib/editor-upload-policy";
 import { resolveMentionPolicy } from "@/lib/mentions/policy";
 import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 import { getNotificationState } from "@/models/notifications/inbox";
+import {
+  loadMemberLegalStatus,
+  zodMemberLegalStatus,
+} from "@/modules/legal/lib/status";
 import { zodNotificationState } from "@/modules/notifications/notifications.schema";
 
 export const sessionRoute = buildRoute({
@@ -60,6 +64,12 @@ export const sessionRoute = buildRoute({
                 .describe(
                   "Set while the session's account is suspended; `user` is then `null`",
                 ),
+              legal: zodMemberLegalStatus
+                .nullable()
+                .optional()
+                .describe(
+                  "The member's Terms of Service standing and the Privacy Policy notice to show; `null` for guests",
+                ),
             }),
           },
         },
@@ -78,15 +88,24 @@ export const sessionRoute = buildRoute({
       });
     }
 
-    const [{ isAdmin, isModerator }, notifications, mentions, uploadKinds] =
-      await Promise.all([
-        getStaffFlags(c, user),
-        getNotificationState(c.get("db"), user.id),
-        resolveMentionPolicy(c),
-        resolveEditorUploadKinds(c),
-      ]);
+    const [
+      { isAdmin, isModerator },
+      notifications,
+      mentions,
+      uploadKinds,
+      legal,
+    ] = await Promise.all([
+      getStaffFlags(c, user),
+      getNotificationState(c.get("db"), user.id),
+      resolveMentionPolicy(c),
+      resolveEditorUploadKinds(c),
+      loadMemberLegalStatus(c, user),
+    ]);
+    // Personalized state: never stored by a shared cache.
+    c.header("Cache-Control", "private, no-store");
 
     return c.json({
+      legal,
       user: {
         ...user,
         canMention: mentions.canMention,

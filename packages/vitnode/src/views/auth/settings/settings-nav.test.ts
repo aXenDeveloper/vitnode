@@ -13,13 +13,21 @@ describe("visibleSettingsNavItems", () => {
       "security",
       "standing",
       "privacy",
+      "legal",
     ]);
   });
 
   it("hides Security when passkeys are switched off", () => {
     expect(
       visibleSettingsNavItems({ passkeys: false }).map(item => item.key),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "standing",
+      "privacy",
+      "legal",
+    ]);
   });
 
   it("shows Connected accounts only while an SSO provider is configured", () => {
@@ -35,12 +43,20 @@ describe("visibleSettingsNavItems", () => {
       "sso",
       "standing",
       "privacy",
+      "legal",
     ]);
     expect(
       visibleSettingsNavItems({ passkeys: false, sso: [] }).map(
         item => item.key,
       ),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "standing",
+      "privacy",
+      "legal",
+    ]);
   });
 
   it("shows AI usage only while the site has an AI model configured", () => {
@@ -56,12 +72,20 @@ describe("visibleSettingsNavItems", () => {
       "ai",
       "standing",
       "privacy",
+      "legal",
     ]);
     expect(
       visibleSettingsNavItems({ ai: { models: [] }, passkeys: false }).map(
         item => item.key,
       ),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "standing",
+      "privacy",
+      "legal",
+    ]);
   });
 
   it("hides AI usage from a member without any AI feature", () => {
@@ -71,6 +95,13 @@ describe("visibleSettingsNavItems", () => {
         aiFeatures: false,
         passkeys: false,
       }).map(item => item.key),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "standing",
+      "privacy",
+      "legal",
+    ]);
   });
 });

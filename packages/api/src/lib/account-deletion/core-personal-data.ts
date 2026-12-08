@@ -22,13 +22,16 @@ import {
 } from "@/database/warnings";
 import { manifest } from "@/manifest";
 
+import { exportLegalRecords } from "../legal-personal-data.server";
 import { definePersonalData } from "../personal-data";
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 /**
- * Core's own tables. Rows that cascade with `core_users` need nothing here;
- * these are the ones that outlive the account and still say who it was.
+ * Core's own tables. Rows that cascade with `core_users` need nothing in
+ * `erase` - Terms acceptances, Privacy Policy notice dismissals and legal
+ * email delivery rows included: they are removed with the account. `erase`
+ * handles the ones that outlive the account and still say who it was.
  */
 export const corePersonalData = definePersonalData({
   export: async ({ c, userId }) => {
@@ -46,6 +49,7 @@ export const corePersonalData = definePersonalData({
       sanctions,
       reports,
       deletions,
+      legal,
     ] = await Promise.all([
       db
         .select({
@@ -170,6 +174,7 @@ export const corePersonalData = definePersonalData({
         })
         .from(core_users_deletions)
         .where(eq(core_users_deletions.userId, userId)),
+      exportLegalRecords(db, userId),
     ]);
 
     return {
@@ -223,6 +228,7 @@ export const corePersonalData = definePersonalData({
         createdAt: iso(row.createdAt),
         cancelledAt: iso(row.cancelledAt),
       })),
+      ...legal,
     };
   },
 

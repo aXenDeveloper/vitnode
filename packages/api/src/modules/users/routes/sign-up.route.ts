@@ -1,7 +1,18 @@
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
+import { legalTermsAcceptedEvent } from "@/events/legal";
 import { describeError } from "@/lib/error-details";
+import {
+  LEGAL_ERROR_CODES,
+  zodTermsAcceptanceRequiredError,
+} from "@/lib/legal";
+import {
+  acceptTermsVersion,
+  TermsVersionSupersededError,
+  throwTermsSuperseded,
+} from "@/lib/legal-accept.server";
+import { loadLegalSnapshot } from "@/lib/legal.server";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { EmailVerificationModel } from "@/models/email-verification";
 import { PasswordModel } from "@/models/password";
@@ -32,9 +43,23 @@ export const zodSignUpSchema = z.object({
     example: "Test123!",
   }),
   newsletter: z.boolean().default(false).optional(),
+  /**
+   * The Terms of Service version the form displayed and the member
+   * explicitly accepted. Required while a Terms version is effective; the
+   * API checks it is still the effective one and records the acceptance in
+   * the account's transaction. Ignored while no Terms version is effective.
+   */
+  terms: z
+    .object({
+      accepted: z.literal(true),
+      languageCode: z.string().min(1).max(20),
+      version: z.number().int().min(1),
+    })
+    .optional(),
 });
 
 export const signUpRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     description: "Create a new user",
@@ -67,8 +92,16 @@ export const signUpRoute = buildRoute({
       400: {
         description: "Bad Request",
       },
+      403: {
+        content: {
+          "application/json": { schema: zodTermsAcceptanceRequiredError },
+        },
+        description:
+          "A Terms of Service version is effective and the request did not accept it",
+      },
       409: {
-        description: "Email or name already exists",
+        description:
+          "Email or name already exists, or `TERMS_VERSION_SUPERSEDED`: the accepted Terms version is no longer the effective one (show the new text and ask again)",
       },
     },
   },
@@ -77,10 +110,55 @@ export const signUpRoute = buildRoute({
     const hashedPassword = await new PasswordModel().encryptPassword(
       c.req.valid("json").password,
     );
-    const data = await new UserModel().signUp(
-      { ...c.req.valid("json"), hashedPassword },
-      c,
-    );
+    const { terms, ...input } = c.req.valid("json");
+    // A cheap early answer for a form that showed no Terms; the authoritative
+    // check runs under the Terms lock in the account's transaction.
+    const snapshot = await loadLegalSnapshot(c);
+    if (snapshot.terms.effective && !terms) {
+      return c.json(
+        {
+          code: LEGAL_ERROR_CODES.termsAcceptanceRequired,
+          effectiveVersion: snapshot.terms.effective.version,
+        },
+        403,
+      );
+    }
+    let accepted: Awaited<ReturnType<typeof acceptTermsVersion>> | undefined;
+    let data: Awaited<ReturnType<UserModel["signUp"]>>;
+    try {
+      data = await new UserModel().signUp(
+        {
+          ...input,
+          hashedPassword,
+          inTransaction:
+            snapshot.terms.effective && terms
+              ? async (tx, user) => {
+                  accepted = await acceptTermsVersion(tx, {
+                    languageCode: terms.languageCode,
+                    source: "sign_up",
+                    userId: user.id,
+                    version: terms.version,
+                  });
+                }
+              : undefined,
+        },
+        c,
+      );
+    } catch (error) {
+      if (error instanceof TermsVersionSupersededError) {
+        return throwTermsSuperseded(error);
+      }
+      throw error;
+    }
+    if (accepted) {
+      await c.get("events").emit(legalTermsAcceptedEvent, {
+        languageCode: accepted.languageCode,
+        source: "sign_up",
+        userId: data.id,
+        version: accepted.version,
+        versionId: accepted.versionId,
+      });
+    }
 
     if (data.emailVerified) {
       await new SessionModel(c).createSessionByUserId(data.id);

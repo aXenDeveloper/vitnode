@@ -21,6 +21,11 @@ import {
   canAccessAuthenticatedRoute,
   canAccessGuestRoute,
 } from "../auth/state";
+import {
+  isTermsAcceptanceRequired,
+  isTermsGateOpenPath,
+  TERMS_ACCEPT_PATH,
+} from "../legal/terms-gate";
 
 /** The narrowest slice of a route's context these guards read. */
 export interface PluginRouteGuardContext {
@@ -45,7 +50,23 @@ export const pluginRouteGuard = (
     return async ({ context, location }) => {
       const auth = await ensureAuthState(context.queryClient);
 
-      if (canAccessAuthenticatedRoute(auth)) return { auth };
+      if (canAccessAuthenticatedRoute(auth)) {
+        // Outstanding Terms: member-only pages wait behind the acceptance
+        // screen. Public pages stay readable (with a banner), and the API
+        // refuses the member's writes either way.
+        if (
+          isTermsAcceptanceRequired(auth.session) &&
+          !isTermsGateOpenPath(location.pathname)
+        ) {
+          // oxlint-disable-next-line typescript/only-throw-error
+          throw redirect({
+            search: { returnTo: returnToFor(location) },
+            to: TERMS_ACCEPT_PATH,
+          });
+        }
+
+        return { auth };
+      }
 
       // TanStack Router's own control-flow signal: `redirect()` returns a typed
       // redirect object the router catches and turns into a navigation, or a

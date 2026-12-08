@@ -406,6 +406,18 @@ export const signUpInputSchema = z.object({
     .regex(/^(?!.* {2})[\p{L}\p{N}._@ -]*$/u),
   newsletter: z.boolean().optional(),
   password: z.string().min(8).max(1024),
+  /**
+   * The exact Terms of Service version and language the visitor agreed to,
+   * recorded in the same transaction as the account. Absent while no Terms
+   * are in effect.
+   */
+  terms: z
+    .object({
+      accepted: z.literal(true),
+      languageCode: z.string().min(1).max(20),
+      version: z.number().int().min(1),
+    })
+    .optional(),
 });
 
 export type SignUpInput = z.infer<typeof signUpInputSchema>;
@@ -449,7 +461,8 @@ export type SignUpResult =
         | "invalid"
         | "name_exists"
         | "rate_limited"
-        | "server_error";
+        | "server_error"
+        | "terms_changed";
     };
 
 export type PasswordResetRequestResult =
@@ -477,7 +490,13 @@ export const signUpResultFromStatus = (
   }
 
   if (status === 400) return { ok: false, reason: "invalid" };
+  // `TERMS_ACCEPTANCE_REQUIRED` (Terms took effect after the form loaded) or
+  // `TERMS_VERSION_SUPERSEDED` (a newer version did): show the new text.
+  if (status === 403) return { ok: false, reason: "terms_changed" };
   if (status === 409) {
+    if (conflict?.includes("TERMS_VERSION_SUPERSEDED")) {
+      return { ok: false, reason: "terms_changed" };
+    }
     const reason = signUpConflictReason(conflict ?? "");
 
     return {

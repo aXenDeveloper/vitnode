@@ -7,6 +7,7 @@ import { UserPresenceModel } from "@/models/user-presence";
 import { presenceResponseHeaders, zodUserPresence } from "../presence.schema";
 
 export const presenceBatchRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     description: `Presence of up to ${PRESENCE_BATCH_MAX_USERS} members at once - for member lists, comment threads and anything else showing many users. Unknown IDs are left out.`,

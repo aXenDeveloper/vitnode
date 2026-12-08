@@ -23,6 +23,7 @@ const viewerKey = (c: Context): string => {
 };
 
 export const popularityRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     description:

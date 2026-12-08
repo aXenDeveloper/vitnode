@@ -14,6 +14,8 @@ import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { InputGroupAddon } from "@/components/ui/input-group";
 
+import type { SignUpTermsDocument } from "./schema";
+
 import { PasswordInput } from "../components/password-input";
 import { type SignUpSubmit, useSignUpForm } from "./use-sign-up-form";
 
@@ -23,16 +25,38 @@ export const SignUpFormContent = ({
   captcha,
   isEmail,
   onSignUp,
+  onTermsChanged,
+  privacyHref,
+  termsDocument,
   termsHref = "/terms",
 }: {
   captcha: z.infer<typeof routeMiddlewareSchema>["captcha"];
 
   isEmail: boolean;
   onSignUp: SignUpSubmit;
+  /** Called when the Terms changed after the form loaded. */
+  onTermsChanged?: () => Promise<void> | void;
+  /** Where the published Privacy Policy lives, when there is one. */
+  privacyHref?: string;
+  /**
+   * The effective Terms of Service: their label is the checkbox's, and their
+   * exact version and language are submitted with the account.
+   */
+  termsDocument?: null | SignUpTermsDocument;
   termsHref?: string;
 }) => {
   const t = useTranslations("core.auth.sign_up");
-  const { formSchema, onSubmit } = useSignUpForm({ onSignUp });
+  const { formSchema, onSubmit } = useSignUpForm({
+    onSignUp,
+    onTermsChanged,
+    termsDocument,
+  });
+
+  // An empty label means the admin kept the built-in one.
+  const termsLabel =
+    termsDocument && termsDocument.acceptanceLabel !== ""
+      ? termsDocument.acceptanceLabel
+      : t("terms.label");
 
   return (
     <AutoForm
@@ -97,14 +121,41 @@ export const SignUpFormContent = ({
           component: props => (
             <AutoFormCheckbox
               {...props}
-              description={t.rich("terms.desc", {
-                link: text => (
-                  <Link className="text-primary" to={termsHref}>
-                    {text}
-                  </Link>
-                ),
-              })}
-              label={t("terms.label")}
+              description={
+                termsDocument
+                  ? t.rich(
+                      privacyHref
+                        ? "terms.desc_versioned_privacy"
+                        : "terms.desc_versioned",
+                      {
+                        privacy: text => (
+                          <Link
+                            className="text-primary underline-offset-4 hover:underline"
+                            to={privacyHref ?? "/privacy"}
+                          >
+                            {text}
+                          </Link>
+                        ),
+                        terms: text => (
+                          <Link
+                            className="text-primary underline-offset-4 hover:underline"
+                            to={termsHref}
+                          >
+                            {text}
+                          </Link>
+                        ),
+                        version: termsDocument.version,
+                      },
+                    )
+                  : t.rich("terms.desc", {
+                      link: text => (
+                        <Link className="text-primary" to={termsHref}>
+                          {text}
+                        </Link>
+                      ),
+                    })
+              }
+              label={termsLabel}
             />
           ),
         },

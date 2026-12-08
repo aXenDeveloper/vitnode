@@ -20,6 +20,7 @@ import { useSSOCallback } from "@/views/auth/sso/callback/use-sso-callback";
 import { useSSOEmailConfirm } from "@/views/auth/sso/callback/use-sso-email-confirm";
 
 import { RouteMessages } from "../i18n/route-messages";
+import { termsAwareDestination } from "../legal/terms-gate";
 import { ssoSettingsHref } from "../sso-connections/route-search";
 import {
   requestPasswordResetAction,
@@ -161,15 +162,19 @@ export const SsoCallbackRouteContent = (props: SsoCallbackRouteProps) => {
 /** Where an SSO sign-in lands once it is complete. */
 const useSignedInDestination = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   // The front page, through the same rule the login form uses. There is no
   // `returnTo` to honour here and there must not be: this URL is built by the
   // provider (or emailed) from what the API registered, so anything in its
   // query came from outside.
   return () => {
-    void router.navigate(
-      parseInternalDestination(postAuthDestination(undefined)),
-    );
+    void termsAwareDestination(
+      queryClient,
+      postAuthDestination(undefined),
+    ).then(async target => {
+      await router.navigate(parseInternalDestination(target));
+    });
   };
 };
 

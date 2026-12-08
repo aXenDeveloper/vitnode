@@ -4,6 +4,7 @@ import {
   VITNODE_WEBSITE_URL,
 } from "@vitnode/core/lib/docs-links";
 import { GLOBAL_NAMESPACE, RouteMessages } from "@vitnode/core/tanstack/i18n";
+import { LegalLinks } from "@vitnode/core/tanstack/legal";
 import { Heart } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -36,7 +37,9 @@ const MainFooterContent = () => {
           })}
         </p>
 
-        <nav aria-label="VitNode" className="flex items-center gap-5">
+        <nav aria-label="VitNode" className="flex flex-wrap items-center gap-5">
+          {/* Terms of Service and Privacy Policy, once published in the AdminCP. */}
+          <LegalLinks className="hover:text-foreground transition-colors" />
           <a
             className="hover:text-foreground transition-colors"
             href={VITNODE_DOCS_URL}

@@ -186,6 +186,11 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           href: "/admin/core/system/files",
           permission: staffPermissionArgs(admin.files.canView),
         },
+        {
+          title: key("admin.global.nav.system.legal"),
+          href: "/admin/core/system/legal",
+          permission: staffPermissionArgs(admin.legal.canView),
+        },
       ],
     },
     {

@@ -6,6 +6,7 @@ export const SETTINGS_ROOT_HREF = "/settings";
 export type SettingsNavKey =
   | "ai"
   | "devices"
+  | "legal"
   | "notifications"
   | "overview"
   | "privacy"
@@ -43,6 +44,7 @@ export const SETTINGS_NAV_ITEMS: readonly SettingsNavItem[] = [
   { group: "preferences", href: "/settings/ai", key: "ai" },
   { group: "safety", href: "/settings/standing", key: "standing" },
   { group: "safety", href: "/settings/privacy", key: "privacy" },
+  { group: "safety", href: "/settings/legal", key: "legal" },
 ];
 
 /** The items under each non-empty group, groups in display order. */

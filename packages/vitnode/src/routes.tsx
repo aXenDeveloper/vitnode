@@ -28,6 +28,7 @@ import {
 import { ADMIN_FILES_NAMESPACES } from "./tanstack/admin/files/route";
 import { normalizeAdminFilesRouteSearch } from "./tanstack/admin/files/route-search";
 import { ADMIN_GENERAL_NAMESPACES } from "./tanstack/admin/general/route";
+import { ADMIN_LEGAL_NAMESPACES } from "./tanstack/admin/legal/namespaces";
 import { ADMIN_NOTIFICATIONS_NAMESPACES } from "./tanstack/admin/notifications/route";
 import { ADMIN_PLUGINS_NAMESPACES } from "./tanstack/admin/plugins/route";
 import { normalizeQueueRouteSearch } from "./tanstack/admin/queue/route-search";
@@ -68,6 +69,11 @@ import {
 } from "./tanstack/auth/verify-email";
 import { MY_FILES_NAMESPACES } from "./tanstack/files/route";
 import { normalizeMyFilesRouteSearch } from "./tanstack/files/route-search";
+import { LEGAL_NAMESPACES } from "./tanstack/legal/namespaces";
+import {
+  normalizeLegalChangesSearch,
+  normalizeTermsAcceptSearch,
+} from "./tanstack/legal/route-search";
 import { normalizeModcpApprovalsSearch } from "./tanstack/moderation/approvals-route-search";
 import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
 import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
@@ -169,6 +175,64 @@ export const routes = defineRoutes([
     search: normalizeSsoCallbackSearch,
   }),
 
+  page("/terms", {
+    component: lazy(() => import("./pages/legal/terms")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/terms/versions", {
+    component: lazy(() => import("./pages/legal/terms-history")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: () => <FeedPendingSkeleton rows={3} />,
+  }),
+
+  page("/terms/versions/:version", {
+    component: lazy(() => import("./pages/legal/terms-version")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/terms/versions/:version/changes", {
+    component: lazy(() => import("./pages/legal/terms-changes")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+    search: normalizeLegalChangesSearch,
+  }),
+
+  page("/privacy", {
+    component: lazy(() => import("./pages/legal/privacy")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/privacy/versions", {
+    component: lazy(() => import("./pages/legal/privacy-history")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: () => <FeedPendingSkeleton rows={3} />,
+  }),
+
+  page("/privacy/versions/:version", {
+    component: lazy(() => import("./pages/legal/privacy-version")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/privacy/versions/:version/changes", {
+    component: lazy(() => import("./pages/legal/privacy-changes")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+    search: normalizeLegalChangesSearch,
+  }),
+
+  page("/terms/accept", {
+    component: lazy(() => import("./pages/legal/terms-accept")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+    requires: "authenticated",
+    search: normalizeTermsAcceptSearch,
+  }),
+
   layout("/settings", {
     component: lazy(() => import("./pages/settings/layout")),
     // Declared rather than loaded inside `load`, because this frame's crumb
@@ -214,6 +278,12 @@ export const routes = defineRoutes([
       page("privacy", {
         component: lazy(() => import("./pages/settings/privacy")),
         pendingComponent: FormPendingSkeleton,
+      }),
+
+      page("legal", {
+        component: lazy(() => import("./pages/settings/legal")),
+        messages: LEGAL_NAMESPACES,
+        pendingComponent: () => <FeedPendingSkeleton rows={3} />,
       }),
 
       page("standing", {
@@ -357,6 +427,20 @@ export const routes = defineRoutes([
         search: normalizeAiHistoryRouteSearch,
       }),
     ],
+  }),
+
+  page("/admin/core/system/legal", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/legal")),
+    messages: ADMIN_LEGAL_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+  }),
+
+  page("/admin/core/system/legal/:kind", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/legal-editor")),
+    messages: ADMIN_LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
   }),
 
   page("/admin/core/system/general", {

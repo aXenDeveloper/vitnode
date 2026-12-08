@@ -1,5 +1,6 @@
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
+import { LegalLinks } from '@vitnode/core/tanstack/legal'
 import { Heart } from 'lucide-react'
 
 import {
@@ -147,14 +148,17 @@ export const SiteFooter = () => (
           </a>{' '}
           and contributors.
         </p>
-        <a
-          className="hover:text-foreground font-medium underline-offset-4 hover:underline"
-          href={LICENSE_URL}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Open source · MIT licence
-        </a>
+        <nav aria-label="Legal" className="flex flex-wrap items-center gap-4">
+          <LegalLinks className="hover:text-foreground font-medium underline-offset-4 hover:underline" />
+          <a
+            className="hover:text-foreground font-medium underline-offset-4 hover:underline"
+            href={LICENSE_URL}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Open source · MIT licence
+          </a>
+        </nav>
         <p>All the ambition. None of the licence fees.</p>
       </div>
     </div>

@@ -49,6 +49,7 @@ const zodContentTypeId = z.string().trim().min(1).max(100);
 const zodLocale = z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH).optional();
 
 export const contentViewRecordRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     path: "/views",

@@ -5,6 +5,7 @@ import {
   LinkIcon,
   MenuIcon,
   MonitorSmartphoneIcon,
+  ScaleIcon,
   ShieldCheckIcon,
   SparklesIcon,
   UserRoundIcon,
@@ -42,6 +43,7 @@ const ICONS: Record<
 > = {
   ai: SparklesIcon,
   devices: MonitorSmartphoneIcon,
+  legal: ScaleIcon,
   notifications: BellIcon,
   overview: UserRoundIcon,
   privacy: DatabaseIcon,
