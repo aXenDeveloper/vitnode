@@ -17,6 +17,6 @@ export const manifest = {
   description: "Payments demo: buy one fixed-price item with a hosted checkout, to see VitNode payments end to end.",
   author: null,
   license: null,
-  version: "0.1.0",
+  version: "2.0.0-canary.14",
   updates: pluginInfo.updates ?? null,
 } as const

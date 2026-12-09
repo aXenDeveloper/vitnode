@@ -99,7 +99,10 @@ export const SignUpFormContent = ({
               {...props}
               description={t.rich("terms.desc", {
                 link: text => (
-                  <Link className="text-primary" to={termsHref}>
+                  <Link
+                    className="text-primary underline-offset-4 hover:underline"
+                    to={termsHref}
+                  >
                     {text}
                   </Link>
                 ),

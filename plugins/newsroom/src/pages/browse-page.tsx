@@ -50,7 +50,7 @@ const BrowsePage = ({
 
       <nav aria-label={t("pagination")} className="flex items-center gap-2">
         <button
-          className="rounded-md border px-3 py-2 disabled:opacity-50"
+          className="rounded-md border px-3 py-2 disabled:opacity-50 pointer-coarse:min-h-11"
           disabled={search.page <= 1}
           onClick={() => {
             void navigate({
@@ -68,7 +68,7 @@ const BrowsePage = ({
         </span>
 
         <button
-          className="rounded-md border px-3 py-2 disabled:opacity-50"
+          className="rounded-md border px-3 py-2 disabled:opacity-50 pointer-coarse:min-h-11"
           disabled={search.page >= BROWSE_LAST_PAGE}
           onClick={() => {
             void navigate({

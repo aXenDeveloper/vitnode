@@ -25,10 +25,11 @@ const ToggleGroupContext = React.createContext<
   orientation: "horizontal",
 });
 
+// The touch insets keep each item's hit area at 44px tall on coarse pointers.
 const SEGMENTED_ITEM_SIZE = {
-  default: "h-8 px-3",
-  lg: "h-9 px-3.5",
-  sm: "h-7 px-2.5",
+  default: "h-8 px-3 pointer-coarse:after:-inset-y-1.5",
+  lg: "h-9 px-3.5 pointer-coarse:after:-inset-y-1",
+  sm: "h-7 px-2.5 pointer-coarse:after:-inset-y-2",
 } as const;
 
 const SelectionIndicator = ({

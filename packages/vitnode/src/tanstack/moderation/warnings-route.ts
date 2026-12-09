@@ -4,12 +4,15 @@ import type { PluginRouteTranslator } from "@/routing";
 import type { ModcpWarningsFilter } from "@/views/moderation/warnings/warnings-api";
 
 import { asSearchValue, readPageSize } from "@/lib/table-params";
-import { warningsListQueryOptions } from "@/views/moderation/warnings/warnings-api";
+import {
+  warningReasonsQueryOptions,
+  warningsListQueryOptions,
+} from "@/views/moderation/warnings/warnings-api";
 
 import type { AuthenticatedState } from "../auth/state";
 import type { ModcpRouteData } from "./route";
 
-import { requireModeratorRoute } from "./route";
+import { requireModeratorRoute, warmModcpNavCounts } from "./route";
 
 export const MODCP_WARNINGS_PAGE_SIZE = 25;
 const MAX_PAGE = 10_000;
@@ -91,10 +94,17 @@ export const loadModcpWarningsRoute = async ({
   t: PluginRouteTranslator;
 }): Promise<ModcpRouteData> => {
   requireModeratorRoute(auth);
-  await queryClient.query({
-    ...warningsListQueryOptions(modcpWarningsFilter(search)),
-    staleTime: "static",
-  });
+  await Promise.all([
+    queryClient.query({
+      ...warningsListQueryOptions(modcpWarningsFilter(search)),
+      staleTime: "static",
+    }),
+    // The reason filter renders only once reasons exist; warming them keeps
+    // it from popping in and nudging the member filter after hydration. A
+    // failure is left to the filter's own query.
+    queryClient.query(warningReasonsQueryOptions()).catch(() => undefined),
+    warmModcpNavCounts(queryClient),
+  ]);
 
   return {
     description: t("core.moderation.warn.list.desc"),

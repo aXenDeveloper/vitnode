@@ -37,13 +37,47 @@ interface ContentCommentsContextValue {
   requestWarn: (node: ContentCommentNode<unknown>) => void;
 }
 
+const hasNamespace = (messages: unknown, namespace: string): boolean =>
+  namespace
+    .split(".")
+    .reduce<unknown>(
+      (node, key) =>
+        node !== null && typeof node === "object"
+          ? (node as Record<string, unknown>)[key]
+          : undefined,
+      messages,
+    ) !== undefined;
+
 /**
  * Adds the comment messages to the ones the page already provides, so a
  * plugin's own layout inside a comments root keeps its translations.
  */
 const CommentsMessages = ({ children }: { children: React.ReactNode }) => {
-  const locale = useLocale();
   const pageMessages = useMessages();
+  // Routes with comments usually declare `core.comments` already. Fetching
+  // the same messages again would suspend the section, so the server would
+  // stream its skeleton first and swap it out a frame later.
+  const provided = CONTENT_COMMENTS_NAMESPACES.every(namespace =>
+    hasNamespace(pageMessages, namespace),
+  );
+
+  return provided ? (
+    <>{children}</>
+  ) : (
+    <LoadedCommentsMessages pageMessages={pageMessages}>
+      {children}
+    </LoadedCommentsMessages>
+  );
+};
+
+const LoadedCommentsMessages = ({
+  children,
+  pageMessages,
+}: {
+  children: React.ReactNode;
+  pageMessages: ReturnType<typeof useMessages>;
+}) => {
+  const locale = useLocale();
   const { data } = useSuspenseQuery(
     intlQueryOptions({ locale, namespaces: CONTENT_COMMENTS_NAMESPACES }),
   );

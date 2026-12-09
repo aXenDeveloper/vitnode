@@ -244,7 +244,7 @@ export const ComparedFields = ({
             {t("unchanged", { count: unchanged.length })}
             <ChevronDownIcon
               aria-hidden
-              className="size-4 shrink-0 transition-transform group-open:rotate-180"
+              className="size-4 shrink-0 transition-transform duration-150 ease-out group-open:rotate-180 motion-reduce:transition-none"
             />
           </summary>
           <div className="flex flex-col gap-5 border-t p-3">

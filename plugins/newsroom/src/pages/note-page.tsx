@@ -44,7 +44,7 @@ const NotePage = ({
       {NOTE_TABS.map(tab => (
         <button
           aria-pressed={search.tab === tab}
-          className="aria-pressed:bg-accent aria-pressed:text-accent-foreground rounded-md border px-3 py-2 capitalize"
+          className="aria-pressed:bg-accent aria-pressed:text-accent-foreground rounded-md border px-3 py-2 capitalize pointer-coarse:min-h-11"
           key={tab}
           onClick={() => {
             void navigate({ resetScroll: false, search: { tab } });

@@ -206,7 +206,10 @@ const RevisionChangesToggle = ({
     >
       <ChevronDownIcon
         aria-hidden
-        className={cn("transition-transform", open && "rotate-180")}
+        className={cn(
+          "transition-transform duration-200 ease-out motion-reduce:transition-none",
+          open && "rotate-180",
+        )}
       />
       {open ? t("hide_changes") : t("show_changes")}
     </Button>
@@ -350,7 +353,7 @@ export const RevisionRow = ({
         {!hasChanges ? (
           <p className="text-muted-foreground text-sm">{t("no_changes")}</p>
         ) : open ? (
-          <div className="bg-muted/40 animate-in fade-in-0 slide-in-from-top-1 rounded-lg border p-3 duration-150">
+          <div className="bg-muted/40 animate-in fade-in-0 slide-in-from-top-1 rounded-lg border p-3 duration-150 motion-reduce:animate-none">
             <p className="text-muted-foreground mb-2.5 text-xs">
               {t("changed_fields", {
                 fields: revision.changedFields.join(", "),

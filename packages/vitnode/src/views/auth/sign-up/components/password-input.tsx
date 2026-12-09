@@ -6,6 +6,7 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 import type { Input } from "@/components/ui/input";
 
 import { AutoFormLabel } from "@/components/form/common/label";
+import { useTypedBeforeHydration } from "@/components/form/common/typed-before-hydration";
 import { FormControl, FormMessage } from "@/components/ui/form";
 import {
   InputGroup,
@@ -32,6 +33,7 @@ export const PasswordInput = ({
   Omit<React.ComponentProps<typeof Input>, "type">) => {
   const t = useTranslations("core.auth.sign_up");
   const [openTooltip, setOpenTooltip] = React.useState(false);
+  const typedRef = useTypedBeforeHydration(field);
   const value: string = field.value ?? "";
   const regexArray = [
     {
@@ -61,9 +63,9 @@ export const PasswordInput = ({
       <TooltipProvider delay={0}>
         <Tooltip open={openTooltip}>
           <InputGroup>
-            <TooltipTrigger
-              render={
-                <FormControl>
+            <FormControl>
+              <TooltipTrigger
+                render={
                   <InputGroupInput
                     autoComplete="new-password"
                     type="password"
@@ -81,12 +83,13 @@ export const PasswordInput = ({
                       props.onChange?.(e);
                     }}
                     pattern={pattern ?? props.pattern}
+                    ref={typedRef}
                     value={field.value ?? ""}
                     {...props}
                   />
-                </FormControl>
-              }
-            />
+                }
+              />
+            </FormControl>
             <InputGroupAddon>
               <LockIcon />
             </InputGroupAddon>
@@ -95,17 +98,24 @@ export const PasswordInput = ({
             className="flex flex-col gap-2 text-sm"
             sideOffset={8}
           >
-            <span className="text-based font-semibold">
+            <span className="font-semibold">
               {t("password.requirements.label")}
             </span>
-            <ul className="space-y-1">
+            <ul className="flex flex-col gap-1">
               {regexArray.map(({ regex, id }) => (
                 <li className="flex items-center gap-1" key={id}>
                   {regex ? (
-                    <CheckIcon className="size-4" />
+                    <CheckIcon aria-hidden="true" className="size-4" />
                   ) : (
-                    <XIcon className="size-4" />
+                    <XIcon aria-hidden="true" className="size-4" />
                   )}
+                  <span className="sr-only">
+                    {t(
+                      regex
+                        ? "password.requirements.met"
+                        : "password.requirements.unmet",
+                    )}
+                  </span>
 
                   {t(`password.requirements.${id}`)}
                 </li>

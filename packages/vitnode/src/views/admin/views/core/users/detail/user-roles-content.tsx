@@ -295,7 +295,9 @@ const EditRolesForm = ({
                     {resolveRoleName(role, locale)}
                   </span>
                   <Button
-                    aria-label={t("removeRole")}
+                    aria-label={t("removeRole", {
+                      name: resolveRoleName(role, locale),
+                    })}
                     className="size-4"
                     onClick={() => {
                       const nextSecondary = secondaryIds.filter(

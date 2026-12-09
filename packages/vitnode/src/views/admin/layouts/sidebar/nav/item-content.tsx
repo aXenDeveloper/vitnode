@@ -177,7 +177,7 @@ export const ItemNavAdminContent = ({
         {content}
         <ChevronRight
           className={cn(
-            "transition-transform duration-200 group-data-panel-open/collapsible:rotate-90",
+            "transition-transform duration-200 ease-out group-data-panel-open/collapsible:rotate-90 motion-reduce:transition-none",
             !badge && "ms-auto",
           )}
         />

@@ -42,7 +42,7 @@ export const EmailConfirmationView = ({ email }: { email: string }) => {
           {t.rich("resend", {
             link: text => (
               <Link
-                className="text-primary font-semibold"
+                className="text-primary relative font-semibold underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5"
                 onClick={() => {
                   rememberEmail(email);
                 }}

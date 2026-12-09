@@ -26,6 +26,7 @@ import {
   useFormField,
 } from "../../ui/form";
 import { AutoFormFieldSlot } from "../auto-form";
+import { htmlPatternOrUndefined } from "../common/html-pattern";
 import { AutoFormTip, hasTipContent } from "../common/tip";
 
 const reconcileRowKeys = (previous: number[], length: number): number[] => {
@@ -201,9 +202,8 @@ export const AutoFormArray = ({
                           pattern:
                             typeof fieldParams === "object" &&
                             fieldParams &&
-                            "pattern" in fieldParams &&
-                            typeof fieldParams.pattern === "string"
-                              ? fieldParams.pattern
+                            "pattern" in fieldParams
+                              ? htmlPatternOrUndefined(fieldParams.pattern)
                               : undefined,
                           type:
                             typeof fieldParams === "object" &&

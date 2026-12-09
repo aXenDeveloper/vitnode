@@ -23,7 +23,7 @@ const Cta = ({ data }: BlockComponentProps<CtaData>) => (
 
     {isValidNavigationHref(data.href) ? (
       <a
-        className="bg-primary text-primary-foreground hover:bg-primary/80 focus-visible:ring-ring/50 inline-flex w-fit shrink-0 items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:outline-none"
+        className="bg-primary text-primary-foreground hover:bg-primary/80 focus-visible:ring-ring/50 relative inline-flex w-fit shrink-0 items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1"
         href={data.href}
       >
         {data.label}

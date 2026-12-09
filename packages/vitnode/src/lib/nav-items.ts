@@ -44,6 +44,17 @@ export interface NavItemAction {
    */
   panel: React.ComponentType<NavItemPanelProps>;
   /**
+   * Optional. A React hook, called on every render of the button, returning a
+   * function that loads what the panel needs (its code, messages, first data)
+   * so it opens without suspending. Surfaces call it when the user shows
+   * intent (hover, focus, press), and the mobile bottom bar also once the
+   * browser is idle: a tap gives no warning, and a panel that suspends on
+   * open cannot focus its input inside the tap, so phones keep the keyboard
+   * down. Return a stable function (`React.useCallback`), idempotent and
+   * cheap to call again.
+   */
+  usePrepare?: () => () => void;
+  /**
    * A React hook, called on every render of the button: return `null` to hide
    * the item (for example for guests), or the badge count and accessible label.
    */

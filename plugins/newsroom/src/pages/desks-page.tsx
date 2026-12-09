@@ -15,7 +15,7 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { FolderTreeIcon } from "lucide-react";
+import { FolderTreeIcon, PenLineIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { desksQueryOptions } from "./desk-queries";
@@ -79,6 +79,7 @@ const DesksPage = ({ loaderData }: PluginRoutePageProps<DesksPageData>) => {
           className={buttonVariants({ className: "self-start" })}
           href={letterNewHref()}
         >
+          <PenLineIcon aria-hidden="true" />
           {t("new_letter")}
         </HrefLink>
       </header>

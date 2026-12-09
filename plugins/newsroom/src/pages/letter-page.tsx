@@ -27,7 +27,7 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { EyeOffIcon } from "lucide-react";
+import { EyeOffIcon, PenLineIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -96,6 +96,10 @@ const loadLetter = async (
 
 type LetterPageData = Awaited<ReturnType<typeof loadLetter>>;
 
+/** A desk in the trail: one line of small text, with a 44px tap area on touch. */
+const TRAIL_LINK =
+  "hover:text-foreground relative transition-colors pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5";
+
 export const route = defineRoute<LetterPageData, LetterSearch>({
   load: async ({ context, params }) => await loadLetter(context, params.slug),
 
@@ -150,17 +154,14 @@ const LetterView = ({
         <nav aria-label={t("desk")}>
           <ol className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm leading-relaxed">
             <li>
-              <HrefLink className="hover:text-foreground" href={DESKS_HREF}>
+              <HrefLink className={TRAIL_LINK} href={DESKS_HREF}>
                 {t("desks")}
               </HrefLink>
             </li>
             {item.deskTrail.map(desk => (
               <li className="flex items-center gap-2" key={desk.id}>
                 <span aria-hidden="true">/</span>
-                <HrefLink
-                  className="hover:text-foreground"
-                  href={deskHref(desk.slug)}
-                >
+                <HrefLink className={TRAIL_LINK} href={deskHref(desk.slug)}>
                   {desk.name}
                 </HrefLink>
               </li>
@@ -185,18 +186,21 @@ const LetterView = ({
         </Alert>
       ) : null}
 
+      {/* Edit and Report arrive after the page paints, so they go last:
+      nothing already on screen moves when they do. */}
       <nav aria-label={t("actions")} className="flex flex-wrap gap-2">
+        <HrefLink
+          className={buttonVariants({ variant: "ghost" })}
+          href={letterNewHref(item.desk)}
+        >
+          <PenLineIcon aria-hidden="true" />
+          {t("new")}
+        </HrefLink>
         <LetterActions
           can={permissions.of(item.id)}
           id={item.id}
           title={item.title}
         />
-        <HrefLink
-          className={buttonVariants({ variant: "ghost" })}
-          href={letterNewHref(item.desk)}
-        >
-          {t("new")}
-        </HrefLink>
       </nav>
 
       <RichTextContent

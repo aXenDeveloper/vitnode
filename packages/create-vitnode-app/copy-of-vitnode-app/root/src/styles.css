@@ -18,8 +18,6 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.018 258);
   --primary: oklch(0.54 0.17 262);
-  /* Primary as text (links, accents). Light mode reads the fill itself. */
-  --primary-text: var(--primary);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.948 0.009 258);
   --secondary-foreground: oklch(0.21 0.018 258);
@@ -57,8 +55,6 @@
   --popover: oklch(0.225 0.018 258);
   --popover-foreground: oklch(0.97 0.004 258);
   --primary: oklch(0.54 0.17 262);
-  /* The fill is 3.8:1 on the dark background; text needs brand-400 (6.9:1). */
-  --primary-text: var(--color-brand-400);
   --primary-foreground: oklch(0.98 0 0);
   --secondary: oklch(0.27 0.023 258);
   --secondary-foreground: oklch(0.97 0.004 258);
@@ -142,8 +138,6 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
-  /* `text-primary` only; fills, borders and rings keep `--color-primary`. */
-  --text-color-primary: var(--primary-text);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -190,7 +184,6 @@
     @apply bg-background text-foreground antialiased wrap-break-word;
   }
 
-  /* No double-tap-zoom wait on controls. */
   :where(button, a, input, select, textarea, [role="button"]) {
     touch-action: manipulation;
   }

@@ -58,11 +58,13 @@ const Row = ({
   Icon: LucideIcon;
   title: string;
 }) => (
-  <li className="flex items-center gap-4 px-4 py-3.5">
+  // Wraps instead of squeezing: a wide control (a select) that leaves the text
+  // under 12rem moves to its own line on phones.
+  <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
     <ItemMedia aria-hidden variant="tile">
       <Icon />
     </ItemMedia>
-    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <div className="flex min-w-48 flex-1 flex-col gap-0.5">
       <label
         className="text-foreground w-fit cursor-pointer text-sm font-medium"
         htmlFor={controlId}
@@ -73,7 +75,7 @@ const Row = ({
         {children}
       </p>
     </div>
-    <div className="flex shrink-0 items-center">{control}</div>
+    <div className="ms-auto flex shrink-0 items-center">{control}</div>
   </li>
 );
 

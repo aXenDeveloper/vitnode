@@ -22,6 +22,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import { UserPresenceStatus } from "@/components/user-presence-status";
 import { USER_HEADER_HREF } from "@/views/layouts/theme/header/user/user-header-model";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
@@ -74,11 +75,14 @@ const ProfilePresence = ({
   const t = useTranslations("core.profile");
   // Browser-only, keyed by viewer: it never lands in SSR output or the page
   // cache, and waits for the session so a guest's answer isn't fetched first.
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     ...userPresenceQueryOptions({ userId, viewerId }),
     enabled: viewerKnown,
   });
 
+  // Holds the status line's spot: on phones it wraps below the name, so
+  // arriving late would push the whole profile down.
+  if (isPending) return <Skeleton className="h-5 w-24" />;
   if (!data) return null;
 
   return (
@@ -96,7 +100,7 @@ const ProfileWarningsSlot = ({
   isOwner: boolean;
   userId: number;
 }) => (
-  <React.Suspense fallback={<ProfileWarningsSkeleton />}>
+  <React.Suspense fallback={<ProfileWarningsSkeleton withAction={!isOwner} />}>
     <RouteMessages namespaces={REPORT_NAMESPACES}>
       <ProfileWarnings isOwner={isOwner} userId={userId} />
     </RouteMessages>

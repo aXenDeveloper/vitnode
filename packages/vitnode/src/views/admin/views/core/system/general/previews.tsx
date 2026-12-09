@@ -4,6 +4,7 @@ import { formatPageTitle } from "@vitnode/api/lib/metadata";
 import { normalizeXHandle } from "@vitnode/api/lib/site-settings";
 import { cn } from "cn";
 import { GlobeIcon, ImageOffIcon, XIcon } from "lucide-react";
+import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { SiteTextLanguage } from "@/tanstack/site-settings/web-app";
@@ -263,6 +264,8 @@ const SocialCardMedia = ({
   );
 };
 
+const subscribeNever = () => () => {};
+
 /** How a link to the home page unfurls in a chat app or feed. */
 const SocialCardPreview = ({
   draft,
@@ -276,7 +279,11 @@ const SocialCardPreview = ({
   // The home page shares its home title when the site has one.
   const title = metadata.homeTitle ?? metadata.title;
   const image = socialCardImageOf(draft.socialImage, metadata.ogImage);
-  const host = typeof window === "undefined" ? "" : window.location.host;
+  const host = React.useSyncExternalStore(
+    subscribeNever,
+    () => window.location.host,
+    () => "",
+  );
 
   return (
     <figure className="flex flex-col gap-1.5">
@@ -291,7 +298,8 @@ const SocialCardPreview = ({
           title={title}
         />
         <div className="flex flex-col gap-0.5 border-t p-3">
-          <span className="text-muted-foreground text-xs">{host}</span>
+          {/* The host is only known in the browser: keep its line reserved. */}
+          <span className="text-muted-foreground min-h-4 text-xs">{host}</span>
           <span className="line-clamp-1 text-sm font-medium">{title}</span>
           {metadata.description ? (
             <span className="text-muted-foreground line-clamp-2 text-xs leading-relaxed">

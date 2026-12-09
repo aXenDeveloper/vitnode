@@ -19,12 +19,12 @@ export const ErrorActions = () => {
         size="lg"
         variant="ghost"
       >
-        <ArrowLeft />
+        <ArrowLeft aria-hidden="true" className="rtl:-scale-x-100" />
         {t("go_back")}
       </Button>
 
       <Link className={cn(buttonVariants({ size: "lg" }))} to="/">
-        <HomeIcon />
+        <HomeIcon aria-hidden="true" />
         {t("back_home")}
       </Link>
     </>

@@ -51,7 +51,7 @@ const ListItem = ({ item }: { item: FeatureItem }) => (
 
 const CompactItem = ({ item }: { item: FeatureItem }) => (
   <li className="flex items-center gap-2">
-    <span className="bg-primary size-1.5 rounded-full" />
+    <span aria-hidden="true" className="bg-primary size-1.5 rounded-full" />
     <span className="text-sm font-medium">{item.title}</span>
   </li>
 );

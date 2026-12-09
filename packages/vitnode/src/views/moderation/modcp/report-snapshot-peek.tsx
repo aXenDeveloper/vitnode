@@ -81,9 +81,9 @@ export const SnapshotPeek = ({
             {excerpt}
           </span>
         ) : null}
-        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium">
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium pointer-coarse:gap-y-0">
           <button
-            className="text-primary focus-visible:ring-ring/50 rounded-sm outline-none hover:underline focus-visible:ring-3"
+            className="text-primary focus-visible:ring-ring/50 inline-flex items-center rounded-sm outline-none hover:underline focus-visible:ring-3 pointer-coarse:min-h-11"
             onClick={() => {
               setIsOpen(true);
             }}
@@ -93,7 +93,7 @@ export const SnapshotPeek = ({
           </button>
           {contentUrl ? (
             <a
-              className="text-primary focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3"
+              className="text-primary focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3 pointer-coarse:min-h-11"
               href={contentUrl}
               rel="noopener"
               target="_blank"

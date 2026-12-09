@@ -497,10 +497,18 @@ const ReactionOwner = ({ owner }: { owner?: SearchTimelineOwner }) =>
     <UserFormat className="relative z-10" format link user={owner} />
   ) : null;
 
+// Inline flow, not flex-wrap: a wrapping title carries the "· time" along
+// after its last word instead of dropping it to a line of its own.
 const REACTION_LINE =
-  "text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-1.5 text-sm leading-relaxed";
+  "text-muted-foreground min-w-0 py-1.5 text-sm leading-relaxed";
 const REACTION_TARGET_LINK =
   "text-foreground font-medium underline-offset-4 hover:underline";
+
+const ReactionTime = ({ date }: { date: Date | string }) => (
+  <span className="whitespace-nowrap">
+    <span aria-hidden="true">·</span> <DateFormat date={date} />
+  </span>
+);
 
 const ReactionCard = ({
   entry,
@@ -513,7 +521,7 @@ const ReactionCard = ({
 
   return (
     <article className={REACTION_LINE}>
-      <p className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+      <p className="inline">
         <ReactionTitle reaction={entry.reaction} />
         {t.rich("reacted", {
           target: chunks => (
@@ -527,9 +535,8 @@ const ReactionCard = ({
           title: entry.target.title,
           user: () => <ReactionOwner owner={owner} />,
         })}
-      </p>
-      <span aria-hidden="true">·</span>
-      <DateFormat date={entry.createdAt} />
+      </p>{" "}
+      <ReactionTime date={entry.createdAt} />
     </article>
   );
 };
@@ -548,7 +555,7 @@ const ReactionGroupCard = ({
   return (
     <article className="flex min-w-0 flex-1 flex-col">
       <div className={REACTION_LINE}>
-        <p className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+        <p className="inline">
           <ReactionTitle reaction={group.reaction} />
           {t.rich("reacted_in", {
             count: group.entries.length,
@@ -559,9 +566,8 @@ const ReactionGroupCard = ({
             title: group.context.title,
             user: () => <ReactionOwner owner={owner} />,
           })}
-        </p>
-        <span aria-hidden="true">·</span>
-        <DateFormat date={group.createdAt} />
+        </p>{" "}
+        <ReactionTime date={group.createdAt} />
       </div>
       <ol className="flex flex-col gap-1 pb-2">
         {visible.map(entry => (

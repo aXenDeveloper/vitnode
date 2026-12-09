@@ -1,20 +1,16 @@
 import { cn } from "cn";
 import { animate, type AnimationPlaybackControls } from "motion";
 import { useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
-import { MotionFeatures } from "@/components/motion-features";
 import { TooltipGroup, TooltipGroupTrigger } from "@/components/ui/tooltip";
 
 import type { AdminSignUps, SignUpRange } from "./sign-ups-query";
 
 const SAMPLES = 6 * 13 * 29 + 1;
 const HEADROOM = 1.1;
-const EASE_OUT_QUINT = [0.23, 1, 0.32, 1] as const;
 const EASE_IN_OUT_CUBIC = [0.645, 0.045, 0.355, 1] as const;
-const ENTRANCE_S = 0.5;
 const MORPH_S = 0.3;
 
 type SignUpDay = AdminSignUps["days"][number];
@@ -139,7 +135,6 @@ export const SignUpsChart = ({
 }) => {
   const t = useTranslations("admin.dashboard.widgets.new-members");
   const format = useFormatter();
-  const reduceMotion = useReducedMotion();
   const currentValues = React.useMemo(
     () => current.map(entry => entry.count),
     [current],
@@ -194,33 +189,28 @@ export const SignUpsChart = ({
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <MotionFeatures>
-        <m.div
-          animate={{ clipPath: "inset(0 0% 0 0)" }}
-          className="absolute inset-0"
-          initial={reduceMotion ? false : { clipPath: "inset(0 100% 0 0)" }}
-          transition={{ duration: ENTRANCE_S, ease: EASE_OUT_QUINT }}
+      {/* No entrance: the dashboard opens many times a day. A range change
+          still morphs the line. */}
+      <div className="absolute inset-0">
+        <svg
+          aria-hidden="true"
+          className="size-full overflow-visible"
+          preserveAspectRatio="none"
+          viewBox="0 0 100 100"
         >
-          <svg
-            aria-hidden="true"
-            className="size-full overflow-visible"
-            preserveAspectRatio="none"
-            viewBox="0 0 100 100"
-          >
-            <path className="fill-primary/10" d={initial.area} ref={areaRef} />
-            <path
-              className="text-primary"
-              d={initial.line}
-              fill="none"
-              ref={lineRef}
-              stroke="currentColor"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-        </m.div>
-      </MotionFeatures>
+          <path className="fill-primary/10" d={initial.area} ref={areaRef} />
+          <path
+            className="text-primary"
+            d={initial.line}
+            fill="none"
+            ref={lineRef}
+            stroke="currentColor"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      </div>
 
       <div
         aria-hidden="true"

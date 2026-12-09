@@ -35,7 +35,7 @@ import {
   topicEditHref,
 } from "./forum-links";
 import { forumQueryKeys, PENDING_STALE_TIME } from "./forum-queries";
-import { ForumShell, TimeAgo } from "./forum-ui";
+import { forumPageCrumbs, ForumShell, TimeAgo } from "./forum-ui";
 
 const PAGE_SIZE = 25;
 
@@ -114,7 +114,7 @@ export const route = defineAuthenticatedRoute<PendingPageData, PendingSearch>({
     title: t("@vitnode/forum.pending.title"),
   }),
 
-  breadcrumb: PendingBreadcrumb,
+  breadcrumb: forumPageCrumbs(PendingBreadcrumb),
 });
 
 const STATUS_VARIANT = {

@@ -7,12 +7,9 @@ import {
   TrendingDownIcon,
   TrendingUpIcon,
 } from "lucide-react";
-import { useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
-import { MotionFeatures } from "@/components/motion-features";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
@@ -51,9 +48,6 @@ const AI_USAGE_NAMESPACES = [
 const AI_OVERVIEW_HREF = "/admin/core/ai";
 const DAY_MS = 86_400_000;
 const TOP_FEATURES = 4;
-const EASE_OUT_QUINT = [0.23, 1, 0.32, 1] as const;
-const GROW_S = 0.32;
-const STAGGER_S = 0.045;
 
 const toneOf = (ratio: number) =>
   ratio >= 0.9
@@ -62,27 +56,14 @@ const toneOf = (ratio: number) =>
       ? { bar: "bg-warn", text: "text-warn" }
       : { bar: "bg-primary", text: "text-foreground" };
 
-const GrowBar = ({
-  className,
-  delay = 0,
-  width,
-}: {
-  className: string;
-  delay?: number;
-  width: number;
-}) => {
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <m.span
-      animate={{ scaleX: 1 }}
-      className={cn("block h-full origin-left rounded-full", className)}
-      initial={reduceMotion ? false : { scaleX: 0 }}
-      style={{ width: `${Math.min(1, Math.max(0, width)) * 100}%` }}
-      transition={{ delay, duration: GROW_S, ease: EASE_OUT_QUINT }}
-    />
-  );
-};
+// No grow-in: the dashboard opens many times a day, so the bars rest at their
+// value from the first frame.
+const Bar = ({ className, width }: { className: string; width: number }) => (
+  <span
+    className={cn("block h-full rounded-full", className)}
+    style={{ width: `${Math.min(1, Math.max(0, width)) * 100}%` }}
+  />
+);
 
 const AiUsageSkeleton = () => (
   <div aria-hidden="true" className="flex flex-1 flex-col">
@@ -220,191 +201,175 @@ const AiUsageContent = () => {
   const top = Math.max(0, ...rows.map(row => row.current));
 
   return (
-    <MotionFeatures>
-      <div className="flex flex-1 flex-col">
-        <div className="flex flex-col gap-2.5 border-b px-4 pt-3 pb-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <p className="flex items-baseline gap-1.5">
-              <span className="text-2xl leading-none font-semibold tabular-nums">
-                {formatter.usd(spent)}
-              </span>
-              <span className="text-muted-foreground text-sm tabular-nums">
-                {limit === null
-                  ? t("this_month")
-                  : t("of_limit", { limit: formatter.usd(limit) })}
-              </span>
-            </p>
-            {limit === null ? (
-              <span className="text-muted-foreground text-sm">
-                {t("no_limit")}
-              </span>
-            ) : (
-              <span
-                className={cn("text-sm font-medium tabular-nums", tone.text)}
-              >
-                {t("used", { percent: Math.round(ratio * 100) })}
-              </span>
-            )}
-          </div>
-
-          {limit === null ? null : (
-            <div
-              aria-label={t("limit_bar")}
-              aria-valuemax={100}
-              aria-valuemin={0}
-              aria-valuenow={Math.min(100, Math.round(ratio * 100))}
-              className="bg-muted relative h-2 rounded-full"
-              role="progressbar"
-            >
-              <span className="absolute inset-0 overflow-hidden rounded-full">
-                <GrowBar className={tone.bar} width={ratio} />
-              </span>
-              <span
-                aria-hidden="true"
-                className="bg-foreground absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full"
-                style={{ left: `${Math.min(1, forecastRatio) * 100}%` }}
-              />
-            </div>
-          )}
-
-          <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums">
-            {limit === null ? null : (
-              <span
-                aria-hidden="true"
-                className="bg-foreground h-3 w-0.5 rounded-full"
-              />
-            )}
-            <span>
-              {t.rich("forecast", {
-                amount: formatter.usd(forecast),
-                value: chunks => (
-                  <span
-                    className={cn(
-                      "font-medium",
-                      forecastRatio > 1
-                        ? "text-destructive"
-                        : "text-foreground",
-                    )}
-                  >
-                    {chunks}
-                  </span>
-                ),
-              })}
-              {forecastRatio > 1 ? ` · ${t("over_limit")}` : ""}
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-col gap-2.5 border-b px-4 pt-3 pb-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <p className="flex items-baseline gap-1.5">
+            <span className="text-2xl leading-none font-semibold tabular-nums">
+              {formatter.usd(spent)}
             </span>
-            <span aria-hidden="true">·</span>
-            <span>{t("days_left", { count: daysLeft })}</span>
+            <span className="text-muted-foreground text-sm tabular-nums">
+              {limit === null
+                ? t("this_month")
+                : t("of_limit", { limit: formatter.usd(limit) })}
+            </span>
           </p>
+          {limit === null ? (
+            <span className="text-muted-foreground text-sm">
+              {t("no_limit")}
+            </span>
+          ) : (
+            <span className={cn("text-sm font-medium tabular-nums", tone.text)}>
+              {t("used", { percent: Math.round(ratio * 100) })}
+            </span>
+          )}
         </div>
 
-        {rows.length === 0 ? (
-          <Empty className="flex-1 p-6">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <SparklesIcon aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>{t("empty_title")}</EmptyTitle>
-              <EmptyDescription>{t("empty_desc")}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <ul className="divide-border flex flex-col divide-y">
-            {rows.map((row, at) => {
-              const change =
-                row.previous === 0
-                  ? null
-                  : (row.current - row.previous) / row.previous;
-
-              return (
-                <li
-                  className="flex items-center gap-3 px-4 py-2.5"
-                  key={row.key}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="bg-muted/60 text-muted-foreground ring-foreground/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
-                  >
-                    {row.icon ? (
-                      <DynamicIcon
-                        fallback={<SparklesIcon />}
-                        name={row.icon}
-                      />
-                    ) : (
-                      <SparklesIcon />
-                    )}
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="truncate font-medium">{row.label}</span>
-                      <span className="shrink-0 font-medium tabular-nums">
-                        {formatter.usd(row.current)}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
-                        <GrowBar
-                          className="bg-primary"
-                          delay={at * STAGGER_S}
-                          width={top === 0 ? 0 : row.current / top}
-                        />
-                      </span>
-                      <span className="text-muted-foreground w-9 shrink-0 text-end text-xs tabular-nums">
-                        {Math.round(
-                          (featuresTotal === 0
-                            ? 0
-                            : row.current / featuresTotal) * 100,
-                        )}
-                        %
-                      </span>
-                      {change === null ? (
-                        <Badge
-                          className="w-14 justify-center"
-                          variant="outline"
-                        >
-                          {t("new")}
-                        </Badge>
-                      ) : (
-                        <span
-                          className={cn(
-                            "flex w-14 shrink-0 items-center justify-end gap-0.5 text-xs font-medium tabular-nums",
-                            change > 0 ? "text-destructive" : "text-success",
-                          )}
-                        >
-                          {change > 0 ? (
-                            <TrendingUpIcon
-                              aria-hidden="true"
-                              className="size-3.5"
-                            />
-                          ) : (
-                            <TrendingDownIcon
-                              aria-hidden="true"
-                              className="size-3.5"
-                            />
-                          )}
-                          {percent.format(change)}
-                          <span className="sr-only">{t("vs_last_month")}</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+        {limit === null ? null : (
+          <div
+            aria-label={t("limit_bar")}
+            aria-valuemax={100}
+            aria-valuemin={0}
+            aria-valuenow={Math.min(100, Math.round(ratio * 100))}
+            className="bg-muted relative h-2 rounded-full"
+            role="progressbar"
+          >
+            <span className="absolute inset-0 overflow-hidden rounded-full">
+              <Bar className={tone.bar} width={ratio} />
+            </span>
+            <span
+              aria-hidden="true"
+              className="bg-foreground absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full"
+              style={{ left: `${Math.min(1, forecastRatio) * 100}%` }}
+            />
+          </div>
         )}
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 py-3">
-          <AdminLink
-            className="text-primary inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
-            href={AI_OVERVIEW_HREF}
-          >
-            {t("overview")}
-            <ArrowRightIcon aria-hidden="true" className="size-4" />
-          </AdminLink>
-          <span className="text-muted-foreground text-xs">{t("footer")}</span>
-        </div>
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums">
+          {limit === null ? null : (
+            <span
+              aria-hidden="true"
+              className="bg-foreground h-3 w-0.5 rounded-full"
+            />
+          )}
+          <span>
+            {t.rich("forecast", {
+              amount: formatter.usd(forecast),
+              value: chunks => (
+                <span
+                  className={cn(
+                    "font-medium",
+                    forecastRatio > 1 ? "text-destructive" : "text-foreground",
+                  )}
+                >
+                  {chunks}
+                </span>
+              ),
+            })}
+            {forecastRatio > 1 ? ` · ${t("over_limit")}` : ""}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>{t("days_left", { count: daysLeft })}</span>
+        </p>
       </div>
-    </MotionFeatures>
+
+      {rows.length === 0 ? (
+        <Empty className="flex-1 p-6">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <SparklesIcon aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{t("empty_title")}</EmptyTitle>
+            <EmptyDescription>{t("empty_desc")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <ul className="divide-border flex flex-col divide-y">
+          {rows.map(row => {
+            const change =
+              row.previous === 0
+                ? null
+                : (row.current - row.previous) / row.previous;
+
+            return (
+              <li className="flex items-center gap-3 px-4 py-2.5" key={row.key}>
+                <span
+                  aria-hidden="true"
+                  className="bg-muted/60 text-muted-foreground ring-foreground/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
+                >
+                  {row.icon ? (
+                    <DynamicIcon fallback={<SparklesIcon />} name={row.icon} />
+                  ) : (
+                    <SparklesIcon />
+                  )}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span className="truncate font-medium">{row.label}</span>
+                    <span className="shrink-0 font-medium tabular-nums">
+                      {formatter.usd(row.current)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
+                      <Bar
+                        className="bg-primary"
+                        width={top === 0 ? 0 : row.current / top}
+                      />
+                    </span>
+                    <span className="text-muted-foreground w-9 shrink-0 text-end text-xs tabular-nums">
+                      {Math.round(
+                        (featuresTotal === 0
+                          ? 0
+                          : row.current / featuresTotal) * 100,
+                      )}
+                      %
+                    </span>
+                    {change === null ? (
+                      <Badge className="w-14 justify-center" variant="outline">
+                        {t("new")}
+                      </Badge>
+                    ) : (
+                      <span
+                        className={cn(
+                          "flex w-14 shrink-0 items-center justify-end gap-0.5 text-xs font-medium tabular-nums",
+                          change > 0 ? "text-destructive" : "text-success",
+                        )}
+                      >
+                        {change > 0 ? (
+                          <TrendingUpIcon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        ) : (
+                          <TrendingDownIcon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        )}
+                        {percent.format(change)}
+                        <span className="sr-only">{t("vs_last_month")}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 py-3">
+        <AdminLink
+          className="text-primary inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+          href={AI_OVERVIEW_HREF}
+        >
+          {t("overview")}
+          <ArrowRightIcon aria-hidden="true" className="size-4" />
+        </AdminLink>
+        <span className="text-muted-foreground text-xs">{t("footer")}</span>
+      </div>
+    </div>
   );
 };
 

@@ -143,7 +143,7 @@ const TextLinkAnchor = ({
 }: React.ComponentProps<'a'>) => (
   <a
     className={cn(
-      'group text-primary inline-flex w-fit items-center gap-1 text-base font-medium underline-offset-4 hover:underline',
+      'group text-primary relative inline-flex w-fit items-center gap-1 text-base font-medium underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5',
       className,
     )}
     rel={target === '_blank' ? 'noopener noreferrer' : undefined}

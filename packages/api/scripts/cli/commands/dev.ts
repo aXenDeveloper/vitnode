@@ -98,7 +98,7 @@ const watchManifest = (root: string, ui: CommandContext["ui"]) => {
  * `vitnode dev` - the development environment for whatever this folder is.
  *
  * - An app: database bootstrap (when it owns the schema), then Vite.
- * - An API: database bootstrap, then `tsx watch`.
+ * - An API: database bootstrap, then `tsx watch` (`bun --watch` on Bun).
  *   `--no-db-prepare` skips the bootstrap in both, for a workspace whose root
  *   `dev` runs `db:prepare` once before any of them starts.
  * - A plugin package: tsdown and `tsc` in watch mode, so the apps importing
@@ -186,7 +186,9 @@ export const runDevCommand = async (
       ],
       [
         "Runtime",
-        ui.colors.muted(runtime === "bun" ? "Bun (--hot)" : "Node (tsx watch)"),
+        ui.colors.muted(
+          runtime === "bun" ? "Bun (--watch)" : "Node (tsx watch)",
+        ),
       ],
     ]);
     ui.rule();
@@ -197,7 +199,7 @@ export const runDevCommand = async (
         toProcess(project, watcher, {
           env: {
             ...env,
-            // `tsx watch` and `bun --hot` set no `NODE_ENV`, unlike Vite in
+            // `tsx watch` and `bun --watch` set no `NODE_ENV`, unlike Vite in
             // an app. Without it the API runs as in production - rate
             // limiter included - while being developed.
             NODE_ENV: env.NODE_ENV ?? "development",

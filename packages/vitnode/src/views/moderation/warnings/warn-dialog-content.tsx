@@ -12,6 +12,7 @@ import {
 } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
+import { cn } from "cn";
 import { ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
@@ -527,7 +528,7 @@ const WarnForm = ({
               {rendered.resolveReport}
             </div>
           </div>
-          <DialogFooter className="m-0 items-stretch gap-4 sm:items-center sm:justify-between">
+          <DialogFooter className="m-0 flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
             <LiveOutcome
               base={base}
               canOverridePoints={permissions.overridePoints}
@@ -591,29 +592,63 @@ const ReasonPickerField = ({
   );
 };
 
-const DialogSkeleton = () => (
-  <div
-    aria-busy="true"
-    className="grid md:grid-cols-[17rem_minmax(0,1fr)]"
-    role="status"
-  >
-    <div className="bg-muted/50 flex flex-col gap-6 border-b p-6 md:border-e md:border-b-0">
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-12 rounded-full" />
-        <div className="flex flex-1 flex-col gap-1.5">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-3 w-16" />
+const FieldSkeleton = ({
+  className,
+  description = false,
+}: {
+  className: string;
+  description?: boolean;
+}) => (
+  <div className="flex flex-col gap-3">
+    <Skeleton className="h-5 w-24" />
+    <Skeleton className={cn("w-full", className)} />
+    {description ? <Skeleton className="h-5 w-3/4" /> : null}
+  </div>
+);
+
+/** Mirrors the loaded form block for block, footer included, so the dialog opens at its final size. */
+const DialogSkeleton = ({ withAlert }: { withAlert: boolean }) => (
+  <div aria-busy="true" className="flex min-h-0 flex-1 flex-col" role="status">
+    <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[17rem_minmax(0,1fr)]">
+      <div className="bg-muted/50 flex flex-col gap-6 border-b p-6 md:border-e md:border-b-0">
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-12 rounded-full" />
+          <div className="flex flex-1 flex-col gap-1.5">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-3 w-16" />
+          </div>
         </div>
+        <div className="flex flex-col gap-1">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-5 w-36" />
+        </div>
+        <Skeleton className="h-12 w-full" />
       </div>
-      <Skeleton className="h-7 w-40" />
-      <Skeleton className="h-16 w-full" />
+      <div className="flex flex-col gap-5 p-6">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-7 w-1/2" />
+          <Skeleton className="h-4 w-3/4" />
+        </div>
+        {withAlert ? <Skeleton className="h-24 w-full" /> : null}
+        <FieldSkeleton className="h-15" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FieldSkeleton className="h-9" />
+          <FieldSkeleton className="h-9" />
+        </div>
+        <FieldSkeleton className="h-16.5" description />
+        <FieldSkeleton className="h-11" description />
+      </div>
     </div>
-    <div className="flex flex-col gap-5 p-6">
-      <Skeleton className="h-6 w-1/2" />
-      <Skeleton className="h-14 w-full" />
-      <Skeleton className="h-9 w-full" />
-      <Skeleton className="h-32 w-full" />
-    </div>
+    <DialogFooter className="m-0 flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-1">
+        <Skeleton className="bg-muted-foreground/15 h-5 w-24" />
+        <Skeleton className="bg-muted-foreground/15 h-4 w-32" />
+      </div>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row">
+        <Skeleton className="bg-muted-foreground/15 h-9 w-20" />
+        <Skeleton className="bg-muted-foreground/15 h-9 w-36" />
+      </div>
+    </DialogFooter>
   </div>
 );
 
@@ -672,7 +707,7 @@ export const WarnDialogContent = ({
         <DialogHeader className="sr-only">
           <DialogTitle>{t("title_loading")}</DialogTitle>
         </DialogHeader>
-        <DialogSkeleton />
+        <DialogSkeleton withAlert={content !== null || reportId !== null} />
       </>
     );
   }

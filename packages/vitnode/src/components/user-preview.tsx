@@ -165,7 +165,9 @@ const UserPreviewSheet = ({
           aria-haspopup="dialog"
           aria-hidden={decorative ? true : undefined}
           className={cn(
-            "focus-visible:ring-ring/50 cursor-pointer touch-manipulation rounded-sm text-start outline-none focus-visible:ring-3",
+            // Names are ~20px and avatars ~32px tall: a centred 44px tall touch
+            // target, without changing the layout.
+            "focus-visible:ring-ring/50 relative cursor-pointer touch-manipulation rounded-sm text-start outline-none after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 focus-visible:ring-3",
             className,
           )}
           onFocus={warmPreview}

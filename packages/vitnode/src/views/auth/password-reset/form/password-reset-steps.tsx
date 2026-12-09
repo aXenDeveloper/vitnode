@@ -171,7 +171,7 @@ export const PasswordResetTrigger = ({
 }) => (
   <button
     aria-busy={isSending}
-    className="text-primary inline-flex cursor-pointer items-center gap-1.5 hover:underline disabled:cursor-default disabled:opacity-60"
+    className="text-primary relative inline-flex cursor-pointer items-center gap-1.5 underline-offset-4 hover:underline disabled:cursor-default disabled:opacity-60 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-top-4 pointer-coarse:after:-bottom-3"
     disabled={isSending}
     onClick={onClick}
     onMouseDown={event => {

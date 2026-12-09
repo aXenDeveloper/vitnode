@@ -334,15 +334,25 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
 
   React.useEffect(() => {
     if (!editor) return;
-    const form = editor.view.dom.closest("form");
-    if (!form) return;
+    let form: HTMLFormElement | null = null;
 
     // Capture on the form itself runs before React's delegated `onSubmit`,
     // so a Mod+Enter submit straight from the editor sends the latest text.
-    form.addEventListener("submit", flushChange, true);
+    // The view can be missing here (re-shown after being hidden, before
+    // `EditorContent` mounts it again), so attach on every mount.
+    const attach = () => {
+      form?.removeEventListener("submit", flushChange, true);
+      form = editor.view.dom.closest("form");
+      form?.addEventListener("submit", flushChange, true);
+    };
+
+    // `isDestroyed` is true while the editor has no view.
+    if (!editor.isDestroyed) attach();
+    editor.on("mount", attach);
 
     return () => {
-      form.removeEventListener("submit", flushChange, true);
+      editor.off("mount", attach);
+      form?.removeEventListener("submit", flushChange, true);
     };
   }, [editor, flushChange]);
 

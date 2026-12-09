@@ -111,7 +111,7 @@ export const ForumTreeCard = ({
 
   return (
     <div
-      className="animate-in fade-in flex flex-col duration-150"
+      className="animate-in fade-in flex flex-col duration-150 motion-reduce:animate-none"
       {...forumScope(node.id, "hover")}
     >
       <ForumCover

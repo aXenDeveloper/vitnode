@@ -54,8 +54,12 @@ const COLUMNS: {
   },
 ]
 
-const LINK =
-  'text-muted-foreground hover:text-foreground w-fit text-sm underline-offset-4 transition-colors hover:underline'
+// On touch screens each link grows to a 44px row, so the stacked links are easy
+// to hit and never overlap; the desktop spacing stays as it is.
+const TOUCH_ROW =
+  'pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center'
+
+const LINK = `text-muted-foreground hover:text-foreground w-fit text-sm underline-offset-4 transition-colors hover:underline ${TOUCH_ROW}`
 
 const META_LINK = `${LINK} inline-flex items-center gap-2 font-medium`
 
@@ -77,7 +81,11 @@ export const SiteFooter = () => {
         </span>
         <div className="grid gap-10 lg:grid-cols-5">
           <div className="flex flex-col gap-4 lg:col-span-2">
-            <Link aria-label={t('home')} className="w-fit" to="/">
+            <Link
+              aria-label={t('home')}
+              className="relative w-fit pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.25"
+              to="/"
+            >
               <LogoVitNodeBrand />
             </Link>
             <p className="text-muted-foreground max-w-xs text-sm leading-relaxed text-pretty">
@@ -112,7 +120,7 @@ export const SiteFooter = () => {
                 <h2 className="text-sm font-semibold">
                   {t(`columns.${id}.title`)}
                 </h2>
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-2 pointer-coarse:gap-0">
                   {links.map(({ href, label, target }) => (
                     <li key={href}>
                       <Link<RegisteredRouter, string, string>
@@ -154,7 +162,7 @@ export const SiteFooter = () => {
             })}
           </p>
           <a
-            className="hover:text-foreground font-medium underline-offset-4 hover:underline"
+            className={`hover:text-foreground w-fit font-medium underline-offset-4 hover:underline ${TOUCH_ROW}`}
             href={LICENSE_URL}
             rel="noopener noreferrer"
             target="_blank"

@@ -64,29 +64,31 @@ export const AutoFormSelect = ({
         </AutoFormLabel>
       )}
 
-      <FormControl>
-        <Select
-          items={values}
-          value={field.value ?? null}
-          {...props}
-          onValueChange={(value, eventDetails) => {
-            field.onChange(value);
-            props.onValueChange?.(value, eventDetails);
-          }}
-        >
+      <Select
+        items={values}
+        value={field.value ?? null}
+        {...props}
+        onValueChange={(value, eventDetails) => {
+          field.onChange(value);
+          props.onValueChange?.(value, eventDetails);
+        }}
+      >
+        {/* On the trigger, not the root: the root renders no element, so its
+            id, aria-invalid and aria-describedby would go nowhere. */}
+        <FormControl>
           <SelectTrigger onBlur={field.onBlur}>
             <SelectValue placeholder={placeholder ?? t("select_option")} />
           </SelectTrigger>
+        </FormControl>
 
-          <SelectContent>
-            {values.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FormControl>
+        <SelectContent>
+          {values.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
       {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
       <FormMessage />

@@ -148,7 +148,7 @@ export const apiScripts = (
     "db:migrate": "vitnode migrate",
     "db:prepare": "vitnode db:prepare",
     // `vitnode` follows the project's runtime (`vitnode.runtime`): on Bun it
-    // runs `bun --hot` and starts `src/index.ts` directly, so there is
+    // runs `bun --watch` and starts `src/index.ts` directly, so there is
     // nothing to build.
     dev: "vitnode dev",
     ...(runtime === "bun" ? {} : { build: "vitnode build" }),

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
+  MinusIcon,
   RotateCwIcon,
   TrendingDownIcon,
   TrendingUpIcon,
@@ -168,7 +169,13 @@ export const NewMembersWidget = () => {
         </ToggleGroup>
       </div>
 
-      {change === null ? null : (
+      {/* Always one line, so switching ranges never moves the chart. */}
+      {change === null ? (
+        <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+          <MinusIcon aria-hidden="true" className="size-4 shrink-0" />
+          {t("no_previous", { days: range })}
+        </p>
+      ) : (
         <p
           className={cn(
             "flex items-center gap-1.5 text-sm font-medium",

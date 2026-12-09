@@ -28,10 +28,7 @@ export const ContentStory = ({
       <header className="flex flex-col gap-3">
         {publishedAt ? (
           <p className="text-muted-foreground text-sm leading-relaxed">
-            {t("published")}{" "}
-            <time dateTime={new Date(publishedAt).toISOString()}>
-              <DateFormat date={publishedAt} showFullDate />
-            </time>
+            {t("published")} <DateFormat date={publishedAt} showFullDate />
           </p>
         ) : null}
 

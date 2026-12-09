@@ -110,7 +110,11 @@
   }
 }
 
-[data-offscreen] [class*='mk-anim-'] {
+/* Nothing loops in a section the visitor cannot see: the pets, tank bubbles and
+   spinners in the illustrations pause with it, not only the `mk-anim-` loops. */
+[data-offscreen] *,
+[data-offscreen] *::before,
+[data-offscreen] *::after {
   animation-play-state: paused;
 }
 
@@ -2096,7 +2100,7 @@ body:has(.mk-final-cta) .mk-footer-rule {
 }
 
 .mk-cat-word[data-read] {
-  color: var(--primary-text);
+  color: var(--primary);
 }
 
 .mk-cat-word[data-read]::after {
@@ -2179,7 +2183,7 @@ body:has(.mk-final-cta) .mk-footer-rule {
 
 /* The words that carry the point of a heading. */
 .mk-title-mark {
-  color: var(--mk-title-mark, var(--primary-text));
+  color: var(--mk-title-mark, var(--primary));
 }
 
 /* On a blue surface the primary colour disappears, so the words go pale. */

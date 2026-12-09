@@ -87,7 +87,7 @@ Prefix the app's `dev` and `build` scripts with `bun --bun`, so Vite and the SSR
 
 Skip this step for a single app - its API is part of the build above.
 
-A standalone API exports Bun's server object instead of calling `serve` from `@hono/node-server`. Copy the [WebSocket route for Bun](/docs/dev/websocket/setup#on-bun), drop the API's `build` script and set `"vitnode": { "runtime": "bun" }` in its `package.json`. `vitnode dev` then runs `bun --hot src/index.ts` and `vitnode start` runs `bun src/index.ts`. You can remove `@hono/node-server` and add `@types/bun` to `devDependencies`.
+A standalone API exports Bun's server object instead of calling `serve` from `@hono/node-server`. Copy the [WebSocket route for Bun](/docs/dev/websocket/setup#on-bun), drop the API's `build` script and set `"vitnode": { "runtime": "bun" }` in its `package.json`. `vitnode dev` then runs `bun --watch src/index.ts` and `vitnode start` runs `bun src/index.ts`. Replace `@hono/node-server` with `@hono/bun` in `dependencies` and add `@types/bun` to `devDependencies`.
 
 </Step>
 </Steps>

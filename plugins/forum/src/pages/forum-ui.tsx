@@ -2,6 +2,12 @@ import { parseContentContainerColor } from "@vitnode/api/content/containers/colo
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { DateFormat } from "@vitnode/core/components/date-format";
+import {
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@vitnode/core/components/ui/breadcrumb";
 import { ContainerIcon } from "@vitnode/core/components/ui/container-icon";
 import {
   Empty,
@@ -13,11 +19,43 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { UserPreview } from "@vitnode/core/components/user-preview";
+import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
 import { MessagesSquareIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { ForumPerson } from "./forum-data";
+
+import { FORUM_HREF } from "./forum-links";
+
+const ForumsCrumb = () => {
+  const t = useTranslations("@vitnode/forum.forums");
+
+  return <>{t("title")}</>;
+};
+
+/**
+ * The breadcrumb of a page under the forum that sits in no forum (start a
+ * topic, edit one, my pending posts): Forum, then the page. The route's
+ * messages need `@vitnode/forum.forums`.
+ */
+export const forumPageCrumbs = (Page: React.ComponentType) => ({
+  group: () => (
+    <>
+      <BreadcrumbItem>
+        <BreadcrumbLink render={<HrefLink href={FORUM_HREF} />}>
+          <ForumsCrumb />
+        </BreadcrumbLink>
+      </BreadcrumbItem>
+      <BreadcrumbSeparator />
+      <BreadcrumbItem>
+        <BreadcrumbPage>
+          <Page />
+        </BreadcrumbPage>
+      </BreadcrumbItem>
+    </>
+  ),
+});
 
 export const ForumShell = ({
   actions,

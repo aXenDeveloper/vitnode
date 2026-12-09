@@ -1,3 +1,5 @@
+import { createTranslator } from "use-intl";
+
 import type { AdminScreenContext } from "../screen";
 
 import { intlQueryOptions } from "../../i18n/query";
@@ -16,11 +18,13 @@ export const ADMIN_DASHBOARD_NAMESPACES = [
 ] as const;
 
 export interface AdminDashboardRouteData {
+  /** The page title, translated. */
+  title: string;
   /** The running VitNode version, or `undefined` outside a granted session. */
   vitnodeVersion?: string;
 }
 
-/** The dashboard route's loader: warms its messages and the admin's saved layout, and returns the running version. */
+/** The dashboard route's loader: warms its messages and the admin's saved layout, and returns the page title and the running version. */
 export const loadAdminDashboardRoute = async ({
   adminAccess,
   locale,
@@ -28,7 +32,7 @@ export const loadAdminDashboardRoute = async ({
 }: AdminScreenContext): Promise<AdminDashboardRouteData> => {
   const adminUserId = adminIdentityOf(adminAccess);
 
-  await Promise.all([
+  const [intl] = await Promise.all([
     queryClient.query({
       ...intlQueryOptions({ locale, namespaces: ADMIN_DASHBOARD_NAMESPACES }),
       staleTime: "static",
@@ -39,7 +43,12 @@ export const loadAdminDashboardRoute = async ({
     }),
   ]);
 
+  const t = createTranslator({ locale, messages: intl.messages }) as (
+    key: string,
+  ) => string;
+
   return {
+    title: t("admin.global.nav.dashboard"),
     vitnodeVersion:
       adminAccess.status === "granted"
         ? adminAccess.session.vitnode_version

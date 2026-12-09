@@ -35,7 +35,7 @@ import { GLOBAL_NAMESPACE, intlQueryOptions } from "../i18n/query";
 import { redirectSuspendedSession } from "../moderation/suspension-gate";
 import { isPrerenderRequest, isSharedRenderRequest } from "../prerender";
 import { HeaderSearch } from "../search/header-search";
-import { searchNavItem } from "../search/nav-item";
+import { SearchFirstSourceContext, searchNavItem } from "../search/nav-item";
 import {
   useDeferredSiteNavigation,
   useSiteNavigationSnapshot,
@@ -187,7 +187,8 @@ export const Header = ({
   );
 
   return (
-    <>
+    // The bottom bar's search drawer lists the same source first.
+    <SearchFirstSourceContext value={firstSearchSourceId}>
       <HeaderLayoutContent
         actions={<HeaderActions bottomBar={bottomBar} translate={translate} />}
         leading={leading}
@@ -216,7 +217,7 @@ export const Header = ({
         variant={variant}
       />
       <MobileNavBar items={bottomBar} menuNavigation={menuNavigation} />
-    </>
+    </SearchFirstSourceContext>
   );
 };
 

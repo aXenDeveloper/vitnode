@@ -49,7 +49,7 @@ export const AutoFormTip = ({
       <PopoverTrigger
         aria-labelledby={labelId ? `${id} ${labelId}` : undefined}
         className={cn(
-          "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 data-popup-open:text-foreground relative inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors outline-none after:absolute after:-inset-2 focus-visible:ring-3 motion-reduce:transition-none",
+          "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 data-popup-open:text-foreground relative inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors outline-none after:absolute after:-inset-2 focus-visible:ring-3 motion-reduce:transition-none pointer-coarse:after:-inset-3",
           className,
         )}
         closeDelay={TIP_CLOSE_DELAY}

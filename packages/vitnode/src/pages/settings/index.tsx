@@ -4,6 +4,7 @@ import { defineAuthenticatedRoute } from "@/tanstack/plugin-routes";
 import { userProfileQuery } from "@/tanstack/profile/query";
 import { OverviewSettings } from "@/tanstack/settings/overview";
 import { personalInfoPolicyQuery } from "@/tanstack/settings/personal-policy";
+import { userImagePolicyQueryOptions } from "@/views/profile/images/self-images-query";
 
 interface OverviewData {
   nameCode: string;
@@ -23,6 +24,12 @@ export const route = defineAuthenticatedRoute<OverviewData>({
         staleTime: "static",
       }),
       context.queryClient.query(personalInfoPolicyQuery()),
+      // The "Edit avatar" button depends on it: loaded here, it is in the
+      // first paint instead of pushing "Edit profile" aside. Optional: the
+      // page still renders without it.
+      context.queryClient
+        .query(userImagePolicyQueryOptions())
+        .catch(() => undefined),
     ]);
 
     return { nameCode };

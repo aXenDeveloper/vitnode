@@ -30,9 +30,10 @@ import {
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
 import {
+  FilterXIcon,
   MessagesSquareIcon,
+  PenLineIcon,
   SearchXIcon,
-  TriangleAlertIcon,
 } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -48,6 +49,8 @@ import {
   useLetterPermissions,
 } from "./letter-list";
 import { letterHref, letterNewHref } from "./letter-search";
+import { ListLoadError } from "./list-load-error";
+import { STRETCHED_LINK } from "./stretched-link";
 
 const loadLetters = async (
   queryClient: RouteLoadContext["queryClient"],
@@ -130,7 +133,7 @@ const LetterRow = ({
           </span>
         ) : (
           <HrefLink
-            className="text-foreground font-medium text-balance hover:underline"
+            className={`text-foreground font-medium text-balance underline-offset-4 hover:underline ${STRETCHED_LINK}`}
             href={letterHref(letter.slug)}
             id={titleId}
           >
@@ -146,9 +149,7 @@ const LetterRow = ({
           {letter.publishedAt ? (
             <>
               <span aria-hidden="true">·</span>
-              <time dateTime={new Date(letter.publishedAt).toISOString()}>
-                <DateFormat date={letter.publishedAt} />
-              </time>
+              <DateFormat date={letter.publishedAt} />
             </>
           ) : null}
         </p>
@@ -204,6 +205,7 @@ const LettersPage = ({
           className={buttonVariants({ className: "self-start" })}
           href={letterNewHref(search.desk)}
         >
+          <PenLineIcon aria-hidden="true" />
           {t("new")}
         </HrefLink>
       </header>
@@ -268,6 +270,7 @@ const LettersPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href={letterNewHref()}
               >
+                <PenLineIcon aria-hidden="true" />
                 {t("new")}
               </HrefLink>
             }
@@ -277,9 +280,9 @@ const LettersPage = ({
           />
         }
         error={
-          <ListState
+          <ListLoadError
             description={t("error.desc")}
-            icon={<TriangleAlertIcon aria-hidden="true" />}
+            retry={t("error.retry")}
             title={t("error.title")}
           />
         }
@@ -287,7 +290,7 @@ const LettersPage = ({
         isError={letters === null}
         isFetching={isPending}
         isFiltered={letterList.isFiltered(search)}
-        itemClassName="p-4"
+        itemClassName="relative p-4"
         items={letters?.edges}
         label={t("title")}
         loading={null}
@@ -298,6 +301,7 @@ const LettersPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href={LETTERS_HREF}
               >
+                <FilterXIcon aria-hidden="true" />
                 {t("no_results.clear")}
               </HrefLink>
             }

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { LETTERS_HREF, lettersQueryOptions } from "./letter-list";
 import { letterHref } from "./letter-search";
+import { STRETCHED_LINK } from "./stretched-link";
 
 const LatestLetter = ({
   letter,
@@ -16,7 +17,7 @@ const LatestLetter = ({
     <span className="text-foreground font-medium">{letter.title}</span>
   ) : (
     <HrefLink
-      className="text-foreground font-medium hover:underline"
+      className={`text-foreground font-medium underline-offset-4 hover:underline ${STRETCHED_LINK}`}
       href={letterHref(letter.slug)}
     >
       {letter.title}
@@ -66,7 +67,7 @@ export const LatestLetters = () => {
         isError={isError}
         isFetching={isFetching}
         isFiltered={false}
-        itemClassName="px-4 py-3"
+        itemClassName="relative px-4 py-3"
         items={data?.edges.slice(0, 5)}
         label={t("title")}
         loading={

@@ -76,7 +76,10 @@ const SourceHint = ({ prefix = "" }: { prefix?: string }) => {
   );
 };
 
-/** The site's host, read on the client - the URL prefix before `/blog/`. */
+/** Where an article lives, before its slug: `delivery.path` in `content/post.ts`. */
+const ARTICLE_PATH = "/blog/article/";
+
+/** The site's host, read on the client - the URL prefix before the path. */
 const useHost = () =>
   React.useSyncExternalStore(
     () => () => {},
@@ -149,7 +152,10 @@ export const ArticleSlugField = ({ field }: ItemAutoFormComponentProps) => {
       <AutoFormLabel>{t("friendlyUrl")}</AutoFormLabel>
       <InputGroup>
         <InputGroupAddon className="max-w-[45%] font-normal">
-          <span className="truncate">{host}/blog/</span>
+          <span className="truncate">
+            {host}
+            {ARTICLE_PATH}
+          </span>
         </InputGroupAddon>
         <FormControl>
           <InputGroupInput
@@ -165,7 +171,7 @@ export const ArticleSlugField = ({ field }: ItemAutoFormComponentProps) => {
           />
         </FormControl>
       </InputGroup>
-      <SourceHint prefix="/blog/" />
+      <SourceHint prefix={ARTICLE_PATH} />
       <FormMessage />
     </div>
   );

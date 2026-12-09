@@ -205,15 +205,15 @@ describe("vitnode dev in an API app", () => {
     expect(spawned.env?.PORT).toBe("8000");
   });
 
-  it("runs a Bun project with bun --hot", async () => {
+  it("runs a Bun project with bun --watch", async () => {
     const { output, spawned } = await start(
       {},
       { npm_config_user_agent: "bun/1.3.14 npm/? node/v24.3.0" },
     );
 
     expect(spawned.command).toBe("bun");
-    expect(spawned.args).toEqual(["--hot", join("src", "index.ts")]);
-    expect(output).toMatch(/Runtime\s+Bun \(--hot\)/);
+    expect(spawned.args).toEqual(["--watch", join("src", "index.ts")]);
+    expect(output).toMatch(/Runtime\s+Bun \(--watch\)/);
   });
 });
 

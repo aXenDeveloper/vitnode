@@ -29,7 +29,7 @@ import type { TopicNewSearch } from "./forum-links";
 import { useForumRejection } from "./forum-errors";
 import { FORUM_HREF, topicEditHref, topicHref } from "./forum-links";
 import { forumsQueryOptions, invalidateForumTopics } from "./forum-queries";
-import { ForumShell } from "./forum-ui";
+import { forumPageCrumbs, ForumShell } from "./forum-ui";
 import {
   TOPIC_FORM_FIELDS,
   TopicCreateForm,
@@ -60,7 +60,7 @@ export const route = defineRoute<TopicNewData, TopicNewSearch>({
     title: t("@vitnode/forum.topics.new.title"),
   }),
 
-  breadcrumb: TopicNewBreadcrumb,
+  breadcrumb: forumPageCrumbs(TopicNewBreadcrumb),
 });
 
 const TopicNewPage = ({

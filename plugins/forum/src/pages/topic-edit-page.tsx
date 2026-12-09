@@ -45,7 +45,7 @@ import {
   topicHref,
 } from "./forum-links";
 import { invalidateForumTopics } from "./forum-queries";
-import { ForumShell, RefusedState } from "./forum-ui";
+import { forumPageCrumbs, ForumShell, RefusedState } from "./forum-ui";
 import {
   TOPIC_FORM_FIELDS,
   TopicForm,
@@ -117,7 +117,7 @@ export const route = definePluginRoute<TopicEditData>({
     title: t("@vitnode/forum.topics.edit.title"),
   }),
 
-  breadcrumb: TopicEditBreadcrumb,
+  breadcrumb: forumPageCrumbs(TopicEditBreadcrumb),
 });
 
 const formValuesOf = (record: EditableTopic): TopicFormValues => {

@@ -59,6 +59,34 @@
   }
 }
 
+/* Fumadocs sizes its own controls for a mouse. On touch, the small icon buttons
+   get a 44px hit area without changing how they look, and the TOC links and tabs
+   (inside scroll containers that would clip a hit area) grow to 44px rows. */
+@media (pointer: coarse) {
+  button[aria-controls='nd-sidebar-mobile'],
+  #nd-page figure.shiki button[aria-live] {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: --spacing(11);
+      height: --spacing(11);
+      translate: -50% -50%;
+    }
+  }
+
+  #nd-page [role='tablist']:not([data-docs-preview] *) > [role='tab'] {
+    min-height: --spacing(11);
+  }
+
+  #fd-spacious-layout header a.prose[href^='#'] {
+    padding-block: --spacing(3);
+  }
+}
+
 /* Long paths and file names in inline code would otherwise widen the page on phones. */
 .prose :not(pre) > code {
   overflow-wrap: anywhere;

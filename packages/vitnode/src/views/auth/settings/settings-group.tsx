@@ -3,6 +3,7 @@ import React from "react";
 
 import {
   Frame,
+  FrameDescription,
   FrameFooter,
   FrameHeader,
   FramePanel,
@@ -22,10 +23,13 @@ export const SETTINGS_ROW_LABEL =
 
 export const SettingsGroup = ({
   children,
+  description,
   footer,
   title,
 }: {
   children: React.ReactNode;
+  /** Shown under `title`; ignored without one. */
+  description?: React.ReactNode;
   footer?: React.ReactNode;
   title?: React.ReactNode;
 }) => {
@@ -45,6 +49,9 @@ export const SettingsGroup = ({
           >
             {title}
           </FrameTitle>
+          {description ? (
+            <FrameDescription>{description}</FrameDescription>
+          ) : null}
         </FrameHeader>
       ) : null}
       <FramePanel render={<ul />}>{children}</FramePanel>

@@ -8,6 +8,7 @@ import { FormControl, FormMessage } from "../../ui/form";
 import { Input } from "../../ui/input";
 import { AutoFormDesc } from "../common/desc";
 import { AutoFormLabel } from "../common/label";
+import { useTypedBeforeHydration } from "../common/typed-before-hydration";
 import {
   type MultiLangFieldProps,
   MultiLangLabel,
@@ -123,6 +124,8 @@ export const AutoFormInput = ({
   multiLang,
   ...props
 }: AutoFormInputProps) => {
+  const typedRef = useTypedBeforeHydration(field);
+
   if (multiLang) {
     return (
       <MultiLangInput
@@ -171,6 +174,7 @@ export const AutoFormInput = ({
                 props.onChange?.(e);
               }}
               pattern={pattern}
+              ref={typedRef}
               type={type ?? "text"}
               value={field.value ?? ""}
               {...props}
@@ -193,6 +197,7 @@ export const AutoFormInput = ({
               props.onChange?.(e);
             }}
             pattern={pattern}
+            ref={typedRef}
             type={type ?? "text"}
             value={field.value ?? ""}
             {...props}

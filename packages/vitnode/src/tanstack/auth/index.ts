@@ -32,10 +32,7 @@ export * from "./transport";
 export * from "./verify-email";
 export { loadVerifyEmailRoute } from "./verify-email-route";
 export type { VerifyEmailRouteProps } from "./verify-email-screen";
-export {
-  VerifyEmailBreadcrumb,
-  VerifyEmailRouteContent,
-} from "./verify-email-screen";
+export { VerifyEmailRouteContent } from "./verify-email-screen";
 
 export type { SSOIconSource } from "@/views/auth/sso/icon";
 export { ssoIconSource } from "@/views/auth/sso/icon";

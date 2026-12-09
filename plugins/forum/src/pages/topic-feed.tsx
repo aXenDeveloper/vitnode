@@ -229,7 +229,7 @@ export const FeedSortNav = ({
       >
         <TabsList
           aria-label={t("sort.label")}
-          className="max-w-full overflow-x-auto"
+          className="max-w-full justify-start overflow-x-auto"
         >
           {FORUM_FEED_SORTS.map(item => {
             const Icon = SORT_ICONS[item];
@@ -271,7 +271,7 @@ export const FeedSortNav = ({
             >
               <TabsList
                 aria-label={t("window.label")}
-                className="max-w-full overflow-x-auto"
+                className="max-w-full justify-start overflow-x-auto"
                 variant="line"
               >
                 {FORUM_FEED_TOP_WINDOWS.map(item => (
@@ -591,7 +591,7 @@ const UnreadDot = ({ onPress }: { onPress: () => void }) => {
   return (
     <button
       aria-label={t("mark_read")}
-      className="group/dot focus-visible:outline-ring relative mt-2 flex size-3 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-3.5 focus-visible:outline-2 focus-visible:outline-offset-4"
+      className="group/dot focus-visible:outline-ring relative mt-2 flex size-3 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
       onClick={onPress}
       title={t("mark_read")}
       type="button"
@@ -608,6 +608,7 @@ const FeedCard = ({
   forum,
   loadedAt,
   onMarkRead,
+  signedIn,
   state,
   topic,
   ...props
@@ -617,6 +618,8 @@ const FeedCard = ({
   /** When the feed loaded the card, for the live updates. */
   loadedAt: number;
   onMarkRead: () => void;
+  /** Keeps the unread marker's column, so titles do not move as it comes and goes. */
+  signedIn: boolean;
   state: TopicReadState;
   topic: FeedTopic;
 }) => {
@@ -652,7 +655,11 @@ const FeedCard = ({
             </Badge>
           ) : null}
           <div className="flex items-start gap-3">
-            {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
+            {isUnread ? (
+              <UnreadDot onPress={onMarkRead} />
+            ) : signedIn ? (
+              <span aria-hidden="true" className="mt-2 size-3 shrink-0" />
+            ) : null}
             <h3
               className={cn(
                 "min-w-0 flex-1 text-xl leading-snug font-semibold tracking-tight text-balance",
@@ -933,6 +940,7 @@ export const TopicFeed = ({
               onMarkRead={() => {
                 void reads.markRead([row.topic]);
               }}
+              signedIn={reads.signedIn}
               state={reads.stateOf(row.topic)}
               topic={row.topic}
               {...list.rowProps(item)}

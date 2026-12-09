@@ -1,6 +1,15 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import { DateFormat } from "@vitnode/core/components/date-format";
+import { buttonVariants } from "@vitnode/core/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@vitnode/core/components/ui/empty";
 import { Input } from "@vitnode/core/components/ui/input";
 import {
   NativeSelect,
@@ -18,12 +27,15 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
+import { FilterXIcon, NewspaperIcon, SearchXIcon } from "lucide-react";
 import { useTransition } from "react";
 import { useTranslations } from "use-intl";
 
 import type { ArticleListSearch } from "./article-list";
 
 import { articleList, articlesQueryOptions } from "./article-list";
+import { ListLoadError } from "./list-load-error";
+import { STRETCHED_LINK } from "./stretched-link";
 
 const loadArticles = async (
   { locale, queryClient }: RouteLoadContext,
@@ -61,7 +73,7 @@ const ArticleRow = ({
 }) => (
   <div className="flex flex-col gap-1">
     <HrefLink
-      className="text-lg font-medium hover:underline"
+      className={`text-lg font-medium underline-offset-4 hover:underline ${STRETCHED_LINK}`}
       href={`/news/${article.slug}`}
     >
       {article.title}
@@ -140,17 +152,52 @@ const ArticlesPage = ({
 
       <ContentListResults
         className="flex flex-col divide-y rounded-lg border"
-        empty={<p className="text-muted-foreground">{t("empty")}</p>}
-        error={<p className="text-destructive">{t("error")}</p>}
+        empty={
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <NewspaperIcon aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
+              <EmptyDescription>{t("empty.desc")}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        }
+        error={
+          <ListLoadError
+            description={t("error.desc")}
+            retry={t("error.retry")}
+            title={t("error.title")}
+          />
+        }
         getKey={article => article.id}
         isError={articles === null}
         isFetching={isPending}
         isFiltered={articleList.isFiltered(search)}
-        itemClassName="p-4"
+        itemClassName="relative p-4"
         items={articles?.edges}
         label={t("title")}
         loading={null}
-        noResults={<p className="text-muted-foreground">{t("no_results")}</p>}
+        noResults={
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <SearchXIcon aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle render={<h2 />}>{t("no_results.title")}</EmptyTitle>
+              <EmptyDescription>{t("no_results.desc")}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <HrefLink
+                className={buttonVariants({ variant: "outline" })}
+                href="/news"
+              >
+                <FilterXIcon aria-hidden="true" />
+                {t("no_results.clear")}
+              </HrefLink>
+            </EmptyContent>
+          </Empty>
+        }
         renderItem={article => <ArticleRow article={article} />}
       />
 

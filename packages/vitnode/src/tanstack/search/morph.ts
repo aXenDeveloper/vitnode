@@ -17,6 +17,11 @@ const DIALOG_CLASS_NAME =
 const MORPHING_DIALOG_CLASS_NAME =
   "transition-none *:backdrop-blur-none data-starting-style:translate-y-0 data-starting-style:scale-100 data-starting-style:opacity-100";
 
+// A shortcut-opened palette is a high-frequency, keyboard-initiated action: it
+// appears in its final state at once, without an entrance.
+const INSTANT_DIALOG_CLASS_NAME =
+  "transition-none data-starting-style:translate-y-0 data-starting-style:scale-100 data-starting-style:opacity-100 starting:translate-y-0 starting:scale-100";
+
 const MORPHING_SCRIM_CLASS_NAME =
   "duration-0 data-closed:duration-0 data-closed:opacity-0";
 
@@ -52,7 +57,13 @@ export const useSearchMorph = ({
 }: {
   prepare: () => Promise<void>;
 }) => {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpenState] = React.useState(false);
+  const [instant, setInstant] = React.useState(false);
+  const setOpen = (nextOpen: boolean) => {
+    // Only the opening is instant; the exit keeps its motion.
+    if (!nextOpen) setInstant(false);
+    setOpenState(nextOpen);
+  };
   const [morphTarget, setMorphTarget] =
     React.useState<null | SearchMorphTarget>(null);
   const morphRef = React.useRef<null | ViewTransition>(null);
@@ -105,9 +116,9 @@ export const useSearchMorph = ({
   };
 
   /**
-   * For keyboard shortcuts: opens at once with the dialog's own entrance, so
-   * keys typed right after the shortcut land in the field instead of waiting
-   * out the morph. Closing still morphs back.
+   * For keyboard shortcuts: opens at once, without the morph or the dialog's
+   * entrance, so keys typed right after the shortcut land in the field.
+   * Closing still morphs back.
    */
   const toggleFromKeyboard = (nextOpen: boolean) => {
     if (!nextOpen || nextOpen === open || openingRef.current) {
@@ -116,6 +127,7 @@ export const useSearchMorph = ({
       return;
     }
     void prepare();
+    setInstant(true);
     setOpen(true);
   };
 
@@ -127,11 +139,13 @@ export const useSearchMorph = ({
     dialogProps: {
       className: cn(
         DIALOG_CLASS_NAME,
+        instant && INSTANT_DIALOG_CLASS_NAME,
         morphTarget && MORPHING_DIALOG_CLASS_NAME,
         morphTarget === "trigger" && "invisible",
       ),
       overlayClassName: cn(
         "supports-backdrop-filter:backdrop-blur-none",
+        instant && "transition-none data-starting-style:opacity-100",
         morphTarget && MORPHING_SCRIM_CLASS_NAME,
       ),
       style: { viewTransitionName: morphName("dialog") },
