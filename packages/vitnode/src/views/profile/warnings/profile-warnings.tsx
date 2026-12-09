@@ -465,7 +465,17 @@ const StandingCard = ({
   );
 };
 
-export const ProfileWarningsSkeleton = ({ label }: { label?: string }) => (
+/**
+ * Shaped like a clean standing - the common case - so the card below doesn't
+ * jump when it loads: points badge, status line and, for staff, the warn button.
+ */
+export const ProfileWarningsSkeleton = ({
+  label,
+  withAction,
+}: {
+  label?: string;
+  withAction: boolean;
+}) => (
   <Card aria-busy="true" className="h-fit">
     {label ? (
       <span className="sr-only" role="status">
@@ -473,22 +483,16 @@ export const ProfileWarningsSkeleton = ({ label }: { label?: string }) => (
       </span>
     ) : null}
     <CardContent className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-40" />
-      </div>
-      <Skeleton className="h-9 w-full" />
-    </CardContent>
-    <CardContent className="flex flex-col gap-5 border-t pt-6">
-      {[0, 1, 2].map(row => (
-        <div className="flex gap-4" key={row}>
-          <Skeleton className="size-10 rounded-full" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-5 w-4/5" />
-            <Skeleton className="h-4 w-1/2" />
-          </div>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-12 shrink-0 rounded-full" />
+          <Skeleton className="h-7 w-40" />
         </div>
-      ))}
+        <div className="flex h-5.75 items-center">
+          <Skeleton className="h-4 w-48" />
+        </div>
+      </div>
+      {withAction ? <Skeleton className="h-9 w-full" /> : null}
     </CardContent>
   </Card>
 );
@@ -512,7 +516,11 @@ export const ProfileWarnings = ({
   });
   const query = isOwner ? own : staff;
 
-  if (query.isPending) return <ProfileWarningsSkeleton label={t("loading")} />;
+  if (query.isPending) {
+    return (
+      <ProfileWarningsSkeleton label={t("loading")} withAction={!isOwner} />
+    );
+  }
 
   if (query.isError) {
     if (forbidden(query.error)) return null;

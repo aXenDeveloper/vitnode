@@ -194,14 +194,16 @@
       "faq": {
         "eyebrow": "FAQ",
         "title": "<mark>Good question.</mark> The cat asked that too.",
+        "desc": "Short answers about what VitNode is, what it needs to run and where it stands today.",
+        "links": {
+          "docs": "Read the docs",
+          "github": "Ask on GitHub",
+          "ai": "Docs for your AI agent"
+        },
         "items": {
           "what": {
             "question": "What is VitNode?",
             "answer": "An open-source platform for community websites. Members and roles, publishing with the Content Engine, search, moderation and an admin panel (AdminCP) come out of the box, built on TanStack Start, Hono, Drizzle and PostgreSQL."
-          },
-          "open_source": {
-            "question": "Is VitNode open source?",
-            "answer": "Yes. VitNode is <license>MIT-licensed</license> open source, with no lock-in. Your members and your data stay yours. If you switch AI features on, your AI provider bills you for them."
           },
           "ready": {
             "question": "Can I run my community on VitNode today?",

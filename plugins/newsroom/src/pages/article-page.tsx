@@ -20,6 +20,7 @@ import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
+import { PencilIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -117,12 +118,13 @@ const ArticleActions = ({ id, title }: { id: number; title: string }) => {
   const { canEdit, canReport } = useArticlePermissions([id]).of(id);
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {canEdit ? (
         <HrefLink
           className={buttonVariants({ size: "sm", variant: "outline" })}
           href={`/news/${id}/edit`}
         >
+          <PencilIcon aria-hidden="true" />
           {t("edit_link")}
         </HrefLink>
       ) : null}
@@ -163,12 +165,16 @@ const ArticleView = ({
           <h1 className="text-3xl font-semibold tracking-tight text-balance">
             {item.title}
           </h1>
-          {item.publishedAt ? (
-            <span className="text-muted-foreground text-sm">
-              <DateFormat date={item.publishedAt} />
-            </span>
-          ) : null}
-          <ArticleActions id={item.id} title={item.title} />
+          {/* The actions arrive after the page paints; the row keeps their
+          height from the start, so the article below never moves. */}
+          <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
+            {item.publishedAt ? (
+              <span className="text-muted-foreground text-sm">
+                <DateFormat date={item.publishedAt} />
+              </span>
+            ) : null}
+            <ArticleActions id={item.id} title={item.title} />
+          </div>
         </header>
 
         <RichTextContent

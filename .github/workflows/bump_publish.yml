@@ -79,6 +79,20 @@ jobs:
       - name: Build plugins
         run: bun run build:plugins
 
+      - name: Commit and push the version bump
+        # After the builds: `vitnode build` rewrote each plugin's
+        # `manifest.gen.ts` from the bumped package.json, and this step
+        # regenerates the web app's `*.gen.ts`, so the bump commit carries them.
+        # Skipped in publish mode.
+        run: bun run release:commit
+        env:
+          VERSION_TYPE: ${{ github.event.inputs.type }}
+          RELEASE_TYPE: ${{ github.event.inputs.release }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_USER: ${{ github.actor }}
+          GITHUB_EMAIL: ${{ github.actor }}@users.noreply.github.com
+          GITHUB_OPTION_MODE: ${{ github.event.inputs.mode }}
+
       - name: Publish to npm
         if: ${{ github.event.inputs.mode == 'bump_and_publish' || github.event.inputs.mode == 'publish' }}
         # Bun packs every package, the script checks each tarball (version,

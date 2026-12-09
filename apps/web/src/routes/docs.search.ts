@@ -19,7 +19,11 @@ export const Route = createFileRoute('/docs/search')({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const query = new URL(request.url).searchParams.get('query') ?? ''
+        const query = new URL(request.url).searchParams.get('query')?.trim()
+        // The search throws on an empty query; nothing matches it anyway.
+        if (!query) {
+          return Response.json([], { headers: DOCS_TEXT_CACHE_HEADERS })
+        }
         const results = await docsSearch.search(query)
 
         return Response.json(

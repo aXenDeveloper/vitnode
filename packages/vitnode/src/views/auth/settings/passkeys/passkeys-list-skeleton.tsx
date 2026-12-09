@@ -1,14 +1,15 @@
+import { Frame, FrameHeader, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const ROW_IDS = Array.from({ length: 2 }, (_, i) => `s-passkey-${i}`);
 
 export const PasskeysListSkeleton = () => (
-  <div aria-hidden="true" className="flex flex-col gap-2">
-    <div className="flex flex-col gap-1">
-      <Skeleton className="h-6 w-28" />
+  <Frame aria-hidden="true">
+    <FrameHeader>
+      <Skeleton className="h-5 w-28" />
       <Skeleton className="h-5 w-full max-w-md" />
-    </div>
-    <div className="bg-card ring-foreground/10 divide-y overflow-hidden rounded-md shadow-xs ring-1">
+    </FrameHeader>
+    <FramePanel className="divide-y">
       {ROW_IDS.map(id => (
         <div className="flex items-start gap-3 px-4 py-3" key={id}>
           <Skeleton className="size-10 shrink-0 rounded-lg" />
@@ -18,6 +19,6 @@ export const PasskeysListSkeleton = () => (
           </div>
         </div>
       ))}
-    </div>
-  </div>
+    </FramePanel>
+  </Frame>
 );

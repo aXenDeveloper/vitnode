@@ -85,7 +85,7 @@ In a folder with `src/vitnode.api.config.ts` and no Vite config, `vitnode dev` r
 
 The port is `--port`, then `PORT`, then `8000`. The CLI passes it to your API as `PORT`. `--host` is passed as `HOST`, and a bare `--host` means `0.0.0.0`. Generated API apps read both variables.
 
-The API runs on Bun, with `bun --hot`, when any of these is true:
+The API runs on Bun, with `bun --watch`, when any of these is true:
 
 - `package.json` declares `"vitnode": { "runtime": "bun" }` (`"node"` there forces Node, whatever else says Bun)
 - you started the script with Bun (`bun run dev`)

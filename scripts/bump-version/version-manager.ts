@@ -38,7 +38,43 @@ export class VersionManager {
     const currentVersion = this.getCurrentVersion();
     const newVersion = this.calculateNewVersion(currentVersion);
     await this.applyVersion(currentVersion, newVersion);
-    await this.commitAndPush(newVersion);
+  }
+
+  /**
+   * Commits and pushes the bump. Runs after the release builds: `vitnode
+   * build` has rewritten every plugin's `src/manifest.gen.ts` from its bumped
+   * package.json, and resolving the web app's Vite config rewrites the app's
+   * `src/*.gen.ts` (the plugin inventory carries every plugin's version), so
+   * the commit carries generated files that match the new version.
+   */
+  async commit(): Promise<void> {
+    if (this.env.GITHUB_OPTION_MODE === "publish") {
+      console.log("Skipping version commit in publish mode");
+      return;
+    }
+
+    await this.regenerateAppFiles();
+    await this.commitAndPush(
+      `${CONFIG.TAG_PREFIX}${this.getCurrentVersion()}${CONFIG.TAG_SUFFIX}`,
+    );
+  }
+
+  /**
+   * The `vitnode:plugin-routes` Vite plugin writes the app's generated files
+   * in its `config` hook, so resolving the config is enough - no build. Run
+   * from `apps/web`, where `vite` resolves.
+   */
+  async regenerateAppFiles(): Promise<void> {
+    await this.runInWorkspace(
+      "node",
+      [
+        "--input-type=module",
+        "-e",
+        "const { resolveConfig } = await import('vite'); await resolveConfig({ root: process.cwd(), logLevel: 'warn' }, 'build', 'production');",
+      ],
+      join(this.env.WORKSPACE, "apps", "web"),
+    );
+    console.log("Regenerated apps/web generated files");
   }
 
   getCurrentVersion(): string {
@@ -208,9 +244,13 @@ export class VersionManager {
   /**
    * Runs a command in the workspace
    */
-  async runInWorkspace(command: string, args: string[]): Promise<void> {
+  async runInWorkspace(
+    command: string,
+    args: string[],
+    cwd: string = this.env.WORKSPACE,
+  ): Promise<void> {
     return await new Promise((resolve, reject) => {
-      const child = spawn(command, args, { cwd: this.env.WORKSPACE });
+      const child = spawn(command, args, { cwd });
       const errorMessages: Buffer[] = [];
 
       child.on("error", reject);

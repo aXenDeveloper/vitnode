@@ -47,16 +47,27 @@ export const DateFormat = ({
     minute: "numeric",
   });
 
+  // Server and browser ICU builds can word the same format differently ("Nov
+  // 29 at 2:24 PM" vs "Nov 29, 2:24 PM"). A mismatch on this one node keeps
+  // the server text instead of re-rendering the whole tree around it.
+  const time = (text: string, className?: string) => (
+    <time
+      className={className}
+      dateTime={dateToFormat.toISOString()}
+      suppressHydrationWarning
+    >
+      {text}
+    </time>
+  );
+
   if (showFullDate) {
-    return fullDate;
+    return time(fullDate);
   }
 
   if (now.getTime() - dateToFormat.getTime() < 604800000) {
     return (
       <TooltipWithContent text={fullDate}>
-        <span className="tabular-nums" suppressHydrationWarning>
-          {format.relativeTime(dateToFormat, now)}
-        </span>
+        {time(format.relativeTime(dateToFormat, now), "tabular-nums")}
       </TooltipWithContent>
     );
   }
@@ -64,15 +75,16 @@ export const DateFormat = ({
   if (timeOnly) {
     return (
       <TooltipWithContent text={fullDate}>
-        <span className="tabular-nums">
-          {format.dateTime(dateToFormat, {
+        {time(
+          format.dateTime(dateToFormat, {
             hour: "numeric",
             minute: "numeric",
-          })}
-        </span>
+          }),
+          "tabular-nums",
+        )}
       </TooltipWithContent>
     );
   }
 
-  return fullDate;
+  return time(fullDate);
 };

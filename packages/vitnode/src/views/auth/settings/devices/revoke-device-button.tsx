@@ -14,10 +14,13 @@ import {
 import type { RevokeDevice } from "./devices-revoke";
 
 export const RevokeDeviceButton = ({
+  deviceNameId,
   onRevoke,
   os,
   publicId,
 }: {
+  /** Id of the element naming the device, so each button says which one it signs out. */
+  deviceNameId: string;
   onRevoke: RevokeDevice;
   os: string;
   publicId: string;
@@ -51,6 +54,7 @@ export const RevokeDeviceButton = ({
           <TooltipTrigger
             render={
               <Button
+                aria-describedby={deviceNameId}
                 aria-label={t("action")}
                 className="relative after:absolute after:-inset-1.5"
                 size="icon-sm"

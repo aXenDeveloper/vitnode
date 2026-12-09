@@ -9,6 +9,11 @@ import { ClientButton } from "./button-client";
 const coarsePointerHitArea =
   "relative pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-1/2";
 
+// Text buttons only grow vertically, to 44px, so neighbours in a row (button
+// groups, toolbars) never overlap. The insets count from inside the 1px border.
+const coarsePointerHitHeight = (inset: string) =>
+  `relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 ${inset}`;
+
 /**
  * The button class names per `variant` and `size`, for styling another element
  * (such as a link) as a button.
@@ -35,11 +40,22 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default:
+        default: cn(
           "h-9 gap-1.5 px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),8px)] px-2 text-xs in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1 rounded-[min(var(--radius-md),10px)] px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5",
-        lg: "h-10 gap-1.5 px-2.5 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
+          coarsePointerHitHeight("pointer-coarse:after:-inset-y-1.25"),
+        ),
+        xs: cn(
+          "h-6 gap-1 rounded-[min(var(--radius-md),8px)] px-2 text-xs in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-3",
+          coarsePointerHitHeight("pointer-coarse:after:-inset-y-2.75"),
+        ),
+        sm: cn(
+          "h-8 gap-1 rounded-[min(var(--radius-md),10px)] px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5",
+          coarsePointerHitHeight("pointer-coarse:after:-inset-y-1.75"),
+        ),
+        lg: cn(
+          "h-10 gap-1.5 px-2.5 has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
+          coarsePointerHitHeight("pointer-coarse:after:-inset-y-0.75"),
+        ),
         icon: cn("size-9", coarsePointerHitArea),
         "icon-xs": cn(
           "size-6 rounded-[min(var(--radius-md),8px)] in-data-[slot=button-group]:rounded-md [&_svg:not([class*='size-'])]:size-3",
@@ -49,7 +65,7 @@ const buttonVariants = cva(
           "size-8 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-md",
           coarsePointerHitArea,
         ),
-        "icon-lg": "size-10",
+        "icon-lg": cn("size-10", coarsePointerHitArea),
       },
     },
     defaultVariants: {
@@ -80,8 +96,8 @@ type ButtonProps = Omit<ButtonPrimitive.Props, "className"> &
  * `sm`, `lg` or an icon size (`icon`, `icon-xs`, `icon-sm`, `icon-lg`), both
  * defaulting to `"default"`. `isLoading` disables it and swaps its content for
  * a spinner, with a translated "Loading..." label; `disabledTooltip` explains
- * why a disabled button is disabled and keeps it focusable. The `icon`,
- * `icon-xs` and `icon-sm` sizes get a 44px touch target on coarse pointers.
+ * why a disabled button is disabled and keeps it focusable. Every size gets
+ * a 44px touch target on coarse pointers (text sizes grow only vertically).
  */
 function Button(props: ButtonProps) {
   return <ClientButton {...props} />;

@@ -269,15 +269,25 @@ export const useQuickAskSession = (
       };
     };
 
-    const dom = editor.view.dom;
-    dom.addEventListener("pointerdown", onPointerDown);
+    // The view can be missing here (re-shown after being hidden, before
+    // `EditorContent` mounts it again), so attach on every mount.
+    let dom: HTMLElement | null = null;
+    const attach = () => {
+      dom?.removeEventListener("pointerdown", onPointerDown);
+      dom = editor.view.dom;
+      dom.addEventListener("pointerdown", onPointerDown);
+    };
+    // `isDestroyed` is true while the editor has no view.
+    if (!editor.isDestroyed) attach();
+    editor.on("mount", attach);
     window.addEventListener("pointerup", onPointerUp);
     editor.on("selectionUpdate", schedule);
     editor.on("transaction", onTransaction);
 
     return () => {
       clearTimeout(timer);
-      dom.removeEventListener("pointerdown", onPointerDown);
+      editor.off("mount", attach);
+      dom?.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
       editor.off("selectionUpdate", schedule);
       editor.off("transaction", onTransaction);

@@ -74,12 +74,15 @@ export const packageWatchers = ({
 ];
 
 /**
- * A standalone API, restarted on every change: Bun reloads its TypeScript
- * entry itself (`bun --hot`), Node goes through `tsx watch`.
+ * A standalone API, restarted on every change: Bun restarts its TypeScript
+ * entry itself (`bun --watch`), Node goes through `tsx watch`. Not `bun
+ * --hot`: it re-evaluates every module, `node_modules` included, in the same
+ * process, so Yjs warns it was imported twice and the WebSocket hub kept on
+ * `globalThis` outlives the code that opened its sockets.
  */
 export const apiWatchers = (runtime: Runtime): Watcher[] =>
   runtime === "bun"
-    ? [{ args: ["--hot", join("src", "index.ts")], bin: null }]
+    ? [{ args: ["--watch", join("src", "index.ts")], bin: null }]
     : [
         {
           args: ["watch", join("src", "index.ts")],

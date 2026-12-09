@@ -86,6 +86,9 @@ An action item has an `action` instead of an `href`:
   badge and an accessible `label`.
 - `panel` is the component the button opens: a popover in the header, a
   drawer from the bottom in the phone bottom bar.
+- `usePrepare` is optional: a React hook that returns a function loading what
+  the panel needs, so it opens without a skeleton. See
+  [Open a panel without waiting](#open-a-panel-without-waiting).
 
 ```tsx title="src/navigation.tsx"
 import { defineNavItem } from '@vitnode/core/lib/plugin'
@@ -156,6 +159,37 @@ export default MessagesPanel
 
 Core renders the panel inside `Suspense` with a skeleton, so a lazy panel only
 loads when someone opens it.
+
+#### Open a panel without waiting
+
+A panel with a text field, such as a search, should open ready to type. Phones
+raise the keyboard only when the field is focused during the tap itself, so a
+panel that suspends on open shows its skeleton and opens with the keyboard
+down. Add `usePrepare` to load the panel's data before the tap. The header
+calls it on hover and focus; the phone bottom bar calls it once the page is
+idle and again when the tab is pressed.
+
+```tsx title="src/navigation.tsx"
+import { useQueryClient } from '@tanstack/react-query'
+import React from 'react'
+
+import { messagesQueryOptions } from './hooks/messages-query'
+
+const useMessagesPrepare = () => {
+  const queryClient = useQueryClient()
+
+  // Stable, and cheap to call again: the query is cached.
+  return React.useCallback(() => {
+    void queryClient.query({ ...messagesQueryOptions(), staleTime: 'static' })
+  }, [queryClient])
+}
+```
+
+Pass it next to `useStatus` as `usePrepare: useMessagesPrepare`, and return
+the same function on every render. `messagesQueryOptions` stands for your
+plugin's query of the panel's first data. A `React.lazy` panel still shows its
+skeleton for a moment the first time it opens, so import a panel with a
+focused field directly instead.
 
 </Step>
 <Step>

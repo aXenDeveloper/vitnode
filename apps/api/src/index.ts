@@ -1,7 +1,6 @@
 import type { StorageStaticConfig } from "@vitnode/api/models/storage";
 
-import { serve, upgradeWebSocket } from "@hono/node-server";
-import { serveStatic } from "@hono/node-server/serve-static";
+import { serveStatic, upgradeWebSocket, websocket } from "@hono/bun";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { VitNodeAPI } from "@vitnode/api/config";
 import { storageStaticHeadersMiddleware } from "@vitnode/api/middlewares/storage-static.middleware";
@@ -9,7 +8,6 @@ import { websocketOriginMiddleware } from "@vitnode/api/middlewares/websocket-or
 import { handleVitNodeWebSocket } from "@vitnode/api/ws/handle";
 import { compress } from "hono/compress";
 import { mkdirSync } from "node:fs";
-import { type WebSocket, WebSocketServer } from "ws";
 import "hono";
 
 import { vitNodeApiConfig } from "./vitnode.api.config.js";
@@ -84,28 +82,6 @@ VitNodeAPI({
   csrf: { origin: webOrigin },
 });
 
-const wss = new WebSocketServer({ noServer: true });
-
-// Heartbeat: a socket whose client vanished (sleeping laptop, dropped Wi-Fi)
-// never sends a close frame, so it would stay in the registry forever. Ping
-// every 30 s and terminate whatever did not answer the previous ping.
-const awaitingPong = new WeakSet<WebSocket>();
-wss.on("connection", ws => {
-  ws.on("pong", () => awaitingPong.delete(ws));
-});
-const heartbeat = setInterval(() => {
-  for (const ws of wss.clients) {
-    if (awaitingPong.has(ws)) {
-      ws.terminate();
-      continue;
-    }
-    awaitingPong.add(ws);
-    ws.ping();
-  }
-}, 30_000);
-heartbeat.unref();
-wss.on("close", () => clearInterval(heartbeat));
-
 // The handshake is a cookie-authenticated GET, which Hono's `csrf()` does not
 // cover and the same-origin policy does not apply to. Without this any site
 // could open a socket as a visiting user - see the middleware.
@@ -115,13 +91,15 @@ app.get(
   upgradeWebSocket(handleVitNodeWebSocket()),
 );
 
-const server = serve({
+// Bun serves this object: `bun --watch src/index.ts` in development (`vitnode
+// dev`), `bun src/index.ts` in production (`vitnode start`). Bun pings idle
+// sockets and drops the ones whose client vanished itself.
+export default {
   fetch: app.fetch,
   hostname: process.env.HOST,
+  // Bun closes a connection after 10 s without a byte either way by default,
+  // which would cut an AI route's stream while the model is still thinking.
+  idleTimeout: 120,
   port: Number(process.env.PORT ?? 8000),
-  websocket: {
-    server: wss,
-  },
-});
-
-export default server;
+  websocket,
+};

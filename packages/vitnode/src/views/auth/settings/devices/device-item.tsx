@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { MonitorIcon, SmartphoneIcon, TabletIcon } from "lucide-react";
+import React from "react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -27,6 +28,7 @@ export const DeviceItem = ({
 }) => {
   const t = useTranslations("core.auth.settings.devices");
   const Icon = icons[device.deviceType];
+  const nameId = React.useId();
 
   const facts = [
     {
@@ -68,7 +70,10 @@ export const DeviceItem = ({
 
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-foreground text-sm font-medium wrap-anywhere">
+          <span
+            className="text-foreground text-sm font-medium wrap-anywhere"
+            id={nameId}
+          >
             {t("browser_on_os", { browser: device.browser, os: device.os })}
           </span>
           {device.sessionKinds.includes("admin") ? (
@@ -100,6 +105,7 @@ export const DeviceItem = ({
       */}
       {isRevokableDevice(device) ? (
         <RevokeDeviceButton
+          deviceNameId={nameId}
           onRevoke={onRevoke}
           os={device.os}
           publicId={device.publicId}

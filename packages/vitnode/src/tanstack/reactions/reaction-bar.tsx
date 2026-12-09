@@ -1,6 +1,7 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { RotateCwIcon, SmilePlusIcon, UsersIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
@@ -29,6 +30,7 @@ import type {
   ReactionSummary,
 } from "./query";
 
+import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
 import { RouteMessages } from "../i18n/route-messages";
 import { useReactionsLive } from "./live";
@@ -469,8 +471,37 @@ const ReactionPill = ({
   );
 };
 
+/**
+ * The add-reaction button for a guest: the same size and place as the
+ * picker's, leading to sign-in and back. The bar then has the same footprint
+ * for everyone, so it doesn't collapse once the session turns out empty.
+ */
+const GuestReactLink = () => {
+  const t = useTranslations("core.reactions");
+  const returnTo = useRouterState({
+    select: state => returnToFor(state.location),
+  });
+
+  return (
+    <TooltipWithContent text={t("sign_in_to_react")}>
+      <Link
+        aria-label={t("sign_in_to_react")}
+        className={cn(
+          buttonVariants({ size: "icon-xs", variant: "ghost" }),
+          "text-muted-foreground size-7 rounded-full",
+        )}
+        search={{ returnTo }}
+        to={LOGIN_PATH}
+      >
+        <SmilePlusIcon aria-hidden="true" className="size-4.5" />
+      </Link>
+    </TooltipWithContent>
+  );
+};
+
 const ReactionBarItems = ({
   catalog,
+  guest,
   onWhoChange,
   pills,
   showPicker,
@@ -481,6 +512,8 @@ const ReactionBarItems = ({
   who,
 }: {
   catalog: ReactionsCatalog;
+  /** Shows the guest's add-reaction link, which leads to sign-in. */
+  guest: boolean;
   onWhoChange: (who: null | WhoState) => void;
   pills: { count: number; item: ReactionCatalogItem; position: number }[];
   showPicker: boolean;
@@ -583,6 +616,8 @@ const ReactionBarItems = ({
           onPick={onPick}
           summary={summary}
         />
+      ) : guest ? (
+        <GuestReactLink />
       ) : null}
       {/* On touch, tapping a pill reacts and the who-reacted hover card can't open. */}
       {isCoarsePointer && canAct && summary.total > 0 ? (
@@ -705,7 +740,10 @@ const ReactionBarInner = ({
     .toSorted((a, b) => a.position - b.position);
   const showPicker =
     viewerId !== null && summary.data.canReact && catalog.data.maxPerItem !== 0;
-  if (pills.length === 0 && !showPicker) return null;
+  // A guest's own cap is 0; any reaction on the site means signing in lets
+  // them react.
+  const guest = !catalog.data.signedIn && catalog.data.items.length > 0;
+  if (pills.length === 0 && !showPicker && !guest) return null;
 
   return (
     <div
@@ -715,6 +753,7 @@ const ReactionBarInner = ({
     >
       <ReactionBarItems
         catalog={catalog.data}
+        guest={guest}
         onWhoChange={setWho}
         pills={pills}
         showPicker={showPicker}
@@ -732,8 +771,9 @@ const ReactionBarInner = ({
  * Reactions of one item: a pill per reaction with its count (pressed when the
  * viewer used it), a picker with the reactions the viewer's roles allow, and
  * "who reacted". Counts update live over the WebSocket while the bar is on
- * screen. Guests see the counts only, without the picker or "who reacted";
- * how many reactions per item and per day is up to the viewer's roles.
+ * screen. Guests see the counts and, in the picker's place, a button that
+ * leads to sign-in and back, so the bar is the same size for everyone; how
+ * many reactions per item and per day is up to the viewer's roles.
  * Browser-rendered; data is read per viewer.
  *
  * @example

@@ -117,8 +117,15 @@
     "articles": {
       "title": "News",
       "desc": "The latest articles from our team.",
-      "empty": "No articles yet. Check back soon.",
-      "error": "The articles could not be loaded. Try again in a moment.",
+      "empty": {
+        "title": "No articles yet",
+        "desc": "Check back soon."
+      },
+      "error": {
+        "title": "Couldn't load articles",
+        "desc": "Check your connection and try again.",
+        "retry": "Try again"
+      },
       "pagination": "Article pages",
       "form": {
         "title": "Title",
@@ -146,7 +153,7 @@
         "view": "View article",
         "success": {
           "title": "Article saved",
-          "desc": "\"{title}\" is up to date."
+          "desc": "“{title}” is up to date."
         }
       },
       "state": {
@@ -172,7 +179,11 @@
         "oldest": "Oldest first",
         "title": "Title A–Z"
       },
-      "no_results": "No articles match your search.",
+      "no_results": {
+        "title": "No articles match",
+        "desc": "Try another search term.",
+        "clear": "Clear search"
+      },
       "latest": {
         "title": "Latest articles",
         "all": "All news",
@@ -315,7 +326,7 @@
         "view": "View letter",
         "success": {
           "title": "Changes saved",
-          "desc": "\"{title}\" now shows your latest edits."
+          "desc": "“{title}” now shows your latest edits."
         }
       },
       "detail": {
@@ -397,7 +408,8 @@
         },
         "error": {
           "title": "Couldn't load letters",
-          "desc": "Something went wrong on our side. Refresh the page to try again."
+          "desc": "Check your connection and try again.",
+          "retry": "Try again"
         }
       }
     },

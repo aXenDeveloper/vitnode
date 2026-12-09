@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-VitNode is a plugin-first framework for community apps: TanStack Start front end, Hono API, Postgres (Drizzle) and an AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/web` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api`, the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
+VitNode is a plugin-first framework for community apps: TanStack Start front end, Hono API, Postgres (Drizzle) and an AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/web` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api` runs on Bun too (`vitnode.runtime: "bun"`, served by Bun from `src/index.ts` through `@hono/bun`, no build step); the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
 
 ## Commands
 
@@ -76,6 +76,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 ### UI rules
 
 - Mobile-first. Semantic tokens (`bg-background`, `text-foreground`); 3–5 colors, no prominent purple/violet; overriding a background means overriding its text color.
+- Never change the primary colors: don't edit `--primary`/`--primary-foreground`, and don't add variants or text-only tokens (like a `--primary-text` for dark mode) that change how `text-primary`, `bg-primary` or `var(--primary)` look.
 - Every action button has a `lucide-react` icon (`aria-hidden`) before its label, except Cancel/dismiss. Text links underline on hover (`underline-offset-4 hover:underline`).
 - Tailwind scale only (no `p-[16px]`); spacing with `gap-*`, never `space-*`, never mixing margin/padding with gap on one element; avoid floats/absolute positioning. Body text `leading-relaxed`, ≥14px; `text-balance`/`text-pretty` on headings.
 - After a UI change, check that content doesn't jump: on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.

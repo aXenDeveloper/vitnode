@@ -15,9 +15,9 @@ import {
   RadioGroupItem,
 } from "@vitnode/core/components/ui/radio-group";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
-import { definePluginRoute } from "@vitnode/core/routing";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
+import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { CheckIcon, CreditCardIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -30,7 +30,15 @@ import {
 } from "./queries";
 import { type CheckoutError, startCheckout } from "./start-checkout";
 
-export const route = definePluginRoute({
+export const route = defineRoute<undefined>({
+  // The card renders with the page instead of swapping in for a skeleton. A
+  // failed catalog is the page's own error state.
+  load: async ({ context }) => {
+    await context.queryClient
+      .query({ ...catalogQueryOptions(), staleTime: "static" })
+      .catch(() => null);
+  },
+
   head: ({ t }) => ({
     description: t("payments-demo.shop.desc"),
     title: t("payments-demo.shop.title"),

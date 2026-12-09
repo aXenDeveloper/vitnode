@@ -30,7 +30,7 @@ export const LetterActions = ({
   const t = useTranslations("newsroom.letters.detail");
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="relative flex flex-wrap items-center gap-2">
       {can.canEdit ? (
         <HrefLink
           aria-describedby={describedBy}

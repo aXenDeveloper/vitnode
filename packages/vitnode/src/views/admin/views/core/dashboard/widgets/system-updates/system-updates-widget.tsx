@@ -13,6 +13,7 @@ import {
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
 import { ADMIN_PLUGINS_HREF } from "@/views/admin/layouts/sidebar/nav/nav-model";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -23,7 +24,6 @@ import {
 
 import type { UpdateStatus } from "./update-status";
 
-import { WidgetContentSkeleton } from "../../grid/widget-skeleton";
 import {
   compactVersion,
   isKnownUpdateStatus,
@@ -156,6 +156,61 @@ const Checked = ({
   return t.rich("at", { date: date(checkedAt) });
 };
 
+// Shaped like the loaded widget (verdict, rows, footer), so nothing below the
+// card moves when the summary arrives. Bars sit in text of the real size, so
+// every line keeps its real line height.
+const SystemUpdatesSkeleton = () => {
+  const t = useTranslations("core.global");
+
+  return (
+    <div className="flex flex-1 flex-col gap-4" role="status">
+      <span className="sr-only">{t("loading")}</span>
+      <div aria-hidden className="flex items-start gap-3">
+        <Skeleton className="mt-0.5 size-5 shrink-0 rounded-full" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div>
+            <Skeleton className="inline-block h-4 w-44 align-middle" />
+          </div>
+          <div className="text-sm leading-relaxed">
+            <Skeleton className="inline-block h-3.5 w-3/4 align-middle" />
+          </div>
+        </div>
+      </div>
+      <div
+        aria-hidden
+        className="divide-border flex min-h-37 flex-col divide-y border-t"
+      >
+        {["w-16", "w-24", "w-20", "w-28"].map(width => (
+          <div
+            className="flex items-center justify-between gap-4 py-2 text-sm"
+            key={width}
+          >
+            <div>
+              <Skeleton className="inline-block h-3.5 w-24 align-middle" />
+            </div>
+            <div>
+              <Skeleton
+                className={cn("inline-block h-3.5 align-middle", width)}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div
+        aria-hidden
+        className="mt-auto flex items-center justify-between gap-2 text-sm"
+      >
+        <div>
+          <Skeleton className="inline-block h-3.5 w-24 align-middle" />
+        </div>
+        <div>
+          <Skeleton className="inline-block h-3.5 w-36 align-middle" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const SystemUpdatesWidget = () => {
   const t = useTranslations("admin.dashboard.widgets.system-updates");
   const { data, isError } = useAdminUpdateSummary();
@@ -174,7 +229,7 @@ export const SystemUpdatesWidget = () => {
       </div>
     );
   }
-  if (data === undefined) return <WidgetContentSkeleton />;
+  if (data === undefined) return <SystemUpdatesSkeleton />;
 
   const status = updateStatusOf(data);
   const known = isKnownUpdateStatus(status);
@@ -185,7 +240,8 @@ export const SystemUpdatesWidget = () => {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <Verdict status={status} summary={data} />
-      <dl className="divide-border flex flex-col divide-y border-t">
+      {/* Room for all four rows, so the skeleton matches when one is left out. */}
+      <dl className="divide-border flex min-h-37 flex-col divide-y border-t">
         <Row label={t("rows.core")}>
           {data.core.version === null ? (
             <Unknown />

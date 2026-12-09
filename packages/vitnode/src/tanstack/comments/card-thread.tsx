@@ -375,6 +375,14 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
             </span>
           )}
         </span>
+        {entry.isRecordAuthor ? (
+          <Badge
+            className="text-muted-foreground font-medium"
+            variant="outline"
+          >
+            {t("author_badge")}
+          </Badge>
+        ) : null}
         {date && entry.anchorId ? (
           <a
             className="text-muted-foreground hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
@@ -407,14 +415,6 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
         {render?.meta?.(record)}
       </div>
       <div className="-me-2 flex shrink-0 items-center gap-1">
-        {entry.isRecordAuthor ? (
-          <Badge
-            className="text-muted-foreground font-medium"
-            variant="outline"
-          >
-            {t("author_badge")}
-          </Badge>
-        ) : null}
         <ContentCommentActions item={entry.item} node={entry.node} />
         <SelectCheckbox entry={entry} />
       </div>

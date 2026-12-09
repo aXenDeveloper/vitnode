@@ -32,7 +32,7 @@ const MemberCell = ({ row }: { row: WarningRow }) => {
   const { user } = row;
 
   return (
-    <div className="flex w-44 [&>*]:max-w-full">
+    <div className="flex w-28 sm:w-44 [&>*]:max-w-full">
       {user ? (
         <button
           aria-label={t("list.show_member", { name: user.name })}
@@ -75,6 +75,16 @@ const ReasonCell = ({ row }: { row: WarningRow }) => {
           {preview}
         </span>
       ) : null}
+      {/* Phones hide the Points, Status and Issued columns: their facts. */}
+      <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-sm sm:hidden">
+        <WarningStatusBadge status={row.status} />
+        <span>
+          {t("list.points")}: <PointsCell row={row} />
+        </span>
+        <span className="whitespace-nowrap tabular-nums">
+          <DateFormat date={row.issuedAt} />
+        </span>
+      </span>
     </div>
   );
 };
@@ -149,7 +159,7 @@ export const ModcpWarningsTable = ({
     },
     {
       cell: ({ row }) => <ReasonCell row={row} />,
-      className: "w-full max-w-0 min-w-48",
+      className: "w-full max-w-0 min-w-40 sm:min-w-48",
       header: t("list.reason"),
       id: "reason",
     },
@@ -157,13 +167,13 @@ export const ModcpWarningsTable = ({
       accessorKey: "points",
       align: "right",
       cell: ({ row }) => <PointsCell row={row} />,
-      className: "w-20",
+      className: "w-20 max-sm:hidden",
       header: t("list.points"),
     },
     {
       accessorKey: "status",
       cell: ({ row }) => <WarningStatusBadge status={row.status} />,
-      className: "w-28",
+      className: "w-28 max-sm:hidden",
       header: t("list.status"),
     },
     {
@@ -173,7 +183,7 @@ export const ModcpWarningsTable = ({
           <DateFormat date={row.issuedAt} />
         </span>
       ),
-      className: "w-36",
+      className: "w-36 max-sm:hidden",
       header: t("list.issued"),
     },
   ];

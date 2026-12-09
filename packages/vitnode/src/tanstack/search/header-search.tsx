@@ -76,6 +76,15 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
     null | typeof HeaderSearchContent
   >(null);
   const pendingHrefRef = React.useRef<null | string>(null);
+  // The palette has no Base UI trigger, so it is told where focus goes back.
+  const returnFocusRef = React.useRef<HTMLElement | null>(null);
+  const rememberFocus = () => {
+    returnFocusRef.current =
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body
+        ? document.activeElement
+        : null;
+  };
   const [isApple, setIsApple] = React.useState<boolean | undefined>(undefined);
 
   React.useEffect(() => {
@@ -109,6 +118,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
     if (!isOpenShortcut(event)) return;
 
     event.preventDefault();
+    if (!open) rememberFocus();
     toggleFromKeyboard(event.key === "/" ? true : !open);
   });
 
@@ -142,7 +152,10 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         aria-keyshortcuts="Meta+K Control+K /"
         aria-label={t("search_dialog.open")}
         className={cn("md:hidden", open && "opacity-0")}
-        onClick={() => changeOpen(true)}
+        onClick={event => {
+          returnFocusRef.current = event.currentTarget;
+          changeOpen(true);
+        }}
         onFocus={handlePrefetch}
         onPointerEnter={handlePrefetch}
         size="icon"
@@ -157,7 +170,11 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
           "hidden w-48 cursor-text select-none md:flex lg:w-64",
           open && "opacity-0",
         )}
-        onClick={() => changeOpen(true)}
+        onClick={event => {
+          returnFocusRef.current =
+            event.currentTarget.querySelector<HTMLElement>("button");
+          changeOpen(true);
+        }}
         onPointerEnter={handlePrefetch}
         style={triggerStyle}
       >
@@ -191,7 +208,11 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         onOpenChangeComplete={handleOpenChangeComplete}
         open={open}
       >
-        <DialogContent {...dialogProps} showCloseButton={false}>
+        <DialogContent
+          {...dialogProps}
+          finalFocus={() => returnFocusRef.current ?? true}
+          showCloseButton={false}
+        >
           <DialogHeader className="sr-only">
             <DialogTitle>{t("search_dialog.title")}</DialogTitle>
             <DialogDescription>{t("search_dialog.desc")}</DialogDescription>

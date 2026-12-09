@@ -1212,7 +1212,9 @@
             "min_length": "At least 8 characters",
             "uppercase": "At least one uppercase letter",
             "number": "At least one number",
-            "special_char": "At least one special character"
+            "special_char": "At least one special character",
+            "met": "Done",
+            "unmet": "Missing"
           }
         },
         "terms": {
@@ -3985,6 +3987,7 @@
     "reactions": {
       "label": "Reactions",
       "add": "Add a reaction",
+      "sign_in_to_react": "Sign in to react",
       "picker_title": "React",
       "pill": "{reaction}: {count, plural, one {# reaction} other {# reactions}}",
       "pill_mine": "{reaction}: {count, plural, one {# reaction} other {# reactions}}, including yours",
@@ -4171,7 +4174,7 @@
           "empty_title": "Everything is already on the board",
           "empty_desc": "Remove a widget to put it back here.",
           "no_results_title": "No widget matches",
-          "no_results_desc": "Nothing here is called \"{query}\". Try another word.",
+          "no_results_desc": "Nothing here is called “{query}”. Try another word.",
           "add": "Add {title}",
           "back": "Back to widgets"
         },
@@ -4300,6 +4303,7 @@
           "range_short": "{days}d",
           "total": "new members in {days} days",
           "change": "vs previous {days} days ({count})",
+          "no_previous": "No sign-ups in the previous {days} days",
           "chart": "Daily sign-ups for the last {days} days, against the previous {days} days",
           "current": "Last {days} days",
           "previous": "Previous {days} days",
@@ -4756,7 +4760,7 @@
         "editRolesDesc": "Set this user's primary role and any secondary roles. The primary role is unique, while secondary roles can be combined.",
         "selectRole": "Select a role",
         "addSecondaryRole": "Add role",
-        "removeRole": "Remove role",
+        "removeRole": "Remove {name} role",
         "saveRoles": "Save roles",
         "images": {
           "chooseAction": "What would you like to do?",
@@ -5041,7 +5045,7 @@
           "invalid": "Password must be at least 8 characters."
         },
         "submit": "Create User",
-        "success": "User \"{name}\" has been created."
+        "success": "User “{name}” has been created."
       },
       "ai": {
         "title": "AI access",
@@ -5177,15 +5181,15 @@
       },
       "delete": {
         "title": "Delete role",
-        "desc": "Are you sure you want to delete the role \"{name}\"? This action cannot be undone.",
-        "descWithUsers": "The role \"{name}\" is assigned to {count, plural, one {# user} other {# users}}. Choose another role to move them into before deleting. This action cannot be undone.",
+        "desc": "Are you sure you want to delete the role “{name}”? This action cannot be undone.",
+        "descWithUsers": "The role “{name}” is assigned to {count, plural, one {# user} other {# users}}. Choose another role to move them into before deleting. This action cannot be undone.",
         "moveToLabel": "Move users to",
         "selectRole": "Select a role…",
         "confirm": "Delete role",
         "cancel": "Cancel",
         "success": "Role deleted",
         "successDesc": "The role has been permanently deleted.",
-        "successDescMoved": "{count, plural, one {# user was} other {# users were}} moved to \"{name}\" and the role was permanently deleted."
+        "successDescMoved": "{count, plural, one {# user was} other {# users were}} moved to “{name}” and the role was permanently deleted."
       },
       "tabs": {
         "general": "General",
@@ -5626,7 +5630,7 @@
             "title": "No notification types yet",
             "desc": "Core and plugins register their types here. Nothing has signed up so far."
           },
-          "read_only": "Changing type policies needs the \"Can edit\" notifications permission.",
+          "read_only": "Changing type policies needs the “Can edit” notifications permission.",
           "badges": {
             "mandatory": "Always on",
             "locked": "Locked for members",
@@ -5695,7 +5699,7 @@
             "unsupported": "This type has no email version, so it can't be emailed."
           },
           "success": "Saved",
-          "success_desc": "\"{type}\" uses the new defaults for members who never chose for themselves."
+          "success_desc": "“{type}” uses the new defaults for members who never chose for themselves."
         },
         "reset_members": {
           "button": "Reset all members to defaults",
@@ -6511,7 +6515,7 @@
           },
           "opens_at": {
             "label": "Opening time",
-            "desc": "The site never opens by itself. When the time is up, visitors see \"Opening soon\" until you turn it on.",
+            "desc": "The site never opens by itself. When the time is up, visitors see “Opening soon” until you turn it on.",
             "past": "Pick a time in the future."
           },
           "show_countdown": {

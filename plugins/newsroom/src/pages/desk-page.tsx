@@ -23,7 +23,7 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { MessagesSquareIcon, SearchXIcon } from "lucide-react";
+import { MessagesSquareIcon, PenLineIcon, SearchXIcon } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -36,6 +36,7 @@ import { cachedDeskId, queryDesk } from "./desk-queries";
 import { deskHref, DESKS_HREF } from "./desk-search";
 import { DeskColorDot, DeskTree } from "./desk-tree";
 import { letterHref, letterNewHref } from "./letter-search";
+import { STRETCHED_LINK } from "./stretched-link";
 
 const PAGE_SIZE = 20;
 
@@ -204,6 +205,7 @@ const DeskPage = ({
           className={buttonVariants({ className: "self-start" })}
           href={letterNewHref(container.id)}
         >
+          <PenLineIcon aria-hidden="true" />
           {t("new_letter")}
         </HrefLink>
       </header>
@@ -248,6 +250,7 @@ const DeskPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href={letterNewHref(container.id)}
               >
+                <PenLineIcon aria-hidden="true" />
                 {t("new_letter")}
               </HrefLink>
             </EmptyContent>
@@ -255,26 +258,23 @@ const DeskPage = ({
         ) : (
           <ul className="flex flex-col divide-y rounded-lg border">
             {letters.map(letter => (
-              <li className="flex flex-col gap-1 p-4" key={letter.id}>
+              <li className="relative flex flex-col gap-1 p-4" key={letter.id}>
                 {letter.slug === null ? (
                   <span className="text-foreground font-medium text-balance">
                     {letter.title}
                   </span>
                 ) : (
                   <HrefLink
-                    className="text-foreground font-medium text-balance hover:underline"
+                    className={`text-foreground font-medium text-balance underline-offset-4 hover:underline ${STRETCHED_LINK}`}
                     href={letterHref(letter.slug)}
                   >
                     {letter.title}
                   </HrefLink>
                 )}
                 {letter.publishedAt ? (
-                  <time
-                    className="text-muted-foreground text-sm leading-relaxed"
-                    dateTime={new Date(letter.publishedAt).toISOString()}
-                  >
+                  <span className="text-muted-foreground text-sm leading-relaxed">
                     <DateFormat date={letter.publishedAt} />
-                  </time>
+                  </span>
                 ) : null}
               </li>
             ))}

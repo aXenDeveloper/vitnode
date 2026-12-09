@@ -10,10 +10,13 @@ import {
   modcpApprovalFiltersQueryOptions,
   modcpApprovalQueryOptions,
   modcpApprovalsQueryOptions,
+  modcpAssigneesQueryOptions,
   modcpBoardColumnQueryOptions,
+  modcpNavCountsQueryOptions,
   modcpReportQueryOptions,
   ModcpRequestError,
 } from "@/views/moderation/modcp/modcp-query";
+import { reportReasonsQueryOptions } from "@/views/moderation/report-reasons-query";
 
 import type { AuthenticatedState } from "../auth/state";
 import type { ModcpApprovalsRouteSearch } from "./approvals-route-search";
@@ -62,6 +65,29 @@ const withNotFound = async (load: () => Promise<unknown>): Promise<void> => {
   }
 };
 
+/**
+ * Reason chips render empty until the reasons resolve, so warming them with
+ * the page keeps every chip (and what follows it) from widening after
+ * hydration. A failure is left to the chips' own query.
+ */
+const warmReportReasons = async (queryClient: QueryClient): Promise<void> => {
+  await queryClient.query(reportReasonsQueryOptions()).catch(() => undefined);
+};
+
+/**
+ * The nav's open/pending counts, warmed with every ModCP page so the phone
+ * chips don't widen (and push their neighbours) once the counts land.
+ */
+export const warmModcpNavCounts = async (
+  queryClient: QueryClient,
+): Promise<void> => {
+  const { approvals, reports } = modcpNavCountsQueryOptions();
+  await Promise.all([
+    queryClient.query(approvals).catch(() => undefined),
+    queryClient.query(reports).catch(() => undefined),
+  ]);
+};
+
 export const loadModcpReportsRoute = async ({
   auth,
   queryClient,
@@ -75,15 +101,17 @@ export const loadModcpReportsRoute = async ({
 }): Promise<ModcpReportsRouteData> => {
   requireModeratorRoute(auth);
   const filter = modcpBoardFilter(search);
-  await Promise.all(
-    MODCP_BOARD_STATUSES.map(
+  await Promise.all([
+    ...MODCP_BOARD_STATUSES.map(
       async status =>
         await queryClient.infiniteQuery({
           ...modcpBoardColumnQueryOptions(status, filter),
           staleTime: "static",
         }),
     ),
-  );
+    warmReportReasons(queryClient),
+    warmModcpNavCounts(queryClient),
+  ]);
 
   const { user } = auth;
 
@@ -120,13 +148,22 @@ export const loadModcpReportRoute = async ({
   requireModeratorRoute(auth);
   const id = routeIdOf(raw);
 
-  await withNotFound(
-    async () =>
-      await queryClient.query({
+  await Promise.all([
+    withNotFound(async () => {
+      const detail = await queryClient.query({
         ...modcpReportQueryOptions(id),
         staleTime: "static",
-      }),
-  );
+      });
+      // Warmed with the report so "Assign to me" is there on first paint
+      // instead of pushing the details rows down once it resolves. The
+      // sidebar asks for them only when the moderator can reassign.
+      if (detail.permissions.manage && detail.report.status !== "done") {
+        await queryClient.query(modcpAssigneesQueryOptions(id));
+      }
+    }),
+    warmReportReasons(queryClient),
+    warmModcpNavCounts(queryClient),
+  ]);
 
   return {
     description: t("core.moderation.modcp.reports.desc"),
@@ -157,6 +194,7 @@ export const loadModcpApprovalsRoute = async ({
       ...modcpApprovalFiltersQueryOptions(),
       staleTime: "static",
     }),
+    warmModcpNavCounts(queryClient),
   ]);
 
   return {
@@ -183,13 +221,16 @@ export const loadModcpApprovalRoute = async ({
   requireModeratorRoute(auth);
   const id = routeIdOf(raw);
 
-  await withNotFound(
-    async () =>
-      await queryClient.query({
-        ...modcpApprovalQueryOptions(id),
-        staleTime: "static",
-      }),
-  );
+  await Promise.all([
+    withNotFound(
+      async () =>
+        await queryClient.query({
+          ...modcpApprovalQueryOptions(id),
+          staleTime: "static",
+        }),
+    ),
+    warmModcpNavCounts(queryClient),
+  ]);
 
   return {
     description: t("core.moderation.modcp.approvals.desc"),

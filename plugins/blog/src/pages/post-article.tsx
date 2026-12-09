@@ -162,7 +162,7 @@ const PostDates = ({
   viewCount,
 }: {
   item: BlogArticleItem;
-  viewCount?: number;
+  viewCount?: null | number;
 }) => {
   const t = useTranslations("@vitnode/blog.post");
   const format = useFormatter();
@@ -205,7 +205,11 @@ const PostDates = ({
       {viewCount === undefined ? null : (
         <>
           <span aria-hidden="true">·</span>
-          <ContentViewCount value={viewCount} />
+          {/* Holds its room until the count is in, so the centred row stays put. */}
+          <ContentViewCount
+            className={viewCount === null ? "invisible" : undefined}
+            value={viewCount ?? 0}
+          />
         </>
       )}
     </p>
@@ -372,8 +376,11 @@ export const BlogArticle = ({
   sidebarTop?: React.ReactNode;
   /** Rendered above the header, across the full width, e.g. a widget zone. */
   top?: React.ReactNode;
-  /** Shown after the reading time once known; omit for a preview. */
-  viewCount?: number;
+  /**
+   * Shown after the reading time; `null` keeps its room while it loads. Omit
+   * for a preview or a hidden article.
+   */
+  viewCount?: null | number;
 }) => {
   const t = useTranslations("@vitnode/blog.post");
   const outline = React.useMemo(

@@ -8,12 +8,12 @@ const PET_BY_CODE: Partial<Record<ErrorCode, PetState>> = {
 };
 
 const RISE_CSS = `
-.vn-error-rise{animation:vn-error-rise 520ms cubic-bezier(.32,.72,0,1) both}
+.vn-error-rise{animation:vn-error-rise 400ms cubic-bezier(.32,.72,0,1) both}
 @keyframes vn-error-rise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.vn-error-rise{animation:none}}
 `;
 
-const GLYPH_STAGGER_MS = 70;
+const GLYPH_STAGGER_MS = 50;
 const GLYPH_SLOTS = ["start", "middle", "end"] as const;
 
 const Numerals = ({ code }: { code: ErrorCode }) => {
@@ -72,7 +72,7 @@ export const ErrorContent = ({
 
     <div
       className="vn-error-rise flex max-w-md flex-col gap-3"
-      style={{ animationDelay: "240ms" }}
+      style={{ animationDelay: "120ms" }}
     >
       <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
         <span className="sr-only">{code}</span> {title}
@@ -87,7 +87,7 @@ export const ErrorContent = ({
     {actions ? (
       <div
         className="vn-error-rise flex flex-col items-center justify-center gap-3 sm:flex-row"
-        style={{ animationDelay: "300ms" }}
+        style={{ animationDelay: "160ms" }}
       >
         {actions}
       </div>

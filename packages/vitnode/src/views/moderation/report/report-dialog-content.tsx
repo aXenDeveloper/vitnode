@@ -162,10 +162,11 @@ const ReceiptRow = ({ children }: { children: React.ReactNode }) => (
   </m.div>
 );
 
+/** Sized like the four built-in reasons, so the dialog rarely resizes. */
 const ReasonSkeleton = () => (
   <div aria-hidden className="flex flex-col gap-2">
-    {[0, 1, 2].map(row => (
-      <Skeleton className="h-16 w-full rounded-lg" key={row} />
+    {[0, 1, 2, 3].map(row => (
+      <Skeleton className="h-17.5 w-full rounded-lg" key={row} />
     ))}
   </div>
 );

@@ -64,7 +64,7 @@ const LanguageSelect = ({
   if (languages.length <= 1) return null;
 
   return (
-    <div className="flex min-h-11 items-center gap-3 ps-3">
+    <div className="flex min-h-11 items-center gap-3 ps-3 pe-1">
       <LanguagesIcon
         aria-hidden
         className="text-muted-foreground size-5 shrink-0"
@@ -108,7 +108,7 @@ const Preferences = ({
         {t("preferences")}
       </MobileNavSectionHeading>
       <div className="flex flex-col gap-2">
-        <ThemeSegmentedControl />
+        <ThemeSegmentedControl className="mx-1" />
         <LanguageSelect
           currentLocale={currentLocale}
           onSelectLocale={onSelectLocale}

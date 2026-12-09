@@ -23,12 +23,15 @@ app.get(
   upgradeWebSocket(handleVitNodeWebSocket()),
 );
 
-// Bun serves this object: `bun --hot src/index.ts` in development (`vitnode
+// Bun serves this object: `bun --watch src/index.ts` in development (`vitnode
 // dev`), `bun src/index.ts` in production (`vitnode start`). Bun pings idle
 // sockets and drops dead ones itself.
 export default {
   fetch: app.fetch,
   hostname: process.env.HOST,
+  // Bun closes a connection after 10 s without a byte either way by default,
+  // which would cut an AI route's stream while the model is still thinking.
+  idleTimeout: 120,
   port: Number(process.env.PORT ?? 8000),
   websocket,
 };

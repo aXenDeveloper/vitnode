@@ -28,10 +28,16 @@ export const hydrateDocsPage = async ({
 }: DocsDehydratedState): Promise<void> => {
   if (!docsPagePath) return
 
-  const { docs } = await import('./source')
+  const [{ docs }, { preloadServerRenderedExamples }] = await Promise.all([
+    import('./source'),
+    import('./preview'),
+  ])
 
-  await docs
-    .getPage(docsPagePath)
-    ?.preload()
-    .catch(() => undefined)
+  await Promise.all([
+    docs
+      .getPage(docsPagePath)
+      ?.preload()
+      .catch(() => undefined),
+    preloadServerRenderedExamples().catch(() => undefined),
+  ])
 }

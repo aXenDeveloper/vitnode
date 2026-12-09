@@ -55,7 +55,7 @@ const StatusTabs = ({ status }: { status: ModcpApprovalStatus }) => {
               <a
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "focus-visible:ring-ring/50 flex h-9 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3",
+                  "focus-visible:ring-ring/50 relative flex h-9 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-1",
                   isActive
                     ? "bg-background text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground",

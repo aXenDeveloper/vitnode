@@ -39,7 +39,10 @@ export const SignInContent = ({
         showSignUp
           ? t.rich("do_not_have_account", {
               link: text => (
-                <Link className="text-primary font-semibold" to={signUpHref}>
+                <Link
+                  className="text-primary relative font-semibold underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5"
+                  to={signUpHref}
+                >
                   {text}
                 </Link>
               ),

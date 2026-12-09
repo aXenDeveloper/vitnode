@@ -1,4 +1,5 @@
 import { createLink, Link } from '@tanstack/react-router'
+import { badgeVariants } from '@vitnode/core/components/ui/badge'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
 import { ArrowRight, TriangleAlert } from 'lucide-react'
@@ -30,6 +31,12 @@ export const GitHubIcon = ({ className }: { className?: string }) => (
   </svg>
 )
 
+/** The badge a section's short label sits in, above its heading. */
+export const EYEBROW = cn(
+  badgeVariants({ variant: 'outline' }),
+  'bg-muted h-6 px-2.5',
+)
+
 export const Eyebrow = ({
   children,
   className,
@@ -39,13 +46,7 @@ export const Eyebrow = ({
   className?: string
   style?: React.CSSProperties
 }) => (
-  <p
-    className={cn(
-      'text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase',
-      className,
-    )}
-    style={style}
-  >
+  <p className={cn(EYEBROW, className)} style={style}>
     {children}
   </p>
 )
@@ -143,7 +144,7 @@ const TextLinkAnchor = ({
 }: React.ComponentProps<'a'>) => (
   <a
     className={cn(
-      'group text-primary inline-flex w-fit items-center gap-1 text-base font-medium underline-offset-4 hover:underline',
+      'group text-primary relative inline-flex w-fit items-center gap-1 text-base font-medium underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5',
       className,
     )}
     rel={target === '_blank' ? 'noopener noreferrer' : undefined}

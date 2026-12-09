@@ -8,12 +8,14 @@ export const EditorSkeleton = ({ className }: { className?: string }) => {
     <div
       aria-busy="true"
       className={cn(
-        "bg-card flex min-h-52 w-full flex-col rounded-md border shadow-xs",
+        "bg-card flex w-full flex-col rounded-md border shadow-xs",
         className,
       )}
       data-slot="editor-skeleton"
     >
-      <div className="bg-muted/40 h-10 shrink-0 rounded-t-md border-b" />
+      {/* The mounted editor's sizes: a 41px toolbar over a `min-h-40` body. */}
+      <div className="bg-muted/40 h-10.25 shrink-0 rounded-t-md border-b" />
+      <div className="min-h-40" />
       <span className="sr-only" role="status">
         {t("loading")}
       </span>

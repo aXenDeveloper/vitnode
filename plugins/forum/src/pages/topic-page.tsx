@@ -900,14 +900,17 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                {viewCount === undefined ? null : (
-                  <ContentViewCount
-                    className="text-muted-foreground text-sm"
-                    value={viewCount}
-                  />
-                )}
+                {/* Holds the count's room until it is in, so the row does not
+                  wrap onto a new line under the author on phones. */}
+                <ContentViewCount
+                  className={cn(
+                    "text-muted-foreground text-sm",
+                    viewCount === undefined && "invisible",
+                  )}
+                  value={viewCount ?? 0}
+                />
                 <a
-                  className="text-muted-foreground hover:text-foreground -my-2 flex items-center gap-1.5 py-2 text-sm whitespace-nowrap tabular-nums transition-colors duration-150"
+                  className="text-muted-foreground hover:text-foreground -my-3 flex items-center gap-1.5 py-3 text-sm whitespace-nowrap tabular-nums transition-colors duration-150"
                   href="#comments"
                   onClick={scrollToComments}
                 >

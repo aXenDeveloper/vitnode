@@ -293,7 +293,7 @@ const ModuleSection = ({
         >
           <ChevronRightIcon
             className={cn(
-              "text-muted-foreground size-4 shrink-0 transition-transform",
+              "text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none",
               open && "rotate-90",
             )}
           />

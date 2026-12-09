@@ -40,6 +40,7 @@ import {
 } from "../ui/tabs";
 import { AutoFormStickyFooter } from "./auto-form-sticky-footer";
 import { AutoFormFieldCollapse } from "./common/field-collapse";
+import { htmlPatternOrUndefined } from "./common/html-pattern";
 import { AUTO_FORM_TIP_SLOT } from "./common/tip";
 
 export type { AnyFormFieldApi, FormFieldApi } from "../ui/form";
@@ -382,7 +383,7 @@ const fieldOtherProps = ({
   minLength: numberOrUndefined(params.minLength),
   ["aria-invalid"]: invalid,
   minItems: numberOrUndefined(params.minItems),
-  pattern: stringOrUndefined(params.pattern),
+  pattern: htmlPatternOrUndefined(params.pattern),
   type: stringOrUndefined(params.type),
 });
 

@@ -3,10 +3,7 @@ import type { VerifyEmailSearch } from "@/tanstack/auth/verify-email";
 
 import { PasswordRecoveryNotFound } from "@/tanstack/auth/recovery-screen";
 import { loadVerifyEmailRoute } from "@/tanstack/auth/verify-email-route";
-import {
-  VerifyEmailBreadcrumb,
-  VerifyEmailRouteContent,
-} from "@/tanstack/auth/verify-email-screen";
+import { VerifyEmailRouteContent } from "@/tanstack/auth/verify-email-screen";
 import { ErrorActions } from "@/tanstack/layout/error-actions";
 import { defineRoute } from "@/tanstack/plugin-routes";
 
@@ -24,8 +21,6 @@ export const route = defineRoute<undefined, VerifyEmailSearch>({
     robots: "noindex, nofollow",
     title: t("core.auth.verify_email.title"),
   }),
-
-  breadcrumb: VerifyEmailBreadcrumb,
 
   notFound: function EmailVerificationNotFoundScreen() {
     return <PasswordRecoveryNotFound actions={<ErrorActions />} />;

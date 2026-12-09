@@ -83,7 +83,7 @@ const YoutubeTile = ({
         src={thumbnail}
       />
       <span className="z-10 col-start-1 row-start-1 flex items-center justify-center">
-        <span className="flex size-14 items-center justify-center rounded-full bg-black/70 text-white shadow-lg transition-transform group-hover:scale-105 group-focus-visible:scale-105">
+        <span className="flex size-14 items-center justify-center rounded-full bg-black/70 text-white shadow-lg transition-transform group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none">
           <PlayIcon aria-hidden="true" className="size-6 fill-current" />
         </span>
       </span>

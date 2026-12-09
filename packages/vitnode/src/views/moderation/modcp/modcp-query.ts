@@ -167,6 +167,21 @@ export const modcpApprovalsQueryOptions = (filter: ModcpApprovalsFilter) =>
     staleTime: 10_000,
   });
 
+/** The open-report and pending-approval totals the ModCP nav shows. */
+export const modcpNavCountsQueryOptions = () => ({
+  approvals: modcpApprovalsQueryOptions({
+    page: 1,
+    pageSize: 1,
+    status: "pending",
+  }),
+  reports: modcpReportsQueryOptions({
+    assigned: "any",
+    page: 1,
+    pageSize: 1,
+    status: "open",
+  }),
+});
+
 const fetchApprovalFilters = async () => {
   const response = await fetcher({
     plugin: manifest.id,

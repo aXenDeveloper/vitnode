@@ -13,6 +13,7 @@ import {
   type RichTextDocument,
   zodRichTextDocument,
 } from "@vitnode/core/content";
+import { SaveIcon, SendIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -119,7 +120,12 @@ export const TopicForm = ({
       formSchema={createTopicFormSchema(t, defaultValues)}
       onSubmit={onSubmit}
       submitButtonProps={{
-        children: submitLabel,
+        children: (
+          <>
+            <SaveIcon aria-hidden="true" />
+            {submitLabel}
+          </>
+        ),
         className: "self-start",
         disabled: isLeaving,
       }}
@@ -168,7 +174,12 @@ export const TopicCreateForm = ({
       )}
       onSubmit={onSubmit}
       submitButtonProps={{
-        children: submitLabel,
+        children: (
+          <>
+            <SendIcon aria-hidden="true" />
+            {submitLabel}
+          </>
+        ),
         className: "self-start",
         disabled: isLeaving,
       }}

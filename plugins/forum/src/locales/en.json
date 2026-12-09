@@ -193,7 +193,7 @@
         "view": "View topic",
         "success": {
           "title": "Topic saved",
-          "desc": "\"{title}\" is up to date."
+          "desc": "“{title}” is up to date."
         },
         "pending": {
           "title": "Sent for approval",

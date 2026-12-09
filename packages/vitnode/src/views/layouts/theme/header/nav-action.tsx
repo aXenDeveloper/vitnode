@@ -31,6 +31,10 @@ export interface NavActionView {
   label: string;
 }
 
+// Safari has no `requestIdleCallback`.
+const IDLE_FALLBACK_MS = 1500;
+const IDLE_TIMEOUT_MS = 4000;
+
 const PanelFallback = () => (
   <div className="flex flex-col gap-2 p-3">
     <Skeleton className="h-6 w-32" />
@@ -48,6 +52,16 @@ const ActionPanel = ({
     <Panel {...props} />
   </React.Suspense>
 );
+
+const noPrepare = () => {};
+const useNoPrepare = () => noPrepare;
+
+/** The item's `usePrepare`, or a no-op for items without one. */
+const usePrepareOf = (action: NavItemAction) => {
+  const usePrepare = action.usePrepare ?? useNoPrepare;
+
+  return usePrepare();
+};
 
 const useAccessibleName = (label: string, count: number) => {
   const t = useTranslations("core.global.mobile_nav");
@@ -68,7 +82,9 @@ export const NavActionHeaderButton = ({
   item: NavActionView;
 }) => {
   const status = item.action.useStatus();
+  const prepare = usePrepareOf(item.action);
   const [open, setOpen] = React.useState(false);
+  const popupRef = React.useRef<HTMLDivElement>(null);
   const count = status?.count ?? 0;
   const fallbackName = useAccessibleName(item.label, count);
   if (!status) return null;
@@ -81,6 +97,8 @@ export const NavActionHeaderButton = ({
             aria-label={status.label ?? fallbackName}
             className={cn("relative", className)}
             data-nav-action={item.id}
+            onFocus={prepare}
+            onPointerEnter={prepare}
             size="icon"
             variant="ghost"
           />
@@ -97,6 +115,10 @@ export const NavActionHeaderButton = ({
       <PopoverContent
         align="end"
         className="bg-popover ring-border w-[calc(100vw-2rem)] gap-0 overflow-hidden p-0 backdrop-blur-none sm:w-96"
+        // The panel itself takes focus: its first control may carry a tooltip
+        // that would pop open over the trigger and swallow the first Escape.
+        initialFocus={popupRef}
+        ref={popupRef}
       >
         <ActionPanel
           action={item.action}
@@ -128,7 +150,26 @@ export const NavActionTab = ({
   const t = useTranslations("core.global.mobile_nav");
   const isPreview = React.use(NavPreviewContext);
   const status = item.action.useStatus();
+  const prepare = usePrepareOf(item.action);
   const [open, setOpen] = React.useState(false);
+  const visible = status !== null;
+
+  // A tap gives no hover warning, so prepare once the page is idle: the panel
+  // then opens without suspending and can focus its input inside the tap.
+  React.useEffect(() => {
+    if (isPreview || !visible) return;
+    if (typeof window.requestIdleCallback !== "function") {
+      const timer = window.setTimeout(prepare, IDLE_FALLBACK_MS);
+
+      return () => window.clearTimeout(timer);
+    }
+    const handle = window.requestIdleCallback(prepare, {
+      timeout: IDLE_TIMEOUT_MS,
+    });
+
+    return () => window.cancelIdleCallback(handle);
+  }, [isPreview, prepare, visible]);
+
   if (!status) return null;
   const count = status.count ?? 0;
 
@@ -142,6 +183,8 @@ export const NavActionTab = ({
         onClick={() => {
           if (!isPreview) setOpen(true);
         }}
+        onFocus={isPreview ? undefined : prepare}
+        onPointerDown={isPreview ? undefined : prepare}
         type="button"
       >
         <span className="relative">

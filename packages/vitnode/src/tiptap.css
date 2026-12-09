@@ -164,8 +164,14 @@
       @apply mr-0 ml-auto;
     }
 
+    /* With width/height attributes the image reserves its box before it
+       loads; `w-full` inside the `w-fit` figure would make it 0x0. */
     img {
-      @apply block h-auto w-full max-w-full rounded-md;
+      @apply block h-auto max-w-full rounded-md;
+    }
+
+    img:not([width]) {
+      @apply w-full;
     }
 
     &[data-wrap="left"] {

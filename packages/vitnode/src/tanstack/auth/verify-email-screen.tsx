@@ -1,5 +1,3 @@
-import { useTranslations } from "use-intl";
-
 import { ConfirmEmailContent } from "@/views/auth/verify-email/confirm-email-content";
 import { ResendVerificationFormContent } from "@/views/auth/verify-email/resend-verification-form-content";
 import { VerifyEmailContent } from "@/views/auth/verify-email/verify-email-content";
@@ -36,10 +34,4 @@ export const VerifyEmailRouteContent = ({ search }: VerifyEmailRouteProps) => {
       </VerifyEmailContent>
     </RouteMessages>
   );
-};
-
-export const VerifyEmailBreadcrumb = () => {
-  const t = useTranslations("core.auth.verify_email");
-
-  return <>{t("title")}</>;
 };

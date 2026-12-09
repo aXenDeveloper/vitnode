@@ -4,26 +4,26 @@
       "comment_reply": {
         "label": "Comments and replies",
         "description": "Someone comments on your topic or a topic you follow, or replies to your comment.",
-        "comment": "{actor} commented on \"{title}\"",
-        "reply": "{actor} replied to your comment in \"{title}\"",
-        "followed": "{actor} commented on \"{title}\", a topic you follow"
+        "comment": "{actor} commented on “{title}”",
+        "reply": "{actor} replied to your comment in “{title}”",
+        "followed": "{actor} commented on “{title}”, a topic you follow"
       },
       "forum_topic": {
         "label": "New topics in forums you follow",
         "description": "Someone starts a topic in a forum you follow.",
-        "published": "{actor} started \"{title}\" in {container}"
+        "published": "{actor} started “{title}” in {container}"
       },
       "comment_decision": {
         "label": "Comment reviews",
         "description": "A moderator approves or rejects a comment you submitted.",
-        "approved": "{kind, select, edit {Your edit to a comment in \"{title}\" was approved} other {Your comment in \"{title}\" was approved}}",
-        "rejected": "{kind, select, edit {Your edit to a comment in \"{title}\" was not approved} other {Your comment in \"{title}\" was not approved}}"
+        "approved": "{kind, select, edit {Your edit to a comment in “{title}” was approved} other {Your comment in “{title}” was approved}}",
+        "rejected": "{kind, select, edit {Your edit to a comment in “{title}” was not approved} other {Your comment in “{title}” was not approved}}"
       },
       "topic_decision": {
         "label": "Topic reviews",
         "description": "A moderator approves or rejects a topic or edit you submitted.",
-        "approved": "{kind, select, edit {Your edit to \"{title}\" was approved} other {Your topic \"{title}\" was approved}}",
-        "rejected": "{kind, select, edit {Your edit to \"{title}\" was not approved} other {Your topic \"{title}\" was not approved}}"
+        "approved": "{kind, select, edit {Your edit to “{title}” was approved} other {Your topic “{title}” was approved}}",
+        "rejected": "{kind, select, edit {Your edit to “{title}” was not approved} other {Your topic “{title}” was not approved}}"
       },
       "comment_pending": {
         "label": "Comments awaiting approval",

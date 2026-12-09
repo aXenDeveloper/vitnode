@@ -418,7 +418,7 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
             render={
               <button
                 aria-busy={isAssigning || undefined}
-                className="hover:bg-muted focus-visible:ring-ring/50 -mx-1.5 flex max-w-full items-center gap-2 rounded-md px-1.5 py-1 text-sm outline-none focus-visible:ring-3 disabled:opacity-50"
+                className="hover:bg-muted focus-visible:ring-ring/50 -mx-1.5 flex max-w-full items-center gap-2 rounded-md px-1.5 py-1 text-sm outline-none focus-visible:ring-3 disabled:opacity-50 pointer-coarse:min-h-11"
                 disabled={isAssigning}
                 type="button"
               />
@@ -460,7 +460,7 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
       )}
       {canTakeIt ? (
         <Button
-          className="ms-8 h-auto px-0"
+          className="ms-8 h-auto px-0 pointer-coarse:min-h-11"
           isLoading={isAssigning}
           onClick={async () => {
             await assign(userId);

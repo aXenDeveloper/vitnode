@@ -6,10 +6,7 @@ import { useTranslations } from "use-intl";
 
 import { SideNav, SideNavLink, SideNavList } from "@/components/side-nav";
 
-import {
-  modcpApprovalsQueryOptions,
-  modcpReportsQueryOptions,
-} from "./modcp-query";
+import { modcpNavCountsQueryOptions } from "./modcp-query";
 
 export type ModcpNavKey = "approvals" | "reports" | "warnings";
 
@@ -25,29 +22,15 @@ export const MODCP_NAV_ITEMS: readonly ModcpNavItem[] = [
   { href: "/modcp/warnings", icon: TriangleAlertIcon, key: "warnings" },
 ];
 
-const OPEN_REPORTS_FILTER = {
-  assigned: "any",
-  page: 1,
-  pageSize: 1,
-  status: "open",
-} as const;
-
-const PENDING_APPROVALS_FILTER = {
-  page: 1,
-  pageSize: 1,
-  status: "pending",
-} as const;
-
 export const isModcpNavItemActive = (
   item: ModcpNavItem,
   pathname: string,
 ): boolean => pathname === item.href || pathname.startsWith(`${item.href}/`);
 
 const useNavCounts = (): Partial<Record<ModcpNavKey, number>> => {
-  const reports = useQuery(modcpReportsQueryOptions(OPEN_REPORTS_FILTER));
-  const approvals = useQuery(
-    modcpApprovalsQueryOptions(PENDING_APPROVALS_FILTER),
-  );
+  const queries = modcpNavCountsQueryOptions();
+  const reports = useQuery(queries.reports);
+  const approvals = useQuery(queries.approvals);
 
   return { approvals: approvals.data?.total, reports: reports.data?.total };
 };
