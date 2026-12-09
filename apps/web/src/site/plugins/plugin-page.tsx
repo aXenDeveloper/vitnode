@@ -72,8 +72,8 @@ const PluginHero = ({ plugin }: { plugin: PluginEntry }) => {
         className="mk-anim-drift from-primary/20 absolute top-0 left-1/2 -z-10 size-128 -translate-x-1/2 -translate-y-1/2 bg-radial from-25% to-transparent to-70%"
       />
       <div className="container mx-auto flex flex-col items-center gap-6 px-4 pt-16 pb-8 text-center sm:px-6 sm:pt-24">
-        <Eyebrow className="flex items-center gap-2">
-          <plugin.Icon aria-hidden className="text-primary size-4" />
+        <Eyebrow className="gap-1.5">
+          <plugin.Icon aria-hidden className="text-primary" />
           {t('page.eyebrow')} · {t(`items.${plugin.slug}.name`)}
         </Eyebrow>
         <h1

@@ -205,7 +205,7 @@ const toWords = (title: string) =>
   })
 
 /**
- * A centred headline that Tabby reads. Tabby walks along a line under it with
+ * A headline that Tabby reads, aligned to the start of its column. Tabby walks along a line under it with
  * its magnifier, and the word above it lights up. Point at a word and Tabby
  * walks there; press Tabby and it reads the whole line. `burst` plays a pose
  * once, for the section to cheer with.
@@ -308,7 +308,7 @@ export const ReaderHeadline = ({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 text-center">
+    <div className="flex w-full max-w-2xl flex-col gap-4">
       <Eyebrow>{eyebrow}</Eyebrow>
       <div className="flex w-full flex-col gap-3">
         <h2

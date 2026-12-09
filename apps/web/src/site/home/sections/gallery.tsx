@@ -25,6 +25,7 @@ import type { Screen } from '@/site/marketing/screens'
 import { STRIP_COPIES, useScreenStrip } from '@/site/home/use-screen-strip'
 import { ScreenShot, WindowDots } from '@/site/marketing/screen-frame'
 import { SCREENS } from '@/site/marketing/screens'
+import { EYEBROW } from '@/site/marketing/shared'
 
 type ShotKey = 'admin' | 'blog' | 'forum' | 'profile' | 'shop' | 'topic'
 
@@ -89,10 +90,7 @@ export const GallerySection = () => {
     >
       <div className="container mx-auto flex flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-end md:justify-between">
         <div className="flex max-w-2xl flex-col gap-4">
-          <h2
-            className="text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase"
-            id="build-title"
-          >
+          <h2 className={EYEBROW} id="build-title">
             {t('eyebrow')}
           </h2>
           <div
