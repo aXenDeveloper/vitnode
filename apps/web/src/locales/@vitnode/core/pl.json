@@ -4885,7 +4885,29 @@
         "edit_removed": "Ten komentarz został usunięty w trakcie edycji. Twój tekst nadal tu jest, ale nie da się go już zapisać.",
         "reply_removed": "Komentarz, na który odpowiadasz, został usunięty. Twój tekst nadal tu jest, ale nie da się go już opublikować."
       },
-      "warn": "Ostrzeż autora"
+      "warn": "Ostrzeż autora",
+      "bulk": {
+        "select_all": "Zaznacz wszystkie",
+        "select": "Zaznacz komentarz użytkownika {name}",
+        "failed": "{count, plural, one {# komentarz nie został zmieniony.} few {# komentarze nie zostały zmienione.} many {# komentarzy nie zostało zmienionych.} other {# komentarzy nie zostało zmienionych.}}",
+        "hide": {
+          "prompt_title": "{count, plural, one {Ukryć # komentarz?} few {Ukryć # komentarze?} many {Ukryć # komentarzy?} other {Ukryć # komentarzy?}}",
+          "prompt_desc": "Przestaną {count, plural, one {go} many {je} other {je}} widzieć wszyscy poza moderatorami i autorami.",
+          "success": "{count, plural, one {Ukryto # komentarz} few {Ukryto # komentarze} many {Ukryto # komentarzy} other {Ukryto # komentarzy}}",
+          "success_desc": "Widzą {count, plural, one {go} many {je} other {je}} teraz tylko moderatorzy i autorzy."
+        },
+        "unhide": {
+          "success": "{count, plural, one {# komentarz znów widoczny} few {# komentarze znów widoczne} many {# komentarzy znów widocznych} other {# komentarzy znów widocznych}}",
+          "success_desc": "Każdy może {count, plural, one {go} many {je} other {je}} przeczytać w rozmowie."
+        },
+        "delete": {
+          "title": "{count, plural, one {Usunąć # komentarz?} few {Usunąć # komentarze?} many {Usunąć # komentarzy?} other {Usunąć # komentarzy?}}",
+          "desc": "{count, plural, one {Zniknie} many {Znikną} other {Znikną}} dla wszystkich i nie da się {count, plural, one {go} many {ich} other {ich}} przywrócić. Niezaznaczone odpowiedzi zostaną w rozmowie.",
+          "confirm": "{count, plural, one {Usuń komentarz} few {Usuń # komentarze} many {Usuń # komentarzy} other {Usuń # komentarzy}}",
+          "success": "{count, plural, one {Usunięto # komentarz} few {Usunięto # komentarze} many {Usunięto # komentarzy} other {Usunięto # komentarzy}}",
+          "success_desc": "{count, plural, one {Zniknął} many {Zniknęły} other {Zniknęły}} z rozmowy."
+        }
+      }
     },
     "content": {
       "empty": {

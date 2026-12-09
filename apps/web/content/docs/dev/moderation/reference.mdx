@@ -115,18 +115,24 @@ import type { ContentTarget } from "@vitnode/core/content";
 import { ReportDialog } from "@vitnode/core/tanstack/moderation";
 
 const [reporting, setReporting] = useState<ContentTarget | null>(null);
+const [open, setOpen] = useState(false);
+
+const report = (target: ContentTarget) => {
+  setReporting(target);
+  setOpen(true);
+};
 
 {reporting ? (
   <ReportDialog
-    onOpenChange={open => {
-      if (!open) setReporting(null);
-    }}
-    open
+    onOpenChange={setOpen}
+    open={open}
     target={reporting}
     typeLabel={t("report_type")}
   />
 ) : null}
 ```
+
+Keep the dialog rendered after it closes. Unmounting it as soon as `open` turns `false` skips its close animation.
 
 The dialog has three screens: pick a reason, add details, and **Report sent**. Picking a reason with a click, tap, Space or Enter moves on; arrow keys only move the selection. A failure shows a toast with a description: already reported (`409 duplicate`), no longer available (`404`), too many reports (`429`), session ended (`401`), reason just removed (`400 reason_not_found`, back to the reasons), missing details (`400 details_required`) and anything else.
 
