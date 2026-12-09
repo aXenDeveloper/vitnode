@@ -20,8 +20,8 @@
     "i18n:update:ai": "vitnode i18n update-ai"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.114",
-    "@ai-sdk/google": "^4.0.132",
+    "@ai-sdk/anthropic": "^4.0.115",
+    "@ai-sdk/google": "^4.0.133",
     "@hono/zod-openapi": "^1.6.4",
     "@vitnode/api": "workspace:*",
     "@vitnode/node-cron": "workspace:*",
@@ -29,11 +29,11 @@
     "@vitnode/supabase-storage": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "^4.13.23",
+    "hono": "^5.0.0",
     "payments-demo": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "use-intl": "^4.15.1",
+    "use-intl": "^4.16.0",
     "ws": "^8.23.1",
     "zod": "^4.6.6"
   },
@@ -50,10 +50,10 @@
     "@vitnode/nodemailer": "workspace:*",
     "dotenv": "^18.0.10",
     "newsroom": "workspace:*",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "react-email": "^6.11.19",
-    "tsdown": "^0.23.8",
+    "tsdown": "^0.23.9",
     "tsx": "^4.23.15",
     "typescript": "7.1.0-beta"
   }

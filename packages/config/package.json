@@ -40,14 +40,14 @@
     }
   },
   "peerDependencies": {
-    "oxfmt": "^0.79.0",
-    "oxlint": "^1.94.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2008",
     "typescript": "^6.0.0 || ^7.1.0-beta"
   },
   "devDependencies": {
-    "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "7.1.0-beta"
   },

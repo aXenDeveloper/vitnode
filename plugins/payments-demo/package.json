@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.22.0 || ^24.11.0 || >=26.0.0"
+    "node": "^22.22.0 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "build:plugins": "vitnode build",
@@ -25,18 +25,18 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.4",
-    "@tanstack/react-query": "^5.108.4",
-    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
     "@vitnode/api": "workspace:*",
     "@vitnode/core": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "^4.13.23",
-    "lucide-react": "^1.87.0",
+    "hono": "^5.0.0",
+    "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
-    "use-intl": "^4.15.1",
+    "use-intl": "^4.16.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
@@ -44,10 +44,10 @@
     "@types/react-dom": "^19.3.0",
     "@vitnode/config": "workspace:*",
     "cn": "^0.5.2",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "postgres": "^4.2.0",
-    "tsdown": "^0.23.8",
+    "tsdown": "^0.23.9",
     "typescript": "7.1.0-beta",
     "vitest": "^5.1.2"
   }

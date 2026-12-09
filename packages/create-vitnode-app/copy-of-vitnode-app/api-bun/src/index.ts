@@ -2,7 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { websocketOriginMiddleware } from "@vitnode/api/middlewares/websocket-origin.middleware";
 import { VitNodeAPI } from "@vitnode/api/config";
 import { handleVitNodeWebSocket } from "@vitnode/api/ws/handle";
-import { upgradeWebSocket, websocket } from "hono/bun";
+import { upgradeWebSocket, websocket } from "@hono/bun";
 
 import { vitNodeApiConfig } from "./vitnode.api.config.js";
 

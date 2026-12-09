@@ -37,6 +37,13 @@ export const docsImplementationSchema = z.strictObject({
 
 export type DocsImplementation = z.infer<typeof docsImplementationSchema>
 
+/**
+ * fumadocs 16 made `title` optional and widened `icon` to accept React
+ * elements. Our pages come from YAML frontmatter, so every page has a title
+ * and an icon is always a component name.
+ */
 export const docsPageSchema = pageSchema.extend({
+  icon: z.string().optional(),
   implementation: docsImplementationSchema.optional(),
+  title: z.string(),
 })

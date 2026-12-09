@@ -43,7 +43,7 @@ const config = defineConfig({
       // On Workers, `/api/ws` is the `VitNodeRealtimeHub` Durable Object.
       webSocket: CLOUDFLARE ? { transport: 'cloudflare' } : true,
     }),
-    fumadocsMdx({ index: false }),
+    fumadocsMdx(),
     devtools(),
     tailwindcss(),
     tanstackStart(),

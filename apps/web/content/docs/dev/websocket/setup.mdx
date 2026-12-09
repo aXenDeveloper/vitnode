@@ -121,12 +121,12 @@ A web app pointed at that API with `VITNODE_API_URL` connects to it on its own; 
 
 ### On Bun
 
-An API that runs on Bun lets Bun upgrade the socket. Use the helpers from `hono/bun` and export Bun's server object instead of calling `serve`:
+An API that runs on Bun lets Bun upgrade the socket. Use the helpers from `@hono/bun` and export Bun's server object instead of calling `serve`:
 
 ```ts title="apps/api/src/index.ts (excerpt)"
 import { websocketOriginMiddleware } from "@vitnode/api/middlewares/websocket-origin.middleware"
 import { handleVitNodeWebSocket } from "@vitnode/api/ws/handle"
-import { upgradeWebSocket, websocket } from "hono/bun"
+import { upgradeWebSocket, websocket } from "@hono/bun"
 
 // `app` is your OpenAPIHono app, already passed to VitNodeAPI({ app, ... })
 app.get("/ws", websocketOriginMiddleware(), upgradeWebSocket(handleVitNodeWebSocket()))

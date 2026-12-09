@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-VitNode is a plugin-first framework for community apps: TanStack Start front end, Hono API, Postgres (Drizzle) and an AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). pnpm + Turborepo monorepo; Node `^22.22 || ^24.11 || >=26`.
+VitNode is a plugin-first framework for community apps: TanStack Start front end, Hono API, Postgres (Drizzle) and an AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). pnpm + Turborepo monorepo; Node `^22.22 || ^24.15 || >=26`.
 
 ## Commands
 

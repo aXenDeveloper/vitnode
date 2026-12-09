@@ -39,7 +39,7 @@ Any package manager can install the packages; the runtime is a separate choice. 
 | -------------------- | ---------------------------------- | ----------------------------------------------------- |
 | App `dev` / `build`  | `vitnode dev`, `vitnode build`     | `bun --bun vitnode dev`, `bun --bun vitnode build`    |
 | App `vite.config.ts` | Nitro's default Node server        | `nitro: { preset: "bun" }`                            |
-| API entry            | `@hono/node-server` and `ws`       | `export default { fetch, websocket }` with `hono/bun` |
+| API entry            | `@hono/node-server` and `ws`       | `export default { fetch, websocket }` with `@hono/bun` |
 | API `build`          | `tsc` into `dist`                  | none - Bun runs `src/index.ts`                        |
 | `package.json`       | `"vitnode": { "runtime": "node" }` | `"vitnode": { "runtime": "bun" }`                     |
 

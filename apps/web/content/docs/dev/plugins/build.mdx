@@ -126,7 +126,7 @@ VitNode uses different builds for different things. This page is about the first
 
 ## Limitations
 
-- tsdown needs Node.js `^22.18.0`, `^24.11.0` or `26` and later. VitNode itself asks for a little more in the 22 line (`^22.22.0`), so stick to that range. Node.js 23 and 25 are not on the list.
+- tsdown needs Node.js `^22.18.0`, `^24.11.0` or `26` and later. VitNode itself asks for a little more (`^22.22.0` and `^24.15.0`), so stick to that range. Node.js 23 and 25 are not on the list.
 - Type checking is the slow part of a build, and the first build after an install is the slowest: the cache under `node_modules/.cache/vitnode` is empty, so TypeScript checks every file. Later builds reuse it.
 - Each JavaScript rebuild renders every module of the package again and writes only the changed ones. That takes under 100 ms for a typical plugin and about 2 seconds for the roughly 1,600 modules of `@vitnode/core`.
 - A re-export-only `index.ts` may get no `.d.ts.map`, so "Go to definition" stops at its `.d.ts` first.
