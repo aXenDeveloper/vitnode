@@ -1,5 +1,5 @@
 {
-  // `pnpm build:cloudflare` merges this file into `.output/server/wrangler.json`
+  // `bun run build:cloudflare` merges this file into `.output/server/wrangler.json`
   // and adds `main` and `assets`; Wrangler finds that file on its own through
   // `.wrangler/deploy/config.json`, and reads `.dev.vars` from this folder.
   "name": "vitnode-web",

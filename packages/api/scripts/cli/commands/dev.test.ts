@@ -192,6 +192,12 @@ describe("vitnode dev in an API app", () => {
   });
 
   it("runs a Node project through tsx watch", async () => {
+    // Declared, because the fixture sits inside this Bun workspace and would
+    // otherwise inherit its package manager.
+    write(
+      "package.json",
+      JSON.stringify({ name: "api", packageManager: "pnpm@12.28.0" }),
+    );
     const { spawned } = await start({});
 
     expect(spawned.command).toBe(process.execPath);

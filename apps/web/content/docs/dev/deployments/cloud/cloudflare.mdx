@@ -61,9 +61,9 @@ const config = defineConfig(({ command }) => ({
   plugins: [
     vitnode({
       appRoot: import.meta.dirname,
-      nitro: command === 'build' ? { preset: 'cloudflare-module' } : {}, // [!code highlight]
       webSocket: { transport: 'cloudflare' }, // [!code highlight]
     }),
+    nitro(command === 'build' ? { preset: 'cloudflare-module' } : {}), // [!code highlight]
     tailwindcss(),
     tanstackStart(),
     viteReact(),

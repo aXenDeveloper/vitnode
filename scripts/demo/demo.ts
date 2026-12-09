@@ -6,9 +6,9 @@
  * Everything goes through the same HTTP APIs the site uses, so events,
  * notifications, search and caches behave as they would for real members.
  *
- *   pnpm demo:seed                    # every module, localhost:3000
- *   pnpm demo:seed --only forum
- *   pnpm demo:seed --cleanup last     # or --cleanup <runId>
+ *   bun run demo:seed                    # every module, localhost:3000
+ *   bun run demo:seed --only forum
+ *   bun run demo:seed --cleanup last     # or --cleanup <runId>
  *
  * The APIs stamp everything "now", so afterwards the run moves its content
  * back over `--days` (default 42) straight in Postgres - posts, edits,
@@ -69,7 +69,7 @@ const { values: args } = parseArgs({
 });
 
 if (args.help) {
-  console.log(`Usage: pnpm demo:seed [options]
+  console.log(`Usage: bun run demo:seed [options]
 
   --only <ids>            Comma-separated modules to run (${MODULES.map(m => m.id).join(", ")})
   --base <url>            Install to fill (default http://localhost:3000)
@@ -357,7 +357,7 @@ const seed = async () => {
 Done. Open ${modules.map(m => `${base.origin}/${m.id}`).join(" or ")}
 Sign in as any member: <handle>@demo.example.com / ${DEMO_PASSWORD}
   (${DEMO_PEOPLE.map(p => p.handle).join(", ")})
-Remove it again: pnpm demo:seed --cleanup ${runId}`);
+Remove it again: bun run demo:seed --cleanup ${runId}`);
 };
 
 const backdate = async ({

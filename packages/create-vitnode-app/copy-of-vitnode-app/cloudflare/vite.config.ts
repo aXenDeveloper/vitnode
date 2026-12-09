@@ -3,6 +3,7 @@ import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { vitnode } from "@vitnode/core/framework/vite";
+import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
 const config = defineConfig(({ command }) => ({
@@ -11,13 +12,13 @@ const config = defineConfig(({ command }) => ({
   plugins: [
     vitnode({
       appRoot: import.meta.dirname,
-      // `vite build` makes one Cloudflare Worker: the site, the API and the
-      // realtime hub, with `wrangler.jsonc` merged into its config. `vite dev`
-      // stays on Node.
-      nitro: command === "build" ? { preset: "cloudflare-module" } : {},
       // `/api/ws` is served by the `VitNodeRealtimeHub` Durable Object.
       webSocket: { transport: "cloudflare" },
     }),
+    // `vite build` makes one Cloudflare Worker: the site, the API and the
+    // realtime hub, with `wrangler.jsonc` merged into its config. `vite dev`
+    // stays on Node.
+    nitro(command === "build" ? { preset: "cloudflare-module" } : {}),
     devtools(),
     tailwindcss(),
     tanstackStart(),

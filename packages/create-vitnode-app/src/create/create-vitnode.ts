@@ -43,16 +43,16 @@ export const workerNameOf = (appName: string): string =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 63) || "vitnode";
 
-/** The nitro options line of the templates' `vite.config.ts`. */
-const NITRO_OPTIONS_LINE =
-  "      nitro: { rollupConfig: { external: [/^@sentry\\//] } },";
+/** The `nitro()` line of the templates' `vite.config.ts`. */
+const NITRO_PLUGIN_LINE =
+  "    nitro({ rollupConfig: { external: [/^@sentry\\//] } }),";
 
-const BUN_NITRO_OPTIONS = `      nitro: {
-        // Built for Bun: the server runs on Bun.serve, and \`vitnode start\`
-        // starts it with Bun.
-        preset: "bun",
-        rollupConfig: { external: [/^@sentry\\//] },
-      },`;
+const BUN_NITRO_PLUGIN = `    nitro({
+      // Built for Bun: the server runs on Bun.serve, and \`vitnode start\`
+      // starts it with Bun.
+      preset: "bun",
+      rollupConfig: { external: [/^@sentry\\//] },
+    }),`;
 
 const CLOUDFLARE_GITIGNORE = `
 # Cloudflare (Wrangler)
@@ -236,12 +236,12 @@ export const createVitNode = async ({
     );
     const viteConfig = await readFile(viteConfigPath, "utf-8");
     const withBunPreset = viteConfig.replace(
-      NITRO_OPTIONS_LINE,
-      BUN_NITRO_OPTIONS,
+      NITRO_PLUGIN_LINE,
+      BUN_NITRO_PLUGIN,
     );
     if (withBunPreset === viteConfig) {
       throw new Error(
-        `Could not set Nitro's bun preset in ${viteConfigPath}: the template's nitro options changed.`,
+        `Could not set Nitro's bun preset in ${viteConfigPath}: the template's nitro() call changed.`,
       );
     }
     await writeFile(viteConfigPath, withBunPreset);

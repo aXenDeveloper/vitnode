@@ -1,3 +1,4 @@
+import type { NitroModule } from "nitro/types";
 import type { Plugin, UserConfig } from "vite";
 
 import { fileURLToPath } from "node:url";
@@ -8,6 +9,8 @@ const CLOUDFLARE_MIDDLEWARE_MODULE =
   "@vitnode/core/cloudflare/nitro-middleware";
 const CLOUDFLARE_ENTRY_MODULE = "@vitnode/core/cloudflare/nitro-entry";
 const CLOUDFLARE_PRESETS = new Set(["cloudflare-module", "cloudflare_module"]);
+/** Nitro's own instances for `vite dev` and prerendering, not the deploy target. */
+const INTERNAL_PRESETS = new Set(["nitro-dev", "nitro-prerender"]);
 
 /**
  * Where an app that embeds the API serves `/api/ws`:
@@ -46,17 +49,36 @@ const withNitroWebSocket = (): UserConfig => {
   return config;
 };
 
+/**
+ * The hub exists only in a Worker: refuses a build whose Nitro preset is not
+ * `cloudflare-module`. A Nitro module, because the preset is set in `nitro()`
+ * (or `NITRO_PRESET`) and only Nitro knows the one it resolved.
+ */
+const cloudflarePresetGuard: NitroModule = {
+  name: "vitnode:cloudflare-preset-guard",
+  setup: nitro => {
+    const preset = nitro.options.preset;
+    if (CLOUDFLARE_PRESETS.has(preset) || INTERNAL_PRESETS.has(preset)) return;
+
+    throw new Error(
+      `[VitNode] vitnode({ webSocket: { transport: "cloudflare" } }) needs Nitro's "cloudflare-module" preset, but the build uses "${preset}". Set nitro({ preset: "cloudflare-module" }) or switch the transport back to true.`,
+    );
+  },
+};
+
 const withCloudflareRealtime = (): UserConfig => {
   const middleware = resolveModule(CLOUDFLARE_MIDDLEWARE_MODULE);
   const entry = resolveModule(CLOUDFLARE_ENTRY_MODULE);
   const config: {
     nitro: {
       handlers: { handler: string; middleware: true; route: string }[];
+      modules: NitroModule[];
       noExternals: string[];
       serverEntry: string;
     };
   } = {
     nitro: {
+      modules: [cloudflarePresetGuard],
       // Global, so it wraps every request in a Cloudflare scope; it answers
       // `/api/ws` upgrades itself by handing them to the hub. Nitro's own
       // WebSocket support stays off: one adapter per upgrade.
@@ -92,11 +114,8 @@ const transportOf = (
  * Nitro's `cloudflare-module` preset - the hub could not exist at runtime.
  */
 export const vitNodeWebSocket = ({
-  nitroPreset,
   webSocket = false,
 }: {
-  /** The Nitro preset passed to `vitnode({ nitro: { preset } })`, if any. */
-  nitroPreset?: string;
   webSocket?: VitNodeWebSocketOption;
 } = {}): Plugin => ({
   config: (_userConfig, { command }) => {
@@ -106,13 +125,6 @@ export const vitNodeWebSocket = ({
 
     // `vite dev` runs Nitro on Node, where no Durable Object exists.
     if (command === "serve") return withNitroWebSocket();
-
-    const preset = nitroPreset ?? process.env.NITRO_PRESET;
-    if (!preset || !CLOUDFLARE_PRESETS.has(preset)) {
-      throw new Error(
-        `[VitNode] vitnode({ webSocket: { transport: "cloudflare" } }) needs Nitro's "cloudflare-module" preset, but the build uses ${preset ? `"${preset}"` : "the default preset"}. Set vitnode({ nitro: { preset: "cloudflare-module" } }) or switch the transport back to true.`,
-      );
-    }
 
     return withCloudflareRealtime();
   },

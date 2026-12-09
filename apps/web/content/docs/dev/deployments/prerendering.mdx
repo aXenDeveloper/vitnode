@@ -30,10 +30,11 @@ A route with a parameter, such as the file route `/solutions/$slug` (TanStack's 
 
 ### Hand the list to Nitro
 
-Pass the paths through `prerenderRoutes` from `@vitnode/core/framework/vite` and give the result to Nitro's `prerender.routes`, through the `nitro` option of `vitnode()`:
+Pass the paths through `prerenderRoutes` from `@vitnode/core/framework/vite` and give the result to Nitro's `prerender.routes` in `nitro()`:
 
 ```ts title="vite.config.ts"
 import { prerenderRoutes, vitnode } from '@vitnode/core/framework/vite' // [!code highlight]
+import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
 import { PRERENDERED_PATHS } from './src/prerender.ts' // [!code highlight]
@@ -41,16 +42,14 @@ import { vitNodeConfig } from './src/vitnode.config.ts' // [!code highlight]
 
 export default defineConfig({
   plugins: [
-    vitnode({
-      appRoot: import.meta.dirname,
-      // [!code highlight:8]
-      nitro: {
-        prerender: {
-          routes: prerenderRoutes({
-            i18n: vitNodeConfig.i18n,
-            paths: PRERENDERED_PATHS,
-          }),
-        },
+    vitnode({ appRoot: import.meta.dirname }),
+    // [!code highlight:8]
+    nitro({
+      prerender: {
+        routes: prerenderRoutes({
+          i18n: vitNodeConfig.i18n,
+          paths: PRERENDERED_PATHS,
+        }),
       },
     }),
     // tailwindcss(), tanstackStart(), viteReact() as before
@@ -116,16 +115,13 @@ VitNode also catches the sneaky case. When part of a page throws inside a `<Susp
 Nitro keeps going after a failed page by default. To make the build stop instead, so a broken page never reaches production, turn on `failOnError`:
 
 ```ts title="vite.config.ts"
-vitnode({
-  appRoot: import.meta.dirname,
-  nitro: {
-    prerender: {
-      failOnError: true, // [!code highlight]
-      routes: prerenderRoutes({
-        i18n: vitNodeConfig.i18n,
-        paths: PRERENDERED_PATHS,
-      }),
-    },
+nitro({
+  prerender: {
+    failOnError: true, // [!code highlight]
+    routes: prerenderRoutes({
+      i18n: vitNodeConfig.i18n,
+      paths: PRERENDERED_PATHS,
+    }),
   },
 })
 ```

@@ -22,6 +22,7 @@ Tell VitNode this app serves its own socket:
 ```ts title="vite.config.ts"
 plugins: [
   vitnode({ appRoot: import.meta.dirname, webSocket: true }), // [!code highlight]
+  nitro(),
   devtools(),
   tailwindcss(),
   tanstackStart(),
@@ -34,7 +35,7 @@ That one flag turns on Nitro's WebSocket support, mounts VitNode's Nitro route a
 The route ships with `@vitnode/core`, so there is no file to copy. It runs in Nitro's bundle, loads your server bundle on the first upgrade a fresh instance gets, and hands every handshake to the API your server bundle registered with `configureInProcessApi`. If that bundle cannot load, the handshake gets `503` and the client retries.
 
 <Callout type="warn">
-Older single apps mounted their own `src/server/websocket.ts` through `nitro({ handlers })`. Delete that file and the `nitro()` call when you switch to `webSocket: true`, or two handlers fight over `/api/ws`.
+Older single apps mounted their own `src/server/websocket.ts` through `nitro({ handlers })`. Delete that file and its `handlers` entry when you switch to `webSocket: true`, or two handlers fight over `/api/ws`. Keep the `nitro()` call itself.
 </Callout>
 
 </Step>

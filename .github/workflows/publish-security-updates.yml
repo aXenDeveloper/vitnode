@@ -26,23 +26,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6.1.1
-        name: Install pnpm
-
-      - name: Install Node.js
-        uses: actions/setup-node@v7.2.0
-        with:
-          node-version: 24
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup
+        uses: ./.github/actions/setup
 
       - name: Validate security/security-updates.json
-        run: pnpm run release:update-manifest check
+        run: bun run release:update-manifest check
 
       - name: Publish security updates to updates.json
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/canary' }}
-        run: pnpm run release:update-manifest security-updates
+        run: bun run release:update-manifest security-updates
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

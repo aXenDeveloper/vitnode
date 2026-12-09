@@ -27,7 +27,7 @@ const linkEntries = (from: string, into: string) => {
  * A plugin's `node_modules` as a workspace install leaves it: the dependencies
  * of `@vitnode/core` and `@vitnode/api`, plus links to both packages and
  * `@vitnode/config`. Both packages resolve to their build output, so they have
- * to be built first (`pnpm build:plugins`).
+ * to be built first (`bun run build:plugins`).
  */
 export const linkWorkspaceModules = (modules: string): void => {
   mkdirSync(join(modules, "@vitnode"), { recursive: true });
@@ -45,10 +45,10 @@ export const linkWorkspaceModules = (modules: string): void => {
 /** Why a test that needs the build output cannot run, or `null`. */
 export const missingBuildOutput = (): null | string => {
   if (!existsSync(join(API_ROOT, "dist", "src", "lib", "plugin.d.ts"))) {
-    return "@vitnode/api is not built: run `pnpm build:plugins` in packages/api first.";
+    return "@vitnode/api is not built: run `bun run build:plugins` in packages/api first.";
   }
   if (!existsSync(join(CORE_ROOT, "dist", "src", "routing", "index.d.ts"))) {
-    return "@vitnode/core is not built: run `pnpm build:plugins` in packages/vitnode first.";
+    return "@vitnode/core is not built: run `bun run build:plugins` in packages/vitnode first.";
   }
 
   return null;

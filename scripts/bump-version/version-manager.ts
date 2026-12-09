@@ -104,6 +104,9 @@ export class VersionManager {
   ): Promise<void> {
     console.log(`Bumping version from ${currentVersion} to ${newVersion}`);
     await this.runNpmVersion(newVersion);
+    // bun.lock records every workspace's version: refresh it, so the release
+    // commit carries a lockfile that matches the bumped package.json files.
+    await this.runInWorkspace("bun", ["install", "--lockfile-only"]);
     this.updateConfigVersion(newVersion);
     this.exposeNewVersion(newVersion);
   }

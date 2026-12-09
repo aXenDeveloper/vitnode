@@ -24,13 +24,13 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build Scripts
-        run: pnpm build:scripts
+        run: bun run build:scripts
 
       - name: Build Plugins
-        run: pnpm build:plugins
+        run: bun run build:plugins
 
       - name: Run build
-        run: pnpm build
+        run: bun run build
 
       - name: Upload packages
         uses: actions/upload-artifact@v7.0.2
@@ -64,7 +64,7 @@ jobs:
       # `--only`: the packages were built by the `build` job and downloaded
       # above, so the `^build:plugins` dependency of `lint` must not rebuild them.
       - name: Run lint
-        run: pnpm turbo run lint --only --continue && pnpm format:check
+        run: bunx turbo run lint --only --continue && bun run format:check
 
   test:
     name: Test
@@ -85,4 +85,4 @@ jobs:
           name: packages-dist
 
       - name: Run tests
-        run: pnpm turbo run test --only --continue
+        run: bunx turbo run test --only --continue

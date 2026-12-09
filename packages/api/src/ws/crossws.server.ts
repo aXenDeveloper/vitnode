@@ -159,7 +159,7 @@ const clientAddressOf = (request: Request): string | undefined => {
  *
  * @example
  * ```ts
- * // a custom Nitro route, registered through `vitnode({ nitro: { handlers } })`
+ * // a custom Nitro route, registered through `nitro({ handlers })`
  * import { defineWebSocketHandler } from "nitro";
  * import { fetchService } from "nitro/services";
  *
