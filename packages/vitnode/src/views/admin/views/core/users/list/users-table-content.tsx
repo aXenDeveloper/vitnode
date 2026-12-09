@@ -61,10 +61,11 @@ const UserRowActions = ({
 
       <TooltipWithContent text={t("edit")}>
         <Link
+          aria-label={t("edit")}
           className={buttonVariants({ variant: "ghost" })}
           to={`/admin/core/users/${row.id}`}
         >
-          <PenIcon />
+          <PenIcon aria-hidden />
         </Link>
       </TooltipWithContent>
     </>

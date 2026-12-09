@@ -172,6 +172,29 @@ const HIGHLIGHT_TRANSITION = {
   mass: 0.5,
 } as const;
 
+const INSTANT_TRANSITION = { duration: 0 } as const;
+const NAVIGATION_KEYS = new Set(["ArrowDown", "ArrowUp", "End", "Home"]);
+
+// Arrow keys move the highlight as fast as the key repeats: a glide would
+// trail behind, so keyboard moves snap and only the pointer glides.
+let highlightMovedByKeyboard = false;
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "keydown",
+    event => {
+      if (NAVIGATION_KEYS.has(event.key)) highlightMovedByKeyboard = true;
+    },
+    { capture: true, passive: true },
+  );
+  document.addEventListener(
+    "pointermove",
+    () => {
+      highlightMovedByKeyboard = false;
+    },
+    { capture: true, passive: true },
+  );
+}
+
 const renderComboboxItem = (
   props: React.ComponentProps<"div">,
   state: ComboboxPrimitive.Item.State,
@@ -183,7 +206,9 @@ const renderComboboxItem = (
         className="bg-foreground/5 pointer-events-none absolute inset-0 -z-10 rounded-md"
         data-slot="combobox-item-highlight"
         layoutId="combobox-item-highlight"
-        transition={HIGHLIGHT_TRANSITION}
+        transition={
+          highlightMovedByKeyboard ? INSTANT_TRANSITION : HIGHLIGHT_TRANSITION
+        }
       />
     )}
     {props.children}
@@ -487,7 +512,7 @@ function ComboboxChipsInput({
     <MotionFeatures withLayoutAndDrag>
       <ComboboxPrimitive.Input
         className={cn(
-          "placeholder:text-muted-foreground h-6 min-w-16 flex-1 outline-none",
+          "placeholder:text-muted-foreground h-6 min-w-16 flex-1 text-base outline-none pointer-fine:text-sm",
           className,
         )}
         data-slot="combobox-chip-input"

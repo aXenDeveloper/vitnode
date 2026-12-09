@@ -6,7 +6,7 @@ export const EMOJI_PICKER_EMOJIS_PER_ROW = 9;
 export const EMOJI_PICKER_EMOJI_SIZE = 30;
 export const EMOJI_PICKER_LIST_HEIGHT = 288;
 export const EMOJI_PICKER_INPUT_CLASS =
-  "bg-muted text-foreground focus:ring-ring h-8 text-base focus:ring-2 md:text-sm";
+  "bg-muted text-foreground focus:ring-ring h-8 text-base focus:ring-2 pointer-fine:text-sm";
 
 /**
  * A searchable emoji grid. Calls `onSelect` with the picked emoji; `height` is

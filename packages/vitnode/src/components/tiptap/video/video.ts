@@ -68,6 +68,24 @@ export const EditorVideo = Node.create({
           ),
         renderHTML: hidden,
       },
+      // The video's own size, read from the file on upload, so the player
+      // keeps its ratio before the metadata loads.
+      naturalWidth: {
+        default: null,
+        parseHTML: element =>
+          editorPositiveIntegerOf(
+            readVideoElement(element)?.getAttribute("width") ?? null,
+          ),
+        renderHTML: hidden,
+      },
+      naturalHeight: {
+        default: null,
+        parseHTML: element =>
+          editorPositiveIntegerOf(
+            readVideoElement(element)?.getAttribute("height") ?? null,
+          ),
+        renderHTML: hidden,
+      },
       width: {
         default: null,
         parseHTML: element =>
@@ -111,6 +129,10 @@ export const EditorVideo = Node.create({
         : {}),
       ...(isEditorVideoMimeType(node.attrs.mimeType)
         ? { "data-mime-type": node.attrs.mimeType }
+        : {}),
+      ...(typeof node.attrs.naturalWidth === "number" &&
+      typeof node.attrs.naturalHeight === "number"
+        ? { height: node.attrs.naturalHeight, width: node.attrs.naturalWidth }
         : {}),
     };
     const style = [

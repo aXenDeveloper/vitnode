@@ -31,6 +31,15 @@ export const EditorVideoNodeView = ({
   const src =
     editorUploadPreview(uploadId) ?? sanitizeRichTextSrc(node.attrs.src);
   const width = normalizeEditorImageWidth(node.attrs.width);
+  const naturalWidth =
+    typeof node.attrs.naturalWidth === "number"
+      ? node.attrs.naturalWidth
+      : null;
+  const naturalHeight =
+    typeof node.attrs.naturalHeight === "number"
+      ? node.attrs.naturalHeight
+      : null;
+  const hasNaturalSize = naturalWidth !== null && naturalHeight !== null;
 
   if (node.attrs.deleted === true) {
     return (
@@ -61,10 +70,12 @@ export const EditorVideoNodeView = ({
             className={cn(isUploading && "opacity-60")}
             controls={!isUploading}
             draggable={false}
+            height={hasNaturalSize ? naturalHeight : undefined}
             muted={isUploading}
             playsInline
             preload="metadata"
             src={src}
+            width={hasNaturalSize ? naturalWidth : undefined}
           />
         )}
 

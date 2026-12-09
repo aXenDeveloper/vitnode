@@ -73,7 +73,9 @@ describe("Button disabledTooltip", () => {
       </Button>,
     );
 
-    expect(screen.getByRole("button").hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button").getAttribute("aria-disabled")).toBe(
+      "true",
+    );
     expect(screen.queryByText("Not yet")).toBeNull();
   });
 });
@@ -90,8 +92,19 @@ describe("Button isLoading", () => {
     const button = screen.getByRole("button");
     fireEvent.click(button);
 
-    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("keeps keyboard focus while loading", () => {
+    const { rerender } = render(<Button isLoading={false}>Save</Button>);
+    const button = screen.getByRole("button");
+    button.focus();
+
+    rerender(<Button isLoading>Save</Button>);
+
+    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(document.activeElement).toBe(button);
   });
 
   it("announces loading instead of the passed aria-label", () => {

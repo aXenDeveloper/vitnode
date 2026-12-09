@@ -986,6 +986,9 @@ importers:
       input-otp:
         specifier: ^1.5.0
         version: 1.5.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      is-emoji-supported:
+        specifier: ^0.0.5
+        version: 0.0.5
       jiti:
         specifier: ^2.7.0
         version: 2.7.0

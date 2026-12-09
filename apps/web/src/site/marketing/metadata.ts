@@ -4,6 +4,7 @@ import type { AbstractIntlMessages } from 'use-intl'
 import { intlQueryOptions } from '@vitnode/core/tanstack/i18n'
 import { pageHead } from '@vitnode/core/tanstack/metadata'
 
+import { isEnglishOnlyPath } from '@/site/english-only'
 import { HOME_DESCRIPTION, HOME_TITLE } from '@/site/home/metadata'
 import { vitNodeConfig } from '@/vitnode.config'
 
@@ -123,7 +124,6 @@ const softwareNode = {
   author: { '@type': 'Person', name: AUTHOR_NAME, url: AUTHOR_URL },
   codeRepository: REPOSITORY_URL,
   description: HOME_DESCRIPTION,
-  isAccessibleForFree: true,
   license: LICENSE_URL,
   name: 'VitNode',
   programmingLanguage: 'TypeScript',
@@ -169,18 +169,6 @@ const structuredData = (
       url,
     },
     softwareNode,
-    ...(page.path === '/'
-      ? [
-          {
-            '@type': 'Offer',
-            availability: 'https://schema.org/InStock',
-            itemOffered: { '@id': softwareNode['@id'] },
-            price: '0',
-            priceCurrency: 'USD',
-            url,
-          },
-        ]
-      : []),
     ...(page.breadcrumbs ? [breadcrumbNode(page.breadcrumbs)] : []),
   ],
 })
@@ -194,7 +182,10 @@ export const marketingHead = (
   const locale = text.locale ?? vitNodeConfig.i18n.defaultLocale
   const socialTitle = `${title} - VitNode`
   const head = pageHead({
-    alternates: everyLocale(page.path),
+    // English-only pages have no Polish version to point to.
+    alternates: isEnglishOnlyPath(page.path)
+      ? { [vitNodeConfig.i18n.defaultLocale]: page.path }
+      : everyLocale(page.path),
     description,
     home: page.path === '/',
     locale,

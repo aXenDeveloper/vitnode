@@ -14,7 +14,7 @@ import { MarketingSection } from '@/site/marketing/shared'
 
 const FAQ_ITEMS = [
   'what',
-  'free',
+  'open_source',
   'ready',
   'non_dev',
   'hosting',

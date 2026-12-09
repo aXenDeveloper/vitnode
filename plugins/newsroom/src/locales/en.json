@@ -294,7 +294,7 @@
         "all": "All letters",
         "empty": "Nothing posted yet.",
         "error": "Couldn't load the latest letters.",
-        "loading": "Loading letters..."
+        "loading": "Loading letters…"
       }
     },
     "letters": {

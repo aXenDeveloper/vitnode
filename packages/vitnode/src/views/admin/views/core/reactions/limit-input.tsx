@@ -38,7 +38,6 @@ export const LimitInput = ({
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <NumberField
-        aria-label={label}
         className="w-32"
         disabled={(disabled ?? false) || unlimited}
         max={REACTIONS_LIMITS.maxDailyLimit}
@@ -52,7 +51,7 @@ export const LimitInput = ({
       >
         <NumberFieldGroup>
           <NumberFieldDecrement />
-          <NumberFieldInput />
+          <NumberFieldInput aria-label={label} />
           <NumberFieldIncrement />
         </NumberFieldGroup>
       </NumberField>

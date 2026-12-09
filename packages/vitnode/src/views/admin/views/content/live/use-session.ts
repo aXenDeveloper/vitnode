@@ -295,6 +295,8 @@ export const useContentLiveSession = ({
     if (live) return;
 
     const timer = setInterval(() => {
+      // A hidden tab has no one to show changes to; it catches up on return.
+      if (document.visibilityState !== "visible") return;
       void loadLocks().then(next => {
         if (next) setLocks(next);
       });

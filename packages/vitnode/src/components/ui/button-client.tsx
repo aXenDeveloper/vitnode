@@ -39,7 +39,9 @@ export function ClientButton({
       className={cn(buttonVariants({ variant, size, className }))}
       data-slot="button"
       disabled={isLoading === true || props.disabled}
-      focusableWhenDisabled={hasDisabledTooltip || focusableWhenDisabled}
+      focusableWhenDisabled={
+        isLoading === true || hasDisabledTooltip || focusableWhenDisabled
+      }
     >
       {isLoading === undefined ? (
         children

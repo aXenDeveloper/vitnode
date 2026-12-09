@@ -508,7 +508,7 @@ const StandingSheetContent = ({
         </div>
       </SheetHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain p-6">
         {warning ? (
           <WarningBody
             onSelect={onSelect}

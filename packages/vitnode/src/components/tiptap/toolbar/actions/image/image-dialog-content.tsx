@@ -135,7 +135,6 @@ const RemotePanel = () => {
         },
       ]}
       formSchema={formSchema}
-      mode="all"
       onSubmit={({ alt, src }) => {
         insertRemoteEditorImage(editor, { alt, src });
         setOpen?.(false);

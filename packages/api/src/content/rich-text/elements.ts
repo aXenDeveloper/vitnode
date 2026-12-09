@@ -380,6 +380,8 @@ const videoElement = (node: RichTextNode): null | RichTextElement => {
   const width = normalizeEditorImageWidth(node.attrs?.width);
   const align = sanitizeRichTextAlign(node.attrs?.textAlign);
   const name = typeof node.attrs?.name === "string" ? node.attrs.name : "";
+  const naturalWidth = positiveInteger(node.attrs?.naturalWidth);
+  const naturalHeight = positiveInteger(node.attrs?.naturalHeight);
   const style = {
     ...(align === null ? {} : { textAlign: align }),
     ...(width === null ? {} : { width: `${width}%` }),
@@ -401,6 +403,10 @@ const videoElement = (node: RichTextNode): null | RichTextElement => {
             src,
             ...fileIdAttr(node),
             ...(mimeType === null ? {} : { "data-mime-type": mimeType }),
+            // Reserves the player's ratio before the metadata loads.
+            ...(naturalWidth !== null && naturalHeight !== null
+              ? { height: naturalHeight, width: naturalWidth }
+              : {}),
           },
           tag: "video",
         },

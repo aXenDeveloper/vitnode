@@ -2096,7 +2096,7 @@ body:has(.mk-final-cta) .mk-footer-rule {
 }
 
 .mk-cat-word[data-read] {
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 .mk-cat-word[data-read]::after {
@@ -2179,7 +2179,7 @@ body:has(.mk-final-cta) .mk-footer-rule {
 
 /* The words that carry the point of a heading. */
 .mk-title-mark {
-  color: var(--mk-title-mark, var(--primary));
+  color: var(--mk-title-mark, var(--primary-text));
 }
 
 /* On a blue surface the primary colour disappears, so the words go pale. */

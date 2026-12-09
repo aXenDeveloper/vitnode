@@ -910,6 +910,35 @@ export const ContentCommentCard = ({
 }: Omit<React.ComponentProps<"li">, "children" | "id" | "tabIndex"> & {
   node: CommentTreeNode;
 }) => {
+  const thread = useCardThread();
+  const anchorId = commentAnchorIdOf(node, thread.display);
+
+  return (
+    <li
+      {...props}
+      className={cn(
+        "scroll-mt-24 outline-none",
+        thread.animateEntries && ENTER_CLASS,
+        className,
+      )}
+      id={anchorId ?? undefined}
+      style={{
+        ...style,
+        viewTransitionName: `content-comment-thread-${String(node.id)}`,
+      }}
+      tabIndex={anchorId ? -1 : undefined}
+    >
+      <CardConversation node={node} />
+    </li>
+  );
+};
+
+/**
+ * The inside of `ContentCommentCard`, memoized: a virtual list moves the card
+ * on every frame a row above it grows (a reply form opening), and only the
+ * card's position should change then.
+ */
+const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
   const entry = useEntry(node);
   const { clearQuote, quote, startQuote } = useQuoteReply(entry);
   const replies = React.useMemo(
@@ -922,68 +951,56 @@ export const ContentCommentCard = ({
   const replyCount = replies.length;
 
   return (
-    <li
-      {...props}
-      {...anchorProps(
-        entry,
-        cn(entry.thread.animateEntries && ENTER_CLASS, className),
+    <div
+      className={cn(
+        "text-card-foreground overflow-hidden rounded-lg border",
+        entry.isHighlighted && "ring-primary/50 ring-2",
       )}
-      style={{
-        ...style,
-        viewTransitionName: `content-comment-thread-${String(node.id)}`,
-      }}
     >
-      <div
-        className={cn(
-          "text-card-foreground overflow-hidden rounded-lg border",
-          entry.isHighlighted && "ring-primary/50 ring-2",
-        )}
-      >
-        {entry.record ? (
-          <HiddenGate entry={entry}>
-            {entry.item.editing ? (
-              <div className="p-4">
-                <EditComposer entry={entry} />
-              </div>
-            ) : (
-              <ThreadHead
-                entry={entry}
-                onQuote={startQuote}
-                replyCount={replyCount}
-              />
-            )}
-          </HiddenGate>
-        ) : (
-          <RemovedHeader node={node} />
-        )}
-        {replies.length > 0 || entry.record ? (
-          <div className="bg-muted/40 dark:bg-background border-t">
-            {replies.length > 0 ? (
-              <ol>
-                {replies.map((reply, index) => (
-                  <ReplyRow
-                    isFirst={index === 0}
-                    isLast={index === replies.length - 1}
-                    key={String(reply.node.id)}
-                    node={reply.node}
-                    replyingTo={reply.parent === node ? null : reply.parent}
-                  />
-                ))}
-              </ol>
-            ) : null}
-            <div className={cn(replies.length > 0 && "border-t")}>
-              <ThreadReplyField
-                entry={entry}
-                onClose={clearQuote}
-                quote={quote}
-              />
+      {entry.record ? (
+        <HiddenGate entry={entry}>
+          {entry.item.editing ? (
+            <div className="p-4">
+              <EditComposer entry={entry} />
             </div>
+          ) : (
+            <ThreadHead
+              entry={entry}
+              onQuote={startQuote}
+              replyCount={replyCount}
+            />
+          )}
+        </HiddenGate>
+      ) : (
+        <RemovedHeader node={node} />
+      )}
+      {replies.length > 0 || entry.record ? (
+        <div className="bg-muted/40 dark:bg-background border-t">
+          {replies.length > 0 ? (
+            <ol>
+              {replies.map((reply, index) => (
+                <ReplyRow
+                  isFirst={index === 0}
+                  isLast={index === replies.length - 1}
+                  key={String(reply.node.id)}
+                  node={reply.node}
+                  replyingTo={reply.parent === node ? null : reply.parent}
+                />
+              ))}
+            </ol>
+          ) : null}
+          <div className={cn(replies.length > 0 && "border-t")}>
+            <ThreadReplyField
+              entry={entry}
+              onClose={clearQuote}
+              quote={quote}
+            />
           </div>
-        ) : null}
-      </div>
-    </li>
+        </div>
+      ) : null}
+    </div>
   );
-};
+});
 
 /**
  * The header of a conversation whose first comment was deleted or hidden from

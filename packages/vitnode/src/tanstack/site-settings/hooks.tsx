@@ -1,4 +1,7 @@
-import type { PublicSiteSettings } from "@vitnode/api/lib/site-settings";
+import type {
+  PublicSiteImage,
+  PublicSiteSettings,
+} from "@vitnode/api/lib/site-settings";
 
 import { useQuery } from "@tanstack/react-query";
 import { useMatches } from "@tanstack/react-router";
@@ -14,6 +17,7 @@ import {
   resolveSiteLogo,
   resolveSiteMetadata,
   resolveSiteThemeColors,
+  siteImageSizeAttrs,
 } from "./web-app";
 
 /**
@@ -52,17 +56,32 @@ const SiteImageLogo = ({
   light,
 }: {
   alt: string;
-  dark: string;
-  light: string;
+  dark: PublicSiteImage;
+  light: PublicSiteImage;
 }) => {
   const className = "h-8 w-auto max-w-48 object-contain";
 
-  return light === dark ? (
-    <img alt={alt} className={className} src={light} />
+  return light.url === dark.url ? (
+    <img
+      alt={alt}
+      className={className}
+      src={light.url}
+      {...siteImageSizeAttrs(light)}
+    />
   ) : (
     <>
-      <img alt={alt} className={`${className} dark:hidden`} src={light} />
-      <img alt={alt} className={`${className} hidden dark:block`} src={dark} />
+      <img
+        alt={alt}
+        className={`${className} dark:hidden`}
+        src={light.url}
+        {...siteImageSizeAttrs(light)}
+      />
+      <img
+        alt={alt}
+        className={`${className} hidden dark:block`}
+        src={dark.url}
+        {...siteImageSizeAttrs(dark)}
+      />
     </>
   );
 };

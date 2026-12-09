@@ -1,3 +1,4 @@
+import { MAIN_CONTENT_ID, SkipToContent } from "@/components/skip-to-content";
 import { DrawerIndent } from "@/components/ui/drawer";
 
 /**
@@ -34,9 +35,12 @@ export const ThemeLayoutContent = ({
   listeners?: React.ReactNode;
 }) => (
   <DrawerIndent>
+    <SkipToContent />
     {listeners}
     {header}
     {breadcrumb}
-    <main>{children}</main>
+    <main className="outline-none" id={MAIN_CONTENT_ID} tabIndex={-1}>
+      {children}
+    </main>
   </DrawerIndent>
 );

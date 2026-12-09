@@ -87,6 +87,7 @@ export const SSOLinkFormContent = ({
                 id: "password",
                 component: props => (
                   <AutoFormInput
+                    autoComplete="current-password"
                     autoFocus
                     label={t("password.label")}
                     labelRight={

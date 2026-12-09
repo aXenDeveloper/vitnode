@@ -503,7 +503,7 @@ export const SearchAdminDialogContent = ({
         </div>
 
         <AutoHeight>
-          <div className="max-h-[min(28rem,60vh)] overflow-y-auto border-t p-2">
+          <div className="max-h-[min(28rem,60dvh)] overflow-y-auto overscroll-contain border-t p-2">
             {isEmpty && (
               <p className="text-muted-foreground px-3 py-6 text-center text-sm leading-relaxed text-pretty">
                 {t("search.no_results", { term: trimmedQuery })}

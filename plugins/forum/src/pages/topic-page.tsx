@@ -558,7 +558,7 @@ const TopicPinnedMark = ({ topicId }: { topicId: number }) => {
     <>
       <PinIcon
         aria-hidden="true"
-        className="-ms-6 me-2 inline size-4 align-baseline text-[color-mix(in_oklch,var(--forum)_75%,var(--foreground))] select-none sm:-ms-7 sm:size-5 md:-ms-8 md:size-6"
+        className="-ms-5 me-1 inline size-4 align-baseline text-[color-mix(in_oklch,var(--forum)_75%,var(--foreground))] select-none sm:-ms-6.5 sm:me-1.5 sm:size-5 md:-ms-8 md:me-2 md:size-6"
       />
       <span className="sr-only">{t("pinned_label")} </span>
     </>
@@ -791,7 +791,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
         <article className="flex flex-col gap-8" ref={elementRef}>
           {/* Padded wide enough for the title's pin to hang in. */}
           <header
-            className="bg-card ring-foreground/10 relative isolate flex flex-col gap-4 rounded-2xl px-8 pb-6 shadow-xs ring-1 sm:px-10 md:px-12 md:pb-8"
+            className="bg-card ring-foreground/10 relative isolate flex flex-col gap-4 rounded-2xl px-6 pb-5 shadow-xs ring-1 sm:px-8 md:px-10 md:pb-6"
             style={
               { "--forum": color ?? "var(--primary)" } as React.CSSProperties
             }
@@ -812,7 +812,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
             <div
               className={cn(
                 "flex items-end justify-between gap-3",
-                forum && forumMetadata ? "-mt-4 md:-mt-5" : "pt-5 md:pt-6",
+                forum && forumMetadata ? "-mt-4 md:-mt-5" : "pt-4 md:pt-5",
               )}
             >
               {forum && forumMetadata ? (

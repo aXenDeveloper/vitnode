@@ -87,7 +87,6 @@ export const NameCodeForm = ({
         },
       ]}
       formSchema={formSchema}
-      mode="all"
       onSubmit={onSubmit}
       submitButtonProps={{
         children: t("saveNameCode"),

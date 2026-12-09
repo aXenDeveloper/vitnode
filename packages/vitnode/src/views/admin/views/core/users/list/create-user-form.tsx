@@ -74,13 +74,19 @@ export const CreateUserForm = ({ onCreate }: { onCreate: CreateAdminUser }) => {
         },
         {
           component: props => (
-            <AutoFormInput label={t("email.label")} {...props} />
+            <AutoFormInput
+              autoComplete="off"
+              inputMode="email"
+              label={t("email.label")}
+              {...props}
+            />
           ),
           id: "email",
         },
         {
           component: props => (
             <AutoFormInput
+              autoComplete="new-password"
               label={t("password.label")}
               type="password"
               {...props}
@@ -90,7 +96,6 @@ export const CreateUserForm = ({ onCreate }: { onCreate: CreateAdminUser }) => {
         },
       ]}
       formSchema={formSchema}
-      mode="all"
       onSubmit={onSubmit}
       submitButtonProps={{ children: t("submit") }}
     />

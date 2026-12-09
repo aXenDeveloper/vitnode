@@ -4,8 +4,19 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { cn } from "cn";
+import { ChartNoAxesColumnIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
+import { useTranslations } from "use-intl";
 
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { PageTitle } from "@/components/ui/page-title";
 import { CardsPendingSkeleton } from "@/tanstack/pending";
 import { ContentTranslationSheet } from "@/views/admin/views/core/ai/content-translation/content-translation-sheet";
@@ -34,6 +45,37 @@ export interface AdminAiOverviewRouteProps extends AdminAiOverviewRouteData {
   }) => Promise<void>;
   settingsOpen: boolean;
 }
+
+const AiOverviewLoadError = ({
+  isRetrying,
+  onRetry,
+}: {
+  isRetrying: boolean;
+  onRetry: () => void;
+}) => {
+  const t = useTranslations("admin.ai.overview.load_error");
+  const tErrors = useTranslations("core.global.errors");
+
+  return (
+    <div className="p-4 sm:p-6">
+      <Empty className="border" role="alert">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ChartNoAxesColumnIcon aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle>{t("title")}</EmptyTitle>
+          <EmptyDescription>{t("desc")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
+            <RotateCwIcon aria-hidden="true" />
+            {tErrors("try_again")}
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </div>
+  );
+};
 
 export const AdminAiOverviewRouteContent = ({
   adminUserId,
@@ -65,6 +107,17 @@ export const AdminAiOverviewRouteContent = ({
   );
 
   const { data } = overview;
+
+  if (!data && overview.isError) {
+    return (
+      <RouteMessages namespaces={ADMIN_AI_NAMESPACES}>
+        <AiOverviewLoadError
+          isRetrying={overview.isFetching}
+          onRetry={() => void overview.refetch()}
+        />
+      </RouteMessages>
+    );
+  }
 
   if (!data) return <CardsPendingSkeleton />;
 

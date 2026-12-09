@@ -115,6 +115,10 @@
         "key_enter": "Enter"
       },
       "empty": "Nothing found yet.",
+      "load_error": {
+        "title": "Results didn't load",
+        "desc": "Check your connection and try again."
+      },
       "loadMore": "Load more",
       "loading": "Loading…",
       "draft": "Draft",
@@ -529,6 +533,7 @@
       "theme_switcher": "Toggle Theme",
       "language_switcher": "Switch Language",
       "toggle_sidebar": "Toggle Sidebar",
+      "skip_to_content": "Skip to content",
       "no_results": {
         "title": "No results found",
         "desc": "Try adjusting your search or filter criteria."
@@ -544,7 +549,7 @@
         "cancel": "Cancel",
         "confirm": "Yes, confirm"
       },
-      "search_placeholder": "Search...",
+      "search_placeholder": "Search…",
       "search_dialog": {
         "open": "Open search",
         "title": "Search",
@@ -589,7 +594,7 @@
       "cancel": "Cancel",
       "optional": "Optional",
       "field_tip": "More information",
-      "loading": "Loading...",
+      "loading": "Loading…",
       "navigation_progress": "Loading page…",
       "or": "or",
       "back_home": "Back to home",
@@ -662,7 +667,7 @@
         "reorder_cancelled": "Reordering cancelled. {name} is back in place {position} of {total}.",
         "stored": "Stored file",
         "full": "This field holds at most {max} files. Remove one to add another.",
-        "uploading": "Uploading...",
+        "uploading": "Uploading…",
         "errors": {
           "too_large": "That file is {size}. The maximum is {max}.",
           "wrong_format": "\"{value}\" is not an accepted format. Accepted: {formats}.",
@@ -2582,7 +2587,7 @@
         "deletedContentDesc": "\"{name}\" and everything filed in it are gone.",
         "content": {
           "intro": "\"{name}\" still holds content. Choose what happens to it first.",
-          "checking": "Checking what's filed here...",
+          "checking": "Checking what's filed here…",
           "loadError": "Couldn't check what's filed here.",
           "retry": "Try again",
           "action": "What happens to the content",
@@ -4192,8 +4197,8 @@
         "notes": {
           "title": "Notes",
           "desc": "A private scratchpad. Only you can see it.",
-          "placeholder": "Anything worth remembering...",
-          "saving": "Saving...",
+          "placeholder": "Anything worth remembering…",
+          "saving": "Saving…",
           "saved": "Saved",
           "error": "Not saved - keep typing to try again"
         },
@@ -4254,7 +4259,7 @@
               "desc": "{count, plural, one {Your package publishes no update info, so VitNode can't tell whether a newer version exists.} other {None of your # packages publishes update info, so VitNode can't tell whether newer versions exist.}}"
             },
             "running": {
-              "title": "Checking for updates...",
+              "title": "Checking for updates…",
               "desc": "Results show up here when the check finishes."
             },
             "not_checked": {
@@ -4277,7 +4282,7 @@
           },
           "no_info_count": "{total, plural, one {{count} of # package} other {{count} of # packages}}",
           "checked": {
-            "running": "Checking now...",
+            "running": "Checking now…",
             "failed": "Last check failed <date></date>",
             "stale": "Checked <date></date>, needs a recheck",
             "never": "Never checked",
@@ -4453,7 +4458,7 @@
       "search": {
         "title": "Admin search",
         "desc": "Search AdminCP pages, settings and users in any installed language.",
-        "placeholder": "Search settings, pages and users...",
+        "placeholder": "Search settings, pages and users…",
         "hint": "Type at least {count} characters to search users.",
         "label": "Search the AdminCP",
         "recent": "Recently opened",
@@ -4711,7 +4716,7 @@
         "edit": "Edit profile",
         "roles": "Roles",
         "email": "Email",
-        "searchPlaceholder": "Search users by email or username...",
+        "searchPlaceholder": "Search users by email or username…",
         "noResults": {
           "title": "No users found",
           "description": "Try adjusting your search criteria."
@@ -5152,7 +5157,7 @@
         "role": "Role",
         "usersCount": "Number of users",
         "updatedAt": "Updated At",
-        "searchPlaceholder": "Search roles by name...",
+        "searchPlaceholder": "Search roles by name…",
         "openUsersTooltip": "View users with this role",
         "noResults": {
           "title": "No roles found",
@@ -5175,7 +5180,7 @@
         "desc": "Are you sure you want to delete the role \"{name}\"? This action cannot be undone.",
         "descWithUsers": "The role \"{name}\" is assigned to {count, plural, one {# user} other {# users}}. Choose another role to move them into before deleting. This action cannot be undone.",
         "moveToLabel": "Move users to",
-        "selectRole": "Select a role...",
+        "selectRole": "Select a role…",
         "confirm": "Delete role",
         "cancel": "Cancel",
         "success": "Role deleted",
@@ -5364,6 +5369,8 @@
           "load_more": "Load more",
           "loading": "Loading…",
           "empty": "Nothing matches your search.",
+          "load_error": "Resources didn't load. Check your connection and try again.",
+          "retry": "Try again",
           "removed": "Removed",
           "removed_desc": "This resource no longer exists. Remove it before saving.",
           "remove": "Remove {name}",
@@ -6787,6 +6794,10 @@
       "overview": {
         "title": "AI overview",
         "desc": "What AI costs, where it goes and how sure we are about the numbers.",
+        "load_error": {
+          "title": "AI usage didn't load",
+          "desc": "Check your connection and try again."
+        },
         "disabled": {
           "title": "AI is switched off site-wide",
           "desc": "No AI feature runs for anyone until it's switched back on.",
@@ -6988,7 +6999,7 @@
             "desc": "Leave a limit on its default to follow the value the plugin ships with."
           }
         },
-        "search": "Search actions...",
+        "search": "Search actions…",
         "daily_limit": "{count, plural, one {# run} other {# runs}} per member a day",
         "toggle_label": "Enable {title}",
         "toggled": {

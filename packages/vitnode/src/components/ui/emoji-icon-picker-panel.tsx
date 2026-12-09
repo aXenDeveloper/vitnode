@@ -4,6 +4,8 @@ import { ShapesIcon, SmileIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { isCoarsePointer } from "@/lib/coarse-pointer";
+
 import type { EmojiIconPickerKind } from "./emoji-icon-picker-kinds";
 
 import { EMOJI_ICON_PICKER_KINDS } from "./emoji-icon-picker-kinds";
@@ -19,7 +21,7 @@ const EmojiPanel = ({
   onChange: (value: EmojiIconValue) => void;
 }) => (
   <EmojiPicker
-    autoFocus
+    autoFocus={!isCoarsePointer()}
     height={PANEL_HEIGHT}
     onSelect={emoji => onChange({ type: "emoji", value: emoji })}
   />
@@ -35,7 +37,7 @@ const IconPanel = ({
   value?: EmojiIconValue;
 }) => (
   <IconPicker
-    autoFocus
+    autoFocus={!isCoarsePointer()}
     height={PANEL_HEIGHT}
     icons={icons}
     onSelect={name => onChange({ type: "icon", value: name })}

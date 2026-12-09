@@ -54,7 +54,7 @@ export const NotificationsSettingsSheet = (
             <SheetTitle>{t("title")}</SheetTitle>
             <SheetDescription>{t("desc")}</SheetDescription>
           </SheetHeader>
-          <div className="bg-muted/30 flex-1 overflow-y-auto">
+          <div className="bg-muted/30 flex-1 overflow-y-auto overscroll-contain">
             <React.Suspense fallback={<SheetBodySkeleton />}>
               <NotificationsSettingsSheetBody {...props} />
             </React.Suspense>

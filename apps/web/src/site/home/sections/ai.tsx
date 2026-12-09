@@ -270,7 +270,7 @@ export const AiSection = () => {
         {...auto.rootProps}
       >
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-10 lg:gap-y-8">
-          <div className="order-1 lg:order-none lg:col-span-12">
+          <div className="lg:col-span-12">
             <SectionHeading
               eyebrow={t('eyebrow')}
               id="ai-title"
@@ -283,20 +283,20 @@ export const AiSection = () => {
           <AiBudget
             active={activeKey}
             budget={budget}
-            className="order-5 lg:order-none lg:col-span-12"
+            className="lg:col-span-12"
             formatter={formatter}
             onChange={setBudget}
           />
 
           <FeatureList
             activeKey={activeKey}
-            className="order-2 lg:order-none lg:col-span-4"
+            className="lg:col-span-4"
             onPick={pickKey}
             {...auto.hoverProps}
           />
 
           <BrowserWindow
-            className="order-3 lg:order-none lg:col-span-8"
+            className="lg:col-span-8"
             feature={feature}
             isAutoPaused={auto.isPaused}
             isPaused={isPaused}
@@ -306,8 +306,10 @@ export const AiSection = () => {
           />
 
           <p
-            aria-live="polite"
-            className="text-muted-foreground order-4 grid text-sm leading-relaxed text-pretty lg:hidden"
+            // Announced only while the rotation is stopped: a live region that
+            // changes every few seconds talks over a screen reader nonstop.
+            aria-live={auto.isPaused ? 'polite' : 'off'}
+            className="text-muted-foreground grid text-sm leading-relaxed text-pretty lg:hidden"
           >
             {AI_FEATURES.map(({ key }) => (
               <span

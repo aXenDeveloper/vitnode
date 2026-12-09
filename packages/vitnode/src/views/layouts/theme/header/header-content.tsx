@@ -34,12 +34,13 @@ const HEADER_VARIANT_CLASS_NAMES: Record<
   { bar: string; header: string }
 > = {
   bar: {
-    bar: "bg-background dark:bg-card flex h-14 items-center border-b px-4 py-2 md:px-3",
+    bar: "bg-background dark:bg-card flex h-14 items-center border-b py-2 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] md:pr-[max(0.75rem,env(safe-area-inset-right))] md:pl-[max(0.75rem,env(safe-area-inset-left))]",
     header: "sticky top-0 z-20 w-full",
   },
   floating: {
     bar: "dark:bg-background/75 bg-card/75 container mx-auto flex h-14 items-center border-b px-4 py-2 backdrop-blur sm:rounded-lg sm:border sm:shadow-sm",
-    header: "sticky top-0 z-20 w-full sm:top-2 sm:mt-2 sm:px-4",
+    header:
+      "sticky top-0 z-20 w-full sm:top-2 sm:mt-2 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]",
   },
 };
 

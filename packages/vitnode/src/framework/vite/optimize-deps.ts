@@ -73,6 +73,7 @@ export const VITNODE_CLIENT_DEPENDENCIES = [
   "d3-shape",
   "embla-carousel-react",
   "input-otp",
+  "is-emoji-supported",
   "lucide-react",
   "lucide-react/dynamicIconImports.mjs",
   "motion/react",

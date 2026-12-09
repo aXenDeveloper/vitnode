@@ -229,7 +229,7 @@ export const FollowPreferencesCard = ({
         <Row
           control={
             <NativeSelect
-              className="w-40 text-base sm:text-sm"
+              className="w-40 text-base pointer-fine:text-sm"
               disabled={mutation.isPending || !emailAvailable}
               id={emailId}
               onChange={event => {

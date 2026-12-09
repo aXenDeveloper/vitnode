@@ -6,7 +6,12 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { cn } from "cn";
-import { SearchIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import {
+  RotateCwIcon,
+  SearchIcon,
+  TriangleAlertIcon,
+  XIcon,
+} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -217,7 +222,7 @@ export const StaffScopeDialogContent = ({
           <div
             aria-busy={list.isFetching && !list.isFetchingNextPage}
             className={cn(
-              "max-h-72 overflow-y-auto rounded-lg border transition-opacity",
+              "max-h-72 overflow-y-auto overscroll-contain rounded-lg border transition-opacity",
               list.isPlaceholderData && "opacity-60",
             )}
           >
@@ -228,6 +233,24 @@ export const StaffScopeDialogContent = ({
               >
                 <Spinner aria-hidden="true" />
                 {t("loading")}
+              </div>
+            ) : list.isError && items.length === 0 ? (
+              <div
+                className="flex flex-col items-center gap-3 p-4 text-center text-sm"
+                role="alert"
+              >
+                <p className="text-muted-foreground leading-relaxed text-pretty">
+                  {t("load_error")}
+                </p>
+                <Button
+                  isLoading={list.isFetching}
+                  onClick={() => void list.refetch()}
+                  size="sm"
+                  variant="outline"
+                >
+                  <RotateCwIcon aria-hidden="true" />
+                  {t("retry")}
+                </Button>
               </div>
             ) : items.length === 0 ? (
               <p className="text-muted-foreground p-4 text-center text-sm">

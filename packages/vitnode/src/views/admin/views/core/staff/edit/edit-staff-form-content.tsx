@@ -285,7 +285,7 @@ const ModuleSection = ({
       <div className="flex items-center gap-2 p-3 sm:gap-3 sm:px-4">
         <button
           aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none"
+          className="focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3"
           onClick={() => {
             onOpenChange(!open);
           }}
@@ -579,6 +579,7 @@ export const EditStaffFormContent = ({
               <div className="relative">
                 <SearchIcon className="text-muted-foreground pointer-events-none absolute inset-s-2.5 top-1/2 size-4 -translate-y-1/2" />
                 <Input
+                  aria-label={t("search_plugins")}
                   className="ps-8"
                   onChange={event => {
                     setQuery(event.target.value);
@@ -606,7 +607,7 @@ export const EditStaffFormContent = ({
                   return (
                     <button
                       className={cn(
-                        "flex w-full items-center gap-3 rounded-lg border p-2.5 text-left transition-colors outline-none",
+                        "focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-lg border p-2.5 text-left transition-colors outline-none focus-visible:ring-3",
                         isSelected
                           ? "border-primary/40 bg-primary/4"
                           : "hover:bg-muted/50 border-transparent",

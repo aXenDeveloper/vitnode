@@ -4,6 +4,7 @@ import React from "react";
 import type { AdminUserSearch } from "@/views/admin/layouts/search/search-users";
 import type { AdminNavBundle } from "@/views/admin/layouts/sidebar/nav/nav-model";
 
+import { MAIN_CONTENT_ID, SkipToContent } from "@/components/skip-to-content";
 import { Separator } from "@/components/ui/separator";
 import {
   SidebarInset,
@@ -82,6 +83,7 @@ const AdminShellFrame = ({
 
   return (
     <SidebarProvider defaultOpen={defaultSidebarOpen}>
+      <SkipToContent />
       <SidebarAdminContent userBar={<AdminUserBar />}>
         <AdminUpdateNavBadges>
           <NavSidebarAdminContent nav={nav} pathname={pathname} />
@@ -99,6 +101,8 @@ const AdminShellFrame = ({
           </div>
         </header>
 
+        {/* Past the sidebar and the top bar: where "Skip to content" lands. */}
+        <span className="outline-none" id={MAIN_CONTENT_ID} tabIndex={-1} />
         {children}
       </SidebarInset>
     </SidebarProvider>

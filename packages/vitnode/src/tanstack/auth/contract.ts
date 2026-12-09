@@ -404,6 +404,7 @@ export const signUpInputSchema = z.object({
     .min(3)
     .max(32)
     .regex(/^(?!.* {2})[\p{L}\p{N}._@ -]*$/u),
+  language: z.string().max(32).optional(),
   newsletter: z.boolean().optional(),
   password: z.string().min(8).max(1024),
 });

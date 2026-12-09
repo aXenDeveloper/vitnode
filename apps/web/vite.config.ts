@@ -7,7 +7,7 @@ import { fumadocsMdx } from 'fumadocs-mdx/vite'
 import { defineConfig } from 'vite'
 
 import { docsPrerenderPaths } from './src/docs/prerender.ts'
-import { PRERENDERED_PATHS } from './src/site/prerender.ts'
+import { ENGLISH_ONLY_PATHS, PRERENDERED_PATHS } from './src/site/prerender.ts'
 import { vitNodeConfig } from './src/vitnode.config.ts'
 
 // `pnpm build:cloudflare` sets this: one Cloudflare Worker serves the site,
@@ -27,13 +27,15 @@ const config = defineConfig({
         ...(CLOUDFLARE ? { preset: 'cloudflare-module' } : {}),
         prerender: {
           failOnError: true,
-          // Docs are English-only: `/pl/docs/...` redirects in `src/server.ts`,
-          // so only the unprefixed docs URLs are prerendered.
+          // Docs and the plugins and solutions pages are English-only:
+          // `/pl/...` redirects in `src/server.ts`, so only the unprefixed URLs
+          // are prerendered.
           routes: [
             ...prerenderRoutes({
               i18n: vitNodeConfig.i18n,
               paths: PRERENDERED_PATHS,
             }),
+            ...ENGLISH_ONLY_PATHS,
             ...docsPrerenderPaths(),
           ],
         },

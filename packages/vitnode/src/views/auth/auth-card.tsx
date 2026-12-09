@@ -23,7 +23,7 @@ export const AuthFrame = ({
 }) => (
   <div
     className={cn(
-      "mx-auto flex w-full flex-col justify-center px-4 py-16 md:min-h-[calc(100vh-4rem)]",
+      "mx-auto flex w-full flex-col justify-center px-4 py-16 md:min-h-[calc(100svh-4rem)]",
       isWide ? "max-w-3xl" : "max-w-md",
     )}
   >

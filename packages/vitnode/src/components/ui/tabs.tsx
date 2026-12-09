@@ -313,7 +313,7 @@ function TabsContent({
   return (
     <TabsPrimitive.Panel
       className={cn(
-        "flex-1 text-sm outline-none",
+        "focus-visible:ring-ring/50 flex-1 rounded-md text-sm outline-none focus-visible:ring-3",
         "ease-fluid transition-[opacity,translate] duration-300",
         "data-ending-style:absolute data-ending-style:inset-x-0 data-ending-style:top-0",
         "data-ending-style:opacity-0 data-starting-style:opacity-0",
