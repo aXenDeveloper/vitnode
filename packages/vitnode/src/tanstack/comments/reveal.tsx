@@ -111,6 +111,9 @@ export const CommentRevealPanel = ({
   return (
     <m.div
       animate={{
+        // Pushes the comments below down as it grows; a transform would overlap
+        // them and squash the form. One small panel at a time, so the layout is cheap.
+        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
         height,
         opacity: 1,
         transition: shouldReduceMotion ? REDUCED_TRANSITION : ENTER_TRANSITION,
