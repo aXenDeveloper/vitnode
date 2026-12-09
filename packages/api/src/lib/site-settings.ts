@@ -195,17 +195,22 @@ export interface SiteTextGuidance {
   state: SiteTextGuidanceState;
 }
 
-/** The counter of one text field for the value being typed. */
-export const siteTextGuidance = (
-  field: SiteSettingsTextField,
-  value: string,
+/** A text field's recommendation and hard cap, in grapheme clusters. */
+export interface SiteTextLimits {
+  max: number;
+  recommendedMax: number;
+  recommendedMin?: number;
+}
+
+/**
+ * Where `count` user-perceived characters stand against `limits`: the shared
+ * counter of AdminCP text fields (General, Navigation). Pair it with
+ * {@link countGraphemes} on the normalized text.
+ */
+export const textGuidanceOf = (
+  limits: SiteTextLimits,
+  count: number,
 ): SiteTextGuidance => {
-  const limits: {
-    max: number;
-    recommendedMax: number;
-    recommendedMin?: number;
-  } = SITE_SETTINGS_LIMITS[field];
-  const count = measureSiteText(field, value);
   let state: SiteTextGuidanceState = "ok";
   if (count === 0) state = "empty";
   else if (count > limits.max) state = "over_limit";
@@ -223,6 +228,13 @@ export const siteTextGuidance = (
     state,
   };
 };
+
+/** The counter of one text field for the value being typed. */
+export const siteTextGuidance = (
+  field: SiteSettingsTextField,
+  value: string,
+): SiteTextGuidance =>
+  textGuidanceOf(SITE_SETTINGS_LIMITS[field], measureSiteText(field, value));
 
 export const HEX_COLOR_PATTERN = /^#[\da-f]{6}$/;
 

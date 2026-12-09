@@ -4,11 +4,12 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import type { NavItemActionStatus, NavItemPanelProps } from "@/lib/nav-items";
 import type { NotificationItemProps } from "@/views/notifications/notification-item";
 import type { NotificationsFeedFilter } from "@/views/notifications/notifications-query";
 
 import { useNotificationState } from "@/views/notifications/notification-state-store";
-import { NotificationsBellContent } from "@/views/notifications/notifications-bell-content";
+import { NotificationsPanelContent } from "@/views/notifications/notifications-bell-content";
 import { NotificationsFeed } from "@/views/notifications/notifications-feed";
 import { notificationsFeedQueryOptions } from "@/views/notifications/notifications-query";
 
@@ -54,22 +55,25 @@ const BellFeed = ({
   );
 };
 
-const SignedInBell = ({
+const SignedInPanel = ({
+  close,
   sessionState,
+  surface,
+  Title,
   userId,
-}: {
+}: NavItemPanelProps & {
   sessionState: NotificationState;
   userId: number;
 }) => {
   const queryClient = useQueryClient();
-  const [open, setOpen] = React.useState(false);
   const [filter, setFilter] = React.useState<NotificationsFeedFilter>("unread");
   const state = useNotificationState(userId);
   const actions = useNotificationActions(userId);
 
   return (
-    <NotificationsBellContent
+    <NotificationsPanelContent
       filter={filter}
+      onClose={close}
       onFilterChange={setFilter}
       onMarkAllRead={async () => {
         await actions.markAllRead();
@@ -78,36 +82,59 @@ const SignedInBell = ({
             .queryKey,
         });
       }}
-      onOpenChange={setOpen}
-      open={open}
       renderFeed={feedFilter => (
         <BellFeed
           filter={feedFilter}
           onArchive={item => void actions.archive(item)}
           onOpen={(item, options) => {
             actions.open(item, options);
-            if (!options.newTab) setOpen(false);
+            if (!options.newTab) close();
           }}
           onToggleRead={item => void actions.toggleRead(item)}
           userId={userId}
         />
       )}
+      surface={surface}
+      Title={Title}
       unread={(state ?? sessionState).unread}
     />
   );
 };
 
-/** The header's notifications bell and popover. Renders nothing for guests. */
-export const NotificationsBell = () => {
+/**
+ * The notifications item's panel: the signed-in user's inbox, in the header's
+ * popover or the bottom bar's drawer.
+ */
+export const NotificationsNavPanel = (props: NavItemPanelProps) => {
   const { data: session } = useSessionQuery();
   const user = session?.user;
   if (!user) return null;
 
   return (
-    <SignedInBell
+    <SignedInPanel
       key={user.id}
       sessionState={user.notifications}
       userId={user.id}
+      {...props}
     />
   );
+};
+
+/**
+ * The notifications item's status: hidden for guests, otherwise the unread
+ * count, live as notifications arrive and are read.
+ */
+export const useNotificationsNavStatus = (): NavItemActionStatus | null => {
+  const t = useTranslations("core.global.notifications");
+  const { data: session } = useSessionQuery();
+  const user = session?.user;
+  const state = useNotificationState(user?.id ?? 0);
+  if (!user) return null;
+  const unread = (state ?? user.notifications).unread;
+
+  return {
+    count: unread,
+    label:
+      unread > 0 ? t("bell_label_unread", { count: unread }) : t("bell_label"),
+  };
 };

@@ -105,6 +105,26 @@ export const dispatchSiteSettingsRevalidation = async (
 ): Promise<{ attempted: number; delivered: number }> =>
   await postToOrigins(c, JSON.stringify(SITE_SETTINGS_REVALIDATION));
 
+/**
+ * The body {@link dispatchSiteNavigationRevalidation} posts: the published
+ * menus changed, so every page that rendered them must go. A web app that
+ * predates it answers `400` and keeps its pages until they expire.
+ */
+export const SITE_NAVIGATION_REVALIDATION = {
+  kind: "site-navigation",
+  mode: "immediate",
+} as const;
+
+/**
+ * Tells external front ends that AdminCP → System → Navigation was saved, on
+ * the same endpoint, secret and rules as {@link dispatchContentRevalidation}.
+ * Best effort and never throws. Server-only.
+ */
+export const dispatchSiteNavigationRevalidation = async (
+  c: Context,
+): Promise<{ attempted: number; delivered: number }> =>
+  await postToOrigins(c, JSON.stringify(SITE_NAVIGATION_REVALIDATION));
+
 const postToOrigins = async (
   c: Context,
   body: string,

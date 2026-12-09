@@ -254,6 +254,10 @@
         "title": "Preview of {title}"
       },
       "share": "Share"
+    },
+    "nav": {
+      "articles": "Blog",
+      "articles_desc": "Articles and news from the team."
     }
   },
   "@vitnode/blog:posts": "Articles",
@@ -272,6 +276,8 @@
   "@vitnode/blog:categories:can_create": "Create categories",
   "@vitnode/blog:categories:can_edit": "Edit categories",
   "@vitnode/blog:categories:can_delete": "Delete categories",
+  "@vitnode/blog:widgets": "Widgets",
+  "@vitnode/blog:widgets:can_edit": "Edit blog page widgets",
   "ai_actions": {
     "@vitnode/blog": {
       "article_review": {

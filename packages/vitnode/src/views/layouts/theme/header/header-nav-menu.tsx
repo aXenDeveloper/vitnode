@@ -1,3 +1,4 @@
+import { mergeProps } from "@base-ui/react/merge-props";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ChevronDownIcon } from "lucide-react";
@@ -20,17 +21,53 @@ import { isExternalNavigationHref } from "@/lib/navigation";
 import type { HeaderNavChildItem, HeaderNavItem } from "./header-nav";
 
 import { visibleHeaderNavCount } from "./header-nav";
+import { NavPreviewContext } from "./nav-preview-context";
 import { useIsNavHrefActive } from "./use-is-nav-href-active";
 
-const navLinkRender = ({
-  href,
-  isOpenInNewTab,
-}: Pick<HeaderNavItem, "href" | "isOpenInNewTab">) => {
+type NavLinkRenderProps = React.HTMLAttributes<HTMLElement> & {
+  ref?: React.Ref<HTMLElement>;
+};
+
+/**
+ * Anchors are rendered by function so their children are passed explicitly:
+ * a bare `<a />` render element gets the item's label only at runtime, which
+ * screen-reader lint rules (and readers of the code) cannot see.
+ */
+const navLinkRender = (
+  { href, isOpenInNewTab }: Pick<HeaderNavItem, "href" | "isOpenInNewTab">,
+  isPreview = false,
+) => {
   const target = isOpenInNewTab ? "_blank" : undefined;
   const rel = isOpenInNewTab ? "noopener noreferrer" : undefined;
 
+  if (isPreview) {
+    return ({ children, ref, ...props }: NavLinkRenderProps) => (
+      <a
+        {...mergeProps<"a">(props, {
+          href,
+          onClick: event => {
+            event.preventDefault();
+          },
+        })}
+        ref={ref as React.Ref<HTMLAnchorElement>}
+      >
+        {children}
+      </a>
+    );
+  }
+
   if (isExternalNavigationHref(href)) {
-    return <a href={href} rel={rel} target={target} />;
+    return ({ children, ref, ...props }: NavLinkRenderProps) => (
+      <a
+        {...props}
+        href={href}
+        ref={ref as React.Ref<HTMLAnchorElement>}
+        rel={rel}
+        target={target}
+      >
+        {children}
+      </a>
+    );
   }
 
   return <Link rel={rel} target={target} to={href} />;
@@ -75,12 +112,14 @@ const NavIcon = ({
 
 const HeaderNavDropdownLink = ({ item }: { item: HeaderNavChildItem }) => {
   const isActive = useIsNavHrefActive();
+  const isPreview = React.use(NavPreviewContext);
 
   return (
     <NavigationMenuLink
       active={isActive(item.href)}
       className="items-start"
-      render={navLinkRender(item)}
+      data-nav-id={item.id}
+      render={navLinkRender(item, isPreview)}
     >
       <NavIcon
         className="text-muted-foreground mt-0.5 size-4 shrink-0"
@@ -101,6 +140,7 @@ const HeaderNavDropdownLink = ({ item }: { item: HeaderNavChildItem }) => {
 
 const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
   const isActive = useIsNavHrefActive();
+  const isPreview = React.use(NavPreviewContext);
 
   if (!item.items?.length) {
     return (
@@ -111,7 +151,8 @@ const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
             navigationMenuTriggerStyle(),
             "text-muted-foreground hover:text-foreground data-active:text-foreground gap-2",
           )}
-          render={navLinkRender(item)}
+          data-nav-id={item.id}
+          render={navLinkRender(item, isPreview)}
         >
           <NavIcon className="size-4" icon={item.icon} />
           {item.label}
@@ -129,11 +170,12 @@ const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
           "text-muted-foreground hover:text-foreground data-popup-open:text-foreground gap-2",
           isActive(item.href) && "text-foreground",
         )}
+        data-nav-id={item.id}
         nativeButton={false}
         onClickCapture={event => {
           if (isChevronClick(event)) event.preventDefault();
         }}
-        render={navLinkRender(item)}
+        render={navLinkRender(item, isPreview)}
         // It navigates, so it is announced as the link it is. `aria-expanded`
         // is allowed on a link and still says the dropdown is there.
         role="link"

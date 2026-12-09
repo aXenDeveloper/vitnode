@@ -30,6 +30,22 @@ export const isPageCacheRenderMarker = (
   value: null | string | undefined,
 ): boolean => value === pageCacheRenderToken();
 
+/**
+ * Where prerendered HTML is written in the public output, off the page's own
+ * URL, so the server decides per request between that file and a render with
+ * the published menus and General settings (see
+ * `vitNodePrerenderedPagesNitroModule`).
+ */
+export const PRERENDERED_PAGES_DIR = "/_vitnode/prerendered";
+
+/**
+ * Marks a request for a prerendered page that VitNode's Nitro middleware hands
+ * to the page cache because menus or General settings were published after
+ * the build. Its value is the process's render token, so a visitor cannot set
+ * it; the page cache strips it from every request it renders.
+ */
+export const PRERENDERED_PAGE_HEADER = "x-vitnode-prerendered-page";
+
 /** `HIT`, `STALE`, `MISS`, `REVALIDATED` or `BYPASS` - for checking it works. */
 export const PAGE_CACHE_STATUS_HEADER = "x-vitnode-cache";
 

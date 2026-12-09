@@ -26,15 +26,18 @@ const EmojiPanel = ({
 );
 
 const IconPanel = ({
+  icons,
   onChange,
   value,
 }: {
+  icons?: readonly string[];
   onChange: (value: EmojiIconValue) => void;
   value?: EmojiIconValue;
 }) => (
   <IconPicker
     autoFocus
     height={PANEL_HEIGHT}
+    icons={icons}
     onSelect={name => onChange({ type: "icon", value: name })}
     value={value?.type === "icon" ? value.value : undefined}
   />
@@ -42,10 +45,12 @@ const IconPanel = ({
 
 export const EmojiIconPickerPanel = ({
   allow = EMOJI_ICON_PICKER_KINDS,
+  icons,
   onChange,
   value,
 }: {
   allow?: readonly EmojiIconPickerKind[];
+  icons?: readonly string[];
   onChange: (value: EmojiIconValue | undefined) => void;
   value?: EmojiIconValue;
 }) => {
@@ -61,7 +66,7 @@ export const EmojiIconPickerPanel = ({
     return allow[0] === "emoji" ? (
       <EmojiPanel onChange={onChange} />
     ) : (
-      <IconPanel onChange={onChange} value={value} />
+      <IconPanel icons={icons} onChange={onChange} value={value} />
     );
   }
 
@@ -90,7 +95,7 @@ export const EmojiIconPickerPanel = ({
         </TabsContent>
 
         <TabsContent value="icon">
-          <IconPanel onChange={onChange} value={value} />
+          <IconPanel icons={icons} onChange={onChange} value={value} />
         </TabsContent>
       </TabsPanels>
     </Tabs>

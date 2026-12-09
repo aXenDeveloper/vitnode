@@ -270,6 +270,10 @@
         "comment": "{actor} komentuje artykuł",
         "reply": "{actor} odpowiada na Twój komentarz"
       }
+    },
+    "nav": {
+      "articles": "Blog",
+      "articles_desc": "Artykuły i aktualności od zespołu."
     }
   },
   "@vitnode/blog:categories": "Kategorie",

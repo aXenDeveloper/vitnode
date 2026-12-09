@@ -14,6 +14,25 @@ export const isAdminMutationError = <TData>(
   result: AdminMutationResult<TData>,
 ): result is { error: AdminMutationError } => "error" in result;
 
+/**
+ * Reads the JSON error body of a refused request (`AdminMutationError.message`),
+ * or `null` when it has none. Trusts the route's documented error schema.
+ */
+export const adminErrorBodyOf = <TBody extends { code: string }>(
+  message: string | undefined,
+): null | TBody => {
+  if (!message) return null;
+  try {
+    const body = JSON.parse(message) as unknown;
+
+    return typeof body === "object" && body !== null && "code" in body
+      ? (body as TBody)
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 const readErrorMessage = async (
   response: Response,
 ): Promise<string | undefined> => {

@@ -136,7 +136,9 @@ The AdminCP never changes `id`, `start_url`, `scope` or `display`, so an install
 
 ## Prerendered pages
 
-Prerendered HTML is built without the API, so it uses `metadata`, `logo` and `webApp` from the config. A saved change shows on those pages after the next build. Pages rendered on request, the manifest and emails pick it up right away.
+Prerendered HTML is built without the API, so it uses `metadata`, `logo` and `webApp` from the config, and the server sends it as built while nothing is saved in AdminCP → System → General. Once a General setting is saved, the server renders those pages with it instead and keeps them in the [page cache](/docs/dev/cache/pages) until the next save, so they pick up the change without a new build. See [what a prerendered page leaves out](/docs/dev/deployments/prerendering#what-a-prerendered-page-leaves-out).
+
+With the API on a separate origin, the server cannot check the saved settings and keeps serving the built files until the next build. Pages rendered on request, the manifest and emails pick up a change right away.
 
 ## Split API and web deployments
 
@@ -153,6 +155,28 @@ export const vitNodeApiConfig = buildApiConfig({
 On a save, the API posts `{ "kind": "site-settings", "mode": "immediate" }` to `{origin}/api/vitnode/content/revalidate`. A VitNode web app wrapped in `withSeo` handles it: it drops its manifest copy and every [cached page](/docs/dev/cache/pages) that rendered the settings. Without a listed origin, the web app's manifest catches up within 15 seconds, and cached pages when their cache entry expires.
 
 A front end that is not a VitNode web app reads the settings from `GET /api/@vitnode/core/site/settings`. The endpoint needs no session, returns only public values and answers while the site is offline.
+
+## Published navigation
+
+The menus published in [**AdminCP → System → Navigation**](/docs/dev/navigation-admincp) load with the settings: `loadSiteSettings` asks for `GET /site/settings?include=navigation`, so a server render still makes one request, and the HTML shows the published menus. With nothing published, the header uses `navigation` from the config.
+
+A root that does not call `loadSiteSettings` loads the menus on their own. Call `loadSiteNavigation` in the loader of the layout that renders the header:
+
+```tsx title="src/routes/__root.tsx"
+import { loadSiteNavigation } from '@vitnode/core/tanstack/site-navigation'
+
+export const Route = createRootRouteWithContext<RootRouterContext>()({
+  loader: async ({ context }) => {
+    await loadSiteNavigation(context) // [!code ++]
+  },
+})
+```
+
+Both loaders never throw. A prerender reads nothing: the built HTML ships the menu from config, and the browser fetches the published menus once after the page loads. When the API cannot answer, the page shows the menu from config with `Cache-Control: no-store`, and the browser tries again.
+
+A front end that is not a VitNode web app reads the menus from `GET /api/@vitnode/core/site/navigation`. It needs no session and is the same for every visitor and language: `{ "mode": "inherit", "revision": 0 }` while the config applies, or `mode: "override"` with `header` and `mobileBottomBar`, each label holding all its translations. The response carries an `ETag` and `Cache-Control: no-cache`, so a request with `If-None-Match` gets `304 Not Modified` until the next save.
+
+With a [split deployment](#split-api-and-web-deployments), a save posts `{ "kind": "site-navigation", "mode": "immediate" }` to each listed origin. `withSeo` then drops every cached page that rendered the menus.
 
 ## Read the settings in your components
 

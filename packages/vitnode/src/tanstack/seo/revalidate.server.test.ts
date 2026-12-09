@@ -8,8 +8,10 @@ import {
 import {
   CONTENT_REVALIDATE_PATH,
   CONTENT_REVALIDATE_TIMESTAMP_HEADER,
+  SITE_NAVIGATION_REVALIDATION,
 } from "@vitnode/api/content/server/revalidate-bridge";
 import { INSECURE_DEFAULT_CRON_SECRET } from "@vitnode/api/lib/config";
+import { SITE_NAVIGATION_PAGE_CACHE_TAG } from "@vitnode/api/lib/site-navigation";
 import {
   configurePageCacheStore,
   createMemoryPageCacheStore,
@@ -145,6 +147,15 @@ describe("handleContentRevalidation", () => {
 
   it("answers 204 without touching the store when no sitemap is affected", async () => {
     expect(await post({ payload: body({ delivery: undefined }) })).toBe(204);
+    expect(await stamp(contentDeliverySitemapTag(TYPE), "hard")).toBe(0);
+  });
+
+  it("hard-invalidates every page that rendered the menus after a navigation save", async () => {
+    expect(await post({ payload: SITE_NAVIGATION_REVALIDATION })).toBe(204);
+
+    expect(await stamp(SITE_NAVIGATION_PAGE_CACHE_TAG, "hard")).toBeGreaterThan(
+      0,
+    );
     expect(await stamp(contentDeliverySitemapTag(TYPE), "hard")).toBe(0);
   });
 });

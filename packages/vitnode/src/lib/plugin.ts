@@ -23,6 +23,20 @@ import type { ItemAutoFormComponentProps } from "../components/form/auto-form";
 import type { PluginRoutes } from "../routing/tree";
 import type { AdminNavItem as ResolvedAdminNavItem } from "../views/admin/layouts/sidebar/nav/nav-model";
 import type { ContentFormSkeletonControl } from "../views/admin/views/content/form/skeleton";
+import type { PluginNavigation } from "./nav-items";
+
+import { assertPluginNavigation } from "./nav-items";
+
+export type {
+  NavActionItemDefinition,
+  NavItemAction,
+  NavItemActionStatus,
+  NavItemDefinition,
+  NavItemPanelProps,
+  NavLinkItemDefinition,
+  PluginNavigation,
+} from "./nav-items";
+export { defineNavItem } from "./nav-items";
 
 interface AdminNavItem extends Pick<
   ResolvedAdminNavItem,
@@ -374,6 +388,20 @@ export interface BuildPluginReturn<P extends string = string> {
    * itself. Bundled apps load `localeFiles` instead.
    */
   messages?: LocaleMessagesMap;
+  /**
+   * Navigation items administrators can pick in AdminCP → System →
+   * Navigation, and the action items shown in the header on every public
+   * page. Declare each item with `defineNavItem`.
+   *
+   * @example
+   * ```ts
+   * navigation: {
+   *   items: [forumsNavItem, messagesNavItem],
+   *   headerActions: [messagesNavItem],
+   * },
+   * ```
+   */
+  navigation?: PluginNavigation;
   /** The plugin's npm package name, taken from `manifest.id`. */
   pluginId: P;
 
@@ -397,7 +425,9 @@ export type BuildPluginOptions<P extends string> = Omit<
  * Browser-safe: it is imported by the app's frontend config, so keep server-only
  * code out of everything it references.
  *
- * @throws When `manifest` is malformed: an invalid icon name or update source URL.
+ * @throws When `manifest` is malformed (an invalid icon name or update source
+ * URL), or `navigation` lists an item twice or a header action that is not
+ * one of its action items.
  *
  * @example
  * ```ts
@@ -422,6 +452,7 @@ export function buildPlugin<const P extends string>({
   ...props
 }: BuildPluginOptions<P>): BuildPluginReturn<P> {
   assertPluginManifest(manifest.id, manifest, "buildPlugin()");
+  assertPluginNavigation(manifest.id, props.navigation);
 
   return { ...props, manifest, pluginId: manifest.id };
 }

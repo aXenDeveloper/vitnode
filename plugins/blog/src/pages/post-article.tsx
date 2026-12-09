@@ -9,6 +9,15 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@vitnode/core/components/ui/alert";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@vitnode/core/components/ui/collapsible";
+import {
+  LightboxGroup,
+  LightboxImage,
+} from "@vitnode/core/components/ui/lightbox";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { UserPreview } from "@vitnode/core/components/user-preview";
@@ -42,6 +51,10 @@ import { postOutline, postReadingMinutes } from "./post-outline";
 import { PostToc } from "./post-toc";
 
 const EDITED_AFTER_MS = 60 * 60 * 1000;
+
+/** The reading column and, beside it, a sidebar as wide as the forum's. */
+const SIDEBAR_COLUMNS =
+  "lg:grid-cols-[minmax(0,48rem)_20rem] lg:justify-center";
 
 export type BlogArticleItem = Pick<
   BlogPostDetail,
@@ -199,6 +212,125 @@ const PostDates = ({
   );
 };
 
+/** "On this page" as a collapsible card above the body, below `lg`. */
+const PostTocCollapsible = ({
+  headings,
+}: {
+  headings: PostOutline["headings"];
+}) => {
+  const t = useTranslations("@vitnode/blog.post");
+  if (headings.length === 0) return null;
+
+  return (
+    <Collapsible className="bg-card text-card-foreground rounded-lg border lg:hidden">
+      <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-4 text-sm font-medium">
+        <span className="flex items-center gap-2">
+          <TextAlignStartIcon
+            aria-hidden="true"
+            className="text-muted-foreground size-4 shrink-0"
+          />
+          {t("on_this_page")}
+        </span>
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
+        />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
+        <nav aria-label={t("on_this_page")} className="px-4 pb-4">
+          <PostToc headings={headings} />
+        </nav>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+};
+
+const PostCover = ({
+  item,
+  locale,
+}: {
+  item: BlogArticleItem;
+  locale: null | string;
+}) => {
+  if (!item.coverImage) return null;
+  const { defaultLocale } = getIntlRuntime();
+
+  return (
+    // The list-to-article morph names the wrapper: the viewer clears the name
+    // it sets on the picture itself when it closes.
+    <div className="rounded-xl" style={blogArticleCoverTransition(item.id)}>
+      <LightboxImage
+        alt={
+          resolveImageAlt({
+            alts: item.coverImage.alts,
+            fallbackLocales: [defaultLocale],
+            locale: locale ?? defaultLocale,
+            occurrence: { alt: item.coverImageAlt },
+          }).alt
+        }
+        className="w-full rounded-xl"
+        height={item.coverImage.height}
+        imageClassName="bg-muted aspect-video w-full rounded-xl object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+        priority
+        sizes="(min-width: 64rem) 48rem, calc(100vw - 2rem)"
+        src={item.coverImage.url}
+        width={item.coverImage.width}
+      />
+    </div>
+  );
+};
+
+/**
+ * The column beside the article from `lg`: "On this page" and the sidebar
+ * widgets. With widgets it sits right of the article, otherwise in the right
+ * gutter of the centred layout.
+ */
+const PostSidebar = ({
+  bottom,
+  headings,
+  top,
+}: {
+  bottom?: React.ReactNode;
+  headings: PostOutline["headings"];
+  top?: React.ReactNode;
+}) => {
+  const t = useTranslations("@vitnode/blog.post");
+  const hasToc = headings.length > 0;
+  const hasWidgets = top != null || bottom != null;
+  if (!hasToc && !hasWidgets) return null;
+
+  return (
+    <aside
+      className={cn(
+        "hidden min-w-0 lg:row-start-1 lg:flex lg:flex-col lg:gap-10",
+        hasWidgets ? "lg:col-start-2" : "lg:col-start-3",
+      )}
+    >
+      {/* The top widgets scroll away; the list and the widgets under it
+        stick together, so nothing slides beneath the list. */}
+      {top}
+      <div className="sticky top-24 flex flex-col gap-10">
+        {hasToc ? (
+          <nav
+            aria-label={t("on_this_page")}
+            className="flex max-w-60 flex-col gap-4"
+          >
+            <p className="text-muted-foreground flex items-center gap-2 text-sm">
+              <TextAlignStartIcon
+                aria-hidden="true"
+                className="size-4 shrink-0"
+              />
+              {t("on_this_page")}
+            </p>
+            <PostToc headings={headings} />
+          </nav>
+        ) : null}
+        {bottom}
+      </div>
+    </aside>
+  );
+};
+
 export const BlogArticle = ({
   categories,
   children,
@@ -210,6 +342,9 @@ export const BlogArticle = ({
   locale,
   meta,
   note,
+  sidebarBottom,
+  sidebarTop,
+  top,
   viewCount,
 }: {
   categories: BlogCategory[];
@@ -224,6 +359,19 @@ export const BlogArticle = ({
   meta?: React.ReactNode;
   /** Rendered right under the body, e.g. an `AutoTranslateNote`. */
   note?: React.ReactNode;
+  /**
+   * Below "On this page" in the sidebar, e.g. a widget zone; sticks together
+   * with the list. See `sidebarTop`.
+   */
+  sidebarBottom?: React.ReactNode;
+  /**
+   * Above "On this page" in a column beside the article on wide screens, e.g.
+   * a widget zone; hidden below `lg`. While it or `sidebarBottom` is set, the
+   * article moves from the centre to sit beside the column.
+   */
+  sidebarTop?: React.ReactNode;
+  /** Rendered above the header, across the full width, e.g. a widget zone. */
+  top?: React.ReactNode;
   /** Shown after the reading time once known; omit for a preview. */
   viewCount?: number;
 }) => {
@@ -241,8 +389,45 @@ export const BlogArticle = ({
 
     return category ? [category] : [];
   });
-  const hasToc = outline.headings.length > 0;
-  const { defaultLocale } = getIntlRuntime();
+  const hasSidebar = sidebarTop != null || sidebarBottom != null;
+
+  const header = (
+    <header className="flex min-w-0 flex-col items-center gap-5 text-center">
+      <HrefLink
+        className="text-primary hover:text-primary/80 focus-visible:ring-ring/50 group/back inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium transition-colors outline-none focus-visible:ring-3"
+        href={BLOG_HREF}
+      >
+        <ArrowLeftIcon
+          aria-hidden="true"
+          className="size-4 transition-transform duration-150 ease-out group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+        />
+        {t("back")}
+      </HrefLink>
+
+      <PostCategories categories={postCategories} />
+
+      <h1
+        className="text-foreground max-w-4xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl md:text-5xl"
+        style={blogArticleTitleTransition(item.id)}
+      >
+        {hidden ? (
+          <HiddenIcon
+            className="me-3 size-7 align-middle md:size-9"
+            label={t("hidden.label")}
+          />
+        ) : null}
+        {item.title}
+      </h1>
+
+      <div className="text-muted-foreground flex flex-col items-center gap-3 text-sm leading-relaxed">
+        <PostAuthors authors={item.authorId} />
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <PostDates item={item} viewCount={viewCount} />
+          {meta}
+        </div>
+      </div>
+    </header>
+  );
 
   return (
     <article
@@ -251,44 +436,29 @@ export const BlogArticle = ({
       ref={elementRef}
     >
       <BlogTransitionStyles />
-      <header className="flex flex-col items-center gap-5 text-center">
-        <HrefLink
-          className="text-primary hover:text-primary/80 focus-visible:ring-ring/50 group/back inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium transition-colors outline-none focus-visible:ring-3"
-          href={BLOG_HREF}
-        >
-          <ArrowLeftIcon
-            aria-hidden="true"
-            className="size-4 transition-transform duration-150 ease-out group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
-          />
-          {t("back")}
-        </HrefLink>
-
-        <PostCategories categories={postCategories} />
-
-        <h1
-          className="text-foreground max-w-4xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl md:text-5xl"
-          style={blogArticleTitleTransition(item.id)}
-        >
-          {hidden ? (
-            <HiddenIcon
-              className="me-3 size-7 align-middle md:size-9"
-              label={t("hidden.label")}
-            />
-          ) : null}
-          {item.title}
-        </h1>
-
-        <div className="text-muted-foreground flex flex-col items-center gap-3 text-sm leading-relaxed">
-          <PostAuthors authors={item.authorId} />
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-            <PostDates item={item} viewCount={viewCount} />
-            {meta}
-          </div>
+      {top}
+      {hasSidebar ? (
+        <div className={cn("grid grid-cols-1 gap-10", SIDEBAR_COLUMNS)}>
+          {header}
         </div>
-      </header>
+      ) : (
+        header
+      )}
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-10 lg:col-start-2 lg:row-start-1">
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-10",
+          hasSidebar
+            ? SIDEBAR_COLUMNS
+            : "lg:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]",
+        )}
+      >
+        <div
+          className={cn(
+            "flex min-w-0 flex-col gap-10 lg:row-start-1",
+            hasSidebar ? "lg:col-start-1" : "lg:col-start-2",
+          )}
+        >
           {hidden ? (
             <Alert icon={<EyeOffIcon />} variant="warning">
               <AlertTitle>{t("hidden.title")}</AlertTitle>
@@ -296,55 +466,20 @@ export const BlogArticle = ({
             </Alert>
           ) : null}
 
-          {hasToc ? (
-            <details className="group bg-card text-card-foreground rounded-lg border lg:hidden">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                <span className="flex items-center gap-2">
-                  <TextAlignStartIcon
-                    aria-hidden="true"
-                    className="text-muted-foreground size-4 shrink-0"
-                  />
-                  {t("on_this_page")}
-                </span>
-                <ChevronDownIcon
-                  aria-hidden="true"
-                  className="text-muted-foreground size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-                />
-              </summary>
-              <nav aria-label={t("on_this_page")} className="px-4 pb-4">
-                <PostToc headings={outline.headings} />
-              </nav>
-            </details>
-          ) : null}
+          <PostTocCollapsible headings={outline.headings} />
 
-          {item.coverImage ? (
-            <img
-              alt={
-                resolveImageAlt({
-                  alts: item.coverImage.alts,
-                  fallbackLocales: [defaultLocale],
-                  locale: locale ?? defaultLocale,
-                  occurrence: { alt: item.coverImageAlt },
-                }).alt
-              }
-              className="bg-muted aspect-video w-full rounded-xl object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-              decoding="async"
-              fetchPriority="high"
-              height={item.coverImage.height}
-              sizes="(min-width: 64rem) 48rem, calc(100vw - 2rem)"
-              src={item.coverImage.url}
-              style={blogArticleCoverTransition(item.id)}
-              width={item.coverImage.width}
-            />
-          ) : null}
+          {/* The cover and the article's images open as one gallery. */}
+          <LightboxGroup>
+            <PostCover item={item} locale={locale} />
 
-          <div lang={contentLocale ?? undefined}>
-            <RichTextContent
-              className="text-foreground leading-relaxed text-pretty"
-              content={item.content}
-              nodes={nodes}
-            />
-          </div>
+            <div lang={contentLocale ?? undefined}>
+              <RichTextContent
+                className="text-foreground leading-relaxed text-pretty"
+                content={item.content}
+                nodes={nodes}
+              />
+            </div>
+          </LightboxGroup>
           {note}
 
           {footer ? (
@@ -354,26 +489,19 @@ export const BlogArticle = ({
           ) : null}
         </div>
 
-        {hasToc ? (
-          <aside className="hidden lg:col-start-3 lg:row-start-1 lg:block">
-            <nav
-              aria-label={t("on_this_page")}
-              className="sticky top-24 flex max-w-60 flex-col gap-4"
-            >
-              <p className="text-muted-foreground flex items-center gap-2 text-sm">
-                <TextAlignStartIcon
-                  aria-hidden="true"
-                  className="size-4 shrink-0"
-                />
-                {t("on_this_page")}
-              </p>
-              <PostToc headings={outline.headings} />
-            </nav>
-          </aside>
-        ) : null}
+        <PostSidebar
+          bottom={sidebarBottom}
+          headings={outline.headings}
+          top={sidebarTop}
+        />
 
         {children ? (
-          <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+          <div
+            className={cn(
+              "min-w-0 lg:row-start-2",
+              hasSidebar ? "lg:col-start-1" : "lg:col-start-2",
+            )}
+          >
             {children}
           </div>
         ) : null}

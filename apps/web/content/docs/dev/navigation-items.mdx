@@ -1,0 +1,253 @@
+---
+title: Plugin nav items
+description: Offer a plugin's pages and features to the site menus with defineNavItem, so admins pick them by name in the AdminCP, and add a button with a count badge to the header.
+icon: LayoutGrid
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import drawer from './navigation-items-drawer.webp'
+
+A plugin can offer **navigation items**: its pages, and features such as an
+inbox, that admins add to the header or the phone bottom bar in
+[**AdminCP → System → Navigation**](/docs/dev/navigation-admincp), in the same
+dialog where they add a custom link. The admin picks an item by its name and never types its address,
+so the menu keeps working when the plugin changes a path, an icon or a label.
+
+There are two kinds of items, both declared with `defineNavItem` from
+`@vitnode/core/lib/plugin`:
+
+| Kind        | What it does                                              | Where admins can put it                     |
+| ----------- | --------------------------------------------------------- | ------------------------------------------- |
+| Link item   | Opens a page of the plugin (`href`)                       | Header, header dropdowns, mobile bottom bar |
+| Action item | A button with a count badge that opens a panel (`action`) | Mobile bottom bar                           |
+
+Core offers the **Home** and **Discover** links and the **Search** and
+**Notifications** actions. This guide adds an **Inbox** link and an unread-messages action to a
+plugin called `@acme/messages`.
+
+<Steps>
+<Step>
+
+### Add the labels to the plugin's messages
+
+An item's `title` and optional `description` are message keys. Put them in the
+plugin's locale file, under the plugin id:
+
+```json title="src/locales/en.json"
+{
+  "@acme/messages": {
+    "nav": {
+      "inbox": "Inbox",
+      "inbox_desc": "Your private conversations.",
+      "messages": "Messages",
+      "open_inbox": "Open the inbox"
+    }
+  }
+}
+```
+
+The admin sees these texts in the picker, and visitors see them in the menu
+unless the admin writes a label of their own.
+
+</Step>
+<Step>
+
+### Declare a link item
+
+Create `src/navigation.tsx` and declare the inbox page:
+
+```tsx title="src/navigation.tsx"
+import { defineNavItem } from '@vitnode/core/lib/plugin'
+import { InboxIcon } from 'lucide-react'
+
+export const inboxNavItem = defineNavItem({
+  id: 'inbox',
+  title: '@acme/messages.nav.inbox',
+  description: '@acme/messages.nav.inbox_desc',
+  icon: InboxIcon,
+  href: '/messages',
+})
+```
+
+`id` identifies the item inside the plugin and is what a saved menu stores, as
+`@acme/messages` + `inbox`. Keep it stable: renaming it drops the item from
+every menu that uses it.
+
+</Step>
+<Step>
+
+### Declare an action item
+
+An action item has an `action` instead of an `href`:
+
+- `useStatus` is a React hook that runs while the button is on screen. Return
+  `null` to hide the button, for example for guests, or a `count` for the
+  badge and an accessible `label`.
+- `panel` is the component the button opens: a popover in the header, a
+  drawer from the bottom in the phone bottom bar.
+
+```tsx title="src/navigation.tsx"
+import { defineNavItem } from '@vitnode/core/lib/plugin'
+import { useSessionQuery } from '@vitnode/core/tanstack/auth'
+import { MessageCircleIcon } from 'lucide-react'
+import React from 'react'
+
+import { useUnreadMessages } from './hooks/use-unread-messages'
+
+const useMessagesStatus = () => {
+  const { data: session } = useSessionQuery()
+  const unread = useUnreadMessages(session?.user?.id)
+  if (!session?.user) return null
+
+  return { count: unread }
+}
+
+export const messagesNavItem = defineNavItem({
+  id: 'messages',
+  title: '@acme/messages.nav.messages',
+  icon: MessageCircleIcon,
+  action: {
+    useStatus: useMessagesStatus,
+    panel: React.lazy(() => import('./views/messages-panel')),
+  },
+})
+```
+
+`useUnreadMessages` stands for your plugin's own query of the unread count. The
+badge hides at `0` and shows `99+` above 99.
+
+</Step>
+<Step>
+
+### Build the panel
+
+The panel gets three props. `Title` is the surface's accessible title: render
+your heading inside it once. `close()` closes the popover or drawer, so call it
+when the user follows a link. `surface` is `"popover"` or `"drawer"` when the
+layout needs to differ.
+
+```tsx title="src/views/messages-panel.tsx"
+import type { NavItemPanelProps } from '@vitnode/core/lib/plugin'
+
+import { Link } from '@tanstack/react-router'
+import { useTranslations } from 'use-intl'
+
+const MessagesPanel = ({ close, Title }: NavItemPanelProps) => {
+  const t = useTranslations('@acme/messages.nav')
+
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <Title className="text-base font-semibold">{t('messages')}</Title>
+      {/* The latest conversations */}
+      <Link
+        className="text-sm underline-offset-4 hover:underline"
+        onClick={close}
+        to="/messages"
+      >
+        {t('open_inbox')}
+      </Link>
+    </div>
+  )
+}
+
+export default MessagesPanel
+```
+
+Core renders the panel inside `Suspense` with a skeleton, so a lazy panel only
+loads when someone opens it.
+
+</Step>
+<Step>
+
+### Register the items
+
+List the items in `navigation.items` of `buildPlugin`. Put an action item in
+`headerActions` as well to show it in the header, next to search, on every
+public page:
+
+```tsx title="src/config.tsx"
+import { buildPlugin } from '@vitnode/core/lib/plugin'
+
+import messages from './locales'
+import { manifest } from './manifest.gen'
+import { inboxNavItem, messagesNavItem } from './navigation'
+import { routes } from './routes'
+
+export const messagesPlugin = () =>
+  buildPlugin({
+    manifest,
+    localeFiles: { en: '@acme/messages/locales/en.json' },
+    messages,
+    navigation: {
+      items: [inboxNavItem, messagesNavItem],
+      headerActions: [messagesNavItem],
+    },
+    routes,
+  })
+```
+
+Header actions follow the order of `plugins` in `vitnode.config.ts`, after
+core's notifications bell. When an admin also puts the same action in the
+bottom bar, the header hides its copy on phones.
+
+</Step>
+</Steps>
+
+## Check the result
+
+1. Run `pnpm dev` and sign in. The header shows the messages button next to the
+   bell, with a badge while `useStatus` returns a count above `0`.
+2. Open **AdminCP → System → Navigation** and select **Add shortcut** under
+   **Mobile bottom bar**. A **Messages** group lists **Inbox** and **Messages**,
+   the action marked **Opens a panel**.
+3. Add **Messages**, save, and open the site below 640px wide. The tab opens
+   the panel in a drawer from the bottom.
+
+<ImgDocs
+  src={drawer}
+  alt="A phone-width page with the Notifications tab of the bottom bar opened: a drawer from the bottom lists unread notifications under Unread, Mentions and All tabs"
+/>
+
+The screenshot shows core's **Notifications** action, built the same way.
+
+## Use an item in the menu from config
+
+The menus in `vitnode.config.ts` can show an item too. Reference it by its
+plugin id and its own id, the same pair a menu saved in the AdminCP stores:
+
+```ts title="src/vitnode.config.ts"
+navigation: {
+  mobileBottomBar: [
+    { href: '/forum', icon: MessagesSquareIcon, title: 'app.menu.forum' },
+    { item: { pluginId: '@vitnode/core', itemId: 'search' } },
+    { item: { pluginId: '@acme/messages', itemId: 'messages' } },
+  ],
+},
+```
+
+The label, icon and link or panel come from the plugin. An action item shows
+only in the bottom bar, and an item no installed plugin offers renders
+nothing. While the bar shows an action, its header button hides on phones;
+core's **Search** tab hides the header's search button the same way.
+
+## Rules and errors
+
+`defineNavItem` and `buildPlugin` throw when the app starts, with the plugin
+and item named in the message, if:
+
+- `id` is not 1-64 letters, digits, `_` or `-`;
+- `title` or `description` is not a message key such as
+  `@acme/messages.nav.inbox`;
+- a link item's `href` is not a path starting with `/` or an `https://` URL;
+- `items` lists the same id twice;
+- `headerActions` holds a link item, or an action item missing from `items`.
+
+When a plugin is removed, menu rows that point at its items disappear from the
+site, and the AdminCP marks them **Unavailable** until an admin removes them.
+
+## Related
+
+- [Header buttons](/docs/dev/header-buttons): a complete header button example
+- [Edit the menu in the AdminCP](/docs/dev/navigation-admincp)
+- [Mobile navigation](/docs/dev/mobile-navigation)

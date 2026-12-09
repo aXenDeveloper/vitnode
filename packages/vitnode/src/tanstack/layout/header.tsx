@@ -2,21 +2,27 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { AbstractIntlMessages } from "use-intl";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import React from "react";
 import { createTranslator, useTranslations } from "use-intl";
 
 import type { HeaderVariant } from "@/views/layouts/theme/header/header-content";
-import type { HeaderNavTranslate } from "@/views/layouts/theme/header/header-nav";
+import type {
+  HeaderNavTranslate,
+  MobileNavBarItem,
+} from "@/views/layouts/theme/header/header-nav";
 
 import { useLogo } from "@/components/logo-context";
 import {
   navigationMessageNamespace,
   navigationMessageNamespaces,
 } from "@/lib/navigation";
+import { fitNamespaceList } from "@/routing/namespaces";
 import { HeaderLayoutContent } from "@/views/layouts/theme/header/header-content";
-import { headerNavItemsFrom } from "@/views/layouts/theme/header/header-nav";
+import { isHeaderNavAction } from "@/views/layouts/theme/header/header-nav";
 import { MobileNavBar } from "@/views/layouts/theme/header/mobile-nav/mobile-nav-bar";
 import { navigationOutsideBottomBar } from "@/views/layouts/theme/header/mobile-nav/mobile-nav-model";
+import { NavActionHeaderButton } from "@/views/layouts/theme/header/nav-action";
 import { getVitNodeConfig } from "@/vitnode.config";
 
 import {
@@ -27,16 +33,37 @@ import { loadSession } from "../auth/session-query";
 import { useLocale } from "../i18n/locale";
 import { GLOBAL_NAMESPACE, intlQueryOptions } from "../i18n/query";
 import { redirectSuspendedSession } from "../moderation/suspension-gate";
-import { NotificationsBell } from "../notifications/bell";
 import { isPrerenderRequest, isSharedRenderRequest } from "../prerender";
 import { HeaderSearch } from "../search/header-search";
+import { searchNavItem } from "../search/nav-item";
+import {
+  useDeferredSiteNavigation,
+  useSiteNavigationSnapshot,
+} from "../site-navigation/hooks";
+import {
+  findRegisteredNavItem,
+  navItemMessageKeys,
+  registeredHeaderActions,
+} from "../site-navigation/items";
+import { siteNavigationModel } from "../site-navigation/resolve";
 import { loadSiteStatusGate } from "../site-status/load";
 import { MobileUserMenu } from "./mobile-user-menu";
 
 const NO_MESSAGES: AbstractIntlMessages = {};
 
-const navigationIntlQueryOptions = (locale: string) => {
-  const namespaces = navigationMessageNamespaces(getVitNodeConfig().navigation);
+/**
+ * The messages of the configured menus' keys and of every plugin navigation
+ * item's title and description in `locale`: one request for every namespace
+ * they use, widened to fit one request (or the global one when there are none).
+ */
+export const navigationIntlQueryOptions = (locale: string) => {
+  const config = getVitNodeConfig();
+  const namespaces = fitNamespaceList([
+    ...navigationMessageNamespaces(config.navigation),
+    ...navItemMessageKeys(config.plugins).flatMap(
+      key => navigationMessageNamespace(key) ?? [],
+    ),
+  ]);
 
   return intlQueryOptions({
     locale,
@@ -44,7 +71,39 @@ const navigationIntlQueryOptions = (locale: string) => {
   });
 };
 
-const headerNavTranslator = (
+/** The actions the bottom bar shows, to hide their header copies on phones. */
+const barActionsOf = (bottomBar: readonly MobileNavBarItem[]) =>
+  new Set(
+    bottomBar.flatMap(item => (isHeaderNavAction(item) ? [item.action] : [])),
+  );
+
+/** The header's plugin actions, each hidden on phones while it is in the bottom bar. */
+const HeaderActions = ({
+  bottomBar,
+  translate,
+}: {
+  bottomBar: readonly MobileNavBarItem[];
+  translate: HeaderNavTranslate;
+}) => {
+  const { plugins } = getVitNodeConfig();
+  const inBar = barActionsOf(bottomBar);
+
+  return registeredHeaderActions(plugins).map(({ item, key }) => (
+    <NavActionHeaderButton
+      className={inBar.has(item.action) ? "max-sm:hidden" : undefined}
+      item={{
+        action: item.action,
+        icon: item.icon,
+        id: item.id,
+        label: translate(item.title) ?? item.title,
+      }}
+      key={key}
+    />
+  ));
+};
+
+/** Translates configured menu keys from `messages`; `undefined` for a missing key. */
+export const headerNavTranslator = (
   locale: string,
   messages: AbstractIntlMessages,
 ): HeaderNavTranslate => {
@@ -65,9 +124,12 @@ const headerNavTranslator = (
 };
 
 /**
- * The site header: logo, the configured `navigation.header` links (labels
- * translated from their message keys), search, notifications and the mobile
- * bottom bar. Most apps render `MainHeader`, which adds the user menu.
+ * The site header: logo, the site's menus, search, the plugins' header actions
+ * (`navigation.headerActions` in `buildPlugin`, core's first) and the mobile
+ * bottom bar. The menus are the ones published in AdminCP → System →
+ * Navigation when there are any, otherwise the configured `navigation`. A
+ * prerendered page renders the configured menus and switches to the published
+ * ones after hydration. Most apps render `MainHeader`, which adds the user menu.
  */
 export const Header = ({
   firstSearchSourceId,
@@ -86,7 +148,8 @@ export const Header = ({
   const logo = useLogo();
   const locale = useLocale();
   const t = useTranslations("core.global");
-  const config = getVitNodeConfig().navigation;
+  const { i18n, navigation: config, plugins } = getVitNodeConfig();
+  const snapshot = useSiteNavigationSnapshot();
   const { data } = useQuery({
     ...navigationIntlQueryOptions(locale),
     placeholderData: keepPreviousData,
@@ -96,14 +159,28 @@ export const Header = ({
     () => headerNavTranslator(locale, messages),
     [locale, messages],
   );
-  const navigation = React.useMemo(
-    () => headerNavItemsFrom({ items: config?.header, translate }),
-    [config?.header, translate],
+  const resolved = React.useMemo(
+    () =>
+      siteNavigationModel({
+        config,
+        items: {
+          find: ref => findRegisteredNavItem(plugins, ref)?.item,
+          translate,
+        },
+        language: { defaultLocale: i18n.defaultLocale, locale },
+        navigation: snapshot?.navigation,
+        translate,
+      }),
+    [
+      config,
+      i18n.defaultLocale,
+      locale,
+      plugins,
+      snapshot?.navigation,
+      translate,
+    ],
   );
-  const bottomBar = React.useMemo(
-    () => headerNavItemsFrom({ items: config?.mobileBottomBar, translate }),
-    [config?.mobileBottomBar, translate],
-  );
+  const { bottomBar, header: navigation } = useDeferredSiteNavigation(resolved);
   const menuNavigation = React.useMemo(
     () => navigationOutsideBottomBar(navigation, bottomBar),
     [bottomBar, navigation],
@@ -112,6 +189,7 @@ export const Header = ({
   return (
     <>
       <HeaderLayoutContent
+        actions={<HeaderActions bottomBar={bottomBar} translate={translate} />}
         leading={leading}
         logo={logo}
         mobileUser={
@@ -122,8 +200,18 @@ export const Header = ({
         }
         moreNavigationLabel={t("more_navigation")}
         navigation={navigation}
-        notifications={<NotificationsBell />}
-        search={<HeaderSearch firstSourceId={firstSearchSourceId} />}
+        search={
+          // The bar's Search tab opens the same search on phones.
+          <div
+            className={cn(
+              "contents",
+              barActionsOf(bottomBar).has(searchNavItem.action) &&
+                "max-sm:hidden",
+            )}
+          >
+            <HeaderSearch firstSourceId={firstSearchSourceId} />
+          </div>
+        }
         user={user}
         variant={variant}
       />

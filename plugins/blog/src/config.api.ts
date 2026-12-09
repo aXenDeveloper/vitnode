@@ -12,8 +12,10 @@ import { postsModule } from "@/api/modules/posts/posts.module";
 import { categoryContent } from "@/database/categories";
 import { commentContent } from "@/database/comments";
 import { postContent } from "@/database/posts";
+import { blogArticlePage } from "@/editable-pages/blog-article";
 import messages from "@/locales/api";
 import { manifest } from "@/manifest.gen";
+import { staffPermissions } from "@/staff-permissions";
 
 /**
  * The blog's API half, registered in the app's `src/vitnode.api.config.ts`
@@ -32,6 +34,9 @@ import { manifest } from "@/manifest.gen";
  * - `categories` - the public category summaries (id, localized name, colour,
  *   article count) the `/blog` sidebar and article labels read. Categories
  *   have no `publicApi`, so this is their only public route.
+ *
+ * Article pages are an editable page (`blog:article`) whose widget zones
+ * moderators with the blog's `widgets.can_edit` permission arrange.
  *
  * The blog's AI actions (field translation and article review) and the
  * reply notifications from `@/api/lib/notifications`, with their API texts,
@@ -54,6 +59,7 @@ export const blogApiPlugin = () =>
     manifest,
     aiActions: blogAiActions,
     contentNotifications: [commentNotifications],
+    editablePages: [blogArticlePage],
     eventDefinitions: blogEventDefinitions,
     messages,
     modules: [
@@ -66,6 +72,7 @@ export const blogApiPlugin = () =>
         contentTypes: [categoryContent, postContent, commentContent],
       }),
     ],
+    permissionStaff: staffPermissions,
   });
 
 /**

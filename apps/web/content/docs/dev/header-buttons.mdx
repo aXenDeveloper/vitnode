@@ -1,0 +1,280 @@
+---
+title: Header buttons
+description: Add your own icon button to the top right of every public page, next to search and the notifications bell, with a count badge and a panel it opens.
+icon: Sparkles
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import badge from './header-buttons-badge.webp'
+import panel from './header-buttons-panel.webp'
+
+A plugin can put its own button in the top right of the public site, beside
+search and the notifications bell. The button shows an icon and an optional
+count badge, and opens a panel: a popover on desktop, a drawer from the bottom
+on phones.
+
+This guide builds a **What's new** button for a plugin called
+`@acme/changelog`. Its badge counts the release notes the visitor has not read
+yet, and opening the panel marks them read. It needs no API route, so it works
+in any plugin.
+
+<ImgDocs
+  src={badge}
+  alt="The top right of the header: search, the notifications bell with 44, and a sparkles button with a badge of 3"
+/>
+
+## Build the button
+
+<Steps>
+<Step>
+
+### Add the labels
+
+Add the button's label and the panel's strings to the plugin's locale file:
+
+```json title="src/locales/en.json"
+{
+  "@acme/changelog": {
+    "nav": {
+      "whats_new": "What's new",
+      "whats_new_desc": "Release notes, with a badge for the ones you haven't read."
+    },
+    "whats_new": {
+      "title": "What's new",
+      "see_all": "See all updates"
+    }
+  }
+}
+```
+
+`nav.whats_new` names the button for screen readers and in AdminCP →
+System → Navigation. With a badge, it is read as "What's new, 3 new".
+
+</Step>
+<Step>
+
+### List the release notes
+
+```ts title="src/whats-new/entries.ts"
+/** Release notes, newest first. A browser counts an id as read once the panel opens. */
+export const WHATS_NEW = [
+  { date: '2026-12-04', id: 'dark-mode', title: 'Dark mode on every page' },
+  {
+    date: '2026-11-20',
+    id: 'reactions',
+    title: 'React to comments with emoji',
+  },
+  { date: '2026-11-02', id: 'search', title: 'Search the forum and the blog' },
+] as const
+```
+
+A real plugin would load these from its API; a constant keeps the guide short.
+
+</Step>
+<Step>
+
+### Count the unread notes
+
+The badge needs a React hook that returns the count. This one stores the read
+ids in `localStorage` and re-renders the button when they change:
+
+```ts title="src/whats-new/seen.ts"
+import React from 'react'
+
+import { WHATS_NEW } from './entries'
+
+const STORAGE_KEY = 'acme-whats-new-seen'
+const listeners = new Set<() => void>()
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/** Marks every note as read in this browser and updates the badge. */
+export const markAllSeen = () => {
+  localStorage.setItem(
+    STORAGE_KEY,
+    WHATS_NEW.map((entry) => entry.id).join(','),
+  )
+  for (const listener of listeners) listener()
+}
+
+/** How many notes this browser has not read yet. `0` on the server. */
+export const useUnseenCount = (): number => {
+  const seen = React.useSyncExternalStore(
+    subscribe,
+    () => localStorage.getItem(STORAGE_KEY) ?? '',
+    () => null,
+  )
+  if (seen === null) return 0
+  const ids = new Set(seen.split(','))
+
+  return WHATS_NEW.filter((entry) => !ids.has(entry.id)).length
+}
+```
+
+The server has no `localStorage`, so the page renders without a badge and the
+count appears once the page loads in the browser.
+
+</Step>
+<Step>
+
+### Build the panel
+
+The panel is a component that receives `Title` and `close`. Render your
+heading inside `Title`, the panel's accessible name, and call `close()` when
+the visitor follows a link:
+
+```tsx title="src/whats-new/panel.tsx"
+import type { NavItemPanelProps } from '@vitnode/core/lib/plugin'
+
+import { Link } from '@tanstack/react-router'
+import { RouteMessages } from '@vitnode/core/tanstack/i18n'
+import React from 'react'
+import { useFormatter, useTranslations } from 'use-intl'
+
+import { WHATS_NEW } from './entries'
+import { markAllSeen } from './seen'
+
+const WhatsNewList = ({ close, Title }: NavItemPanelProps) => {
+  const t = useTranslations('@acme/changelog.whats_new')
+  const format = useFormatter()
+
+  // Opening the panel reads the notes: the badge clears.
+  React.useEffect(() => {
+    markAllSeen()
+  }, [])
+
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <Title className="text-base font-semibold">{t('title')}</Title>
+      <ul className="flex flex-col gap-3">
+        {WHATS_NEW.map((entry) => (
+          <li className="flex flex-col gap-0.5" key={entry.id}>
+            <span className="text-sm font-medium">{entry.title}</span>
+            <time
+              className="text-muted-foreground text-xs"
+              dateTime={entry.date}
+            >
+              {format.dateTime(new Date(entry.date), { dateStyle: 'medium' })}
+            </time>
+          </li>
+        ))}
+      </ul>
+      <Link
+        className="text-sm underline-offset-4 hover:underline"
+        onClick={close}
+        to="/changelog"
+      >
+        {t('see_all')}
+      </Link>
+    </div>
+  )
+}
+
+const WhatsNewPanel = (props: NavItemPanelProps) => (
+  <RouteMessages namespaces={['@acme/changelog.whats_new']}>
+    <WhatsNewList {...props} />
+  </RouteMessages>
+)
+
+export default WhatsNewPanel
+```
+
+The panel opens on any page, where the plugin's own messages are not loaded,
+so `RouteMessages` loads its namespace first. Point the link at a page your
+plugin registers.
+
+</Step>
+<Step>
+
+### Declare the button
+
+Declare an action item: `useStatus` gives the badge, `panel` the content. Load
+the panel with `React.lazy`, so its code downloads only when someone opens it:
+
+```tsx title="src/navigation.tsx"
+import { defineNavItem } from '@vitnode/core/lib/plugin'
+import { SparklesIcon } from 'lucide-react'
+import React from 'react'
+
+import { useUnseenCount } from './whats-new/seen'
+
+const useWhatsNewStatus = () => ({ count: useUnseenCount() })
+
+export const whatsNewNavItem = defineNavItem({
+  action: {
+    panel: React.lazy(async () => await import('./whats-new/panel')),
+    useStatus: useWhatsNewStatus,
+  },
+  description: '@acme/changelog.nav.whats_new_desc',
+  icon: SparklesIcon,
+  id: 'whats-new',
+  title: '@acme/changelog.nav.whats_new',
+})
+```
+
+`useStatus` is a hook, so give it a `use` name of its own. Return `null` to
+hide the button, for example from guests; a `count` of `0` hides only the
+badge.
+
+</Step>
+<Step>
+
+### Show it in the header
+
+List the item in `navigation.items` and in `navigation.headerActions` of
+`buildPlugin`:
+
+```tsx title="src/config.tsx"
+import { buildPlugin } from '@vitnode/core/lib/plugin'
+
+import messages from './locales'
+import { manifest } from './manifest.gen'
+import { whatsNewNavItem } from './navigation'
+import { routes } from './routes'
+
+export const changelogPlugin = () =>
+  buildPlugin({
+    manifest,
+    localeFiles: { en: '@acme/changelog/locales/en.json' },
+    messages,
+    navigation: {
+      headerActions: [whatsNewNavItem],
+      items: [whatsNewNavItem],
+    },
+    routes,
+  })
+```
+
+`headerActions` shows the button on every public page, after core's bell and
+in the order of `plugins` in `vitnode.config.ts`. Listing it in `items` also
+lets admins add it to the phone bottom bar.
+
+</Step>
+</Steps>
+
+## Check the result
+
+1. Run `pnpm dev` and open any page. A sparkles button with a badge of `3`
+   sits beside the bell.
+2. Select it. The panel lists the three notes and the badge disappears.
+
+<ImgDocs
+  src={panel}
+  alt="The What's new panel open under the sparkles button, listing three release notes with their dates and a See all updates link"
+/>
+
+3. Reload the page. The badge stays gone, since this browser has read the notes.
+4. Shrink the window below 640px. The button stays in the header and opens the
+   panel there.
+
+## Related
+
+- [Plugin nav items](/docs/dev/navigation-items)
+- [Edit the menu in the AdminCP](/docs/dev/navigation-admincp)

@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
+import { PRERENDERED_PAGES_DIR } from "../../../src/page-cache/tags";
+
 export type RouteMode = "dynamic" | "partial" | "static";
 
 export interface BuildRoutePageCache {
@@ -64,7 +66,10 @@ const htmlFilesUnder = (directory: string, prefix = ""): string[] =>
     return entry.name.endsWith(".html") ? [relative] : [];
   });
 
-export const urlPathOfHtmlFile = (file: string): string => {
+export const urlPathOfHtmlFile = (path: string): string => {
+  // Prerendered pages are written off their URL (see PRERENDERED_PAGES_DIR).
+  const prefix = `${PRERENDERED_PAGES_DIR.slice(1)}/`;
+  const file = path.startsWith(prefix) ? path.slice(prefix.length) : path;
   if (file === "index.html") return "/";
   if (file.endsWith("/index.html")) {
     return `/${file.slice(0, -"/index.html".length)}`;

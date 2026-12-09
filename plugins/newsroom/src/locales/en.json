@@ -404,6 +404,12 @@
     "stories": {
       "published": "Published",
       "faq": "Frequently asked questions"
+    },
+    "nav": {
+      "home": "Newsroom",
+      "home_desc": "Today’s stories, events and letters.",
+      "news": "News",
+      "news_desc": "Every article, newest first."
     }
   },
   "newsroom:article": "Articles",

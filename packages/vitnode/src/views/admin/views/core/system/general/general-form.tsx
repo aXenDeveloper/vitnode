@@ -26,12 +26,14 @@ import {
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
+import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 import { getVitNodeConfig } from "@/vitnode.config";
 
 import type { GeneralFormIssue, GeneralFormValues } from "./general-model";
 import type {
   SiteSettingsAdmin,
   SiteSettingsAdminImage,
+  SiteSettingsErrorBody,
 } from "./general-query";
 import type { GeneralPreviewSection } from "./previews";
 
@@ -44,7 +46,7 @@ import {
   inheritedFormValues,
   overridesOfFormValues,
 } from "./general-model";
-import { saveAdminSiteSettings, siteSettingsErrorOf } from "./general-query";
+import { saveAdminSiteSettings } from "./general-query";
 import { GeneralImagesContext } from "./image-field";
 import {
   GeneralLanguageProvider,
@@ -387,7 +389,9 @@ export const GeneralSettingsForm = ({
       revision: base.revision,
     });
     if ("error" in result) {
-      const body = siteSettingsErrorOf(result.error.message);
+      const body = adminErrorBodyOf<SiteSettingsErrorBody>(
+        result.error.message,
+      );
       if (result.error.status === 409 || body?.code === "STALE_REVISION") {
         setConflict(true);
         toast.error(t("conflict.title"), { description: t("conflict.desc") });
@@ -460,23 +464,7 @@ export const GeneralSettingsForm = ({
             key={base.revision}
             layout={rendered => (
               <div className="flex flex-col gap-6">
-                <PageTitle
-                  className="mb-0"
-                  desc={
-                    <span className="flex flex-col gap-1">
-                      <span>{description}</span>
-                      {base.updatedAt ? (
-                        <span>
-                          {t("last_saved")} <DateFormat date={base.updatedAt} />
-                          {base.updatedBy
-                            ? ` · ${t("by", { name: base.updatedBy.name })}`
-                            : null}
-                        </span>
-                      ) : null}
-                    </span>
-                  }
-                  h1={title}
-                >
+                <PageTitle className="mb-0" desc={description} h1={title}>
                   <RestoreDefaultsButton defaults={defaults} />
                 </PageTitle>
 
@@ -516,7 +504,19 @@ export const GeneralSettingsForm = ({
 
                 <AutoFormStickyFooter
                   className="-mx-4 px-4 sm:-mx-6 sm:px-6"
-                  status={justSaved ? t("save_bar.saved") : null}
+                  status={
+                    justSaved ? (
+                      t("save_bar.saved")
+                    ) : base.updatedAt ? (
+                      // One span: the note lays its children out as separate items.
+                      <span>
+                        {t("last_saved")} <DateFormat date={base.updatedAt} />
+                        {base.updatedBy
+                          ? ` · ${t("by", { name: base.updatedBy.name })}`
+                          : null}
+                      </span>
+                    ) : null
+                  }
                 >
                   <SaveIcon aria-hidden="true" />
                   {t("save_bar.save")}

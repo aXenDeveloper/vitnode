@@ -159,6 +159,7 @@ export const ADMIN_SEARCH_PAGE_SLUGS: Record<string, string> = {
   "/admin/core/staff/moderators": "moderators",
   "/admin/core/system/files": "files",
   "/admin/core/system/general": "general",
+  "/admin/core/system/navigation": "navigation",
   "/admin/core/system/plugins": "plugins",
   "/admin/core/users": "users",
   "/admin/core/users/notifications": "notifications",

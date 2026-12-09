@@ -212,9 +212,15 @@ function DrawerContent({
             <div
               aria-hidden="true"
               className="bg-muted mx-auto mt-4 hidden h-1.5 w-24 shrink-0 rounded-full group-data-[swipe-direction=down]/drawer-content:block"
+              data-slot="drawer-handle"
             />
           ) : null}
-          {children}
+          {/* Mouse presses inside `Drawer.Content` don't start a swipe. Without it
+              the popup captures the pointer on press, so clicks never reach links
+              and buttons; the handle stays outside and still drags. */}
+          <DrawerPrimitive.Content className="contents">
+            {children}
+          </DrawerPrimitive.Content>
         </DrawerPrimitive.Popup>
       </DrawerPrimitive.Viewport>
     </DrawerPortal>

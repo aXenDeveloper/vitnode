@@ -32,6 +32,7 @@ export const EmojiIconPicker = ({
   allow = EMOJI_ICON_PICKER_KINDS,
   allowRemove,
   className,
+  icons,
   onChange,
   placeholder,
   value,
@@ -40,6 +41,8 @@ export const EmojiIconPicker = ({
   /** Which tabs the panel offers. One kind renders that picker on its own. */
   allow?: readonly EmojiIconPickerKind[];
   allowRemove?: boolean;
+  /** Only offer these Lucide icons (kebab-case names) in the icon tab. */
+  icons?: readonly string[];
   onChange: (value: EmojiIconValue | undefined) => void;
   placeholder?: string;
   value?: EmojiIconValue;
@@ -96,6 +99,7 @@ export const EmojiIconPicker = ({
           >
             <EmojiIconPickerPanel
               allow={allow}
+              icons={icons}
               onChange={next => {
                 onChange(next);
 

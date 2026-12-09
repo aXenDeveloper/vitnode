@@ -74,22 +74,6 @@ export const adminSiteSettingsImagesQueryOptions = (search: string) =>
     staleTime: RECORD_STALE_TIME,
   });
 
-/** Reads the JSON error body of a refused request, if it has one. */
-export const siteSettingsErrorOf = (
-  message: string | undefined,
-): null | SiteSettingsErrorBody => {
-  if (!message) return null;
-  try {
-    const body = JSON.parse(message) as unknown;
-
-    return typeof body === "object" && body !== null && "code" in body
-      ? (body as SiteSettingsErrorBody)
-      : null;
-  } catch {
-    return null;
-  }
-};
-
 /** Publishes the whole form in one save. */
 export const saveAdminSiteSettings = async (
   body: SiteSettingsUpdate,

@@ -10,11 +10,15 @@ import { ImgDocs } from '@/components/fumadocs/img'
 
 import navigationDropdown from './navigation-dropdown.webp'
 
-The links in the site header and in the phone bottom bar come from one place:
-the `navigation` option in `src/vitnode.config.ts`. There is no database
-table, no API call and no AdminCP screen behind them, so the menu renders with
-the page, even on a [prerendered](/docs/dev/deployments/prerendering) one. To
-change it, edit the file and deploy.
+The links in the site header and in the phone bottom bar start in the
+`navigation` option of `src/vitnode.config.ts`. This menu from config renders
+with the page, even on a [prerendered](/docs/dev/deployments/prerendering)
+one. To change it, edit the file and deploy.
+
+Admins can also publish their own menus in
+[**AdminCP → System → Navigation**](/docs/dev/navigation-admincp). A published
+menu replaces both config menus on every page until it is restored, so the
+config stays the default for new sites and the fallback after a restore.
 
 A new app already ships two header links, **Discover** and **Search**, with
 their labels in `src/locales/app/en.json`. The steps below group them under a
@@ -140,6 +144,10 @@ own SVG icon fits too. Only the icons you import end up in the bundle.
 The phone bottom bar takes the same items under `navigation.mobileBottomBar`,
 without `items`. See [Mobile Navigation](/docs/dev/mobile-navigation).
 
+Both menus can also show an item a plugin offers, such as core's **Search** or
+**Notifications** panel, with `{ item: { pluginId, itemId } }` in place of a
+link. See [Plugin nav items](/docs/dev/navigation-items#use-an-item-in-the-menu-from-config).
+
 ## How the labels load
 
 Everything before the last dot of a key is its namespace: `app.menu.discover`
@@ -185,15 +193,21 @@ npm run dev
 
 </Tabs>
 
-## Moving from the AdminCP menu
+## Moving from the old AdminCP menu
 
-Earlier versions stored the menu in the `core_navigation` table and edited it
-in **AdminCP → System → Navigation**. That screen, its API routes, the
-`navigation` staff permission and the `navigation.*` events are gone, and a
-migration drops the table. Copy your items into `vitnode.config.ts` before you
-apply the new migrations. The next `dev` applies them in development, and
+Earlier versions stored the menu in the `core_navigation` table, one row per
+link. Its API routes, the `navigation` staff permission and the `navigation.*`
+events are gone, and a migration drops the table. Copy your items into
+`vitnode.config.ts` before you apply the new migrations. The next `dev`
+applies them in development, and
 [`vitnode db migrate`](/docs/dev/cli/database#apply-migrations) does it in
 production.
+
+The current [**AdminCP → System → Navigation**](/docs/dev/navigation-admincp)
+screen stores both menus as one document in `core_site_navigation`, guarded by
+the `site_navigation.can_manage` permission, and fires
+`site.navigation.updated`. It starts from the menu in config, so nothing
+changes until an admin saves.
 
 Plugins no longer declare menu presets: remove the `navigation` array from
 `buildApiPlugin()` and the `navigation` keys from the plugin's locale files.

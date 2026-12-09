@@ -12,6 +12,7 @@ import { vitNodeEnv } from "./env";
 import { vitNodeOptimizeDeps } from "./optimize-deps";
 import { vitNodePluginRoutes } from "./plugin-routes";
 import { vitNodePrerenderGuard } from "./prerender-guard";
+import { vitNodePrerenderedPagesNitroModule } from "./prerendered-pages";
 import { vitNodeSsrExternals } from "./ssr-externals";
 import {
   vitNodeStaticManifestGuard,
@@ -92,6 +93,8 @@ export const vitnode = ({
       ...(nitro?.modules ?? []),
       vitNodePrerenderGuard,
       vitNodeStaticManifestNitroGuard,
+      // After the guard, so pages it fails are left where they are.
+      vitNodePrerenderedPagesNitroModule,
     ],
   }),
 ];

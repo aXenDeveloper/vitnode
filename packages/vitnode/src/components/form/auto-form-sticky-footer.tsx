@@ -55,6 +55,7 @@ export const AutoFormStickyFooter = ({
   className,
   disabled = false,
   status,
+  trailing,
 }: {
   /** The submit button's content. Defaults to a save icon and "Save". */
   children?: React.ReactNode;
@@ -66,6 +67,11 @@ export const AutoFormStickyFooter = ({
    * e.g. "All changes saved." after a save.
    */
   status?: React.ReactNode;
+  /**
+   * Shown right after the note, saved or not, e.g. an action that resets the
+   * values. After it, so appearing or leaving never moves the note.
+   */
+  trailing?: React.ReactNode;
 }) => {
   const t = useTranslations("core.global");
   const { form } = useFormApi();
@@ -84,17 +90,24 @@ export const AutoFormStickyFooter = ({
       )}
       data-slot="auto-form-sticky-footer"
     >
-      <p
-        aria-live="polite"
-        className={cn(
-          "min-w-0 text-sm leading-relaxed transition-colors duration-200 ease-out",
-          isDirty ? "text-foreground" : "text-muted-foreground",
-        )}
-      >
-        <ValueSwap swapKey={note}>
-          {isDirty ? t("unsaved_changes") : status}
-        </ValueSwap>
-      </p>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+        <p
+          aria-live="polite"
+          className={cn(
+            "min-w-0 text-sm leading-relaxed transition-colors duration-200 ease-out",
+            isDirty ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          <ValueSwap swapKey={note}>
+            {/* One line: while the width eases to the new note, a longer
+                note is clipped instead of wrapping and growing the bar. */}
+            <span className="truncate whitespace-nowrap">
+              {isDirty ? t("unsaved_changes") : status}
+            </span>
+          </ValueSwap>
+        </p>
+        {trailing}
+      </div>
       <div className="flex items-center gap-2">
         <MotionFeatures>
           <AnimatePresence initial={false} mode="popLayout">

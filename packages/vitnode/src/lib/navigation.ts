@@ -1,4 +1,11 @@
+import type { SiteNavigationItemRef } from "@vitnode/api/lib/site-navigation";
 import type React from "react";
+
+import { isValidNavigationHref } from "@vitnode/api/lib/navigation-href";
+import {
+  SITE_NAVIGATION_ID_PATTERN,
+  SITE_NAVIGATION_PLUGIN_ID_PATTERN,
+} from "@vitnode/api/lib/site-navigation-ids";
 
 import type {
   DevErrorHint,
@@ -13,7 +20,12 @@ import {
 
 export const NAVIGATION_BOTTOM_BAR_MAX_ITEMS = 3;
 
-export const NAVIGATION_HREF_MAX_LENGTH = 2048;
+// One link rule for the configured menus and the ones saved in the AdminCP.
+export {
+  isExternalNavigationHref,
+  isValidNavigationHref,
+  NAVIGATION_HREF_MAX_LENGTH,
+} from "@vitnode/api/lib/navigation-href";
 
 export type NavigationIcon = React.ComponentType<{ className?: string }>;
 
@@ -33,10 +45,31 @@ export interface NavigationLinkConfig {
   title: string;
 }
 
+/**
+ * A navigation item a plugin offers (see `defineNavItem`), placed in the
+ * configured menus by reference - the same `pluginId` and `itemId` a menu
+ * saved in the AdminCP stores. The plugin supplies its label, icon and link
+ * or panel. An action item (like core's `notifications` or `search`) shows
+ * only in the bottom bar; one the site does not know renders nothing.
+ *
+ * @example
+ * ```ts
+ * { item: { pluginId: "@vitnode/core", itemId: "notifications" } }
+ * ```
+ */
+export interface NavigationItemConfig {
+  item: SiteNavigationItemRef;
+}
+
+/** Whether a configured entry is a plugin's item rather than a link. */
+export const isNavigationItemConfig = (
+  entry: NavigationItemConfig | NavigationLinkConfig,
+): entry is NavigationItemConfig => "item" in entry;
+
 /** A header link, optionally with a dropdown. */
 export interface NavigationHeaderItemConfig extends NavigationLinkConfig {
   /** Dropdown links. The parent opens the dropdown on hover and follows its own `href` on click, except a click on its chevron. */
-  items?: NavigationLinkConfig[];
+  items?: (NavigationItemConfig | NavigationLinkConfig)[];
 }
 
 /**
@@ -46,10 +79,10 @@ export interface NavigationHeaderItemConfig extends NavigationLinkConfig {
  * namespaces than one request can load.
  */
 export interface NavigationConfig {
-  /** Links in the site header, in order. */
-  header?: NavigationHeaderItemConfig[];
-  /** Up to 3 links in the bottom bar on small screens. */
-  mobileBottomBar?: NavigationLinkConfig[];
+  /** Links in the site header, in order, or plugins' link items. */
+  header?: (NavigationHeaderItemConfig | NavigationItemConfig)[];
+  /** Up to 3 shortcuts in the bottom bar on small screens: links, or plugins' items (actions included). */
+  mobileBottomBar?: (NavigationItemConfig | NavigationLinkConfig)[];
 }
 
 /**
@@ -90,6 +123,15 @@ const MESSAGE_KEY_HINTS: DevErrorHint[] = [
   },
 ];
 
+const ITEM_HINTS: DevErrorHint[] = [
+  {
+    description:
+      "Point at an item a plugin declares with defineNavItem: its plugin id and its own id.",
+    snippet: "{ item: { pluginId: '@vitnode/core', itemId: 'search' } }",
+    title: "Use the item's plugin and id",
+  },
+];
+
 const BOTTOM_BAR_HINTS: DevErrorHint[] = [
   {
     description: `The bottom bar fits ${String(NAVIGATION_BOTTOM_BAR_MAX_ITEMS)} links. Move the rest to navigation.header, where they open from the menu.`,
@@ -107,20 +149,6 @@ const NAMESPACE_HINTS: DevErrorHint[] = [
     title: "Share one namespace",
   },
 ];
-
-export const isExternalNavigationHref = (href: string): boolean =>
-  href.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(href);
-
-export const isValidNavigationHref = (href: string): boolean => {
-  const trimmed = href.trim();
-  if (trimmed !== href || trimmed.length === 0) return false;
-  if (trimmed.length > NAVIGATION_HREF_MAX_LENGTH) return false;
-  if (/\s/.test(trimmed)) return false;
-
-  if (trimmed.startsWith("/")) return !trimmed.startsWith("//");
-
-  return /^https:\/\/[^/?#]+/i.test(trimmed);
-};
 
 export const navigationMessageNamespace = (key: unknown): null | string => {
   if (typeof key !== "string") return null;
@@ -140,10 +168,15 @@ const messageKeysOf = (link: NavigationLinkConfig): string[] => [
 
 const navigationLinksOf = (
   navigation: NavigationConfig | undefined,
-): NavigationLinkConfig[] => [
-  ...(navigation?.header ?? []).flatMap(item => [item, ...(item.items ?? [])]),
-  ...(navigation?.mobileBottomBar ?? []),
-];
+): NavigationLinkConfig[] =>
+  [
+    ...(navigation?.header ?? []).flatMap(item =>
+      isNavigationItemConfig(item) ? [] : [item, ...(item.items ?? [])],
+    ),
+    ...(navigation?.mobileBottomBar ?? []),
+  ].filter(
+    (entry): entry is NavigationLinkConfig => !isNavigationItemConfig(entry),
+  );
 
 export const navigationMessageNamespaces = (
   navigation: NavigationConfig | undefined,
@@ -155,9 +188,23 @@ export const navigationMessageNamespaces = (
   );
 
 const assertNavigationLink = (
-  link: NavigationLinkConfig,
+  link: NavigationItemConfig | NavigationLinkConfig,
   where: string,
 ): void => {
+  if (isNavigationItemConfig(link)) {
+    const { itemId, pluginId } = link.item;
+    if (
+      !SITE_NAVIGATION_PLUGIN_ID_PATTERN.test(pluginId) ||
+      !SITE_NAVIGATION_ID_PATTERN.test(itemId)
+    ) {
+      throw new NavigationConfigError(
+        `The ${where} item ${JSON.stringify(link.item)} needs a plugin id such as "@vitnode/core" and an item id such as "search".`,
+        ITEM_HINTS,
+      );
+    }
+
+    return;
+  }
   if (!isValidNavigationHref(link.href)) {
     throw new NavigationConfigError(
       `The ${where} item ${JSON.stringify(link.href)} needs an href that starts with "/" or "https://".`,
@@ -180,6 +227,7 @@ export const assertNavigationConfig = (
 ): void => {
   for (const item of navigation?.header ?? []) {
     assertNavigationLink(item, "header");
+    if (isNavigationItemConfig(item)) continue;
 
     for (const child of item.items ?? []) {
       assertNavigationLink(child, "header dropdown");
