@@ -239,10 +239,13 @@
       "detail": {
         "edit": "Edit",
         "actions": "Topic actions",
+        "more_actions": "More topic actions",
         "replies": "{count, plural, one {# reply} other {# replies}}",
         "read_time": "{minutes} min read",
         "edited": "edited",
+        "report": "Report",
         "report_type": "topic",
+        "pinned_label": "Pinned:",
         "created": {
           "title": "Topic posted",
           "desc": "Your topic is live. Now we wait for the comments to roll in."

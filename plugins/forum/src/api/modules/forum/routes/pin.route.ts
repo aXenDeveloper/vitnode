@@ -99,7 +99,8 @@ export const topicPinRoute = buildRoute({
     if (!access) throw new HTTPException(404, { message: "Topic not found." });
 
     return c.json(
-      { canPin: access.canPin, pinned: access.canPin && access.pinned },
+      // Pinned is no secret: the forum's own feed lists the topic on top.
+      { canPin: access.canPin, pinned: access.pinned },
       200,
       PRIVATE,
     );

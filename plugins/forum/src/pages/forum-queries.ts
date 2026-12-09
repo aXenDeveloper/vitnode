@@ -52,6 +52,8 @@ export const forumQueryKeys = {
   thread: (topicId: number) => [...all, "thread", topicId] as const,
   topic: (slug: string) => [...topicDetails, slug] as const,
   topicDetails: () => topicDetails,
+  topicPinned: (topicId: number) =>
+    [...topicDetails, "pinned", topicId] as const,
   topicPin: (userId: number, topicId: number) =>
     [...all, "pin", userId, topicId] as const,
   topicFeed: (request: FeedRequest) =>
@@ -192,6 +194,29 @@ export const topicPinQueryOptions = (userId: number, topicId: number) =>
     },
     queryKey: forumQueryKeys.topicPin(userId, topicId),
     staleTime: OPERATIONAL_STALE_TIME,
+  });
+
+/**
+ * Whether a topic is pinned, the same for every reader, so the page's loader
+ * can warm it and the title shows its pin on the first paint.
+ */
+export const topicPinnedQueryOptions = (topicId: number) =>
+  queryOptions({
+    queryFn: async () => {
+      const res = await fetcher({
+        plugin: manifest.id,
+        method: "get",
+        module: "forum",
+        path: "/topics/{id}/pin",
+        args: { params: { id: topicId } },
+      });
+      if (res.status === 404) return false;
+      if (res.status !== 200) throw new Error("Loading the pin state failed.");
+
+      return (await res.json()).pinned;
+    },
+    queryKey: forumQueryKeys.topicPinned(topicId),
+    staleTime: TOPIC_STALE_TIME,
   });
 
 /** Pins a topic to the top of its forum, or unpins it, as a moderator. */
