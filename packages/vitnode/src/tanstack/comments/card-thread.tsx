@@ -35,10 +35,16 @@ import { ContentCommentEditHistory } from "./edit-history";
 import {
   ContentCommentActions,
   ContentCommentComposer,
+  openContentCommentComposer,
   preloadContentCommentComposer,
   useContentCommentItem,
 } from "./item";
+import { CommentReveal, CommentRevealPanel } from "./reveal";
 import { useContentCommentsContext } from "./root";
+import {
+  ContentCommentSelectCheckbox,
+  useIsCommentSelected,
+} from "./selection";
 import { CONTENT_COMMENT_ANCHOR_PREFIX } from "./thread";
 
 /** How the default comments section links, labels and renders comments. */
@@ -174,6 +180,7 @@ const useEntry = (node: CommentTreeNode) => {
     body: body?.success ? body.data : null,
     isRecordAuthor: !!author && thread.authorIds.has(author.id),
     isHighlighted: anchorId !== null && anchorId === thread.highlightedId,
+    isSelected: useIsCommentSelected(node),
     item,
     node,
     record,
@@ -225,6 +232,25 @@ const CommentAvatar = ({ entry }: { entry: Entry }) =>
       className="bg-muted size-8 shrink-0 rounded-full"
     />
   );
+
+/**
+ * The comment's checkbox in select mode, in the top-right corner. A hidden
+ * comment shows it on its notice, which stays visible while the comment is
+ * collapsed. Sits in a box the size of an icon button, so it lines up with
+ * the actions menu next to it.
+ */
+const SelectCheckbox = ({
+  entry,
+  onNotice = false,
+}: {
+  entry: Entry;
+  onNotice?: boolean;
+}) =>
+  entry.node.hidden === onNotice ? (
+    <span className="flex size-8 shrink-0 items-center justify-center empty:hidden">
+      <ContentCommentSelectCheckbox name={entry.authorName} node={entry.node} />
+    </span>
+  ) : null;
 
 interface Quote {
   body: RichTextDocument;
@@ -279,8 +305,11 @@ const useQuoteReply = (entry: Entry) => {
     },
     quote,
     startQuote: () => {
-      setQuote({ body: quoteDocument(entry), key: Date.now() });
-      entry.item.setIsReplying(true);
+      const body = quoteDocument(entry);
+      void openContentCommentComposer(() => {
+        setQuote({ body, key: Date.now() });
+        entry.item.setIsReplying(true);
+      });
     },
   };
 };
@@ -387,6 +416,7 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
           </Badge>
         ) : null}
         <ContentCommentActions item={entry.item} node={entry.node} />
+        <SelectCheckbox entry={entry} />
       </div>
     </div>
   );
@@ -469,43 +499,54 @@ const ExtraActions = ({ entry }: { entry: Entry }) => {
   return <>{actions(entry.record)}</>;
 };
 
-const ReplyComposer = ({
-  className,
+const ReplyForm = ({
   entry,
   onClose,
   quote,
 }: {
-  className?: string;
   entry: Entry;
   onClose: () => void;
   quote: null | Quote;
 }) => {
   const t = useTranslations("core.comments");
-  if (!entry.record || !entry.item.isReplying) return null;
   const close = () => {
     entry.item.setIsReplying(false);
     onClose();
   };
 
   return (
-    <div className={cn(ENTER_CLASS, className)}>
-      <ContentCommentComposer
-        autoFocus
-        initialBody={quote?.body}
-        key={quote?.key ?? "reply"}
-        label={t("form.answer_label", { name: entry.authorName })}
-        mode="create"
-        onCancel={close}
-        onDone={(_outcome, id) => {
-          close();
-          if (id !== null) entry.thread.setPostedReplyId(id);
-        }}
-        parentId={entry.node.id}
-        unavailable={entry.item.isRemoved ? t("live.reply_removed") : undefined}
-      />
-    </div>
+    <ContentCommentComposer
+      autoFocus
+      hideLabel
+      initialBody={quote?.body}
+      key={quote?.key ?? "reply"}
+      label={t("form.answer_label", { name: entry.authorName })}
+      mode="create"
+      onCancel={close}
+      onDone={(_outcome, id) => {
+        close();
+        if (id !== null) entry.thread.setPostedReplyId(id);
+      }}
+      parentId={entry.node.id}
+      unavailable={entry.item.isRemoved ? t("live.reply_removed") : undefined}
+    />
   );
 };
+
+/** The reply form under a comment, opening and closing like an accordion. */
+const ReplyComposer = (props: {
+  entry: Entry;
+  onClose: () => void;
+  quote: null | Quote;
+}) => (
+  <CommentReveal className="-mt-1.5">
+    {props.entry.record && props.entry.item.isReplying ? (
+      <CommentRevealPanel className="pt-1.5" key="reply">
+        <ReplyForm {...props} />
+      </CommentRevealPanel>
+    ) : null}
+  </CommentReveal>
+);
 
 const EditComposer = ({ entry }: { entry: Entry }) => {
   const t = useTranslations("core.comments");
@@ -530,10 +571,13 @@ const Notice = ({
   children,
   expanded = false,
   onToggle,
+  trailing,
 }: {
   children: React.ReactNode;
   expanded?: boolean;
   onToggle?: () => void;
+  /** Shown after the toggle, such as the select-mode checkbox. */
+  trailing?: React.ReactNode;
 }) => {
   const t = useTranslations("core.comments");
 
@@ -547,31 +591,34 @@ const Notice = ({
       <p className="text-muted-foreground text-sm leading-relaxed italic">
         {children}
       </p>
-      {onToggle ? (
-        <Button
-          aria-expanded={expanded}
-          className="text-muted-foreground shrink-0"
-          onClick={onToggle}
-          size="sm"
-          variant="ghost"
-        >
-          <span aria-hidden="true" className="relative inline-flex size-4">
-            <ChevronsUpDownIcon
-              className={cn(
-                "absolute inset-0 size-4 transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
-                expanded ? "scale-75 opacity-0" : "scale-100 opacity-100",
-              )}
-            />
-            <ChevronsDownUpIcon
-              className={cn(
-                "absolute inset-0 size-4 transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
-                expanded ? "scale-100 opacity-100" : "scale-75 opacity-0",
-              )}
-            />
-          </span>
-          {expanded ? t("hidden.hide") : t("hidden.show")}
-        </Button>
-      ) : null}
+      <div className="flex shrink-0 items-center gap-1 has-data-[slot=checkbox]:-me-2">
+        {onToggle ? (
+          <Button
+            aria-expanded={expanded}
+            className="text-muted-foreground shrink-0"
+            onClick={onToggle}
+            size="sm"
+            variant="ghost"
+          >
+            <span aria-hidden="true" className="relative inline-flex size-4">
+              <ChevronsUpDownIcon
+                className={cn(
+                  "absolute inset-0 size-4 transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
+                  expanded ? "scale-75 opacity-0" : "scale-100 opacity-100",
+                )}
+              />
+              <ChevronsDownUpIcon
+                className={cn(
+                  "absolute inset-0 size-4 transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
+                  expanded ? "scale-100 opacity-100" : "scale-75 opacity-0",
+                )}
+              />
+            </span>
+            {expanded ? t("hidden.hide") : t("hidden.show")}
+          </Button>
+        ) : null}
+        {trailing}
+      </div>
     </div>
   );
 };
@@ -601,6 +648,7 @@ const HiddenGate = ({
         onToggle={() => {
           setShown(!open);
         }}
+        trailing={<SelectCheckbox entry={entry} onNotice />}
       >
         {t("hidden.notice")}
       </Notice>
@@ -639,10 +687,11 @@ const ReplyRow = ({
         <HiddenGate entry={entry}>
           <div
             className={cn(
-              "px-4",
-              entry.isHighlighted &&
-                "bg-primary/5 ring-primary/50 ring-2 ring-inset",
+              "px-4 transition-colors duration-150 ease-out motion-reduce:transition-none",
+              (entry.isHighlighted || entry.isSelected) && "bg-primary/5",
+              entry.isHighlighted && "ring-primary/50 ring-2 ring-inset",
             )}
+            data-state={entry.isSelected ? "selected" : undefined}
           >
             <div className="flex gap-3">
               <div className="flex w-8 shrink-0 flex-col items-center">
@@ -705,9 +754,13 @@ const ReplyRow = ({
                                   aria-label={t("reply")}
                                   className="text-muted-foreground"
                                   onClick={() => {
-                                    entry.item.setIsReplying(
-                                      !entry.item.isReplying,
-                                    );
+                                    if (entry.item.isReplying) {
+                                      entry.item.setIsReplying(false);
+                                    } else {
+                                      void openContentCommentComposer(() => {
+                                        entry.item.setIsReplying(true);
+                                      });
+                                    }
                                   }}
                                   onFocus={preloadContentCommentComposer}
                                   onPointerEnter={preloadContentCommentComposer}
@@ -750,30 +803,95 @@ const ThreadReplyField = ({
 }) => {
   const t = useTranslations("core.comments");
   if (!entry.record || !entry.item.canReply) return null;
-  if (entry.item.isReplying) {
-    return (
-      <ReplyComposer
-        className="p-3"
-        entry={entry}
-        onClose={onClose}
-        quote={quote}
-      />
-    );
-  }
 
   return (
-    <div className="p-3">
-      <button
-        className="border-input bg-background text-muted-foreground hover:border-ring focus-visible:ring-ring/50 w-full rounded-md border px-3 py-2.5 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3"
-        onClick={() => {
-          entry.item.setIsReplying(true);
-        }}
-        onFocus={preloadContentCommentComposer}
-        onPointerEnter={preloadContentCommentComposer}
-        type="button"
+    <CommentReveal>
+      {entry.item.isReplying ? (
+        <CommentRevealPanel className="p-3" key="form">
+          <ReplyForm entry={entry} onClose={onClose} quote={quote} />
+        </CommentRevealPanel>
+      ) : (
+        <CommentRevealPanel className="p-3" key="field">
+          <button
+            className="border-input bg-background text-muted-foreground hover:border-ring focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md border px-3 py-2.5 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3"
+            onClick={() => {
+              void openContentCommentComposer(() => {
+                entry.item.setIsReplying(true);
+              });
+            }}
+            onFocus={preloadContentCommentComposer}
+            onPointerEnter={preloadContentCommentComposer}
+            type="button"
+          >
+            <ReplyIcon aria-hidden="true" className="size-4 shrink-0" />
+            {t("write_reply")}
+          </button>
+        </CommentRevealPanel>
+      )}
+    </CommentReveal>
+  );
+};
+
+/**
+ * The top-level comment of a card: avatar, author and date on a tinted header
+ * (primary-tinted while selected), then its text, reactions, reply count,
+ * **Quote** and **Share**.
+ */
+const ThreadHead = ({
+  entry,
+  onQuote,
+  replyCount,
+}: {
+  entry: Entry;
+  onQuote: () => void;
+  replyCount: number;
+}) => {
+  const t = useTranslations("core.comments");
+
+  return (
+    <div
+      className={cn(
+        "transition-colors duration-150 ease-out motion-reduce:transition-none",
+        entry.isSelected && "bg-primary/5",
+      )}
+      data-state={entry.isSelected ? "selected" : undefined}
+    >
+      <div
+        className={cn(
+          "border-b px-4 py-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
+          !entry.isSelected && "bg-muted/40",
+        )}
       >
-        {t("write_reply")}
-      </button>
+        <div className="flex items-center gap-3">
+          <CommentAvatar entry={entry} />
+          <div className="min-w-0 flex-1">
+            <CommentHeader entry={entry} />
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
+        <CommentBody entry={entry} />
+        <div className="-ms-1 flex min-h-8 items-center justify-between gap-2">
+          <Reactions entry={entry} />
+          <div className="ms-auto -me-2 flex items-center gap-2">
+            {replyCount > 0 ? (
+              <span className="text-muted-foreground inline-flex items-center gap-1 text-sm tabular-nums">
+                {t.rich("reply_count", {
+                  count: replyCount,
+                  number: () => <SlidingNumber value={replyCount} />,
+                })}
+              </span>
+            ) : null}
+            <div className="flex items-center">
+              <ExtraActions entry={entry} />
+              <TooltipGroup>
+                <QuoteButton entry={entry} onQuote={onQuote} />
+                <ShareButton entry={entry} />
+              </TooltipGroup>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
@@ -792,7 +910,6 @@ export const ContentCommentCard = ({
 }: Omit<React.ComponentProps<"li">, "children" | "id" | "tabIndex"> & {
   node: CommentTreeNode;
 }) => {
-  const t = useTranslations("core.comments");
   const entry = useEntry(node);
   const { clearQuote, quote, startQuote } = useQuoteReply(entry);
   const replies = React.useMemo(
@@ -829,39 +946,11 @@ export const ContentCommentCard = ({
                 <EditComposer entry={entry} />
               </div>
             ) : (
-              <>
-                <div className="bg-muted/40 border-b px-4 py-2">
-                  <div className="flex items-center gap-3">
-                    <CommentAvatar entry={entry} />
-                    <div className="min-w-0 flex-1">
-                      <CommentHeader entry={entry} />
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
-                  <CommentBody entry={entry} />
-                  <div className="-ms-1 flex min-h-8 items-center justify-between gap-2">
-                    <Reactions entry={entry} />
-                    <div className="ms-auto -me-2 flex items-center gap-2">
-                      {replyCount > 0 ? (
-                        <span className="text-muted-foreground inline-flex items-center gap-1 text-sm tabular-nums">
-                          {t.rich("reply_count", {
-                            count: replyCount,
-                            number: () => <SlidingNumber value={replyCount} />,
-                          })}
-                        </span>
-                      ) : null}
-                      <div className="flex items-center">
-                        <ExtraActions entry={entry} />
-                        <TooltipGroup>
-                          <QuoteButton entry={entry} onQuote={startQuote} />
-                          <ShareButton entry={entry} />
-                        </TooltipGroup>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </>
+              <ThreadHead
+                entry={entry}
+                onQuote={startQuote}
+                replyCount={replyCount}
+              />
             )}
           </HiddenGate>
         ) : (

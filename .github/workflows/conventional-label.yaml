@@ -1,8 +1,10 @@
 name: Conventional Release Labels
 
+# `pull_request`, not `pull_request_target`: GitHub blocks `pull_request_target`
+# on public repositories by default.
 on:
-  pull_request_target:
-    types: [opened, edited]
+  pull_request:
+    types: [opened, edited, reopened]
 
 permissions:
   pull-requests: write
@@ -10,6 +12,8 @@ permissions:
 
 jobs:
   label:
+    # Fork PRs get a read-only token and cannot be labeled from here.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: bcoe/conventional-release-labels@v1.3.1

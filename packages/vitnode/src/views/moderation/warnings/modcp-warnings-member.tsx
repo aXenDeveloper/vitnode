@@ -46,6 +46,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { userProfileHref } from "@/components/user-format";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { REVEAL_EXIT_TRANSITION, REVEAL_TRANSITION } from "@/lib/motion";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
 
@@ -146,6 +147,7 @@ export const WarnMemberButton = () => {
   const search = useMemberSearch();
   const [picking, setPicking] = React.useState(false);
   const [userId, setUserId] = React.useState<null | number>(null);
+  const warnedUserId = useLastPresent(userId);
 
   const onSubmit: AutoFormOnSubmit<typeof pickSchema> = values => {
     setPicking(false);
@@ -208,13 +210,13 @@ export const WarnMemberButton = () => {
           />
         </DialogContent>
       </Dialog>
-      {userId === null ? null : (
+      {warnedUserId === null ? null : (
         <WarnDialog
           onOpenChange={open => {
             if (!open) setUserId(null);
           }}
-          open
-          userId={userId}
+          open={userId !== null}
+          userId={warnedUserId}
         />
       )}
     </>

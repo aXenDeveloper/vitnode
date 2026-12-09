@@ -167,7 +167,8 @@ const ReportButtonInner = ({
  * trigger is yours - a menu item, a keyboard shortcut - or to share one dialog
  * across a long list instead of mounting one per row. Guests are offered a
  * sign-in link instead of the form, and the form loads only once the dialog
- * opens.
+ * opens. Keep it rendered after it closes: unmounting it as soon as `open`
+ * turns `false` skips its close animation.
  *
  * @example
  * ```tsx
@@ -176,13 +177,12 @@ const ReportButtonInner = ({
  * import { ReportDialog } from "@vitnode/core/tanstack/moderation";
  *
  * const [reporting, setReporting] = useState<ContentTarget | null>(null);
+ * const [open, setOpen] = useState(false);
  *
  * {reporting ? (
  *   <ReportDialog
- *     onOpenChange={open => {
- *       if (!open) setReporting(null);
- *     }}
- *     open
+ *     onOpenChange={setOpen}
+ *     open={open}
  *     target={reporting}
  *     typeLabel={t("report_type")}
  *   />

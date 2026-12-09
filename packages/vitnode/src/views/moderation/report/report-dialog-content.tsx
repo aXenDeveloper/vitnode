@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MODERATION_LIMITS } from "@vitnode/api/lib/moderation/const";
 import { FlagIcon, RotateCwIcon } from "lucide-react";
-import { AnimatePresence, MotionConfig } from "motion/react";
+import { animate, AnimatePresence, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { toast } from "sonner";
@@ -99,43 +99,62 @@ const fade = {
 
 const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches;
 
-const useElementHeight = () => {
-  const [height, setHeight] = React.useState<"auto" | number>("auto");
-
-  const ref = React.useCallback((element: HTMLDivElement) => {
-    const observer = new ResizeObserver(([entry]) => {
-      setHeight(entry.borderBoxSize[0].blockSize);
-    });
-    observer.observe(element);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  return [ref, height] as const;
-};
-
-const subscribeToResize = (onChange: () => void) => {
-  window.addEventListener("resize", onChange);
-
-  return () => {
-    window.removeEventListener("resize", onChange);
-  };
-};
-
 const readViewportCap = () =>
   window.innerHeight -
   (window.matchMedia("(min-width: 40rem)").matches ? 80 : 32);
 
-const readServerViewportCap = () => undefined;
+/**
+ * Animates the scroller's height to fit the track, capped to the viewport.
+ * Writes to the element directly, so a step change or a growing textarea
+ * never re-renders the form. A window resize and reduced motion snap.
+ */
+const useFitHeight = (
+  scrollRef: React.RefObject<HTMLDivElement | null>,
+  trackRef: React.RefObject<HTMLDivElement | null>,
+) => {
+  React.useEffect(() => {
+    const scroller = scrollRef.current;
+    const track = trackRef.current;
+    if (!scroller || !track) return;
 
-const useViewportCap = () =>
-  React.useSyncExternalStore(
-    subscribeToResize,
-    readViewportCap,
-    readServerViewportCap,
-  );
+    let trackHeight = track.offsetHeight;
+    let controls: ReturnType<typeof animate> | undefined;
+
+    const fit = (instant: boolean) => {
+      const target = Math.min(trackHeight, readViewportCap());
+      controls?.stop();
+      if (
+        instant ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        scroller.style.height = `${target}px`;
+
+        return;
+      }
+      controls = animate(scroller, { height: target }, HEIGHT_SPRING);
+    };
+
+    const observer = new ResizeObserver(([entry]) => {
+      const next = entry.borderBoxSize[0].blockSize;
+      if (next === trackHeight) return;
+      trackHeight = next;
+      fit(false);
+    });
+    const onResize = () => {
+      fit(true);
+    };
+
+    fit(true);
+    observer.observe(track);
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      controls?.stop();
+      observer.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [scrollRef, trackRef]);
+};
 
 const ReceiptRow = ({ children }: { children: React.ReactNode }) => (
   <m.div className="border-popover border-t-2 p-3 first:border-t-0" {...fade}>
@@ -496,17 +515,13 @@ export const ReportDialogContent = ({
   const [step, setStep] = React.useState<Step>("reason");
   const [direction, setDirection] = React.useState(1);
   const [reasonCode, setReasonCode] = React.useState<string>();
-  const [trackRef, height] = useElementHeight();
-  const viewportCap = useViewportCap();
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const trackRef = React.useRef<HTMLDivElement>(null);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   const advanceTimerRef =
     React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const reason = reasons?.find(item => item.code === reasonCode);
-  const visibleHeight =
-    typeof height === "number" && viewportCap
-      ? Math.min(height, viewportCap)
-      : height;
+  useFitHeight(scrollRef, trackRef);
 
   React.useEffect(
     () => () => {
@@ -586,12 +601,9 @@ export const ReportDialogContent = ({
   return (
     <MotionConfig reducedMotion="user">
       <MotionFeatures>
-        <m.div
-          animate={{ height: visibleHeight }}
+        <div
           className="overflow-x-hidden overflow-y-auto overscroll-contain"
-          initial={false}
           ref={scrollRef}
-          transition={HEIGHT_SPRING}
         >
           <div className="flex flex-col gap-5 p-6" ref={trackRef}>
             <DialogTitle
@@ -661,7 +673,7 @@ export const ReportDialogContent = ({
               </AnimatePresence>
             </div>
           </div>
-        </m.div>
+        </div>
       </MotionFeatures>
     </MotionConfig>
   );

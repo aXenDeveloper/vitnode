@@ -20,15 +20,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-} from "@/components/ui/popover";
+import { preloadEditor } from "@/components/ui/editor";
+import { Popover, PopoverContent, PopoverTitle } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { trackPromise } from "@/lib/track-promise";
 
+import type * as ComposerModule from "./composer-form";
 import type { ContentCommentComposerFormProps } from "./composer-form";
 import type { ContentCommentHideFormProps } from "./hide-form";
 import type { ContentCommentNode } from "./thread";
@@ -37,12 +34,39 @@ import type { ContentCommentEditable } from "./use-content-comments";
 import { contentCommentAuthor, contentCommentAuthorName } from "./author";
 import { useContentCommentErrorToast, useContentCommentsContext } from "./root";
 
-const loadComposer = async () => await import("./composer-form");
-const ComposerForm = React.lazy(loadComposer);
+let composerModule: React.ReactPromise<typeof ComposerModule> | undefined;
+
+/** The comment form's code and the editor's, loaded once. */
+const loadComposer = () =>
+  (composerModule ??= trackPromise(
+    Promise.all([import("./composer-form"), preloadEditor()]).then(
+      ([module]) => module,
+    ),
+  ));
+
+const ComposerForm = (props: ContentCommentComposerFormProps) => {
+  const { default: Form } = React.use(loadComposer());
+
+  return <Form {...props} />;
+};
 
 /** Starts loading the comment form, e.g. when the pointer reaches **Reply**. */
 export const preloadContentCommentComposer = () => {
   void loadComposer();
+};
+
+/**
+ * Runs `open` once the comment form has loaded, so it opens at its real size
+ * instead of growing from a skeleton. Opens anyway when loading fails, so the
+ * form's error shows.
+ */
+export const openContentCommentComposer = async (open: () => void) => {
+  try {
+    await loadComposer();
+  } catch {
+    // Opening renders the form, which hands the loading error to its boundary.
+  }
+  open();
 };
 
 /**
@@ -61,10 +85,11 @@ export const ContentCommentComposer = (
   </React.Suspense>
 );
 
-const loadHideForm = async () => await import("./hide-form");
+export const loadHideForm = async () => await import("./hide-form");
 const HideForm = React.lazy(loadHideForm);
 
-const LazyHideForm = (props: ContentCommentHideFormProps) => (
+/** The hide reason form, loaded on first use with a skeleton of its size. */
+export const LazyHideForm = (props: ContentCommentHideFormProps) => (
   <React.Suspense
     fallback={
       <Skeleton aria-hidden="true" className="h-36 w-full rounded-lg" />
@@ -333,7 +358,7 @@ export const ContentCommentActions = ({
             align="start"
             anchor={triggerRef}
             className={cn(
-              "w-80 max-w-[calc(100vw-2rem)]",
+              "w-80 max-w-[calc(100vw-2rem)] gap-3 p-3",
               HIDE_PROMPT_MORPH_CLASS,
             )}
             style={
@@ -345,13 +370,11 @@ export const ContentCommentActions = ({
                 : undefined
             }
           >
-            <PopoverHeader>
-              <PopoverTitle>{t("visibility.hide.prompt_title")}</PopoverTitle>
-              <PopoverDescription>
-                {t("visibility.hide.prompt_desc")}
-              </PopoverDescription>
-            </PopoverHeader>
+            <PopoverTitle className="px-1">
+              {t("visibility.hide.prompt_title")}
+            </PopoverTitle>
             <LazyHideForm
+              description={t("visibility.hide.prompt_desc")}
               onCancel={() => {
                 setIsHidePromptOpen(false);
               }}

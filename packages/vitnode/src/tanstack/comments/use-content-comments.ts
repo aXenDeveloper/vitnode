@@ -83,6 +83,19 @@ export type ContentCommentActionResult =
   | { ok: false; status: number }
   | { ok: true };
 
+/** An action that can run on several comments at once. */
+export type ContentCommentsBulkAction = "delete" | "hide" | "unhide";
+
+/**
+ * How an action on several comments ended. Each comment is its own request,
+ * so some can succeed while the server refuses others.
+ */
+export interface ContentCommentsBulkResult<TId extends ContentId> {
+  /** The refused comments, each with its status - `0` when unreachable. */
+  failed: { id: TId; status: number }[];
+  succeeded: TId[];
+}
+
 /** An action running on one comment; other actions on it wait. */
 export interface ContentCommentBusy<TId extends ContentId> {
   action: "delete" | "edit" | "hide" | "unhide";
@@ -240,6 +253,22 @@ export interface ContentCommentsConfig<
 
 const DEFAULT_PAGE_SIZE = 20;
 
+/** Requests a bulk action keeps in flight at once. */
+const BULK_CONCURRENCY = 4;
+
+/**
+ * Splits `ids` into rounds, deepest replies first, so a comment is deleted
+ * after its selected replies and not kept as a placeholder for them.
+ */
+const bulkRounds = <TId extends ContentId>(
+  ids: readonly TId[],
+  depthOf: (id: TId) => number,
+): TId[][] => {
+  const byDepth = Map.groupBy(new Set(ids), depthOf);
+
+  return [...byDepth].toSorted(([a], [b]) => b - a).map(([, round]) => round);
+};
+
 type WriteTarget<TId> = { id: TId } | { parentId: null | TId };
 
 const noopSubscribe = () => () => undefined;
@@ -387,6 +416,18 @@ export interface ContentCommentsController<
   TRecord = unknown,
   TId extends ContentId = ContentId,
 > {
+  /**
+   * Hides, shows again or deletes several comments: one request per comment,
+   * so the server checks each one's permissions, with replies before the
+   * comments they answer. The touched branches are refreshed once at the
+   * end. Resolves with every comment refused (`409` while another action
+   * runs, `404` when the action is not wired up).
+   */
+  bulk: (
+    action: ContentCommentsBulkAction,
+    ids: readonly TId[],
+    options?: { reason?: null | string },
+  ) => Promise<ContentCommentsBulkResult<TId>>;
   /** The action running right now, or `null`. Other actions wait for it. */
   busy: ContentCommentBusy<TId> | null;
   /** Whether the visitor may write a new comment here: signed in, with `create` given and `allowed`. */
@@ -890,9 +931,75 @@ export const useContentComments = <
     }
   };
 
+  const bulk = async (
+    action: ContentCommentsBulkAction,
+    ids: readonly TId[],
+    { reason = null }: { reason?: null | string } = {},
+  ): Promise<ContentCommentsBulkResult<TId>> => {
+    const request =
+      action === "delete"
+        ? remove
+        : action === "hide"
+          ? visibility &&
+            (async (id: TId) => await visibility.hide(id, { reason }))
+          : visibility?.unhide;
+    const refuseAll = (status: number) => ({
+      failed: ids.map(id => ({ id, status })),
+      succeeded: [],
+    });
+    if (!request) return refuseAll(404);
+    if (busyRef.current) return refuseAll(409);
+    if (ids.length === 0) return { failed: [], succeeded: [] };
+
+    const depths = new Map(items.map(item => [item.id, item.depth]));
+    const statuses = new Map<TId, number>();
+    try {
+      for (const round of bulkRounds(ids, id => depths.get(id) ?? 0)) {
+        const queue = [...round];
+        const worker = async () => {
+          for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+            markBusy({ action, id });
+            const res = await request(id).catch(() => null);
+            statuses.set(id, res ? (res.ok ? 200 : res.status) : 0);
+          }
+        };
+        await Promise.all(
+          Array.from(
+            { length: Math.min(BULK_CONCURRENCY, round.length) },
+            worker,
+          ),
+        );
+      }
+
+      const succeeded = [...statuses].flatMap(([id, status]) =>
+        status === 200 ? [id] : [],
+      );
+      if (succeeded.length > 0) {
+        if (live) {
+          await Promise.all([
+            live.refresh(succeeded),
+            onChanged?.(queryClient),
+          ]);
+        } else {
+          await refresh();
+        }
+      }
+
+      return {
+        failed: [...statuses].flatMap(([id, status]) =>
+          status === 200 ? [] : [{ id, status }],
+        ),
+        succeeded,
+      };
+    } finally {
+      markBusy(null);
+    }
+  };
+
   const missing = { ok: false as const, status: 404 };
 
   return {
+    bulk,
     busy,
     canComment: Boolean(create) && signedIn && allowed,
     commentLocked: signedIn && !allowed,

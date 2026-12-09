@@ -65,10 +65,16 @@ import {
 import {
   ContentCommentActions,
   ContentCommentComposer,
+  openContentCommentComposer,
   preloadContentCommentComposer,
   useContentCommentItem,
 } from "./item";
+import { CommentReveal, CommentRevealPanel } from "./reveal";
 import { ContentCommentsRoot, useContentCommentsContext } from "./root";
+import {
+  ContentCommentsSelection,
+  ContentCommentsSelectToolbar,
+} from "./selection";
 import { CONTENT_COMMENT_ANCHOR_PREFIX } from "./thread";
 
 const EDITED_AFTER_MS = 60_000;
@@ -295,7 +301,13 @@ export const ContentCommentItem = <TRecord,>({
               aria-expanded={item.isReplying}
               className="text-muted-foreground font-semibold"
               onClick={() => {
-                item.setIsReplying(!item.isReplying);
+                if (item.isReplying) {
+                  item.setIsReplying(false);
+                } else {
+                  void openContentCommentComposer(() => {
+                    item.setIsReplying(true);
+                  });
+                }
               }}
               onFocus={preloadContentCommentComposer}
               onPointerEnter={preloadContentCommentComposer}
@@ -310,23 +322,28 @@ export const ContentCommentItem = <TRecord,>({
           <ContentCommentActions item={item} node={node} />
         </div>
 
-        {item.isReplying ? (
-          <div className="pt-2">
-            <ContentCommentComposer
-              autoFocus
-              label={t("form.answer_label", { name: name ?? t("someone") })}
-              mode="create"
-              onCancel={() => {
-                item.setIsReplying(false);
-              }}
-              onDone={() => {
-                item.setIsReplying(false);
-              }}
-              parentId={node.id}
-              unavailable={item.isRemoved ? t("live.reply_removed") : undefined}
-            />
-          </div>
-        ) : null}
+        <CommentReveal className="-mt-2">
+          {item.isReplying ? (
+            <CommentRevealPanel className="pt-4" key="reply">
+              <ContentCommentComposer
+                autoFocus
+                hideLabel
+                label={t("form.answer_label", { name: name ?? t("someone") })}
+                mode="create"
+                onCancel={() => {
+                  item.setIsReplying(false);
+                }}
+                onDone={() => {
+                  item.setIsReplying(false);
+                }}
+                parentId={node.id}
+                unavailable={
+                  item.isRemoved ? t("live.reply_removed") : undefined
+                }
+              />
+            </CommentRevealPanel>
+          ) : null}
+        </CommentReveal>
       </div>
     </div>
   );
@@ -526,35 +543,45 @@ export const ContentCommentsComposer = ({
         <Skeleton aria-hidden="true" className="h-12 w-full rounded-lg" />
       ) : comments.commentLocked ? (
         <ContentAccessRequired headingLevel="h3" kind="comment" />
-      ) : state === "closed" ? (
-        <Button
-          className="text-muted-foreground h-auto justify-start py-3 font-normal"
-          onClick={() => {
-            setState("opening");
-          }}
-          onFocus={preloadContentCommentComposer}
-          onPointerEnter={preloadContentCommentComposer}
-          variant="outline"
-        >
-          <PencilIcon aria-hidden="true" />
-          {t("compose.open")}
-        </Button>
       ) : (
-        <ContentCommentComposer
-          autoFocus={state === "opening"}
-          hideLabel={hideLabel}
-          key={formKey}
-          label={t("form.body_label")}
-          mode="create"
-          onCancel={() => {
-            setState("closed");
-          }}
-          onDone={() => {
-            setState("open");
-            setFormKey(formKey + 1);
-          }}
-          parentId={null}
-        />
+        <CommentReveal>
+          {state === "closed" ? (
+            <CommentRevealPanel key="field">
+              <Button
+                className="text-muted-foreground h-auto w-full justify-start py-3 font-normal"
+                onClick={() => {
+                  void openContentCommentComposer(() => {
+                    setState("opening");
+                  });
+                }}
+                onFocus={preloadContentCommentComposer}
+                onPointerEnter={preloadContentCommentComposer}
+                variant="outline"
+              >
+                <PencilIcon aria-hidden="true" />
+                {t("compose.open")}
+              </Button>
+            </CommentRevealPanel>
+          ) : (
+            <CommentRevealPanel key="form">
+              <ContentCommentComposer
+                autoFocus={state === "opening"}
+                hideLabel={hideLabel}
+                key={formKey}
+                label={t("form.body_label")}
+                mode="create"
+                onCancel={() => {
+                  setState("closed");
+                }}
+                onDone={() => {
+                  setState("open");
+                  setFormKey(formKey + 1);
+                }}
+                parentId={null}
+              />
+            </CommentRevealPanel>
+          )}
+        </CommentReveal>
       )}
     </div>
   );
@@ -821,10 +848,12 @@ const CommentList = ({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      {tree.length > 1 ? (
-        <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3 empty:hidden">
+        <ContentCommentsSelectToolbar />
+        {tree.length > 1 ? (
           <ToggleGroup
             aria-label={t("sort.label")}
+            className="ms-auto"
             onValueChange={next => {
               const picked = next[0] as CommentSort | undefined;
               if (picked) void pick(picked);
@@ -843,8 +872,8 @@ const CommentList = ({
               );
             })}
           </ToggleGroup>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <ol
         aria-busy={isRanking}
         className={cn(
@@ -980,7 +1009,9 @@ const ContentCommentsSection = ({
           </Empty>
         ) : (
           <div aria-busy={comments.isRefreshing}>
-            <CommentList display={display} targetId={anchor.targetId} />
+            <ContentCommentsSelection>
+              <CommentList display={display} targetId={anchor.targetId} />
+            </ContentCommentsSelection>
           </div>
         )}
 

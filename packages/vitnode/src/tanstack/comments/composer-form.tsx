@@ -24,6 +24,7 @@ import type { ContentCommentWriteOutcome } from "./thread";
 import type { ContentCommentEditable } from "./use-content-comments";
 
 import { useContentPublicWrite } from "../content/public-write";
+import { useCommentReveal } from "./reveal";
 import { useContentCommentsContext } from "./root";
 
 const FORM_FIELDS = ["body"] as const;
@@ -78,6 +79,7 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
   const { autoFocus, hideLabel, label, onCancel, onDone, unavailable } = props;
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
+  const reveal = useCommentReveal();
   const editId = props.mode === "edit" ? props.id : null;
   const write = useContentPublicWrite({
     fields: FORM_FIELDS,
@@ -160,7 +162,12 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
                 onEditor={
                   autoFocus
                     ? editor => {
-                        editor?.commands.focus("end");
+                        if (!editor) return;
+                        const focus = () => {
+                          if (!editor.isDestroyed) editor.commands.focus("end");
+                        };
+                        if (reveal) reveal.whenSettled(focus);
+                        else focus();
                       }
                     : undefined
                 }

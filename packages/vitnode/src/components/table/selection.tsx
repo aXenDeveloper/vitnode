@@ -24,6 +24,8 @@ export interface SelectionDataTable {
   /** Every row on the page is selected (and there is at least one). */
   allSelected: boolean;
   clear: () => void;
+  /** Unselects these rows, leaving the rest as they are. */
+  deselect: (ids: readonly DataTableRowId[]) => void;
   isSelected: (id: DataTableRowId) => boolean;
   /** The selected row ids. */
   selected: DataTableRowId[];
@@ -109,6 +111,14 @@ export function SelectionProviderDataTable({
     return {
       allSelected: rowIds.length > 0 && selectedSet.size === rowIds.length,
       clear: () => setSelected([]),
+      deselect: ids => {
+        const removed = new Set(ids);
+        setSelected(current => {
+          const next = current.filter(id => !removed.has(id));
+
+          return next.length === current.length ? current : next;
+        });
+      },
       isSelected: id => selectedSet.has(id),
       selected,
       someSelected: selectedSet.size > 0 && selectedSet.size < rowIds.length,

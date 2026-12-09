@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { IntlProvider, useMessages, useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { IntlProvider as CoreIntlProvider } from "@/lib/i18n/provider";
 
 import type { ContentCommentNode } from "./thread";
@@ -86,25 +87,32 @@ export const useContentCommentsContext = (): ContentCommentsContextValue => {
   return value;
 };
 
+/** Explains an action's failed status in one translated sentence. */
+export const useContentCommentErrorText = () => {
+  const t = useTranslations("core.comments.errors");
+
+  return (status: number) =>
+    status === 401
+      ? t("unauthenticated")
+      : status === 403
+        ? t("forbidden")
+        : status === 404
+          ? t("not_found")
+          : status === 409
+            ? t("busy")
+            : t("unknown");
+};
+
 /**
  * Turns an action's failed status into one translated toast. `409` means
  * another action on the thread was still running.
  */
 export const useContentCommentErrorToast = () => {
   const t = useTranslations("core.comments.errors");
+  const errorText = useContentCommentErrorText();
 
   return (status: number) => {
-    const description =
-      status === 401
-        ? t("unauthenticated")
-        : status === 403
-          ? t("forbidden")
-          : status === 404
-            ? t("not_found")
-            : status === 409
-              ? t("busy")
-              : t("unknown");
-    toast.error(t("title"), { description });
+    toast.error(t("title"), { description: errorText(status) });
   };
 };
 
@@ -126,9 +134,12 @@ const RootDialogs = ({
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
   const showError = useContentCommentErrorToast();
-  const target = reporting ? comments.reportTarget(reporting.id) : null;
-  const warnTarget = warning ? comments.reportTarget(warning.id) : null;
-  const warnAuthor = warning ? contentCommentAuthor(warning.record) : null;
+  // The last node stays rendered while its dialog animates closed.
+  const reported = useLastPresent(reporting);
+  const warned = useLastPresent(warning);
+  const target = reported ? comments.reportTarget(reported.id) : null;
+  const warnTarget = warned ? comments.reportTarget(warned.id) : null;
+  const warnAuthor = warned ? contentCommentAuthor(warned.record) : null;
 
   return (
     <>
@@ -167,7 +178,7 @@ const RootDialogs = ({
           onOpenChange={open => {
             if (!open) onReportClosed();
           }}
-          open
+          open={reporting !== null}
           target={target}
           typeLabel={t("report_type")}
         />
@@ -179,7 +190,7 @@ const RootDialogs = ({
           onOpenChange={open => {
             if (!open) onWarnClosed();
           }}
-          open
+          open={warning !== null}
           userId={warnAuthor.id}
         />
       ) : null}

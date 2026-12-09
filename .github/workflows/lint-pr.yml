@@ -1,12 +1,14 @@
 name: "Lint PR title"
 
+# `pull_request`, not `pull_request_target`: GitHub blocks `pull_request_target`
+# on public repositories by default, so the check never started.
 on:
-  pull_request_target:
-    branches: "*"
+  pull_request:
     types:
       - opened
       - edited
       - synchronize
+      - reopened
 
 permissions:
   pull-requests: write
@@ -25,7 +27,8 @@ jobs:
       - uses: marocchino/sticky-pull-request-comment@v3
         # When the previous steps fails, the workflow would stop. By adding this
         # condition you can continue the execution with the populated error message.
-        if: always() && (steps.lint_pr_title.outputs.error_message != null)
+        # Fork PRs get a read-only token, so only comment on PRs from this repo.
+        if: always() && (steps.lint_pr_title.outputs.error_message != null) && github.event.pull_request.head.repo.full_name == github.repository
         with:
           header: pr-title-lint-error
           message: |
@@ -40,7 +43,7 @@ jobs:
             ```
 
       # Delete a previous comment when the issue has been resolved
-      - if: ${{ steps.lint_pr_title.outputs.error_message == null }}
+      - if: ${{ steps.lint_pr_title.outputs.error_message == null && github.event.pull_request.head.repo.full_name == github.repository }}
         uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: pr-title-lint-error

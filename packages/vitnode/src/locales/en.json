@@ -1975,10 +1975,10 @@
           "action": "Hide",
           "title": "Comment hidden",
           "desc": "Only moderators and its author can see it now.",
-          "prompt_title": "Hide this comment?",
-          "prompt_desc": "Everyone except moderators and its author stops seeing it.",
+          "prompt_title": "Hide comment?",
+          "prompt_desc": "Moderators and the author still see it.",
           "reason": "Reason",
-          "reason_desc": "Optional. Moderators and the author will see it."
+          "reason_placeholder": "Add a reason (optional)"
         },
         "unhide": {
           "action": "Unhide",
@@ -2056,7 +2056,29 @@
         }
       },
       "quote_reply": "Quote reply",
-      "author_badge": "Author"
+      "author_badge": "Author",
+      "bulk": {
+        "select_all": "Select all",
+        "select": "Select the comment by {name}",
+        "failed": "{count, plural, one {# comment was not changed.} other {# comments were not changed.}}",
+        "hide": {
+          "prompt_title": "{count, plural, one {Hide # comment?} other {Hide # comments?}}",
+          "prompt_desc": "Moderators and their authors still see {count, plural, one {it} other {them}}.",
+          "success": "{count, plural, one {# comment hidden} other {# comments hidden}}",
+          "success_desc": "Only moderators and their authors can see {count, plural, one {it} other {them}} now."
+        },
+        "unhide": {
+          "success": "{count, plural, one {# comment visible again} other {# comments visible again}}",
+          "success_desc": "Everyone can read {count, plural, one {it} other {them}} in the conversation."
+        },
+        "delete": {
+          "title": "{count, plural, one {Delete # comment?} other {Delete # comments?}}",
+          "desc": "{count, plural, one {It is} other {They are}} removed for everyone and cannot be restored. Replies that are not selected stay in the conversation.",
+          "confirm": "{count, plural, one {Delete comment} other {Delete # comments}}",
+          "success": "{count, plural, one {# comment deleted} other {# comments deleted}}",
+          "success_desc": "{count, plural, one {It is} other {They are}} gone from the conversation."
+        }
+      }
     },
     "content": {
       "empty": {
