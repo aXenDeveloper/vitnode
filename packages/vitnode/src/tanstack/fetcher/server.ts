@@ -21,6 +21,7 @@ import {
   parseSetCookies,
   shouldSaveApiCookies,
 } from "@vitnode/api/lib/fetcher/set-cookie";
+import { IN_PROCESS_REQUEST_SCOPE } from "@vitnode/api/lib/request-scope";
 import { config } from "dotenv";
 
 import type { ApiTransport, RawApiFetchArgs } from "@/lib/fetcher/raw";
@@ -96,8 +97,17 @@ const inProcessTransport = (
   const incoming = fromRequest(getRequest);
   const executionCtx = incoming ? executionContextOf(incoming) : undefined;
 
+  // The page request is the scope its reads share: one render's API calls
+  // load the viewer's roles and access rules once between them.
   return async request =>
-    await handler(request, { clientAddress }, executionCtx);
+    await handler(
+      request,
+      {
+        clientAddress,
+        ...(incoming ? { [IN_PROCESS_REQUEST_SCOPE]: incoming } : {}),
+      },
+      executionCtx,
+    );
 };
 
 type FetchOptions = RawApiFetchArgs["options"];

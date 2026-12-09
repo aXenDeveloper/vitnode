@@ -29,6 +29,7 @@ import {
   STAFF_TYPES,
   writeStaffPermissionsInGeneration,
 } from "./staff-permission-cache";
+import { getUserRoleIds } from "./user-roles";
 
 const tableByType = {
   admin: core_admin_permissions,
@@ -40,22 +41,7 @@ interface StaffUser {
   roleId: number;
 }
 
-/**
- * Every role id a user has - the primary `roleId` plus secondary roles - with
- * duplicates removed. Reads the database on each call.
- */
-export const getUserRoleIds = async (
-  c: Context,
-  user: StaffUser,
-): Promise<number[]> => {
-  const secondary = await c
-    .get("db")
-    .select({ roleId: core_users_secondary_roles.roleId })
-    .from(core_users_secondary_roles)
-    .where(eq(core_users_secondary_roles.userId, user.id));
-
-  return [...new Set([user.roleId, ...secondary.map(row => row.roleId)])];
-};
+export { getUserRoleIds } from "./user-roles";
 
 const rootStaffPermissions = (): ResolvedStaffPermissionSet => ({
   root: true,

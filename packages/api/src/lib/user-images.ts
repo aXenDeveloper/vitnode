@@ -1,13 +1,12 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { eq, inArray, notExists, or, type SQL, sql } from "drizzle-orm";
+import { eq, notExists, or, type SQL, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { core_files } from "@/database/files";
-import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
 import { userAvatarUpdatedEvent, userCoverUpdatedEvent } from "@/events/users";
 import {
@@ -17,9 +16,9 @@ import {
   type UserImageKind,
   type UserImagePolicy,
 } from "@/lib/shared/user-images";
+import { loadUserRoles } from "@/lib/user-roles";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 
-import { getUserRoleIds } from "./check-staff-permission";
 import { storageUrlOf } from "./storage-url";
 
 export {
@@ -55,7 +54,7 @@ export interface RoleImageLimits {
 const kilobytesToBytes = (kilobytes: number): number => kilobytes * KILOBYTE;
 
 const limitFor = (
-  roles: RoleImageLimits[],
+  roles: readonly RoleImageLimits[],
   kind: UserImageKind,
   ignoreAllow: boolean,
 ): UserImagePolicy[UserImageKind] => {
@@ -74,7 +73,7 @@ const limitFor = (
 };
 
 export const effectiveUserImagePolicy = (
-  roles: RoleImageLimits[],
+  roles: readonly RoleImageLimits[],
   { ignoreAllow = false }: { ignoreAllow?: boolean } = {},
 ): UserImagePolicy => ({
   avatar: limitFor(roles, "avatar", ignoreAllow),
@@ -86,17 +85,7 @@ export const resolveUserImagePolicy = async (
   user: { id: number; roleId: number },
   options: { ignoreAllow?: boolean } = {},
 ): Promise<UserImagePolicy> => {
-  const roleIds = await getUserRoleIds(c, user);
-  const roles = await c
-    .get("db")
-    .select({
-      allowUploadAvatar: core_roles.allowUploadAvatar,
-      allowUploadCover: core_roles.allowUploadCover,
-      maxAvatarSize: core_roles.maxAvatarSize,
-      maxCoverSize: core_roles.maxCoverSize,
-    })
-    .from(core_roles)
-    .where(inArray(core_roles.id, roleIds));
+  const roles = await loadUserRoles(c, user);
 
   return effectiveUserImagePolicy(roles, options);
 };

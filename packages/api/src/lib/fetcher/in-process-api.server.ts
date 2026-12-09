@@ -1,8 +1,16 @@
 import type { ExecutionContext } from "hono";
 
-/** What the API's client-IP middleware reads off `c.env` for the socket address. */
+import type { IN_PROCESS_REQUEST_SCOPE } from "../request-scope";
+
+/** What the API reads off `c.env` for a call made in process. */
 export interface InProcessApiEnv {
+  /** The socket address, for the API's client-IP fallback. */
   clientAddress?: string;
+  /**
+   * The page request the call is made for. Reads made for one render share
+   * their request-level memos through it (see `requestScopeOf`).
+   */
+  [IN_PROCESS_REQUEST_SCOPE]?: object;
 }
 
 export type InProcessApiHandler = (

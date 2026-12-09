@@ -1,11 +1,10 @@
 import type { Context } from "hono";
 
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
-import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
-import { getUserRoleIds } from "@/lib/check-staff-permission";
 import { mostGenerousLimit } from "@/lib/reactions/policy";
+import { loadUserRoles } from "@/lib/user-roles";
 
 /** One role's mention settings. */
 export interface RoleMentionSettings {
@@ -50,17 +49,7 @@ export const mentionPolicyOf = async (
   c: Context,
   user: { id: number; roleId: number },
 ): Promise<MentionPolicy> => {
-  const roleIds = await getUserRoleIds(c, user);
-  const roles = await c
-    .get("db")
-    .select({
-      allowMentions: core_roles.allowMentions,
-      maxMentionsPerItem: core_roles.maxMentionsPerItem,
-    })
-    .from(core_roles)
-    .where(inArray(core_roles.id, roleIds));
-
-  return effectiveMentionPolicy(roles);
+  return effectiveMentionPolicy(await loadUserRoles(c, user));
 };
 
 /** The mention policy of a member by id; nothing for an unknown id. Server-only. */

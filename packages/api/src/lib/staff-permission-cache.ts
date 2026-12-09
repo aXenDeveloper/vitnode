@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { randomUUID } from "node:crypto";
 
 import { cacheStore } from "@/lib/cache";
+import { forgetUserRoles } from "@/lib/user-roles";
 
 import type {
   PermissionStaffType,
@@ -44,6 +45,9 @@ const memoKey = (
 
 export const forgetRequestStaffPermissions = (c: Context): void => {
   requestMemos.delete(c);
+  // Role ids and settings change with the same writes that change staff
+  // permissions (role edits, role assignments), so they are dropped together.
+  forgetUserRoles(c);
 };
 
 export const readRequestStaffPermissions = (
@@ -170,5 +174,6 @@ export const invalidateAllStaffPermissions = async (
   const memo = memoOf(c);
   memo.epoch = undefined;
   memo.sets.clear();
+  forgetUserRoles(c);
   await cacheStore(c).setSystem(EPOCH_KEY, randomUUID());
 };

@@ -15,6 +15,7 @@ import type {
 import type { ContentAccessRuleMap } from "./rules";
 
 import { core_content_containers } from "../../../database/content-containers";
+import { createRequestMemo } from "../../../lib/request-scope";
 import { CONTENT_ACCESS_ACTIONS } from "../const";
 import {
   CONTENT_ACCESS_DENY_ALL,
@@ -96,10 +97,7 @@ export interface ContentAccessFamilyState {
   rules: ContentAccessRuleMap;
 }
 
-const states = new WeakMap<
-  Context,
-  Map<string, Promise<ContentAccessFamilyState>>
->();
+const states = createRequestMemo<ContentAccessFamilyState>();
 
 const loadScopes = async (
   c: Context,
@@ -137,32 +135,18 @@ const loadScopes = async (
 export const loadContentAccessFamilyState = async (
   c: Context,
   family: ContentAccessFamily,
-): Promise<ContentAccessFamilyState> => {
-  let memo = states.get(c);
-  if (!memo) {
-    memo = new Map();
-    states.set(c, memo);
-  }
-
-  const remembered = memo.get(family.id);
-  if (remembered) return await remembered;
-
-  const promise = (async () => {
+): Promise<ContentAccessFamilyState> =>
+  await states.get(c, family.id, async () => {
     const [parents, rules] = await Promise.all([
       loadScopes(c, family),
       loadContentAccessRules(c, family.id),
     ]);
 
     return { family, parents, rules };
-  })();
-  memo.set(family.id, promise);
-
-  return await promise;
-};
-
+  });
 /** Drops every state this request read, after it changed rules or scopes. */
 export const forgetContentAccessFamilyStates = (c: Context): void => {
-  states.delete(c);
+  states.forget(c);
 };
 
 /** The scope then its ancestors, nearest first, or `null` for an unknown scope. */
@@ -223,10 +207,7 @@ export interface ContentAccessAllowedScopes {
   ids: string[];
 }
 
-const allowedMemos = new WeakMap<
-  Context,
-  Map<string, ContentAccessAllowedScopes>
->();
+const allowedMemos = createRequestMemo<ContentAccessAllowedScopes>();
 
 const actorKey = (actor: ContentAccessActor): string =>
   actor.kind === "guest"
@@ -244,29 +225,23 @@ export const contentAccessAllowedScopes = async (
     actor: ContentAccessActor;
     family: ContentAccessFamily;
   },
-): Promise<ContentAccessAllowedScopes> => {
-  let memo = allowedMemos.get(c);
-  if (!memo) {
-    memo = new Map();
-    allowedMemos.set(c, memo);
-  }
-  const key = `${family.id}|${action}|${actorKey(actor)}`;
-  const remembered = memo.get(key);
-  if (remembered) return remembered;
+): Promise<ContentAccessAllowedScopes> =>
+  await allowedMemos.get(
+    c,
+    `${family.id}|${action}|${actorKey(actor)}`,
+    async () => {
+      const state = await loadContentAccessFamilyState(c, family);
+      const ids = [...state.parents.keys()].filter(
+        id =>
+          decideContentAccess(
+            actor,
+            contentAccessScopeRequirements(state, id, action),
+          ).allowed,
+      );
 
-  const state = await loadContentAccessFamilyState(c, family);
-  const ids = [...state.parents.keys()].filter(
-    id =>
-      decideContentAccess(
-        actor,
-        contentAccessScopeRequirements(state, id, action),
-      ).allowed,
+      return { all: ids.length === state.parents.size, ids };
+    },
   );
-  const result = { all: ids.length === state.parents.size, ids };
-  memo.set(key, result);
-
-  return result;
-};
 
 /**
  * Whether no rule of the family keeps anybody out of anything: every default
@@ -294,5 +269,5 @@ export const isContentAccessFamilyOpen = async (
 };
 
 export const forgetContentAccessAllowed = (c: Context): void => {
-  allowedMemos.delete(c);
+  allowedMemos.forget(c);
 };
