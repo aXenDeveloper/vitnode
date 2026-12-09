@@ -17,7 +17,7 @@
     },
     "apps/api": {
       "name": "api",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@ai-sdk/anthropic": "^4.0.115",
         "@ai-sdk/google": "^4.0.133",
@@ -59,7 +59,7 @@
     },
     "apps/web": {
       "name": "web",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@fontsource-variable/geist": "^5.3.1",
         "@fontsource-variable/geist-mono": "^5.3.1",
@@ -123,7 +123,7 @@
     },
     "packages/api": {
       "name": "@vitnode/api",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "bin": {
         "vitnode": "./cli.mjs",
       },
@@ -199,7 +199,7 @@
     },
     "packages/config": {
       "name": "@vitnode/config",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "eslint-plugin-perfectionist": "^5.14.0",
         "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.0",
@@ -219,7 +219,7 @@
     },
     "packages/create-vitnode-app": {
       "name": "create-vitnode-app",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "bin": {
         "create-vitnode-app": "dist/src/index.js",
       },
@@ -241,7 +241,7 @@
     },
     "packages/elasticsearch": {
       "name": "@vitnode/elasticsearch",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@elastic/elasticsearch": "^9.6.0",
       },
@@ -256,7 +256,7 @@
     },
     "packages/node-cron": {
       "name": "@vitnode/node-cron",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "node-cron": "^4.6.0",
       },
@@ -271,7 +271,7 @@
     },
     "packages/nodemailer": {
       "name": "@vitnode/nodemailer",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "nodemailer": "^10.6.4",
       },
@@ -287,7 +287,7 @@
     },
     "packages/resend": {
       "name": "@vitnode/resend",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "resend": "^6.42.0",
       },
@@ -302,7 +302,7 @@
     },
     "packages/s3": {
       "name": "@vitnode/s3",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@aws-sdk/client-s3": "^3.1186.0",
       },
@@ -317,7 +317,7 @@
     },
     "packages/stripe": {
       "name": "@vitnode/stripe",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "stripe": "^23.2.0",
       },
@@ -332,7 +332,7 @@
     },
     "packages/supabase-storage": {
       "name": "@vitnode/supabase-storage",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@supabase/storage-js": "^2.120.0",
       },
@@ -347,7 +347,7 @@
     },
     "packages/vitnode": {
       "name": "@vitnode/core",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
         "@dnd-kit/core": "^6.3.1",
@@ -468,7 +468,7 @@
     },
     "plugins/blog": {
       "name": "@vitnode/blog",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@hono/zod-openapi": "^1.6.4",
         "@tanstack/react-form": "^1.33.6",
@@ -507,7 +507,7 @@
     },
     "plugins/forum": {
       "name": "@vitnode/forum",
-      "version": "2.0.0-canary.13",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@hono/zod-openapi": "^1.6.4",
         "@tanstack/react-form": "^1.33.6",
@@ -541,7 +541,7 @@
     },
     "plugins/newsroom": {
       "name": "newsroom",
-      "version": "0.1.0",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@hono/zod-openapi": "^1.6.4",
         "@tanstack/react-form": "^1.33.6",
@@ -574,7 +574,7 @@
     },
     "plugins/payments-demo": {
       "name": "payments-demo",
-      "version": "0.1.0",
+      "version": "2.0.0-canary.14",
       "dependencies": {
         "@hono/zod-openapi": "^1.6.4",
         "@tanstack/react-query": "^5.108.7",

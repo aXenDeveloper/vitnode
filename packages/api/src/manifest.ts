@@ -10,7 +10,7 @@ export const manifest = {
     url: "https://vitnode.com",
   },
   license: "MIT",
-  version: "2.0.0-canary.13",
+  version: "2.0.0-canary.14",
   updates: {
     url: "https://raw.githubusercontent.com/aXenDeveloper/vitnode/update-manifest/updates.json",
   },

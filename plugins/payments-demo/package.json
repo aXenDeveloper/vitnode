@@ -1,6 +1,6 @@
 {
   "name": "payments-demo",
-  "version": "0.1.0",
+  "version": "2.0.0-canary.14",
   "description": "Payments demo: buy one fixed-price item with a hosted checkout, to see VitNode payments end to end.",
   "private": true,
   "type": "module",
