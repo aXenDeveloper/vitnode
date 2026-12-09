@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "packages": {
+    "@vitnode/blog": {
+      "channels": {
+        "canary": "2.0.0-canary.14"
+      },
+      "releases": {
+        "2.0.0-canary.14": {
+          "requiresCore": "2.0.0-canary.14"
+        }
+      },
+      "securityUpdates": []
+    },
+    "@vitnode/core": {
+      "channels": {
+        "canary": "2.0.0-canary.14"
+      },
+      "releases": {
+        "2.0.0-canary.14": {}
+      },
+      "securityUpdates": []
+    }
+  }
+}
