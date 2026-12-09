@@ -486,7 +486,7 @@ const CascaderSearchInput = ({
       <SearchIcon className="text-muted-foreground size-4 shrink-0" />
       <input
         aria-label={t("search_placeholder")}
-        className="placeholder:text-muted-foreground h-9 min-w-0 flex-1 bg-transparent text-sm outline-none"
+        className="placeholder:text-muted-foreground h-9 min-w-0 flex-1 bg-transparent text-base outline-none pointer-fine:text-sm"
         data-cascader-search=""
         onChange={event => {
           cascader.setQuery(event.target.value);

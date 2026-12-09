@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { useLocale } from "use-intl";
 
 import type { ChangePasswordSubmit } from "@/views/auth/password-reset/change-password-form/change-password-form-content";
 import type { PasswordResetSubmit } from "@/views/auth/password-reset/form/use-password-reset-form";
@@ -306,9 +307,11 @@ export const useSignUpAction = ({
 }): SignUpSubmit => {
   const queryClient = useQueryClient();
   const router = useRouter();
+  // The account starts in the language the visitor signed up in.
+  const language = useLocale();
 
   return async values => {
-    const result = await authTransport().signUp(values);
+    const result = await authTransport().signUp({ ...values, language });
 
     if (shouldRefreshSessionAfterSignUp(result)) {
       // A verified sign-up mints a session, so somebody new is now the visitor

@@ -31,7 +31,6 @@ export const AudioForm = () => {
         },
       ]}
       formSchema={formSchema}
-      mode="all"
       onSubmit={({ src }) => {
         editor.chain().focus().setAudio({ src }).run();
         setOpen?.(false);

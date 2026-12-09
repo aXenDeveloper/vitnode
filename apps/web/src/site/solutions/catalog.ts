@@ -9,12 +9,12 @@ export interface SolutionEntry {
 const SOLUTION_CATALOG = {
   'gaming-guild': {
     metaDescription:
-      'Build a guild or clan hub with VitNode: Discord sign-in, ranks as roles, live announcements, events as a plugin and a multilingual roster. Free and open source.',
+      'Build a guild or clan hub with VitNode: Discord sign-in, ranks as roles, live announcements, events as a plugin and a multilingual roster. Open source.',
     name: 'Gaming guild hub',
   },
   'help-center': {
     metaDescription:
-      'Build a help center with VitNode: articles as content types, site-wide search, editor and reviewer roles, real-time updates and SSO. Free and open source.',
+      'Build a help center with VitNode: articles as content types, site-wide search, editor and reviewer roles, real-time updates and SSO. Open source.',
     name: 'Help center',
   },
   'membership-site': {

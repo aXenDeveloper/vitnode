@@ -1,5 +1,8 @@
 import type { VitNodeMetadata } from "@vitnode/api/lib/metadata";
-import type { PublicSiteSettings } from "@vitnode/api/lib/site-settings";
+import type {
+  PublicSiteImage,
+  PublicSiteSettings,
+} from "@vitnode/api/lib/site-settings";
 
 import { resolveSiteIdentity } from "@vitnode/api/lib/site-settings";
 
@@ -116,17 +119,35 @@ export const resolveSiteMetadata = (
   };
 };
 
-/** The header logo images, when the AdminCP published one. */
+/**
+ * The header logo images, when the AdminCP published one: each with its URL
+ * and pixel size (`null` when the upload recorded none). `dark` falls back
+ * to the light logo.
+ */
 export const resolveSiteLogo = (
   settings: null | PublicSiteSettings | undefined,
-): null | { dark: string; light: string } => {
+): null | { dark: PublicSiteImage; light: PublicSiteImage } => {
   if (!settings?.logo) return null;
 
   return {
-    dark: settings.logoDark?.url ?? settings.logo.url,
-    light: settings.logo.url,
+    dark: settings.logoDark ?? settings.logo,
+    light: settings.logo,
   };
 };
+
+/**
+ * The `width` and `height` attributes of a published image, so the browser
+ * reserves its aspect ratio before it loads; none when either is unknown.
+ */
+export const siteImageSizeAttrs = (
+  image: PublicSiteImage,
+): { height?: number; width?: number } =>
+  typeof image.width === "number" &&
+  typeof image.height === "number" &&
+  image.width > 0 &&
+  image.height > 0
+    ? { height: image.height, width: image.width }
+    : {};
 
 /** The browser chrome color tags: one per scheme, or one for both. */
 export const resolveSiteThemeColors = (

@@ -96,15 +96,20 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
     await prepareRef.current;
   };
 
-  const { changeOpen, close, dialogProps, open, triggerStyle } = useSearchMorph(
-    { prepare },
-  );
+  const {
+    changeOpen,
+    close,
+    dialogProps,
+    open,
+    toggleFromKeyboard,
+    triggerStyle,
+  } = useSearchMorph({ prepare });
 
   const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
     if (!isOpenShortcut(event)) return;
 
     event.preventDefault();
-    changeOpen(event.key === "/" ? true : !open);
+    toggleFromKeyboard(event.key === "/" ? true : !open);
   });
 
   React.useEffect(() => {

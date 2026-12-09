@@ -2,7 +2,7 @@ import type { SQL } from "drizzle-orm";
 import type { Context } from "hono";
 
 import { core_content_views } from "@vitnode/api/database/content-views";
-import { and, count, desc, eq, gte, max, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, max, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { ForumFeedSort, ForumFeedTopWindow } from "@/feed-sorts";
@@ -11,6 +11,7 @@ import { defineCacheEntry } from "@/api/builders";
 import { readForumStatsGeneration } from "@/api/lib/stats-cache";
 import { topicContentType } from "@/content/topic";
 import { commentContent } from "@/database/comments";
+import { forum_topic_pins } from "@/database/pins";
 import { topicContent } from "@/database/topics";
 import { FORUM_FEED_MAX_PAGES, FORUM_FEED_PAGE_SIZE } from "@/feed-sorts";
 
@@ -52,6 +53,8 @@ const zodRankedTopic = z.object({
   forum: z.number().int(),
   id: z.number().int(),
   lastActivityAt: z.iso.datetime().nullable(),
+  /** Pinned to the top of the forum; only ever set in one forum's feed. */
+  pinned: z.boolean(),
   points: z.number().int(),
   viewCount: z.number().int(),
 });
@@ -61,11 +64,12 @@ type RankedTopic = z.infer<typeof zodRankedTopic>;
 /**
  * Every public topic of one feed in rank order, for everybody: the route keeps
  * only the forums the viewer may read, so a restricted forum's topics never
- * leave the server.
+ * leave the server. Pinning a topic moves the stats generation, so it reaches
+ * the feed at once.
  */
 const feedRankingCache = defineCacheEntry({
   name: "feed.ranking",
-  version: 3,
+  version: 4,
   key: (
     generation: string,
     bucket: number,
@@ -129,6 +133,11 @@ const rankTopics = async (
     views: [desc(viewCount), desc(points), desc(topics.publishedAt)],
   }[sort];
   const windowed = sort === "top" || sort === "views";
+  // A forum's own feed opens with its pinned topics, whatever the sort and
+  // however old they are. Across every forum a pin means nothing: one forum's
+  // announcement does not outrank another's topics.
+  const pinsFirst = forumId !== null;
+  const pinned = sql<boolean>`${forum_topic_pins.topicId} is not null`;
 
   const rows = await db
     .select({
@@ -136,11 +145,13 @@ const rankTopics = async (
       forum: topics.forum,
       id: topics.id,
       lastActivityAt,
+      pinned: pinsFirst ? pinned : sql<boolean>`false`,
       points,
       viewCount,
     })
     .from(topics)
     .leftJoin(commentStats, eq(commentStats.topicId, topics.id))
+    .leftJoin(forum_topic_pins, eq(forum_topic_pins.topicId, topics.id))
     .leftJoin(
       reactionPoints,
       eq(reactionPoints.targetId, sql`cast(${topics.id} as varchar)`),
@@ -157,14 +168,22 @@ const rankTopics = async (
         publicTopic(),
         forumId === null ? undefined : eq(topics.forum, forumId),
         windowed && window !== "all"
-          ? gte(
-              topics.publishedAt,
-              sql`now() - cast(${TOP_WINDOW_INTERVALS[window]} as interval)`,
+          ? or(
+              pinsFirst ? pinned : undefined,
+              gte(
+                topics.publishedAt,
+                sql`now() - cast(${TOP_WINDOW_INTERVALS[window]} as interval)`,
+              ),
             )
           : undefined,
       ),
     )
-    .orderBy(...order, desc(topics.id))
+    .orderBy(
+      // Newest pin on top; `desc` alone would put the unpinned (null) first.
+      ...(pinsFirst ? [sql`${forum_topic_pins.pinnedAt} desc nulls last`] : []),
+      ...order,
+      desc(topics.id),
+    )
     .limit(FORUM_FEED_MAX_RANKED);
 
   return rows.map(row => ({
@@ -172,6 +191,7 @@ const rankTopics = async (
     forum: row.forum,
     id: row.id,
     lastActivityAt: iso(row.lastActivityAt),
+    pinned: row.pinned,
     points: row.points,
     viewCount: row.viewCount,
   }));

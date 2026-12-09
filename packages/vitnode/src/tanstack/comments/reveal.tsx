@@ -83,6 +83,10 @@ export const CommentRevealPanel = ({
   const innerRef = React.useRef<HTMLDivElement>(null);
   const [height, setHeight] = React.useState<"auto" | number>("auto");
   const [isClipped, setIsClipped] = React.useState(presence?.initial !== false);
+  // Mounting a form (an editor) is heavy, and a spring started in that commit
+  // spends its first frames while it runs, so the panel jumps open. The panel
+  // stays closed through that commit and starts growing on a fresh frame.
+  const [isStarted, setIsStarted] = React.useState(presence?.initial === false);
   const isSettledRef = React.useRef(presence?.initial === false);
   const pendingRef = React.useRef<(() => void)[]>([]);
   const reveal = React.useMemo<CommentRevealValue>(
@@ -96,9 +100,29 @@ export const CommentRevealPanel = ({
   );
 
   React.useEffect(() => {
+    if (isStarted) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        setIsStarted(true);
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [isStarted]);
+
+  React.useEffect(() => {
     const inner = innerRef.current;
     if (!inner) return;
+    let isFirstReport = true;
     const observer = new ResizeObserver(([entry]) => {
+      // The first report is the size `auto` already opens to; following it
+      // would restart the opening spring a frame in.
+      if (isFirstReport) {
+        isFirstReport = false;
+        return;
+      }
       if (entry) setHeight(entry.target.getBoundingClientRect().height);
     });
     observer.observe(inner);
@@ -110,14 +134,20 @@ export const CommentRevealPanel = ({
 
   return (
     <m.div
-      animate={{
-        // Pushes the comments below down as it grows; a transform would overlap
-        // them and squash the form. One small panel at a time, so the layout is cheap.
-        // react-doctor-disable-next-line react-doctor/no-layout-property-animation
-        height,
-        opacity: 1,
-        transition: shouldReduceMotion ? REDUCED_TRANSITION : ENTER_TRANSITION,
-      }}
+      animate={
+        isStarted
+          ? {
+              // Pushes the comments below down as it grows; a transform would overlap
+              // them and squash the form. One small panel at a time, so the layout is cheap.
+              // react-doctor-disable-next-line react-doctor/no-layout-property-animation
+              height,
+              opacity: 1,
+              transition: shouldReduceMotion
+                ? REDUCED_TRANSITION
+                : ENTER_TRANSITION,
+            }
+          : HIDDEN
+      }
       className={isClipped ? "overflow-hidden" : undefined}
       exit={{
         ...HIDDEN,
@@ -125,6 +155,7 @@ export const CommentRevealPanel = ({
       }}
       initial={HIDDEN}
       onAnimationComplete={() => {
+        if (!isStarted) return;
         isSettledRef.current = true;
         setIsClipped(false);
         const pending = pendingRef.current;

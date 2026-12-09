@@ -30,15 +30,15 @@
     "lint:fix": "oxlint --type-aware --fix"
   },
   "dependencies": {
-    "nodemailer": "^10.6.3"
+    "nodemailer": "^10.6.4"
   },
   "devDependencies": {
     "@types/nodemailer": "^8.0.2",
     "@vitnode/api": "workspace:*",
     "@vitnode/config": "workspace:*",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "tsdown": "^0.23.8",
+    "tsdown": "^0.23.9",
     "typescript": "7.1.0-beta"
   }
 }

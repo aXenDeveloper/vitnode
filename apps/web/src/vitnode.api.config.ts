@@ -22,7 +22,7 @@ import { vitNodeConfig } from './vitnode.config'
 
 config({ quiet: true })
 
-/** `pnpm build:cloudflare`: the API runs inside a Cloudflare Worker. */
+/** `bun run build:cloudflare`: the API runs inside a Cloudflare Worker. */
 const ON_WORKERS = globalThis.navigator?.userAgent === 'Cloudflare-Workers'
 
 export const POSTGRES_URL =

@@ -210,7 +210,7 @@ export const ProfileSheetForm = ({
       formSchema={formSchema}
       layout={rendered => (
         <>
-          <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-4 py-5">
+          <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-4 py-5">
             {textFields.length > 0 || hasRealName ? (
               <section
                 aria-labelledby={`${headingId}-personal`}

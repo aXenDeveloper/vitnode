@@ -528,7 +528,7 @@ const QuickAskPanel = ({
 
               <div
                 aria-label={t("actions")}
-                className="flex max-h-80 flex-col gap-0.5 overflow-y-auto border-t p-1.5"
+                className="flex max-h-80 flex-col gap-0.5 overflow-y-auto overscroll-contain border-t p-1.5"
                 id={`${baseId}-list`}
                 ref={listRef}
                 role="listbox"

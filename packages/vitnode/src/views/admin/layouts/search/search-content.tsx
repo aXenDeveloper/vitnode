@@ -95,16 +95,21 @@ export const SearchAdminContent = ({
     await prepareRef.current;
   };
 
-  const { changeOpen, close, dialogProps, open, triggerStyle } = useSearchMorph(
-    { prepare },
-  );
+  const {
+    changeOpen,
+    close,
+    dialogProps,
+    open,
+    toggleFromKeyboard,
+    triggerStyle,
+  } = useSearchMorph({ prepare });
 
   const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "k" || (!event.metaKey && !event.ctrlKey)) return;
     if (event.altKey || event.shiftKey || event.defaultPrevented) return;
 
     event.preventDefault();
-    changeOpen(!open);
+    toggleFromKeyboard(!open);
   });
 
   React.useEffect(() => {

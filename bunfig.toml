@@ -1,0 +1,7 @@
+[install]
+# Each package sees only the dependencies it declares, as under pnpm: an import
+# that works here also works for someone installing the published package.
+linker = "isolated"
+
+# Supply-chain guard: never install a version published less than a day ago.
+minimumReleaseAge = 86400

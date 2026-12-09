@@ -399,7 +399,7 @@ const AuthorGroup = ({
               <span className="min-w-0 truncate">{author.name}</span>
               <button
                 aria-label={t("removeAuthor", { name: author.name })}
-                className="hover:bg-background focus-visible:ring-ring flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+                className="hover:bg-background focus-visible:ring-ring relative flex size-6 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5"
                 onClick={() => toggle(author)}
                 type="button"
               >

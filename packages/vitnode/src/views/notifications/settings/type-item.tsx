@@ -221,7 +221,7 @@ const EmailFrequencySelect = ({
         {t("types.frequency_label", { type: type.label })}
       </label>
       <NativeSelect
-        className="w-44 text-base sm:text-sm"
+        className="w-44 text-base pointer-fine:text-sm"
         id={frequencyId}
         onChange={event => {
           const next = frequencies.find(mode => mode === event.target.value);

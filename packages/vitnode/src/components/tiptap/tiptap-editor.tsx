@@ -171,7 +171,11 @@ class MentionsSwitch {
 }
 
 const EDITOR_CLASS =
-  "max-w-full min-h-40 py-4 ps-5 pe-4 text-base focus:outline-none md:text-sm";
+  "max-w-full min-h-40 py-4 ps-5 pe-4 text-base focus:outline-none pointer-fine:text-sm";
+
+const subscribeNever = () => () => {};
+const getIsHydrated = () => true;
+const getIsHydratedOnServer = () => false;
 
 export const TipTapEditor = (props: TipTapEditorProps) => {
   const {
@@ -295,11 +299,19 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     pending?.();
   }, []);
 
+  // Mounted after hydration (a reply form opening), the editor is created in
+  // this render, so it appears at full size in the first commit instead of
+  // swapping in for the skeleton while an opening animation runs.
+  const isHydrated = React.useSyncExternalStore(
+    subscribeNever,
+    getIsHydrated,
+    getIsHydratedOnServer,
+  );
   const editor = useEditor({
     extensions: allExtensions,
     editorProps,
     content: initialContent,
-    immediatelyRender: false,
+    immediatelyRender: isHydrated,
     onUpdate: ({ editor: currentEditor }) => {
       // Captures this render's `onChange`, so a flush on unmount still writes
       // to the field (or language) the text was typed into.

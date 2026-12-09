@@ -4,6 +4,10 @@ import { buildApiPlugin } from "@vitnode/api/lib/plugin";
 
 import { buildContentPublicModule } from "@/api/builders";
 import {
+  forumTopicPinnedEvent,
+  forumTopicUnpinnedEvent,
+} from "@/api/event-definitions";
+import {
   commentNotifications,
   topicNotifications,
 } from "@/api/lib/notifications";
@@ -24,6 +28,7 @@ export const forumApiPlugin = () =>
     manifest,
     contentNotifications: [commentNotifications, topicNotifications],
     editablePages: [forumHomePage, forumPage, forumTopicPage],
+    eventDefinitions: [forumTopicPinnedEvent, forumTopicUnpinnedEvent],
     messages,
     modules: [
       adminModule,

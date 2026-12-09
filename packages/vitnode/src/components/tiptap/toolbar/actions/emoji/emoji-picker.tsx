@@ -10,6 +10,7 @@ import {
   EMOJI_PICKER_INPUT_CLASS,
   EMOJI_PICKER_LIST_HEIGHT,
 } from "@/components/ui/emoji-picker";
+import { isCoarsePointer } from "@/lib/coarse-pointer";
 
 import {
   customEmojiToPickerSections,
@@ -59,7 +60,7 @@ export const EmojiPicker = ({ onSelect }: { onSelect: () => void }) => {
     >
       <Picker.Header className="px-2 pt-2 pb-1">
         <Picker.Input
-          autoFocus
+          autoFocus={!isCoarsePointer()}
           className={EMOJI_PICKER_INPUT_CLASS}
           placeholder={t("search")}
         />

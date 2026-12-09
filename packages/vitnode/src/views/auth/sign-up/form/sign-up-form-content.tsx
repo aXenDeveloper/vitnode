@@ -124,7 +124,6 @@ export const SignUpFormContent = ({
           : []),
       ]}
       formSchema={formSchema}
-      mode="all"
       onSubmit={onSubmit}
       submitButtonProps={{
         className: "w-full",

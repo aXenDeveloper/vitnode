@@ -10,8 +10,8 @@ description: A skill that helps users upgrade their npm packages to the latest v
 [Clear, step-by-step guidance for Claude to follow]
 
 1. Open `packages/create-vitnode-app/src/create/package-versions.ts` file and read it.
-2. Run `pnpm outdated` to check for outdated packages in the project - do it for all projects in the turborepo (monorepo) including with root.
-3. Check pre-release dependencies separately - `pnpm outdated` compares against the `latest` dist-tag only, so it never reports a newer rc/beta/alpha/canary (e.g. `drizzle-orm@1.0.0-rc.4`, `drizzle-kit`, `nitro@3.0.x-beta`).
+2. Run `bun outdated --recursive` to check for outdated packages in every workspace of the monorepo, root included.
+3. Check pre-release dependencies separately - `bun outdated` compares against the `latest` dist-tag only, so it never reports a newer rc/beta/alpha/canary (e.g. `drizzle-orm@1.0.0-rc.4`, `drizzle-kit`, `nitro@3.0.x-beta`).
    - List them across every workspace `package.json` (root, `apps/*`, `packages/*`, `plugins/*`), including `npm:` aliases, plus the `nitro`/`drizzle*` entries in `package-versions.ts`:
 
      ```bash
@@ -24,11 +24,11 @@ description: A skill that helps users upgrade their npm packages to the latest v
    - Keep the pin style the file already uses (exact `1.0.0-rc.4` vs `^1.0.0-rc.4`) and bump every workspace that uses the package to the same version.
    - A channel jump (rc → stable, beta → rc) counts as a possible breaking change - read the release notes and ask the user (step 5).
 
-4. For each outdated package, run `pnpm up -r <package-name>@<version>` to upgrade it.
+4. For each outdated package, change its version in every workspace `package.json` that lists it (keep the pin style), then run `bun install` once to update `bun.lock`.
 5. For each package, check if there are any breaking changes in the new version. If there are, ask the user if they want to proceed with the upgrade or skip it.
 6. After upgrading all packages, update the `package-versions.ts` file with the new versions of the packages, including pre-release pins (`drizzleKit`, `drizzleOrm`, `nitro`).
-7. Run `pnpm install` to ensure all dependencies are correctly installed.
-8. If you upgraded pnpm check also Github Actions workflows and update the pnpm version there if needed.
+7. Run `bun install` to ensure all dependencies are correctly installed. Bun refuses versions published less than a day ago (`minimumReleaseAge` in `bunfig.toml`); wait instead of lowering it.
+8. If you upgraded Bun, update `packageManager` in the root `package.json`: GitHub Actions read the Bun version from it.
 9. Check new versions of Github Actions workflows and update them if needed. For example, if you upgraded `actions/checkout` to a new version, make sure to update the workflow files accordingly.
 
 ## Examples

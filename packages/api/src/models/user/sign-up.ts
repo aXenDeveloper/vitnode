@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { and, count, eq, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
+import { core_languages } from "@/database/languages";
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
 import { userCreatedEvent } from "@/events/users";
@@ -70,6 +71,7 @@ export const signUp = async (
   {
     email: typedEmail,
     emailVerified: emailVerifiedByCaller,
+    language,
     name,
     newsletter,
     hashedPassword,
@@ -77,6 +79,8 @@ export const signUp = async (
     email: string;
     emailVerified?: boolean;
     hashedPassword: string | undefined;
+    /** A language code; kept only when the install has that language. */
+    language?: string;
     name: string;
     newsletter?: boolean;
   },
@@ -119,20 +123,28 @@ export const signUp = async (
     );
 
     const defaults = await getDefaultData(c, tx);
+    const [knownLanguage] = language
+      ? await tx
+          .select({ code: core_languages.code })
+          .from(core_languages)
+          .where(eq(core_languages.code, language))
+          .limit(1)
+      : [];
     const [inserted] = await tx
       .insert(core_users)
       .values({
         email,
         name,
         nameCode: convertToNameSEO,
-        // TODO: Handle newsletter only if email is allowed
-        newsletter,
+        // Without an email adapter there is nothing to send a newsletter with.
+        newsletter: c.get("core").email?.adapter ? newsletter : false,
         password: hashedPassword,
         avatarColor: generateAvatarColor(name),
         roleId: defaults.roleId,
         emailVerified: emailVerifiedByCaller ?? defaults.emailVerified,
         ipAddress: c.get("ipAddress"),
-        // TODO: Handle language
+        // Otherwise the column default: the default language.
+        ...(knownLanguage ? { language: knownLanguage.code } : {}),
       })
       .returning();
 

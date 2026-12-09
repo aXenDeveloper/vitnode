@@ -104,8 +104,24 @@ export const useSearchMorph = ({
     });
   };
 
+  /**
+   * For keyboard shortcuts: opens at once with the dialog's own entrance, so
+   * keys typed right after the shortcut land in the field instead of waiting
+   * out the morph. Closing still morphs back.
+   */
+  const toggleFromKeyboard = (nextOpen: boolean) => {
+    if (!nextOpen || nextOpen === open || openingRef.current) {
+      changeOpen(nextOpen);
+
+      return;
+    }
+    void prepare();
+    setOpen(true);
+  };
+
   return {
     changeOpen,
+    toggleFromKeyboard,
     /** Closes with the dialog's own exit, e.g. before navigating away. */
     close: () => setOpen(false),
     dialogProps: {

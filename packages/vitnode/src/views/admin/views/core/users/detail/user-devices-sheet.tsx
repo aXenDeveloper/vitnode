@@ -192,7 +192,7 @@ export const UserDevicesSheetContent = ({
 
       <div
         aria-busy={query !== deferredQuery}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4"
       >
         <p
           aria-live="polite"

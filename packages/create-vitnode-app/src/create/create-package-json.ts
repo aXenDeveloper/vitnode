@@ -236,10 +236,12 @@ const rootDevDeps = (oxlint: boolean) => ({
 /**
  * What the API imports at runtime - a production install (a Docker image,
  * `npm ci --omit=dev`) has nothing else. `@hono/node-server` serves the Node
- * API; on Bun, Bun serves it.
+ * API; on Bun, Bun serves it through `@hono/bun`.
  */
 const apiDeps = (runtime: Runtime) => ({
-  ...(runtime === "bun" ? {} : { "@hono/node-server": "^2.0" }),
+  ...(runtime === "bun"
+    ? { "@hono/bun": versionsPackageJson.honoBun }
+    : { "@hono/node-server": "^2.0" }),
   "@hono/zod-openapi": versionsPackageJson.honoZodOpenapi,
   "@vitnode/api": "", // filled dynamically
   dotenv: versionsPackageJson.dotenv,

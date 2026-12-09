@@ -260,7 +260,7 @@ export const SOLUTIONS: Solution[] = [
           },
           {
             answer:
-              'In your PostgreSQL, on your server or your cloud account. There is no hosted plan and no export fee, because there is nothing to export from.',
+              'In your PostgreSQL. There is no export fee, because there is nothing to export from.',
             question: 'Where does the content live?',
           },
         ],
@@ -774,11 +774,6 @@ export const SOLUTIONS: Solution[] = [
             answer:
               'Yes. Every screen and content field can speak your members’ language. Add a locale with one command.',
             question: 'Our guild speaks three languages. Does it?',
-          },
-          {
-            answer:
-              'A small VPS or a free-tier cloud account with a managed PostgreSQL. The software is free at any roster size.',
-            question: 'What does it cost to run for a 200-member guild?',
           },
         ],
         title: 'Questions officers ask',

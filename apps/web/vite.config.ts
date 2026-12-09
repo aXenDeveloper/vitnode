@@ -4,14 +4,16 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { prerenderRoutes, vitnode } from '@vitnode/core/framework/vite'
 import { fumadocsMdx } from 'fumadocs-mdx/vite'
+import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
 import { docsPrerenderPaths } from './src/docs/prerender.ts'
-import { PRERENDERED_PATHS } from './src/site/prerender.ts'
+import { ENGLISH_ONLY_PATHS, PRERENDERED_PATHS } from './src/site/prerender.ts'
 import { vitNodeConfig } from './src/vitnode.config.ts'
 
-// `pnpm build:cloudflare` sets this: one Cloudflare Worker serves the site,
-// the API and the realtime hub. Every other build, and `vite dev`, is Node.
+// `bun run build:cloudflare` sets this: one Cloudflare Worker serves the site,
+// the API and the realtime hub. Every other build is for Bun, which serves it
+// locally with `bun run start`; `vite dev` runs on Bun through `bun --bun`.
 const CLOUDFLARE = process.env.NITRO_PRESET === 'cloudflare-module'
 
 const config = defineConfig({
@@ -23,25 +25,27 @@ const config = defineConfig({
   plugins: [
     vitnode({
       appRoot: import.meta.dirname,
-      nitro: {
-        ...(CLOUDFLARE ? { preset: 'cloudflare-module' } : {}),
-        prerender: {
-          failOnError: true,
-          // Docs are English-only: `/pl/docs/...` redirects in `src/server.ts`,
-          // so only the unprefixed docs URLs are prerendered.
-          routes: [
-            ...prerenderRoutes({
-              i18n: vitNodeConfig.i18n,
-              paths: PRERENDERED_PATHS,
-            }),
-            ...docsPrerenderPaths(),
-          ],
-        },
-      },
       // On Workers, `/api/ws` is the `VitNodeRealtimeHub` Durable Object.
       webSocket: CLOUDFLARE ? { transport: 'cloudflare' } : true,
     }),
-    fumadocsMdx({ index: false }),
+    nitro({
+      preset: CLOUDFLARE ? 'cloudflare-module' : 'bun',
+      prerender: {
+        failOnError: true,
+        // Docs and the plugins and solutions pages are English-only:
+        // `/pl/...` redirects in `src/server.ts`, so only the unprefixed URLs
+        // are prerendered.
+        routes: [
+          ...prerenderRoutes({
+            i18n: vitNodeConfig.i18n,
+            paths: PRERENDERED_PATHS,
+          }),
+          ...ENGLISH_ONLY_PATHS,
+          ...docsPrerenderPaths(),
+        ],
+      },
+    }),
+    fumadocsMdx(),
     devtools(),
     tailwindcss(),
     tanstackStart(),

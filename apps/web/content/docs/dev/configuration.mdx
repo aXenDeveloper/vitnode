@@ -417,23 +417,26 @@ the redirect and once for the page.
 
 ## Vite config
 
-`vite.config.ts` needs one VitNode plugin, `vitnode()`. It bundles the
-environment handling, the dev server's dependency pre-bundling, the SSR
-externals, the Tailwind source list, the plugin route generator, the
-development error page, the WebSocket route and Nitro (the server your app
-runs on), in the order they have to run. Add it before `tanstackStart()`:
+`vite.config.ts` needs one VitNode plugin, `vitnode()`, followed by `nitro()`,
+the server your app runs on. `vitnode()` bundles the environment handling, the
+dev server's dependency pre-bundling, the SSR externals, the Tailwind source
+list, the plugin route generator, the development error page and the WebSocket
+route, in the order they have to run. Add it first, then `nitro()`, then
+`tanstackStart()`:
 
 ```ts title="apps/web/vite.config.ts"
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { vitnode } from '@vitnode/core/framework/vite'
+import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: [
     vitnode({ appRoot: import.meta.dirname }),
+    nitro(),
     tailwindcss(),
     tanstackStart(),
     viteReact(),
@@ -451,37 +454,35 @@ single app that embeds the API passes `webSocket: true`.
 | `appRoot`       | `string`         | Yes      | -                                                         | The app folder, where `src/vitnode.config.ts` lives. Always `import.meta.dirname`                 |
 | `clientEnv`     | `string[]`       | No       | `[]`                                                      | Extra environment variables published to the browser                                              |
 | `hostRoutesDir` | `string \| null` | No       | `routesDirectory` in `tsr.config.json`, else `src/routes` | Where the app's own route files are, checked for collisions with plugin routes; `null` reads none |
-| `nitro`         | Nitro config     | No       | -                                                         | Nitro's own options: `preset`, `routeRules`, `handlers`, `prerender` and the rest                 |
 | `webSocket`     | `boolean`        | No       | `false`                                                   | Mounts the WebSocket route, so the app serves `/api/ws` itself. For an app that embeds the API    |
 
 ### Nitro
 
-`vitnode()` already adds `nitro()`, so don't add it again. Nitro's own options go
-in `nitro` - a deployment `preset`, `routeRules`, extra `handlers`, anything from
-[Nitro's config](https://nitro.build/config):
+Nitro's own options go to `nitro()` from `nitro/vite` - a deployment `preset`,
+`routeRules`, extra `handlers`, anything from
+[Nitro's config](https://nitro.build/config). Keep it right after `vitnode()`:
 
 ```ts title="apps/web/vite.config.ts"
-vitnode({
-  appRoot: import.meta.dirname,
-  nitro: {
-    preset: 'vercel',
-    rollupConfig: { external: [/^@sentry\//] },
-    routeRules: { '/legacy/**': { redirect: '/' } },
-  },
-})
+vitnode({ appRoot: import.meta.dirname }),
+nitro({
+  preset: 'vercel',
+  rollupConfig: { external: [/^@sentry\//] },
+  routeRules: { '/legacy/**': { redirect: '/' } },
+}),
 ```
 
-VitNode adds its own Nitro settings on top of yours: the SSR externals in a
-build, the development error page in `vite dev`, and the `/api/ws` route when
-`webSocket` is `true`. Lists such as `handlers` are merged, so yours and VitNode's
-both run.
+VitNode adds its own Nitro settings under yours: the SSR externals in a build,
+the development error page in `vite dev`, the `/api/ws` route when `webSocket`
+is `true`, and `features.fastResponse: false`. Your values win, and lists such
+as `handlers` are merged, so yours and VitNode's both run. The build stops with
+an error when `nitro()` is missing or comes before `vitnode()`.
 
 The Node server from `pnpm start` sends static files and HTML uncompressed. Put
 a reverse proxy, a CDN or a platform such as Vercel in front of it and let that
 layer compress responses.
 
 Nitro's `compressPublicAssets` can write a `.br` and a `.gz` twin next to every
-built asset instead, but it stays off unless you turn it on in `nitro` yourself.
+built asset instead, but it stays off unless you turn it on in `nitro()` yourself.
 It compresses every file in the output at once, and on a 2-core, 8 GB build
 machine that is enough to run out of memory. The twins only help when Nitro
 itself serves the files: behind a CDN they are never read.

@@ -2,6 +2,7 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
+import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   Empty,
@@ -29,6 +30,7 @@ import {
   MessageSquareIcon,
   MessagesSquareIcon,
   PenSquareIcon,
+  PinIcon,
   SparklesIcon,
   TrophyIcon,
 } from "lucide-react";
@@ -618,6 +620,7 @@ const FeedCard = ({
   state: TopicReadState;
   topic: FeedTopic;
 }) => {
+  const t = useTranslations("@vitnode/forum.forums.feed");
   const href = topicHref(topic.slug);
   const titleId = `feed-topic-${topic.id}`;
   const target = contentTarget(manifest.id, topicContentType, topic.id);
@@ -642,6 +645,12 @@ const FeedCard = ({
         <CardHeader forum={forum} topic={topic} />
 
         <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
+          {topic.pinned ? (
+            <Badge variant="secondary">
+              <PinIcon aria-hidden="true" data-icon="inline-start" />
+              {t("pinned")}
+            </Badge>
+          ) : null}
           <div className="flex items-start gap-3">
             {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
             <h3

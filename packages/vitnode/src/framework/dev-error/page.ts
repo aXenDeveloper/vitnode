@@ -1,5 +1,5 @@
 import { manifest } from "@vitnode/api/manifest";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, join, relative } from "node:path";
 
@@ -41,11 +41,27 @@ export interface DevErrorReport {
   status: number;
 }
 
+/** Whether a `package.json` declares workspaces (Bun, npm and Yarn). */
+const declaresWorkspaces = (packageJsonPath: string): boolean => {
+  if (!existsSync(packageJsonPath)) return false;
+
+  try {
+    const manifest = JSON.parse(readFileSync(packageJsonPath, "utf8")) as {
+      workspaces?: unknown;
+    };
+
+    return manifest.workspaces !== undefined;
+  } catch {
+    return false;
+  }
+};
+
 const findWorkspaceRoot = (start: string): string => {
   let current = start;
 
   while (dirname(current) !== current) {
     if (existsSync(join(current, "pnpm-workspace.yaml"))) return current;
+    if (declaresWorkspaces(join(current, "package.json"))) return current;
     current = dirname(current);
   }
 

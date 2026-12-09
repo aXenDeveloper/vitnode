@@ -1,7 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
-import { queryOptions } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { redirect, useRouter } from "@tanstack/react-router";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { SharePopover } from "@vitnode/core/components/share-popover";
@@ -13,11 +18,19 @@ import {
 } from "@vitnode/core/components/ui/breadcrumb";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@vitnode/core/components/ui/dropdown-menu";
+import {
   contentTarget,
   richTextToPlainText,
   zodRichTextDocument,
 } from "@vitnode/core/content";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
+import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
   autoTranslateItem,
   AutoTranslateNote,
@@ -36,7 +49,7 @@ import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
 import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
-import { ReportButton } from "@vitnode/core/tanstack/moderation";
+import { ReportDialog } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
 import {
@@ -48,11 +61,15 @@ import {
 import { cn } from "cn";
 import {
   ChevronRightIcon,
+  EllipsisIcon,
+  FlagIcon,
   MessageSquareIcon,
   PencilIcon,
+  PinIcon,
+  PinOffIcon,
   Share2Icon,
 } from "lucide-react";
-import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -76,7 +93,10 @@ import {
   forumQueryKeys,
   isSharedResponse,
   queryForum,
+  saveTopicPin,
   TOPIC_STALE_TIME,
+  topicPinnedQueryOptions,
+  topicPinQueryOptions,
 } from "./forum-queries";
 import { PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import {
@@ -220,8 +240,10 @@ const loadTopic = async (
   }
   const topic = contentPageItem(loaded.topic);
 
-  const [forum, comments, ogImage] = await Promise.all([
+  const [forum, , comments, ogImage] = await Promise.all([
     queryForum(queryClient, String(topic.forum), locale).catch(() => null),
+    // A failure only leaves the title without its pin.
+    queryClient.query(topicPinnedQueryOptions(topic.id)).catch(() => false),
     // A failure leaves the section to show its own error instead of breaking
     // the page.
     queryClient
@@ -346,10 +368,11 @@ const topicTarget = (topicId: number) =>
   contentTarget(manifest.id, topicContentType, topicId);
 
 /**
- * Asked in the browser, so a cached page stays shared: the Content Engine says
- * whether this visitor may edit or report the topic.
+ * The topic's **More actions** menu beside Follow: Pin or Unpin, Edit and
+ * Report, each shown only when the server allows it. Asked in the browser, so
+ * a cached page stays shared. Renders nothing when no action is available.
  */
-const TopicModerationActions = ({
+const TopicActionsMenu = ({
   author,
   title,
   topicId,
@@ -359,22 +382,107 @@ const TopicModerationActions = ({
   topicId: number;
 }) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
+  const tErrors = useTranslations("core.global.errors");
+  const queryClient = useQueryClient();
+  const user = useSessionQuery().data?.user;
   const { canEdit, canReport } = useTopicPermissions([topicId]).of(topicId);
+  const pinOptions = topicPinQueryOptions(user?.id ?? 0, topicId);
+  const pin = useQuery({ ...pinOptions, enabled: user?.isModerator === true });
+  const [reportOpen, setReportOpen] = useState(false);
+  const pinnedKey = topicPinnedQueryOptions(topicId).queryKey;
+  const setPinned = (pinned: boolean) => {
+    queryClient.setQueryData(pinOptions.queryKey, { canPin: true, pinned });
+    queryClient.setQueryData(pinnedKey, pinned);
+  };
+  const pinMutation = useMutation({
+    mutationFn: async (pinned: boolean) => {
+      await saveTopicPin(topicId, pinned);
+
+      return pinned;
+    },
+    // The title's pin moves the heading, so it changes with the click rather
+    // than a round trip later, and goes back if the save fails.
+    onMutate: async pinned => {
+      await queryClient.cancelQueries({ queryKey: pinnedKey });
+      setPinned(pinned);
+    },
+    onError: (_error, pinned) => {
+      setPinned(!pinned);
+      toast.error(tErrors("title"), {
+        description: tErrors("internal_server_error"),
+      });
+    },
+    onSuccess: async pinned => {
+      toast.success(t(pinned ? "pin.pinned.title" : "pin.unpinned.title"), {
+        description: t(pinned ? "pin.pinned.desc" : "pin.unpinned.desc"),
+      });
+      await queryClient.invalidateQueries({
+        queryKey: forumQueryKeys.topicLists(),
+      });
+    },
+  });
+
+  const canPin = pin.data?.canPin === true;
+  if (!canPin && !canEdit && !canReport) return null;
+  const pinned = pin.data?.pinned === true;
 
   return (
     <>
-      {canEdit ? (
-        <HrefLink
-          className={buttonVariants({ size: "sm", variant: "ghost" })}
-          href={topicEditHref(topicId)}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={t("more_actions")}
+              isLoading={pinMutation.isPending}
+              size="icon-sm"
+              variant="ghost"
+            />
+          }
         >
-          <PencilIcon aria-hidden="true" />
-          {t("edit")}
-        </HrefLink>
-      ) : null}
+          <EllipsisIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-44">
+          {canPin ? (
+            <DropdownMenuItem
+              onClick={() => {
+                pinMutation.mutate(!pinned);
+              }}
+            >
+              {pinned ? (
+                <PinOffIcon aria-hidden="true" />
+              ) : (
+                <PinIcon aria-hidden="true" />
+              )}
+              {pinned ? t("pin.unpin") : t("pin.pin")}
+            </DropdownMenuItem>
+          ) : null}
+          {canEdit ? (
+            <DropdownMenuItem
+              render={<HrefLink href={topicEditHref(topicId)} />}
+            >
+              <PencilIcon aria-hidden="true" />
+              {t("edit")}
+            </DropdownMenuItem>
+          ) : null}
+          {canReport ? (
+            <>
+              {canPin || canEdit ? <DropdownMenuSeparator /> : null}
+              <DropdownMenuItem
+                onClick={() => {
+                  setReportOpen(true);
+                }}
+              >
+                <FlagIcon aria-hidden="true" />
+                {t("report")}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {canReport ? (
-        <ReportButton
-          className="text-muted-foreground"
+        <ReportDialog
+          onOpenChange={setReportOpen}
+          open={reportOpen}
           preview={{ meta: author?.name ?? null, title }}
           target={topicTarget(topicId)}
           typeLabel={t("report_type")}
@@ -432,6 +540,28 @@ const TopicForumPath = ({
         {forum.name}
       </HrefLink>
     </p>
+  );
+};
+
+/**
+ * The pin before the title of a topic pinned to the top of its forum. It hangs
+ * in the header's padding: a negative start margin as wide as the icon and its
+ * gap, so it adds no width to the line and pinning or unpinning never moves or
+ * re-wraps the heading.
+ */
+const TopicPinnedMark = ({ topicId }: { topicId: number }) => {
+  const t = useTranslations("@vitnode/forum.topics.detail");
+  const { data: pinned } = useQuery(topicPinnedQueryOptions(topicId));
+  if (!pinned) return null;
+
+  return (
+    <>
+      <PinIcon
+        aria-hidden="true"
+        className="-ms-5 me-1 inline size-4 align-baseline text-[color-mix(in_oklch,var(--forum)_75%,var(--foreground))] select-none sm:-ms-6.5 sm:me-1.5 sm:size-5 md:-ms-8 md:me-2 md:size-6"
+      />
+      <span className="sr-only">{t("pinned_label")} </span>
+    </>
   );
 };
 
@@ -659,8 +789,9 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
 
       <div className="flex min-w-0 flex-col gap-8">
         <article className="flex flex-col gap-8" ref={elementRef}>
+          {/* Padded wide enough for the title's pin to hang in. */}
           <header
-            className="bg-card ring-foreground/10 relative isolate flex flex-col gap-4 rounded-2xl px-5 pb-6 shadow-xs ring-1 md:px-8 md:pb-8"
+            className="bg-card ring-foreground/10 relative isolate flex flex-col gap-4 rounded-2xl px-6 pb-5 shadow-xs ring-1 sm:px-8 md:px-10 md:pb-6"
             style={
               { "--forum": color ?? "var(--primary)" } as React.CSSProperties
             }
@@ -681,7 +812,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
             <div
               className={cn(
                 "flex items-end justify-between gap-3",
-                forum && forumMetadata ? "-mt-4 md:-mt-5" : "pt-5 md:pt-6",
+                forum && forumMetadata ? "-mt-4 md:-mt-5" : "pt-4 md:pt-5",
               )}
             >
               {forum && forumMetadata ? (
@@ -723,6 +854,11 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 <span className="bg-card flex rounded-md">
                   <TopicFollowButton topicId={topic.id} />
                 </span>
+                <TopicActionsMenu
+                  author={topic.author}
+                  title={topic.title}
+                  topicId={topic.id}
+                />
               </nav>
             </div>
 
@@ -734,6 +870,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                 data-topic-morph="title"
                 style={topicTitleTransition(topic.id)}
               >
+                <TopicPinnedMark topicId={topic.id} />
                 {topic.title}
               </h1>
               <span
@@ -790,15 +927,8 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
             </div>
             <AutoTranslateNote translation={translation} />
 
-            <footer className="border-border flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+            <footer className="border-border flex flex-wrap items-center gap-3 border-t pt-4">
               <ReactionBar target={topicTarget(topic.id)} />
-              <div className="flex flex-wrap items-center gap-1">
-                <TopicModerationActions
-                  author={topic.author}
-                  title={topic.title}
-                  topicId={topic.id}
-                />
-              </div>
             </footer>
           </div>
         </article>

@@ -255,6 +255,7 @@ export const IconPicker = ({
     <div className="flex flex-col">
       <div className="px-2 pt-2 pb-1">
         <Input
+          aria-label={t("search_icons")}
           autoFocus={autoFocus}
           className="bg-muted h-8"
           onChange={event => setSearch(event.target.value)}

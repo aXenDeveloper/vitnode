@@ -1,7 +1,7 @@
 import type { Extensions } from "@tiptap/react";
 
 import { Audio } from "@tiptap/extension-audio";
-import { Emoji, gitHubEmojis } from "@tiptap/extension-emoji";
+import { gitHubEmojis } from "@tiptap/extension-emoji";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { TableKit } from "@tiptap/extension-table";
 import TextAlign from "@tiptap/extension-text-align";
@@ -18,6 +18,7 @@ import type { EditorUploadRuntime } from "./uploads/runtime";
 import { EditorAttachment } from "./attachment/attachment";
 import { customEmojiToTipTap } from "./emoji/custom-emoji";
 import { emojiSuggestion } from "./emoji/emoji-suggestion";
+import { LazyEmoji } from "./emoji/lazy-emoji";
 import { EditorImage } from "./image/image";
 import { createEditorMention } from "./mention/mention";
 import { Panel } from "./panel";
@@ -91,7 +92,7 @@ export const createTipTapExtensions = ({
     nocookie: true,
     rel: 0,
   }),
-  Emoji.configure({
+  LazyEmoji.configure({
     emojis: [...gitHubEmojis, ...customEmojiToTipTap(customEmojis)],
     suggestion: emojiSuggestion,
   }),

@@ -35,6 +35,7 @@ export function SearchDataTable({
   return (
     <InputGroup>
       <InputGroupInput
+        aria-label={searchPlaceholder ?? t("search_placeholder")}
         onChange={e => {
           setValue(e.target.value);
           handleChangeSearch(e.target.value);

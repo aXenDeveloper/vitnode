@@ -32,6 +32,8 @@ export const zodSignUpSchema = z.object({
     example: "Test123!",
   }),
   newsletter: z.boolean().default(false).optional(),
+  /** The UI language the visitor signed up in; their emails use it. */
+  language: z.string().max(32).optional().openapi({ example: "en" }),
 });
 
 export const signUpRoute = buildRoute({

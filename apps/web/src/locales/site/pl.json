@@ -199,9 +199,9 @@
             "question": "Czym jest VitNode?",
             "answer": "To platforma open source do stron społeczności. Użytkownicy i role, publikowanie w Content Engine, wyszukiwarka, moderacja i panel administracyjny (AdminCP) działają od razu. Całość zbudowano na TanStack Start, Hono, Drizzle i PostgreSQL."
           },
-          "free": {
-            "question": "Czy VitNode jest darmowy?",
-            "answer": "Tak. VitNode to open source na <license>licencji MIT</license>, bez opłat za każde konto i bez uzależnienia od dostawcy. Twoi użytkownicy i Twoje dane zostają Twoje. Jeśli włączysz funkcje AI, płacisz za nie swojemu dostawcy AI."
+          "open_source": {
+            "question": "Czy VitNode jest open source?",
+            "answer": "Tak. VitNode to open source na <license>licencji MIT</license>, bez uzależnienia od dostawcy. Twoi użytkownicy i Twoje dane zostają Twoje. Jeśli włączysz funkcje AI, płacisz za nie swojemu dostawcy AI."
           },
           "ready": {
             "question": "Czy mogę już dziś uruchomić na nim swoją społeczność?",
@@ -550,7 +550,7 @@
     "meta": {
       "home": {
         "title": "Open-source framework dla społeczności",
-        "description": "VitNode to darmowy, open-source framework dla społeczności z wtyczkami, Content Engine, AdminCP, aktualizacjami na żywo, klockami AI i wyszukiwarką."
+        "description": "VitNode to framework open source dla społeczności z wtyczkami, Content Engine, AdminCP, aktualizacjami na żywo, klockami AI i wyszukiwarką."
       },
       "plugins": {
         "title": "Wtyczki - blog, przykład i funkcje Twojego autorstwa",
@@ -568,6 +568,41 @@
         "title": "Rozwiązania - pięć stron zbudowanych na VitNode",
         "description": "Pięć stron zbudowanych na VitNode: centrum pomocy, serwis z subskrypcją, hub open source, hub gildii graczy i wielojęzyczny magazyn, z rolami i ekranami."
       }
+    },
+    "footer": {
+      "home": "Strona główna VitNode",
+      "tagline": "Dom dla Twojej społeczności. Dobry start dla kolejnego pomysłu. Open source, z nudną robotą już odrobioną.",
+      "canary": "VitNode 2.0 · Canary · bardzo wczesna wersja",
+      "github": "VitNode na GitHubie",
+      "sponsor": "Wesprzyj projekt",
+      "columns": {
+        "product": {
+          "title": "Produkt",
+          "overview": "Przegląd",
+          "solutions": "Rozwiązania",
+          "plugins": "Wtyczki",
+          "content_engine": "Content Engine",
+          "admincp": "Panel administracyjny"
+        },
+        "build": {
+          "title": "Twórz",
+          "get_started": "Pierwsze kroki",
+          "documentation": "Dokumentacja",
+          "first_plugin": "Zbuduj pierwszą wtyczkę",
+          "deploy_cloud": "Wdrożenie w chmurze"
+        },
+        "community": {
+          "title": "Społeczność",
+          "forum": "Forum",
+          "blog": "Blog",
+          "discover": "Odkrywaj",
+          "contribute": "Współtwórz projekt",
+          "ai_docs": "Dokumentacja dla agentów AI"
+        }
+      },
+      "made_by": "Zrobione z troską przez <author>{name}</author> i współtwórców.",
+      "license": "Open source · licencja MIT",
+      "licence_fees": "Cała ambicja. Zero opłat licencyjnych."
     }
   }
 }

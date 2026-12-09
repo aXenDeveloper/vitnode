@@ -186,7 +186,7 @@ export const MarketingActions = ({ className }: { className?: string }) => (
       params={{ _splat: 'dev/setup' }}
       to="/docs/$"
     >
-      Start building free
+      Start building
       <ArrowRight aria-hidden />
     </Link>
 

@@ -27,8 +27,8 @@ const ISOLATED = [
   "src/ws/realtime-readiness.test.ts",
 ];
 
-// Real builds, watchers and child processes. `pnpm test` still runs them;
-// `pnpm test:unit` skips them for a fast local loop.
+// Real builds, watchers and child processes. `bun run test` still runs them;
+// `bun run test:unit` skips them for a fast local loop.
 const INTEGRATION = [
   "scripts/cli/builder/api-build.test.ts",
   "scripts/cli/builder/package-build.test.ts",

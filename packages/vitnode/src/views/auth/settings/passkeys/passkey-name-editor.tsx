@@ -89,7 +89,6 @@ export const PasskeyNameEditor = ({
           </div>
         </>
       )}
-      mode="all"
       onKeyDown={event => {
         if (event.key !== "Escape") return;
         event.stopPropagation();

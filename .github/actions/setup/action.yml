@@ -1,19 +1,29 @@
 name: Setup
-description: Install pnpm, Node.js and dependencies
+description: Install Bun, Node.js and dependencies
 
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@v6.1.1
-      name: Install pnpm
+    # The version comes from `packageManager` in package.json.
+    - name: Install Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
 
+    # Bun installs the packages; the apps, tests and scripts still run on Node.
     - name: Install Node.js
       uses: actions/setup-node@v7.2.0
       with:
         registry-url: "https://registry.npmjs.org/"
         node-version: 24
-        cache: "pnpm"
+
+    - name: Cache Bun packages
+      uses: actions/cache@v4
+      with:
+        path: ~/.bun/install/cache
+        key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+        restore-keys: bun-${{ runner.os }}-
 
     - name: Install dependencies
       shell: bash
-      run: pnpm install --frozen-lockfile
+      run: bun install --frozen-lockfile

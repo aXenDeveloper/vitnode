@@ -482,7 +482,7 @@ const WarnForm = ({
       formSchema={formSchema}
       layout={rendered => (
         <>
-          <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[17rem_minmax(0,1fr)]">
+          <div className="grid min-h-0 flex-1 overflow-y-auto overscroll-contain md:grid-cols-[17rem_minmax(0,1fr)]">
             <MemberPanel preview={initial} />
             <div className="flex min-w-0 flex-col gap-5 p-6">
               <DialogHeader>

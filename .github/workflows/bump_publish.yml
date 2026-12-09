@@ -59,21 +59,11 @@ jobs:
           git config --global user.name "${{ github.actor }}"
           git config --global user.email "${{ github.actor }}@users.noreply.github.com"
 
-      - uses: pnpm/action-setup@v6.1.1
-        name: Install pnpm
-
-      - name: Install Node.js
-        uses: actions/setup-node@v7.2.0
-        with:
-          registry-url: "https://registry.npmjs.org/"
-          node-version: 24
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup
+        uses: ./.github/actions/setup
 
       - name: Run script to bump version & copy files
-        run: pnpm run release
+        run: bun run release
         id: version-bump
         env:
           VERSION_TYPE: ${{ github.event.inputs.type }}
@@ -84,44 +74,22 @@ jobs:
           GITHUB_OPTION_MODE: ${{ github.event.inputs.mode }}
 
       - name: Build scripts
-        run: pnpm run build:scripts
+        run: bun run build:scripts
 
       - name: Build plugins
-        run: pnpm run build:plugins
+        run: bun run build:plugins
 
-      - name: Publish canary
-        if: ${{ (github.event.inputs.mode == 'bump_and_publish' || github.event.inputs.mode == 'publish') && github.event.inputs.release == 'canary' }}
-        # pnpm publishes the filtered packages in dependency order, so
-        # `@vitnode/api` goes out before `@vitnode/core`; the scaffold follows
-        # only if all of them succeeded.
-        run: |
-          pnpm publish $(printf -- "--filter %s " $(echo $PUBLISHED_PACKAGES | tr ' ' '\n' | grep -vx "$SCAFFOLD_PACKAGE")) --tag canary --no-git-checks --access public
-          pnpm publish --filter "$SCAFFOLD_PACKAGE" --tag canary --no-git-checks --access public
+      - name: Publish to npm
+        if: ${{ github.event.inputs.mode == 'bump_and_publish' || github.event.inputs.mode == 'publish' }}
+        # Bun packs every package, the script checks each tarball (version,
+        # resolved workspace dependencies, license) and only then npm publishes
+        # them with provenance: dependencies first, the scaffold last. One bad
+        # tarball stops the release before anything reaches npm. A version
+        # already on npm is skipped, so a failed run can be repeated in
+        # publish mode.
+        run: bun run release:publish --tag "$NPM_TAG"
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true
-
-      - name: Publish release candidate
-        if: ${{ (github.event.inputs.mode == 'bump_and_publish' || github.event.inputs.mode == 'publish') && github.event.inputs.release == 'release-candidate' }}
-        # pnpm publishes the filtered packages in dependency order, so
-        # `@vitnode/api` goes out before `@vitnode/core`; the scaffold follows
-        # only if all of them succeeded.
-        run: |
-          pnpm publish $(printf -- "--filter %s " $(echo $PUBLISHED_PACKAGES | tr ' ' '\n' | grep -vx "$SCAFFOLD_PACKAGE")) --tag rc --no-git-checks --access public
-          pnpm publish --filter "$SCAFFOLD_PACKAGE" --tag rc --no-git-checks --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true
-
-      - name: Publish stable
-        if: ${{ (github.event.inputs.mode == 'bump_and_publish' || github.event.inputs.mode == 'publish') && github.event.inputs.release == 'stable' }}
-        # pnpm publishes the filtered packages in dependency order, so
-        # `@vitnode/api` goes out before `@vitnode/core`; the scaffold follows
-        # only if all of them succeeded.
-        run: |
-          pnpm publish $(printf -- "--filter %s " $(echo $PUBLISHED_PACKAGES | tr ' ' '\n' | grep -vx "$SCAFFOLD_PACKAGE")) --tag latest --no-git-checks --access public
-          pnpm publish --filter "$SCAFFOLD_PACKAGE" --tag latest --no-git-checks --access public
-        env:
+          NPM_TAG: ${{ github.event.inputs.release == 'stable' && 'latest' || github.event.inputs.release == 'release-candidate' && 'rc' || 'canary' }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
 
@@ -161,20 +129,11 @@ jobs:
         with:
           ref: ${{ needs.bump-version.outputs.sha }}
 
-      - uses: pnpm/action-setup@v6.1.1
-        name: Install pnpm
-
-      - name: Install Node.js
-        uses: actions/setup-node@v7.2.0
-        with:
-          node-version: 24
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup
+        uses: ./.github/actions/setup
 
       - name: Add the published versions to updates.json
-        run: pnpm run release:update-manifest release
+        run: bun run release:update-manifest release
         env:
           RELEASE_TYPE: ${{ github.event.inputs.release }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

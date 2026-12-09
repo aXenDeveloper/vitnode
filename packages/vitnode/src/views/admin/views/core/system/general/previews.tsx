@@ -14,6 +14,7 @@ import {
   resolveSiteIconLinks,
   resolveSiteLogo,
   resolveSiteMetadata,
+  siteImageSizeAttrs,
 } from "@/tanstack/site-settings/web-app";
 
 import type { PreviewPart } from "./spotlight";
@@ -99,11 +100,14 @@ const HeaderLogo = ({
   scheme: "dark" | "light";
 }) => {
   if (model.logo) {
+    const logo = scheme === "dark" ? model.logo.dark : model.logo.light;
+
     return (
       <img
         alt={model.metadata.title}
         className="h-8 w-auto max-w-40 object-contain"
-        src={scheme === "dark" ? model.logo.dark : model.logo.light}
+        src={logo.url}
+        {...siteImageSizeAttrs(logo)}
       />
     );
   }

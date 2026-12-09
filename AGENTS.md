@@ -2,24 +2,27 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-VitNode is a plugin-first framework for community apps: TanStack Start front end, Hono API, Postgres (Drizzle) and an AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). pnpm + Turborepo monorepo; Node `^22.22 || ^24.11 || >=26`.
+VitNode is a plugin-first framework for community apps: TanStack Start front end, Hono API, Postgres (Drizzle) and an AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/web` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api`, the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
 
 ## Commands
 
 ```bash
-pnpm docker:dev          # Postgres (+ services) via docker compose in apps/api
-pnpm db:migrate          # run pending migrations
-pnpm dev                 # build:scripts (CLI) -> build:plugins -> turbo dev; web on :3000, AdminCP at /admin
-pnpm build               # full build (plugins first)
-pnpm lint                # oxlint --type-aware in every package + oxfmt --check
-pnpm lint:fix            # fix lint + format; run before every commit, never commit lint errors
-pnpm test                # vitest across packages (incl. integration); cached by Turborepo, like lint
+bun run docker:dev       # Postgres (+ services) via docker compose in apps/api
+bun run db:migrate       # run pending migrations
+bun run dev              # build:scripts (CLI) -> build:plugins -> turbo dev; web on :3000, AdminCP at /admin
+bun run build            # full build (plugins first)
+bun run lint             # oxlint --type-aware in every package + oxfmt --check
+bun run lint:fix         # fix lint + format; run before every commit, never commit lint errors
+bun run test             # vitest across packages (incl. integration); cached by Turborepo, like lint
 ```
 
-- After changing the `vitnode` CLI (`packages/api/scripts/**`) run `pnpm build:scripts`; after changing a plugin or `@vitnode/core` exports consumed by the app, `pnpm build:plugins` (dev does both on start).
-- Single test: `cd packages/vitnode && pnpm vitest run --project unit src/path/to/file.test.ts` (projects: `unit`, `isolated`, `dom`, `integration` in `packages/api`). Plugins have a plain `vitest run`. `pnpm test:unit` in a package skips integration tests.
-- Migrations: `vitnode db generate` / `vitnode db migrate` (or `pnpm db:prepare` in `apps/api` to generate, apply and seed). Drizzle config lives in `apps/api/drizzle.config.ts`.
-- i18n: `pnpm i18n:check | i18n:create | i18n:update | i18n:update:ai` (proxied to `apps/api`).
+- Always `bun run <script>`: `bun test` and `bun build` are Bun's own test runner and bundler, not the scripts.
+- Publishing goes only through the release workflow's `bun run release:publish` (Bun packs, the script checks every tarball, npm publishes). Never `npm publish` or `bun publish` from a package folder: npm ships `workspace:*` unresolved.
+
+- After changing the `vitnode` CLI (`packages/api/scripts/**`) run `bun run build:scripts`; after changing a plugin or `@vitnode/core` exports consumed by the app, `bun run build:plugins` (dev does both on start).
+- Single test: `cd packages/vitnode && bunx vitest run --project unit src/path/to/file.test.ts` (projects: `unit`, `isolated`, `dom`, `integration` in `packages/api`). Plugins have a plain `vitest run`. `bun run test:unit` in a package skips integration tests.
+- Migrations: `vitnode db generate` / `vitnode db migrate` (or `bun run db:prepare` in `apps/api` to generate, apply and seed). Drizzle config lives in `apps/api/drizzle.config.ts`.
+- i18n: `bun run i18n:check | i18n:create | i18n:update | i18n:update:ai` (proxied to `apps/api`).
 - Seeded admin account for driving the app locally: `test@test.com` / `Test123!`.
 
 ## Layout and architecture
@@ -30,7 +33,7 @@ pnpm test                # vitest across packages (incl. integration); cached by
 - The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and DB rows. Never replace it with the package name.
 - `packages/*` (others): adapters published as plugins — storage (`s3`, `supabase-storage`), email (`nodemailer`, `resend`), payments (`stripe`), search (`elasticsearch`), cron (`node-cron`); `create-vitnode-app` scaffolder; `config` shared tsconfig/lint.
 - `plugins/*`: first-party feature plugins (`blog`, `forum`, `newsroom`, `payments-demo`). `plugins/blog` is the reference shape.
-- `apps/web`: the host app (also vitnode.com + docs in `content/docs`, Fumadocs). It mounts the same Hono API at `/api/*`; `apps/api` is the standalone API build of the same config. Deployable to Node or Cloudflare Workers (`build:cloudflare`).
+- `apps/web`: the host app (also vitnode.com + docs in `content/docs`, Fumadocs). It mounts the same Hono API at `/api/*`; `apps/api` is the standalone API build of the same config. `build` targets Bun (`bun run start` serves it); production deploys to Cloudflare Workers (`build:cloudflare`).
 
 ### Plugins: two halves, one manifest
 
@@ -75,6 +78,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - Mobile-first. Semantic tokens (`bg-background`, `text-foreground`); 3–5 colors, no prominent purple/violet; overriding a background means overriding its text color.
 - Every action button has a `lucide-react` icon (`aria-hidden`) before its label, except Cancel/dismiss. Text links underline on hover (`underline-offset-4 hover:underline`).
 - Tailwind scale only (no `p-[16px]`); spacing with `gap-*`, never `space-*`, never mixing margin/padding with gap on one element; avoid floats/absolute positioning. Body text `leading-relaxed`, ≥14px; `text-balance`/`text-pretty` on headings.
+- After a UI change, check that content doesn't jump: on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.
 
 ### Docs and JSDoc
 
@@ -85,7 +89,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 - Write regression tests in a separate session after a feature works, not while building it.
 - File name selects the environment: `*.test.ts` → node (`unit`, `isolate: false`), `*.test.tsx` → happy-dom (`dom`). No `// @vitest-environment` pragmas. Tests asserting process-wide state go in the `ISOLATED` list, real builds/child processes in `INTEGRATION`, in the package's `vitest.config.ts`.
-- No tests against a real database or any other running service (no `*.postgres.test.ts`): `pnpm test` must pass with nothing started, which is also what lets Turborepo cache `test` and `lint`. Cover queries through the `c.set("db", fake)` seam or `@/tests/memory-db`.
+- No tests against a real database or any other running service (no `*.postgres.test.ts`): `bun run test` must pass with nothing started, which is also what lets Turborepo cache `test` and `lint`. Cover queries through the `c.set("db", fake)` seam or `@/tests/memory-db`.
 - Avoid `vi.mock`; use seams: `c.set("db" | "cache" | "admin" | "events", fake)`, `vi.stubGlobal`, `vi.spyOn`, props/providers. Staff permissions: `grantStaffPermissions` from `@/tests/staff-permissions` on `createTestCache()` from `@/tests/cache` — never mock `check-staff-permission`; assert `200`/`403`. `use-intl` is mocked globally in `packages/vitnode/src/tests/setup.ts` (`t("key")` → `namespace.key`); assert on keys.
 - Test a rule once, in the layer that owns it; search for an existing test before adding one; prefer pure-function tests over renders; collapse near-duplicates into `it.each`. Content Engine route permissions belong in `content/server/permission-matrix.test.ts`. Use fake timers, never real delays.
 - Don't test: wiring an existing mechanism somewhere new, Drizzle schemas/SQL, static config/constants/query keys/`staticData`, third-party or thin wrapper behavior, source text (`readFileSync` + `toContain`), locale JSON contents, CSS classes. Keep security tests (cookie scoping, auth ceremonies, timing-safe paths, open-redirect guards, per-route `403`s) even when they look redundant.

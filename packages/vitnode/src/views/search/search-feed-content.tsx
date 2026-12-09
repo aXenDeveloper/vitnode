@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { RotateCwIcon, SearchXIcon } from "lucide-react";
 import React from "react";
 import {
   useFormatter,
@@ -17,10 +18,19 @@ import { HiddenIcon } from "@/components/hidden-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat, userProfileHref } from "@/components/user-format";
+import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
 import { reactionTitle } from "@/tanstack/reactions/query";
 import { ReactionIcon } from "@/tanstack/reactions/reaction-icon";
 
@@ -856,6 +866,131 @@ const rowKey = (row: TimelineRow): string =>
     ? `group-${row.entries.map(entryKey).join("|")}`
     : entryKey(row);
 
+/** A day's heading before it is measured: the date tile and its rail. */
+const TIMELINE_DAY_HEADER_ESTIMATE_PX = 72;
+/** A timeline card with its rail, before it is measured; banners run taller. */
+const TIMELINE_ROW_ESTIMATE_PX = 200;
+
+interface TimelineDay {
+  key: string;
+  rows: TimelineRow[];
+  /** Entries before reactions are grouped, for the day's count. */
+  size: number;
+}
+
+/**
+ * One month of the timeline. Its days mount only near the screen, so a
+ * profile scrolled back through years keeps a short DOM.
+ */
+const TimelineMonth = ({
+  dayHeading,
+  days,
+  headingId,
+  isLastMonth,
+  owner,
+  title,
+  todayKey,
+}: {
+  dayHeading: (key: string) => string;
+  days: TimelineDay[];
+  headingId: string;
+  isLastMonth: boolean;
+  owner?: SearchTimelineOwner;
+  title: string;
+  todayKey: string;
+}) => {
+  const t = useTranslations("core.search");
+  const list = useWindowVirtualList<HTMLOListElement>({
+    count: days.length,
+    estimateSize: index =>
+      TIMELINE_DAY_HEADER_ESTIMATE_PX +
+      (days.at(index)?.rows.length ?? 1) * TIMELINE_ROW_ESTIMATE_PX,
+    getItemKey: index => days.at(index)?.key ?? index,
+  });
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-4">
+      <h2 className="text-xl font-semibold" id={headingId}>
+        {title}
+      </h2>
+      <ol className="flex flex-col" {...list.listProps}>
+        {list.items.map(virtualDay => {
+          const day = days.at(virtualDay.index);
+          if (!day) return null;
+          const dayIndex = virtualDay.index;
+
+          return (
+            <li
+              className="flex flex-col"
+              key={virtualDay.key}
+              {...list.rowProps(virtualDay)}
+            >
+              <div className="flex gap-3 sm:gap-4">
+                <div className="flex w-12 shrink-0 flex-col items-center">
+                  {dayIndex > 0 && (
+                    <span aria-hidden className="bg-border h-4 w-px" />
+                  )}
+                  <DayTile
+                    date={dayKeyDate(day.key)}
+                    isToday={day.key === todayKey}
+                  />
+                </div>
+                <p
+                  className={cn(
+                    "flex items-center gap-2 text-sm",
+                    dayIndex > 0 && "pt-4",
+                  )}
+                >
+                  <span className="text-foreground font-medium">
+                    {dayHeading(day.key)}
+                  </span>
+                  <span className="text-muted-foreground tabular-nums">
+                    · {t("timeline.items", { count: day.size })}
+                  </span>
+                </p>
+              </div>
+              <ol className="flex flex-col">
+                {day.rows.map((item, itemIndex) => {
+                  const isLast =
+                    isLastMonth &&
+                    dayIndex === days.length - 1 &&
+                    itemIndex === day.rows.length - 1;
+
+                  return (
+                    <li className="flex gap-3 sm:gap-4" key={rowKey(item)}>
+                      <div className="flex w-12 shrink-0 flex-col items-center">
+                        <span aria-hidden className="bg-border h-4 w-px" />
+                        {isTimelineReactionGroup(item) ||
+                        isSearchTimelineReaction(item) ? (
+                          <ReactionRailNode reaction={item.reaction} />
+                        ) : (
+                          <RailNode item={item} />
+                        )}
+                        {!isLast && (
+                          <span aria-hidden className="bg-border w-px grow" />
+                        )}
+                      </div>
+                      <div className="flex min-w-0 flex-1 pt-4">
+                        {isTimelineReactionGroup(item) ? (
+                          <ReactionGroupCard group={item} owner={owner} />
+                        ) : isSearchTimelineReaction(item) ? (
+                          <ReactionCard entry={item} owner={owner} />
+                        ) : (
+                          <TimelineCard item={item} ownerId={owner?.id} />
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};
+
 const SearchTimeline = ({
   items,
   owner,
@@ -863,7 +998,6 @@ const SearchTimeline = ({
   items: SearchTimelineEntry[];
   owner?: SearchTimelineOwner;
 }) => {
-  const t = useTranslations("core.search");
   const format = useFormatter();
   const dayKey = useDayKey();
   const todayKey = dayKey(useNow({ updateInterval: 60_000 }));
@@ -874,102 +1008,27 @@ const SearchTimeline = ({
 
   return (
     <div className="flex flex-col gap-10">
-      {months.map((month, monthIndex) => {
-        const days = groupConsecutive(month.items, item =>
-          dayKey(dateOf(item)),
-        );
-        const headingId = `search-month-${month.key}`;
-
-        return (
-          <section
-            aria-labelledby={headingId}
-            className="flex flex-col gap-4"
-            key={month.key}
-          >
-            <h2 className="text-xl font-semibold" id={headingId}>
-              {format.dateTime(dayKeyDate(month.key), {
-                month: "long",
-                year: "numeric",
-              })}
-            </h2>
-            <ol className="flex flex-col">
-              {days.map((day, dayIndex) => (
-                <li className="flex flex-col" key={day.key}>
-                  <div className="flex gap-3 sm:gap-4">
-                    <div className="flex w-12 shrink-0 flex-col items-center">
-                      {dayIndex > 0 && (
-                        <span aria-hidden className="bg-border h-4 w-px" />
-                      )}
-                      <DayTile
-                        date={dayKeyDate(day.key)}
-                        isToday={day.key === todayKey}
-                      />
-                    </div>
-                    <p
-                      className={cn(
-                        "flex items-center gap-2 text-sm",
-                        dayIndex > 0 && "pt-4",
-                      )}
-                    >
-                      <span className="text-foreground font-medium">
-                        {dayHeading(day.key)}
-                      </span>
-                      <span className="text-muted-foreground tabular-nums">
-                        · {t("timeline.items", { count: day.items.length })}
-                      </span>
-                    </p>
-                  </div>
-                  <ol className="flex flex-col">
-                    {groupTimelineReactions(day.items).map(
-                      (item, itemIndex, rows) => {
-                        const isLast =
-                          monthIndex === months.length - 1 &&
-                          dayIndex === days.length - 1 &&
-                          itemIndex === rows.length - 1;
-
-                        return (
-                          <li
-                            className="flex gap-3 sm:gap-4"
-                            key={rowKey(item)}
-                          >
-                            <div className="flex w-12 shrink-0 flex-col items-center">
-                              <span
-                                aria-hidden
-                                className="bg-border h-4 w-px"
-                              />
-                              {isTimelineReactionGroup(item) ||
-                              isSearchTimelineReaction(item) ? (
-                                <ReactionRailNode reaction={item.reaction} />
-                              ) : (
-                                <RailNode item={item} />
-                              )}
-                              {!isLast && (
-                                <span
-                                  aria-hidden
-                                  className="bg-border w-px grow"
-                                />
-                              )}
-                            </div>
-                            <div className="flex min-w-0 flex-1 pt-4">
-                              {isTimelineReactionGroup(item) ? (
-                                <ReactionGroupCard group={item} owner={owner} />
-                              ) : isSearchTimelineReaction(item) ? (
-                                <ReactionCard entry={item} owner={owner} />
-                              ) : (
-                                <TimelineCard item={item} ownerId={owner?.id} />
-                              )}
-                            </div>
-                          </li>
-                        );
-                      },
-                    )}
-                  </ol>
-                </li>
-              ))}
-            </ol>
-          </section>
-        );
-      })}
+      {months.map((month, monthIndex) => (
+        <TimelineMonth
+          dayHeading={dayHeading}
+          days={groupConsecutive(month.items, item => dayKey(dateOf(item))).map(
+            day => ({
+              key: day.key,
+              rows: groupTimelineReactions(day.items),
+              size: day.items.length,
+            }),
+          )}
+          headingId={`search-month-${month.key}`}
+          isLastMonth={monthIndex === months.length - 1}
+          key={month.key}
+          owner={owner}
+          title={format.dateTime(dayKeyDate(month.key), {
+            month: "long",
+            year: "numeric",
+          })}
+          todayKey={todayKey}
+        />
+      ))}
     </div>
   );
 };
@@ -1047,6 +1106,43 @@ const SearchResultCard = ({ item }: { item: SearchResultItem }) => {
   );
 };
 
+/** A result card before it is measured: a title, two lines and a picture. */
+const RESULT_CARD_ESTIMATE_PX = 160;
+/** Matches the list's `gap-3`. */
+const RESULT_GAP_PX = 12;
+
+/**
+ * The result cards, mounted only near the screen so a long session of
+ * "load more" keeps a short DOM.
+ */
+const SearchResultList = ({ items }: { items: SearchResultItem[] }) => {
+  const list = useWindowVirtualList<HTMLUListElement>({
+    count: items.length,
+    estimateSize: () => RESULT_CARD_ESTIMATE_PX,
+    gap: RESULT_GAP_PX,
+    getItemKey: index => {
+      const item = items.at(index);
+
+      return item ? `${item.itemType}-${item.itemId}` : index;
+    },
+  });
+
+  return (
+    <ul className="flex flex-col gap-3" {...list.listProps}>
+      {list.items.map(row => {
+        const item = items.at(row.index);
+        if (!item) return null;
+
+        return (
+          <li key={row.key} {...list.rowProps(row)}>
+            <SearchResultCard item={item} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+};
+
 export interface SearchFeedListQuery {
   data?: {
     pages: readonly (
@@ -1056,14 +1152,26 @@ export interface SearchFeedListQuery {
   };
   fetchNextPage: () => Promise<unknown>;
   hasNextPage: boolean;
+  isError?: boolean;
+  isFetching?: boolean;
   isFetchingNextPage: boolean;
   isLoading: boolean;
+  refetch?: () => Promise<unknown>;
 }
 
 export const SearchFeedList = ({
   highlight,
   owner,
-  query: { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading },
+  query: {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isError,
+    isFetching,
+    isFetchingNextPage,
+    isLoading,
+    refetch,
+  },
   variant = "list",
 }: {
   highlight?: string;
@@ -1072,6 +1180,7 @@ export const SearchFeedList = ({
   variant?: SearchFeedVariant;
 }) => {
   const t = useTranslations("core.search");
+  const tErrors = useTranslations("core.global.errors");
   const pattern = React.useMemo(
     () => searchHighlightPattern(searchHighlightWords(highlight)),
     [highlight],
@@ -1107,6 +1216,33 @@ export const SearchFeedList = ({
           <Skeleton className="h-24 w-full rounded-xl" key={id} />
         ))}
       </div>
+    );
+  }
+
+  // A failed first page must never read as "nothing found".
+  if (isError === true && !data) {
+    return (
+      <Empty className="border" role="alert">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <SearchXIcon aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
+          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
+        </EmptyHeader>
+        {refetch ? (
+          <EmptyContent>
+            <Button
+              isLoading={isFetching}
+              onClick={() => void refetch()}
+              variant="outline"
+            >
+              <RotateCwIcon aria-hidden="true" />
+              {tErrors("try_again")}
+            </Button>
+          </EmptyContent>
+        ) : null}
+      </Empty>
     );
   }
 
@@ -1147,13 +1283,7 @@ export const SearchFeedList = ({
   return (
     <SearchHighlightContext value={pattern}>
       <div className="flex flex-col gap-3">
-        {items.map(item => (
-          <SearchResultCard
-            item={item}
-            key={`${item.itemType}-${item.itemId}`}
-          />
-        ))}
-
+        <SearchResultList items={items} />
         {loadMore}
       </div>
     </SearchHighlightContext>

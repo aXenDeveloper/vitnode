@@ -1,6 +1,6 @@
 ---
 title: Contributing
-description: Set up the VitNode repository locally with pnpm and Docker, run the same build, lint and test checks as CI, and submit a pull request.
+description: Set up the VitNode repository locally with Bun and Docker, run the same build, lint and test checks as CI, and submit a pull request.
 icon: HeartHandshake
 ---
 
@@ -8,8 +8,9 @@ Contributions to VitNode are always welcome, whether it's a bug fix, a new featu
 
 ## Before you begin
 
-- **Node.js** `^22.22.0`, `^24.11.0` or `26` and later (the `engines` range in the root `package.json`).
-- **pnpm**. The repository is a pnpm workspace (`packageManager: pnpm@12.21.0`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`), and CI uses pnpm too, so use it rather than bun or npm here. With Corepack, `corepack enable` picks the right version.
+- **Node.js** `^22.22.0`, `^24.15.0` or `26` and later (the `engines` range in the root `package.json`).
+- **Bun**, as the package manager. The repository is a Bun workspace (`packageManager: bun@1.4.5`, `bun.lock`, `workspaces` in the root `package.json`), and CI uses Bun too, so use it rather than pnpm or npm here. The website in `apps/web` runs on Bun too (`bun --bun`); `apps/api`, the CLI and the tests run on Node.js.
+- Run scripts with `bun run <script>`. `bun test` and `bun build` are Bun's own test runner and bundler, not the repository's scripts.
 - **Docker**, for the local PostgreSQL and Redis containers. Without Docker, point `POSTGRES_URL` in `apps/api/.env` and `apps/web/.env` at your own database.
 
 ## Set up the repository
@@ -22,7 +23,7 @@ Contributions to VitNode are always welcome, whether it's a bug fix, a new featu
 ```bash
 git clone https://github.com/aXenDeveloper/vitnode.git
 cd vitnode
-pnpm install
+bun install
 ```
 
 </Step>
@@ -31,7 +32,7 @@ pnpm install
 ### Start the database
 
 ```bash
-pnpm docker:dev
+bun run docker:dev
 ```
 
 This starts PostgreSQL and Redis in Docker, using `apps/api/docker-compose.yml`. The apps read their connection settings from `apps/web/.env` and `apps/api/.env`; copy each `.env.example` next to it to `.env` if you do not have them yet.
@@ -42,23 +43,23 @@ This starts PostgreSQL and Redis in Docker, using `apps/api/docker-compose.yml`.
 ### Start the dev servers
 
 ```bash
-pnpm dev
+bun run dev
 ```
 
-`dev` builds the CLI scripts and the plugins, then starts every app with Turborepo. Before any of them starts, Turborepo runs `db:prepare` in `apps/api` once, which generates and applies migrations and seeds the initial data. If you start `apps/web` on its own (`cd apps/web && pnpm dev`), run `pnpm --filter api db:prepare` first: the schema belongs to `apps/api`.
+`dev` builds the CLI scripts and the plugins, then starts every app with Turborepo. Before any of them starts, Turborepo runs `db:prepare` in `apps/api` once, which generates and applies migrations and seeds the initial data. If you start `apps/web` on its own (`cd apps/web && bun run dev`), run `bun run --filter api db:prepare` first: the schema belongs to `apps/api`.
 
 Every package also starts `tsc --watch`, six TypeScript programs in this repository. If that is more memory than your machine has to spare, start without them:
 
 ```bash
-VITNODE_DEV_TYPECHECK=0 pnpm dev
+VITNODE_DEV_TYPECHECK=0 bun run dev
 ```
 
-The apps and the plugin rebuilds run as before. Type errors then come from your editor, `pnpm build:plugins` and CI instead of the terminal. See [Run without the type checker](/docs/dev/cli/dev#run-without-the-type-checker).
+The apps and the plugin rebuilds run as before. Type errors then come from your editor, `bun run build:plugins` and CI instead of the terminal. See [Run without the type checker](/docs/dev/cli/dev#run-without-the-type-checker).
 
 </Step>
 </Steps>
 
-Open `http://localhost:3000` for the website, the AdminCP at `/admin` and the live docs at `/docs`. On a fresh database, the first account you register becomes the administrator. To fill the install with members, roles and forum conversations, run `pnpm demo:seed` ([Demo data](/docs/dev/demo-data)).
+Open `http://localhost:3000` for the website, the AdminCP at `/admin` and the live docs at `/docs`. On a fresh database, the first account you register becomes the administrator. To fill the install with members, roles and forum conversations, run `bun run demo:seed` ([Demo data](/docs/dev/demo-data)).
 
 ## Repository layout
 
@@ -78,29 +79,29 @@ Open `http://localhost:3000` for the website, the AdminCP at `/admin` and the li
 
 ### Deploy the website to Cloudflare
 
-`apps/web` builds for Node by default. `pnpm build:cloudflare` builds the same app as one Cloudflare Worker - site, API and realtime hub - with the settings in `apps/web/wrangler.jsonc`. Build the CLI and plugins first, as in [Run the checks](#run-the-checks), then from `apps/web`:
+`apps/web` builds for Bun by default, and `bun run start` serves that build. `bun run build:cloudflare` builds the same app as one Cloudflare Worker - site, API and realtime hub - with the settings in `apps/web/wrangler.jsonc`. Build the CLI and plugins first, as in [Run the checks](#run-the-checks), then from `apps/web`:
 
 ```bash
-pnpm build:cloudflare
-pnpm preview:cloudflare   # local workerd, reads .dev.vars (copy .dev.vars.example)
-pnpm deploy:cloudflare
+bun run build:cloudflare
+bun run preview:cloudflare   # local workerd, reads .dev.vars (copy .dev.vars.example)
+bun run deploy:cloudflare
 ```
 
-Set `POSTGRES_URL`, `VITNODE_WEB_URL` and `CRON_SECRET` once with `npx wrangler secret put <NAME>`, plus the Supabase and Stripe keys the site uses. Leave `REDIS_URL` unset. Run migrations from your machine or CI with `pnpm --filter api db:migrate` against the production database before each deploy. Images are stored as uploaded on Workers, because re-encoding needs `sharp`. [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare) explains the Worker itself.
+Set `POSTGRES_URL`, `VITNODE_WEB_URL` and `CRON_SECRET` once with `npx wrangler secret put <NAME>`, plus the Supabase and Stripe keys the site uses. Leave `REDIS_URL` unset. Run migrations from your machine or CI with `bun run --filter api db:migrate` against the production database before each deploy. Images are stored as uploaded on Workers, because re-encoding needs `sharp`. [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare) explains the Worker itself.
 
 ## Run the checks
 
 Before opening a pull request, run what GitHub Actions runs, from the repository root:
 
-| Command              | What it checks                                                          |
-| :------------------- | :---------------------------------------------------------------------- |
-| `pnpm build:scripts` | Builds the `vitnode` CLI (`packages/vitnode/dist/scripts`)              |
-| `pnpm build:plugins` | Builds every plugin and adapter package with tsdown, with type checking |
-| `pnpm build`         | Builds every app                                                        |
-| `pnpm lint`          | Runs oxlint in every package and checks formatting with oxfmt           |
-| `pnpm test`          | Runs every package's tests                                              |
+| Command                 | What it checks                                                          |
+| :---------------------- | :---------------------------------------------------------------------- |
+| `bun run build:scripts` | Builds the `vitnode` CLI (`packages/vitnode/dist/scripts`)              |
+| `bun run build:plugins` | Builds every plugin and adapter package with tsdown, with type checking |
+| `bun run build`         | Builds every app                                                        |
+| `bun run lint`          | Runs oxlint in every package and checks formatting with oxfmt           |
+| `bun run test`          | Runs every package's tests                                              |
 
-CI runs the build steps in that order, because the apps and tests read the built CLI and plugins. `pnpm lint:fix` fixes formatting and most lint errors for you; run it before you commit.
+CI runs the build steps in that order, because the apps and tests read the built CLI and plugins. `bun run lint:fix` fixes formatting and most lint errors for you; run it before you commit.
 
 ## Docs for AI agents
 
@@ -152,7 +153,7 @@ Write each decision as a question in the reader's words, followed by where the a
 
 The shared workflow (inspect first, skip answered questions, ask dependent questions after their answer, work without a structured question tool, report the result) lives once in `apps/web/src/docs/implementation/prompt.ts`. Do not repeat it in a guide, and do not copy the tutorial into the metadata: the prompt links to it.
 
-To check your prompt, run `pnpm dev`, open the guide, and open the preview with the eye button next to **Copy implementation prompt**. Every link should open, and every decision should make sense for a project that has never heard of the guide's example plugin. A typo in the field, such as an unknown key or a link that is not a `/docs/` path, fails the docs build with the file name. YAML reads `key: value` inside a list item as an object, so wrap a line that contains `: ` in single quotes.
+To check your prompt, run `bun run dev`, open the guide, and open the preview with the eye button next to **Copy implementation prompt**. Every link should open, and every decision should make sense for a project that has never heard of the guide's example plugin. A typo in the field, such as an unknown key or a link that is not a `/docs/` path, fails the docs build with the file name. YAML reads `key: value` inside a list item as an object, so wrap a line that contains `: ` in single quotes.
 
 ---
 
@@ -161,7 +162,7 @@ To check your prompt, run `pnpm dev`, open the guide, and open the preview with 
 1. **Keep it focused.** One feature or bug fix per pull request.
 2. **Follow the conventions** in `AGENTS.md` at the repository root: no `any`, arrow function components, semantic design tokens, i18n keys from APIs.
 3. **Add regression tests once the feature works.** Tests are there to catch regressions, so write them after the feature is done, following the "Testing" section of `AGENTS.md` (what to test, what not to test, and how to mock).
-4. **Document new features** in `apps/web/content/docs`, and run `pnpm lint:fix` before you commit.
+4. **Document new features** in `apps/web/content/docs`, and run `bun run lint:fix` before you commit.
 
 ## Related
 

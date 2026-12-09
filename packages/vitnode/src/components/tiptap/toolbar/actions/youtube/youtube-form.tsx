@@ -38,7 +38,6 @@ export const YoutubeForm = () => {
         },
       ]}
       formSchema={formSchema}
-      mode="all"
       onSubmit={({ src }) => {
         editor.chain().focus().setYoutubeVideo({ src }).run();
         setOpen?.(false);

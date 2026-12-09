@@ -68,7 +68,75 @@ export const uploadedNodeAttrs = (
         size: result.size,
         src: result.url,
         uploadId: null,
+        ...(result.kind === "video"
+          ? { naturalHeight: result.height, naturalWidth: result.width }
+          : {}),
       };
+
+const VIDEO_SIZE_TIMEOUT_MS = 10_000;
+
+const positiveSize = (value: number): null | number =>
+  Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+
+/**
+ * The pixel size of a local video file, read from its metadata in the
+ * browser; `null` when the browser cannot read it (an unsupported codec) or
+ * takes too long. Never rejects.
+ */
+const readVideoSize = async (
+  file: File,
+): Promise<null | { height: number; width: number }> =>
+  new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    const finish = (size: null | { height: number; width: number }) => {
+      clearTimeout(timeout);
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(url);
+      resolve(size);
+    };
+    const timeout = setTimeout(() => {
+      finish(null);
+    }, VIDEO_SIZE_TIMEOUT_MS);
+
+    video.preload = "metadata";
+    video.muted = true;
+    video.addEventListener(
+      "loadedmetadata",
+      () => {
+        const width = positiveSize(video.videoWidth);
+        const height = positiveSize(video.videoHeight);
+        finish(width === null || height === null ? null : { height, width });
+      },
+      { once: true },
+    );
+    video.addEventListener(
+      "error",
+      () => {
+        finish(null);
+      },
+      { once: true },
+    );
+    video.src = url;
+  });
+
+/** Uploads `file`; for a video, also reads its size so the player can reserve it. */
+const uploadWithSize = async (
+  runtime: EditorUploadRuntime,
+  file: File,
+): Promise<EditorUploadResult> => {
+  if (!isEditorVideoMimeType(file.type)) return runtime.upload(file);
+
+  const [result, size] = await Promise.all([
+    runtime.upload(file),
+    readVideoSize(file),
+  ]);
+
+  return size === null || result.kind !== "video"
+    ? result
+    : { ...result, height: size.height, width: size.width };
+};
 
 /** The kind a picked, dropped or pasted file would be uploaded as. */
 export const editorUploadKindOf = (file: File): EditorUploadKind | null => {
@@ -175,8 +243,7 @@ const startUpload = (
     uploadId: string;
   },
 ) => {
-  runtime
-    .upload(file)
+  uploadWithSize(runtime, file)
     .then(result => {
       finished.set(uploadId, result);
       settleUpload(editor, uploadId, uploadedNodeAttrs(result));

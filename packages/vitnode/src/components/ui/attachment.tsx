@@ -182,17 +182,16 @@ function AttachmentActions({
 
 /**
  * A small ghost icon {@link Button} for one action (size `"icon-xs"` by
- * default). Has a generic `aria-label`; pass your own describing the action.
+ * default). Requires an `aria-label` naming the action, such as "Remove photo.jpg".
  */
 function AttachmentAction({
   className,
   variant,
   size = "icon-xs",
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button> & { "aria-label": string }) {
   return (
     <Button
-      aria-label="Attachment action"
       className={cn("pointer-coarse:size-10", className)}
       data-slot="attachment-action"
       size={size}

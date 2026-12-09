@@ -28,19 +28,16 @@ export class PrerenderDomainsError extends Error {
 /**
  * Expands canonical paths into the public URL of each enabled locale -
  * prefixes and translated `routePaths` included - for Nitro's
- * `prerender.routes`, passed through the `nitro` option of `vitnode()`.
+ * `prerender.routes`, passed to `nitro()` from `nitro/vite`.
  * Duplicates are removed.
  *
  * @throws {@link PrerenderDomainsError} when `i18n.domains` is set.
  *
  * @example
  * ```ts
- * vitnode({
- *   appRoot: import.meta.dirname,
- *   nitro: {
- *     prerender: {
- *       routes: prerenderRoutes({ i18n: vitNodeConfig.i18n, paths: ["/", "/about"] }),
- *     },
+ * nitro({
+ *   prerender: {
+ *     routes: prerenderRoutes({ i18n: vitNodeConfig.i18n, paths: ["/", "/about"] }),
  *   },
  * });
  * ```

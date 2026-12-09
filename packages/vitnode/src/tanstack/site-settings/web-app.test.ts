@@ -170,8 +170,8 @@ describe("resolveSiteLogo and resolveSiteMetadata", () => {
     expect(
       resolveSiteLogo({ logo: image("https://cdn/l.png"), version: "1" }),
     ).toEqual({
-      dark: "https://cdn/l.png",
-      light: "https://cdn/l.png",
+      dark: image("https://cdn/l.png"),
+      light: image("https://cdn/l.png"),
     });
     expect(
       resolveSiteLogo({ logoDark: image("https://cdn/d.png"), version: "1" }),

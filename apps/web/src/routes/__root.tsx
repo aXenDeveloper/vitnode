@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import geistLatinExt from '@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2?url'
 import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { ThemeScript } from '@vitnode/core/components/theme-script'
@@ -30,6 +31,31 @@ import { vitNodeConfig } from '@/vitnode.config'
 import appCss from '../styles.css?url'
 
 const { editor, i18n, logo, theme } = vitNodeConfig
+
+interface FontPreload {
+  as: 'font'
+  crossOrigin: 'anonymous'
+  href: string
+  rel: 'preload'
+  type: 'font/woff2'
+}
+
+const preloadFont = (href: string): FontPreload => ({
+  as: 'font',
+  crossOrigin: 'anonymous',
+  href,
+  rel: 'preload',
+  type: 'font/woff2',
+})
+
+/**
+ * The Geist subsets a page needs at first paint. Polish letters (ą, ę, ł, ż…)
+ * live in latin-ext; without a preload they swap in late and the text reflows.
+ */
+const fontPreloads = (locale: string): FontPreload[] =>
+  locale === i18n.defaultLocale
+    ? [preloadFont(geistLatin)]
+    : [preloadFont(geistLatin), preloadFont(geistLatinExt)]
 
 export interface RootRouterContext {
   queryClient: QueryClient
@@ -64,13 +90,7 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
         ...(matches.some(({ routeId }) => isDocsRouteId(routeId))
           ? []
           : [{ href: withoutHmrTimestamp(appCss), rel: 'stylesheet' }]),
-        {
-          as: 'font',
-          crossOrigin: 'anonymous',
-          href: geistLatin,
-          rel: 'preload',
-          type: 'font/woff2',
-        },
+        ...fontPreloads(match.context.locale),
         ...site.links,
       ],
       meta: [

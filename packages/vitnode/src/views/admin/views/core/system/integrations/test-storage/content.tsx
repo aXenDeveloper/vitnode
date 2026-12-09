@@ -26,6 +26,7 @@ import { fetcherClient } from "@/lib/fetcher-client";
 export const ContentTestStorage = () => {
   const t = useTranslations("admin.system.integrations.storage.test");
   const tError = useTranslations("core.global.errors");
+  const tGlobal = useTranslations("core.global");
   const [fileName, setFileName] = React.useState<string>();
   const inputRef = React.useRef<HTMLInputElement>(null);
 
@@ -121,8 +122,16 @@ export const ContentTestStorage = () => {
         </AttachmentContent>
         {upload.data ? (
           <AttachmentActions>
-            <AttachmentAction onClick={reset} type="button">
-              <XIcon />
+            <AttachmentAction
+              aria-label={
+                fileName
+                  ? tGlobal("remove_named", { name: fileName })
+                  : tGlobal("remove")
+              }
+              onClick={reset}
+              type="button"
+            >
+              <XIcon aria-hidden />
             </AttachmentAction>
           </AttachmentActions>
         ) : (

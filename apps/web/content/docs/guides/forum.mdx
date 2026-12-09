@@ -162,6 +162,38 @@ Add `forumId` to the query for one forum's topics only. Each topic in the
 response carries `replies.first` and `replies.latest`, its first and two
 newest public comments.
 
+## Pin topics to the top
+
+A moderator can pin a topic - an announcement, the rules, an FAQ - so it opens
+its forum's feed. On the topic page, **Pin** sits next to **Edit** for anyone
+with the **Edit** permission on **Topics** in that forum (see
+[Grant moderators a forum](#grant-moderators-a-forum)); **Unpin** puts the
+topic back in its place.
+
+In a forum's own feed (`/forum/:slug`), pinned topics come first in every sort,
+the most recently pinned on top, with a **Pinned** badge. They stay there under
+**Top** and **Most viewed** whatever the time range. The `/forum` feed across
+every forum ignores pins, so one forum's announcement never outranks another
+forum's topics. A pin reaches the feed at once.
+
+Pin or unpin from your own code with the same route, as a signed-in moderator:
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const res = await fetcher({
+  plugin: '@vitnode/forum',
+  method: 'put',
+  module: 'forum',
+  path: '/topics/{id}/pin',
+  args: { params: { id: 42 }, body: { pinned: true } },
+})
+```
+
+It answers `403` to anyone without the permission. `GET` on the same path says
+whether the topic is pinned and whether the viewer may pin it. Each change
+emits [`forum.topic.pinned` or `forum.topic.unpinned`](/docs/dev/events/built-in-events#forum-events-vitnodeforum).
+
 ## Arrange widgets on the forum home
 
 `/forum` is an [editable page](/docs/dev/widgets/editable-pages) with three
@@ -302,6 +334,7 @@ public forum: authors edit their own, and moderators step in right there or in
 ModCP.
 
 Moderator permissions for topics and comments are scoped by forum. Give a
-moderator role **Edit** and **Approve** on **Topics** and **Comments**, and pick
+moderator role **Edit** (which also lets them [pin topics](#pin-topics-to-the-top))
+and **Approve** on **Topics** and **Comments**, and pick
 the forums it covers - a single forum, or a forum and everything below it. See
 [Scoped permissions](/docs/dev/moderation/scoped-permissions).

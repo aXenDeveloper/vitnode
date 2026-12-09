@@ -168,9 +168,9 @@
         "notes": {
           "desc": "Prywatny notatnik. Widzisz go tylko Ty.",
           "error": "Nie zapisano - pisz dalej, aby spróbować ponownie",
-          "placeholder": "Wszystko, co warto zapamiętać...",
+          "placeholder": "Wszystko, co warto zapamiętać…",
           "saved": "Zapisano",
-          "saving": "Zapisywanie...",
+          "saving": "Zapisywanie…",
           "title": "Notatki"
         },
         "panel": {
@@ -251,7 +251,7 @@
               "desc": "{count, plural, one {Twój pakiet nie publikuje informacji o aktualizacjach, więc VitNode nie wie, czy istnieje nowsza wersja.} other {Żaden z Twoich pakietów ({count}) nie publikuje informacji o aktualizacjach, więc VitNode nie wie, czy istnieją nowsze wersje.}}"
             },
             "running": {
-              "title": "Trwa sprawdzanie aktualizacji...",
+              "title": "Trwa sprawdzanie aktualizacji…",
               "desc": "Wyniki pojawią się tutaj po zakończeniu sprawdzania."
             },
             "not_checked": {
@@ -274,7 +274,7 @@
           },
           "no_info_count": "{total, plural, one {{count} z # pakietu} other {{count} z # pakietów}}",
           "checked": {
-            "running": "Trwa sprawdzanie...",
+            "running": "Trwa sprawdzanie…",
             "failed": "Ostatnie sprawdzenie nie powiodło się <date></date>",
             "stale": "Sprawdzono <date></date>, wymaga ponownego sprawdzenia",
             "never": "Nigdy nie sprawdzono",
@@ -694,7 +694,7 @@
             "keywords": "ostrzeżenie, punkty, sankcje, wygaśnięcie, wykroczenia"
           }
         },
-        "placeholder": "Szukaj ustawień, stron i użytkowników...",
+        "placeholder": "Szukaj ustawień, stron i użytkowników…",
         "recent": "Ostatnio otwierane",
         "results": "Strony i ustawienia",
         "searching_users": "Szukanie użytkowników…",
@@ -744,7 +744,7 @@
         "desc": "Czy na pewno chcesz usunąć rolę „{name}”? Tej czynności nie można cofnąć.",
         "descWithUsers": "Rola „{name}” jest przypisana do {count, plural, one {# użytkownika} few {# użytkowników} many {# użytkowników} other {# użytkowników}}. Wybierz inną rolę, do której chcesz ich przenieść przed usunięciem. Tej czynności nie można cofnąć.",
         "moveToLabel": "Przenieś użytkowników do",
-        "selectRole": "Wybierz rolę...",
+        "selectRole": "Wybierz rolę…",
         "success": "Usunięto rolę",
         "successDesc": "Rola została trwale usunięta.",
         "successDescMoved": "{count, plural, one {# użytkownik został} few {# użytkowników zostało} many {# użytkowników zostało} other {# użytkowników zostało}} przeniesionych do „{name}”, a rola została trwale usunięta.",
@@ -854,7 +854,7 @@
         },
         "openUsersTooltip": "Wyświetl użytkowników z tą rolą",
         "role": "Rola",
-        "searchPlaceholder": "Szukaj ról po nazwie...",
+        "searchPlaceholder": "Szukaj ról po nazwie…",
         "updatedAt": "Zaktualizowano",
         "usersCount": "Liczba użytkowników"
       },
@@ -944,6 +944,8 @@
           "load_more": "Wczytaj więcej",
           "loading": "Wczytywanie…",
           "empty": "Nic nie pasuje do wyszukiwania.",
+          "load_error": "Nie udało się wczytać zasobów. Sprawdź połączenie i spróbuj ponownie.",
+          "retry": "Spróbuj ponownie",
           "removed": "Usunięty",
           "removed_desc": "Ten zasób już nie istnieje. Usuń go przed zapisaniem.",
           "remove": "Usuń {name}",
@@ -2112,7 +2114,7 @@
           "title": "Nie znaleziono użytkowników"
         },
         "roles": "Role",
-        "searchPlaceholder": "Szukaj użytkowników po adresie e-mail lub nazwie...",
+        "searchPlaceholder": "Szukaj użytkowników po adresie e-mail lub nazwie…",
         "user": "Użytkownik",
         "deletionScheduled": "Usunięcie zaplanowane",
         "deletionScheduledDesc": "To konto zostanie usunięte {date}.",
@@ -2548,6 +2550,10 @@
       "overview": {
         "title": "Przegląd AI",
         "desc": "Ile kosztuje AI, na co idą pieniądze i na ile pewne są te liczby.",
+        "load_error": {
+          "title": "Nie udało się wczytać użycia AI",
+          "desc": "Sprawdź połączenie i spróbuj ponownie."
+        },
         "disabled": {
           "title": "AI jest wyłączone na całej stronie",
           "desc": "Żadna funkcja AI nie zadziała, dopóki nie zostanie włączona ponownie.",
@@ -2749,7 +2755,7 @@
             "desc": "Zostaw limit domyślny, aby używać wartości dostarczonej przez wtyczkę."
           }
         },
-        "search": "Szukaj akcji...",
+        "search": "Szukaj akcji…",
         "daily_limit": "{count, plural, one {# użycie} few {# użycia} many {# użyć} other {# użycia}} na użytkownika dziennie",
         "toggle_label": "Włącz {title}",
         "toggled": {
@@ -4274,7 +4280,7 @@
         "max_size": "Maksymalny rozmiar pliku: {size}",
         "remove": "Usuń plik",
         "replace": "Zmień plik",
-        "uploading": "Przesyłanie...",
+        "uploading": "Przesyłanie…",
         "cancel_upload": "Anuluj przesyłanie",
         "cancel_upload_named": "Anuluj przesyłanie {name}",
         "upload_progress_named": "Przesyłanie {name}",
@@ -4318,7 +4324,7 @@
       },
       "language": "Język",
       "language_switcher": "Zmień język",
-      "loading": "Ładowanie...",
+      "loading": "Ładowanie…",
       "navigation_progress": "Ładowanie strony…",
       "login": "Zaloguj się",
       "next": "Dalej",
@@ -4352,7 +4358,7 @@
       "remove_named": "Usuń {name}",
       "results_not_found": "Brak wyników",
       "save": "Zapisz",
-      "search_placeholder": "Szukaj...",
+      "search_placeholder": "Szukaj…",
       "search_dialog": {
         "desc": "Znajduj artykuły, tematy i komentarze już podczas pisania.",
         "open": "Otwórz wyszukiwanie",
@@ -4371,6 +4377,7 @@
       },
       "theme_switcher": "Zmień motyw",
       "toggle_sidebar": "Przełącz pasek boczny",
+      "skip_to_content": "Przejdź do treści",
       "user_bar": {
         "admin_cp": "Panel administratora",
         "edit_widgets": "Edytuj widżety",
@@ -4688,6 +4695,10 @@
       "hidden": "{type} (ukryte)",
       "more_authors": "{count, plural, one {# inna osoba} few {# inne osoby} many {# innych osób} other {# innej osoby}}",
       "empty": "Nic tu jeszcze nie ma.",
+      "load_error": {
+        "title": "Nie udało się wczytać wyników",
+        "desc": "Sprawdź połączenie i spróbuj ponownie."
+      },
       "loadMore": "Wczytaj więcej",
       "loading": "Wczytywanie…",
       "nav": {
@@ -5391,7 +5402,7 @@
         "deletedContentDesc": "\"{name}\" i cała jego zawartość zostały usunięte.",
         "content": {
           "intro": "\"{name}\" nadal zawiera treści. Najpierw wybierz, co się z nimi stanie.",
-          "checking": "Sprawdzanie zawartości...",
+          "checking": "Sprawdzanie zawartości…",
           "loadError": "Nie udało się sprawdzić zawartości.",
           "retry": "Spróbuj ponownie",
           "action": "Co zrobić z zawartością",

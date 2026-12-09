@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "release": "tsx ./scripts/bump-version/bump-version.ts",
+    "release:publish": "tsx ./scripts/publish/publish-packages.ts",
     "release:update-manifest": "tsx ./scripts/update-manifest/publish-update-manifest.ts",
     "demo:seed": "tsx ./scripts/demo/demo.ts",
     "db:migrate": "turbo db:migrate",
@@ -12,36 +13,49 @@
     "build:plugins": "turbo build:plugins",
     "build": "turbo build",
     "start": "turbo start",
-    "dev": "pnpm build:scripts && turbo build:plugins && turbo dev -- --no-db-prepare",
-    "lint": "turbo lint && pnpm format:check",
-    "lint:fix": "turbo lint:fix && pnpm format",
+    "dev": "bun run build:scripts && turbo build:plugins && turbo dev -- --no-db-prepare",
+    "lint": "turbo lint && bun run format:check",
+    "lint:fix": "turbo lint:fix && bun run format",
     "format": "oxfmt \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "format:check": "oxfmt --check \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "test": "turbo test",
-    "i18n:create": "cd apps/api && pnpm run i18n:create",
-    "i18n:check": "cd apps/api && pnpm run i18n:check",
-    "i18n:delete": "cd apps/api && pnpm run i18n:delete",
-    "i18n:update": "cd apps/api && pnpm run i18n:update",
-    "i18n:update:ai": "cd apps/api && pnpm run i18n:update:ai",
+    "i18n:create": "cd apps/api && bun run i18n:create",
+    "i18n:check": "cd apps/api && bun run i18n:check",
+    "i18n:delete": "cd apps/api && bun run i18n:delete",
+    "i18n:update": "cd apps/api && bun run i18n:update",
+    "i18n:update:ai": "cd apps/api && bun run i18n:update:ai",
     "doctor": "npx react-doctor@latest"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@vitnode/config": "workspace:*",
-    "oxfmt": "^0.81.0",
+    "oxfmt": "^0.82.0",
     "react-doctor": "^0.9.23",
     "tsx": "^4.23.15",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "7.1.0-beta",
     "zod": "^4.6.6"
   },
   "engines": {
-    "node": "^22.22.0 || ^24.11.0 || >=26.0.0"
+    "node": "^22.22.0 || ^24.15.0 || >=26.0.0"
   },
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "apps/*",
     "packages/*",
     "plugins/*"
-  ]
+  ],
+  "trustedDependencies": [
+    "@swc/core",
+    "esbuild",
+    "sharp",
+    "unrs-resolver"
+  ],
+  "overrides": {
+    "next@>=16.2.0 <16.3.6": "~16.3.8",
+    "seroval@<1.6.3": "^1.6.8",
+    "seroval-plugins@<1.6.3": "^1.6.8",
+    "esbuild@>=0.27.3 <0.28.1": "^0.28.2",
+    "http-cache-semantics@<4.2.1": "^4.3.0"
+  }
 }

@@ -249,7 +249,7 @@ export const LightboxDialog = ({
               className="pointer-events-none absolute inset-0 flex flex-col justify-between transition-opacity duration-150 motion-reduce:transition-none"
               ref={chromeRef}
             >
-              <div className="flex items-center justify-between gap-2 bg-linear-to-b from-black/50 to-transparent p-3 sm:p-4">
+              <div className="flex items-center justify-between gap-2 bg-linear-to-b from-black/50 to-transparent p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:p-4 sm:pt-[max(1rem,env(safe-area-inset-top))] sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]">
                 <p
                   aria-live="polite"
                   className="ps-2 text-sm leading-relaxed text-white/90 tabular-nums"
@@ -314,7 +314,7 @@ export const LightboxDialog = ({
                 </div>
               ) : null}
 
-              <div className="flex min-h-16 items-end justify-center bg-linear-to-t from-black/50 to-transparent p-4 text-sm leading-relaxed">
+              <div className="flex min-h-16 items-end justify-center bg-linear-to-t from-black/50 to-transparent p-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-sm leading-relaxed">
                 {footer && item ? (
                   <div className="pointer-events-auto">
                     {footer(item, selected)}

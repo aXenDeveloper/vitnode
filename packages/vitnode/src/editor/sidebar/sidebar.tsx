@@ -57,7 +57,7 @@ const EditorSidebarPanels = ({
     <aside
       aria-label={t("title")}
       className={cn(
-        "border-border bg-card text-card-foreground fixed start-0 end-0 bottom-0 z-40 flex max-h-(--editor-sheet-height) flex-col overflow-hidden rounded-t-2xl border-t shadow-lg transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none md:start-auto md:top-0 md:max-h-none md:w-(--editor-sidebar-width) md:rounded-none md:border-s md:border-t-0 md:shadow-none",
+        "border-border bg-card text-card-foreground fixed start-0 end-0 bottom-0 z-40 flex max-h-(--editor-sheet-height) flex-col overflow-hidden rounded-t-2xl border-t pb-[env(safe-area-inset-bottom)] shadow-lg transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none md:start-auto md:top-0 md:max-h-none md:w-(--editor-sidebar-width) md:rounded-none md:border-s md:border-t-0 md:pb-0 md:shadow-none",
         closing ? SIDEBAR_CLOSED_CLASS : SIDEBAR_OPEN_CLASS,
       )}
       style={EDITOR_SHELL_STYLE}

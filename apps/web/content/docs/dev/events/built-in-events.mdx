@@ -14,21 +14,22 @@ events of your own, start with [Events](/docs/dev/events). A listener names its
 event with the event's **definition**, so each section says which export to
 import. You never register another plugin's definition yourself.
 
-| Domain                                          | Names                                      | Import the definition from                    |
-| :---------------------------------------------- | :----------------------------------------- | :-------------------------------------------- |
-| [Core](#core-events-vitnodecore)                | `user.*`, `file.editor.uploaded`, `role.*` | `@vitnode/api/events/users`, `files`, `roles` |
-| [Notifications](#notification-events)           | `notifications.*`                          | `@vitnode/api/events/notifications`           |
-| [Moderation](#moderation-events)                | `moderation.*`                             | `@vitnode/api/events/moderation`              |
-| [Reactions](#reaction-events)                   | `reaction.*`, `reputation.changed`         | `@vitnode/api/events/reactions`               |
-| [AI](#ai-events)                                | `ai.run.*`, `files.alt.updated`            | `@vitnode/api/events/ai`, `files`             |
-| [Payments](#payment-events)                     | `payment.*`                                | `@vitnode/api/events/payments`                |
-| [Page layouts](#page-layout-events)             | `core.page-layout.updated`                 | `@vitnode/api/events/pages`                   |
-| [Content Engine](#content-engine-events)        | `content.<content type id>.<action>`       | `contentEvent()` from `@vitnode/core/content` |
-| [Content containers](#content-container-events) | `content.container.*`                      | `@vitnode/api/events/content-containers`      |
-| [Content access](#content-access-events)        | `content.access.updated`                   | `@vitnode/api/events/content-access`          |
-| [Content approvals](#content-approval-events)   | `content.approval.*`                       | `@vitnode/api/events/content-approvals`       |
-| [Blog](#blog-events-vitnodeblog)                | `blog.post.*`, `blog.category.*`           | `@vitnode/blog/api/event-definitions`         |
-| [Newsroom](#newsroom-events-newsroom)           | `newsroom.correction.filed`                | `newsroom/api/events`                         |
+| Domain                                          | Names                                        | Import the definition from                    |
+| :---------------------------------------------- | :------------------------------------------- | :-------------------------------------------- |
+| [Core](#core-events-vitnodecore)                | `user.*`, `file.editor.uploaded`, `role.*`   | `@vitnode/api/events/users`, `files`, `roles` |
+| [Notifications](#notification-events)           | `notifications.*`                            | `@vitnode/api/events/notifications`           |
+| [Moderation](#moderation-events)                | `moderation.*`                               | `@vitnode/api/events/moderation`              |
+| [Reactions](#reaction-events)                   | `reaction.*`, `reputation.changed`           | `@vitnode/api/events/reactions`               |
+| [AI](#ai-events)                                | `ai.run.*`, `files.alt.updated`              | `@vitnode/api/events/ai`, `files`             |
+| [Payments](#payment-events)                     | `payment.*`                                  | `@vitnode/api/events/payments`                |
+| [Page layouts](#page-layout-events)             | `core.page-layout.updated`                   | `@vitnode/api/events/pages`                   |
+| [Content Engine](#content-engine-events)        | `content.<content type id>.<action>`         | `contentEvent()` from `@vitnode/core/content` |
+| [Content containers](#content-container-events) | `content.container.*`                        | `@vitnode/api/events/content-containers`      |
+| [Content access](#content-access-events)        | `content.access.updated`                     | `@vitnode/api/events/content-access`          |
+| [Content approvals](#content-approval-events)   | `content.approval.*`                         | `@vitnode/api/events/content-approvals`       |
+| [Blog](#blog-events-vitnodeblog)                | `blog.post.*`, `blog.category.*`             | `@vitnode/blog/api/event-definitions`         |
+| [Forum](#forum-events-vitnodeforum)             | `forum.topic.pinned`, `forum.topic.unpinned` | `@vitnode/forum/api/event-definitions`        |
+| [Newsroom](#newsroom-events-newsroom)           | `newsroom.correction.filed`                  | `newsroom/api/events`                         |
 
 Export names follow the event name in camelCase with an `Event` suffix:
 `user.created` is `userCreatedEvent`, `moderation.report.note_deleted` is
@@ -1872,6 +1873,42 @@ tree in sync, or notify an external CMS of a taxonomy change.
 **A listener would** drop the category from a cached navigation tree. It never
 has to fan out to the category's posts, because a category with posts cannot be
 deleted in the first place.
+
+## Forum events (`@vitnode/forum`)
+
+The forum's topics and comments emit the [Content Engine events](#content-engine-events)
+(`content.forum.topic.*`, `content.forum.comment.*`). Pinning is a moderation
+flag kept beside the topic, not a field of it, so it opens no revision and
+emits no `content.forum.topic.updated`. It has events of its own instead, in
+`@vitnode/forum/api/event-definitions`:
+
+| Event                  | Export                    | Payload                         | Fires when                                                        |
+| ---------------------- | ------------------------- | ------------------------------- | ----------------------------------------------------------------- |
+| `forum.topic.pinned`   | `forumTopicPinnedEvent`   | `{ topicId, forumId, actorId }` | A moderator pins a topic to the top of its forum, after the write |
+| `forum.topic.unpinned` | `forumTopicUnpinnedEvent` | `{ topicId, forumId, actorId }` | A moderator unpins a topic, after the write                       |
+
+Saving the state a topic already has changes nothing and emits nothing.
+
+<TypeTable
+  type={{
+    topicId: {
+      description: 'Id of the pinned or unpinned topic.',
+      type: 'number',
+    },
+    forumId: {
+      description: 'Id of the forum the topic is in, and so pinned in.',
+      type: 'number',
+    },
+    actorId: {
+      description:
+        "Id of the moderator who did it: a user with the topic's `can_edit` moderator permission for that forum.",
+      type: 'number',
+    },
+  }}
+/>
+
+**A listener would** write the change to an audit trail, tell the topic's
+author their topic was pinned, or announce a pinned topic in a chat channel.
 
 ## Newsroom events (`newsroom`)
 

@@ -8,7 +8,7 @@ export const SignInAdminContent = ({
   form: React.ReactNode;
   passkey?: React.ReactNode;
 }) => (
-  <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-10 px-4 py-16">
+  <div className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-10 px-4 py-16">
     <LogoVitNode className="w-64" />
     <Card className="w-full gap-0 p-6">
       {form}

@@ -199,9 +199,9 @@
             "question": "What is VitNode?",
             "answer": "An open-source platform for community websites. Members and roles, publishing with the Content Engine, search, moderation and an admin panel (AdminCP) come out of the box, built on TanStack Start, Hono, Drizzle and PostgreSQL."
           },
-          "free": {
-            "question": "Is VitNode free to use?",
-            "answer": "Yes. VitNode is <license>MIT-licensed</license> open source, with no per-member pricing and no lock-in. Your members and your data stay yours. If you switch AI features on, your AI provider bills you for them."
+          "open_source": {
+            "question": "Is VitNode open source?",
+            "answer": "Yes. VitNode is <license>MIT-licensed</license> open source, with no lock-in. Your members and your data stay yours. If you switch AI features on, your AI provider bills you for them."
           },
           "ready": {
             "question": "Can I run my community on VitNode today?",
@@ -550,7 +550,7 @@
     "meta": {
       "home": {
         "title": "Open-Source Community Framework",
-        "description": "VitNode is a free, open-source community framework with plugins, a Content Engine, AdminCP, real-time updates, AI building blocks and search."
+        "description": "VitNode is an open-source community framework with plugins, a Content Engine, AdminCP, real-time updates, AI building blocks and search."
       },
       "plugins": {
         "title": "Plugins - The Blog, the Example and Features of Your Own",
@@ -568,6 +568,41 @@
         "title": "Solutions - Five Sites Built with VitNode",
         "description": "Five sites built with VitNode: a help center, a membership site, an open-source hub, a gaming guild hub and a multilingual magazine, with roles and screens."
       }
+    },
+    "footer": {
+      "home": "VitNode home",
+      "tagline": "A home for your community. A head start for your next idea. Open source, with the boring parts already done.",
+      "canary": "VitNode 2.0 · Canary · very early build",
+      "github": "VitNode on GitHub",
+      "sponsor": "Sponsor the project",
+      "columns": {
+        "product": {
+          "title": "Product",
+          "overview": "Overview",
+          "solutions": "Solutions",
+          "plugins": "Plugins",
+          "content_engine": "Content Engine",
+          "admincp": "Admin Control Panel"
+        },
+        "build": {
+          "title": "Build",
+          "get_started": "Get started",
+          "documentation": "Documentation",
+          "first_plugin": "Build your first plugin",
+          "deploy_cloud": "Deploy to the cloud"
+        },
+        "community": {
+          "title": "Community",
+          "forum": "Forum",
+          "blog": "Blog",
+          "discover": "Discover",
+          "contribute": "Contribute",
+          "ai_docs": "Docs for AI agents"
+        }
+      },
+      "made_by": "Made with care by <author>{name}</author> and contributors.",
+      "license": "Open source · MIT licence",
+      "licence_fees": "All the ambition. None of the licence fees."
     }
   }
 }

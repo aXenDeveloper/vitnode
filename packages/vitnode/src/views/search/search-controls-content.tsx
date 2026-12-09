@@ -1,4 +1,8 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
@@ -178,7 +182,12 @@ export const SearchControlsContent = ({
     types: filters.types,
     ...dateBoundsOf(filters, rangeAnchor),
   });
-  const query = useInfiniteQuery(feedQuery(params));
+  // A new term, sort or filter keeps the current results on screen until the
+  // next ones arrive, instead of collapsing the feed to skeletons.
+  const query = useInfiniteQuery({
+    ...feedQuery(params),
+    placeholderData: keepPreviousData,
+  });
   const facets = useQuery(searchFacetsQueryOptions({ locale, params }));
   const total = query.data?.pages[0]?.pageInfo.totalCount;
   const active = activeSearchFilterCount(filters);
@@ -210,7 +219,10 @@ export const SearchControlsContent = ({
           {sidebar(true)}
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-3">
+        <div
+          aria-busy={query.isFetching && !query.isFetchingNextPage}
+          className="flex min-w-0 flex-col gap-6 lg:col-span-3"
+        >
           <div className="lg:hidden">
             <Sheet>
               <SheetTrigger render={<Button variant="outline" />}>
@@ -226,7 +238,7 @@ export const SearchControlsContent = ({
                 <SheetHeader>
                   <SheetTitle>{t("filters.title")}</SheetTitle>
                 </SheetHeader>
-                <div className="min-h-0 overflow-y-auto px-4 pb-6">
+                <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-6">
                   {sidebar(false)}
                 </div>
               </SheetContent>
@@ -236,7 +248,9 @@ export const SearchControlsContent = ({
           <div className="flex items-center gap-3">
             <p aria-live="polite" className="text-muted-foreground text-sm">
               {total === undefined
-                ? t("loading")
+                ? query.isError
+                  ? null
+                  : t("loading")
                 : t("results", { count: total })}
             </p>
             <NativeSelect

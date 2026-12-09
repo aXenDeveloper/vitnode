@@ -242,6 +242,8 @@ describe("vitnode plugin validate", () => {
       apiPermissions: { posts: ["can_manage"] },
       navPermission: { module: "posts", permission: "can_manage" },
     });
+    // The frontend half is checked through the plugin's own `@vitnode/core`.
+    linkWorkspaceModules(join(root, "plugins", "blog", "node_modules"));
 
     const { code, output } = await validate("blog");
 

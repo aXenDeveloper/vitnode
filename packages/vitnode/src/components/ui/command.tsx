@@ -51,7 +51,7 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         className={cn(
-          "bg-popover/90 top-1/3 max-h-[calc(66.667vh-2rem)] translate-y-0 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl p-0 backdrop-blur-sm sm:max-h-[calc(66.667vh-5rem)]",
+          "bg-popover/90 top-1/3 max-h-[calc(66.667dvh-2rem)] translate-y-0 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl p-0 backdrop-blur-sm sm:max-h-[calc(66.667dvh-5rem)]",
           className,
         )}
         showCloseButton={showCloseButton}
@@ -76,7 +76,7 @@ function CommandInput({
       <InputGroup className="border-input/30 bg-input/30 h-8 rounded-lg shadow-none">
         <CommandPrimitive.Input
           className={cn(
-            "w-full text-base outline-hidden disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+            "w-full text-base outline-hidden disabled:cursor-not-allowed disabled:opacity-50 pointer-fine:text-sm",
             className,
           )}
           data-slot="command-input"
@@ -98,7 +98,7 @@ function CommandList({
   return (
     <CommandPrimitive.List
       className={cn(
-        "no-scrollbar max-h-72 min-h-0 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none in-data-[slot=dialog-content]:pb-2",
+        "no-scrollbar max-h-72 min-h-0 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none in-data-[slot=dialog-content]:pb-2",
         className,
       )}
       data-slot="command-list"

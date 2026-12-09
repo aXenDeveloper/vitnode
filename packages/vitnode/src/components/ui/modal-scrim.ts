@@ -3,10 +3,12 @@ const modalScrimSurfaceClassName =
 
 export const modalScrimClassName = `${modalScrimSurfaceClassName} transition-opacity ease-fluid data-ending-style:opacity-0 data-starting-style:opacity-0 starting:opacity-0 motion-reduce:transition-none`;
 
-export const dialogScrimClassName = `${modalScrimSurfaceClassName} ease-fluid duration-200 data-closed:duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 motion-reduce:animate-none`;
+// Transitions rather than keyframes, so closing mid-open reverses from where
+// it is instead of jumping to the end state.
+export const dialogScrimClassName = `${modalScrimSurfaceClassName} transition-opacity ease-fluid duration-200 data-ending-style:duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0`;
 
 export const dialogPopupMotionClassName =
-  "ease-fluid duration-200 data-closed:duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 motion-reduce:animate-none";
+  "transition-[opacity,translate,scale] ease-fluid duration-200 data-ending-style:duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-opacity motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100";
 
 export const dialogFrameClassName =
   "bg-popover text-popover-foreground inset-ring-border ring-border ring-offset-muted rounded-md shadow-xl outline-none inset-ring ring-1 ring-offset-8";
