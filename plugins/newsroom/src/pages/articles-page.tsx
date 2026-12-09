@@ -158,7 +158,9 @@ const ArticlesPage = ({
               <EmptyMedia variant="icon">
                 <NewspaperIcon aria-hidden="true" />
               </EmptyMedia>
-              <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
+              <EmptyTitle render={props => <h2 {...props} />}>
+                {t("empty.title")}
+              </EmptyTitle>
               <EmptyDescription>{t("empty.desc")}</EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -184,7 +186,9 @@ const ArticlesPage = ({
               <EmptyMedia variant="icon">
                 <SearchXIcon aria-hidden="true" />
               </EmptyMedia>
-              <EmptyTitle render={<h2 />}>{t("no_results.title")}</EmptyTitle>
+              <EmptyTitle render={props => <h2 {...props} />}>
+                {t("no_results.title")}
+              </EmptyTitle>
               <EmptyDescription>{t("no_results.desc")}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>

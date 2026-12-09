@@ -30,7 +30,7 @@ export const ListLoadError = ({
         <EmptyMedia variant="icon">
           <TriangleAlertIcon aria-hidden="true" />
         </EmptyMedia>
-        <EmptyTitle render={<h2 />}>{title}</EmptyTitle>
+        <EmptyTitle render={props => <h2 {...props} />}>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
