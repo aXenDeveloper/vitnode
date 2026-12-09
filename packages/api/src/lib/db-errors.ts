@@ -1,10 +1,12 @@
+import { ownPgErrorCode } from "./api/pg-error";
+
 const postgresCodeOf = (error: unknown): string | undefined => {
   let current: unknown = error;
 
   for (let depth = 0; depth < 4 && current; depth++) {
-    if (typeof current === "object" && "code" in current) {
-      const { code } = current;
-      if (typeof code === "string") return code;
+    if (typeof current === "object") {
+      const code = ownPgErrorCode(current);
+      if (code) return code;
     }
 
     current =
