@@ -29,11 +29,21 @@ import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
+import {
+  loadPageWidgets,
+  PageWidgets,
+  PageWidgetsZone,
+  usePageWidgetsZoneActive,
+} from "@vitnode/core/tanstack/widgets";
 import { ArrowLeftIcon, Share2Icon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { blogPostContentType } from "@/content/post";
+import {
+  BLOG_ARTICLE_ZONE_IDS,
+  blogArticlePage,
+} from "@/editable-pages/blog-article";
 import { manifest } from "@/manifest.gen";
 
 import type { BlogCategories } from "./blog-queries";
@@ -62,6 +72,8 @@ const loadBlogPost = async (
         meta: LOADER_DATA_QUERY_META,
       })
       .catch((): BlogCategories => ({ items: [], total: 0 })),
+    // Never throws: without a layout the page renders without its zones.
+    loadPageWidgets(queryClient, blogArticlePage),
   ]);
 
   if (answer.accessRequired) return { accessRequired: true as const };
@@ -153,7 +165,9 @@ const BlogPostPage = ({ loaderData }: PluginRoutePageProps<BlogPostPageData>) =>
     <BlogPostAccessRequired />
   ) : (
     <AutoTranslateScope initial={loaderData.translations}>
-      <BlogPostArticle loaderData={loaderData} />
+      <PageWidgets page={blogArticlePage}>
+        <BlogPostArticle loaderData={loaderData} />
+      </PageWidgets>
     </AutoTranslateScope>
   );
 
@@ -232,6 +246,13 @@ const BlogPostArticle = ({
     [item.authorId],
   );
 
+  // A column beside the article only once a widget is in it: one layout
+  // serves every article, and most never need the room.
+  const sidebarTop = usePageWidgetsZoneActive(BLOG_ARTICLE_ZONE_IDS.sidebarTop);
+  const sidebarBottom = usePageWidgetsZoneActive(
+    BLOG_ARTICLE_ZONE_IDS.sidebarBottom,
+  );
+
   // Counts the view and ranks the article in search, in one request.
   const viewCount = useContentView({
     contentTypeId: blogPostContentType.id,
@@ -305,17 +326,38 @@ const BlogPostArticle = ({
       item={{ ...item, content: translation.values.content }}
       locale={metadata.locale}
       note={<AutoTranslateNote translation={translation} />}
+      sidebarBottom={
+        sidebarBottom ? (
+          <PageWidgetsZone
+            className="flex flex-col gap-4"
+            id={BLOG_ARTICLE_ZONE_IDS.sidebarBottom}
+          />
+        ) : undefined
+      }
+      sidebarTop={
+        sidebarTop ? (
+          <PageWidgetsZone
+            className="flex flex-col gap-4"
+            id={BLOG_ARTICLE_ZONE_IDS.sidebarTop}
+          />
+        ) : undefined
+      }
+      top={<PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.header} />}
       viewCount={viewCount}
     >
-      {metadata.itemId !== null ? (
-        <PostComments
-          articleAuthorIds={articleAuthorIds}
-          articleHref={blogPostHref(item.friendlyUrl)}
-          articleId={item.id}
-          articleTitle={item.title}
-          canComment={canComment}
-        />
-      ) : null}
+      <div className="flex flex-col gap-10">
+        <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.afterArticle} />
+        {metadata.itemId !== null ? (
+          <PostComments
+            articleAuthorIds={articleAuthorIds}
+            articleHref={blogPostHref(item.friendlyUrl)}
+            articleId={item.id}
+            articleTitle={item.title}
+            canComment={canComment}
+          />
+        ) : null}
+        <PageWidgetsZone id={BLOG_ARTICLE_ZONE_IDS.footer} />
+      </div>
     </BlogArticle>
   );
 };

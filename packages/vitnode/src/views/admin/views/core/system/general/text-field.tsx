@@ -28,6 +28,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { TextCount } from "@/views/admin/views/core/system/shared/text-count";
 import { getVitNodeConfig } from "@/vitnode.config";
 
 import type {
@@ -37,35 +38,6 @@ import type {
 
 import { inheritedTranslated } from "./general-model";
 import { useGeneralLanguage } from "./preview-language";
-
-const stateClassName = (state: SiteTextGuidance["state"]) =>
-  cn(
-    "tabular-nums",
-    state === "long" || state === "short" ? "text-warn" : undefined,
-    state === "over_limit" ? "text-destructive" : undefined,
-  );
-
-/**
- * The compact `count/max` shown at the end of the input group. Visual only:
- * the full sentence lives in {@link TextGuidance}, inside the field's
- * description, so screen readers hear it there on focus.
- */
-const TextCount = ({ guidance }: { guidance: SiteTextGuidance }) => {
-  const t = useTranslations("admin.system.general.counter");
-
-  return (
-    <InputGroupText
-      aria-hidden="true"
-      className={stateClassName(guidance.state)}
-      data-state={guidance.state}
-    >
-      {t("count_compact", {
-        count: guidance.count,
-        max: guidance.recommendedMax,
-      })}
-    </InputGroupText>
-  );
-};
 
 /**
  * The helper line under a text field: the count against the recommendation

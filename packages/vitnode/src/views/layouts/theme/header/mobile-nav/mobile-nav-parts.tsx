@@ -8,6 +8,8 @@ import { isExternalNavigationHref } from "@/lib/navigation";
 
 import type { HeaderNavChildItem } from "../header-nav";
 
+import { NavPreviewContext } from "../nav-preview-context";
+
 export const MobileNavIcon = ({
   className,
   icon: Icon,
@@ -41,8 +43,24 @@ export const MobileNavLink = ({
   item: Pick<HeaderNavChildItem, "href" | "isOpenInNewTab">;
   onNavigate?: () => void;
 }) => {
+  const isPreview = React.use(NavPreviewContext);
   const target = item.isOpenInNewTab ? "_blank" : undefined;
   const rel = item.isOpenInNewTab ? "noopener noreferrer" : undefined;
+
+  if (isPreview) {
+    return (
+      <a
+        href={item.href}
+        onClick={event => {
+          event.preventDefault();
+          onNavigate?.();
+        }}
+        {...props}
+      >
+        {children}
+      </a>
+    );
+  }
 
   if (isExternalNavigationHref(item.href)) {
     return (

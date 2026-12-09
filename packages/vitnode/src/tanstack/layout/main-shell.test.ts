@@ -11,8 +11,7 @@ import {
   UNKNOWN_MIDDLEWARE_CONFIG,
 } from "../auth/middleware-config";
 import { setAuthTransport } from "../auth/transport";
-import { intlQueryOptions } from "../i18n/query";
-import { loadMainShell } from "./header";
+import { loadMainShell, navigationIntlQueryOptions } from "./header";
 
 buildConfig({
   i18n: { defaultLocale: "en", locales: [{ code: "en", name: "English" }] },
@@ -62,7 +61,7 @@ const PRERENDERING = { isPrerendering: () => true };
 const shellContext = (config: MiddlewareConfigState) => {
   const queryClient = new QueryClient();
   queryClient.setQueryData(middlewareConfigQueryOptions().queryKey, config);
-  queryClient.setQueryData(intlQueryOptions({ locale: "en" }).queryKey, {
+  queryClient.setQueryData(navigationIntlQueryOptions("en").queryKey, {
     locale: "en",
     messages: {},
   });

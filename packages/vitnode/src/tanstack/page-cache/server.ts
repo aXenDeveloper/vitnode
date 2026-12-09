@@ -1,6 +1,9 @@
 import "@tanstack/react-start/server-only";
 import type { LocaleConfig } from "@vitnode/api/lib/i18n/types";
-import type { PageCacheRouteTable } from "@vitnode/api/page-cache/policy";
+import type {
+  PageCachePolicy,
+  PageCacheRouteTable,
+} from "@vitnode/api/page-cache/policy";
 import type { PageCacheStore } from "@vitnode/api/page-cache/store.server";
 import type { CachedEventHandler, HTTPEvent, ResponseCacheEntry } from "ocache";
 
@@ -17,9 +20,11 @@ import {
 import {
   decodePageCacheTags,
   encodePageCacheTags,
+  isPageCacheRenderMarker,
   PAGE_CACHE_RENDER_HEADER,
   PAGE_CACHE_STATUS_HEADER,
   pageCacheRenderToken,
+  PRERENDERED_PAGE_HEADER,
 } from "@vitnode/api/page-cache/tags";
 import { isWorkerdRuntime } from "@vitnode/api/ws/runtime";
 import { defineCachedHandler } from "ocache";
@@ -149,11 +154,29 @@ interface PendingRender {
   rest: never[];
 }
 
+/**
+ * The policy of a prerendered page that the Nitro middleware hands over once
+ * menus or General settings were published after the build (see
+ * `PRERENDERED_PAGE_HEADER`): a Navigation or General save expires it at once
+ * through its tags, so the hour only bounds what an untagged change could
+ * leave behind.
+ */
+const PRERENDERED_PAGE_CACHE_POLICY: PageCachePolicy = {
+  maxAge: 3600,
+  staleWhileRevalidate: 60,
+};
+
 const withoutRenderMarker = (request: Request): Request => {
-  if (!request.headers.has(PAGE_CACHE_RENDER_HEADER)) return request;
+  if (
+    !request.headers.has(PAGE_CACHE_RENDER_HEADER) &&
+    !request.headers.has(PRERENDERED_PAGE_HEADER)
+  ) {
+    return request;
+  }
 
   const headers = new Headers(request.headers);
   headers.delete(PAGE_CACHE_RENDER_HEADER);
+  headers.delete(PRERENDERED_PAGE_HEADER);
 
   return withClientIp(new Request(request, { headers }), clientIpOf(request));
 };
@@ -222,7 +245,12 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
 ): PageCacheRender => {
   const settings = resolvePageCacheConfig(config.pageCache);
   const match = createPageCacheMatcher(routes);
-  const maxLifetime = longestPageCacheLifetime(routes);
+  // Prerendered pages may come through as well, so the store is always on.
+  const maxLifetime = Math.max(
+    longestPageCacheLifetime(routes),
+    PRERENDERED_PAGE_CACHE_POLICY.maxAge +
+      (PRERENDERED_PAGE_CACHE_POLICY.staleWhileRevalidate ?? 0),
+  );
 
   if (!enabled || !settings.enabled || maxLifetime === 0) {
     return async (request, ...rest) =>
@@ -388,8 +416,15 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
     const url = new URL(request.url);
     const host = url.host.toLowerCase();
     const internal = localeRouting.deLocalizePathname(url.pathname, { host });
-    const route = match(internal);
-    if (route?.policy == null) return await render(request, ...rest);
+    // A prerendered page the middleware handed over has no route policy of
+    // its own; the marker is checked on the incoming request, before it is
+    // stripped, and only VitNode's middleware can set it.
+    const policy =
+      match(internal)?.policy ??
+      (isPageCacheRenderMarker(incoming.headers.get(PRERENDERED_PAGE_HEADER))
+        ? PRERENDERED_PAGE_CACHE_POLICY
+        : null);
+    if (policy == null) return await render(request, ...rest);
 
     const cacheUrl = shareableUrl(url);
     if (cacheUrl === null) return await bypass();
@@ -410,8 +445,8 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
 
     const handler = handlerFor(
       isWorkerdRuntime() ? incoming : sharedOwner,
-      route.policy.maxAge,
-      route.policy.staleWhileRevalidate ?? 0,
+      policy.maxAge,
+      policy.staleWhileRevalidate ?? 0,
     );
     const eventFor = (): HTTPEvent => {
       const event: HTTPEvent = {

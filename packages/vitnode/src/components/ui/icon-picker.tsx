@@ -60,19 +60,28 @@ export const nextIconIndex = ({
 
 const IconGrid = ({
   height,
+  icons,
   onPreview,
   onSelect,
   search,
   value,
 }: {
   height: number;
+  icons?: readonly string[];
   onPreview: (name: string | undefined) => void;
   onSelect: (name: string) => void;
   search: string;
   value?: string;
 }) => {
   const t = useTranslations("core.global.emoji_icon_picker");
-  const { get, names } = React.use(loadLucideIconCatalog());
+  const catalog = React.use(loadLucideIconCatalog());
+  const { get } = catalog;
+  const names = React.useMemo(() => {
+    if (!icons) return catalog.names;
+    const allowed = new Set(icons);
+
+    return catalog.names.filter(name => allowed.has(name));
+  }, [catalog.names, icons]);
   const [scroll, setScroll] = React.useState({ search, top: 0 });
   const scrollTop = scroll.search === search ? scroll.top : 0;
   const [active, setActive] = React.useState({ index: 0, search });
@@ -193,9 +202,9 @@ const IconGrid = ({
                 aria-label={label}
                 aria-pressed={value === name}
                 className={cn(
-                  "text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring ease-fluid flex h-9 items-center justify-center rounded-md transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none",
+                  "text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:inset-ring-ring ease-fluid flex h-9 items-center justify-center rounded-md transition-colors duration-150 focus-visible:inset-ring-2 focus-visible:outline-none motion-reduce:transition-none",
                   value === name &&
-                    "bg-accent text-accent-foreground ring-primary ring-2",
+                    "bg-accent text-accent-foreground inset-ring-primary inset-ring-2",
                 )}
                 data-icon-index={index}
                 key={name}
@@ -227,11 +236,14 @@ const IconGrid = ({
 export const IconPicker = ({
   autoFocus,
   height = 288,
+  icons,
   onSelect,
   value,
 }: {
   autoFocus?: boolean;
   height?: number;
+  /** Only offer these icons (kebab-case Lucide names); every icon when omitted. */
+  icons?: readonly string[];
   onSelect: (name: string) => void;
   value?: string;
 }) => {
@@ -264,6 +276,7 @@ export const IconPicker = ({
       >
         <IconGrid
           height={height}
+          icons={icons}
           onPreview={setPreview}
           onSelect={onSelect}
           search={search}

@@ -82,7 +82,7 @@ const BlogPostPage = ({ item }: { item: z.infer<typeof zodBlogPost> }) => (
 
 The output is wrapped in `<div class="tiptap">` and uses the same classes as the editor, such as `list-disc`, `tableWrapper` and `tiptap-panel`. Import `@vitnode/core/styles/tiptap.css` in your app stylesheet to style it, as `apps/web/src/styles.css` does.
 
-Images open in the full-screen [lightbox](/docs/ui/lightbox) when clicked, with all of a document's images as one gallery. Uploaded images also load the size that fits the screen and blur in from their placeholder (see [smaller sizes](/docs/dev/storage#smaller-sizes-and-placeholders)). Pass `zoomImages={false}` to render plain images.
+Images open in the full-screen [lightbox](/docs/ui/lightbox) when clicked, with all of a document's images as one gallery. Uploaded images also load the size that fits the screen and blur in from their placeholder (see [smaller sizes](/docs/dev/storage#smaller-sizes-and-placeholders)). Inside a `LightboxGroup` the images join that gallery instead, so a cover image placed next to the document opens in the same viewer. Pass `zoomImages={false}` to render plain images.
 
 `RichTextContent` treats the document as untrusted input:
 

@@ -260,21 +260,78 @@ html[data-lightbox-morph] {
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* A cropped thumbnail and the whole picture have different shapes: both
-   snapshots cover the moving box, so neither stretches. */
+/* A cropped thumbnail (a portrait cover shown 16:9) and the whole picture
+   have different shapes. Only the viewer's whole picture is drawn, covering
+   the moving box and clipped to it: in the thumbnail's box it shows exactly
+   the thumbnail's crop, then uncrops as it grows (and crops back on close).
+   Cross-fading the crop against the whole picture would show two framings
+   at once, and an unclipped cover spills past the box. The corners go from
+   the thumbnail's radius (set by the lightbox) to the viewer's square ones. */
+@keyframes vitnode-lightbox-corners-open {
+  from {
+    border-radius: var(--vitnode-lightbox-radius, 0);
+  }
+}
+
+@keyframes vitnode-lightbox-corners-close {
+  to {
+    border-radius: var(--vitnode-lightbox-radius, 0);
+  }
+}
+
+@keyframes vitnode-lightbox-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vitnode-lightbox-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-image-pair(vitnode-lightbox) {
+  overflow: clip;
+  animation: vitnode-lightbox-corners-open 300ms cubic-bezier(0.32, 0.72, 0, 1)
+    both;
+}
+
 ::view-transition-old(vitnode-lightbox),
 ::view-transition-new(vitnode-lightbox) {
   height: 100%;
   object-fit: cover;
 }
 
+html[data-lightbox-morph="open"]::view-transition-old(vitnode-lightbox),
+html[data-lightbox-morph="close"]::view-transition-new(vitnode-lightbox) {
+  display: none;
+}
+
+html[data-lightbox-morph="open"]::view-transition-new(vitnode-lightbox),
+html[data-lightbox-morph="close"]::view-transition-old(vitnode-lightbox) {
+  animation: none;
+}
+
+/* No thumbnail on screen: the viewer's picture only fades. */
+html[data-lightbox-morph]::view-transition-new(vitnode-lightbox):only-child {
+  animation: vitnode-lightbox-fade-in 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+html[data-lightbox-morph]::view-transition-old(vitnode-lightbox):only-child {
+  animation: vitnode-lightbox-fade-out 220ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
 /* Closing is quicker: the visitor has already moved on. */
 html[data-lightbox-morph="close"] {
   &::view-transition-old(root),
   &::view-transition-new(root),
-  &::view-transition-group(vitnode-lightbox),
-  &::view-transition-old(vitnode-lightbox),
-  &::view-transition-new(vitnode-lightbox) {
+  &::view-transition-group(vitnode-lightbox) {
+    animation-duration: 220ms;
+  }
+
+  &::view-transition-image-pair(vitnode-lightbox) {
+    animation-name: vitnode-lightbox-corners-close;
     animation-duration: 220ms;
   }
 }

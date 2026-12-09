@@ -10,7 +10,6 @@ import {
   MessagesSquareIcon,
   NewspaperIcon,
   PuzzleIcon,
-  SearchIcon,
 } from 'lucide-react'
 import { newsroomPlugin } from 'newsroom/config'
 import { paymentsDemoPlugin } from 'payments-demo/config'
@@ -84,10 +83,11 @@ export const vitNodeConfig = buildConfig({
         title: 'site.menu.community',
       },
     ],
+    // Search and Notifications open a panel from the bottom on phones.
     mobileBottomBar: [
       { href: '/forum', icon: MessagesSquareIcon, title: 'site.menu.forum' },
-      { href: '/discover', icon: CompassIcon, title: 'site.menu.discover' },
-      { href: '/search', icon: SearchIcon, title: 'site.menu.search' },
+      { item: { itemId: 'search', pluginId: '@vitnode/core' } },
+      { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
   plugins: [

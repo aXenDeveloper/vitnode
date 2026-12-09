@@ -177,6 +177,11 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           permission: staffPermissionArgs(admin.site_settings.canManage),
         },
         {
+          title: key("admin.global.nav.system.navigation"),
+          href: "/admin/core/system/navigation",
+          permission: staffPermissionArgs(admin.site_navigation.canManage),
+        },
+        {
           title: key("admin.global.nav.system.plugins"),
           href: ADMIN_PLUGINS_HREF,
           permission: staffPermissionArgs(admin.plugins.canView),

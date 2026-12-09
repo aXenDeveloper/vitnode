@@ -49,6 +49,7 @@ export const MobileNavLinks = ({
             <MobileNavLink
               aria-current={currentFor(item.href)}
               className={mobileNavRowClassName}
+              data-nav-id={item.id}
               item={item}
               onNavigate={onNavigate}
             >
@@ -71,6 +72,7 @@ export const MobileNavLinks = ({
                         mobileNavRowClassName,
                         "text-muted-foreground",
                       )}
+                      data-nav-id={child.id}
                       item={child}
                       onNavigate={onNavigate}
                     >

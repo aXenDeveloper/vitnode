@@ -9,6 +9,7 @@ import { requireAdminPermission } from "../screen";
 /** Messages of AdminCP → System → General. */
 export const ADMIN_GENERAL_NAMESPACES = [
   "admin.system.general",
+  "admin.system.counter",
   "core.global",
 ] as const;
 

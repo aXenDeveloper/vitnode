@@ -14,6 +14,8 @@ import { LIGHTBOX_VIEW_TRANSITION_NAME } from "./lightbox/types";
 export type { LightboxItem } from "./lightbox/types";
 
 const MORPH_ATTRIBUTE = "data-lightbox-morph";
+/** Read by `view-transitions.css`. */
+const RADIUS_PROPERTY = "--vitnode-lightbox-radius";
 
 // The viewer (Embla, Motion, the gestures) loads on first intent - hover,
 // focus or touch on a picture - so pages with pictures do not pay for it.
@@ -129,6 +131,13 @@ export const LightboxGroup = ({
       const root = document.documentElement;
       const named = thumb && isOnScreen(thumb) ? thumb : null;
       root.setAttribute(MORPH_ATTRIBUTE, direction);
+      // The morphing picture keeps the thumbnail's corners at the page end.
+      if (named) {
+        root.style.setProperty(
+          RADIUS_PROPERTY,
+          getComputedStyle(named).borderRadius,
+        );
+      }
       if (direction === "open" && named) {
         named.style.viewTransitionName = LIGHTBOX_VIEW_TRANSITION_NAME;
       }
@@ -138,9 +147,10 @@ export const LightboxGroup = ({
           named.style.viewTransitionName =
             direction === "open" ? "" : LIGHTBOX_VIEW_TRANSITION_NAME;
         }
-        // While the picture flies, it is not also left on the page; closing
-        // lands on the page copy, so that one must show.
-        setLightboxThumbHidden(named, direction === "open");
+        // The page copy stays put behind the backdrop the whole way: hidden
+        // only while the picture flies, it would blink back in at the end.
+        // Closing lands on it, so one hidden by a drag away shows again.
+        setLightboxThumbHidden(named, false);
         flushSync(update);
       });
       transitionRef.current = transition;
@@ -152,6 +162,7 @@ export const LightboxGroup = ({
 
         transitionRef.current = null;
         root.removeAttribute(MORPH_ATTRIBUTE);
+        root.style.removeProperty(RADIUS_PROPERTY);
       });
     },
     [],
@@ -238,6 +249,14 @@ export const LightboxGroup = ({
     </LightboxContext>
   );
 };
+
+/**
+ * Whether the component is rendered inside a {@link LightboxGroup}. Lets a
+ * component that brings its own gallery (like `RichTextContent`) join the
+ * surrounding one instead, so the page's pictures open as one gallery.
+ */
+export const useInLightboxGroup = (): boolean =>
+  React.useContext(LightboxContext) !== null;
 
 export interface LightboxImageProps extends ImgProps {
   /** Classes of the button around the picture: layout and visibility. */

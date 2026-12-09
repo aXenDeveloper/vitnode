@@ -42,12 +42,15 @@ import {
 import { FormMessage, useFormField } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 
-import type { SiteSettingsAdminImage } from "./general-query";
+import type {
+  SiteSettingsAdminImage,
+  SiteSettingsErrorBody,
+} from "./general-query";
 
 import {
   adminSiteSettingsImagesQueryOptions,
-  siteSettingsErrorOf,
   uploadAdminSiteImage,
 } from "./general-query";
 
@@ -103,8 +106,8 @@ export const useImageUpload = (kind: SiteSettingsImageKind) => {
       if ("error" in result) {
         toast.error(t("upload_error.title"), {
           description:
-            siteSettingsErrorOf(result.error.message)?.message ??
-            t("upload_error.desc"),
+            adminErrorBodyOf<SiteSettingsErrorBody>(result.error.message)
+              ?.message ?? t("upload_error.desc"),
         });
 
         return null;

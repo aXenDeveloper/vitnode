@@ -14,7 +14,9 @@ On a phone, the desktop header's navigation has nowhere to go. So below the
 already knows from native apps - and everything else lives in a **side drawer**
 behind the user button at the top.
 
-Both menus come from the `navigation` option in `src/vitnode.config.ts`. See
+Both menus come from the `navigation` option in `src/vitnode.config.ts`, unless
+an admin published their own in
+[**AdminCP → System → Navigation**](/docs/dev/navigation-admincp). See
 [Main navigation](/docs/dev/navigation) for the item options.
 
 <ImgDocs
@@ -113,9 +115,12 @@ Desktop is untouched: the same button still opens the usual dropdown there.
 
 ## For developers
 
-- **No API involved.** The header reads both menus from the config in the
-  browser and on the server, so they render with the page, prerendered pages
-  included.
+- **One cached request.** A server-rendered page reads the published menus
+  from `GET /api/@vitnode/core/site/navigation` in the same request as the
+  site settings, served from the API cache, so they are in the HTML. A
+  prerendered page ships the menu from config and fetches the published one
+  once after it loads. With nothing published, both menus come from the
+  config.
 - **Room at the bottom.** While the bar is on screen, the page gets extra
   bottom padding so it never covers your footer.
 - **Notches and home indicators.** The bar sits above the iPhone home indicator

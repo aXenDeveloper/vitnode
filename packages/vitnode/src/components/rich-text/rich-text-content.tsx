@@ -17,7 +17,11 @@ import { richTextMentionOf } from "@vitnode/api/content/rich-text/mentions";
 import { cn } from "cn";
 import React from "react";
 
-import { LightboxGroup, LightboxImage } from "@/components/ui/lightbox";
+import {
+  LightboxGroup,
+  LightboxImage,
+  useInLightboxGroup,
+} from "@/components/ui/lightbox";
 
 import {
   DeletedUpload,
@@ -56,7 +60,9 @@ export interface RichTextContentProps {
   nodes?: Readonly<Record<string, RichTextNodeRenderer>>;
   /**
    * Images open in a full-screen viewer, all of the document's images as one
-   * gallery. Defaults to `true`; `false` renders plain images.
+   * gallery; inside a `LightboxGroup` they join that gallery instead, e.g. with
+   * a cover image around the document. Defaults to `true`; `false` renders
+   * plain images.
    */
   zoomImages?: boolean;
 }
@@ -233,6 +239,13 @@ const renderNode = (
   );
 };
 
+const RichTextGallery = ({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.ReactNode =>
+  useInLightboxGroup() ? children : <LightboxGroup>{children}</LightboxGroup>;
+
 /**
  * Renders a stored rich-text document as React elements, without an editor
  * and without `dangerouslySetInnerHTML`. Built-in nodes and marks map to
@@ -241,7 +254,8 @@ const renderNode = (
  * member's current profile with the preview card. Images load the size that
  * fits (`srcset` from upload variants), blur in from their placeholder and
  * open in a full-screen viewer, the document's images as one gallery (turn
- * that off with `zoomImages={false}`). Universal - works in SSR.
+ * that off with `zoomImages={false}`). Inside a `LightboxGroup` they join the
+ * surrounding gallery. Universal - works in SSR.
  */
 export const RichTextContent = ({
   className,
@@ -258,5 +272,5 @@ export const RichTextContent = ({
     </div>
   );
 
-  return zoomImages ? <LightboxGroup>{rendered}</LightboxGroup> : rendered;
+  return zoomImages ? <RichTextGallery>{rendered}</RichTextGallery> : rendered;
 };

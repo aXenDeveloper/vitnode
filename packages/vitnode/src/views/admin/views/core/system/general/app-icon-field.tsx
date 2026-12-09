@@ -11,12 +11,16 @@ import { AutoFormDesc } from "@/components/form/common/desc";
 import { AutoFormLabel } from "@/components/form/common/label";
 import { Button } from "@/components/ui/button";
 import { FormMessage, useFormField } from "@/components/ui/form";
+import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { GeneralFormValues } from "./general-model";
-import type { SiteSettingsAdminImage } from "./general-query";
+import type {
+  SiteSettingsAdminImage,
+  SiteSettingsErrorBody,
+} from "./general-query";
 
 import { AppIconGenerationError, generateAppIcons } from "./app-icon";
-import { siteSettingsErrorOf, uploadAdminSiteAppIcon } from "./general-query";
+import { uploadAdminSiteAppIcon } from "./general-query";
 import { ImagePickerDialog, ImageThumb, useGeneralImages } from "./image-field";
 
 const SOURCE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
@@ -54,8 +58,8 @@ export const AppIconField = ({
       if ("error" in result) {
         toast.error(t("errors.title"), {
           description:
-            siteSettingsErrorOf(result.error.message)?.message ??
-            t("errors.upload"),
+            adminErrorBodyOf<SiteSettingsErrorBody>(result.error.message)
+              ?.message ?? t("errors.upload"),
         });
 
         return;

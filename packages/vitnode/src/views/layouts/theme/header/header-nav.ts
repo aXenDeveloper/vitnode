@@ -1,8 +1,12 @@
+import type { NavItemAction } from "@/lib/nav-items";
 import type {
   NavigationHeaderItemConfig,
   NavigationIcon,
+  NavigationItemConfig,
   NavigationLinkConfig,
 } from "@/lib/navigation";
+
+import { isNavigationItemConfig } from "@/lib/navigation";
 
 export const HEADER_HREF = {
   home: "/",
@@ -20,6 +24,28 @@ export interface HeaderNavChildItem {
 export interface HeaderNavItem extends HeaderNavChildItem {
   items?: HeaderNavChildItem[];
 }
+
+/** A bottom-bar tab that opens a plugin's panel instead of a page. */
+export interface HeaderNavActionItem {
+  action: NavItemAction;
+  icon?: NavigationIcon;
+  id: string;
+  label: string;
+}
+
+/** A bottom-bar tab: a link, or an action that opens a panel. */
+export type MobileNavBarItem = HeaderNavActionItem | HeaderNavChildItem;
+
+/** Whether a bottom-bar tab opens a panel rather than a page. */
+export const isHeaderNavAction = (
+  item: MobileNavBarItem,
+): item is HeaderNavActionItem => "action" in item;
+
+/** The bottom-bar tabs that link to a page. */
+export const bottomBarLinks = (
+  items: readonly MobileNavBarItem[],
+): HeaderNavChildItem[] =>
+  items.filter((item): item is HeaderNavChildItem => !isHeaderNavAction(item));
 
 export type HeaderNavTranslate = (key: string) => string | undefined;
 
@@ -41,22 +67,50 @@ const headerNavChildFrom = (
   };
 };
 
+/**
+ * The configured header as display models: links translated from their keys,
+ * and plugins' items through `resolveItem` (an item it cannot show is left
+ * out). Ids are positions (`0`, `0.1`), stable for the same config.
+ */
 export const headerNavItemsFrom = ({
   items,
+  resolveItem,
   translate,
 }: {
-  items: readonly NavigationHeaderItemConfig[] | undefined;
+  items:
+    | readonly (NavigationHeaderItemConfig | NavigationItemConfig)[]
+    | undefined;
+  resolveItem?: (
+    ref: NavigationItemConfig["item"],
+    id: string,
+  ) => HeaderNavChildItem | null;
   translate: HeaderNavTranslate;
-}): HeaderNavItem[] =>
-  (items ?? []).map((item, index) => {
-    const id = String(index);
-    const entry = headerNavChildFrom(item, id, translate);
-    const children = (item.items ?? []).map((child, childIndex) =>
-      headerNavChildFrom(child, `${id}.${String(childIndex)}`, translate),
-    );
+}): HeaderNavItem[] => {
+  const entryOf = (
+    link: NavigationItemConfig | NavigationLinkConfig,
+    id: string,
+  ): HeaderNavChildItem[] => {
+    if (!isNavigationItemConfig(link)) {
+      return [headerNavChildFrom(link, id, translate)];
+    }
+    const entry = resolveItem?.(link.item, id);
 
-    return children.length > 0 ? { ...entry, items: children } : entry;
+    return entry ? [entry] : [];
+  };
+
+  return (items ?? []).flatMap((item, index) => {
+    const id = String(index);
+    const [entry] = entryOf(item, id);
+    if (!entry) return [];
+    const children = isNavigationItemConfig(item)
+      ? []
+      : (item.items ?? []).flatMap((child, childIndex) =>
+          entryOf(child, `${id}.${String(childIndex)}`),
+        );
+
+    return [children.length > 0 ? { ...entry, items: children } : entry];
   });
+};
 
 export const visibleHeaderNavCount = ({
   availableWidth,

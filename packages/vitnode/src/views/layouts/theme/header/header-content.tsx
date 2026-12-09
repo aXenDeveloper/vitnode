@@ -15,12 +15,13 @@ export interface HeaderLayoutContentProps extends Omit<
   React.ComponentProps<"header">,
   "children"
 > {
+  /** Buttons between search and the user menu, such as notifications. */
+  actions?: React.ReactNode;
   leading?: React.ReactNode;
   logo: React.ReactNode;
   mobileUser?: React.ReactNode;
   moreNavigationLabel: string;
   navigation: HeaderNavItem[];
-  notifications?: React.ReactNode;
   search?: React.ReactNode;
   user?: React.ReactNode;
   variant?: HeaderVariant;
@@ -43,13 +44,13 @@ const HEADER_VARIANT_CLASS_NAMES: Record<
 };
 
 export const HeaderLayoutContent = ({
+  actions,
   className,
   leading,
   logo,
   mobileUser,
   moreNavigationLabel,
   navigation,
-  notifications,
   search,
   user,
   variant = "floating",
@@ -87,7 +88,7 @@ export const HeaderLayoutContent = ({
         style={{ viewTransitionName: HEADER_VIEW_TRANSITION_NAMES.actions }}
       >
         {search}
-        {notifications}
+        {actions}
         <div
           className={cn(
             "flex items-center gap-2",

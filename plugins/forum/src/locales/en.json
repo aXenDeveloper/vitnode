@@ -280,6 +280,10 @@
       "pagination": "Submission pages",
       "newer": "Newer",
       "older": "Older"
+    },
+    "nav": {
+      "forums": "Forum",
+      "forums_desc": "Ask questions and join discussions."
     }
   },
   "@vitnode/forum:topic": "Topics",

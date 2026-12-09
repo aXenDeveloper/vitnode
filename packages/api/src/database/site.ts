@@ -1,5 +1,6 @@
 import { camelCase } from "drizzle-orm/pg-core";
 
+import type { SiteNavigationDocument } from "@/lib/site-navigation";
 import type { SiteSettingsSavedOverrides } from "@/lib/site-settings";
 import type { SiteOfflineMessage } from "@/lib/site-status";
 
@@ -76,6 +77,31 @@ export const core_site_settings = camelCase.table.withRLS(
     appIcon512FileId: t
       .integer()
       .references(() => core_files.id, { onDelete: "restrict" }),
+    /** Increases by one with every save; a save names the one it edited. */
+    revision: t.integer().notNull().default(0),
+    updatedById: t
+      .integer()
+      .references(() => core_users.id, { onDelete: "set null" }),
+    updatedAt: t
+      .timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  }),
+);
+
+/**
+ * AdminCP → System → Navigation: the public header and mobile bottom bar.
+ * One row (`id = 1`). A missing row, or `document = null`, means the
+ * configured menus apply (inherit); a document - even one with empty menus -
+ * replaces them. `revision` only grows, resets included, so every save and
+ * reset gets a new public version.
+ */
+export const core_site_navigation = camelCase.table.withRLS(
+  "core_site_navigation",
+  t => ({
+    id: t.integer().primaryKey().default(1),
+    document: t.jsonb().$type<null | SiteNavigationDocument>(),
     /** Increases by one with every save; a save names the one it edited. */
     revision: t.integer().notNull().default(0),
     updatedById: t

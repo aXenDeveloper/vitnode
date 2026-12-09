@@ -1,0 +1,219 @@
+---
+title: Edit the menu in the AdminCP
+description: Publish the site header and the phone bottom bar from AdminCP → System → Navigation, without a deploy, and go back to the menu from config.
+icon: MousePointerClick
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import headerTab from './navigation-admincp-header.webp'
+import itemRow from './navigation-admincp-item.webp'
+import mobileTab from './navigation-admincp-mobile.webp'
+import picker from './navigation-admincp-picker.webp'
+
+**AdminCP → System → Navigation** lets an admin replace the menus from
+[`navigation` in `vitnode.config.ts`](/docs/dev/navigation) on a live site.
+One save publishes the header and the [mobile bottom bar](/docs/dev/mobile-navigation)
+together, in every language, without a new build.
+
+The screen opens with the menus from config already loaded, so you can start
+editing straight away. The site keeps showing the menu from config until you
+save.
+
+## Before you begin
+
+You need an AdminCP session and the **View and publish the public header menu
+and mobile bottom bar** admin permission (`site_navigation.can_manage` in
+`@vitnode/core`), or a root role. Grant it in **AdminCP → Staff →
+Administrators** like any other
+[staff permission](/docs/dev/working-with-users/staff-permissions).
+
+## Publish your own menu
+
+<Steps>
+<Step>
+
+### Open the editor
+
+Open **AdminCP → System → Navigation**. The live preview of the desktop header
+and the phone's bottom bar sits on top. Below it, the **Header** and **Mobile
+bottom bar** lists hold every link, and the panel beside them edits the
+selected one.
+
+The save bar at the bottom says **Default menu from code** until your first
+change, then **Customized**, next to when and by whom the menus were last
+saved. A link with a custom icon from code loses
+its icon once you edit, and the screen lists those rows under **Check these
+rows before you save**.
+
+</Step>
+<Step>
+
+### Edit and reorder the header links
+
+Select a link in the **Header** list to change its label, destination, icon and
+new-tab setting in the panel. Hovering or selecting a row rings that link in the
+preview and dims the others. **Add link** adds a header link (see the next
+step for what it offers). A header link becomes a dropdown as soon as it holds
+links: drag a link under it, use **Add link to** under its links, or select it
+and choose **Add link inside**. Each dropdown link has a short
+**Description**.
+
+<ImgDocs
+  src={headerTab}
+  alt="AdminCP → System → Navigation: the Docs row is selected in the Header list, its label, destination and icon are in the panel on the right, and the desktop preview above rings Docs while the other links are dimmed"
+/>
+
+- **Destination** is a path such as `/forum` or an `https://` address. Paths
+  are stored without a language prefix, and the site adds the visitor's own.
+- **Label** is required in the default language. Other languages fall back to
+  it, and the field says which text they show instead.
+- **Icon** opens a searchable grid of the icons a saved menu can use.
+- Drag a row by its handle to reorder it. Drag it to the right while you move
+  it to put it into the dropdown above, or to the left to take it out. A
+  dropdown moves with its links and cannot go inside another one.
+- The selected row also shows buttons to move it up, down, into the dropdown
+  above or out of its dropdown. With a keyboard, focus the handle, press
+  <kbd>Space</kbd>, move with the arrow keys and press <kbd>Space</kbd> again.
+
+Switch **Preview language** to check a translation.
+
+</Step>
+<Step>
+
+### Pick custom links and ready-made pages
+
+Every add button (**Add link**, **Add link to**, **Add link inside** and the
+bottom bar's **Add shortcut**) opens the same dialog of cards. Select as many
+as you need, then select **Add** to add them all at once:
+
+- **Custom link**, under **Your own**, adds an empty row for a label and an
+  address you fill in after adding.
+- Below it are the pages and features your site and its plugins offer, one
+  section per plugin: **Home**, **Discover**, **Search** and **Notifications**
+  under **Core**, then each plugin's own. You never type their address.
+- In the bottom bar, **Copy a header link** lists the header links to copy as
+  shortcuts.
+
+**Search pages and features** narrows the cards. A card marked **In the menu**
+is already in that list. The line at the bottom counts what you picked; in the
+bottom bar it counts the free slots, and cards that would not fit can't be
+picked.
+
+<ImgDocs
+  src={picker}
+  alt="The Add to the bottom bar dialog: a Custom link card under Your own, then Home, Discover, Search and Notifications under Core. Notifications carries an Opens a panel badge and is selected, and the footer says the bottom bar is full next to an Add 1 button"
+/>
+
+A picked row stays linked to its plugin. If the plugin changes the page's path,
+icon or label, the menu follows. In the panel, the box at the top says where
+the row comes from. **Label** and **Icon** are optional: leave them empty to
+use the plugin's own, translated for every visitor, or fill them in to replace
+them.
+
+<ImgDocs
+  src={itemRow}
+  alt="The Notifications row selected in the Mobile bottom bar list. The panel says Notifications from Core, opens a panel from the bottom on phones, with an optional Label and the item's own icon, and the phone preview shows a Notifications tab with an unread badge"
+/>
+
+Items marked **Opens a panel**, such as **Search** and **Notifications**, only
+go in the bottom bar. **Search** opens the site search, the same one the
+header opens with <kbd>⌘</kbd> <kbd>K</kbd>. On phones, the tab shows the unread count and opens a drawer from
+the bottom. The header's bell then hides on phones, since the bar already has
+it. Plugin developers add their own items with
+[`defineNavItem`](/docs/dev/navigation-items).
+
+If a plugin is removed, its rows show **Unavailable** in the list and the site
+leaves them out. Remove them, or install the plugin again.
+
+</Step>
+<Step>
+
+### Pick the bottom bar shortcuts
+
+In the **Mobile bottom bar** list, add up to three shortcuts with **Add
+shortcut**. Its dialog also has a **Copy a header link** section, and a selected header
+link has **Add to bottom bar** in its panel. A copy is independent: later changes to the header
+link do not touch it. The built-in **Menu** tab comes last in the phone
+preview and opens the header links that are not shortcuts.
+
+<ImgDocs
+  src={mobileTab}
+  alt="The Forum shortcut selected in the Mobile bottom bar list, with its label, destination and icon in the panel on the right"
+/>
+
+With no shortcuts, the bar is hidden on phones and the header links move into
+the account menu.
+
+</Step>
+<Step>
+
+### Save
+
+Select **Save changes**. The screen refuses to save while a row has a problem:
+the list and the row show an error icon, and the summary above the preview says
+what to fix. A save that changes nothing publishes nothing.
+
+</Step>
+</Steps>
+
+## Limits
+
+| What                      | Recommended | Hard limit |
+| ------------------------- | ----------- | ---------- |
+| Header or dropdown label  | 28          | 80         |
+| Bottom bar label          | 12          | 40         |
+| Dropdown link description | 80          | 160        |
+| Destination               | -           | 2048       |
+| Header rows               | -           | 20         |
+| Links in one dropdown     | -           | 12         |
+| Header links in all       | -           | 60         |
+| Bottom bar shortcuts      | -           | 3          |
+
+Lengths are in characters. The counter under a label turns into a warning past
+the recommended length, since long labels get cut off on small screens.
+
+## Go back to the menu from config
+
+Select **Reset to default** next to **Customized**, then **Save changes**. The site shows the
+menus from `vitnode.config.ts` again, including any change deployed since.
+The published menus are not kept: the audit log entry of the restore still
+lists them if you need to rebuild them.
+
+## When two admins edit at once
+
+The form remembers the version it opened. If someone else saves first, your
+save stops with **Someone else saved first** and keeps your draft in the form.
+Select **Load latest** to start again from the newest menus. Leaving the page
+with unsaved changes asks for confirmation first.
+
+## Prerendered pages
+
+A [prerendered](/docs/dev/deployments/prerendering) page, such as the home page
+or the docs, is built with the menu from config and served as built while the
+site uses that menu. After you publish menus, the server renders those pages
+with the published menus and keeps them in the
+[page cache](/docs/dev/cache/pages) until the next save, so their HTML shows
+the new links too. Another server instance notices a save within 15 seconds.
+
+With the API on a separate origin, the server cannot check the published menus
+and keeps serving the built files: the browser switches to the published menus
+after the page loads.
+
+## Check the result
+
+1. Change a header label and select **Save changes**. A **Navigation saved**
+   toast appears.
+2. Open a page of the site in a new tab. The header shows the new label.
+3. Shrink the window below 640px. The bottom bar shows your shortcuts followed
+   by **Menu**.
+
+The save also writes a `settings.updated` entry with target `site_navigation`
+to the [audit log](/docs/dev/audit-logs) and fires the
+[`site.navigation.updated` event](/docs/dev/events/built-in-events#site-navigation-events).
+
+## Related
+
+- [Main navigation](/docs/dev/navigation)
+- [Plugin nav items](/docs/dev/navigation-items)
+- [Site settings in a custom host](/docs/dev/site-settings/custom-hosts#published-navigation)

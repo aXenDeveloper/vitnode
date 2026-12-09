@@ -15,7 +15,7 @@ import { notificationStateStore } from "@/views/notifications/notification-state
 import { notificationsFeedQueryOptions } from "@/views/notifications/notifications-query";
 
 import { SESSION_QUERY_KEY } from "../auth/state";
-import { NotificationsBell } from "./bell";
+import { NotificationsBell } from "./nav-item";
 
 const USER_ID = 3;
 

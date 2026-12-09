@@ -42,6 +42,8 @@
   "@vitnode/core:site_status:can_access_offline": "Access the site while it's offline",
   "@vitnode/core:site_settings": "General settings",
   "@vitnode/core:site_settings:can_manage": "View and change the site name, branding, social sharing defaults and app colors",
+  "@vitnode/core:site_navigation": "Navigation",
+  "@vitnode/core:site_navigation:can_manage": "View and publish the public header menu and mobile bottom bar",
   "@vitnode/core:queue": "Queue Tasks",
   "@vitnode/core:queue:can_view": "View queue tasks",
   "@vitnode/core:queue:can_clean": "Clean up finished queue tasks",
@@ -519,7 +521,9 @@
         "label": "Main navigation",
         "menu": "Menu",
         "navigation": "Navigation",
-        "account": "Account"
+        "account": "Account",
+        "with_count": "{label}, {count} new",
+        "count": "{count} new"
       },
       "preferences": "Preferences",
       "theme_switcher": "Toggle Theme",
@@ -953,6 +957,16 @@
         "last_seen": "Last seen {time}",
         "hidden": "Activity hidden",
         "status": "Online status"
+      },
+      "nav_items": {
+        "home": "Home",
+        "home_desc": "The front page of your site.",
+        "discover": "Discover",
+        "discover_desc": "The latest from across the community.",
+        "search": "Search",
+        "search_desc": "Find posts, topics and people.",
+        "notifications": "Notifications",
+        "notifications_desc": "Replies, mentions and reactions, with a badge for unread ones."
       }
     },
     "profile": {
@@ -4399,6 +4413,7 @@
         "system": {
           "title": "System",
           "general": "General",
+          "navigation": "Navigation",
           "files": "Files",
           "plugins": "Plugins"
         },
@@ -4448,6 +4463,10 @@
           "general": {
             "desc": "Site name, logo, favicon, social image and app colors.",
             "keywords": "site name, title, branding, logo, favicon, description, social image, og image, twitter, x, manifest, pwa, theme color, app icon"
+          },
+          "navigation": {
+            "desc": "Header menu and mobile bottom bar of the public site.",
+            "keywords": "menu, header, links, dropdown, bottom bar, tabs, mobile, shortcuts, nav"
           },
           "notifications": {
             "desc": "Notification types and the channels they are delivered through.",
@@ -5872,7 +5891,7 @@
       },
       "general": {
         "title": "General",
-        "desc": "Your site's name, logo, link previews and app. Prerendered pages update on your next deploy.",
+        "desc": "Your site's name, logo, link previews and app.",
         "last_saved": "Last saved",
         "by": "by {name}",
         "sections": {
@@ -5990,7 +6009,6 @@
         },
         "counter": {
           "count": "{count} / {max} recommended",
-          "count_compact": "{count}/{max}",
           "count_range": "{count} characters · {min}–{max} recommended",
           "empty": "Cleared · up to {max} recommended",
           "empty_inherited": "Not set in the config · up to {max} recommended",
@@ -6104,6 +6122,181 @@
             "theme_color": "Theme",
             "background_color": "Launch"
           }
+        }
+      },
+      "navigation": {
+        "title": "Navigation",
+        "desc": "The header menu and the mobile bottom bar of your public site, published together in one save.",
+        "last_saved": "Last saved",
+        "by": "by {name}",
+        "source": {
+          "reset": "Reset to default",
+          "reset_toast": {
+            "title": "Default menu back in the form",
+            "desc": "Save to show the menu from code again. Nothing changes until you save."
+          }
+        },
+        "tree": {
+          "label": "Menus",
+          "header": "Header",
+          "mobile": "Mobile bottom bar",
+          "has_errors": "Has problems to fix"
+        },
+        "inspector": {
+          "empty_title": "Pick a link",
+          "empty_desc": "Select a link on the left to edit its label, destination and icon.",
+          "header": "Header link",
+          "dropdown": "Header dropdown",
+          "child": "Link in {name}",
+          "mobile": "Bottom bar shortcut",
+          "add_child": "Add link inside",
+          "add_to_bar": "Add to bottom bar",
+          "added_toast": {
+            "title": "Added to the bottom bar",
+            "desc": "It's an independent shortcut: later changes to this link don't change it."
+          }
+        },
+        "copy_notes": {
+          "title": "Check these rows before you save",
+          "custom_icon": "“{label}” uses a custom icon from code, which can't be copied. Pick an icon from the list, or leave it without one."
+        },
+        "header": {
+          "empty_desc": "The header shows only the logo and its actions. Add a link or a dropdown.",
+          "add_link": "Add link",
+          "add_child": "Add link to {name}",
+          "count": "{count} of {max} rows"
+        },
+        "mobile": {
+          "empty_desc": "The bottom bar is hidden, and the header links appear in the account menu instead.",
+          "add_link": "Add shortcut",
+          "count": "{count} of {max} shortcuts",
+          "pick_title": "Copy a header link",
+          "pick_desc": "The copy is an independent shortcut: later changes to the header link don't change it."
+        },
+        "picker": {
+          "custom": "Custom link",
+          "custom_desc": "Any page or https:// address. You fill it in after adding.",
+          "core": "Core",
+          "action": "Opens a panel",
+          "source": "{title} from {plugin}",
+          "source_link": "Goes to {href}. The plugin keeps this address up to date.",
+          "source_action": "Opens a panel from the bottom on phones.",
+          "unavailable": {
+            "title": "Unavailable",
+            "desc": "The plugin “{plugin}” no longer offers this item, so the site doesn't show this row. Remove it, or install the plugin again."
+          },
+          "title_header": "Add to the header",
+          "title_mobile": "Add to the bottom bar",
+          "title_child": "Add a link to {name}",
+          "dialog_desc": "Pick everything you want, then add it in one go.",
+          "search": "Search pages and features",
+          "no_results": "Nothing matches “{query}”. Add it as a custom link instead.",
+          "in_menu": "In the menu",
+          "section_own": "Your own",
+          "status_none": "Nothing picked yet",
+          "status_picked": "{count} picked",
+          "status_slots": "{left} of {max} slots left",
+          "status_full_bar": "The bottom bar is full.",
+          "status_full": "No more links fit here.",
+          "clear": "Clear",
+          "add": "Add"
+        },
+        "row": {
+          "untitled": "Untitled link",
+          "remove": "Remove {name}",
+          "move_up": "Move {name} up",
+          "move_down": "Move {name} down",
+          "nest": "Move {name} into {parent}",
+          "unnest": "Move {name} out of {parent}",
+          "drag": "Reorder {name}",
+          "problems": "{count, plural, one {# problem} other {# problems}}",
+          "moved": "{name} moved to position {position} of {total}.",
+          "drag_instructions": "To reorder, press space or enter, move with the arrow keys, then press space or enter again to drop, or escape to cancel.",
+          "drag_started": "Picked up {name}, at position {position} of {total}.",
+          "drag_over": "{name} is now at position {position} of {total}.",
+          "drag_ended": "{name} dropped at position {position} of {total}.",
+          "drag_cancelled": "Reordering cancelled. {name} stays at position {position} of {total}."
+        },
+        "fields": {
+          "label": "Label",
+          "label_item": "Leave empty to show “{title}”, translated for every visitor.",
+          "description": "Description",
+          "description_desc": "A short line under the link, shown in the dropdown.",
+          "href": "Destination",
+          "href_internal": "A page on this site. Example: /forum or /search?q=tips",
+          "href_external": "Another site, opened by its https:// address. Example: https://github.com/vitnode",
+          "href_hint": "A path that starts with / for a page on this site, or an https:// address. Example: /forum",
+          "href_locale_prefix": "Paths are stored without a language: the site adds the visitor's own.",
+          "href_use_unprefixed": "Use {path}",
+          "icon": "Icon",
+          "icon_none": "No icon",
+          "icon_item": "Item's own icon",
+          "icon_item_desc": "Pick an icon only to replace the one the item comes with.",
+          "new_tab": "Open in a new tab",
+          "missing_translation": "No label in {language} yet: “{fallback}” is shown instead."
+        },
+        "counter": {
+          "count": "{count} of {max} recommended characters.",
+          "empty": "Up to {max} characters recommended.",
+          "long": "Longer than recommended: it may be cut off on small screens."
+        },
+        "errors": {
+          "label_required": "Enter a label in {language}.",
+          "label_over_limit": "Too long: {count} characters. The limit is {max}.",
+          "description_over_limit": "Too long: {count} characters. The limit is {max}.",
+          "href_empty": "Enter a destination.",
+          "href_invalid": "Use a path that starts with / or an https:// address, without spaces.",
+          "href_too_long": "Too long. The limit is {max} characters.",
+          "icon_unknown": "This icon is not available. Choose another one.",
+          "duplicate_id": "This row is duplicated. Remove it and add it again.",
+          "too_many_header": "The header holds up to {max} rows. Remove some.",
+          "too_many_children": "A dropdown holds up to {max} links. Remove some.",
+          "too_many_total": "The header holds up to {max} links in all, dropdown links included.",
+          "too_many_mobile": "The bar holds up to {max} shortcuts. Remove some.",
+          "summary": "Fix the highlighted rows before saving.",
+          "save_title": "Couldn't save",
+          "invalid": "Some rows are not valid. They are highlighted.",
+          "forbidden": "You don't have permission to change the navigation."
+        },
+        "conflict": {
+          "title": "Someone else saved first",
+          "desc": "Your changes are still in the form. Load the latest menus to continue.",
+          "alert": "The navigation changed since you opened this page. Your draft is kept until you load the latest version.",
+          "reload": "Load latest"
+        },
+        "newer": {
+          "title": "A newer version was saved",
+          "desc": "Someone else saved the navigation. Load the latest version before you change anything."
+        },
+        "toast": {
+          "saved": {
+            "title": "Navigation saved",
+            "desc": "New page loads show the new menus. Prerendered pages switch once they have loaded."
+          },
+          "reset": {
+            "desc": "Your site uses the menu from config again."
+          },
+          "unchanged": {
+            "desc": "Nothing had changed, so nothing was published."
+          }
+        },
+        "save_bar": {
+          "saved": "All changes saved.",
+          "save": "Save changes"
+        },
+        "leave": {
+          "title": "Leave without saving?",
+          "desc": "Your changes to the navigation are not published yet. They will be lost.",
+          "leave": "Leave"
+        },
+        "preview": {
+          "title": "Preview",
+          "language": "Preview language",
+          "desktop": "Desktop",
+          "mobile": "Mobile",
+          "no_links": "No links",
+          "menu_panel": "Opened from Menu",
+          "account_menu": "Opened from the account menu"
         }
       },
       "plugins": {
@@ -6297,6 +6490,9 @@
             "desc": "Show a live countdown. When off, visitors see only the date."
           }
         }
+      },
+      "counter": {
+        "count_compact": "{count}/{max}"
       }
     },
     "debug": {

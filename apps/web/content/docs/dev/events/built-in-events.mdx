@@ -860,6 +860,47 @@ pages pick up the new site name.
 </Accordion>
 </Accordions>
 
+## Site navigation events
+
+One name, exported from `@vitnode/api/events/site` as
+`siteNavigationUpdatedEvent`. It fires **after** the save has committed and the
+cached menus and every cached page that rendered them are expired.
+
+| Event                     | Payload                           | Fires when                                                   |
+| ------------------------- | --------------------------------- | ------------------------------------------------------------ |
+| `site.navigation.updated` | `{ revision, mode, updatedById }` | An admin saves the menus in **AdminCP → System → Navigation** |
+
+<Accordions>
+<Accordion title="site.navigation.updated">
+
+Emitted by `PUT /admin/site/navigation`. A save that changes nothing does not
+fire it. Saving after **Reset to default** fires it with `mode: "inherit"`. The
+payload carries no menus: read them from
+`GET /api/@vitnode/core/site/navigation`.
+
+<TypeTable
+  type={{
+    revision: {
+      description: 'The navigation revision this save stored. It grows by one with every save, a restore included.',
+      type: 'number',
+    },
+    mode: {
+      description: '`override` when menus were published, `inherit` when the site went back to the menus in `vitnode.config.ts`.',
+      type: '"inherit" | "override"',
+    },
+    updatedById: {
+      description: 'Id of the admin who saved it.',
+      type: 'number | null',
+    },
+  }}
+/>
+
+**A listener would** purge a CDN in front of a static front end, so its
+prerendered pages ship the new menu without waiting for hydration.
+
+</Accordion>
+</Accordions>
+
 ## Queue events
 
 One name, exported from `@vitnode/api/events/queue` as `queueCleanedEvent`.

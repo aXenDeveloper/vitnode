@@ -38,8 +38,28 @@ export const siteSettingsUpdatedEvent = defineEvent({
   }),
 });
 
+/**
+ * AdminCP → System → Navigation was saved with a change: new menus were
+ * published, or "Restore menu from config" brought the configured menus back
+ * (`mode: "inherit"`). Fires after the write has committed and the caches
+ * were expired. A save that changed nothing does not fire it. Read the
+ * published menus with `GET /api/@vitnode/core/site/navigation`.
+ */
+export const siteNavigationUpdatedEvent = defineEvent({
+  pluginId,
+  name: "site.navigation.updated",
+  payload: z.object({
+    /** The revision the save stored. */
+    revision: z.number().int(),
+    /** `override` when menus were published, `inherit` after a reset. */
+    mode: z.enum(["inherit", "override"]),
+    updatedById: z.number().int().nullable(),
+  }),
+});
+
 /** Every `site.*` event core defines. */
 export const siteEventDefinitions = [
   siteStatusUpdatedEvent,
   siteSettingsUpdatedEvent,
+  siteNavigationUpdatedEvent,
 ];

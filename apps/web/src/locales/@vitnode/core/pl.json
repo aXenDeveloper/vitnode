@@ -29,6 +29,8 @@
   "@vitnode/core:site_status:can_access_offline": "Dostęp do strony, gdy jest wyłączona",
   "@vitnode/core:site_settings": "Ustawienia ogólne",
   "@vitnode/core:site_settings:can_manage": "Podgląd i zmiana nazwy strony, wyglądu marki, domyślnych ustawień udostępniania i kolorów aplikacji",
+  "@vitnode/core:site_navigation": "Nawigacja",
+  "@vitnode/core:site_navigation:can_manage": "Podgląd i publikowanie menu nagłówka i dolnego paska na urządzeniach mobilnych",
   "@vitnode/core:plugins": "Wtyczki",
   "@vitnode/core:plugins:can_view": "Przeglądanie zainstalowanych wtyczek i ich wersji",
   "@vitnode/core:queue": "Zadania w kolejce",
@@ -522,7 +524,8 @@
           "files": "Pliki",
           "plugins": "Wtyczki",
           "title": "System",
-          "general": "Ogólne"
+          "general": "Ogólne",
+          "navigation": "Nawigacja"
         },
         "user_bar": {
           "debug": "Panel debugowania",
@@ -643,6 +646,10 @@
           "general": {
             "desc": "Nazwa strony, logo, favicon, obraz udostępniania i kolory aplikacji.",
             "keywords": "nazwa strony, tytuł, marka, logo, favicon, opis, obraz udostępniania, og image, twitter, x, manifest, pwa, kolor motywu, ikona aplikacji"
+          },
+          "navigation": {
+            "desc": "Menu nagłówka i dolny pasek mobilny strony publicznej.",
+            "keywords": "menu, nagłówek, linki, lista rozwijana, dolny pasek, karty, telefon, skróty, nawigacja"
           },
           "moderator_logs": {
             "desc": "Co i kiedy zrobili moderatorzy.",
@@ -1266,7 +1273,6 @@
         "desc": "Nazwa, wygląd, domyślne udostępnianie i instalowana aplikacja. Jedno zapisanie publikuje wszystko.",
         "last_saved": "Ostatnio zapisano",
         "by": "przez {name}",
-        "prerender_note": "Strony prerenderowane podczas budowania zachowują wartości z konfiguracji do następnej kompilacji. Pozostałe strony od razu korzystają z zapisanych zmian.",
         "sections": {
           "identity": {
             "title": "Tożsamość strony",
@@ -1490,6 +1496,184 @@
             "theme_color": "Motyw",
             "background_color": "Tło"
           }
+        }
+      },
+      "counter": {
+        "count_compact": "{count}/{max}"
+      },
+      "navigation": {
+        "title": "Nawigacja",
+        "desc": "Menu nagłówka i dolny pasek na urządzeniach mobilnych Twojej strony, publikowane razem jednym zapisem.",
+        "last_saved": "Ostatni zapis",
+        "by": "przez {name}",
+        "source": {
+          "reset": "Przywróć domyślne",
+          "reset_toast": {
+            "title": "Domyślne menu wróciło do formularza",
+            "desc": "Zapisz, aby znowu pokazywać menu z kodu. Nic się nie zmieni do momentu zapisu."
+          }
+        },
+        "tree": {
+          "label": "Menu",
+          "header": "Nagłówek",
+          "mobile": "Dolny pasek na telefonie",
+          "has_errors": "Zawiera problemy do poprawienia"
+        },
+        "inspector": {
+          "empty_title": "Wybierz link",
+          "empty_desc": "Wybierz link po lewej, aby edytować jego etykietę, adres i ikonę.",
+          "header": "Link w nagłówku",
+          "dropdown": "Lista rozwijana w nagłówku",
+          "child": "Link w „{name}”",
+          "mobile": "Skrót na dolnym pasku",
+          "add_child": "Dodaj link w środku",
+          "add_to_bar": "Dodaj do dolnego paska",
+          "added_toast": {
+            "title": "Dodano do dolnego paska",
+            "desc": "To niezależny skrót: późniejsze zmiany tego linku go nie zmieniają."
+          }
+        },
+        "copy_notes": {
+          "title": "Sprawdź te wiersze przed zapisem",
+          "custom_icon": "„{label}” używa własnej ikony z kodu, której nie można skopiować. Wybierz ikonę z listy albo zostaw link bez ikony."
+        },
+        "header": {
+          "empty_desc": "Nagłówek pokazuje tylko logo i akcje. Dodaj link lub listę rozwijaną.",
+          "add_link": "Dodaj link",
+          "add_child": "Dodaj link do „{name}”",
+          "count": "{count} z {max} wierszy"
+        },
+        "mobile": {
+          "empty_desc": "Dolny pasek jest ukryty, a linki z nagłówka pojawiają się w menu konta.",
+          "add_link": "Dodaj skrót",
+          "count": "{count} z {max} skrótów",
+          "pick_title": "Skopiuj link z nagłówka",
+          "pick_desc": "Kopia jest niezależnym skrótem: późniejsze zmiany linku w nagłówku jej nie zmieniają."
+        },
+        "row": {
+          "untitled": "Link bez nazwy",
+          "remove": "Usuń {name}",
+          "move_up": "Przesuń {name} w górę",
+          "move_down": "Przesuń {name} w dół",
+          "nest": "Przenieś {name} do „{parent}”",
+          "unnest": "Wyjmij {name} z „{parent}”",
+          "drag": "Zmień kolejność: {name}",
+          "problems": "{count, plural, one {# problem} few {# problemy} many {# problemów} other {# problemu}}",
+          "moved": "{name} przeniesiono na pozycję {position} z {total}.",
+          "drag_instructions": "Aby zmienić kolejność, naciśnij spację lub Enter, przesuń strzałkami, a potem ponownie naciśnij spację lub Enter, aby upuścić, albo Escape, aby anulować.",
+          "drag_started": "Podniesiono {name} z pozycji {position} z {total}.",
+          "drag_over": "{name} jest teraz na pozycji {position} z {total}.",
+          "drag_ended": "Upuszczono {name} na pozycji {position} z {total}.",
+          "drag_cancelled": "Anulowano zmianę kolejności. {name} zostaje na pozycji {position} z {total}."
+        },
+        "fields": {
+          "label": "Etykieta",
+          "description": "Opis",
+          "description_desc": "Krótki tekst pod linkiem, widoczny w liście rozwijanej.",
+          "href": "Adres",
+          "href_internal": "Strona w tej witrynie. Przykład: /forum lub /search?q=porady",
+          "href_external": "Inna witryna, otwierana przez adres https://. Przykład: https://github.com/vitnode",
+          "href_hint": "Ścieżka zaczynająca się od / dla strony w tej witrynie albo adres https://. Przykład: /forum",
+          "href_locale_prefix": "Ścieżki są zapisywane bez języka: strona sama dodaje język odwiedzającego.",
+          "href_use_unprefixed": "Użyj {path}",
+          "icon": "Ikona",
+          "icon_none": "Bez ikony",
+          "new_tab": "Otwieraj w nowej karcie",
+          "missing_translation": "Brak etykiety w języku {language}: wyświetlana jest „{fallback}”.",
+          "label_item": "Zostaw puste, aby pokazać „{title}” w języku każdego odwiedzającego.",
+          "icon_item": "Ikona elementu",
+          "icon_item_desc": "Wybierz ikonę tylko wtedy, gdy chcesz zastąpić tę, którą ma element."
+        },
+        "counter": {
+          "count": "{count} z {max} zalecanych znaków.",
+          "empty": "Zalecane do {max} znaków.",
+          "long": "Dłuższe niż zalecane: na małych ekranach może zostać ucięte."
+        },
+        "errors": {
+          "label_required": "Wpisz etykietę w języku {language}.",
+          "label_over_limit": "Za długie: {count} znaków. Limit to {max}.",
+          "description_over_limit": "Za długie: {count} znaków. Limit to {max}.",
+          "href_empty": "Wpisz adres.",
+          "href_invalid": "Użyj ścieżki zaczynającej się od / albo adresu https://, bez spacji.",
+          "href_too_long": "Za długi. Limit to {max} znaków.",
+          "icon_unknown": "Ta ikona jest niedostępna. Wybierz inną.",
+          "duplicate_id": "Ten wiersz jest zduplikowany. Usuń go i dodaj ponownie.",
+          "too_many_header": "Nagłówek mieści do {max} wierszy. Usuń część z nich.",
+          "too_many_children": "Lista rozwijana mieści do {max} linków. Usuń część z nich.",
+          "too_many_total": "Nagłówek mieści łącznie do {max} linków, wliczając linki w listach.",
+          "too_many_mobile": "Pasek mieści do {max} skrótów. Usuń część z nich.",
+          "summary": "Popraw wyróżnione wiersze przed zapisem.",
+          "save_title": "Nie udało się zapisać",
+          "invalid": "Niektóre wiersze są nieprawidłowe. Zostały wyróżnione.",
+          "forbidden": "Nie masz uprawnień do zmiany nawigacji."
+        },
+        "conflict": {
+          "title": "Ktoś inny zapisał wcześniej",
+          "desc": "Twoje zmiany są nadal w formularzu. Wczytaj najnowsze menu, aby kontynuować.",
+          "alert": "Nawigacja zmieniła się od otwarcia tej strony. Twój szkic zostaje, dopóki nie wczytasz najnowszej wersji.",
+          "reload": "Wczytaj najnowszą"
+        },
+        "newer": {
+          "title": "Zapisano nowszą wersję",
+          "desc": "Ktoś inny zapisał nawigację. Wczytaj najnowszą wersję, zanim cokolwiek zmienisz."
+        },
+        "toast": {
+          "saved": {
+            "title": "Zapisano nawigację",
+            "desc": "Nowo wczytane strony pokazują nowe menu. Strony generowane z wyprzedzeniem przełączą się po wczytaniu."
+          },
+          "reset": {
+            "desc": "Twoja strona znowu używa menu z konfiguracji."
+          },
+          "unchanged": {
+            "desc": "Nic się nie zmieniło, więc nic nie zostało opublikowane."
+          }
+        },
+        "save_bar": {
+          "saved": "Wszystkie zmiany zapisane.",
+          "save": "Zapisz zmiany"
+        },
+        "leave": {
+          "title": "Wyjść bez zapisywania?",
+          "desc": "Twoje zmiany w nawigacji nie są jeszcze opublikowane. Zostaną utracone.",
+          "leave": "Wyjdź"
+        },
+        "preview": {
+          "title": "Podgląd",
+          "language": "Język podglądu",
+          "desktop": "Komputer",
+          "mobile": "Telefon",
+          "no_links": "Brak linków",
+          "menu_panel": "Otwierane z Menu",
+          "account_menu": "Otwierane z menu konta"
+        },
+        "picker": {
+          "custom": "Własny link",
+          "custom_desc": "Dowolna strona lub adres https://. Uzupełnisz go po dodaniu.",
+          "core": "Rdzeń",
+          "action": "Otwiera panel",
+          "source": "{title} (źródło: {plugin})",
+          "source_link": "Prowadzi do {href}. Wtyczka dba o to, żeby ten adres był aktualny.",
+          "source_action": "Na telefonie otwiera panel od dołu ekranu.",
+          "unavailable": {
+            "title": "Niedostępny",
+            "desc": "Wtyczka „{plugin}” nie udostępnia już tego elementu, więc witryna nie pokazuje tego wiersza. Usuń go albo zainstaluj wtyczkę ponownie."
+          },
+          "title_header": "Dodaj do nagłówka",
+          "title_mobile": "Dodaj do dolnego paska",
+          "title_child": "Dodaj link do „{name}”",
+          "dialog_desc": "Zaznacz wszystko, czego potrzebujesz, i dodaj za jednym razem.",
+          "search": "Szukaj stron i funkcji",
+          "no_results": "Nic nie pasuje do „{query}”. Dodaj to jako własny link.",
+          "in_menu": "Już w menu",
+          "section_own": "Własne",
+          "status_none": "Nic jeszcze nie zaznaczono",
+          "status_picked": "Zaznaczono: {count}",
+          "status_slots": "Wolne miejsca: {left} z {max}",
+          "status_full_bar": "Dolny pasek jest pełny.",
+          "status_full": "Więcej linków się tu nie zmieści.",
+          "clear": "Wyczyść",
+          "add": "Dodaj"
         }
       },
       "integrations": {
@@ -4149,7 +4333,9 @@
         "label": "Nawigacja główna",
         "menu": "Menu",
         "navigation": "Nawigacja",
-        "account": "Konto"
+        "account": "Konto",
+        "with_count": "{label}, nowe: {count}",
+        "count": "Nowe: {count}"
       },
       "optional": "Opcjonalne",
       "field_tip": "Więcej informacji",
@@ -4375,6 +4561,16 @@
         "last_seen": "Ostatnia aktywność: {time}",
         "hidden": "Aktywność ukryta",
         "status": "Status online"
+      },
+      "nav_items": {
+        "home": "Strona główna",
+        "home_desc": "Pierwsza strona Twojej witryny.",
+        "discover": "Odkrywaj",
+        "discover_desc": "Najnowsze wpisy z całej społeczności.",
+        "search": "Szukaj",
+        "search_desc": "Znajdź wpisy, tematy i ludzi.",
+        "notifications": "Powiadomienia",
+        "notifications_desc": "Odpowiedzi, wzmianki i reakcje, z plakietką dla nieprzeczytanych."
       }
     },
     "profile": {
