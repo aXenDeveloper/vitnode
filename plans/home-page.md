@@ -145,6 +145,54 @@ clean".
 - Code: `apps/web/src/site/home/sections/plugins.tsx`, `.mk-deck*` and
   `.mk-plugin-note*` in `apps/web/src/site/marketing/marketing.css`.
 
+### Plugin pages: decided from /proto/plugins-hub, /proto/plugin-forum and /proto/plugin-blog on 2026-12-10
+
+Four rounds. The maintainer asked for "clean and modern", the home page's
+look, the npm command with a link to the docs, Tabby, motion, and later for
+features shown as single components instead of whole screens (inspired by the
+Invision Community site).
+
+`/plugins` (hub): Gallery.
+- Centred hero ("Features that arrive already assembled."), then Blog and
+  Forum as large cards, each with a whole screen in a window and a switch
+  between its public pages and its admin panel, plus a "With AI" line.
+- "AI, included": a dark split, the blog's review sheet and the list of AI
+  switches as fragments, three points (a switch per feature, one budget, docs
+  an agent can read).
+- "What a plugin is" (from round 1's Islands), "Anatomy of a plugin" (the
+  only technical section: the blog's folder, a real file, what it turns
+  into), "After the command" (copy from round 1's Shelf) built from the
+  design system: a sidebar of Card, Badge and Button that gains the Blog
+  section when the command is copied or "Add the blog" is pressed,
+  "Build your own" with Tabby in a delivery box (from Islands).
+- Removed on request: the idea slots under the plugins, any mention of the
+  canary build, the Newsroom plugin.
+- Rejected: round 1 Islands, Shelf, Tour ("i dont like tours"); round 2
+  Collage, Spotlight, Bento; round 3 Showroom.
+
+`/plugins/forum` and `/plugins/blog`: Duo, one template.
+- Order: Stage header; two split blocks (collage beside the words and three
+  features, sides swapped); a pair of cards side by side whose rows line up
+  (CSS subgrid) and whose collages share one height; "Without extra work";
+  every screen of the plugin in a strip like the home page's; "Add it" with
+  the command and the guide; the final CTA. The strip stands right before
+  "Add it", moved there on request.
+- Motion: the headline rises out of a mask line by line, the stage arrives
+  whole, its pieces lean with the pointer and come forward without growing
+  ("do not zoom"); a collage piece rises 6px on a longer shadow (200ms).
+- Tabby: knocking buttons off the desk on the blog, the Reactor on the forum.
+- The strip can be dragged with a mouse; `useScreenStrip` gained it, so the
+  home page's strip did too.
+- No two sections in a row are built the same way: the first version had two
+  pairs of cards in a row and the maintainer asked for one of them to take
+  Collage's form instead.
+- My call, not the maintainer's: the split block keeps its three features
+  beside the collage under the words (the blog's version), not in a row
+  under both (the forum's), so one template serves both pages.
+- Rejected, forum: round 1 Tour, Two sides, Questions; round 2 Collage,
+  Spotlight, Stage; round 3 Tiles. Blog: round 1 Tour, Install first, Story;
+  round 2 Collage, Desk, Clippings; round 3 Spotlight.
+
 ### "AI, built in": decided from /proto/ai on 2026-12-06, after four rounds
 
 - Direction: Window. The six features are a list on the left; only the picked
@@ -462,11 +510,72 @@ screens. No invented numbers, logos or quotes.
 /companies                VitNode for companies new
 /solutions                Solutions hub (exists)
 /solutions/<slug>         Five solution pages (exist)
+/migrate                  Move your community  new
+/early-access             Hear when it is ready new
+/compare                  Comparison hub       new
+/compare/<platform>       One per alternative  new
+/changelog                Releases             new
+/showcase                 Built with VitNode   new
 /docs, /blog, /forum, /discover   unchanged
 ```
 
-Later, from [marketing.md](marketing.md): `/features/*`, `/compare/*`,
-`/changelog`, `/showcase`.
+Later, from [marketing.md](marketing.md): `/features/*`.
+
+### Page names and descriptions
+
+Proposed on 2026-12-10, not built. The name is the page's title in the browser
+tab and in search results; the description is its meta description. English
+goes in `site.meta` in `apps/web/src/locales/site/en.json`, Polish in
+`pl.json`, and each page is wired in
+`apps/web/src/site/marketing/metadata.ts`.
+
+The list exists because the home page explains what VitNode is and gives no
+reason to switch: nothing speaks to a visitor who already runs a community,
+and "Create your app" is the only action although the FAQ says the canary is
+not for production. `/migrate` and `/early-access` are the answers to those
+two gaps. Nothing below promises self-hosting, a free tier or an importer,
+in line with the cloud rule above.
+
+**Pages that exist**
+
+| URL | Name | Description | Change |
+| --- | --- | --- | --- |
+| `/` | VitNode - Build the App Your Community Lives In | Members, roles, moderation and an admin panel are built in. Add a forum, a blog, a shop or your own idea as plugins, all behind one login. | New. Today: "Open-Source Community Framework" and a list of parts |
+| `/plugins` | Plugins - Forum, Blog and Features of Your Own | Every VitNode feature is a plugin with its own pages, admin screens and data. See the forum and the blog, and how to build one of your own. | New. Today's still mentions "the Example" plugin |
+| `/plugins/forum` | Forum Plugin - Topics, Replies, Reactions and Points | The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens. | Keep |
+| `/plugins/blog` | Blog Plugin - Drafts, Scheduling and Translations | The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens. | Keep |
+| `/solutions` | Solutions - Five Sites Built with VitNode | Five sites built with VitNode: a help center, a membership site, an open-source hub, a gaming guild hub and a multilingual magazine, with roles and screens. | Keep |
+
+**New pages for "use it" and "migrate"**
+
+| URL | Name | Description |
+| --- | --- | --- |
+| `/migrate` | Move Your Community to VitNode | Running a forum or a community somewhere else? See what comes with you, what is ready today, and tell us which platform you are on. |
+| `/early-access` | Early Access - Hear When VitNode Is Ready | VitNode 2.0 is a canary build. Leave your email and we will write when the stable release is out. |
+| `/compare` | Compare VitNode with Other Community Platforms | How VitNode differs from forum software, hosted community services and chat servers, and when another tool is the better choice. |
+| `/compare/<platform>` | VitNode vs [Platform] - Features, Plugins and Fit | VitNode and [Platform] side by side: features, plugins, languages and AI, with the cases where [Platform] is the better choice. |
+| `/changelog` | Changelog - What Shipped in VitNode | Every VitNode release: what changed, what breaks and what to run. Follow it by RSS. |
+| `/showcase` | Showcase - Sites and Plugins Built with VitNode | Sites and plugins built with VitNode, starting with this one. Add yours. |
+| `/agents` | VitNode for AI Coding Agents | Open your VitNode repo in Claude Code, Cursor or Codex and describe a plugin. The docs ship as plain text and the CLI writes the wiring. |
+
+**Later**
+
+| URL | Name | Description |
+| --- | --- | --- |
+| `/features/<feature>` | [Feature] - VitNode | One page each for members and roles, moderation, search, notifications, AI, translations and payments, with real screens and a link into the docs. |
+| `/companies` | VitNode for Companies | Parked with the home page section until the maintainer decides how it should show the business model. |
+
+Open before these are built:
+
+- **Which platforms get a `/compare/<platform>` page.** Candidates from
+  [marketing.md](marketing.md): Discourse, Invision Community, Circle,
+  Discord. None is checked against the other product's own docs yet.
+- **`/migrate` admits the importer is not built.** The repository has no
+  importer today. The page says what will come across and asks which platform
+  the visitor is on, so the answers pick the first importer. If that is not
+  wanted in public, the page waits for the first importer.
+- **`/early-access` needs a place to keep the emails.** An account on
+  vitnode.com can be the list, so no new tool is needed.
 
 **Header.** Today it is Docs, Plugins, Blog, Community. Proposed:
 

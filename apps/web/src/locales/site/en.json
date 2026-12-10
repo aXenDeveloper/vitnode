@@ -428,42 +428,6 @@
         "own": "Need something neither of them does? Every feature in VitNode is a plugin, and the next one can be yours. The cat is not a plugin.",
         "own_link": "How plugins work"
       },
-      "page": {
-        "eyebrow": "Plugin",
-        "start": "Create your app",
-        "live": "See it on this site",
-        "included": {
-          "eyebrow": "Comes with VitNode",
-          "title": "The parts this plugin never had to build.",
-          "description": "Every plugin stands on the same base, so these work from the first day.",
-          "items": {
-            "account": {
-              "title": "One account",
-              "text": "Members sign in once and use every plugin with the same profile."
-            },
-            "search": {
-              "title": "Search",
-              "text": "Members find an old answer before they finish typing the question."
-            },
-            "notifications": {
-              "title": "Notifications",
-              "text": "Replies and mentions bring people back, on the site and by email."
-            },
-            "moderation": {
-              "title": "Moderation",
-              "text": "Reports, escalating warnings and approval for first posts."
-            },
-            "languages": {
-              "title": "Languages",
-              "text": "AI translates a post once, within a monthly budget you set."
-            },
-            "roles": {
-              "title": "Roles",
-              "text": "Decide who reads, who posts and who moderates."
-            }
-          }
-        }
-      },
       "items": {
         "forum": {
           "name": "Forum",
@@ -555,8 +519,8 @@
         "description": "VitNode is an open-source community framework with plugins, a Content Engine, AdminCP, real-time updates, AI building blocks and search."
       },
       "plugins": {
-        "title": "Plugins - The Blog, the Example and Features of Your Own",
-        "description": "Every VitNode feature ships as a plugin. Meet the blog plugin, the example plugin for learning, and see what a plugin of your own looks like."
+        "title": "Plugins - Blog, Forum, AI and Features of Your Own",
+        "description": "One plugin adds one whole feature. The blog and the forum each bring their own pages, admin screens and AI features. Or build a plugin of your own."
       },
       "plugin_forum": {
         "title": "Forum Plugin - Topics, Replies, Reactions and Points",

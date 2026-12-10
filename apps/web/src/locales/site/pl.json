@@ -428,42 +428,6 @@
         "own": "Potrzebujesz czegoś, czego żadna z nich nie robi? Każda funkcja VitNode to wtyczka, a następna może być Twoja. Kot nie jest wtyczką.",
         "own_link": "Jak działają wtyczki"
       },
-      "page": {
-        "eyebrow": "Wtyczka",
-        "start": "Stwórz aplikację",
-        "live": "Zobacz na tej stronie",
-        "included": {
-          "eyebrow": "W zestawie z VitNode",
-          "title": "Części, których ta wtyczka nie musiała budować.",
-          "description": "Każda wtyczka stoi na tej samej podstawie, więc to wszystko działa od pierwszego dnia.",
-          "items": {
-            "account": {
-              "title": "Jedno konto",
-              "text": "Użytkownicy logują się raz i korzystają z każdej wtyczki z tym samym profilem."
-            },
-            "search": {
-              "title": "Wyszukiwarka",
-              "text": "Użytkownicy znajdują starą odpowiedź, zanim skończą pisać pytanie."
-            },
-            "notifications": {
-              "title": "Powiadomienia",
-              "text": "Odpowiedzi i wzmianki ściągają ludzi z powrotem, na stronie i e-mailem."
-            },
-            "moderation": {
-              "title": "Moderacja",
-              "text": "Zgłoszenia, rosnące ostrzeżenia i zatwierdzanie pierwszych wpisów."
-            },
-            "languages": {
-              "title": "Języki",
-              "text": "AI tłumaczy wpis raz, w miesięcznym budżecie, który ustalasz."
-            },
-            "roles": {
-              "title": "Role",
-              "text": "Zdecyduj, kto czyta, kto pisze i kto moderuje."
-            }
-          }
-        }
-      },
       "items": {
         "forum": {
           "name": "Forum",
@@ -555,8 +519,8 @@
         "description": "VitNode to framework open source dla społeczności z wtyczkami, Content Engine, AdminCP, aktualizacjami na żywo, klockami AI i wyszukiwarką."
       },
       "plugins": {
-        "title": "Wtyczki - blog, przykład i funkcje Twojego autorstwa",
-        "description": "Każda funkcja VitNode to wtyczka. Poznaj wtyczkę bloga, przykładową wtyczkę do nauki i zobacz, jak wygląda Twoja własna wtyczka."
+        "title": "Wtyczki - blog, forum, AI i funkcje Twojego autorstwa",
+        "description": "Jedna wtyczka to cała funkcja. Blog i forum mają własne strony, ekrany w panelu administratora i funkcje AI. Możesz też zbudować własną wtyczkę."
       },
       "plugin_forum": {
         "title": "Wtyczka forum - tematy, odpowiedzi, reakcje i punkty",

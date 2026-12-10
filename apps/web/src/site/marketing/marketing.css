@@ -1343,6 +1343,23 @@ body:has(.mk-final-cta) .mk-footer-rule {
   display: none;
 }
 
+/* A mouse drags the strip like a finger; snapping waits until it lets go. */
+@media (pointer: fine) {
+  .mk-strip {
+    cursor: grab;
+  }
+}
+
+.mk-strip[data-dragging] {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+.mk-strip[data-dragging] * {
+  cursor: grabbing;
+}
+
 /* A screen grows as it nears the middle of the strip and shrinks as it leaves, tied to the scroll itself. */
 @keyframes mk-strip-slide {
   0%,
@@ -2189,4 +2206,52 @@ body:has(.mk-final-cta) .mk-footer-rule {
 /* On a blue surface the primary colour disappears, so the words go pale. */
 .mk-title-on-color {
   --mk-title-mark: color-mix(in oklab, var(--primary) 28%, white);
+}
+
+/* Fragments: one component cut out of a real capture, raised on a layered shadow. */
+.mk-frag {
+  --mk-frag-ring: rgb(0 0 0 / 0.08);
+  --mk-frag-near: rgb(0 0 0 / 0.05);
+  --mk-frag-far: rgb(0 0 0 / 0.14);
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px var(--mk-frag-ring),
+    0 1px 2px var(--mk-frag-near),
+    0 8px 20px -10px var(--mk-frag-far);
+  transition: box-shadow 200ms ease-out;
+}
+
+.mk-frag[data-depth='2'] {
+  box-shadow:
+    0 0 0 1px var(--mk-frag-ring),
+    0 2px 4px var(--mk-frag-near),
+    0 16px 32px -12px var(--mk-frag-far),
+    0 28px 56px -28px var(--mk-frag-far);
+}
+
+.mk-frag[data-depth='3'] {
+  box-shadow:
+    0 0 0 1px var(--mk-frag-ring),
+    0 4px 8px var(--mk-frag-near),
+    0 24px 44px -14px var(--mk-frag-far),
+    0 44px 80px -32px var(--mk-frag-far);
+}
+
+/* Shadows do not show on a dark ground: one pale ring and a deep drop do the work. */
+.dark .mk-frag {
+  --mk-frag-ring: rgb(255 255 255 / 0.12);
+  --mk-frag-near: rgb(0 0 0 / 0.3);
+  --mk-frag-far: rgb(0 0 0 / 0.6);
+}
+
+/* A part of the component that stands above its top edge. */
+.mk-frag-tab {
+  position: absolute;
+  bottom: 99.7%;
+  overflow: hidden;
+  border-radius: 22% 22% 0 0 / 100% 100% 0 0;
 }

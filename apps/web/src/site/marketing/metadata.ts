@@ -105,9 +105,9 @@ export const MARKETING_PAGES = {
   plugins: {
     breadcrumbs: [{ name: 'Plugins', path: '/plugins' }],
     description:
-      'Every VitNode feature ships as a plugin. Meet the blog plugin, the example plugin for learning, and see what a plugin of your own looks like.',
+      'One plugin adds one whole feature. The blog and the forum each bring their own pages, admin screens and AI features. Or build a plugin of your own.',
     path: '/plugins',
-    title: 'Plugins - The Blog, the Example and Features of Your Own',
+    title: 'Plugins - Blog, Forum, AI and Features of Your Own',
   },
   solutions: {
     breadcrumbs: [{ name: 'Solutions', path: '/solutions' }],

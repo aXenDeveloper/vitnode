@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { intlQueryOptions } from '@vitnode/core/tanstack/i18n'
 
+import { withoutHmrTimestamp } from '@/lib/without-hmr-timestamp'
 import {
   loadMarketingPageText,
   MARKETING_PAGES,
@@ -8,6 +9,7 @@ import {
 } from '@/site/marketing/metadata'
 import { PluginBreadcrumb } from '@/site/plugins/breadcrumb'
 import { findPluginEntry, pluginEntry } from '@/site/plugins/catalog'
+import pluginPageCss from '@/site/plugins/page/plugin-page.css?url'
 import { PLUGIN_PAGE_NAMESPACES, PluginPage } from '@/site/plugins/plugin-page'
 
 const PluginRoute = () => {
@@ -36,10 +38,21 @@ export const Route = createFileRoute('/_main/plugins/$slug')({
 
     return { meta: plugin.meta, slug: plugin.slug, text }
   },
-  head: ({ loaderData }) =>
-    loaderData
-      ? marketingHead(MARKETING_PAGES[loaderData.meta], loaderData.text)
-      : {},
+  head: ({ loaderData }) => {
+    const stylesheet = {
+      href: withoutHmrTimestamp(pluginPageCss),
+      rel: 'stylesheet',
+    }
+
+    if (!loaderData) return { links: [stylesheet] }
+
+    const head = marketingHead(
+      MARKETING_PAGES[loaderData.meta],
+      loaderData.text,
+    )
+
+    return { ...head, links: [...head.links, stylesheet] }
+  },
   staticData: { breadcrumb: PluginBreadcrumb },
   component: PluginRoute,
 })
