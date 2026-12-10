@@ -99,6 +99,40 @@ export const ForumDescription = ({ forum }: { forum: Forum | undefined }) =>
     </p>
   ) : null;
 
+/** One forum where similar topics live; choosing it picks that forum. */
+const SuggestedForumChip = ({
+  forum,
+  isSelected,
+  onSelect,
+}: {
+  forum: Forum;
+  isSelected: boolean;
+  onSelect: () => void;
+}) => (
+  <button
+    aria-pressed={isSelected}
+    className={cn(
+      "hover:bg-muted focus-visible:ring-ring/50 flex h-8 max-w-48 min-w-0 flex-none items-center gap-1.5 rounded-full border ps-1 pe-2.5 text-xs font-medium transition-[background-color,border-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset active:scale-[0.97]",
+      isSelected && "border-primary bg-primary/8 hover:bg-primary/10",
+    )}
+    onClick={onSelect}
+    type="button"
+  >
+    <ForumIcon
+      className="size-6 rounded-full text-xs [&_svg]:size-3"
+      color={forum.metadata.color}
+      icon={forum.metadata.icon}
+    />
+    <span className="truncate">{forum.name}</span>
+    {isSelected ? (
+      <CheckIcon
+        aria-hidden="true"
+        className="text-primary size-3.5 shrink-0"
+      />
+    ) : null}
+  </button>
+);
+
 /**
  * The composer's forum field: the forum picker, chips for the forums where
  * similar topics live, and the chosen forum's description.
@@ -109,7 +143,7 @@ export const TopicForumField = ({
   ...props
 }: ItemAutoFormComponentProps & { forums: Forum[]; title: string }) => {
   const t = useTranslations("@vitnode/forum.topics.form.forum");
-  const { items: similar } = useSimilarTopics(title);
+  const { items: similar, searched } = useSimilarTopics(title);
   const value =
     typeof props.field.value === "string" ? props.field.value : undefined;
   const selected = forums.find(forum => String(forum.id) === value);
@@ -125,47 +159,33 @@ export const TopicForumField = ({
       <div className="flex flex-col gap-2">
         <ForumCascader {...props} forums={forums} />
       </div>
-      {suggested.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <span className="text-muted-foreground text-xs leading-relaxed">
-            {t("suggested")}
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {suggested.map(forum => {
-              const isSelected = value === String(forum.id);
-
-              return (
-                <button
-                  aria-pressed={isSelected}
-                  className={cn(
-                    "hover:bg-muted focus-visible:ring-ring/50 flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-full border ps-1 pe-2.5 text-xs font-medium transition-[background-color,border-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-[0.97]",
-                    isSelected &&
-                      "border-primary bg-primary/8 hover:bg-primary/10",
-                  )}
-                  key={forum.id}
-                  onClick={() => {
-                    props.field.onChange(String(forum.id));
-                  }}
-                  type="button"
-                >
-                  <ForumIcon
-                    className="size-6 rounded-full text-xs [&_svg]:size-3"
-                    color={forum.metadata.color}
-                    icon={forum.metadata.icon}
-                  />
-                  <span className="truncate">{forum.name}</span>
-                  {isSelected ? (
-                    <CheckIcon
-                      aria-hidden="true"
-                      className="text-primary size-3.5 shrink-0"
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
+      {/* Always one row tall, chips or not, so results arriving or clearing
+          never push the description and the frames below. */}
+      <div className="flex flex-col gap-2">
+        <span className="text-muted-foreground text-xs leading-relaxed">
+          {t("suggested")}
+        </span>
+        {suggested.length > 0 ? (
+          <div className="scroll-fade-x no-scrollbar flex h-8 min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain">
+            {suggested.map(forum => (
+              <SuggestedForumChip
+                forum={forum}
+                isSelected={value === String(forum.id)}
+                key={forum.id}
+                onSelect={() => {
+                  props.field.onChange(String(forum.id));
+                }}
+              />
+            ))}
           </div>
-        </div>
-      ) : null}
+        ) : (
+          <p className="text-muted-foreground flex h-8 min-w-0 items-center text-sm leading-relaxed">
+            <span className="truncate">
+              {t(searched ? "suggested_none" : "suggested_idle")}
+            </span>
+          </p>
+        )}
+      </div>
 
       <ForumDescription forum={selected} />
     </div>

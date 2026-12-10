@@ -64,9 +64,11 @@ export const useSimilarTopics = (title: string) => {
     staleTime: 60_000,
   });
   // A title cleared since the last search shows nothing, not the old answer.
-  if (!enabled || trimmed.length < MIN_TITLE) return { items: [] };
+  if (!enabled || trimmed.length < MIN_TITLE) {
+    return { items: [], searched: false };
+  }
 
-  return { items: query.data?.items ?? [] };
+  return { items: query.data?.items ?? [], searched: query.data !== undefined };
 };
 
 /** The title with the searched words in bold. */
@@ -79,7 +81,8 @@ const Highlight = ({ terms, text }: { terms: string[]; text: string }) => {
   // Keyed by where each part starts, which no two parts share.
   const parts: { bold: boolean; part: string; start: number }[] = [];
   let start = 0;
-  for (const [index, part] of text.split(pattern).entries()) {
+  // The same Unicode form as the terms, so an accented word still matches.
+  for (const [index, part] of text.normalize("NFC").split(pattern).entries()) {
     // Split leaves an empty string before a match at the very start.
     if (part === "") continue;
     parts.push({ bold: index % 2 === 1, part, start });

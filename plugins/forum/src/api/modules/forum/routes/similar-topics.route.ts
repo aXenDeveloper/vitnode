@@ -6,7 +6,7 @@ import { buildRoute } from "@/api/builders";
 import { topicContentType } from "@/content/topic";
 
 import { json } from "../lib/json-response";
-import { similarTopicTerms } from "../lib/similar-terms";
+import { normalizeSimilarText, similarTopicTerms } from "../lib/similar-terms";
 
 /** Most topics one answer holds, and the rows read to pick them. */
 const LIMIT = 5;
@@ -81,8 +81,8 @@ export const similarTopicsRoute = buildRoute({
     const seen = new Set<string>();
     const items = rows
       .flatMap(({ url, ...row }) => {
-        const lower = row.title.toLowerCase();
-        const matched = terms.filter(term => lower.includes(term));
+        const title = normalizeSimilarText(row.title);
+        const matched = terms.filter(term => title.includes(term));
 
         // A title that shares nothing is a match in the text only: too loose.
         return url === null || matched.length === 0
@@ -94,7 +94,7 @@ export const similarTopicsRoute = buildRoute({
       // One row per title: a topic indexed in several languages, or two
       // topics with the same title, would only repeat each other.
       .filter(item => {
-        const key = item.title.trim().toLowerCase();
+        const key = normalizeSimilarText(item.title.trim());
         if (seen.has(key)) return false;
         seen.add(key);
 

@@ -175,6 +175,8 @@
           "placeholder": "Choose a forum",
           "required": "Choose a forum.",
           "suggested": "Where similar topics live",
+          "suggested_idle": "Type a title to see them.",
+          "suggested_none": "No similar topics yet.",
           "post_in": "Post in {forum}"
         }
       },
