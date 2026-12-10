@@ -57,6 +57,9 @@ export const contentCloseRoutes = <
     401: { description: "Not signed in" },
     403: { description: `Not allowed to close or reopen this ${name}` },
     404: { description: `${name} not found, or not published` },
+    409: {
+      description: `The ${name} was closed or reopened by someone else meanwhile`,
+    },
   };
 
   const changeClosed = async (c: Context, action: ContentCloseAction) => {
@@ -94,13 +97,29 @@ export const contentCloseRoutes = <
       .where(
         and(
           eq(columns.id, id as never),
-          closing ? isNull(columns.closedAt) : isNotNull(columns.closedAt),
+          closing
+            ? isNull(columns.closedAt)
+            : and(
+                isNotNull(columns.closedAt),
+                // Reopen only the close that was checked above: an author
+                // may reopen their own close, never one a moderator made
+                // while this request was on its way.
+                row.closedBy == null
+                  ? isNull(columns.closedBy)
+                  : eq(columns.closedBy, row.closedBy as never),
+              ),
         ),
       )
       .returning()) as Record<string, unknown>[];
-    // Someone else got there first: the record is already as asked.
     if (!updated) {
-      return c.json({ changed: false, closed: closing, id }, 200, headers);
+      const current = await readContentRowForAction(c, anyModel, id);
+      // Someone else got there first: the record is already as asked.
+      if (current && isContentClosed(current) === closing) {
+        return c.json({ changed: false, closed: closing, id }, 200, headers);
+      }
+      throw new HTTPException(409, {
+        message: `This ${name} changed meanwhile. Reload and try again.`,
+      });
     }
 
     const options = {

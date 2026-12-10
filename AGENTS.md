@@ -50,12 +50,6 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 ## Conventions
 
-### File size
-
-- Keep source files (`.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.css`) at **500 lines max**, blank lines and comments included. Put new code in a new module instead of growing a file past the limit, and split a file you touch that is already over it.
-- Split along real seams: one component per file, hooks into `use-*.ts`, helpers and constants into their own modules, types into `types.ts`, subcomponents in a folder next to the parent. Never cut at an arbitrary line. Move code without changing behavior, update every import, and re-export from the old path when it is a `package.json` `exports` entry or other packages import it.
-- Doesn't apply to generated files (`*.gen.ts`), migrations, locale JSON, MDX, fixtures or snapshots, nor to a file that can't be split sensibly (one long table, a single switch the framework needs).
-
 ### Front end (TanStack Start)
 
 - Route files are topology only: `validateSearch`, `loaderDeps`, `loader`, `head`, `staticData`. Queries, permissions, namespaces and screens live in `@vitnode/core/tanstack/*`. Write `head` **after** `loader` so `loaderData` infers.

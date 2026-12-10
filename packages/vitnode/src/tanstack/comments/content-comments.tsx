@@ -689,12 +689,39 @@ const useStableOrder = (
   return visible;
 };
 
-/** Each top-level comment's points from reactions, read when **Most points** is picked. */
+/**
+ * Each top-level comment's points from reactions, read when **Most points** is
+ * picked. `cached` reads them from reactions a loader already warmed, so a
+ * saved **Most points** renders ranked from the start; `undefined` when any
+ * is missing.
+ */
 const usePointTotals = (tree: readonly CommentTreeNode[]) => {
   const queryClient = useQueryClient();
   const { comments } = useContentCommentsContext();
 
-  return async (): Promise<PointTotals> => {
+  const cached = (): PointTotals | undefined => {
+    const catalog = queryClient.getQueryData(
+      reactionsCatalogQueryOptions(comments.userId).queryKey,
+    );
+    if (!catalog) return undefined;
+    const totals = new Map<ContentId, number>();
+    for (const node of tree) {
+      const target = node.record ? comments.reactionTarget(node.id) : null;
+      if (!target) {
+        totals.set(node.id, 0);
+        continue;
+      }
+      const summary = queryClient.getQueryData(
+        reactionSummaryQueryOptions(target, comments.userId).queryKey,
+      );
+      if (!summary) return undefined;
+      totals.set(node.id, reactionPoints(summary, catalog));
+    }
+
+    return totals;
+  };
+
+  const load = async (): Promise<PointTotals> => {
     const catalog = await queryClient
       .query(reactionsCatalogQueryOptions(comments.userId))
       .catch(() => null);
@@ -716,6 +743,8 @@ const usePointTotals = (tree: readonly CommentTreeNode[]) => {
 
     return new Map<ContentId, number>(totals);
   };
+
+  return { cached, load };
 };
 
 const COMMENTS_MORPH_ATTRIBUTE = "data-comments-morph";
@@ -834,27 +863,30 @@ const CommentList = ({
   const { tree } = comments;
   const queryClient = useQueryClient();
   const savedSort = useSavedCommentSort();
-  const loadPoints = usePointTotals(tree);
+  const points = usePointTotals(tree);
   // Read once per section, so a live update never reshuffles the ranking.
+  // Reactions the loader warmed rank a saved `top` from the first render.
   const pointsOptions = queryOptions({
     queryKey: ["core", "comments", "sort-points", React.useId()],
-    queryFn: loadPoints,
+    queryFn: points.load,
+    initialData: points.cached,
     staleTime: Infinity,
   });
   const pointsQuery = useQuery({
     ...pointsOptions,
     enabled: savedSort === "top",
   });
-  // A saved `top` waits in `oldest` until the points arrive.
-  const restoringTop = savedSort === "top" && !pointsQuery.data;
-  const sort = restoringTop ? "oldest" : savedSort;
+  const sort = savedSort;
+  // A saved `top` with nothing warmed shows a skeleton until it is ranked,
+  // never a stand-in order that reshuffles once the points arrive.
+  const waitingForPoints = sort === "top" && !pointsQuery.data;
   const visible = useStableOrder(
     tree,
     sort,
     sort === "top" ? (pointsQuery.data ?? NO_POINTS) : NO_POINTS,
   );
   const [isPicking, setIsPicking] = React.useState(false);
-  const isRanking = isPicking || (restoringTop && pointsQuery.isFetching);
+  const isRanking = isPicking || waitingForPoints;
 
   const newIdSet = new Set<ContentId>(comments.newCommentIds);
   const firstNewId = visible.find(node => newIdSet.has(node.id))?.id;
@@ -945,32 +977,36 @@ const CommentList = ({
         ) : null}
       </div>
       {composer}
-      <ol
-        aria-busy={isRanking}
-        className={cn(
-          "flex flex-col gap-4 transition-opacity duration-150 ease-out motion-reduce:transition-none",
-          isRanking && "opacity-60",
-        )}
-        {...list.listProps}
-      >
-        {list.items.map(item => {
-          const row = rows.at(item.index);
-          if (!row) return null;
+      {waitingForPoints ? (
+        <CommentsSkeleton label={t("loading")} />
+      ) : (
+        <ol
+          aria-busy={isRanking}
+          className={cn(
+            "flex flex-col gap-4 transition-opacity duration-150 ease-out motion-reduce:transition-none",
+            isRanking && "opacity-60",
+          )}
+          {...list.listProps}
+        >
+          {list.items.map(item => {
+            const row = rows.at(item.index);
+            if (!row) return null;
 
-          return row.kind === "separator" ? (
-            <ContentCommentsNewSeparator
-              key={item.key}
-              {...list.rowProps(item)}
-            />
-          ) : (
-            <ConversationRowCard
-              key={item.key}
-              node={row.node}
-              {...list.rowProps(item)}
-            />
-          );
-        })}
-      </ol>
+            return row.kind === "separator" ? (
+              <ContentCommentsNewSeparator
+                key={item.key}
+                {...list.rowProps(item)}
+              />
+            ) : (
+              <ConversationRowCard
+                key={item.key}
+                node={row.node}
+                {...list.rowProps(item)}
+              />
+            );
+          })}
+        </ol>
+      )}
     </div>
   );
 };
