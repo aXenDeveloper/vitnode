@@ -41,6 +41,7 @@ const WhoReactedSheet = ({
   counts,
   initialFilter,
   onOpenChange,
+  onOpenChangeComplete,
   open,
   target,
   total,
@@ -49,6 +50,8 @@ const WhoReactedSheet = ({
   counts: { code: string; count: number }[];
   initialFilter?: null | string;
   onOpenChange: (open: boolean) => void;
+  /** Runs once the open or close animation ends; unmount the sheet here. */
+  onOpenChangeComplete: (open: boolean) => void;
   open: boolean;
   target: ContentTarget;
   total: number;
@@ -63,7 +66,11 @@ const WhoReactedSheet = ({
   const edges = query.data?.pages.flatMap(page => page.edges) ?? [];
 
   return (
-    <Sheet onOpenChange={onOpenChange} open={open}>
+    <Sheet
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={onOpenChangeComplete}
+      open={open}
+    >
       <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-sm">
         <SheetHeader className="border-b p-4">
           <SheetTitle>{t("who.title")}</SheetTitle>

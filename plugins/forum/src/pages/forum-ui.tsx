@@ -122,24 +122,15 @@ const forumTint = (color: string): React.CSSProperties => ({
   color: `color-mix(in oklch, ${color} 85%, var(--foreground) 15%)`,
 });
 
-/** A forum part's view-transition props; see `forum-transitions.tsx`. */
-export interface ForumMorphProps {
-  "data-forum-part": string;
-  style?: React.CSSProperties;
-}
-
 export const ForumIcon = ({
   className,
   color,
   icon,
-  morph,
 }: {
   className?: string;
   /** The forum's `color` field; the primary color when unset. */
   color?: null | string;
   icon: null | string | undefined;
-  /** Makes the icon a part of the forum morph. */
-  morph?: ForumMorphProps;
 }) => {
   const isImage = parseContentContainerIcon(icon)?.type === "image";
   const tint = isImage ? undefined : parseContentContainerColor(color);
@@ -152,12 +143,7 @@ export const ForumIcon = ({
         isImage ? "bg-muted" : !tint && "bg-primary/10 text-primary",
         className,
       )}
-      data-forum-part={morph?.["data-forum-part"]}
-      style={
-        tint || morph?.style
-          ? { ...(tint ? forumTint(tint) : {}), ...morph?.style }
-          : undefined
-      }
+      style={tint ? forumTint(tint) : undefined}
     >
       <ContainerIcon
         className={isImage ? "size-full rounded-none" : "size-5 text-xl"}

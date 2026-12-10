@@ -5,7 +5,6 @@ import { parseContentContainerColor } from "@vitnode/api/content/containers/colo
 import { cn } from "cn";
 
 import type { Forum, ForumStats } from "./forum-data";
-import type { ForumMorphProps } from "./forum-ui";
 
 import { ForumIcon } from "./forum-ui";
 
@@ -68,14 +67,11 @@ export const ForumCover = ({
   className,
   color,
   media,
-  morph,
 }: {
   /** Its height, at least. */
   className?: string;
   color: string;
   media: null | RichTextMedia;
-  /** Makes the cover a part of the forum morph. */
-  morph?: ForumMorphProps;
 }) => {
   const src = media
     ? media.kind === "image"
@@ -87,9 +83,7 @@ export const ForumCover = ({
     <div
       aria-hidden="true"
       className={cn("overflow-hidden select-none", className)}
-      data-forum-part={morph?.["data-forum-part"]}
       style={{
-        ...morph?.style,
         background: `linear-gradient(135deg, color-mix(in oklch, ${color} 45%, transparent), color-mix(in oklch, ${color} 12%, transparent))`,
       }}
     >
@@ -117,27 +111,18 @@ export const ForumIconTile = ({
   className,
   forum,
   glyphClassName = "*:size-7 *:text-3xl",
-  morph,
 }: {
   /** Size and background; the background must match the surface below. */
   className: string;
   forum: Pick<Forum, "metadata">;
   /** The size of the icon or emoji inside, as child selectors. */
   glyphClassName?: string;
-  /**
-   * Makes the tile a part of the forum morph. The whole tile moves, not only
-   * the icon: the icon's tint is translucent, and the tile's solid background
-   * - drawn over the cover, itself a moving part - has to move with it.
-   */
-  morph?: ForumMorphProps;
 }) => (
   <span
     className={cn(
       "flex shrink-0 rounded-2xl p-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_8px_-2px_rgb(0_0_0/0.12)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]",
       className,
     )}
-    data-forum-part={morph?.["data-forum-part"]}
-    style={morph?.style}
   >
     <ForumIcon
       className={cn("size-full rounded-xl", glyphClassName)}

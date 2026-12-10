@@ -30,6 +30,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { reactionTitle } from "@/tanstack/reactions/query";
 import { ReactionIcon } from "@/tanstack/reactions/reaction-icon";
 
@@ -78,17 +79,18 @@ const ReactionFormSkeleton = () => (
 const DeleteReactionDialog = ({
   onClose,
   onDelete,
-  reaction,
+  reaction: openReaction,
 }: {
   onClose: () => void;
   onDelete: ReactionsContentProps["onDelete"];
   reaction: AdminReaction | null;
 }) => {
   const t = useTranslations("admin.reactions.delete");
+  const reaction = useLastPresent(openReaction);
   const locale = useLocale();
   const name = reaction ? reactionTitle(reaction, locale) : "";
   const impactQuery = useQuery({
-    enabled: reaction !== null,
+    enabled: openReaction !== null,
     queryFn: async () => {
       if (!reaction) return null;
       const result = await fetchAdminReactionImpact(reaction.id);
@@ -119,7 +121,7 @@ const DeleteReactionDialog = ({
         });
         onClose();
       }}
-      open={reaction !== null}
+      open={openReaction !== null}
       textSubmit={t("confirm")}
       title={t("title", { reaction: name })}
     />

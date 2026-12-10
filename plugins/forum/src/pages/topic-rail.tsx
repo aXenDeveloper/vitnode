@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Avatar } from "@vitnode/core/components/avatar";
+import { SharePopover } from "@vitnode/core/components/share-popover";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   Drawer,
@@ -18,6 +19,7 @@ import {
   ArrowRightIcon,
   MessageSquareIcon,
   PanelBottomOpenIcon,
+  Share2Icon,
 } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -27,12 +29,15 @@ import { manifest } from "@/manifest.gen";
 import type { Forum, ForumPerson } from "./forum-data";
 
 import { ForumIconTile } from "./forum-cover";
-import { forumHref } from "./forum-links";
+import { forumHref, topicHref } from "./forum-links";
 import { topicCommentsQueryOptions } from "./topic-comments";
 import { TopicPoints } from "./topic-points";
 
-/** How many faces the rail shows before "and others". */
-const MAX_FACES = 16;
+/**
+ * Slots in the rail's single row of faces. With more people the last slot
+ * counts the rest (`+5`) instead of showing a face.
+ */
+const FACE_SLOTS = 8;
 
 type Person = NonNullable<ForumPerson>;
 
@@ -50,6 +55,9 @@ export interface TopicRailProps {
   onReactionsClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   starter: ForumPerson;
   topicId: number;
+  topicSlug: string;
+  /** The text share targets prefill next to the link. */
+  topicTitle: string;
   /** The forums from the top level down to the topic's own. */
   trail: { id: number; name: string; slug: string }[];
   /** `undefined` until the view is counted; the tile keeps its room. */
@@ -113,6 +121,27 @@ const CompactCount = ({
   );
 };
 
+const TopicShareButton = ({
+  className,
+  topicSlug,
+  topicTitle,
+  variant,
+}: Pick<TopicRailProps, "topicSlug" | "topicTitle"> & {
+  className?: string;
+  variant: "ghost" | "outline";
+}) => {
+  const t = useTranslations("core.global.share");
+
+  return (
+    <SharePopover align="end" title={topicTitle} url={topicHref(topicSlug)}>
+      <Button className={className} size="sm" variant={variant}>
+        <Share2Icon aria-hidden="true" />
+        {t("title")}
+      </Button>
+    </SharePopover>
+  );
+};
+
 /** The topic's forum as a card washed in the forum's color, linking to it. */
 const ForumCard = ({
   color,
@@ -161,9 +190,19 @@ const ForumCard = ({
  * replies and views, everyone who wrote in it and Follow. The page renders it
  * in its 20rem column from `lg` up, and in the Details drawer below that.
  */
-export const TopicRail = (props: TopicRailProps) => {
+export const TopicRail = ({
+  inDrawer,
+  ...props
+}: TopicRailProps & {
+  /** In the Details drawer, whose trigger already has Share beside it. */
+  inDrawer?: boolean;
+}) => {
   const t = useTranslations("@vitnode/forum.topics.detail.rail");
+  const format = useFormatter();
   const participants = useTopicParticipants(props.topicId, props.starter);
+  const overflows = participants.length > FACE_SLOTS;
+  const faces = participants.slice(0, overflows ? FACE_SLOTS - 1 : FACE_SLOTS);
+  const hiddenCount = participants.length - faces.length;
 
   return (
     <div className="flex flex-col gap-4 text-sm">
@@ -205,7 +244,7 @@ export const TopicRail = (props: TopicRailProps) => {
           {t("people", { count: participants.length })}
         </h2>
         <ul className="grid grid-cols-8 gap-1">
-          {participants.slice(0, MAX_FACES).map(person => (
+          {faces.map(person => (
             <li key={person.id}>
               {/* Each face links to the profile and previews it on hover, a
                 tap on touch screens. Named by the avatar's alt text. */}
@@ -222,17 +261,34 @@ export const TopicRail = (props: TopicRailProps) => {
               </UserPreview>
             </li>
           ))}
+          {hiddenCount > 0 ? (
+            <li
+              aria-label={t("others", { count: hiddenCount })}
+              className="bg-muted text-muted-foreground flex size-8 items-center justify-center rounded-full text-xs font-medium tabular-nums"
+              title={t("others", { count: hiddenCount })}
+            >
+              <span aria-hidden="true">
+                +{format.number(hiddenCount, { notation: "compact" })}
+              </span>
+            </li>
+          ) : null}
         </ul>
-        {participants.length > MAX_FACES ? (
-          <span className="text-muted-foreground">{t("and_others")}</span>
-        ) : null}
       </section>
 
       <div className="flex flex-col gap-2 border-t pt-4">
-        {/* Only the Follow segment stretches; the follower count and the
-          delivery menu of a member's split button keep their width. */}
-        <div className="flex *:w-full [&>[data-slot=button-group]>*:first-child]:flex-1 [&>a]:justify-center [&>button]:justify-center">
-          {props.follow}
+        <div className="flex gap-2">
+          {/* Only the Follow segment stretches; the follower count and the
+            delivery menu of a member's split button keep their width. */}
+          <div className="flex min-w-0 flex-1 *:w-full [&>[data-slot=button-group]>*:first-child]:flex-1 [&>a]:justify-center [&>button]:justify-center">
+            {props.follow}
+          </div>
+          {inDrawer ? null : (
+            <TopicShareButton
+              topicSlug={props.topicSlug}
+              topicTitle={props.topicTitle}
+              variant="outline"
+            />
+          )}
         </div>
         <p className="text-muted-foreground text-xs leading-relaxed text-pretty">
           {t("follow_hint")}
@@ -244,8 +300,8 @@ export const TopicRail = (props: TopicRailProps) => {
 
 /**
  * The rail's place below `lg`: the forum as the same card the rail opens
- * with, then the points, the reply count and a **Details** button that opens
- * the whole rail in a bottom drawer.
+ * with, then the points, the reply count, Share and a **Details** button that
+ * opens the whole rail in a bottom drawer.
  */
 export const TopicDetails = ({
   className,
@@ -261,7 +317,7 @@ export const TopicDetails = ({
         trail={props.trail}
       />
       {/* Each link reaches 44px tall on touch screens, as buttons do. */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <a
           className="hover:bg-muted/60 active:bg-muted relative -my-1 rounded-md px-1.5 py-1 transition-colors duration-150 ease-out pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1"
           href="#reactions"
@@ -279,7 +335,12 @@ export const TopicDetails = ({
           <MessageSquareIcon aria-hidden="true" className="size-4" />
           {t("replies", { count: props.commentCount })}
         </a>
-        <span className="ms-auto flex">
+        <span className="ms-auto flex gap-1">
+          <TopicShareButton
+            topicSlug={props.topicSlug}
+            topicTitle={props.topicTitle}
+            variant="ghost"
+          />
           <Drawer>
             <DrawerTrigger asChild>
               <Button size="sm" variant="ghost">
@@ -295,7 +356,7 @@ export const TopicDetails = ({
                 </DrawerDescription>
               </DrawerHeader>
               <div className="overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
-                <TopicRail {...props} />
+                <TopicRail inDrawer {...props} />
               </div>
             </DrawerContent>
           </Drawer>

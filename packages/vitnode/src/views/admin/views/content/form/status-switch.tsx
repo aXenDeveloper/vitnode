@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { useLastPresent } from "@/hooks/use-last-present";
 
 import { useContentForm } from "./context";
 import { ContentFormButtonSkeleton } from "./skeleton";
@@ -25,6 +26,7 @@ export const ContentFormStatusSwitch = ({
   const format = useFormatter();
   const { mode, publication, singular, skeleton, title } = useContentForm();
   const [pending, setPending] = React.useState<null | StatusOption>(null);
+  const shownPending = useLastPresent(pending);
   const buttonsRef = React.useRef<(HTMLButtonElement | null)[]>([]);
   const hidden = useContentFormHidden();
 
@@ -36,7 +38,7 @@ export const ContentFormStatusSwitch = ({
     : "draft";
   const { transition } = publication;
   const disabled = !publication.canPublish || !transition;
-  const action = pending === "published" ? "publish" : "unpublish";
+  const action = shownPending === "published" ? "publish" : "unpublish";
   const publishedAt =
     typeof publication.publishedAt === "string"
       ? new Date(publication.publishedAt)

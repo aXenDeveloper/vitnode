@@ -16,7 +16,6 @@ import {
   topicHref,
   topicNewHref,
 } from "./forum-links";
-import { forumScope, morphForum } from "./forum-transitions";
 import { ForumIcon, TimeAgo } from "./forum-ui";
 
 type Stats = ReadonlyMap<number, ForumStats>;
@@ -110,30 +109,14 @@ export const ForumTreeCard = ({
   );
 
   return (
-    <div
-      className="animate-in fade-in flex flex-col duration-150 motion-reduce:animate-none"
-      {...forumScope(node.id, "hover")}
-    >
-      <ForumCover
-        className="h-24"
-        color={color}
-        media={summary.cover}
-        morph={{ "data-forum-part": "cover" }}
-      />
+    <div className="animate-in fade-in flex flex-col duration-150 motion-reduce:animate-none">
+      <ForumCover className="h-24" color={color} media={summary.cover} />
       <div className="relative -mt-8 flex flex-col gap-3 px-4 pb-4">
-        <ForumIconTile
-          className="bg-popover size-16"
-          forum={node}
-          morph={{ "data-forum-part": "icon" }}
-        />
+        <ForumIconTile className="bg-popover size-16" forum={node} />
         <div className="flex flex-col gap-1">
           <HrefLink
             className="text-foreground focus-visible:ring-ring min-w-0 truncate rounded-sm text-lg font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
-            data-forum-part="name"
             href={forumHref(node.slug)}
-            onClick={event => {
-              morphForum(event, node.id, { scope: "hover" });
-            }}
           >
             {node.name}
           </HrefLink>

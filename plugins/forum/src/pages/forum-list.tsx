@@ -7,7 +7,6 @@ import { useFormatter, useTranslations } from "use-intl";
 import type { Forum, ForumStats } from "./forum-data";
 
 import { forumHref, topicHref } from "./forum-links";
-import { forumLinkPart, forumScope, morphForum } from "./forum-transitions";
 import { ForumIcon, TimeAgo } from "./forum-ui";
 
 const ForumRow = ({
@@ -21,28 +20,16 @@ const ForumRow = ({
   const format = useFormatter();
   const latest = stats?.latestTopic ?? null;
   const locked = !forum.access.canRead;
-  const scope = { forumId: forum.id, scope: "list" } as const;
 
   return (
-    <article
-      className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:gap-6"
-      {...forumScope(forum.id, "list")}
-    >
+    <article className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:gap-6">
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <ForumIcon
-          color={forum.metadata.color}
-          icon={forum.metadata.icon}
-          morph={forumLinkPart(scope, "icon")}
-        />
+        <ForumIcon color={forum.metadata.color} icon={forum.metadata.icon} />
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="text-foreground font-semibold text-balance">
             <HrefLink
               className="focus-visible:ring-ring rounded-sm hover:underline focus-visible:ring-2 focus-visible:outline-none"
               href={forumHref(forum.slug)}
-              onClick={event => {
-                morphForum(event, forum.id, { scope: "list" });
-              }}
-              {...forumLinkPart(scope, "name")}
             >
               {forum.name}
             </HrefLink>

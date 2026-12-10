@@ -17,7 +17,6 @@ import {
   TrendingUpIcon,
 } from "lucide-react";
 import React from "react";
-import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -747,30 +746,6 @@ const usePointTotals = (tree: readonly CommentTreeNode[]) => {
   return { cached, load };
 };
 
-const COMMENTS_MORPH_ATTRIBUTE = "data-comments-morph";
-
-const withViewTransition = (update: () => void) => {
-  if (
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    !("startViewTransition" in document)
-  ) {
-    update();
-
-    return;
-  }
-  // Comment threads carry their `view-transition-name` only during this
-  // transition (see `view-transitions.css`), so page navigations don't
-  // capture each one as its own snapshot.
-  const root = document.documentElement;
-  root.setAttribute(COMMENTS_MORPH_ATTRIBUTE, "");
-  const transition = document.startViewTransition(() => {
-    flushSync(update);
-  });
-  void transition.finished.finally(() => {
-    root.removeAttribute(COMMENTS_MORPH_ATTRIBUTE);
-  });
-};
-
 /** `false` on the first paint, so comments already there don't animate in. */
 const useAnimateEntries = () => {
   const [ready, setReady] = React.useState(false);
@@ -918,13 +893,10 @@ const CommentList = ({
     keepMounted: targetIndex,
   });
 
-  // The sort is saved in a cookie; picking one morphs the list into it.
   const pick = async (next: CommentSort) => {
     if (next === sort || isRanking) return;
     if (next !== "top") {
-      withViewTransition(() => {
-        saveCommentSort(next);
-      });
+      saveCommentSort(next);
 
       return;
     }
@@ -932,9 +904,7 @@ const CommentList = ({
     try {
       // Fresh points each time Most points is picked.
       await queryClient.query({ ...pointsOptions, staleTime: 0 });
-      withViewTransition(() => {
-        saveCommentSort("top");
-      });
+      saveCommentSort("top");
     } finally {
       setIsPicking(false);
     }
@@ -1098,16 +1068,8 @@ const ContentCommentsSection = ({
     useSavedCommentSort() === "newest" &&
     comments.status === "success" &&
     comments.tree.length > 0;
-  // One name in both places, so re-sorting moves the box with the threads
-  // (`view-transitions.css` keeps it unnamed outside that transition).
-  const composerMorphId = React.useId();
   const composer = (
-    <div
-      className="empty:hidden"
-      style={{
-        viewTransitionName: `content-comment-thread-composer${composerMorphId.replaceAll(/[^\w-]/g, "")}`,
-      }}
-    >
+    <div className="empty:hidden">
       <ContentCommentsComposer hideLabel showTitle={false} />
     </div>
   );

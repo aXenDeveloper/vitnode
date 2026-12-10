@@ -4,8 +4,6 @@ import { useTranslations } from "use-intl";
 import { Card, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const AUTH_CARD_VIEW_TRANSITION_NAME = "vitnode-auth-card";
-
 const MethodsSeparator = ({ label }: { label: React.ReactNode }) => (
   <div className="flex items-center gap-4 md:flex-col" role="presentation">
     <span className="flex-1 border-t md:border-t-0 md:border-l" />
@@ -50,10 +48,7 @@ const AuthCardFrame = ({
 
   return (
     <AuthFrame isWide={isSplit}>
-      <Card
-        className="bg-muted gap-0 p-0"
-        style={{ viewTransitionName: AUTH_CARD_VIEW_TRANSITION_NAME }}
-      >
+      <Card className="bg-muted gap-0 p-0">
         <div className="bg-card flex flex-col gap-8 rounded-xl p-6">
           {heading}
 

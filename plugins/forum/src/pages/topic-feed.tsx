@@ -63,16 +63,8 @@ import { useFeedReads } from "./feed-reads";
 import { forumHref, loginHref, topicHref, topicNewHref } from "./forum-links";
 import { feedInfiniteQueryOptions } from "./forum-queries";
 import { FeedCardSkeleton } from "./forum-skeletons";
-import { forumLinkPart, forumScope, morphForum } from "./forum-transitions";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicPoints } from "./topic-points";
-import {
-  morphTopicCard,
-  topicCardAvatarTransition,
-  topicCardMediaPart,
-  topicCardTitleTransition,
-} from "./topic-transitions";
-import { MorphStyles } from "./view-morph";
 
 const SORT_ICONS: Record<ForumFeedSort, typeof FlameIcon> = {
   active: ActivityIcon,
@@ -397,82 +389,54 @@ export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
  * the forum's name over "author · age". On a forum's own page (no `forum`),
  * the author leads instead.
  */
-const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => {
-  const scope = forum
-    ? ({ forumId: forum.id, key: topic.id, scope: "card" } as const)
-    : null;
-  const openForum = (event: React.MouseEvent<HTMLElement>) => {
-    if (forum) morphForum(event, forum.id, { key: topic.id, scope: "card" });
-  };
-
-  return (
-    <header
-      className="flex items-center gap-3 px-4 pt-4"
-      {...(forum ? forumScope(forum.id, "card") : {})}
-    >
-      {forum && scope ? (
-        <span className="relative shrink-0">
-          <HrefLink
-            aria-hidden="true"
-            href={forumHref(forum.slug)}
-            onClick={openForum}
-            tabIndex={-1}
-          >
-            <ForumIcon
-              className="size-11 rounded-xl"
-              color={forum.metadata.color}
-              icon={forum.metadata.icon}
-              morph={forumLinkPart(scope, "icon")}
-            />
-          </HrefLink>
-          <span
-            className="ring-card absolute -end-1.5 -bottom-1.5 rounded-full ring-2"
-            data-topic-morph="avatar"
-            style={topicCardAvatarTransition(topic.id)}
-          >
-            <PersonAvatar person={topic.author} size={24} />
-          </span>
+const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => (
+  <header className="flex items-center gap-3 px-4 pt-4">
+    {forum ? (
+      <span className="relative shrink-0">
+        <HrefLink aria-hidden="true" href={forumHref(forum.slug)} tabIndex={-1}>
+          <ForumIcon
+            className="size-11 rounded-xl"
+            color={forum.metadata.color}
+            icon={forum.metadata.icon}
+          />
+        </HrefLink>
+        <span className="ring-card absolute -end-1.5 -bottom-1.5 rounded-full ring-2">
+          <PersonAvatar person={topic.author} size={24} />
         </span>
-      ) : (
-        <span
-          className="flex shrink-0 rounded-full"
-          data-topic-morph="avatar"
-          style={topicCardAvatarTransition(topic.id)}
+      </span>
+    ) : (
+      <span className="flex shrink-0 rounded-full">
+        <PersonAvatar person={topic.author} size={40} />
+      </span>
+    )}
+    <div className="flex min-w-0 flex-1 flex-col">
+      {forum ? (
+        <HrefLink
+          className="text-foreground truncate font-semibold underline-offset-4 hover:underline"
+          href={forumHref(forum.slug)}
         >
-          <PersonAvatar person={topic.author} size={40} />
+          {forum.name}
+        </HrefLink>
+      ) : null}
+      <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
+        <span
+          className={cn("flex min-w-0 truncate", !forum && "text-foreground")}
+        >
+          <PersonName person={topic.author} />
         </span>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {forum && scope ? (
-          <HrefLink
-            className="text-foreground truncate font-semibold underline-offset-4 hover:underline"
-            href={forumHref(forum.slug)}
-            onClick={openForum}
-            {...forumLinkPart(scope, "name")}
-          >
-            {forum.name}
-          </HrefLink>
+        {topic.publishedAt ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="shrink-0">
+              <TimeAgo date={topic.publishedAt} />
+            </span>
+          </>
         ) : null}
-        <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
-          <span
-            className={cn("flex min-w-0 truncate", !forum && "text-foreground")}
-          >
-            <PersonName person={topic.author} />
-          </span>
-          {topic.publishedAt ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="shrink-0">
-                <TimeAgo date={topic.publishedAt} />
-              </span>
-            </>
-          ) : null}
-        </p>
-      </div>
-      <TopicPoints initial={topic.points} layout="column" topicId={topic.id} />
-    </header>
-  );
-};
+      </p>
+    </div>
+    <TopicPoints initial={topic.points} layout="column" topicId={topic.id} />
+  </header>
+);
 
 const ReplyBubble = ({ reply }: { reply: FeedReply }) => (
   <div className="flex gap-3">
@@ -594,21 +558,25 @@ const CardReplies = ({
   );
 };
 
-/** The unread marker; pressing it marks the topic read without opening it. */
+/**
+ * The unread marker; pressing it marks the topic read without opening it. It
+ * hangs in the card's left padding, so the title starts at the same edge
+ * whether the dot is there or not.
+ */
 const UnreadDot = ({ onPress }: { onPress: () => void }) => {
   const t = useTranslations("@vitnode/forum.forums.feed");
 
   return (
     <button
       aria-label={t("mark_read")}
-      className="group/dot focus-visible:outline-ring relative mt-2 flex size-3 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+      className="group/dot focus-visible:outline-ring relative -ms-3 me-1 mt-2.5 flex size-2 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
       onClick={onPress}
       title={t("mark_read")}
       type="button"
     >
       <span
         aria-hidden="true"
-        className="bg-primary size-3 rounded-full transition-[scale] duration-150 ease-out group-active/dot:scale-90"
+        className="bg-primary size-2 rounded-full transition-[scale] duration-150 ease-out group-active/dot:scale-90"
       />
     </button>
   );
@@ -618,7 +586,6 @@ const FeedCard = ({
   forum,
   loadedAt,
   onMarkRead,
-  signedIn,
   state,
   topic,
   ...props
@@ -628,8 +595,6 @@ const FeedCard = ({
   /** When the feed loaded the card, for the live updates. */
   loadedAt: number;
   onMarkRead: () => void;
-  /** Keeps the unread marker's column, so titles do not move as it comes and goes. */
-  signedIn: boolean;
   state: TopicReadState;
   topic: FeedTopic;
 }) => {
@@ -649,9 +614,6 @@ const FeedCard = ({
       <article
         aria-labelledby={titleId}
         className="group bg-card has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-background hover:border-foreground/20 flex cursor-pointer flex-col rounded-xl border shadow-xs transition-[border-color,box-shadow] duration-150 ease-out hover:shadow-md has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-offset-2"
-        onClickCapture={event => {
-          morphTopicCard(event, topic.id);
-        }}
         ref={ref}
         {...handlers}
       >
@@ -664,21 +626,15 @@ const FeedCard = ({
               {t("pinned")}
             </Badge>
           ) : null}
-          <div className="flex items-start gap-3">
-            {isUnread ? (
-              <UnreadDot onPress={onMarkRead} />
-            ) : signedIn ? (
-              <span aria-hidden="true" className="mt-2 size-3 shrink-0" />
-            ) : null}
+          <div className="flex items-start">
+            {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
             {topic.closed ? <ClosedMark /> : null}
             <h3
               className={cn(
                 "min-w-0 flex-1 text-xl leading-snug font-semibold tracking-tight text-balance",
                 isRead ? "text-muted-foreground" : "text-foreground",
               )}
-              data-topic-morph="title"
               id={titleId}
-              style={topicCardTitleTransition(topic.id)}
             >
               <HrefLink
                 className="underline-offset-4 group-hover:underline focus-visible:outline-none"
@@ -697,12 +653,7 @@ const FeedCard = ({
           ) : null}
 
           {topic.media.length > 0 ? (
-            <FeedMedia
-              firstPicture={topicCardMediaPart(topic.id)}
-              href={href}
-              media={topic.media}
-              title={topic.title}
-            />
+            <FeedMedia href={href} media={topic.media} title={topic.title} />
           ) : null}
         </div>
 
@@ -728,7 +679,7 @@ const ClosedMark = () => {
   const t = useTranslations("@vitnode/forum.forums");
 
   return (
-    <span className="text-muted-foreground flex shrink-0 pt-1.5">
+    <span className="text-muted-foreground me-2 flex shrink-0 pt-1.5">
       <LockIcon aria-hidden="true" className="size-4" />
       <span className="sr-only">{t("closed")}</span>
     </span>
@@ -938,7 +889,6 @@ export const TopicFeed = ({
       className="flex scroll-mt-24 flex-col gap-3"
       ref={listRef}
     >
-      <MorphStyles />
       {newTopicsButton}
       <ul className="flex flex-col gap-3" {...list.listProps}>
         {list.items.map(item => {
@@ -963,7 +913,6 @@ export const TopicFeed = ({
               onMarkRead={() => {
                 void reads.markRead([row.topic]);
               }}
-              signedIn={reads.signedIn}
               state={reads.stateOf(row.topic)}
               topic={row.topic}
               {...list.rowProps(item)}

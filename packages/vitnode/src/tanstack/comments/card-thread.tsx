@@ -930,10 +930,7 @@ export const ContentCommentCard = ({
         className,
       )}
       id={anchorId ?? undefined}
-      style={{
-        ...style,
-        viewTransitionName: `content-comment-thread-${String(node.id)}`,
-      }}
+      style={style}
       tabIndex={anchorId ? -1 : undefined}
     >
       <CardConversation node={node} />

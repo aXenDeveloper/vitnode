@@ -78,6 +78,7 @@ export const ConflictNotice = ({
   name,
   onDismiss,
   onReload,
+  open,
   opened,
   spec,
 }: {
@@ -85,6 +86,8 @@ export const ConflictNotice = ({
   name: string;
   onDismiss: () => void;
   onReload: () => Promise<void>;
+  /** `false` while it animates closed; keep it mounted until then. */
+  open: boolean;
   opened: Record<string, unknown>;
   spec: ContentFormSpec;
 }) => {
@@ -98,7 +101,7 @@ export const ConflictNotice = ({
       onOpenChange={open => {
         if (!open) onDismiss();
       }}
-      open
+      open={open}
     >
       <AlertDialogContent>
         <AlertDialogHeader>

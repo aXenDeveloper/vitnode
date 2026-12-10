@@ -39,6 +39,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { DragLift } from "@/lib/dnd/drag-lift";
 import {
   DRAG_OVERLAY_LIFT_CLASS,
@@ -252,7 +253,7 @@ const BoardDialog = ({
   onCancel,
   onDone,
   onReopened,
-  pending,
+  pending: openPending,
 }: {
   onCancel: () => void;
   onDone: () => Promise<void>;
@@ -260,6 +261,7 @@ const BoardDialog = ({
   pending: Pending;
 }) => {
   const t = useTranslations("core.moderation.modcp.detail");
+  const pending = useLastPresent(openPending);
   const row = pending?.row;
 
   return (
@@ -267,7 +269,7 @@ const BoardDialog = ({
       onOpenChange={open => {
         if (!open) onCancel();
       }}
-      open={pending !== null}
+      open={openPending !== null}
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

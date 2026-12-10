@@ -40,6 +40,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { useLastPresent } from "@/hooks/use-last-present";
 import {
   countGrantedStaffPermissions,
   isStaffPermissionLocked,
@@ -368,8 +369,9 @@ export const EditStaffFormContent = ({
   const [scopes, setScopes] = React.useState<
     Record<string, PermissionStaffScope | undefined>
   >(() => ({ ...grantedScopes }));
-  const [editingScope, setEditingScope] =
+  const [openScope, setEditingScope] =
     React.useState<null | StaffPermissionItem>(null);
+  const editingScope = useLastPresent(openScope);
   const [showIssues, setShowIssues] = React.useState(false);
   const [serverIssues, setServerIssues] = React.useState<StaffScopeIssue[]>([]);
 
@@ -746,7 +748,7 @@ export const EditStaffFormContent = ({
         onOpenChange={open => {
           if (!open) setEditingScope(null);
         }}
-        open={editingScope !== null}
+        open={openScope !== null}
       >
         <DialogContent className="sm:max-w-lg">
           {editingScope && editingFamily ? (

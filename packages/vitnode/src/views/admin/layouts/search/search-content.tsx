@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -14,7 +13,7 @@ import {
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSearchMorph } from "@/tanstack/search/morph";
+import { useSearchDialog } from "@/tanstack/search/use-search-dialog";
 
 import type { AdminSearchNavItem } from "./flatten-nav";
 import type {
@@ -95,14 +94,8 @@ export const SearchAdminContent = ({
     await prepareRef.current;
   };
 
-  const {
-    changeOpen,
-    close,
-    dialogProps,
-    open,
-    toggleFromKeyboard,
-    triggerStyle,
-  } = useSearchMorph({ prepare });
+  const { changeOpen, close, dialogProps, open, toggleFromKeyboard } =
+    useSearchDialog({ prepare });
 
   const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "k" || (!event.metaKey && !event.ctrlKey)) return;
@@ -144,25 +137,20 @@ export const SearchAdminContent = ({
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K"
         aria-label={t("search.title")}
-        className={cn("cursor-text sm:hidden", open && "opacity-0")}
+        className="cursor-text sm:hidden"
         onClick={() => changeOpen(true)}
         onFocus={handlePrefetch}
         onPointerEnter={handlePrefetch}
         size="icon-sm"
-        style={triggerStyle}
         variant="ghost"
       >
         <SearchIcon />
       </Button>
 
       <InputGroup
-        className={cn(
-          "hidden w-42 cursor-text select-none sm:flex xl:w-64",
-          open && "opacity-0",
-        )}
+        className="hidden w-42 cursor-text select-none sm:flex xl:w-64"
         onClick={() => changeOpen(true)}
         onPointerEnter={handlePrefetch}
-        style={triggerStyle}
       >
         <button
           aria-haspopup="dialog"

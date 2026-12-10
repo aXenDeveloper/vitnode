@@ -1,6 +1,5 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
-import { useRouter } from "@tanstack/react-router";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -21,7 +20,7 @@ import {
   usePageWidgetsZoneActive,
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -44,12 +43,6 @@ import { TopicFollowButton } from "./topic-follow-button";
 import { TOPIC_TITLE_ID, TopicHeader } from "./topic-header";
 import { TopicJsonLd } from "./topic-json-ld";
 import { TopicRail } from "./topic-rail";
-import {
-  morphTopicBack,
-  nameTopicPicture,
-  rememberTopic,
-} from "./topic-transitions";
-import { MorphStyles } from "./view-morph";
 
 export const route = defineRoute<TopicPageData, TopicSearch>({
   load: async ({ context, params }) =>
@@ -153,31 +146,11 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
     id: topic.id,
   });
   useMarkTopicRead(topic.id);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  // Before the page is captured for the morph from its feed card. No deps:
-  // a new body (a translation) brings a new picture element.
-  useLayoutEffect(() => {
-    nameTopicPicture(bodyRef.current, topic.id);
-  });
   const { elementRef, ...translation } = useAutoTranslation({
     contentTypeId: topicContentType.id,
     fields: { body: topic.body },
     id: topic.id,
   });
-
-  const router = useRouter();
-
-  useEffect(() => {
-    rememberTopic(topic.id);
-  }, [topic.id]);
-
-  useEffect(
-    () =>
-      router.subscribe("onBeforeNavigate", ({ pathChanged, toLocation }) => {
-        if (pathChanged) morphTopicBack(toLocation.pathname);
-      }),
-    [router],
-  );
 
   useEffect(() => {
     // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- the event happened on the previous page; landing here is all that is left of it
@@ -203,6 +176,8 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
     onReactionsClick: followAnchor,
     starter: topic.author,
     topicId: topic.id,
+    topicSlug: topic.slug,
+    topicTitle: topic.title,
     trail,
     viewCount,
   };
@@ -210,7 +185,6 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   return (
     <div className="container mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-4 pb-6 md:pt-6 md:pb-8">
       <TopicJsonLd data={loaderData} />
-      <MorphStyles />
 
       {/* Full width, above the rail too: the first thing on the page. */}
       <PageWidgetsZone
@@ -229,12 +203,10 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
             className="flex min-w-0 flex-col gap-6"
             ref={elementRef}
           >
-            <div ref={bodyRef}>
-              <RichTextContent
-                className="text-foreground leading-relaxed text-pretty"
-                content={translation.values.body}
-              />
-            </div>
+            <RichTextContent
+              className="text-foreground leading-relaxed text-pretty"
+              content={translation.values.body}
+            />
             <AutoTranslateNote translation={translation} />
 
             {/* The `#reactions` target of the points; clears the sticky site

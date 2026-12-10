@@ -39,6 +39,7 @@ export const ImportPreviewDialog = ({
   currentAvatarUrl,
   onApply,
   onClose,
+  open,
   preview,
   providerId,
   providers,
@@ -46,6 +47,8 @@ export const ImportPreviewDialog = ({
   currentAvatarUrl: null | string;
   onApply: ApplySsoImport;
   onClose: () => void;
+  /** `false` while it animates closed; keep it mounted until then. */
+  open: boolean;
   preview: null | SsoImportPreviewApi | undefined;
   providerId: string;
   providers: SsoConnectionProvider[];
@@ -60,7 +63,7 @@ export const ImportPreviewDialog = ({
       onOpenChange={open => {
         if (!open) onClose();
       }}
-      open
+      open={open}
     >
       <DialogContent>
         <DialogHeader>

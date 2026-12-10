@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { resolveReasonText } from "@/views/moderation/report-reasons-query";
 
 import type { ReportReasonFormProps } from "./report-reason-form";
@@ -50,13 +51,14 @@ const STATIC_NAVIGATION: DataTableNavigation = {
 const DeleteReasonDialog = ({
   onClose,
   onDelete,
-  reason,
+  reason: openReason,
 }: {
   onClose: () => void;
   onDelete: ReportReasonsContentProps["onDelete"];
   reason: AdminReportReason | null;
 }) => {
   const t = useTranslations("admin.moderation.report_reasons.delete");
+  const reason = useLastPresent(openReason);
   const locale = useLocale();
   const title = reason ? resolveReasonText(reason.title, locale) : "";
 
@@ -83,7 +85,7 @@ const DeleteReasonDialog = ({
         });
         onClose();
       }}
-      open={reason !== null}
+      open={openReason !== null}
       textSubmit={t("confirm")}
       title={t("title", { reason: title })}
     />

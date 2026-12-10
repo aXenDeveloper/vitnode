@@ -33,6 +33,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { WarnAuthorButton } from "@/tanstack/moderation/warn-button";
 import { ReportReasonLabel } from "@/views/moderation/report-reason-label";
 
@@ -69,7 +70,7 @@ interface ReportContext {
 
 const ActionDialogs = ({
   data,
-  dialog,
+  dialog: openDialog,
   onDone,
   setDialog,
 }: ReportContext & {
@@ -77,6 +78,7 @@ const ActionDialogs = ({
   setDialog: (next: Dialogs) => void;
 }) => {
   const t = useTranslations("core.moderation.modcp.detail");
+  const dialog = useLastPresent(openDialog);
   const { report } = data;
   const finish = async () => {
     setDialog(null);
@@ -88,7 +90,7 @@ const ActionDialogs = ({
       onOpenChange={open => {
         if (!open) setDialog(null);
       }}
-      open={dialog !== null}
+      open={openDialog !== null}
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
@@ -263,9 +265,10 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
 const ActionsMenu = ({ data, onDone }: ReportContext) => {
   const t = useTranslations("core.moderation.modcp.detail");
   const fail = useReportFailure();
-  const [confirming, setConfirming] = React.useState<"hide" | "unhide" | null>(
-    null,
-  );
+  const [openConfirming, setConfirming] = React.useState<
+    "hide" | "unhide" | null
+  >(null);
+  const confirming = useLastPresent(openConfirming);
   const actions = data.permissions.actions.filter(
     action => action.available && action.allowed,
   );
@@ -330,7 +333,7 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
           setConfirming(null);
           await onDone();
         }}
-        open={confirming !== null}
+        open={openConfirming !== null}
         submitVariant={confirming === "hide" ? "destructive" : "default"}
         textSubmit={t("actions.confirm")}
         title={confirming ? t(`actions.confirm_${confirming}`) : undefined}

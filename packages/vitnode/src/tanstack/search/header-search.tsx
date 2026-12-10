@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -20,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { HeaderSearchContent } from "./header-search-content";
 
 import { useLocale } from "../i18n/locale";
-import { useSearchMorph } from "./morph";
+import { useSearchDialog } from "./use-search-dialog";
 
 const importHeaderSearchContent = async () =>
   await import("./header-search-content");
@@ -105,14 +104,8 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
     await prepareRef.current;
   };
 
-  const {
-    changeOpen,
-    close,
-    dialogProps,
-    open,
-    toggleFromKeyboard,
-    triggerStyle,
-  } = useSearchMorph({ prepare });
+  const { changeOpen, close, dialogProps, open, toggleFromKeyboard } =
+    useSearchDialog({ prepare });
 
   const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
     if (!isOpenShortcut(event)) return;
@@ -151,7 +144,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K /"
         aria-label={t("search_dialog.open")}
-        className={cn("md:hidden", open && "opacity-0")}
+        className="md:hidden"
         onClick={event => {
           returnFocusRef.current = event.currentTarget;
           changeOpen(true);
@@ -159,24 +152,19 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         onFocus={handlePrefetch}
         onPointerEnter={handlePrefetch}
         size="icon"
-        style={triggerStyle}
         variant="ghost"
       >
         <SearchIcon />
       </Button>
 
       <InputGroup
-        className={cn(
-          "hidden w-48 cursor-text select-none md:flex lg:w-64",
-          open && "opacity-0",
-        )}
+        className="hidden w-48 cursor-text select-none md:flex lg:w-64"
         onClick={event => {
           returnFocusRef.current =
             event.currentTarget.querySelector<HTMLElement>("button");
           changeOpen(true);
         }}
         onPointerEnter={handlePrefetch}
-        style={triggerStyle}
       >
         <button
           aria-haspopup="dialog"

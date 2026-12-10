@@ -14,11 +14,6 @@ import { useFormatter, useLocale, useTranslations } from "use-intl";
 import type { BlogCategory, BlogPostCardData } from "./blog-queries";
 
 import { blogPostHref } from "./blog-post-href";
-import {
-  blogCardCoverTransition,
-  blogCardTitleTransition,
-  morphBlogCard,
-} from "./blog-transitions";
 
 type Categories = ReadonlyMap<number, BlogCategory>;
 
@@ -233,21 +228,13 @@ const BlogPostCover = ({
   isPriority = false,
   post,
   sizes,
-  style,
-  ...props
 }: {
   className?: string;
-  "data-blog-cover"?: string;
   isPriority?: boolean;
   post: BlogPostCardData;
   sizes: string;
-  style?: CSSProperties;
 }) => (
-  <div
-    className={cn("bg-muted isolate overflow-hidden", className)}
-    style={style}
-    {...props}
-  >
+  <div className={cn("bg-muted isolate overflow-hidden", className)}>
     {post.coverImage ? (
       <img
         alt={
@@ -314,9 +301,6 @@ const PostTitleLink = ({
       className,
     )}
     href={blogPostHref(post.friendlyUrl)}
-    onClick={event => {
-      morphBlogCard(event.currentTarget, post.id);
-    }}
     preload="viewport"
   >
     {post.title}
@@ -353,7 +337,6 @@ export const BlogPostTile = ({
     >
       <BlogPostCover
         className="absolute inset-0 -z-10"
-        data-blog-cover=""
         isPriority={isLead}
         post={post}
         sizes={
@@ -361,7 +344,6 @@ export const BlogPostTile = ({
             ? "(min-width: 64rem) 52rem, 100vw"
             : "(min-width: 64rem) 26rem, (min-width: 40rem) 33vw, 100vw"
         }
-        style={blogCardCoverTransition(post.id)}
       />
       <div
         aria-hidden="true"
@@ -382,8 +364,6 @@ export const BlogPostTile = ({
                 ? "line-clamp-2 text-xl md:line-clamp-3 md:text-4xl"
                 : "line-clamp-2 text-lg leading-snug",
             )}
-            data-blog-title=""
-            style={blogCardTitleTransition(post.id)}
           >
             <PostHiddenIcon
               className={isLead ? "size-5 md:size-8" : "size-4"}
@@ -430,11 +410,7 @@ export const BlogPostCard = ({
       )}
       lang={lang}
     >
-      <div
-        className="relative isolate overflow-hidden rounded-lg"
-        data-blog-cover=""
-        style={blogCardCoverTransition(post.id)}
-      >
+      <div className="relative isolate overflow-hidden rounded-lg">
         <div aria-hidden="true" className="aspect-video" />
         <BlogPostCover
           className="absolute inset-0"
@@ -444,11 +420,7 @@ export const BlogPostCard = ({
       </div>
       <div className="flex min-w-0 flex-col gap-3 px-2 pb-2 sm:py-3 sm:pe-4">
         <BlogCategoryTags categories={categories} max={3} post={post} />
-        <h3
-          className="text-foreground line-clamp-3 text-lg leading-snug font-semibold tracking-tight text-balance md:text-xl"
-          data-blog-title=""
-          style={blogCardTitleTransition(post.id)}
-        >
+        <h3 className="text-foreground line-clamp-3 text-lg leading-snug font-semibold tracking-tight text-balance md:text-xl">
           <PostHiddenIcon className="size-5" post={post} />
           <PostTitleLink className="decoration-foreground/30" post={post} />
         </h3>

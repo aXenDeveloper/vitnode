@@ -18,6 +18,7 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
+import { useLastPresent } from "@/hooks/use-last-present";
 import {
   type AiActionTranslate,
   withTranslatedAiActionText,
@@ -188,6 +189,7 @@ export const AiHistoryTableContent = ({
   const tAll = useTranslations() as unknown as AiActionTranslate;
   const locale = useLocale();
   const [openRun, setOpenRun] = React.useState<AdminAiRunRow | null>(null);
+  const shownRun = useLastPresent(openRun);
   const translatedActions = actions.map(action =>
     withTranslatedAiActionText(tAll, action),
   );
@@ -315,13 +317,13 @@ export const AiHistoryTableContent = ({
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>
-              {t("detail.title", { id: openRun?.id ?? 0 })}
+              {t("detail.title", { id: shownRun?.id ?? 0 })}
             </DialogTitle>
             <DialogDescription className="font-mono text-xs">
-              {openRun?.actionKey}
+              {shownRun?.actionKey}
             </DialogDescription>
           </DialogHeader>
-          {openRun ? (
+          {shownRun ? (
             <React.Suspense
               fallback={
                 <div className="flex items-center justify-center p-6">
@@ -329,7 +331,7 @@ export const AiHistoryTableContent = ({
                 </div>
               }
             >
-              <AiRunDetailContent id={openRun.id} runQuery={runQuery} />
+              <AiRunDetailContent id={shownRun.id} runQuery={runQuery} />
             </React.Suspense>
           ) : null}
         </DialogContent>

@@ -42,11 +42,6 @@ import type { BlogPostDetail } from "./post-query";
 
 import { BlogCategorySwatch, categoryBorder, categoryStyle } from "./blog-card";
 import { BLOG_HREF, blogCategoryHref } from "./blog-list";
-import {
-  blogArticleCoverTransition,
-  blogArticleTitleTransition,
-  BlogTransitionStyles,
-} from "./blog-transitions";
 import { postOutline, postReadingMinutes } from "./post-outline";
 import { PostToc } from "./post-toc";
 
@@ -260,9 +255,7 @@ const PostCover = ({
   const { defaultLocale } = getIntlRuntime();
 
   return (
-    // The list-to-article morph names the wrapper: the viewer clears the name
-    // it sets on the picture itself when it closes.
-    <div className="rounded-xl" style={blogArticleCoverTransition(item.id)}>
+    <div className="rounded-xl">
       <LightboxImage
         alt={
           resolveImageAlt({
@@ -413,10 +406,7 @@ export const BlogArticle = ({
 
       <PostCategories categories={postCategories} />
 
-      <h1
-        className="text-foreground max-w-4xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl md:text-5xl"
-        style={blogArticleTitleTransition(item.id)}
-      >
+      <h1 className="text-foreground max-w-4xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl md:text-5xl">
         {hidden ? (
           <HiddenIcon
             className="me-3 size-7 align-middle md:size-9"
@@ -442,7 +432,6 @@ export const BlogArticle = ({
       lang={locale ?? undefined}
       ref={elementRef}
     >
-      <BlogTransitionStyles />
       {top}
       {hasSidebar ? (
         <div className={cn("grid grid-cols-1 gap-10", SIDEBAR_COLUMNS)}>

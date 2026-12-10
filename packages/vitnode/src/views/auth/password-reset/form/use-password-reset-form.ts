@@ -37,12 +37,6 @@ export const usePasswordReset = ({
   const [step, setStep] = React.useState<PasswordResetStep>({ kind: "idle" });
   const [isSending, setIsSending] = React.useState(false);
 
-  const show = (next: PasswordResetStep) => {
-    React.startTransition(() => {
-      setStep(next);
-    });
-  };
-
   const send = async ({ captchaToken, email }: PasswordResetSubmitValues) => {
     if (!onRequestReset) {
       throw new Error("A password reset was started without onRequestReset.");
@@ -60,7 +54,7 @@ export const usePasswordReset = ({
       return;
     }
 
-    show({ email, kind: "sent" });
+    setStep({ email, kind: "sent" });
   };
 
   const start = async (email: unknown) => {
@@ -68,7 +62,7 @@ export const usePasswordReset = ({
     const address = typeof email === "string" ? email.trim() : "";
 
     if (captcha || !isEmailAddress(address)) {
-      show({ kind: "form" });
+      setStep({ kind: "form" });
 
       return;
     }
@@ -84,7 +78,7 @@ export const usePasswordReset = ({
 
   return {
     back: () => {
-      show({ kind: "idle" });
+      setStep({ kind: "idle" });
     },
     canRequest: !!onRequestReset,
     isSending,

@@ -103,16 +103,10 @@ const TILE_SIZES = {
  * videos play in place.
  */
 export const FeedMedia = ({
-  firstPicture,
   href,
   media,
   title,
 }: {
-  /**
-   * Props for the first tile when it is a picture, so it can morph into the
-   * topic's own picture; see `topic-transitions.tsx`.
-   */
-  firstPicture?: { "data-topic-morph": string; style?: React.CSSProperties };
   /** The topic, linked from the full-screen view. */
   href: string;
   media: readonly RichTextMedia[];
@@ -164,7 +158,6 @@ export const FeedMedia = ({
                 ? `${item.src}-${index}`
                 : `${item.videoId}-${index}`
             }
-            {...(index === 0 && item.kind === "image" ? firstPicture : {})}
           >
             {item.kind === "youtube" ? (
               <YoutubeTile

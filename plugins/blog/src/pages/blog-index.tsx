@@ -42,7 +42,6 @@ import {
   blogViewerCategoriesQueryOptions,
   blogViewerPostsQueryOptions,
 } from "./blog-queries";
-import { BlogTransitionStyles } from "./blog-transitions";
 
 const TOP_STORIES = 6;
 
@@ -265,7 +264,6 @@ export const BlogIndex = ({
 
   return (
     <div className="container mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 md:py-12">
-      <BlogTransitionStyles />
       <header className="flex flex-col gap-3">
         <h1 className="text-foreground flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance md:gap-4 md:text-5xl">
           {selected ? (

@@ -3,6 +3,7 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { PageTitle } from "@/components/ui/page-title";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { ImportPreviewDialog } from "@/views/auth/settings/sso/import-preview-dialog";
 import {
   SsoConnectionsContent,
@@ -59,9 +60,10 @@ export const SsoConnectionsPanelContent = ({
     lastName: session.user?.lastName ?? null,
   };
   const importProviderId = search.import;
+  const shownImportId = useLastPresent(importProviderId ?? null);
   const preview = useQuery({
     ...ssoImportPreviewQueryOptions({
-      providerId: importProviderId ?? "",
+      providerId: shownImportId ?? "",
       userId,
     }),
     enabled: !!importProviderId,
@@ -84,13 +86,14 @@ export const SsoConnectionsPanelContent = ({
         onStart={actions.onStart}
         profile={profile}
       />
-      {importProviderId ? (
+      {shownImportId ? (
         <ImportPreviewDialog
           currentAvatarUrl={profile.avatarUrl}
           onApply={actions.onApplyImport}
           onClose={closeImport}
+          open={!!importProviderId}
           preview={preview.isPending ? undefined : (preview.data ?? null)}
-          providerId={importProviderId}
+          providerId={shownImportId}
           providers={data.providers}
         />
       ) : null}

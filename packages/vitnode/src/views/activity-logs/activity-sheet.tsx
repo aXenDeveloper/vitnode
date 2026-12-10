@@ -8,6 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useLastPresent } from "@/hooks/use-last-present";
 
 import type { ActivityEntry, ActivityFilterOptions } from "./activity-query";
 
@@ -39,23 +40,29 @@ export const ActivitySheet = ({
 }) => {
   const t = useTranslations("core.activity_logs.detail");
   const labels = useActivityLabels(plugins);
+  const opened = React.useMemo(
+    () => (entryId === null ? null : { entry, id: entryId }),
+    [entry, entryId],
+  );
+  const shown = useLastPresent(opened);
+  const shownEntry = shown?.entry;
 
   return (
     <Sheet onOpenChange={onOpenChange} open={entryId !== null}>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
         <SheetHeader className="border-b">
           <SheetTitle className="text-balance">
-            {entry ? labels.action(entry) : t("title")}
+            {shownEntry ? labels.action(shownEntry) : t("title")}
           </SheetTitle>
           <SheetDescription className="text-pretty">
-            {entry ? labels.target(entry) : null}
+            {shownEntry ? labels.target(shownEntry) : null}
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
-          {entryId === null ? null : (
+          {shown === null ? null : (
             <React.Suspense fallback={<ActivityDetailPending />}>
               <ActivityDetailContent
-                id={entryId}
+                id={shown.id}
                 onFilterActor={onFilterActor}
                 plugins={plugins}
               />

@@ -24,6 +24,7 @@ import {
   CONTENT_PERMISSIONS,
   contentEditHref,
 } from "@/content/index";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { contentLabelsFrom } from "@/views/admin/views/content/content-labels";
 import { contentBulkActions } from "@/views/admin/views/content/table/bulk-actions-model";
 import {
@@ -113,6 +114,7 @@ const ContentListTable = ({
   const routerNavigate = useNavigate();
   const [duplicated, setDuplicated] =
     React.useState<ContentDuplicatedRecord | null>(null);
+  const shownDuplicated = useLastPresent(duplicated);
   const formDialog = contentAdminSlots().FormDialog;
   const isNarrowed =
     Boolean(params.search) || Object.keys(params.filters).length > 0;
@@ -261,19 +263,19 @@ const ContentListTable = ({
         />
       </div>
 
-      {duplicated && formDialog ? (
+      {shownDuplicated && formDialog ? (
         <ContentFormDialogSlot
           action="edit"
           dialog={formDialog}
           entry={entry}
-          key={String(duplicated.id)}
+          key={String(shownDuplicated.id)}
           onOpenChange={open => {
             if (!open) setDuplicated(null);
           }}
-          open
-          row={{ labels: {}, ...duplicated.row }}
+          open={duplicated !== null}
+          row={{ labels: {}, ...shownDuplicated.row }}
           singular={labels.singular}
-          title={duplicated.title}
+          title={shownDuplicated.title}
         >
           {null}
         </ContentFormDialogSlot>

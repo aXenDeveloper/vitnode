@@ -11,7 +11,6 @@ import type { ForumStats } from "./forum-data";
 
 import { forumColor } from "./forum-cover";
 import { forumHref } from "./forum-links";
-import { forumLinkPart, forumScope, morphForum } from "./forum-transitions";
 import { ForumTreeCard } from "./forum-tree-card";
 import { ForumIcon } from "./forum-ui";
 
@@ -90,10 +89,6 @@ const Rows = ({
             className="group/row focus-visible:ring-ring relative flex touch-manipulation items-center gap-3 rounded-lg p-2 focus-visible:ring-2 focus-visible:outline-none"
             data-active={activeId === node.id ? "" : undefined}
             href={forumHref(node.slug)}
-            onClick={event => {
-              morphForum(event, node.id, { scope: "tree" });
-            }}
-            {...forumScope(node.id, "tree")}
             onFocus={event => {
               onShow(
                 event.currentTarget,
@@ -111,12 +106,8 @@ const Rows = ({
               className={`${depth === 0 ? "size-8" : "size-6"} transition-transform duration-200 ease-out group-data-active/row:scale-110 motion-reduce:transition-none motion-reduce:group-data-active/row:scale-100`}
               color={node.metadata.color}
               icon={node.metadata.icon}
-              morph={forumLinkPart({ forumId: node.id, scope: "tree" }, "icon")}
             />
-            <span
-              className="text-foreground min-w-0 flex-1 truncate text-sm font-medium"
-              {...forumLinkPart({ forumId: node.id, scope: "tree" }, "name")}
-            >
+            <span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
               {node.name}
             </span>
             {node.access.canRead ? (

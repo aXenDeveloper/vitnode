@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { SuspensionDuration } from "@/views/moderation/warnings/warning-format";
 
 import type { WarningThresholdFormProps } from "./warning-threshold-form";
@@ -83,9 +84,9 @@ export const WarningThresholdsContent = ({
   thresholds: AdminWarningThreshold[];
 }) => {
   const t = useTranslations("admin.moderation.warning_thresholds");
-  const [deleting, setDeleting] = React.useState<AdminWarningThreshold | null>(
-    null,
-  );
+  const [openDeleting, setDeleting] =
+    React.useState<AdminWarningThreshold | null>(null);
+  const deleting = useLastPresent(openDeleting);
 
   return (
     <>
@@ -226,7 +227,7 @@ export const WarningThresholdsContent = ({
           });
           onClose();
         }}
-        open={deleting !== null}
+        open={openDeleting !== null}
         submitVariant="destructive"
         textSubmit={
           <>

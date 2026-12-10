@@ -9,10 +9,6 @@ import { useTranslations } from "use-intl";
 import type { BlogCategory } from "./blog-queries";
 
 import { BlogCategorySwatch, categoryBorder, categoryStyle } from "./blog-card";
-import {
-  blogCategoriesTransition,
-  switchBlogCategory,
-} from "./blog-transitions";
 
 interface BlogCategoryNavProps {
   categories: BlogCategory[];
@@ -40,7 +36,6 @@ export const BlogCategorySidebar = (props: BlogCategoryNavProps) => {
   const { categories, categoryHref, selected, total } = props;
   const glideRef = React.useRef<HTMLDivElement>(null);
   const activeRef = React.useRef<HTMLSpanElement>(null);
-  const navRef = React.useRef<HTMLElement>(null);
   const active = categories.find(category => category.id === selected);
 
   React.useEffect(() => {
@@ -62,7 +57,6 @@ export const BlogCategorySidebar = (props: BlogCategoryNavProps) => {
   }, []);
 
   const rememberActive = () => {
-    switchBlogCategory(navRef.current);
     const indicator = activeRef.current;
     if (!indicator) return;
 
@@ -75,12 +69,7 @@ export const BlogCategorySidebar = (props: BlogCategoryNavProps) => {
   };
 
   return (
-    <nav
-      aria-labelledby="blog-categories"
-      className="flex flex-col gap-3"
-      ref={navRef}
-      style={blogCategoriesTransition()}
-    >
+    <nav aria-labelledby="blog-categories" className="flex flex-col gap-3">
       <h2
         className="text-foreground text-sm font-semibold"
         id="blog-categories"

@@ -17,6 +17,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { useLastPresent } from "@/hooks/use-last-present";
 
 import type { AccountDeletionActionsProps } from "./deletions-actions";
 import type { AccountDeletion, AccountDeletionsPage } from "./deletions-query";
@@ -165,16 +166,17 @@ const DeletionSheet = ({
   onCancel,
   onErase,
   onOpenChange,
-  row,
+  row: openRow,
 }: AccountDeletionActionsProps & {
   canDelete: boolean;
   onOpenChange: (open: boolean) => void;
   row: AccountDeletion | null;
 }) => {
   const t = useTranslations("admin.user.deletions");
+  const row = useLastPresent(openRow);
 
   return (
-    <Sheet onOpenChange={onOpenChange} open={row !== null}>
+    <Sheet onOpenChange={onOpenChange} open={openRow !== null}>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         {row ? (
           <>

@@ -51,7 +51,6 @@ import type { BlogCategories } from "./blog-queries";
 import { BLOG_HREF } from "./blog-list";
 import { blogPostHref } from "./blog-post-href";
 import { blogCategoriesQueryOptions } from "./blog-queries";
-import { rememberBlogArticle } from "./blog-transitions";
 import { BlogArticle } from "./post-article";
 import { PostComments } from "./post-comments";
 import {
@@ -230,10 +229,6 @@ const BlogPostArticle = ({
   });
   const format = useFormatter();
   const router = useRouter();
-
-  React.useEffect(() => {
-    rememberBlogArticle(item.id);
-  }, [item.id]);
 
   React.useEffect(() => {
     void router.preloadRoute({ to: BLOG_HREF } as Parameters<

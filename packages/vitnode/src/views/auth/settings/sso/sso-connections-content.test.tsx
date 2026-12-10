@@ -374,6 +374,7 @@ describe("ImportPreviewDialog", () => {
           currentAvatarUrl={null}
           onApply={vi.fn()}
           onClose={onClose}
+          open
           preview={preview}
           providerId="google"
           providers={DATA.providers}

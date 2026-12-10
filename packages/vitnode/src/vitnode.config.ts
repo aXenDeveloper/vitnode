@@ -58,7 +58,7 @@ export interface VitNodeConfig<
     "attribute" | "children" | "disableTransitionOnChange" | "enableSystem"
   >;
   /**
-   * `false` turns off page view transitions (the page fade and the logo
+   * `false` turns off page view transitions (the page fade and the header
    * morph). The app's router reads it through `navigationViewTransition()`
    * from `@vitnode/core/tanstack/view-transitions`. Defaults to on.
    */

@@ -63,7 +63,7 @@ export const vitNodeConfig = buildConfig({
 | `navigation`      | object                  | No       | -            | The header menu and the phone bottom bar. See [Navigation](#navigation)                                                                                                                                                                                                                                                                        |
 | `pageCache`       | object                  | No       | -            | Server-rendered HTML cache storage and per-route overrides. See [Page cache reference](/docs/dev/cache/pages-reference)                                                                                                                                                                                                                        |
 | `theme`           | object                  | No       | -            | Theme provider options, such as `defaultTheme: 'system'`                                                                                                                                                                                                                                                                                       |
-| `viewTransitions` | `boolean`               | No       | `true`       | `false` turns off the page fade and logo morph. See [View transitions](#view-transitions)                                                                                                                                                                                                                                                      |
+| `viewTransitions` | `boolean`               | No       | `true`       | `false` turns off the page fade and header morph. See [View transitions](#view-transitions)                                                                                                                                                                                                                                                    |
 | `webApp`          | object                  | No       | -            | Favicons, manifest icons and colors of the installed web app. See [Site settings in a custom host](/docs/dev/site-settings/custom-hosts#set-the-config-defaults)                                                                                                                                                                               |
 
 Admins can override `metadata` (name, short name, description, X profile), `logo` and `webApp` at runtime in **AdminCP → System → General**. The config stays the default for every field they leave unset, and for prerendered pages.
@@ -153,7 +153,7 @@ the checks that run at startup.
 
 ### View transitions
 
-Navigations crossfade and the logo morphs between layouts by default. Set
+Navigations crossfade and the header morphs between layouts by default. Set
 `viewTransitions` to `false` to swap pages instantly instead:
 
 ```ts title="src/vitnode.config.ts"

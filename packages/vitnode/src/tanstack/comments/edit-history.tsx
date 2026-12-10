@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserFormat } from "@/components/user-format";
+import { useLastPresent } from "@/hooks/use-last-present";
 
 import { contentCommentAuthorName } from "./author";
 import { useContentCommentsContext } from "./root";
@@ -256,13 +257,14 @@ const EditDiff = ({
 
 const EditDialog = ({
   commentId,
-  edit,
+  edit: openEdit,
   onOpenChange,
 }: {
   commentId: ContentId;
   edit: HistoryEdit | null;
   onOpenChange: (open: boolean) => void;
 }) => {
+  const edit = useLastPresent(openEdit);
   const t = useTranslations("core.comments.edits");
   const tc = useTranslations("core.comments");
   const name =
@@ -270,7 +272,7 @@ const EditDialog = ({
     tc("deleted_user");
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={edit !== null}>
+    <Dialog onOpenChange={onOpenChange} open={openEdit !== null}>
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-2xl">
         {edit ? (
           <>

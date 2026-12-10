@@ -101,6 +101,8 @@ const isToastErrorCode = (code: string): code is ToastErrorCode =>
 
 interface WhoState {
   filter: null | string;
+  /** `false` while the sheet plays its exit animation, before it unmounts. */
+  open: boolean;
 }
 
 const PILL_HIDDEN = {
@@ -593,7 +595,7 @@ const ReactionBarItems = ({
                   onPick(item.code);
                 }}
                 onShowWho={() => {
-                  onWhoChange({ filter: item.code });
+                  onWhoChange({ filter: item.code, open: true });
                 }}
                 signedIn={signedIn}
                 target={target}
@@ -631,7 +633,7 @@ const ReactionBarItems = ({
           aria-label={t("peek.see_everyone")}
           className="text-muted-foreground size-7 rounded-full"
           onClick={() => {
-            onWhoChange({ filter: null });
+            onWhoChange({ filter: null, open: true });
           }}
           size="icon-xs"
           variant="ghost"
@@ -646,9 +648,12 @@ const ReactionBarItems = ({
             counts={summary.counts}
             initialFilter={who.filter}
             onOpenChange={open => {
+              if (!open) onWhoChange({ ...who, open: false });
+            }}
+            onOpenChangeComplete={open => {
               if (!open) onWhoChange(null);
             }}
-            open
+            open={who.open}
             target={target}
             total={summary.total}
           />

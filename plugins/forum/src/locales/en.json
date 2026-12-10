@@ -284,7 +284,7 @@
           "replies": "Replies",
           "views": "Views",
           "people": "{count, plural, one {# person} other {# people}} in this topic",
-          "and_others": "and others",
+          "others": "{count, plural, one {# more person} other {# more people}}",
           "follow_hint": "Follow to hear about new replies in this topic.",
           "details": "Details",
           "details_title": "About this topic",

@@ -37,6 +37,7 @@ import {
   contentTitleFromValues,
 } from "@/content/admin/spec";
 import { uploadContentFile } from "@/content/admin/upload";
+import { useLastPresent } from "@/hooks/use-last-present";
 
 import type {
   ContentMutationResult,
@@ -328,6 +329,7 @@ const ContentFormFields = ({
   const [conflict, setConflict] = React.useState<ContentConflictState | null>(
     null,
   );
+  const shownConflict = useLastPresent(conflict);
 
   const serverHiddenAt: unknown = data?.hiddenAt ?? null;
   const [hidden, setHidden] = React.useState<{
@@ -734,12 +736,13 @@ const ContentFormFields = ({
 
   return (
     <>
-      {conflict && data ? (
+      {shownConflict && data ? (
         <ConflictNotice
-          conflict={conflict}
+          conflict={shownConflict}
           name={singular}
           onDismiss={() => setConflict(null)}
           onReload={onReload}
+          open={conflict !== null}
           opened={data}
           spec={spec}
         />

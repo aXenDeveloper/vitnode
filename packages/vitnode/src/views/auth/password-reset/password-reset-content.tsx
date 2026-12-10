@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { AUTH_CARD_VIEW_TRANSITION_NAME, AuthFrame } from "../auth-card";
+import { AuthFrame } from "../auth-card";
 
 export const PasswordResetContent = ({
   children,
@@ -9,9 +9,7 @@ export const PasswordResetContent = ({
   children: React.ReactNode;
 }) => (
   <AuthFrame>
-    <Card style={{ viewTransitionName: AUTH_CARD_VIEW_TRANSITION_NAME }}>
-      {children}
-    </Card>
+    <Card>{children}</Card>
   </AuthFrame>
 );
 

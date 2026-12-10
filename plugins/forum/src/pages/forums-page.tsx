@@ -51,7 +51,6 @@ import {
   forumsQueryOptions,
   forumStatsQueryOptions,
 } from "./forum-queries";
-import { forumLinkPart, forumScope, morphForum } from "./forum-transitions";
 import { ForumTree } from "./forum-tree";
 import { ForumIcon, ForumShell } from "./forum-ui";
 import {
@@ -60,7 +59,6 @@ import {
   TopicFeed,
   useTopicFeed,
 } from "./topic-feed";
-import { MorphStyles } from "./view-morph";
 
 const loadForums = async (
   queryClient: QueryClient,
@@ -191,7 +189,6 @@ const ForumsPage = ({
   // and below the forum list.
   return (
     <PageWidgets page={forumHomePage}>
-      <MorphStyles />
       <div className="container mx-auto grid max-w-7xl gap-6 px-4 py-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6 md:gap-8">
           <header className="flex flex-wrap items-center justify-between gap-4">
@@ -224,28 +221,13 @@ const ForumsPage = ({
                   })}
                   href={forumHref(node.slug)}
                   key={node.id}
-                  onClick={event => {
-                    morphForum(event, node.id, { scope: "pill" });
-                  }}
-                  {...forumScope(node.id, "pill")}
                 >
                   <ForumIcon
                     className="size-5"
                     color={node.metadata.color}
                     icon={node.metadata.icon}
-                    morph={forumLinkPart(
-                      { forumId: node.id, scope: "pill" },
-                      "icon",
-                    )}
                   />
-                  <span
-                    {...forumLinkPart(
-                      { forumId: node.id, scope: "pill" },
-                      "name",
-                    )}
-                  >
-                    {node.name}
-                  </span>
+                  <span>{node.name}</span>
                 </HrefLink>
               ))}
             </nav>
