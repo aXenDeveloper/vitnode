@@ -1,5 +1,6 @@
 export { useReactionsLive } from "./live";
 export {
+  queryReactions,
   type ReactionCatalogItem,
   type ReactionsCatalog,
   reactionsCatalogQueryOptions,

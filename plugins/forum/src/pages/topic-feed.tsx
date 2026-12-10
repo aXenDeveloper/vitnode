@@ -27,6 +27,7 @@ import {
   ChevronRightIcon,
   EyeIcon,
   FlameIcon,
+  LockIcon,
   MessageSquareIcon,
   MessagesSquareIcon,
   PenSquareIcon,
@@ -468,7 +469,7 @@ const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => {
           ) : null}
         </p>
       </div>
-      <TopicPoints initial={topic.points} size="sm" topicId={topic.id} />
+      <TopicPoints initial={topic.points} layout="column" topicId={topic.id} />
     </header>
   );
 };
@@ -500,6 +501,15 @@ const ReplyPrompt = ({ topic }: { topic: FeedTopic }) => {
   const session = useSessionQuery();
   const user = session.data?.user;
   const comments = `${topicHref(topic.slug)}#comments`;
+
+  if (topic.closed) {
+    return (
+      <p className="text-muted-foreground flex min-h-10 flex-1 items-center gap-2 px-3 text-sm">
+        <LockIcon aria-hidden="true" className="size-4 shrink-0" />
+        {t("closed")}
+      </p>
+    );
+  }
 
   return (
     <HrefLink
@@ -660,6 +670,7 @@ const FeedCard = ({
             ) : signedIn ? (
               <span aria-hidden="true" className="mt-2 size-3 shrink-0" />
             ) : null}
+            {topic.closed ? <ClosedMark /> : null}
             <h3
               className={cn(
                 "min-w-0 flex-1 text-xl leading-snug font-semibold tracking-tight text-balance",
@@ -709,6 +720,18 @@ const FeedCard = ({
         <CardReplies state={state} topic={topic} />
       </article>
     </li>
+  );
+};
+
+/** A lock before a closed topic's title, named for screen readers. */
+const ClosedMark = () => {
+  const t = useTranslations("@vitnode/forum.forums");
+
+  return (
+    <span className="text-muted-foreground flex shrink-0 pt-1.5">
+      <LockIcon aria-hidden="true" className="size-4" />
+      <span className="sr-only">{t("closed")}</span>
+    </span>
   );
 };
 

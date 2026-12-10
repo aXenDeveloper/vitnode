@@ -71,6 +71,8 @@ export const forumFeedRoute = buildRoute({
               items: z.array(
                 z.object({
                   author: zodContentPublicPerson.nullable(),
+                  /** Closed to new comments. */
+                  closed: z.boolean(),
                   commentCount: z.number(),
                   excerpt: z.string(),
                   forum: z.number(),
@@ -165,6 +167,7 @@ export const forumFeedRoute = buildRoute({
           return [
             {
               author: row.author,
+              closed: row.closedAt !== null,
               commentCount: item.commentCount,
               excerpt: excerptOf(row.body),
               forum: row.forum,

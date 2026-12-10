@@ -21,6 +21,9 @@ export const topicContentType = defineContentType({
   reports: true,
   reactions: true,
   follow: true,
+  // Closed topics take no new comments; see `can_close` and
+  // `can_comment_closed`, and the "Allow closing own content" role setting.
+  close: true,
   views: true,
   editorial: { revisions: { retention: 20 } },
 
@@ -35,6 +38,7 @@ export const topicContentType = defineContentType({
       "body",
       "forum",
       "publishedAt",
+      "closedAt",
       "createdAt",
       "updatedAt",
     ],
@@ -45,6 +49,7 @@ export const topicContentType = defineContentType({
       "slug",
       "forum",
       "publishedAt",
+      "closedAt",
       "createdAt",
       "updatedAt",
     ],

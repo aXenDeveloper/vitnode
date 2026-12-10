@@ -30,6 +30,7 @@ import {
   middlewareConfigQueryOptions,
 } from "../auth/middleware-config";
 import { loadSession } from "../auth/session-query";
+import { loadCommentSort } from "../comments/sort-ssr";
 import { useLocale } from "../i18n/locale";
 import { GLOBAL_NAMESPACE, intlQueryOptions } from "../i18n/query";
 import { redirectSuspendedSession } from "../moderation/suspension-gate";
@@ -236,9 +237,10 @@ const loadNavigationMessages = async ({
 
 /**
  * The main layout route's loader: warms the header's navigation messages, the
- * deployment configuration and the session so the shell renders without
- * waterfalls. During a shared (prerendered or page-cached) render it loads only
- * the navigation messages: it skips the session and puts a deferred placeholder
+ * deployment configuration, the session and the reader's saved comment sort so
+ * the shell renders without waterfalls. During a shared (prerendered or
+ * page-cached) render it loads only the navigation messages: it skips the
+ * session and the comment sort and puts a deferred placeholder
  * in place of the deployment configuration. Pass `location` to send a
  * suspended session to the home page from any other page; `MainHeader` does
  * the same for prerendered pages, in the browser. With `location` it also
@@ -286,6 +288,7 @@ export const loadMainShell = async (
     return;
   }
 
+  loadCommentSort(context.queryClient);
   await Promise.all([
     loadNavigationMessages(context),
     context.queryClient.query({

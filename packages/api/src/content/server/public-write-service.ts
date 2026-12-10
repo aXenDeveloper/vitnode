@@ -70,6 +70,7 @@ import {
   autoFollowContentThreadRoot,
   emitContentAutoFollow,
 } from "./auto-follow";
+import { contentThreadRootsClosedTo } from "./content-actions-access";
 import { canViewHiddenContentRecord } from "./hidden-access";
 import {
   authorizeContentPublicWrite,
@@ -242,6 +243,25 @@ export const createContentPublicWriteService = <
     throw visible.allowed
       ? deny("forbidden", CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied)
       : deny("notFound");
+  };
+
+  /**
+   * A reply under a closed root - a closed forum topic - is refused, unless
+   * the member is a moderator who may still comment there.
+   */
+  const assertThreadRootOpen = async (
+    values: Record<string, unknown>,
+  ): Promise<void> => {
+    if (!definition.thread.enabled) return;
+    const root = values[definition.thread.rootField];
+    if (root === null || root === undefined) return;
+
+    const closedTo = await contentThreadRootsClosedTo(c, definition, [
+      root as ContentId,
+    ]);
+    if (closedTo.has(contentIdKey(root as ContentId))) {
+      throw deny("forbidden", CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed);
+    }
   };
 
   const requireActor = (): ContentPublicWriteActor => {
@@ -620,6 +640,7 @@ export const createContentPublicWriteService = <
         await assertWriteAccess(
           await contentAccessScopesForValues(c, accessModel, parsed),
         );
+        await assertThreadRootOpen(parsed);
         const container = await asInputError(
           async () =>
             await resolveContentWriteContainer(c, tx, definition, parsed),

@@ -19,6 +19,7 @@ const readPolicy = async (
   const roles = await c
     .get("db")
     .select({
+      allowCloseOwnContent: core_roles.allowCloseOwnContent,
       allowDeleteOwnContent: core_roles.allowDeleteOwnContent,
       allowEditOwnContent: core_roles.allowEditOwnContent,
       allowHideOwnContent: core_roles.allowHideOwnContent,
@@ -32,7 +33,7 @@ const readPolicy = async (
 
 /**
  * What the member may do with content they wrote - edit (and for how long),
- * delete, hide - from their primary and secondary roles' settings. Read once
+ * delete, hide, close - from their primary and secondary roles' settings. Read once
  * per request. Server-only.
  */
 export const resolveOwnContentPolicy = async (

@@ -6,6 +6,9 @@ import { REACTIONS_LIMITS } from "@vitnode/api/lib/reactions/const";
 
 import { fetcher } from "@/tanstack/fetcher";
 
+import { sessionQueryOptions } from "../auth/session-query";
+import { isSharedRenderRequest } from "../prerender";
+
 /** One target's reactions for the current visitor, as `GET /reactions` answers. */
 export interface ReactionSummary {
   canReact: boolean;
@@ -169,6 +172,48 @@ export const reactionSummaryQueryOptions = (
     queryKey: reactionSummaryQueryKey(target, viewerId),
     staleTime: 30_000,
   });
+
+/**
+ * Warms the reactions of `targets` and the catalog from a route loader, so
+ * every `ReactionBar` and `ReactionPoints` for them renders on the server
+ * instead of a skeleton. Summaries for one plugin and type share one request
+ * per 100 targets. A normal render warms the visitor's own view; a render
+ * shared by every visitor (prerender, HTML cache) warms the guest's - counts
+ * only, none marked as the viewer's - which the bars show until the session
+ * is known in the browser. Never throws: what fails loads in the browser.
+ *
+ * @example
+ * ```ts
+ * loader: async ({ context: { queryClient } }) => {
+ *   await queryReactions(queryClient, [
+ *     contentTarget(manifest.id, topicContentType, topic.id),
+ *     ...comments.map(c => contentTarget(manifest.id, commentContentType, c.id)),
+ *   ]);
+ * };
+ * ```
+ */
+export const queryReactions = async (
+  queryClient: QueryClient,
+  targets: readonly ContentTarget[],
+): Promise<void> => {
+  if (targets.length === 0) return;
+  const session = isSharedRenderRequest()
+    ? null
+    : await queryClient.query(sessionQueryOptions()).catch(() => null);
+  const viewerId = session?.user?.id ?? null;
+
+  await Promise.all([
+    queryClient
+      .query(reactionsCatalogQueryOptions(viewerId))
+      .catch(() => undefined),
+    ...targets.map(
+      async target =>
+        await queryClient
+          .query(reactionSummaryQueryOptions(target, viewerId))
+          .catch(() => undefined),
+    ),
+  ]);
+};
 
 /** Whether `queryKey` is {@link reactionSummaryQueryKey} of `target`, for any viewer. */
 export const isReactionSummaryKeyOf = (

@@ -2,6 +2,7 @@
 export const ROLE_EDIT_OWN_CONTENT_MAX_MINUTES = 60 * 24 * 365;
 
 export interface RoleOwnContentLimits {
+  allowCloseOwnContent: boolean;
   allowDeleteOwnContent: boolean;
   allowEditOwnContent: boolean;
   allowHideOwnContent: boolean;
@@ -17,12 +18,15 @@ export interface OwnContentEditPolicy {
 
 /** What a member may do with content they wrote. */
 export interface OwnContentPolicy {
+  /** Close own records to new comments and reopen what they closed. */
+  close: boolean;
   delete: boolean;
   edit: OwnContentEditPolicy;
   hide: boolean;
 }
 
 const DEFAULT_OWN_CONTENT_POLICY: OwnContentPolicy = {
+  close: false,
   delete: false,
   edit: { allowed: true, minutes: null },
   hide: false,
@@ -32,8 +36,8 @@ const DEFAULT_OWN_CONTENT_POLICY: OwnContentPolicy = {
  * What a member's roles allow together: the most generous one wins. Each action
  * is allowed when any role allows it, and the longest edit window of those
  * roles applies - an unlimited one beats any number of minutes. No roles at all
- * reads as the column defaults: editing allowed without a limit, deleting and
- * hiding not allowed.
+ * reads as the column defaults: editing allowed without a limit, deleting,
+ * hiding and closing not allowed.
  */
 export const effectiveOwnContentPolicy = (
   roles: readonly RoleOwnContentLimits[],
@@ -54,6 +58,7 @@ export const effectiveOwnContentPolicy = (
           };
 
   return {
+    close: roles.some(role => role.allowCloseOwnContent),
     delete: roles.some(role => role.allowDeleteOwnContent),
     edit,
     hide: roles.some(role => role.allowHideOwnContent),

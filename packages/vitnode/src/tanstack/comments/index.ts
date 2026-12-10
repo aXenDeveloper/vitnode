@@ -1,4 +1,5 @@
 export { contentCommentAuthor, contentCommentAuthorName } from "./author";
+export { ContentCommentsClosedNote } from "./closed-note";
 export type { ContentCommentComposerFormProps as ContentCommentComposerProps } from "./composer-form";
 export type { ContentCommentsDisplay } from "./content-comments";
 export {

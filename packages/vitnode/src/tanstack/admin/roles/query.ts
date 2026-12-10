@@ -82,6 +82,7 @@ export const useAdminRoleMutations = (): {
           allowDeleteOwnContent: values.allowDeleteOwnContent,
           allowEditOwnContent: values.allowEditOwnContent,
           allowHideOwnContent: values.allowHideOwnContent,
+          allowCloseOwnContent: values.allowCloseOwnContent,
           allowMentions: values.allowMentions,
           maxMentionsPerItem: values.maxMentionsPerItem,
           allowEditPersonalInfo: values.allowEditPersonalInfo,

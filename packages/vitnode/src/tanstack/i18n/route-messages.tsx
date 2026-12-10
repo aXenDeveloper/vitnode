@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createElement } from "react";
-import { IntlProvider } from "use-intl";
+import { IntlProvider, useMessages } from "use-intl";
 
 import { IntlProvider as CoreIntlProvider } from "@/lib/i18n/provider";
 
@@ -16,7 +16,10 @@ import { getIntlRuntime } from "./runtime";
  * Plugin pages get their declared `messages` automatically; reach for this in
  * the app's own routes, layouts and components that render outside one - a
  * breadcrumb crumb with its own strings, for example. Warm the same namespaces
- * in the route's loader with `intlQueryOptions` to avoid a waterfall.
+ * in the route's loader with `intlQueryOptions` to avoid a waterfall. When the
+ * provider above already holds every namespace (the route declared them), it
+ * renders its children as they are: no request and no suspense, so a server
+ * render paints them in its first chunk instead of streaming them in after.
  *
  * @example
  * ```tsx
@@ -34,6 +37,46 @@ export const RouteMessages = ({
   children: React.ReactNode;
   /** Message namespaces to load, e.g. `@vitnode/blog.post`. Defaults to `core.global`. */
   namespaces?: readonly string[];
+}) => {
+  const parent = useParentMessages();
+  if (namespaces.every(namespace => hasNamespace(parent, namespace))) {
+    return <>{children}</>;
+  }
+
+  return (
+    <LoadedRouteMessages namespaces={namespaces}>
+      {children}
+    </LoadedRouteMessages>
+  );
+};
+
+/** Whether `messages` holds `namespace`: `core.reactions` is `messages.core.reactions`. */
+const hasNamespace = (messages: unknown, namespace: string): boolean => {
+  let node = messages;
+  for (const key of namespace.split(".")) {
+    if (!node || typeof node !== "object") return false;
+    node = (node as Record<string, unknown>)[key];
+  }
+
+  return node !== undefined;
+};
+
+/** The messages of the `use-intl` provider above, or `null` outside one. */
+const useParentMessages = (): unknown => {
+  try {
+    // oxlint-disable-next-line react-hooks/rules-of-hooks -- called on every render; the catch is for the root one, which has no provider above it
+    return useMessages();
+  } catch {
+    return null;
+  }
+};
+
+const LoadedRouteMessages = ({
+  children,
+  namespaces,
+}: {
+  children: React.ReactNode;
+  namespaces: readonly string[];
 }) => {
   const locale = useLocale();
   const { data } = useSuspenseQuery(intlQueryOptions({ locale, namespaces }));

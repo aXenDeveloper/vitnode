@@ -105,6 +105,12 @@ const payloadSchemaOf = (
   };
 
   switch (action) {
+    case "closed":
+      return z.looseObject({
+        actorUserId: int.nullable(),
+        closedAt: eventDate(),
+        contentId: id,
+      });
     case "created":
       return z.looseObject({ contentId: id, duplicatedFromId: id.optional() });
     case "deleted":
@@ -145,6 +151,8 @@ const payloadSchemaOf = (
         publishedAt: eventDate(),
         ...schedule,
       });
+    case "reopened":
+      return z.looseObject({ actorUserId: int.nullable(), contentId: id });
     case "restored":
       return z.looseObject({
         changedFields,
@@ -266,6 +274,7 @@ export const contentEventActionsOf = (
       : []),
     ...(definition.duplication.enabled ? (["duplicated"] as const) : []),
     ...(definition.visibility.enabled ? (["hidden", "unhidden"] as const) : []),
+    ...(definition.close.enabled ? (["closed", "reopened"] as const) : []),
   ];
 };
 

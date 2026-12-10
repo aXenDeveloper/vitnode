@@ -25,8 +25,12 @@ import {
 } from "../containers/server/policy";
 import { contentIdKey, parseContentId } from "../ids";
 import {
+  canCloseContentRecord,
+  canCommentOnContentRecord,
   canDeleteContentRecord,
   canHideContentRecord,
+  contentThreadRootsClosedTo,
+  isContentClosed,
 } from "./content-actions-access";
 import {
   authorizeContentPublicWrite,
@@ -36,6 +40,13 @@ import { isContentBaseRowPublic } from "./visibility";
 
 /** What the current visitor may do with one record. */
 export interface ContentViewerPermissions extends ContentAccessFlags {
+  /**
+   * `POST /{id}/close` (or `/reopen` for a closed record) will accept this
+   * visitor: a moderator with `can_close`, or the author when one of their
+   * roles allows closing own content - who may only reopen what they closed
+   * themselves. Only for published records of a type with `close`.
+   */
+  canClose: boolean;
   /**
    * `POST /{id}/delete` will accept this visitor: a moderator with
    * `can_delete`, or the author when one of their roles allows deleting own
@@ -156,6 +167,23 @@ export const resolveContentViewerPermissions = async (
           .canReactOwnContent
       : false;
 
+  // Replies under a closed root are refused unless the visitor may still
+  // comment there, so `canComment` says so for a reply too.
+  const rootField = definition.thread.enabled
+    ? definition.thread.rootField
+    : null;
+  const rootsClosedTo = rootField
+    ? await contentThreadRootsClosedTo(
+        c,
+        definition,
+        rows.flatMap(row =>
+          row[rootField] === null || row[rootField] === undefined
+            ? []
+            : [row[rootField] as ContentId],
+        ),
+      )
+    : new Set<string>();
+
   const decided = await Promise.all(
     rows.map(async row => {
       const id = row.id as ContentId;
@@ -197,11 +225,29 @@ export const resolveContentViewerPermissions = async (
         pluginId,
         row,
       });
+      const canClose =
+        isPublished &&
+        (await canCloseContentRecord(c, { model, pluginId, row }));
 
-      if (!isPublic && !canEdit && !canHide && !canDelete) return null;
+      if (!isPublic && !canEdit && !canHide && !canDelete && !canClose) {
+        return null;
+      }
+
+      const root = rootField ? row[rootField] : null;
+      const canComment =
+        access.canComment &&
+        !(
+          root !== null &&
+          root !== undefined &&
+          rootsClosedTo.has(contentIdKey(root as ContentId))
+        ) &&
+        (!isContentClosed(row) ||
+          (await canCommentOnContentRecord(c, { definition, pluginId, row })));
 
       return {
         ...access,
+        canClose,
+        canComment,
         canDelete,
         canEdit,
         canHide,
@@ -233,7 +279,7 @@ export const resolveContentViewerPermissions = async (
 /**
  * `GET /{publicApi.path}/permissions?ids=1,2,3`: what the current visitor may
  * do with each record, as `can*` flags. Mounted for content types with
- * `publicWrite`, `reports` or `visibility`. At most `CONTENT_PUBLIC_MAX_PAGE_SIZE`
+ * `publicWrite`, `reports`, `visibility` or `close`. At most `CONTENT_PUBLIC_MAX_PAGE_SIZE`
  * distinct ids per request - `useContentPermissions` batches for you.
  * Personal, so never cached.
  */
@@ -252,7 +298,7 @@ export const contentPermissionsRoute = <
     route: {
       method: "get",
       path: "/permissions",
-      description: `What the current visitor may do with each listed ${name}: read, comment on, download from, edit, delete, hide, report it or warn its author`,
+      description: `What the current visitor may do with each listed ${name}: read, comment on, download from, edit, delete, hide, close, report it or warn its author`,
       request: {
         query: z.object({
           ids: z
@@ -268,6 +314,7 @@ export const contentPermissionsRoute = <
               schema: z.object({
                 items: z.array(
                   z.object({
+                    canClose: z.boolean(),
                     canComment: z.boolean(),
                     canDelete: z.boolean(),
                     canDownloadAttachments: z.boolean(),

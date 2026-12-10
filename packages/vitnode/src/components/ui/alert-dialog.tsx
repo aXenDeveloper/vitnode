@@ -169,7 +169,7 @@ function AlertDialogFooter({
     <div
       className={cn(
         dialogFooterFrameClassName,
-        "flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end sm:group-data-[size=default]/alert-dialog-content:[&>:first-child:not(:last-child)]:me-auto",
+        "flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
         className,
       )}
       data-slot="alert-dialog-footer"

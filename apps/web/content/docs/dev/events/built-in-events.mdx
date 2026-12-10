@@ -1035,6 +1035,7 @@ everything emits nineteen.
 | `delivery`                           | `delivery_slug_changed`, `delivery_redirect_created`                |
 | `duplication`                        | `duplicated`                                                        |
 | `visibility`                         | `hidden`, `unhidden`                                                |
+| `close`                              | `closed`, `reopened`                                                |
 
 Listen with `contentEvent(contentType, action)` from `@vitnode/core/content`,
 which returns the definition of `content.<id>.<action>`:
@@ -1061,7 +1062,7 @@ type-checks; `newsroom.category` is a name and a slug and nothing else, so
 `contentEvent(categoryContentType, 'restored')` does not compile. Every content
 type registered with `buildApiPlugin` has its definitions registered for it,
 owned by that plugin, so nothing else needs declaring. Date fields
-(`publishedAt`, `scheduledFor`, `hiddenAt`) arrive as `Date` values.
+(`publishedAt`, `scheduledFor`, `hiddenAt`, `closedAt`) arrive as `Date` values.
 
 ### Record events
 
@@ -1078,6 +1079,8 @@ owned by that plugin, so nothing else needs declaring. Date fields
 | `duplicated`         | `{ actorUserId, contentId, contentTypeId, sourceId }`                       | A record was copied into a new draft, right after the copy's own `created`        |
 | `hidden`             | `{ actorUserId, contentId, hiddenAt }`                                      | A visible record is taken off the public site without being unpublished           |
 | `unhidden`           | `{ actorUserId, contentId }`                                                | A hidden record is made visible again                                             |
+| `closed`             | `{ actorUserId, closedAt, contentId }`                                      | A record is closed to new comments and replies                                    |
+| `reopened`           | `{ actorUserId, contentId }`                                                | A closed record takes comments again                                              |
 
 <Accordions>
 <Accordion title="created, updated and deleted">
@@ -1281,6 +1284,33 @@ already hidden emits nothing.
 **A listener would** purge a CDN entry, pull the record from an external
 search engine, or tell the author that a moderator took their article down.
 Hiding a draft emits the event too, though nothing public changed.
+
+</Accordion>
+<Accordion title="closed and reopened">
+
+[Closing](/docs/content-engine/close) a record stops new comments and replies
+in its thread. It moves no field value and no version, so it emits no
+`updated`; closing a closed record emits nothing.
+
+<TypeTable
+  type={{
+    actorUserId: {
+      description: 'The moderator or author who closed or reopened it.',
+      type: 'null | number',
+    },
+    closedAt: {
+      description: 'When the record was closed. Sent with `closed` only.',
+      type: 'Date',
+    },
+    contentId: {
+      description: 'Id of the record.',
+      type: 'ContentIdOf<TDefinition>',
+    },
+  }}
+/>
+
+**A listener would** post a "this topic is locked" note to a chat channel, or
+tell the topic's followers that the discussion has ended.
 
 </Accordion>
 </Accordions>

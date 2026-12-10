@@ -1,6 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodRichTextDocument } from "@vitnode/api/content/rich-text";
 import { cn } from "cn";
 import {
@@ -8,6 +8,7 @@ import {
   ArrowUpNarrowWideIcon,
   ChevronDownIcon,
   EyeOffIcon,
+  LockIcon,
   MessageSquareIcon,
   MessageSquareWarningIcon,
   PencilIcon,
@@ -62,6 +63,7 @@ import {
   ContentCommentCard,
   nodeTime,
 } from "./card-thread";
+import { ContentCommentsClosedNote } from "./closed-note";
 import {
   ContentCommentActions,
   ContentCommentComposer,
@@ -75,6 +77,12 @@ import {
   ContentCommentsSelection,
   ContentCommentsSelectToolbar,
 } from "./selection";
+import {
+  CONTENT_COMMENT_SORTS,
+  type ContentCommentSort,
+  saveCommentSort,
+  useSavedCommentSort,
+} from "./sort-cookie";
 import { CONTENT_COMMENT_ANCHOR_PREFIX } from "./thread";
 
 const EDITED_AFTER_MS = 60_000;
@@ -501,9 +509,11 @@ export const ContentCommentsLiveStatus = ({
 };
 
 /**
- * The new-comment card: the composer for a visitor who may comment, the
- * access notice when commenting is locked, or nothing for a guest or when the
- * thread has no `create`.
+ * The new-comment card: the composer for a visitor who may comment (with a
+ * "closed" line when they comment under a closed record as a moderator), a
+ * "closed" note when the record is closed to them, the access notice when
+ * commenting is locked, or nothing for a guest or when the thread has no
+ * `create`.
  */
 export const ContentCommentsComposer = ({
   className,
@@ -521,11 +531,32 @@ export const ContentCommentsComposer = ({
   );
   const [formKey, setFormKey] = React.useState(0);
   if (!comments.features.create) return null;
-  if (
-    !comments.isSessionPending &&
-    !comments.commentLocked &&
-    !comments.canComment
-  ) {
+  if (comments.closedToViewer) {
+    return (
+      <div
+        className={cn(
+          "bg-card text-card-foreground flex min-w-0 items-start gap-3 rounded-2xl border p-4",
+          className,
+        )}
+        role="status"
+      >
+        <LockIcon
+          aria-hidden="true"
+          className="text-muted-foreground mt-0.5 size-5 shrink-0"
+        />
+        <div className="flex min-w-0 flex-col gap-1">
+          <h3 className="font-semibold text-balance">{t("closed.title")}</h3>
+          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+            {t("closed.desc")}
+          </p>
+        </div>
+      </div>
+    );
+  }
+  // Until the session (or whether a closed record still takes this visitor's
+  // comments) is known, a skeleton holds the composer's place.
+  const isPending = comments.isSessionPending || comments.closedPending;
+  if (!isPending && !comments.commentLocked && !comments.canComment) {
     return null;
   }
 
@@ -539,7 +570,8 @@ export const ContentCommentsComposer = ({
       <h3 className={showTitle ? "font-semibold text-balance" : "sr-only"}>
         {t("compose.title")}
       </h3>
-      {comments.isSessionPending ? (
+      <ContentCommentsClosedNote />
+      {isPending ? (
         <Skeleton aria-hidden="true" className="h-12 w-full rounded-lg" />
       ) : comments.commentLocked ? (
         <ContentAccessRequired headingLevel="h3" kind="comment" />
@@ -587,7 +619,7 @@ export const ContentCommentsComposer = ({
   );
 };
 
-type CommentSort = "newest" | "oldest" | "top";
+type CommentSort = ContentCommentSort;
 
 type PointTotals = ReadonlyMap<ContentId, number>;
 
@@ -615,46 +647,81 @@ const sortConversations = (
     return latestTime(b) - latestTime(a);
   });
 
+interface StableOrder {
+  ids: readonly ContentId[];
+  points: PointTotals;
+  sort: CommentSort;
+}
+
 /**
  * The order on screen. A conversation that arrives later (a new page, a live
  * update) joins at the end - or the top for `newest` - instead of reshuffling
- * what the reader is looking at; picking a sort orders everything again.
+ * what the reader is looking at; a new sort or new points order everything
+ * again.
  */
 const useStableOrder = (
   tree: readonly CommentTreeNode[],
   sort: CommentSort,
   points: PointTotals,
-) => {
-  const [order, setOrder] = React.useState<readonly ContentId[]>(() =>
-    sortConversations(tree, sort, points).map(node => node.id),
-  );
+): CommentTreeNode[] => {
+  const sortIds = () =>
+    sortConversations(tree, sort, points).map(node => node.id);
+  const [order, setOrder] = React.useState<StableOrder>(() => ({
+    ids: sortIds(),
+    points,
+    sort,
+  }));
+  const resorted = order.sort !== sort || order.points !== points;
+  const ids = resorted ? sortIds() : order.ids;
   const byId = new Map(tree.map(node => [node.id, node]));
-  const known = new Set(order);
-  const kept = order.flatMap(id => byId.get(id) ?? []);
+  const known = new Set(ids);
+  const kept = ids.flatMap(id => byId.get(id) ?? []);
   const fresh = sortConversations(
     tree.filter(node => !known.has(node.id)),
     sort,
     points,
   );
   const visible = sort === "newest" ? [...fresh, ...kept] : [...kept, ...fresh];
-  if (fresh.length > 0) setOrder(visible.map(node => node.id));
+  if (resorted || fresh.length > 0) {
+    setOrder({ ids: visible.map(node => node.id), points, sort });
+  }
 
-  return {
-    resort: (nextSort: CommentSort, nextPoints: PointTotals) => {
-      setOrder(
-        sortConversations(tree, nextSort, nextPoints).map(node => node.id),
-      );
-    },
-    visible,
-  };
+  return visible;
 };
 
-/** Each top-level comment's points from reactions, read when **Most points** is picked. */
+/**
+ * Each top-level comment's points from reactions, read when **Most points** is
+ * picked. `cached` reads them from reactions a loader already warmed, so a
+ * saved **Most points** renders ranked from the start; `undefined` when any
+ * is missing.
+ */
 const usePointTotals = (tree: readonly CommentTreeNode[]) => {
   const queryClient = useQueryClient();
   const { comments } = useContentCommentsContext();
 
-  return async (): Promise<PointTotals> => {
+  const cached = (): PointTotals | undefined => {
+    const catalog = queryClient.getQueryData(
+      reactionsCatalogQueryOptions(comments.userId).queryKey,
+    );
+    if (!catalog) return undefined;
+    const totals = new Map<ContentId, number>();
+    for (const node of tree) {
+      const target = node.record ? comments.reactionTarget(node.id) : null;
+      if (!target) {
+        totals.set(node.id, 0);
+        continue;
+      }
+      const summary = queryClient.getQueryData(
+        reactionSummaryQueryOptions(target, comments.userId).queryKey,
+      );
+      if (!summary) return undefined;
+      totals.set(node.id, reactionPoints(summary, catalog));
+    }
+
+    return totals;
+  };
+
+  const load = async (): Promise<PointTotals> => {
     const catalog = await queryClient
       .query(reactionsCatalogQueryOptions(comments.userId))
       .catch(() => null);
@@ -676,6 +743,8 @@ const usePointTotals = (tree: readonly CommentTreeNode[]) => {
 
     return new Map<ContentId, number>(totals);
   };
+
+  return { cached, load };
 };
 
 const COMMENTS_MORPH_ATTRIBUTE = "data-comments-morph";
@@ -764,6 +833,8 @@ const ConversationRowCard = ({
   );
 };
 
+const NO_POINTS: PointTotals = new Map();
+
 const SORT_ICONS = {
   newest: ArrowDownWideNarrowIcon,
   oldest: ArrowUpNarrowWideIcon,
@@ -777,9 +848,12 @@ const SORT_ICONS = {
  * is, so the link can find, scroll to and focus it.
  */
 const CommentList = ({
+  composer,
   display,
   targetId,
 }: {
+  /** Shown between the toolbar and the list, where Newest puts new comments. */
+  composer?: React.ReactNode;
   display: AnyDisplay;
   /** The comment anchor in the URL hash, such as `comment-42`. */
   targetId: null | string;
@@ -787,11 +861,32 @@ const CommentList = ({
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
   const { tree } = comments;
-  const [sort, setSort] = React.useState<CommentSort>("oldest");
-  const [points, setPoints] = React.useState<PointTotals>(new Map());
-  const { resort, visible } = useStableOrder(tree, sort, points);
-  const [isRanking, setIsRanking] = React.useState(false);
-  const loadPoints = usePointTotals(tree);
+  const queryClient = useQueryClient();
+  const savedSort = useSavedCommentSort();
+  const points = usePointTotals(tree);
+  // Read once per section, so a live update never reshuffles the ranking.
+  // Reactions the loader warmed rank a saved `top` from the first render.
+  const pointsOptions = queryOptions({
+    queryKey: ["core", "comments", "sort-points", React.useId()],
+    queryFn: points.load,
+    initialData: points.cached,
+    staleTime: Infinity,
+  });
+  const pointsQuery = useQuery({
+    ...pointsOptions,
+    enabled: savedSort === "top",
+  });
+  const sort = savedSort;
+  // A saved `top` with nothing warmed shows a skeleton until it is ranked,
+  // never a stand-in order that reshuffles once the points arrive.
+  const waitingForPoints = sort === "top" && !pointsQuery.data;
+  const visible = useStableOrder(
+    tree,
+    sort,
+    sort === "top" ? (pointsQuery.data ?? NO_POINTS) : NO_POINTS,
+  );
+  const [isPicking, setIsPicking] = React.useState(false);
+  const isRanking = isPicking || waitingForPoints;
 
   const newIdSet = new Set<ContentId>(comments.newCommentIds);
   const firstNewId = visible.find(node => newIdSet.has(node.id))?.id;
@@ -823,26 +918,25 @@ const CommentList = ({
     keepMounted: targetIndex,
   });
 
+  // The sort is saved in a cookie; picking one morphs the list into it.
   const pick = async (next: CommentSort) => {
     if (next === sort || isRanking) return;
     if (next !== "top") {
       withViewTransition(() => {
-        setSort(next);
-        resort(next, points);
+        saveCommentSort(next);
       });
 
       return;
     }
-    setIsRanking(true);
+    setIsPicking(true);
     try {
-      const totals = await loadPoints();
+      // Fresh points each time Most points is picked.
+      await queryClient.query({ ...pointsOptions, staleTime: 0 });
       withViewTransition(() => {
-        setPoints(totals);
-        setSort("top");
-        resort("top", totals);
+        saveCommentSort("top");
       });
     } finally {
-      setIsRanking(false);
+      setIsPicking(false);
     }
   };
 
@@ -851,9 +945,11 @@ const CommentList = ({
       <div className="flex flex-wrap items-center justify-between gap-3 empty:hidden">
         <ContentCommentsSelectToolbar />
         {tree.length > 1 ? (
+          // On phones the group spans the row: the picked sort keeps its label
+          // and the others are icons, so a long label never pushes one out.
           <ToggleGroup
             aria-label={t("sort.label")}
-            className="ms-auto"
+            className="ms-auto max-sm:w-full"
             onValueChange={next => {
               const picked = next[0] as CommentSort | undefined;
               if (picked) void pick(picked);
@@ -861,45 +957,121 @@ const CommentList = ({
             value={[sort]}
             variant="outline"
           >
-            {(["oldest", "newest", "top"] as const).map(item => {
+            {CONTENT_COMMENT_SORTS.map(item => {
               const Icon = SORT_ICONS[item];
 
               return (
-                <ToggleGroupItem className="gap-1.5" key={item} value={item}>
+                <ToggleGroupItem
+                  className={cn("gap-1.5", item === sort && "max-sm:flex-1")}
+                  key={item}
+                  value={item}
+                >
                   <Icon aria-hidden="true" />
-                  {t(`sort.${item}`)}
+                  <span className={cn(item !== sort && "max-sm:sr-only")}>
+                    {t(`sort.${item}`)}
+                  </span>
                 </ToggleGroupItem>
               );
             })}
           </ToggleGroup>
         ) : null}
       </div>
-      <ol
-        aria-busy={isRanking}
-        className={cn(
-          "flex flex-col gap-4 transition-opacity duration-150 ease-out motion-reduce:transition-none",
-          isRanking && "opacity-60",
-        )}
-        {...list.listProps}
-      >
-        {list.items.map(item => {
-          const row = rows.at(item.index);
-          if (!row) return null;
+      {composer}
+      {waitingForPoints ? (
+        <CommentsSkeleton label={t("loading")} />
+      ) : (
+        <ol
+          aria-busy={isRanking}
+          className={cn(
+            "flex flex-col gap-4 transition-opacity duration-150 ease-out motion-reduce:transition-none",
+            isRanking && "opacity-60",
+          )}
+          {...list.listProps}
+        >
+          {list.items.map(item => {
+            const row = rows.at(item.index);
+            if (!row) return null;
 
-          return row.kind === "separator" ? (
-            <ContentCommentsNewSeparator
-              key={item.key}
-              {...list.rowProps(item)}
-            />
-          ) : (
-            <ConversationRowCard
-              key={item.key}
-              node={row.node}
-              {...list.rowProps(item)}
-            />
-          );
-        })}
-      </ol>
+            return row.kind === "separator" ? (
+              <ContentCommentsNewSeparator
+                key={item.key}
+                {...list.rowProps(item)}
+              />
+            ) : (
+              <ConversationRowCard
+                key={item.key}
+                node={row.node}
+                {...list.rowProps(item)}
+              />
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
+};
+
+/** The first load failed: say so and retry in place. */
+const CommentsLoadError = () => {
+  const t = useTranslations("core.comments");
+  const { comments } = useContentCommentsContext();
+
+  return (
+    <Empty className="border" role="alert">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <MessageSquareWarningIcon aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle render={<h3 />}>{t("load_failed.title")}</EmptyTitle>
+        <EmptyDescription>{t("load_failed.desc")}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button
+          isLoading={comments.isRefreshing}
+          onClick={() => {
+            void comments.retry();
+          }}
+          variant="outline"
+        >
+          <RotateCwIcon aria-hidden="true" />
+          {t("load_failed.retry")}
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
+};
+
+const CommentsEmpty = () => {
+  const t = useTranslations("core.comments");
+
+  return (
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <MessageSquareIcon aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle render={<h3 />}>{t("empty.title")}</EmptyTitle>
+        <EmptyDescription>{t("empty.desc")}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+};
+
+/** The section's body by load state: a skeleton, the error, empty, or the list. */
+const CommentsBody = (props: React.ComponentProps<typeof CommentList>) => {
+  const t = useTranslations("core.comments");
+  const { comments } = useContentCommentsContext();
+  if (comments.status === "pending") {
+    return <CommentsSkeleton label={t("loading")} />;
+  }
+  if (comments.status === "error") return <CommentsLoadError />;
+  if (comments.tree.length === 0) return <CommentsEmpty />;
+
+  return (
+    <div aria-busy={comments.isRefreshing}>
+      <ContentCommentsSelection>
+        <CommentList {...props} />
+      </ContentCommentsSelection>
     </div>
   );
 };
@@ -907,11 +1079,13 @@ const CommentList = ({
 const ContentCommentsSection = ({
   className,
   display,
+  hideTitle,
   id,
   title,
 }: {
   className?: string;
   display: AnyDisplay;
+  hideTitle?: boolean;
   id: null | string;
   title?: React.ReactNode;
 }) => {
@@ -919,6 +1093,24 @@ const ContentCommentsSection = ({
   const { comments } = useContentCommentsContext();
   const headingId = React.useId();
   const animateEntries = useAnimateEntries();
+  // Newest first puts the composer above the list, where new comments land.
+  const composerOnTop =
+    useSavedCommentSort() === "newest" &&
+    comments.status === "success" &&
+    comments.tree.length > 0;
+  // One name in both places, so re-sorting moves the box with the threads
+  // (`view-transitions.css` keeps it unnamed outside that transition).
+  const composerMorphId = React.useId();
+  const composer = (
+    <div
+      className="empty:hidden"
+      style={{
+        viewTransitionName: `content-comment-thread-composer${composerMorphId.replaceAll(/[^\w-]/g, "")}`,
+      }}
+    >
+      <ContentCommentsComposer hideLabel showTitle={false} />
+    </div>
+  );
   const [postedReplyId, setPostedReplyId] = React.useState<ContentId | null>(
     null,
   );
@@ -963,7 +1155,11 @@ const ContentCommentsSection = ({
     >
       <CardThreadContext value={thread}>
         <h2
-          className="text-foreground flex items-center gap-2 text-2xl font-semibold tracking-tight text-balance"
+          className={cn(
+            "text-foreground flex items-center gap-2 text-2xl font-semibold tracking-tight text-balance",
+            // Still names the section and its place in the outline.
+            hideTitle && "sr-only",
+          )}
           id={headingId}
         >
           <MessageSquareIcon
@@ -973,47 +1169,11 @@ const ContentCommentsSection = ({
           {title ?? t("title", { count: comments.replyCount })}
         </h2>
 
-        {comments.status === "pending" ? (
-          <CommentsSkeleton label={t("loading")} />
-        ) : comments.status === "error" ? (
-          <Empty className="border" role="alert">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MessageSquareWarningIcon aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle render={<h3 />}>{t("load_failed.title")}</EmptyTitle>
-              <EmptyDescription>{t("load_failed.desc")}</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button
-                isLoading={comments.isRefreshing}
-                onClick={() => {
-                  void comments.retry();
-                }}
-                variant="outline"
-              >
-                <RotateCwIcon aria-hidden="true" />
-                {t("load_failed.retry")}
-              </Button>
-            </EmptyContent>
-          </Empty>
-        ) : comments.tree.length === 0 ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MessageSquareIcon aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle render={<h3 />}>{t("empty.title")}</EmptyTitle>
-              <EmptyDescription>{t("empty.desc")}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <div aria-busy={comments.isRefreshing}>
-            <ContentCommentsSelection>
-              <CommentList display={display} targetId={anchor.targetId} />
-            </ContentCommentsSelection>
-          </div>
-        )}
+        <CommentsBody
+          composer={composerOnTop ? composer : null}
+          display={display}
+          targetId={anchor.targetId}
+        />
 
         {anchor.status === "missing" ? (
           <p
@@ -1030,7 +1190,7 @@ const ContentCommentsSection = ({
         ) : null}
         <ContentCommentsLiveStatus />
         <ContentCommentsLoadMore />
-        <ContentCommentsComposer hideLabel showTitle={false} />
+        {composerOnTop ? null : composer}
       </CardThreadContext>
     </section>
   );
@@ -1042,10 +1202,11 @@ const ContentCommentsSection = ({
  * order written, each naming whom it answers, and a reply field at the bottom.
  * Comments carry reactions, **Quote**, **Share**, the actions menu and, with
  * `history`, an "edited" link to the edit history. The reader sorts by
- * Oldest, Newest or Most points (reaction points); the conversations are a
+ * Oldest, Newest or Most points (reaction points), saved in the
+ * `vitnode_comments_sort` cookie for every section; the conversations are a
  * window-scrolled virtual list, so only those near the screen are mounted.
- * Below: load more, live status and the composer or a
- * sign-in link. Scrolls to and rings the comment a `#comment-...` link points
+ * Below: load more, live status and the composer or a sign-in link - the
+ * composer sits above the list instead while Newest is saved. Scrolls to and rings the comment a `#comment-...` link points
  * to, loading more pages until it appears.
  *
  * For your own layout, use `ContentCommentsRoot` with `ContentCommentItem`,
@@ -1065,6 +1226,7 @@ const ContentCommentsSection = ({
 export const ContentComments = <TRecord, TId extends ContentId>({
   className,
   comments,
+  hideTitle,
   id = "comments",
   title,
   ...display
@@ -1072,6 +1234,11 @@ export const ContentComments = <TRecord, TId extends ContentId>({
   className?: string;
   /** From `useContentComments`. */
   comments: ContentCommentsController<TRecord, TId>;
+  /**
+   * Hides the "N comments" heading on screen; screen readers still get it as
+   * the section's name. For pages that already show the count elsewhere.
+   */
+  hideTitle?: boolean;
   /**
    * The section's element id, what `#comments` links scroll to. Pass `null`
    * when a wrapper of yours carries the id instead, such as one with a scroll
@@ -1092,6 +1259,7 @@ export const ContentComments = <TRecord, TId extends ContentId>({
       <ContentCommentsSection
         className={className}
         display={display as AnyDisplay}
+        hideTitle={hideTitle}
         id={id}
         title={title}
       />

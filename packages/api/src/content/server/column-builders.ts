@@ -95,6 +95,16 @@ export const buildThreadColumns = (
   }),
 });
 
+export const buildCloseColumns = (
+  userReference: ColumnReferenceThunk,
+): Record<string, AnyPgColumnBuilder> => ({
+  closedAt: timestamp(),
+  closedBy: integer().references(userReference, {
+    onDelete: "set null",
+    onUpdate: "cascade",
+  }),
+});
+
 export const buildEditorialColumns = (): Record<
   string,
   AnyPgColumnBuilder

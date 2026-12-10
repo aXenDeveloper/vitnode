@@ -1,3 +1,4 @@
+import { processSingleton } from "@/lib/process-singleton";
 import {
   currentRealtimeScope,
   isWorkerdRuntime,
@@ -62,8 +63,10 @@ export const hyperdriveConnectionString = (
  * - in the realtime hub, once per busy period: the hub keeps its client
  *   across socket events and closes it (`dispose`) when it goes idle, so an
  *   open connection never keeps it from hibernating;
- * - on Node/Bun, outside any scope, once per process, exactly like a client
- *   created at module load, with `env` undefined.
+ * - on Node/Bun, outside any scope, once per process and `key`, with `env`
+ *   undefined. A dev server that evaluates the config again on a hot update
+ *   gets the same client back instead of opening another pool; restart it
+ *   after changing the connection settings.
  *
  * Returns a stand-in with the client's own type: every property access is
  * forwarded to the instance of the current scope, so code that captured it
@@ -98,6 +101,7 @@ export const scopedDatabase = <T extends object>(
   create: (context: ScopedDatabaseContext) => T,
   {
     dispose = closeDriverClient,
+    key = "default",
   }: {
     /**
      * Closes an instance when its owner goes idle - a realtime hub ~2 s after
@@ -106,19 +110,25 @@ export const scopedDatabase = <T extends object>(
      * Drizzle client on postgres.js or node-postgres.
      */
     dispose?: (instance: T) => Promise<void> | void;
+    /**
+     * Names the Node/Bun process client: calls with the same key share one.
+     * Give a second database in the same process a key of its own. Defaults
+     * to `"default"`.
+     */
+    key?: string;
   } = {},
 ): T => {
-  const key = Symbol("vitnode.scoped-database");
+  const scopeKey = Symbol("vitnode.scoped-database");
   let processInstance: T | undefined;
 
   const resolve = (): T => {
     const scope = currentRealtimeScope();
     const resources = scope?.resources;
     if (resources) {
-      const existing = resources.get(key);
+      const existing = resources.get(scopeKey);
       if (existing) return existing.instance as T;
       const instance = create({ env: scope?.env });
-      resources.set(key, {
+      resources.set(scopeKey, {
         dispose: async () => {
           await dispose(instance);
         },
@@ -135,7 +145,12 @@ export const scopedDatabase = <T extends object>(
       );
     }
 
-    return (processInstance ??= create({ env: undefined }));
+    // Process-wide rather than per call: Vite evaluates the config again on
+    // every hot update, and a client of its own each time would leave the
+    // previous pool's connections open until the process exits.
+    return (processInstance ??= processSingleton(`scoped-database:${key}`, () =>
+      create({ env: undefined }),
+    ));
   };
 
   return new Proxy({} as T, {

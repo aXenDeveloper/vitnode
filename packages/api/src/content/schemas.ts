@@ -712,7 +712,9 @@ const publicSelectShape = (
         if (name === "createdAt" || name === "updatedAt") {
           return [name, z.date()];
         }
-        if (name === "publishedAt") return [name, z.date().nullable()];
+        if (name === "publishedAt" || name === "closedAt") {
+          return [name, z.date().nullable()];
+        }
 
         const fieldValue = fields[name];
         // A public reader has no route to resolve a `core_files.id` through, so

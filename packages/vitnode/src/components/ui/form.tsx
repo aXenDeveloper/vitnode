@@ -253,6 +253,9 @@ function Form({
     <FormContext value={context}>
       <form
         className={cn("flex flex-col gap-8", className)}
+        // The schema validates; the browser's own checks (type="email") would
+        // block the submit before the form can reveal and shake its errors.
+        noValidate
         onSubmit={event => {
           event.preventDefault();
           event.stopPropagation();

@@ -26,6 +26,7 @@ type WrittenRecord<R> = R extends { json: () => Promise<infer T>; ok: true }
   : never;
 
 const ISSUE_MESSAGES = {
+  [CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed]: "closed",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed]: "edit_window_closed",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.moderatorsOnly]: "moderators_only",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.notWritable]: "not_writable",

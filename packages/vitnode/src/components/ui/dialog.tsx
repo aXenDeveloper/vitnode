@@ -251,7 +251,7 @@ function DialogFooter({
     <div
       className={cn(
         dialogFooterFrameClassName,
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:[&>:first-child:not(:last-child)]:me-auto",
+        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
         className,
       )}
       data-slot="dialog-footer"

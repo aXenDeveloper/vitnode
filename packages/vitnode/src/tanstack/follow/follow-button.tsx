@@ -189,7 +189,17 @@ export const useContentFollow = (
   return { mutation, query };
 };
 
-const GuestFollowButton = ({ className }: { className?: string }) => {
+/** The placeholder while the session or the follow state loads, sized like what replaces it. */
+const followSkeletonClassName = (iconOnly: boolean | undefined) =>
+  iconOnly ? "size-9 rounded-md" : "h-8 w-44 rounded-md";
+
+const GuestFollowButton = ({
+  className,
+  iconOnly,
+}: {
+  className?: string;
+  iconOnly?: boolean;
+}) => {
   const t = useTranslations("core.follow");
   const returnTo = useRouterState({
     select: state => returnToFor(state.location),
@@ -199,14 +209,14 @@ const GuestFollowButton = ({ className }: { className?: string }) => {
     <Link
       aria-label={t("sign_in_to_follow")}
       className={cn(
-        buttonVariants({ size: "sm", variant: "outline" }),
+        buttonVariants({ size: iconOnly ? "icon" : "sm", variant: "outline" }),
         className,
       )}
       search={{ returnTo }}
       to={LOGIN_PATH}
     >
       <BellPlusIcon aria-hidden="true" />
-      {t("follow")}
+      {iconOnly ? null : t("follow")}
     </Link>
   );
 };
@@ -393,11 +403,79 @@ const FollowPanel = ({
   );
 };
 
+/** A failed load: retry in place, announcing the error to screen readers. */
+const FollowLoadError = ({
+  className,
+  iconOnly,
+  isRetrying,
+  onRetry,
+}: {
+  className?: string;
+  iconOnly?: boolean;
+  isRetrying: boolean;
+  onRetry: () => void;
+}) => {
+  const t = useTranslations("core.follow");
+  const alert = (
+    <span className="sr-only" role="alert">
+      {t("error.load")}
+    </span>
+  );
+
+  return iconOnly ? (
+    <Button
+      aria-label={t("retry")}
+      className={className}
+      isLoading={isRetrying}
+      onClick={onRetry}
+      size="icon"
+      variant="outline"
+    >
+      <RotateCwIcon aria-hidden="true" />
+      {alert}
+    </Button>
+  ) : (
+    <Button
+      className={className}
+      isLoading={isRetrying}
+      onClick={onRetry}
+      size="sm"
+      variant="outline"
+    >
+      <RotateCwIcon aria-hidden="true" />
+      {t("retry")}
+      {alert}
+    </Button>
+  );
+};
+
+/** Follow's bell: a plus to follow, ringing while it notifies, off when muted. */
+const FollowBell = ({
+  following,
+  notifying,
+}: {
+  following: boolean;
+  notifying: boolean;
+}) => {
+  if (!following) return <BellPlusIcon aria-hidden="true" />;
+
+  return notifying ? (
+    <BellRingIcon aria-hidden="true" />
+  ) : (
+    <BellOffIcon aria-hidden="true" />
+  );
+};
+
 const MemberFollowButton = ({
   className,
+  iconOnly,
   userId,
   ...config
-}: ContentFollowConfig & { className?: string; userId: number }) => {
+}: ContentFollowConfig & {
+  className?: string;
+  iconOnly?: boolean;
+  userId: number;
+}) => {
   const t = useTranslations("core.follow");
   const locale = useLocale();
   const { mutation, query } = useContentFollow({ ...config, userId });
@@ -410,7 +488,7 @@ const MemberFollowButton = ({
   if (query.isPending) {
     return (
       <Skeleton
-        className={cn("h-8 w-44 rounded-md", className)}
+        className={cn(followSkeletonClassName(iconOnly), className)}
         data-testid="content-follow-skeleton"
       />
     );
@@ -418,19 +496,12 @@ const MemberFollowButton = ({
 
   if (query.isError) {
     return (
-      <Button
+      <FollowLoadError
         className={className}
-        isLoading={query.isFetching}
-        onClick={() => void query.refetch()}
-        size="sm"
-        variant="outline"
-      >
-        <RotateCwIcon aria-hidden="true" />
-        {t("retry")}
-        <span className="sr-only" role="alert">
-          {t("error.load")}
-        </span>
-      </Button>
+        iconOnly={iconOnly}
+        isRetrying={query.isFetching}
+        onRetry={() => void query.refetch()}
+      />
     );
   }
 
@@ -444,6 +515,33 @@ const MemberFollowButton = ({
   const variant = following ? "default" : "outline";
   const count = formatShortNumber(state.followerCount, { locale });
   const countLabel = t("followers_label", { count: state.followerCount });
+
+  const bell = (
+    <FollowBell
+      following={following}
+      notifying={!!delivery && notifies(delivery, emailOffered)}
+    />
+  );
+
+  // Only the toggle: the count and the delivery panel need the full control.
+  if (iconOnly) {
+    return (
+      <Button
+        aria-label={following ? t("following") : t("follow")}
+        aria-pressed={following}
+        className={className}
+        disabled={busy}
+        isLoading={busy}
+        onClick={() => {
+          mutation.mutate({ kind: following ? "unfollow" : "follow" });
+        }}
+        size="icon"
+        variant={variant}
+      >
+        {bell}
+      </Button>
+    );
+  }
 
   const openFollowers = () => {
     setPanelOpen(false);
@@ -475,13 +573,7 @@ const MemberFollowButton = ({
           size="sm"
           variant={variant}
         >
-          {!following ? (
-            <BellPlusIcon aria-hidden="true" />
-          ) : delivery && notifies(delivery, emailOffered) ? (
-            <BellRingIcon aria-hidden="true" />
-          ) : (
-            <BellOffIcon aria-hidden="true" />
-          )}
+          {bell}
           {following ? t("following") : t("follow")}
         </Button>
         {following ? <PrimarySeparator /> : null}
@@ -609,23 +701,39 @@ const PrimarySeparator = () => (
  */
 export const ContentFollowButton = ({
   className,
+  iconOnly,
   ...config
-}: ContentFollowConfig & { className?: string }) => {
+}: ContentFollowConfig & {
+  className?: string;
+  /**
+   * Only the bell, as a 36px icon button: a member toggles following, a guest
+   * signs in; the label is spoken, not shown. The follower count and the
+   * delivery panel stay out, so render the full control somewhere too.
+   */
+  iconOnly?: boolean;
+}) => {
   const session = useSessionQuery();
   const userId = session.data?.user?.id;
 
   return (
     <React.Suspense
-      fallback={<Skeleton className={cn("h-8 w-44 rounded-md", className)} />}
+      fallback={
+        <Skeleton
+          className={cn(followSkeletonClassName(iconOnly), className)}
+        />
+      }
     >
       <RouteMessages namespaces={CONTENT_FOLLOW_NAMESPACES}>
         {session.isPending ? (
-          <Skeleton className={cn("h-8 w-44 rounded-md", className)} />
+          <Skeleton
+            className={cn(followSkeletonClassName(iconOnly), className)}
+          />
         ) : userId === undefined ? (
-          <GuestFollowButton className={className} />
+          <GuestFollowButton className={className} iconOnly={iconOnly} />
         ) : (
           <MemberFollowButton
             className={className}
+            iconOnly={iconOnly}
             userId={userId}
             {...config}
           />

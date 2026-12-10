@@ -93,6 +93,8 @@ export const topicCommentsQueryOptions = (topicId: number) =>
  */
 export const TopicComments = ({
   canComment,
+  canCommentClosed,
+  closed,
   starterId,
   topicId,
   topicSlug,
@@ -100,6 +102,10 @@ export const TopicComments = ({
 }: {
   /** Whether the forum's access rules let this reader comment. */
   canComment: boolean;
+  /** Whether this reader may still comment while the topic is closed, from `GET /permissions`; `null` while it loads. */
+  canCommentClosed: boolean | null;
+  /** Whether the topic is closed to new comments. */
+  closed: boolean;
   starterId: null | number;
   topicId: number;
   topicSlug: string;
@@ -108,6 +114,8 @@ export const TopicComments = ({
   const comments = useContentComments({
     ...topicCommentsThread(topicId),
     allowed: canComment,
+    canCommentClosed,
+    closed,
     autoTranslate: topicCommentAutoTranslateItem,
     maxDepth: FORUM_COMMENT_MAX_DEPTH,
     branches: async ids =>
@@ -213,6 +221,8 @@ export const TopicComments = ({
       anchorKey={comment => comment.slug}
       authorIds={starterId === null ? [] : [starterId]}
       comments={comments}
+      // The rail and the Details line already show how many replies there are.
+      hideTitle
       // The topic page's wrapper carries `id="comments"`.
       id={null}
       permalink={anchorId => `${topicHref(topicSlug)}#${anchorId}`}

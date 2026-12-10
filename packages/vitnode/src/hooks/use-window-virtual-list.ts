@@ -1,4 +1,4 @@
-import type { Range, VirtualItem } from "@tanstack/react-virtual";
+import type { Range, VirtualItem, Virtualizer } from "@tanstack/react-virtual";
 
 import {
   defaultRangeExtractor,
@@ -90,6 +90,18 @@ export const useWindowVirtualList = <TList extends HTMLElement>({
 }) => {
   const listRef = React.useRef<TList>(null);
   const listTop = useDocumentTop(listRef);
+  const virtualizerRef = React.useRef<null | Virtualizer<Window, Element>>(
+    null,
+  );
+
+  // The virtualizer scrolls the window to the offset it rendered with when it
+  // mounts. That is 0 during hydration, so the rows match the server's - which
+  // would throw away the position the browser restored on a reload. Declared
+  // before the virtualizer, so it runs before that mount effect.
+  React.useLayoutEffect(() => {
+    const virtualizer = virtualizerRef.current;
+    if (virtualizer) virtualizer.scrollOffset = window.scrollY;
+  }, []);
 
   // React Compiler skips this hook; nothing memoized reads the virtualizer.
   // oxlint-disable-next-line react/incompatible-library
@@ -110,6 +122,7 @@ export const useWindowVirtualList = <TList extends HTMLElement>({
     },
     scrollMargin: listTop ?? 0,
   });
+  virtualizerRef.current = virtualizer;
   const isMeasured = listTop !== null;
   const scrollMargin = listTop ?? 0;
 

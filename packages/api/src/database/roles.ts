@@ -45,6 +45,7 @@ export const core_roles = camelCase.table.withRLS(
     editOwnContentMinutes: t.integer(),
     allowDeleteOwnContent: t.boolean().notNull().default(false),
     allowHideOwnContent: t.boolean().notNull().default(false),
+    allowCloseOwnContent: t.boolean().notNull().default(false),
     allowReact: t.boolean().notNull().default(true),
     allowReactOwnContent: t.boolean().notNull().default(true),
     // Different reactions one member gives one item; null = unlimited.
