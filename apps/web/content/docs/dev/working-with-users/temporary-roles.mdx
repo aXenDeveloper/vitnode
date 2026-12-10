@@ -1,0 +1,103 @@
+---
+title: Temporary roles
+description: Give a VitNode member a role for a limited time, such as VIP for 30 days, and get their previous role back automatically when it ends.
+icon: Hourglass
+---
+
+A temporary role is a role a member holds until a date. When it ends, VitNode puts the member's previous primary role back, or removes the secondary role it added. Staff give them in the AdminCP, [promotion rules](/docs/dev/working-with-users/promotions) give them with a duration, and members buy them in the [role store](/docs/dev/working-with-users/role-store).
+
+## Before you begin
+
+You need the **Manage temporary roles** permission (`roles` → `can_manage_temporary_roles`) and **View roles**. Root administrators have both. Giving a role still follows the usual rules of the roles editor: only an admin who may hand out administrator roles can give one.
+
+## Give a temporary role
+
+<Steps>
+
+<Step>
+
+### Open the Temporary roles tab
+
+Open **AdminCP → Users → Roles** and switch to the **Temporary roles** tab (`/admin/core/users/roles/temporary`). The table lists running roles by default; the **Status** filter also shows roles ending within 7 days and roles that already ended.
+
+</Step>
+
+<Step>
+
+### Grant the role
+
+Choose **Grant temporary role** and fill in the sheet:
+
+| Field | What it does |
+| --- | --- |
+| Member | Who gets the role |
+| Role | Any role except Guest |
+| Give it as | **Primary role** replaces the member's primary role until it ends. **Secondary role** is added next to their roles |
+| Days | How long it lasts. Granting a role the member already holds for a while adds the days to its end date |
+| Replace a running temporary primary role | A member has at most one temporary primary role. Turn this on to swap it; the original base role is kept |
+| Note | Only staff see it |
+
+The member gets a **New roles** notification. The same sheet opens from the **Temporary roles** card on the member's AdminCP page, with the member already chosen.
+
+</Step>
+
+</Steps>
+
+## What happens when it ends
+
+The `role-grants-expire` cron job runs every minute and ends every role whose time is up:
+
+| Temporary role | When it ends |
+| --- | --- |
+| Primary, still the member's primary role | The base role comes back: the primary role from before the grant, or the default role if that role was deleted |
+| Primary, but staff changed the primary role meanwhile | Nothing changes. The grant is marked **Role changed meanwhile** |
+| Secondary | The role is removed, unless staff assigned it for good in the meantime |
+
+The member gets an **Expired roles** notification. Three days before the end, the hourly `role-grants-remind` job sends **Roles about to expire**, once per end date; roles shorter than three days skip the reminder. The three notification types are `core.role_granted`, `core.role_expiring` and `core.role_expired`, in the **Account** category, and link to **Settings → Memberships**.
+
+Each row of the Temporary roles tab and the user card has three actions:
+
+- **Extend** adds days to the current end date.
+- **Keep for good** ends the grant but leaves the role, so nothing is restored.
+- **End now** ends it immediately and restores the previous role.
+
+## Change the primary role during a temporary role
+
+While a temporary primary role runs, the **Edit roles** dialog on the user page asks what the new primary role should do:
+
+- **Apply after it ends** changes the base role. The member keeps the temporary role, then gets the new one.
+- **End it now** ends the temporary role and applies the new role right away.
+
+Removing a temporary secondary role in the same dialog ends its grant. A permanent [promotion](/docs/dev/working-with-users/promotions) that changes the primary role of a member with a running temporary role also changes the base role.
+
+## Grant a role from code
+
+`RoleGrantsModel` is the only writer of temporary roles. It locks the member, writes the role change, the audit entry and the notification in one transaction, then clears the member's permission and session caches and emits a [`role.grant.*` event](/docs/dev/events/built-in-events#temporary-role-events).
+
+```ts title="src/api/modules/rewards/routes/reward.route.ts"
+import { RoleGrantsModel } from "@vitnode/api/models/role-grants";
+
+// inside a route handler, where `c` is the Hono context
+const result = await new RoleGrantsModel(c).grant({
+  userId: 42,
+  roleId: vipRoleId,
+  slot: "secondary",
+  source: "admin",
+  days: 7,
+});
+// { grantId, expiresAt, extended }
+```
+
+| Method | Returns | Behavior |
+| --- | --- | --- |
+| `grant(input)` | `{ grantId, expiresAt, extended }` | Gives a role for `days` (1-3650) or until `expiresAt`; extends a running grant of the same role |
+| `extend(grantId, { days } \| { expiresAt })` | `{ expiresAt }` | Moves the end date of a running grant |
+| `end(grantId, { reason })` | `{ endReason, restoredRoleId }` or `null` | `reason: "revoked"` restores the previous role, `"permanent"` keeps the role |
+
+The methods throw `RoleGrantError` with a `code` and HTTP `status`: `already_has_role` (409) when the member holds the role for good, `primary_grant_active` (409) when another temporary primary role runs and `replacePrimary` is not set, `role_not_assignable` (400) for the guest role or a missing one, `grant_ended` (409), and `invalid_expiry` (400).
+
+## Related
+
+- [Promotion rules](/docs/dev/working-with-users/promotions)
+- [Role store](/docs/dev/working-with-users/role-store)
+- [Roles](/docs/dev/working-with-users/roles)

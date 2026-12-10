@@ -1,9 +1,13 @@
 import { cn } from "cn";
 import {
+  CalendarClockIcon,
   CheckIcon,
   ChevronsUpDownIcon,
+  HourglassIcon,
   PencilIcon,
   PlusIcon,
+  SaveIcon,
+  UndoIcon,
   UsersIcon,
   XIcon,
 } from "lucide-react";
@@ -20,6 +24,7 @@ import type {
 
 import { RoleFormat } from "@/components/role-format";
 import { resolveRoleName } from "@/components/role-name";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,7 +55,12 @@ import { DetailFrame } from "./user-profile-cards";
 
 export type UpdateAdminUserRoles = (
   id: number,
-  input: { roleId: number; secondaryRoleIds: number[] },
+  input: {
+    roleId: number;
+    secondaryRoleIds: number[];
+    /** How to treat a running temporary primary role; asked for after a `409`. */
+    temporaryPrimaryRole?: "base" | "end_grant";
+  },
 ) => Promise<AdminMutationResult<unknown>>;
 
 /** A role as the card and the dialog both carry it. */
@@ -176,6 +186,7 @@ const EditRolesForm = ({
   const t = useTranslations("admin.user.show");
   const tError = useTranslations("core.global.errors");
   const tGlobal = useTranslations("core.global");
+  const tTemporary = useTranslations("admin.role_automation.roles_dialog");
   const locale = useLocale();
   const { setIsDirty, setOpen } = useDialog();
   const [isPending, startTransition] = React.useTransition();
@@ -224,15 +235,27 @@ const EditRolesForm = ({
     markDirty(primaryId, nextSecondary);
   };
 
-  const onSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  // Set once the API answers that a temporary primary role is running: the
+  // admin then picks whether the new role waits for it or replaces it now.
+  const [needsTemporaryChoice, setNeedsTemporaryChoice] = React.useState(false);
+
+  const save = (temporaryPrimaryRole?: "base" | "end_grant") => {
     startTransition(async () => {
       const result = await onUpdateRoles(id, {
         roleId: primaryId,
         secondaryRoleIds: secondaryIds,
+        temporaryPrimaryRole,
       });
 
       if ("error" in result) {
+        if (
+          result.error.status === 409 &&
+          result.error.message?.includes("primary_grant_active")
+        ) {
+          setNeedsTemporaryChoice(true);
+
+          return;
+        }
         toast.error(tError("title"), {
           description: tError("internal_server_error"),
         });
@@ -244,6 +267,11 @@ const EditRolesForm = ({
       setOpen?.(false);
       toast.success(t("updateSuccess"));
     });
+  };
+
+  const onSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    save();
   };
 
   const primary = knownRoles.get(primaryId);
@@ -340,11 +368,54 @@ const EditRolesForm = ({
         />
       </div>
 
+      {needsTemporaryChoice ? (
+        <Alert icon={<HourglassIcon />} variant="warning">
+          <AlertTitle>{tTemporary("title")}</AlertTitle>
+          <AlertDescription className="flex flex-col gap-3">
+            <span className="leading-relaxed">{tTemporary("short_desc")}</span>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={isPending}
+                onClick={() => {
+                  save("base");
+                }}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                <CalendarClockIcon aria-hidden="true" />
+                {tTemporary("base")}
+              </Button>
+              <Button
+                disabled={isPending}
+                onClick={() => {
+                  save("end_grant");
+                }}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                <UndoIcon aria-hidden="true" />
+                {tTemporary("end_grant")}
+              </Button>
+            </div>
+            <span className="text-sm leading-relaxed">
+              {tTemporary("base_desc_short")} {tTemporary("end_grant_desc")}
+            </span>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       <DialogFooter>
         <DialogClose
           render={<Button variant="ghost">{tGlobal("cancel")}</Button>}
         />
-        <Button isLoading={isPending} type="submit">
+        <Button
+          disabled={needsTemporaryChoice}
+          isLoading={isPending}
+          type="submit"
+        >
+          <SaveIcon aria-hidden="true" />
           {t("saveRoles")}
         </Button>
       </DialogFooter>

@@ -41,6 +41,8 @@ export interface UserDetailProps {
   presence?: React.ReactNode;
   searchRoles: AdminRoleSearch;
   security: React.ReactNode;
+  /** The member's temporary roles card, shown under their roles. */
+  temporaryRoles?: React.ReactNode;
   timeline: React.ReactNode;
   user: AdminUserDetail;
 }
@@ -61,6 +63,7 @@ export const UserDetailContent = ({
   presence,
   searchRoles,
   security,
+  temporaryRoles,
   timeline,
   user,
 }: UserDetailProps) => {
@@ -98,6 +101,7 @@ export const UserDetailContent = ({
           searchRoles={searchRoles}
           secondaryRoles={user.secondaryRoles}
         />
+        {temporaryRoles}
         {connectedAccounts}
         {devices}
         {aiAccess}

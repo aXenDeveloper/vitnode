@@ -19,6 +19,9 @@
   "@vitnode/core:roles:can_edit_admin": "Edit roles with administrator permission",
   "@vitnode/core:roles:can_delete": "Delete roles",
   "@vitnode/core:roles:can_delete_admin": "Delete roles with administrator permission",
+  "@vitnode/core:roles:can_manage_temporary_roles": "Manage temporary roles",
+  "@vitnode/core:roles:can_manage_promotions": "Manage promotion rules",
+  "@vitnode/core:roles:can_manage_store": "Manage the role store",
   "@vitnode/core:debug": "Debug Panel",
   "@vitnode/core:debug:can_view": "View debug panel",
   "@vitnode/core:debug:can_clear_cache": "Clear cache",
@@ -3725,7 +3728,10 @@
           "devices_revoked": "Signed out all devices",
           "deleted": "Deleted an account",
           "deletion_scheduled": "Scheduled an account for deletion",
-          "deletion_cancelled": "Cancelled an account deletion"
+          "deletion_cancelled": "Cancelled an account deletion",
+          "role_granted": "Gave a temporary role",
+          "role_grant_extended": "Extended a temporary role",
+          "role_grant_ended": "Ended a temporary role"
         },
         "settings": {
           "updated": "Updated settings"
@@ -3802,6 +3808,17 @@
           "created": "Created warning action",
           "updated": "Updated warning action",
           "deleted": "Deleted warning action"
+        },
+        "role_promotion": {
+          "created": "Created a promotion rule",
+          "updated": "Updated a promotion rule",
+          "deleted": "Deleted a promotion rule",
+          "reordered": "Reordered promotion rules"
+        },
+        "role_package": {
+          "created": "Added a role store package",
+          "updated": "Updated a role store package",
+          "deleted": "Removed a role store package"
         }
       },
       "fields": {
@@ -7242,6 +7259,132 @@
         "error_desc": "Nothing was changed. Check your connection and try again.",
         "code_taken": "Another reaction already uses this code.",
         "limit_reached": "You can have up to {max} reactions."
+      }
+    },
+    "role_automation": {
+      "tabs": {
+        "roles": "Roles",
+        "promotions": "Promotions",
+        "temporary": "Temporary roles",
+        "store": "Store"
+      },
+      "grants": {
+        "create": "Grant temporary role",
+        "never": "Never",
+        "after_secondary": "Removed when it ends",
+        "actions_label": "Actions for {name}",
+        "search_placeholder": "Search members by name or email…",
+        "empty_title": "No temporary roles",
+        "empty_desc": "Roles given for a limited time show up here, with when they end and the role the member returns to.",
+        "columns": {
+          "user": "Member",
+          "role": "Role",
+          "source": "Given by",
+          "expires": "Ends",
+          "after": "After it ends"
+        },
+        "slots": {
+          "primary": "Primary role",
+          "secondary": "Secondary role"
+        },
+        "sources": {
+          "admin": "Staff",
+          "promotion": "Promotion rule",
+          "purchase": "Purchase"
+        },
+        "end_reasons": {
+          "expired": "Expired",
+          "revoked": "Ended by staff",
+          "superseded": "Role changed meanwhile",
+          "replaced": "Replaced",
+          "permanent": "Kept for good"
+        },
+        "filters": {
+          "status": "Status",
+          "statuses": {
+            "active": "Running",
+            "expiring": "Ending within 7 days",
+            "ended": "Ended"
+          }
+        },
+        "form": {
+          "title": "Grant temporary role",
+          "desc": "Give a member a role for a number of days. When it ends, they get their previous role back.",
+          "user": "Member",
+          "user_required": "Choose a member.",
+          "role": "Role",
+          "role_required": "Choose a role.",
+          "slot": "Give it as",
+          "slot_primary": "Primary role",
+          "slot_primary_desc": "Replaces the member's primary role, which comes back when this one ends.",
+          "slot_secondary": "Secondary role",
+          "slot_secondary_desc": "Added next to the member's roles and removed when it ends.",
+          "days": "Days",
+          "days_desc": "If the member already holds this role for a while, the days are added to it.",
+          "replace_primary": "Replace a running temporary primary role",
+          "replace_primary_desc": "Otherwise the grant is refused while the member has another temporary primary role.",
+          "note": "Note",
+          "note_desc": "Only staff see it.",
+          "submit": "Grant role",
+          "error": "Could not grant the role",
+          "granted": "Role granted",
+          "extended": "Role extended",
+          "saved_desc": "{days, plural, one {# day} other {# days}} added. The member was notified."
+        },
+        "errors": {
+          "already_has_role": "The member already holds this role for good.",
+          "primary_grant_active": "The member already has another temporary primary role. Turn on “Replace” to swap it.",
+          "role_not_assignable": "This role cannot be given.",
+          "user_not_found": "This member no longer exists.",
+          "grant_ended": "This temporary role has already ended.",
+          "invalid_expiry": "Choose between 1 and 3650 days.",
+          "generic": "Something went wrong. Try again."
+        },
+        "extend": {
+          "title": "Extend temporary role",
+          "desc": "Days are added to the current end date.",
+          "button": "Extend",
+          "days": "Days to add",
+          "days_desc": "Counted from the current end date.",
+          "submit": "Extend",
+          "error": "Could not extend the role",
+          "success": "Role extended",
+          "success_desc": "{days, plural, one {# day} other {# days}} added."
+        },
+        "end": {
+          "title": "End this role now?",
+          "desc_primary": "The member gets their previous role back right away.",
+          "desc_secondary": "The role is removed from the member right away.",
+          "button": "End now",
+          "error": "Could not end the role",
+          "error_desc": "It may have ended already. Refresh and try again.",
+          "success": "Role ended",
+          "success_desc": "{name} no longer has this temporary role."
+        },
+        "keep": {
+          "title": "Keep this role for good?",
+          "desc": "The role stays and no longer ends. The previous role is not restored.",
+          "button": "Keep for good",
+          "success": "Role kept",
+          "success_desc": "{name} keeps this role for good."
+        },
+        "user_card": {
+          "title": "Temporary roles",
+          "empty": "No temporary roles.",
+          "view_all": "See all temporary roles",
+          "ended_title": "Recently ended",
+          "after": "Then: {role}",
+          "until": "Until {date}"
+        }
+      },
+      "roles_dialog": {
+        "title": "A temporary primary role is running",
+        "base": "Apply after it ends",
+        "end_grant": "End it now",
+        "end_grant_desc": "“End it now” applies the new role right away.",
+        "temporary_badge": "Temporary",
+        "short_desc": "This member's primary role is temporary right now. Choose what the new primary role should do.",
+        "base_desc_short": "“Apply after it ends” keeps the temporary role until it runs out."
       }
     }
   },

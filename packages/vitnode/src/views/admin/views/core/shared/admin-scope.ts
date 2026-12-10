@@ -17,6 +17,9 @@ export const adminScopedQueryKey = (
 /** The screen names used below, so a typo is a compile error rather than a miss. */
 export const ADMIN_USERS_SCREEN = "users";
 export const ADMIN_ROLES_SCREEN = "roles";
+export const ADMIN_ROLE_GRANTS_SCREEN = "role-grants";
+export const ADMIN_ROLE_PROMOTIONS_SCREEN = "role-promotions";
+export const ADMIN_ROLE_STORE_SCREEN = "role-store";
 export const ADMIN_ACCOUNT_DELETIONS_SCREEN = "account-deletions";
 export const ADMIN_STAFF_SCREEN = "staff";
 export const ADMIN_DASHBOARD_SCREEN = "dashboard";

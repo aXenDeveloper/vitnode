@@ -1,0 +1,85 @@
+---
+title: Promotion rules
+description: Promote VitNode members automatically by reputation, content count, account age and other conditions you build in the AdminCP.
+icon: TrendingUp
+---
+
+A promotion rule changes a member's roles when they match conditions you build in the AdminCP, for example "reputation of at least 100 and an account at least 30 days old → primary role **Veteran**". An hourly cron job applies the rules; nothing is written in code.
+
+## Before you begin
+
+You need the **Manage promotion rules** permission (`roles` → `can_manage_promotions`) and **View roles**. A rule can't give, add or remove the root role or a role with admin or moderator permissions, and it never changes staff or suspended members.
+
+## Build a rule
+
+<Steps>
+
+<Step>
+
+### Create the rule
+
+Open **AdminCP → Users → Roles → Promotions** (`/admin/core/users/roles/promotions`) and choose **Create rule**. Give it a name and choose who it may change: members holding one of the **From roles** (empty means everyone), and never members holding one of the **Excluded roles**.
+
+</Step>
+
+<Step>
+
+### Add conditions
+
+Add one row per condition and choose whether the member must match **all** or **any** of them. Add a group to mix the two, for example "all of: reputation ≥ 100, and any of: email verified, has a passkey". A rule holds at most 20 conditions.
+
+| Condition | Value | Notes |
+| --- | --- | --- |
+| Reputation | Number | The member's reputation from [reactions](/docs/dev/reactions) |
+| Content count | Content type and number | Published, visible items the member owns. Offered for content types with a single owner field, such as forum topics and comments |
+| Reactions given | Number | |
+| Account age | Days | Days since the account was created |
+| Email verified, Has an avatar, Has a passkey | Yes or no | |
+| Last seen | Days | **Within the last** or **not within the last** N days |
+| Active warning points | Number | Points of warnings that are neither revoked nor expired |
+| Suspended | Yes or no | |
+| Has role | Roles | Primary or secondary |
+| Paid purchases | Number | Succeeded [payments](/docs/dev/payments) |
+
+</Step>
+
+<Step>
+
+### Choose the action
+
+| Action | Effect |
+| --- | --- |
+| Set primary role | Replaces the primary role. During a [temporary primary role](/docs/dev/working-with-users/temporary-roles) it changes the role the member returns to |
+| Add secondary role | Adds the role next to the member's roles |
+| Remove secondary role | Removes a role staff or another rule assigned for good |
+
+Set **For N days** to give the role as a temporary role instead. A member gets it again once it has run out, so "Top contributor for 30 days" can repeat every month.
+
+</Step>
+
+<Step>
+
+### Choose once or sync
+
+- **Once** (default): a member is promoted once and keeps the role, even when they stop matching. Staff can move them back and the rule leaves them alone.
+- **Sync**: the role follows the conditions. When a member stops matching, the rule undoes its change: the previous primary role comes back, or the added role is removed. A member near the limit can switch back and forth, and staff can't keep a different role for long.
+
+Turn on **Stop processing further rules** to skip the rules below this one for every member it just changed.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+The editor previews the draft rule: how many members match now, how many it would change, and a sample of them. **Check a member** shows each condition for one member as met or not, with their current value, and whether they are excluded as staff, suspended, out of scope or already promoted.
+
+Save the rule, then choose **Run now** on its row to apply it immediately instead of waiting for the hourly `role-promotions` job. Each run handles up to 500 members per rule; the rest follow on the next run. The rule's history lists the members it changed. Rules run in the order of the list; drag rows to reorder them.
+
+A member promoted with a role for good gets a **New roles** notification, and every change emits [`role.promotion.applied`](/docs/dev/events/built-in-events#temporary-role-events).
+
+## Related
+
+- [Temporary roles](/docs/dev/working-with-users/temporary-roles)
+- [Roles](/docs/dev/working-with-users/roles)
+- [Cron jobs](/docs/dev/cron)
