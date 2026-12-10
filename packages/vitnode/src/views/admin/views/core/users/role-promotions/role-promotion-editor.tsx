@@ -1027,7 +1027,11 @@ export const RolePromotionEditor = ({
             onChange={fromRoleIds => {
               update({ fromRoleIds });
             }}
-            placeholder={t("editor.everyone")}
+            placeholder={
+              draft.fromRoleIds.length === 0
+                ? t("editor.everyone")
+                : t("editor.pick_roles")
+            }
             register={register}
             searchRoles={searchRoles}
             value={draft.fromRoleIds}

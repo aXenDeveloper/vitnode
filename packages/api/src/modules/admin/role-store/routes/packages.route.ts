@@ -105,7 +105,8 @@ export const listRolePackagesAdminRoute = buildRoute({
             .from(core_users_role_grants)
             .where(
               and(
-                eq(core_users_role_grants.source, "purchase"),
+                // Every running grant of the role: a purchase that extended a
+                // grant from elsewhere keeps that grant's source.
                 isNull(core_users_role_grants.endedAt),
                 inArray(
                   core_users_role_grants.roleId,

@@ -4,6 +4,11 @@ description: Give a VitNode member a role for a limited time, such as VIP for 30
 icon: Hourglass
 ---
 
+import { ImgDocs } from "@/components/fumadocs/img";
+import grantSheet from "./temporary-roles-grant.webp";
+import tab from "./temporary-roles-tab.webp";
+import userCard from "./temporary-roles-user-card.webp";
+
 A temporary role is a role a member holds until a date. When it ends, VitNode puts the member's previous primary role back, or removes the secondary role it added. Staff give them in the AdminCP, [promotion rules](/docs/dev/working-with-users/promotions) give them with a duration, and members buy them in the [role store](/docs/dev/working-with-users/role-store).
 
 ## Before you begin
@@ -19,6 +24,13 @@ You need the **Manage temporary roles** permission (`roles` → `can_manage_temp
 ### Open the Temporary roles tab
 
 Open **AdminCP → Users → Roles** and switch to the **Temporary roles** tab (`/admin/core/users/roles/temporary`). The table lists running roles by default; the **Status** filter also shows roles ending within 7 days and roles that already ended.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={tab}
+  alt="The Temporary roles tab: members with the VIP role, who gave it, when it ends and the role they get back, with extend, keep and end buttons"
+/>
 
 </Step>
 
@@ -37,7 +49,21 @@ Choose **Grant temporary role** and fill in the sheet:
 | Replace a running temporary primary role | A member has at most one temporary primary role. Turn this on to swap it; the original base role is kept |
 | Note | Only staff see it |
 
-The member gets a **New roles** notification. The same sheet opens from the **Temporary roles** card on the member's AdminCP page, with the member already chosen.
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full sm:max-w-sm"
+  src={grantSheet}
+  alt="The Grant temporary role sheet with member, role, primary or secondary, days, replace switch and note fields"
+/>
+
+The member gets a **New roles** notification. The same sheet opens from the **+** button of the **Temporary roles** card on the member's AdminCP page, with the member already chosen. That card also shows when each role ends and what comes back after it:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full sm:max-w-xs"
+  src={userCard}
+  alt="The Temporary roles card on a user page: VIP until 9 January 2027, then Member, and two recently ended roles"
+/>
 
 </Step>
 

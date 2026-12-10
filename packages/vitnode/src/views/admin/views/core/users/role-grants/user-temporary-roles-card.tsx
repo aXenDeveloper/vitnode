@@ -67,6 +67,7 @@ export const UserTemporaryRolesCard = ({
       action={
         canManage ? (
           <GrantRoleAction
+            compact
             defaultUser={user}
             onSave={onCreate}
             searchRoles={searchRoles}

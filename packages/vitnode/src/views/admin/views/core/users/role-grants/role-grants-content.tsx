@@ -256,24 +256,43 @@ export const useRoleGrantActions = ({
 
 /** The "Grant temporary role" button and its sheet. */
 export const GrantRoleAction = ({
+  compact = false,
   defaultUser,
   onSave,
   searchRoles,
   searchUsers,
-}: Omit<RoleGrantFormProps, "onSaved">) => {
+}: Omit<RoleGrantFormProps, "onSaved"> & {
+  /** An icon button with a tooltip, for a card header. */
+  compact?: boolean;
+}) => {
   const t = useTranslations("admin.role_automation.grants");
   const [open, setOpen] = React.useState(false);
 
   return (
     <>
-      <Button
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        <PlusIcon aria-hidden="true" />
-        {t("create")}
-      </Button>
+      {compact ? (
+        <TooltipWithContent text={t("create")}>
+          <Button
+            aria-label={t("create")}
+            onClick={() => {
+              setOpen(true);
+            }}
+            size="icon-sm"
+            variant="ghost"
+          >
+            <PlusIcon aria-hidden="true" />
+          </Button>
+        </TooltipWithContent>
+      ) : (
+        <Button
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          <PlusIcon aria-hidden="true" />
+          {t("create")}
+        </Button>
+      )}
       <Sheet onOpenChange={setOpen} open={open}>
         <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
           <SheetHeader className="border-b pe-14">

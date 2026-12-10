@@ -4,6 +4,10 @@ description: Promote VitNode members automatically by reputation, content count,
 icon: TrendingUp
 ---
 
+import { ImgDocs } from "@/components/fumadocs/img";
+import editor from "./promotions-editor.webp";
+import list from "./promotions-list.webp";
+
 A promotion rule changes a member's roles when they match conditions you build in the AdminCP, for example "reputation of at least 100 and an account at least 30 days old → primary role **Veteran**". An hourly cron job applies the rules; nothing is written in code.
 
 ## Before you begin
@@ -18,7 +22,7 @@ You need the **Manage promotion rules** permission (`roles` → `can_manage_prom
 
 ### Create the rule
 
-Open **AdminCP → Users → Roles → Promotions** (`/admin/core/users/roles/promotions`) and choose **Create rule**. Give it a name and choose who it may change: members holding one of the **From roles** (empty means everyone), and never members holding one of the **Excluded roles**.
+Open **AdminCP → Users → Roles → Promotions** (`/admin/core/users/roles/promotions`) and choose **Create rule**. Give it a name and choose who it may change: **Only members with these roles** (empty means everyone), and **Never members with these roles**.
 
 </Step>
 
@@ -26,7 +30,14 @@ Open **AdminCP → Users → Roles → Promotions** (`/admin/core/users/roles/pr
 
 ### Add conditions
 
-Add one row per condition and choose whether the member must match **all** or **any** of them. Add a group to mix the two, for example "all of: reputation ≥ 100, and any of: email verified, has a passkey". A rule holds at most 20 conditions.
+Add one row per condition and choose whether members must match **all of these** or **any of these**. Choose **Add OR group** to mix the two, for example "all of: reputation ≥ 100, and any of: email verified, has a passkey". A rule holds at most 20 conditions.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full sm:max-w-md"
+  src={editor}
+  alt="The rule editor: conditions for reputation, account age, an any-of group with email verified and has role, warning points and last seen, then the Set primary role action and the preview"
+/>
 
 | Condition | Value | Notes |
 | --- | --- | --- |
@@ -53,7 +64,7 @@ Add one row per condition and choose whether the member must match **all** or **
 | Add secondary role | Adds the role next to the member's roles |
 | Remove secondary role | Removes a role staff or another rule assigned for good |
 
-Set **For N days** to give the role as a temporary role instead. A member gets it again once it has run out, so "Top contributor for 30 days" can repeat every month.
+Turn on **For a limited time** and set the days to give the role as a temporary role instead. A member gets it again once it has run out, so "Top contributor for 30 days" can repeat every month.
 
 </Step>
 
@@ -64,7 +75,7 @@ Set **For N days** to give the role as a temporary role instead. A member gets i
 - **Once** (default): a member is promoted once and keeps the role, even when they stop matching. Staff can move them back and the rule leaves them alone.
 - **Sync**: the role follows the conditions. When a member stops matching, the rule undoes its change: the previous primary role comes back, or the added role is removed. A member near the limit can switch back and forth, and staff can't keep a different role for long.
 
-Turn on **Stop processing further rules** to skip the rules below this one for every member it just changed.
+Turn on **Stop processing** to skip the rules below this one for every member it just changed.
 
 </Step>
 
@@ -75,6 +86,13 @@ Turn on **Stop processing further rules** to skip the rules below this one for e
 The editor previews the draft rule: how many members match now, how many it would change, and a sample of them. **Check a member** shows each condition for one member as met or not, with their current value, and whether they are excluded as staff, suspended, out of scope or already promoted.
 
 Save the rule, then choose **Run now** on its row to apply it immediately instead of waiting for the hourly `role-promotions` job. Each run handles up to 500 members per rule; the rest follow on the next run. The rule's history lists the members it changed. Rules run in the order of the list; drag rows to reorder them.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={list}
+  alt="The Promotions tab: three rules with their conditions, action, scope, once or sync mode, how many members they changed, and run, history, edit and delete buttons"
+/>
 
 A member promoted with a role for good gets a **New roles** notification, and every change emits [`role.promotion.applied`](/docs/dev/events/built-in-events#temporary-role-events).
 
