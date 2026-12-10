@@ -1,0 +1,85 @@
+---
+title: Role store
+description: Sell VitNode roles for a limited time, such as VIP for 30 days, with a configured payment provider and the built-in Memberships page.
+icon: ShoppingBag
+---
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import admin from "./role-store-admin.webp";
+import memberships from "./role-store-memberships.webp";
+
+The role store lets members buy a role for a number of days. A paid purchase becomes a [temporary role](/docs/dev/working-with-users/temporary-roles), and buying again adds the days to the running one. The store is built into core and only appears while a payment provider is configured.
+
+## Before you begin
+
+- Configure at least one [payment provider](/docs/dev/payments), for example [Stripe](/docs/dev/payments/stripe). Without one the **Store** tab is hidden, the store API answers `409 payments_not_configured`, and the Memberships page shows no packages.
+- You need the **Manage the role store** permission (`roles` → `can_manage_store`) and **View roles**.
+
+## Sell a role
+
+<Steps>
+
+<Step>
+
+### Add a package
+
+Open **AdminCP → Users → Roles → Store** (`/admin/core/users/roles/store`) and choose **Create package**:
+
+| Field | What it does |
+| --- | --- |
+| Role | The role sold. Root and roles with staff permissions can't be sold |
+| Give it as | **Primary role** replaces the member's primary role until it ends. **Secondary role** is added next to their roles |
+| Duration | How many days one purchase lasts |
+| Price and currency | Charged by the provider, for example `4.99` and `USD`. Stored in minor units, so $5.00 is `500` |
+| Payment provider | Shown when more than one provider is configured. **First configured provider** uses the first one |
+| Description | Shown to members in the store and on the payment page |
+| Allow buying again to extend | A member who holds the role may buy again to add days |
+| Who can buy | Only members holding one of these roles may buy. Empty means every signed-in member |
+| On sale | Turn it off to hide the package without deleting it |
+
+The price, role and duration are copied into each purchase, so editing a package never changes what someone already paid for.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={admin}
+  alt="The Store tab: a VIP package for 30 days at $5.00 with its holders and sales, and the purchases table with two paid purchases"
+/>
+
+</Step>
+
+<Step>
+
+### Let members buy
+
+Members buy from **Settings → Memberships** (`/settings/memberships`). The page lists their running temporary roles with end dates, and the packages they can buy. **Buy** sends them to the provider's hosted checkout; a package they already hold shows **Extend**. A package they can't buy explains why: they don't hold a buyer role, they hold the role for good, or another temporary primary role is running.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={memberships}
+  alt="The Memberships settings page: the member holds VIP until 10 March 2027, and the VIP package for 30 days at $5.00 has an Extend button"
+/>
+
+</Step>
+
+</Steps>
+
+## How a purchase becomes a role
+
+When the provider confirms the payment, the `payment.succeeded` listener grants the role, or adds the days to the running grant. Payment events are not retried, so the `role-store-reconcile` cron job also checks pending purchases every 5 minutes against the stored payment and grants anything that was missed. A purchase is fulfilled once, however many times either path sees it.
+
+A paid primary purchase replaces another temporary primary role the member had. Failed and expired payments mark the purchase as such and grant nothing.
+
+## Check the result
+
+1. Buy a package with a test card on the Memberships page.
+2. Back on the page, the purchase status changes to active once the payment is confirmed.
+3. In the AdminCP, the purchase shows as **Paid** in the **Store** tab, and the role appears in **Temporary roles** with the source **Purchase**.
+
+Refunds are not handled automatically. After refunding a payment at the provider, end the member's role from the Temporary roles tab.
+
+## Related
+
+- [Payments](/docs/dev/payments)
+- [Temporary roles](/docs/dev/working-with-users/temporary-roles)

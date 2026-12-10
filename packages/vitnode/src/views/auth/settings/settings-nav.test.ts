@@ -10,6 +10,7 @@ describe("visibleSettingsNavItems", () => {
       "overview",
       "notifications",
       "devices",
+      "memberships",
       "security",
       "standing",
       "privacy",
@@ -19,7 +20,14 @@ describe("visibleSettingsNavItems", () => {
   it("hides Security when passkeys are switched off", () => {
     expect(
       visibleSettingsNavItems({ passkeys: false }).map(item => item.key),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "memberships",
+      "standing",
+      "privacy",
+    ]);
   });
 
   it("shows Connected accounts only while an SSO provider is configured", () => {
@@ -32,6 +40,7 @@ describe("visibleSettingsNavItems", () => {
       "overview",
       "notifications",
       "devices",
+      "memberships",
       "sso",
       "standing",
       "privacy",
@@ -40,7 +49,14 @@ describe("visibleSettingsNavItems", () => {
       visibleSettingsNavItems({ passkeys: false, sso: [] }).map(
         item => item.key,
       ),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "memberships",
+      "standing",
+      "privacy",
+    ]);
   });
 
   it("shows AI usage only while the site has an AI model configured", () => {
@@ -53,6 +69,7 @@ describe("visibleSettingsNavItems", () => {
       "overview",
       "notifications",
       "devices",
+      "memberships",
       "ai",
       "standing",
       "privacy",
@@ -61,7 +78,14 @@ describe("visibleSettingsNavItems", () => {
       visibleSettingsNavItems({ ai: { models: [] }, passkeys: false }).map(
         item => item.key,
       ),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "memberships",
+      "standing",
+      "privacy",
+    ]);
   });
 
   it("hides AI usage from a member without any AI feature", () => {
@@ -71,6 +95,13 @@ describe("visibleSettingsNavItems", () => {
         aiFeatures: false,
         passkeys: false,
       }).map(item => item.key),
-    ).toEqual(["overview", "notifications", "devices", "standing", "privacy"]);
+    ).toEqual([
+      "overview",
+      "notifications",
+      "devices",
+      "memberships",
+      "standing",
+      "privacy",
+    ]);
   });
 });

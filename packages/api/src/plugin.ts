@@ -44,6 +44,7 @@ import { pagesModule } from "./modules/pages/pages.module";
 import { paymentsModule } from "./modules/payments/payments.module";
 import { queueModule } from "./modules/queue/queue.module";
 import { reactionsModule } from "./modules/reactions/reactions.module";
+import { rolesModule } from "./modules/roles/roles.module";
 import { searchModule } from "./modules/search/search.module";
 import { siteModule } from "./modules/site/site.module";
 import { usersModule } from "./modules/users/users.module";
@@ -91,6 +92,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     paymentsModule,
     queueModule,
     reactionsModule,
+    rolesModule,
     searchModule,
     siteModule,
   ],

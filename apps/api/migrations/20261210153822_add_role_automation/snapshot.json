@@ -1,0 +1,2813 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6bc05150-7453-44d8-bcb8-1da5b70138b1",
+  "prevIds": [
+    "bcf6b78b-c98c-4517-aea3-0cfdd8df1e17",
+    "443316e8-1fea-4ee1-85fe-ca24fd19b437"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_package_purchases"
+      ],
+      "writes": [
+        "s|tbl|public.core_role_package_purchases",
+        "n|tbl|public.core_role_package_purchases",
+        "e|tbl|public.core_role_package_purchases",
+        "n|rel|public.core_role_package_purchases",
+        "n|type|public.core_role_package_purchases",
+        "n|rel|public.core_role_package_purchases_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_packages"
+      ],
+      "writes": [
+        "s|tbl|public.core_role_packages",
+        "n|tbl|public.core_role_packages",
+        "e|tbl|public.core_role_packages",
+        "n|rel|public.core_role_packages",
+        "n|type|public.core_role_packages",
+        "n|rel|public.core_role_packages_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_promotion_applications"
+      ],
+      "writes": [
+        "s|tbl|public.core_role_promotion_applications",
+        "n|tbl|public.core_role_promotion_applications",
+        "e|tbl|public.core_role_promotion_applications",
+        "n|rel|public.core_role_promotion_applications",
+        "n|type|public.core_role_promotion_applications",
+        "n|rel|public.core_role_promotion_applications_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_promotion_rules"
+      ],
+      "writes": [
+        "s|tbl|public.core_role_promotion_rules",
+        "n|tbl|public.core_role_promotion_rules",
+        "e|tbl|public.core_role_promotion_rules",
+        "n|rel|public.core_role_promotion_rules",
+        "n|type|public.core_role_promotion_rules",
+        "n|rel|public.core_role_promotion_rules_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_role_grants"
+      ],
+      "writes": [
+        "s|tbl|public.core_users_role_grants",
+        "n|tbl|public.core_users_role_grants",
+        "e|tbl|public.core_users_role_grants",
+        "n|rel|public.core_users_role_grants",
+        "n|type|public.core_users_role_grants",
+        "n|rel|public.core_users_role_grants_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_users_secondary_roles",
+        "grantId"
+      ],
+      "writes": [
+        "s|col|public.core_users_secondary_roles.grantId",
+        "n|col|public.core_users_secondary_roles.grantId",
+        "e|col|public.core_users_secondary_roles.grantId"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_secondary_roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_package_purchases",
+        "core_role_package_purchases_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_package_purchases_user_idx",
+        "n|idx|public.core_role_package_purchases_user_idx",
+        "e|idx|public.core_role_package_purchases_user_idx",
+        "n|rel|public.core_role_package_purchases_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_package_purchases",
+        "n|sch|public",
+        "n|col|public.core_role_package_purchases.userId",
+        "n|col|public.core_role_package_purchases.createdAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_package_purchases",
+        "core_role_package_purchases_created_at_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_package_purchases_created_at_id_idx",
+        "n|idx|public.core_role_package_purchases_created_at_id_idx",
+        "e|idx|public.core_role_package_purchases_created_at_id_idx",
+        "n|rel|public.core_role_package_purchases_created_at_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_package_purchases",
+        "n|sch|public",
+        "n|col|public.core_role_package_purchases.createdAt",
+        "n|col|public.core_role_package_purchases.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_package_purchases",
+        "core_role_package_purchases_package_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_package_purchases_package_idx",
+        "n|idx|public.core_role_package_purchases_package_idx",
+        "e|idx|public.core_role_package_purchases_package_idx",
+        "n|rel|public.core_role_package_purchases_package_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_package_purchases",
+        "n|sch|public",
+        "n|col|public.core_role_package_purchases.packageId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_package_purchases",
+        "core_role_package_purchases_payment_unique"
+      ],
+      "writes": [
+        "s|idx|public.core_role_package_purchases_payment_unique",
+        "n|idx|public.core_role_package_purchases_payment_unique",
+        "e|idx|public.core_role_package_purchases_payment_unique",
+        "n|rel|public.core_role_package_purchases_payment_unique"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_package_purchases",
+        "n|sch|public",
+        "n|col|public.core_role_package_purchases.paymentId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_packages",
+        "core_role_packages_position_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_packages_position_idx",
+        "n|idx|public.core_role_packages_position_idx",
+        "e|idx|public.core_role_packages_position_idx",
+        "n|rel|public.core_role_packages_position_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_packages",
+        "n|sch|public",
+        "n|col|public.core_role_packages.position",
+        "n|col|public.core_role_packages.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_packages",
+        "core_role_packages_role_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_packages_role_idx",
+        "n|idx|public.core_role_packages_role_idx",
+        "e|idx|public.core_role_packages_role_idx",
+        "n|rel|public.core_role_packages_role_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_packages",
+        "n|sch|public",
+        "n|col|public.core_role_packages.roleId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_promotion_applications",
+        "core_role_promotion_applications_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_promotion_applications_user_idx",
+        "n|idx|public.core_role_promotion_applications_user_idx",
+        "e|idx|public.core_role_promotion_applications_user_idx",
+        "n|rel|public.core_role_promotion_applications_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_promotion_applications",
+        "n|sch|public",
+        "n|col|public.core_role_promotion_applications.userId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_promotion_applications",
+        "core_role_promotion_applications_applied_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_promotion_applications_applied_at_idx",
+        "n|idx|public.core_role_promotion_applications_applied_at_idx",
+        "e|idx|public.core_role_promotion_applications_applied_at_idx",
+        "n|rel|public.core_role_promotion_applications_applied_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_promotion_applications",
+        "n|sch|public",
+        "n|col|public.core_role_promotion_applications.ruleId",
+        "n|col|public.core_role_promotion_applications.appliedAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_promotion_rules",
+        "core_role_promotion_rules_position_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_promotion_rules_position_idx",
+        "n|idx|public.core_role_promotion_rules_position_idx",
+        "e|idx|public.core_role_promotion_rules_position_idx",
+        "n|rel|public.core_role_promotion_rules_position_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_promotion_rules",
+        "n|sch|public",
+        "n|col|public.core_role_promotion_rules.position",
+        "n|col|public.core_role_promotion_rules.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_role_promotion_rules",
+        "core_role_promotion_rules_role_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_role_promotion_rules_role_idx",
+        "n|idx|public.core_role_promotion_rules_role_idx",
+        "e|idx|public.core_role_promotion_rules_role_idx",
+        "n|rel|public.core_role_promotion_rules_role_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_promotion_rules",
+        "n|sch|public",
+        "n|col|public.core_role_promotion_rules.roleId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_role_grants",
+        "core_users_role_grants_active_role_unique"
+      ],
+      "writes": [
+        "s|idx|public.core_users_role_grants_active_role_unique",
+        "n|idx|public.core_users_role_grants_active_role_unique",
+        "e|idx|public.core_users_role_grants_active_role_unique",
+        "n|rel|public.core_users_role_grants_active_role_unique"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.userId",
+        "n|col|public.core_users_role_grants.roleId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_role_grants",
+        "core_users_role_grants_active_primary_unique"
+      ],
+      "writes": [
+        "s|idx|public.core_users_role_grants_active_primary_unique",
+        "n|idx|public.core_users_role_grants_active_primary_unique",
+        "e|idx|public.core_users_role_grants_active_primary_unique",
+        "n|rel|public.core_users_role_grants_active_primary_unique"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.userId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_role_grants",
+        "core_users_role_grants_due_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_users_role_grants_due_idx",
+        "n|idx|public.core_users_role_grants_due_idx",
+        "e|idx|public.core_users_role_grants_due_idx",
+        "n|rel|public.core_users_role_grants_due_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.expiresAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_role_grants",
+        "core_users_role_grants_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_users_role_grants_user_idx",
+        "n|idx|public.core_users_role_grants_user_idx",
+        "e|idx|public.core_users_role_grants_user_idx",
+        "n|rel|public.core_users_role_grants_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.userId",
+        "n|col|public.core_users_role_grants.createdAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_role_grants",
+        "core_users_role_grants_role_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_users_role_grants_role_idx",
+        "n|idx|public.core_users_role_grants_role_idx",
+        "e|idx|public.core_users_role_grants_role_idx",
+        "n|rel|public.core_users_role_grants_role_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.roleId"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_role_grants",
+        "core_users_role_grants_created_at_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_users_role_grants_created_at_id_idx",
+        "n|idx|public.core_users_role_grants_created_at_id_idx",
+        "e|idx|public.core_users_role_grants_created_at_id_idx",
+        "n|rel|public.core_users_role_grants_created_at_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.createdAt",
+        "n|col|public.core_users_role_grants.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_secondary_roles",
+        "core_users_secondary_roles_grant_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_users_secondary_roles_grant_id_idx",
+        "n|idx|public.core_users_secondary_roles_grant_id_idx",
+        "e|idx|public.core_users_secondary_roles_grant_id_idx",
+        "n|rel|public.core_users_secondary_roles_grant_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_secondary_roles",
+        "n|sch|public",
+        "n|col|public.core_users_secondary_roles.grantId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_package_purchases"
+      ],
+      "writes": [
+        "s|fk|public.core_role_package_purchases.core_role_package_purchases_kF3K5SCnEnOz_fkey",
+        "n|fk|public.core_role_package_purchases.core_role_package_purchases_kF3K5SCnEnOz_fkey",
+        "e|fk|public.core_role_package_purchases.core_role_package_purchases_kF3K5SCnEnOz_fkey",
+        "n|con|public.core_role_package_purchases.core_role_package_purchases_kF3K5SCnEnOz_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_package_purchases",
+        "n|sch|public",
+        "n|tbl|public.core_role_packages",
+        "n|sch|public",
+        "n|col|public.core_role_package_purchases.packageId",
+        "n|col|public.core_role_packages.id",
+        "e|uniqueness|public.core_role_packages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_package_purchases"
+      ],
+      "writes": [
+        "s|fk|public.core_role_package_purchases.core_role_package_purchases_userId_core_users_id_fkey",
+        "n|fk|public.core_role_package_purchases.core_role_package_purchases_userId_core_users_id_fkey",
+        "e|fk|public.core_role_package_purchases.core_role_package_purchases_userId_core_users_id_fkey",
+        "n|con|public.core_role_package_purchases.core_role_package_purchases_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_package_purchases",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_role_package_purchases.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_package_purchases"
+      ],
+      "writes": [
+        "s|fk|public.core_role_package_purchases.core_role_package_purchases_roleId_core_roles_id_fkey",
+        "n|fk|public.core_role_package_purchases.core_role_package_purchases_roleId_core_roles_id_fkey",
+        "e|fk|public.core_role_package_purchases.core_role_package_purchases_roleId_core_roles_id_fkey",
+        "n|con|public.core_role_package_purchases.core_role_package_purchases_roleId_core_roles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_package_purchases",
+        "n|sch|public",
+        "n|tbl|public.core_roles",
+        "n|sch|public",
+        "n|col|public.core_role_package_purchases.roleId",
+        "n|col|public.core_roles.id",
+        "e|uniqueness|public.core_roles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_package_purchases"
+      ],
+      "writes": [
+        "s|fk|public.core_role_package_purchases.core_role_package_purchases_DjXd4Kk0hbyU_fkey",
+        "n|fk|public.core_role_package_purchases.core_role_package_purchases_DjXd4Kk0hbyU_fkey",
+        "e|fk|public.core_role_package_purchases.core_role_package_purchases_DjXd4Kk0hbyU_fkey",
+        "n|con|public.core_role_package_purchases.core_role_package_purchases_DjXd4Kk0hbyU_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_package_purchases",
+        "n|sch|public",
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|col|public.core_role_package_purchases.grantId",
+        "n|col|public.core_users_role_grants.id",
+        "e|uniqueness|public.core_users_role_grants.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_packages"
+      ],
+      "writes": [
+        "s|fk|public.core_role_packages.core_role_packages_roleId_core_roles_id_fkey",
+        "n|fk|public.core_role_packages.core_role_packages_roleId_core_roles_id_fkey",
+        "e|fk|public.core_role_packages.core_role_packages_roleId_core_roles_id_fkey",
+        "n|con|public.core_role_packages.core_role_packages_roleId_core_roles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_packages",
+        "n|sch|public",
+        "n|tbl|public.core_roles",
+        "n|sch|public",
+        "n|col|public.core_role_packages.roleId",
+        "n|col|public.core_roles.id",
+        "e|uniqueness|public.core_roles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_promotion_applications"
+      ],
+      "writes": [
+        "s|fk|public.core_role_promotion_applications.core_role_promotion_applications_DhSWRgJ3FeMp_fkey",
+        "n|fk|public.core_role_promotion_applications.core_role_promotion_applications_DhSWRgJ3FeMp_fkey",
+        "e|fk|public.core_role_promotion_applications.core_role_promotion_applications_DhSWRgJ3FeMp_fkey",
+        "n|con|public.core_role_promotion_applications.core_role_promotion_applications_DhSWRgJ3FeMp_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_promotion_applications",
+        "n|sch|public",
+        "n|tbl|public.core_role_promotion_rules",
+        "n|sch|public",
+        "n|col|public.core_role_promotion_applications.ruleId",
+        "n|col|public.core_role_promotion_rules.id",
+        "e|uniqueness|public.core_role_promotion_rules.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_promotion_applications"
+      ],
+      "writes": [
+        "s|fk|public.core_role_promotion_applications.core_role_promotion_applications_userId_core_users_id_fkey",
+        "n|fk|public.core_role_promotion_applications.core_role_promotion_applications_userId_core_users_id_fkey",
+        "e|fk|public.core_role_promotion_applications.core_role_promotion_applications_userId_core_users_id_fkey",
+        "n|con|public.core_role_promotion_applications.core_role_promotion_applications_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_promotion_applications",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_role_promotion_applications.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_promotion_applications"
+      ],
+      "writes": [
+        "s|fk|public.core_role_promotion_applications.core_role_promotion_applications_SsgTa6VDoVcv_fkey",
+        "n|fk|public.core_role_promotion_applications.core_role_promotion_applications_SsgTa6VDoVcv_fkey",
+        "e|fk|public.core_role_promotion_applications.core_role_promotion_applications_SsgTa6VDoVcv_fkey",
+        "n|con|public.core_role_promotion_applications.core_role_promotion_applications_SsgTa6VDoVcv_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_promotion_applications",
+        "n|sch|public",
+        "n|tbl|public.core_roles",
+        "n|sch|public",
+        "n|col|public.core_role_promotion_applications.previousRoleId",
+        "n|col|public.core_roles.id",
+        "e|uniqueness|public.core_roles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_promotion_applications"
+      ],
+      "writes": [
+        "s|fk|public.core_role_promotion_applications.core_role_promotion_applications_9DeCY4AxYbcE_fkey",
+        "n|fk|public.core_role_promotion_applications.core_role_promotion_applications_9DeCY4AxYbcE_fkey",
+        "e|fk|public.core_role_promotion_applications.core_role_promotion_applications_9DeCY4AxYbcE_fkey",
+        "n|con|public.core_role_promotion_applications.core_role_promotion_applications_9DeCY4AxYbcE_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_promotion_applications",
+        "n|sch|public",
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|col|public.core_role_promotion_applications.grantId",
+        "n|col|public.core_users_role_grants.id",
+        "e|uniqueness|public.core_users_role_grants.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_role_promotion_rules"
+      ],
+      "writes": [
+        "s|fk|public.core_role_promotion_rules.core_role_promotion_rules_roleId_core_roles_id_fkey",
+        "n|fk|public.core_role_promotion_rules.core_role_promotion_rules_roleId_core_roles_id_fkey",
+        "e|fk|public.core_role_promotion_rules.core_role_promotion_rules_roleId_core_roles_id_fkey",
+        "n|con|public.core_role_promotion_rules.core_role_promotion_rules_roleId_core_roles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_role_promotion_rules",
+        "n|sch|public",
+        "n|tbl|public.core_roles",
+        "n|sch|public",
+        "n|col|public.core_role_promotion_rules.roleId",
+        "n|col|public.core_roles.id",
+        "e|uniqueness|public.core_roles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_role_grants"
+      ],
+      "writes": [
+        "s|fk|public.core_users_role_grants.core_users_role_grants_userId_core_users_id_fkey",
+        "n|fk|public.core_users_role_grants.core_users_role_grants_userId_core_users_id_fkey",
+        "e|fk|public.core_users_role_grants.core_users_role_grants_userId_core_users_id_fkey",
+        "n|con|public.core_users_role_grants.core_users_role_grants_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_role_grants"
+      ],
+      "writes": [
+        "s|fk|public.core_users_role_grants.core_users_role_grants_roleId_core_roles_id_fkey",
+        "n|fk|public.core_users_role_grants.core_users_role_grants_roleId_core_roles_id_fkey",
+        "e|fk|public.core_users_role_grants.core_users_role_grants_roleId_core_roles_id_fkey",
+        "n|con|public.core_users_role_grants.core_users_role_grants_roleId_core_roles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|tbl|public.core_roles",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.roleId",
+        "n|col|public.core_roles.id",
+        "e|uniqueness|public.core_roles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_role_grants"
+      ],
+      "writes": [
+        "s|fk|public.core_users_role_grants.core_users_role_grants_previousRoleId_core_roles_id_fkey",
+        "n|fk|public.core_users_role_grants.core_users_role_grants_previousRoleId_core_roles_id_fkey",
+        "e|fk|public.core_users_role_grants.core_users_role_grants_previousRoleId_core_roles_id_fkey",
+        "n|con|public.core_users_role_grants.core_users_role_grants_previousRoleId_core_roles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|tbl|public.core_roles",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.previousRoleId",
+        "n|col|public.core_roles.id",
+        "e|uniqueness|public.core_roles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_role_grants"
+      ],
+      "writes": [
+        "s|fk|public.core_users_role_grants.core_users_role_grants_createdById_core_users_id_fkey",
+        "n|fk|public.core_users_role_grants.core_users_role_grants_createdById_core_users_id_fkey",
+        "e|fk|public.core_users_role_grants.core_users_role_grants_createdById_core_users_id_fkey",
+        "n|con|public.core_users_role_grants.core_users_role_grants_createdById_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.createdById",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_role_grants"
+      ],
+      "writes": [
+        "s|fk|public.core_users_role_grants.core_users_role_grants_endedById_core_users_id_fkey",
+        "n|fk|public.core_users_role_grants.core_users_role_grants_endedById_core_users_id_fkey",
+        "e|fk|public.core_users_role_grants.core_users_role_grants_endedById_core_users_id_fkey",
+        "n|con|public.core_users_role_grants.core_users_role_grants_endedById_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_users_role_grants.endedById",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_secondary_roles"
+      ],
+      "writes": [
+        "s|fk|public.core_users_secondary_roles.core_users_secondary_roles_qYPNHUbJnOVN_fkey",
+        "n|fk|public.core_users_secondary_roles.core_users_secondary_roles_qYPNHUbJnOVN_fkey",
+        "e|fk|public.core_users_secondary_roles.core_users_secondary_roles_qYPNHUbJnOVN_fkey",
+        "n|con|public.core_users_secondary_roles.core_users_secondary_roles_qYPNHUbJnOVN_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_secondary_roles",
+        "n|sch|public",
+        "n|tbl|public.core_users_role_grants",
+        "n|sch|public",
+        "n|col|public.core_users_secondary_roles.grantId",
+        "n|col|public.core_users_role_grants.id",
+        "e|uniqueness|public.core_users_role_grants.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_role_package_purchases",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_role_packages",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_role_promotion_applications",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_role_promotion_rules",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_users_role_grants",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "packageId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "roleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "slot",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "durationDays",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "currency",
+        "type": "varchar(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "providerId",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "status",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "paymentId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "grantId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "fulfilledAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "roleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "slot",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'primary'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "durationDays",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "currency",
+        "type": "varchar(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "providerId",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "description",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "allowExtend",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "buyerRoleIds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "ruleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "previousRoleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "grantId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "appliedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "mode",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'once'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "conditions",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "fromRoleIds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "excludeRoleIds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "action",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "roleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "durationDays",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "stopProcessing",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "lastRunAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "roleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "slot",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "source",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "sourceRef",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "previousRoleId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "note",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "startsAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "expiresAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "remindedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "createdById",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "updatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "endedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "endReason",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "endedById",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_secondary_roles",
+        "name": "grantId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "core_role_package_purchases_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "core_role_package_purchases_created_at_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "core_role_package_purchases_package_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "packageId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "core_role_package_purchases_payment_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "paymentId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"paymentId\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "core_role_packages_position_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "position",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "core_role_packages_role_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "roleId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "core_role_promotion_applications_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "core_role_promotion_applications_applied_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ruleId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "appliedAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "core_role_promotion_rules_position_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "position",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "core_role_promotion_rules_role_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "roleId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_active_role_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "roleId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"endedAt\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_active_primary_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"endedAt\" IS NULL AND \"slot\" = 'primary'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_due_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expiresAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"endedAt\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_role_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "roleId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_created_at_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "createdAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_secondary_roles",
+        "name": "core_users_secondary_roles_grant_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "grantId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "core_role_package_purchases_kF3K5SCnEnOz_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "packageId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_role_packages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "core_role_package_purchases_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "core_role_package_purchases_roleId_core_roles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "roleId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "core_role_package_purchases_DjXd4Kk0hbyU_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "grantId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users_role_grants",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "core_role_packages_roleId_core_roles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "roleId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "core_role_promotion_applications_DhSWRgJ3FeMp_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ruleId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_role_promotion_rules",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "core_role_promotion_applications_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "core_role_promotion_applications_SsgTa6VDoVcv_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "previousRoleId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "core_role_promotion_applications_9DeCY4AxYbcE_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "grantId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users_role_grants",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "core_role_promotion_rules_roleId_core_roles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "roleId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_roleId_core_roles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "roleId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_previousRoleId_core_roles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "previousRoleId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_createdById_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "createdById"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_endedById_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "endedById"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_secondary_roles",
+        "name": "core_users_secondary_roles_qYPNHUbJnOVN_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "grantId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users_role_grants",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_applications",
+        "name": "core_role_promotion_applications_pkey",
+        "columns": [
+          "ruleId",
+          "userId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_package_purchases",
+        "name": "core_role_package_purchases_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "core_role_packages_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_promotion_rules",
+        "name": "core_role_promotion_rules_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_role_grants",
+        "name": "core_users_role_grants_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "core_role_packages_amount_positive",
+        "value": "\"amount\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_role_packages",
+        "name": "core_role_packages_duration_positive",
+        "value": "\"durationDays\" > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

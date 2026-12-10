@@ -19,6 +19,9 @@
   "@vitnode/core:roles:can_edit_admin": "Edit roles with administrator permission",
   "@vitnode/core:roles:can_delete": "Delete roles",
   "@vitnode/core:roles:can_delete_admin": "Delete roles with administrator permission",
+  "@vitnode/core:roles:can_manage_temporary_roles": "Manage temporary roles",
+  "@vitnode/core:roles:can_manage_promotions": "Manage promotion rules",
+  "@vitnode/core:roles:can_manage_store": "Manage the role store",
   "@vitnode/core:debug": "Debug Panel",
   "@vitnode/core:debug:can_view": "View debug panel",
   "@vitnode/core:debug:can_clear_cache": "Clear cache",
@@ -1359,7 +1362,8 @@
           "notifications": "Notifications",
           "ai": "AI usage",
           "standing": "Account status",
-          "privacy": "Privacy & data"
+          "privacy": "Privacy & data",
+          "memberships": "Memberships"
         },
         "nav_groups": {
           "account": "Account",
@@ -3749,7 +3753,10 @@
           "devices_revoked": "Signed out all devices",
           "deleted": "Deleted an account",
           "deletion_scheduled": "Scheduled an account for deletion",
-          "deletion_cancelled": "Cancelled an account deletion"
+          "deletion_cancelled": "Cancelled an account deletion",
+          "role_granted": "Gave a temporary role",
+          "role_grant_extended": "Extended a temporary role",
+          "role_grant_ended": "Ended a temporary role"
         },
         "settings": {
           "updated": "Updated settings"
@@ -3826,6 +3833,17 @@
           "created": "Created warning action",
           "updated": "Updated warning action",
           "deleted": "Deleted warning action"
+        },
+        "role_promotion": {
+          "created": "Created a promotion rule",
+          "updated": "Updated a promotion rule",
+          "deleted": "Deleted a promotion rule",
+          "reordered": "Reordered promotion rules"
+        },
+        "role_package": {
+          "created": "Added a role store package",
+          "updated": "Updated a role store package",
+          "deleted": "Removed a role store package"
         }
       },
       "fields": {
@@ -4182,6 +4200,74 @@
     "views": {
       "count": "{count, plural, one {view} other {views}}",
       "label": "{count, plural, one {# view} other {# views}}"
+    },
+    "memberships": {
+      "title": "Memberships",
+      "desc": "Roles you hold for a limited time, and roles you can buy.",
+      "current": {
+        "title": "Your memberships",
+        "empty": "You don't hold any role for a limited time.",
+        "ends": "Ends {date} ({relative})",
+        "no_end": "Doesn't end",
+        "then": "Then:",
+        "removed": "Removed when it ends",
+        "sources": {
+          "admin": "Given by staff",
+          "promotion": "Earned",
+          "purchase": "Bought"
+        }
+      },
+      "store": {
+        "title": "Get a role",
+        "desc": "Pay once for a role that lasts a set number of days.",
+        "empty": "Nothing is on sale right now.",
+        "days": "{days, plural, one {# day} other {# days}}",
+        "buy": "Buy",
+        "extend": "Extend",
+        "blocks": {
+          "sign_in": "Sign in to buy.",
+          "not_allowed": "Your roles can't buy this.",
+          "already_has_role": "You already hold this role for good.",
+          "extend_disabled": "You already hold this role. It can't be extended before it ends.",
+          "primary_grant_active": "You already hold another temporary primary role. Buy this once it ends."
+        },
+        "errors": {
+          "title": "Could not start the payment",
+          "already_has_role": "You already hold this role for good.",
+          "extend_disabled": "This role can't be extended before it ends.",
+          "not_allowed": "Your roles can't buy this.",
+          "package_not_found": "This package is no longer on sale.",
+          "payment_in_progress": "A payment for this is already in progress. Finish it or wait for it to expire.",
+          "payment_processing": "Your last payment is still being confirmed.",
+          "payments_not_configured": "The store is closed right now.",
+          "primary_grant_active": "You already hold another temporary primary role.",
+          "provider_unavailable": "The payment provider isn't reachable. Try again in a moment.",
+          "generic": "Something went wrong. Try again."
+        }
+      },
+      "purchase": {
+        "processing": {
+          "title": "Confirming your payment…",
+          "desc": "This usually takes a few seconds. You can leave this page; your role arrives as soon as the payment is confirmed."
+        },
+        "paid": {
+          "title": "Your role is active",
+          "desc": "Thanks for your purchase. You'll find the role and when it ends below."
+        },
+        "failed": {
+          "title": "The payment failed",
+          "desc": "You weren't charged. Try again or use another payment method."
+        },
+        "expired": {
+          "title": "The payment wasn't completed",
+          "desc": "The checkout expired before it was paid. Start again whenever you like."
+        }
+      },
+      "load_error": {
+        "title": "Memberships didn't load",
+        "desc": "Check your connection and try again.",
+        "retry": "Try again"
+      }
     }
   },
   "admin": {
@@ -7266,6 +7352,429 @@
         "error_desc": "Nothing was changed. Check your connection and try again.",
         "code_taken": "Another reaction already uses this code.",
         "limit_reached": "You can have up to {max} reactions."
+      }
+    },
+    "role_automation": {
+      "tabs": {
+        "roles": "Roles",
+        "promotions": "Promotions",
+        "temporary": "Temporary roles",
+        "store": "Store"
+      },
+      "grants": {
+        "create": "Grant temporary role",
+        "never": "Never",
+        "after_secondary": "Removed when it ends",
+        "actions_label": "Actions for {name}",
+        "search_placeholder": "Search members by name or email…",
+        "empty_title": "No temporary roles",
+        "empty_desc": "Roles given for a limited time show up here, with when they end and the role the member returns to.",
+        "columns": {
+          "user": "Member",
+          "role": "Role",
+          "source": "Given by",
+          "expires": "Ends",
+          "after": "After it ends"
+        },
+        "slots": {
+          "primary": "Primary role",
+          "secondary": "Secondary role"
+        },
+        "sources": {
+          "admin": "Staff",
+          "promotion": "Promotion rule",
+          "purchase": "Purchase"
+        },
+        "end_reasons": {
+          "expired": "Expired",
+          "revoked": "Ended by staff",
+          "superseded": "Role changed meanwhile",
+          "replaced": "Replaced",
+          "permanent": "Kept for good"
+        },
+        "filters": {
+          "status": "Status",
+          "statuses": {
+            "active": "Running",
+            "expiring": "Ending within 7 days",
+            "ended": "Ended"
+          }
+        },
+        "form": {
+          "title": "Grant temporary role",
+          "desc": "Give a member a role for a number of days. When it ends, they get their previous role back.",
+          "user": "Member",
+          "user_required": "Choose a member.",
+          "role": "Role",
+          "role_required": "Choose a role.",
+          "slot": "Give it as",
+          "slot_primary": "Primary role",
+          "slot_primary_desc": "Replaces the member's primary role, which comes back when this one ends.",
+          "slot_secondary": "Secondary role",
+          "slot_secondary_desc": "Added next to the member's roles and removed when it ends.",
+          "days": "Days",
+          "days_desc": "If the member already holds this role for a while, the days are added to it.",
+          "replace_primary": "Replace a running temporary primary role",
+          "replace_primary_desc": "Otherwise the grant is refused while the member has another temporary primary role.",
+          "note": "Note",
+          "note_desc": "Only staff see it.",
+          "submit": "Grant role",
+          "error": "Could not grant the role",
+          "granted": "Role granted",
+          "extended": "Role extended",
+          "saved_desc": "{days, plural, one {# day} other {# days}} added. The member was notified."
+        },
+        "errors": {
+          "already_has_role": "The member already holds this role for good.",
+          "primary_grant_active": "The member already has another temporary primary role. Turn on “Replace” to swap it.",
+          "role_not_assignable": "This role cannot be given.",
+          "user_not_found": "This member no longer exists.",
+          "grant_ended": "This temporary role has already ended.",
+          "invalid_expiry": "Choose between 1 and 3650 days.",
+          "generic": "Something went wrong. Try again."
+        },
+        "extend": {
+          "title": "Extend temporary role",
+          "desc": "Days are added to the current end date.",
+          "button": "Extend",
+          "days": "Days to add",
+          "days_desc": "Counted from the current end date.",
+          "submit": "Extend",
+          "error": "Could not extend the role",
+          "success": "Role extended",
+          "success_desc": "{days, plural, one {# day} other {# days}} added."
+        },
+        "end": {
+          "title": "End this role now?",
+          "desc_primary": "The member gets their previous role back right away.",
+          "desc_secondary": "The role is removed from the member right away.",
+          "button": "End now",
+          "error": "Could not end the role",
+          "error_desc": "It may have ended already. Refresh and try again.",
+          "success": "Role ended",
+          "success_desc": "{name} no longer has this temporary role."
+        },
+        "keep": {
+          "title": "Keep this role for good?",
+          "desc": "The role stays and no longer ends. The previous role is not restored.",
+          "button": "Keep for good",
+          "success": "Role kept",
+          "success_desc": "{name} keeps this role for good."
+        },
+        "user_card": {
+          "title": "Temporary roles",
+          "empty": "No temporary roles.",
+          "view_all": "See all temporary roles",
+          "ended_title": "Recently ended",
+          "after": "Then: {role}",
+          "until": "Until {date}"
+        }
+      },
+      "roles_dialog": {
+        "title": "A temporary primary role is running",
+        "base": "Apply after it ends",
+        "end_grant": "End it now",
+        "end_grant_desc": "“End it now” applies the new role right away.",
+        "temporary_badge": "Temporary",
+        "short_desc": "This member's primary role is temporary right now. Choose what the new primary role should do.",
+        "base_desc_short": "“Apply after it ends” keeps the temporary role until it runs out."
+      },
+      "promotions": {
+        "create": "Create rule",
+        "edit": "Edit rule",
+        "empty_title": "No promotion rules",
+        "empty_desc": "Rules promote members automatically, for example to Veteran once they reach 100 reputation.",
+        "actions_label": "Actions for {name}",
+        "columns": {
+          "rule": "Rule",
+          "who": "Applies to",
+          "mode": "Mode",
+          "applied": "Applied"
+        },
+        "who_everyone": "Everyone",
+        "modes": {
+          "once": "Once",
+          "sync": "Sync"
+        },
+        "mode_help": {
+          "once": "Members are promoted once and keep the role, even if they later stop matching. Staff can change it afterwards and the rule never runs for them again.",
+          "sync": "The role follows the conditions: it is taken back when a member stops matching. Members can flip back and forth, and staff cannot override it for good."
+        },
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "never_run": "Never ran",
+        "applied_count": "{count, plural, one {# member} other {# members}}",
+        "duration": "for {days, plural, one {# day} other {# days}}",
+        "actions": {
+          "set_primary": "Set primary role",
+          "add_secondary": "Add secondary role",
+          "remove_secondary": "Remove secondary role"
+        },
+        "summary": {
+          "and": "and",
+          "or": "or",
+          "more": "+{count} more",
+          "days": "{count, plural, one {# day} other {# days}}",
+          "yes": "yes",
+          "no": "no"
+        },
+        "criteria": {
+          "reputation": "Reputation",
+          "content_count": "Content count",
+          "reactions_given": "Reactions given",
+          "account_age_days": "Account age",
+          "email_verified": "Email verified",
+          "has_avatar": "Has an avatar",
+          "has_passkey": "Has a passkey",
+          "last_seen": "Last seen",
+          "warning_points": "Active warning points",
+          "suspended": "Suspended",
+          "has_role": "Has role",
+          "paid_purchases": "Paid purchases"
+        },
+        "groups": {
+          "activity": "Activity",
+          "account": "Account",
+          "presence": "Presence",
+          "moderation": "Moderation",
+          "roles": "Roles",
+          "purchases": "Purchases"
+        },
+        "operators": {
+          "gte": "at least",
+          "lte": "at most",
+          "eq": "exactly",
+          "is": "is",
+          "is_not": "is not",
+          "within": "within the last",
+          "not_within": "not within the last"
+        },
+        "run": {
+          "button": "Run now",
+          "success": "Rule ran",
+          "success_desc": "{applied, plural, one {# member} other {# members}} promoted, {reverted, plural, one {# member} other {# members}} reverted.",
+          "error": "Could not run the rule",
+          "error_desc": "Try again in a moment."
+        },
+        "history": {
+          "button": "History",
+          "title": "Rule history",
+          "desc": "Members “{name}” applied to, newest first.",
+          "empty_title": "Not applied yet",
+          "empty_desc": "Members show up here once the rule promotes them.",
+          "error": "The history could not be loaded.",
+          "retry": "Try again"
+        },
+        "delete": {
+          "button": "Delete",
+          "title": "Delete “{name}”?",
+          "desc": "Members keep the roles it gave; temporary ones run out as planned.",
+          "success": "Rule deleted",
+          "success_desc": "“{name}” was deleted.",
+          "error": "Could not delete the rule",
+          "error_desc": "Refresh and try again."
+        },
+        "reorder": {
+          "success": "Order saved",
+          "success_desc": "Rules run from top to bottom."
+        },
+        "editor": {
+          "create_title": "Create promotion rule",
+          "edit_title": "Edit promotion rule",
+          "desc": "Members who match the conditions get the action applied. Rules run every hour.",
+          "sections": {
+            "general": "General",
+            "who": "Who",
+            "conditions": "Conditions",
+            "action": "Action",
+            "preview": "Preview",
+            "check": "Check a member"
+          },
+          "name": "Name",
+          "name_placeholder": "Veterans",
+          "name_required": "Give the rule a name.",
+          "enabled": "Enabled",
+          "enabled_desc": "Disabled rules do not run on their own, but can still be run by hand.",
+          "mode": "Mode",
+          "stop_processing": "Stop processing",
+          "stop_processing_desc": "A member this rule applies to is skipped by the rules below it in the same run.",
+          "who_desc": "Staff and suspended members are never touched.",
+          "from_roles": "Only members with these roles",
+          "everyone": "Everyone",
+          "exclude_roles": "Never members with these roles",
+          "pick_roles": "Choose roles",
+          "match_prefix": "Members must match",
+          "match_options": {
+            "all": "all of these",
+            "any": "any of these"
+          },
+          "group_title": "Group: match",
+          "add_condition": "Add condition",
+          "add_group": "Add OR group",
+          "remove_condition": "Remove condition",
+          "remove_group": "Remove group",
+          "condition_type": "Condition",
+          "operator": "Comparison",
+          "value": "Value",
+          "content_type": "Content type",
+          "days_unit": "days",
+          "max_conditions": "Up to {max} conditions.",
+          "no_conditions": "Add at least one condition.",
+          "action": "Action",
+          "target_role": "Role",
+          "target_role_placeholder": "Choose a role",
+          "role_required": "Choose the role this rule gives or removes.",
+          "duration": "For a limited time",
+          "duration_desc": "Give the role as a temporary role that ends after a number of days. The member can be promoted again afterwards.",
+          "duration_days": "Days",
+          "duration_remove_note": "Removing a role is always for good.",
+          "save_create": "Create rule",
+          "save_edit": "Save changes",
+          "saved_create": "Rule created",
+          "saved_edit": "Rule saved",
+          "saved_desc": "It runs every hour; use Run now to apply it right away.",
+          "error": "Could not save the rule",
+          "fix_errors": "Fix the fields marked above.",
+          "errors": {
+            "invalid_condition": "A condition is incomplete or not available any more.",
+            "invalid_role": "A role in this rule no longer exists or cannot be given.",
+            "staff_role": "Rules cannot give roles with staff permissions.",
+            "too_many_conditions": "A rule can have at most 20 conditions.",
+            "invalid_duration": "Removing a role cannot have a duration.",
+            "generic": "Something went wrong. Try again."
+          }
+        },
+        "preview": {
+          "desc": "Who this rule matches right now.",
+          "matching": "{count, plural, one {# member matches} other {# members match}}",
+          "changing": "{count, plural, one {# would change} other {# would change}}",
+          "empty": "Nobody would change right now.",
+          "error": "The preview could not be loaded.",
+          "incomplete": "Choose a role and add a condition to see a preview."
+        },
+        "check": {
+          "desc": "See condition by condition why the rule does or does not apply to someone.",
+          "pick": "Choose a member",
+          "would_apply": "This rule would apply",
+          "would_not_apply": "This rule would not apply",
+          "passed": "Met",
+          "failed": "Not met",
+          "value": "now: {value}",
+          "yes": "yes",
+          "no": "no",
+          "staff": "Staff are never promoted.",
+          "suspended": "Suspended members are skipped.",
+          "out_of_scope": "Not in the roles this rule applies to.",
+          "already_applied": "Already applied by this rule.",
+          "not_needed": "Already has the result of this rule.",
+          "error": "The check could not be loaded."
+        }
+      },
+      "store": {
+        "disabled": {
+          "title": "Connect a payment provider to sell roles",
+          "desc": "The role store opens once a payment provider such as Stripe is configured in the API. Packages you already made are kept and come back with it.",
+          "docs": "Read the payments docs"
+        },
+        "packages": {
+          "title": "Packages",
+          "desc": "Roles members can buy for a number of days. Buying again adds time to the role they hold.",
+          "create": "Create package",
+          "edit": "Edit package",
+          "actions_label": "Package actions",
+          "days": "{days, plural, one {# day} other {# days}}",
+          "enabled": "On sale",
+          "disabled": "Hidden",
+          "provider_first": "First provider",
+          "empty_title": "No packages yet",
+          "empty_desc": "Create a package to put a role on sale, for example VIP for 30 days.",
+          "columns": {
+            "role": "Role",
+            "duration": "Duration",
+            "price": "Price",
+            "provider": "Provider",
+            "status": "Status",
+            "holders": "Active holders",
+            "sales": "Sales"
+          },
+          "delete": {
+            "title": "Delete this package?",
+            "desc": "Members who bought it keep their role until it ends. Their purchases stay in the list.",
+            "button": "Delete",
+            "error": "Could not delete the package",
+            "error_desc": "It may have been deleted already. Refresh and try again.",
+            "success": "Package deleted",
+            "success_desc": "It is no longer on sale."
+          }
+        },
+        "purchases": {
+          "title": "Purchases",
+          "desc": "Every checkout, newest first. A paid purchase gives or extends its role.",
+          "empty_title": "No purchases yet",
+          "empty_desc": "Purchases show up here as soon as a member starts a checkout.",
+          "all_statuses": "All statuses",
+          "role_deleted": "Role deleted",
+          "not_granted": "Paid, role not given",
+          "no_grant": "—",
+          "view_grant": "View temporary role",
+          "statuses": {
+            "pending": "Pending",
+            "paid": "Paid",
+            "failed": "Failed",
+            "expired": "Expired"
+          },
+          "columns": {
+            "user": "Member",
+            "role": "Role",
+            "amount": "Amount",
+            "status": "Status",
+            "grant": "Role given",
+            "date": "Date"
+          }
+        },
+        "form": {
+          "create_title": "Create package",
+          "edit_title": "Edit package",
+          "sheet_desc": "Members pay once and hold the role for the number of days you set.",
+          "role": "Role",
+          "role_desc": "Roles with staff permissions cannot be sold.",
+          "role_required": "Choose a role.",
+          "slot": "Give it as",
+          "slot_primary": "Primary role",
+          "slot_primary_desc": "Replaces the member's primary role, which comes back when this one ends.",
+          "slot_secondary": "Secondary role",
+          "slot_secondary_desc": "Added next to the member's roles and removed when it ends.",
+          "duration": "Duration",
+          "days_unit": "days",
+          "price": "Price",
+          "price_desc": "In the currency below, e.g. 4.99.",
+          "currency": "Currency",
+          "currency_desc": "A three-letter code, e.g. USD or EUR.",
+          "currency_invalid": "Use a three-letter code such as USD.",
+          "provider": "Payment provider",
+          "provider_first": "First configured provider",
+          "description": "Description",
+          "description_desc": "Shown to members in the store and on the payment page.",
+          "allow_extend": "Allow buying again to extend",
+          "allow_extend_desc": "A member holding the role can buy again to add the days to it.",
+          "buyer_roles": "Who can buy",
+          "buyer_roles_desc": "Leave empty to let every signed-in member buy.",
+          "enabled": "On sale",
+          "enabled_desc": "Turn off to hide the package without deleting it.",
+          "submit_create": "Create package",
+          "submit_edit": "Save changes",
+          "error": "Could not save the package",
+          "created": "Package created",
+          "updated": "Package updated",
+          "saved_desc": "Members see the change in the store right away."
+        },
+        "errors": {
+          "payments_not_configured": "No payment provider is configured anymore.",
+          "invalid_provider": "That payment provider is not configured.",
+          "invalid_role": "Choose roles that exist and are not the guest role.",
+          "staff_role": "Roles with staff permissions cannot be sold.",
+          "generic": "Something went wrong. Try again."
+        }
       }
     }
   },

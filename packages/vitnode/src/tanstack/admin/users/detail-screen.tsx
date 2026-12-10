@@ -1,5 +1,6 @@
 import {
   useInfiniteQuery,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
@@ -18,7 +19,10 @@ import {
 import { AiUserOverrideCardContent } from "@/views/admin/views/core/ai/access/user-override-card-content";
 import { ADMIN_AI_PERMISSIONS } from "@/views/admin/views/core/ai/ai-permissions";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
-import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import {
+  ADMIN_ROLE_PERMISSIONS,
+  ADMIN_USER_PERMISSIONS,
+} from "@/views/admin/views/core/shared/admin-permissions";
 import {
   cancelAdminAccountDeletion,
   deleteAdminUser,
@@ -37,6 +41,14 @@ import { UserPresenceCard } from "@/views/admin/views/core/users/detail/user-pre
 import { canEditAdminUser } from "@/views/admin/views/core/users/detail/user-query";
 import { UserSecurityPanel } from "@/views/admin/views/core/users/detail/user-security";
 import { adminUserTimelineQueryOptions } from "@/views/admin/views/core/users/detail/user-timeline-query";
+import { searchAdminUsersInBrowser } from "@/views/admin/views/core/users/list/users-query";
+import {
+  adminUserRoleGrantsQuery,
+  createAdminRoleGrant,
+  endAdminRoleGrant,
+  extendAdminRoleGrant,
+} from "@/views/admin/views/core/users/role-grants/role-grants-api";
+import { UserTemporaryRolesCard } from "@/views/admin/views/core/users/role-grants/user-temporary-roles-card";
 import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
 import { SearchFeedList } from "@/views/search/search-feed-content";
 
@@ -44,6 +56,7 @@ import type { AdminUserRouteData } from "./detail-route";
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { adminAiUserOverrideQuery, useAdminAiMutations } from "../ai/query";
+import { useRefreshAfterRoleGrantChange } from "../roles/temporary-screen";
 import { ADMIN_USER_NAMESPACES } from "./detail-route";
 import {
   adminUserQuery,
@@ -89,6 +102,51 @@ const UserAiAccess = ({
       onSave={updateUserOverride}
       override={data.override}
       userId={userId}
+    />
+  );
+};
+
+const UserTemporaryRoles = ({
+  adminUserId,
+  canEdit,
+  user,
+}: {
+  adminUserId: AdminIdentity;
+  canEdit: boolean;
+  user: { avatarColor: string; id: number; name: string; nameCode: string };
+}) => {
+  const { data } = useQuery(
+    adminUserRoleGrantsQuery({ adminUserId, userId: user.id }),
+  );
+  const canManage =
+    useAdminStaffPermission(ADMIN_ROLE_PERMISSIONS.temporary) && canEdit;
+  const refresh = useRefreshAfterRoleGrantChange();
+
+  return (
+    <UserTemporaryRolesCard
+      canManage={canManage}
+      data={data}
+      onCreate={async values => {
+        const result = await createAdminRoleGrant(values);
+        if (!isAdminMutationError(result)) await refresh(adminUserId);
+
+        return result;
+      }}
+      onEnd={async (grantId, keep) => {
+        const result = await endAdminRoleGrant(grantId, keep);
+        if (!isAdminMutationError(result)) await refresh(adminUserId);
+
+        return result;
+      }}
+      onExtend={async (grantId, days) => {
+        const result = await extendAdminRoleGrant(grantId, days);
+        if (!isAdminMutationError(result)) await refresh(adminUserId);
+
+        return result;
+      }}
+      searchRoles={searchAdminRolesInBrowser}
+      searchUsers={searchAdminUsersInBrowser}
+      user={user}
     />
   );
 };
@@ -220,6 +278,13 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
         searchRoles={searchAdminRolesInBrowser}
         security={
           <UserSecurityPanel
+            adminUserId={adminUserId}
+            canEdit={canEdit}
+            user={user}
+          />
+        }
+        temporaryRoles={
+          <UserTemporaryRoles
             adminUserId={adminUserId}
             canEdit={canEdit}
             user={user}

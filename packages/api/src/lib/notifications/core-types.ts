@@ -214,6 +214,87 @@ export const reactionReceivedNotification = buildNotificationType({
   }),
 });
 
+const MEMBERSHIPS_PATH = "/settings/memberships";
+
+const roleGrantSchema = z.object({
+  expiresAt: z.string().nullable(),
+  grantId: z.number().int(),
+  roleName: z.array(z.object({ languageCode: z.string(), value: z.string() })),
+});
+
+const roleNameIn = (
+  roleName: { languageCode: string; value: string }[],
+  locale: string,
+): string => resolveLangValue(roleName, { locale });
+
+/** Sent to a member who received a temporary role. */
+export const roleGrantedNotification = buildNotificationType({
+  id: "core.role_granted",
+  icon: "badge-check",
+  version: 1,
+  schema: roleGrantSchema,
+  category: "account",
+  label: "core.notifications.types.role_granted.label",
+  description: "core.notifications.types.role_granted.description",
+  defaults: { email: "none", inApp: true },
+  email: true,
+  present: ({ data, locale, t }) => ({
+    body: data.expiresAt
+      ? t("core.notifications.types.role_granted.body_until", {
+          expiresAt: utcDateTimeFormat(locale).format(new Date(data.expiresAt)),
+        })
+      : undefined,
+    target: MEMBERSHIPS_PATH,
+    title: t("core.notifications.types.role_granted.title", {
+      role: roleNameIn(data.roleName, locale),
+    }),
+  }),
+});
+
+/** Sent a few days before a member's temporary role ends. */
+export const roleExpiringNotification = buildNotificationType({
+  id: "core.role_expiring",
+  icon: "hourglass",
+  version: 1,
+  schema: roleGrantSchema,
+  category: "account",
+  label: "core.notifications.types.role_expiring.label",
+  description: "core.notifications.types.role_expiring.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  present: ({ data, locale, t }) => ({
+    body: data.expiresAt
+      ? t("core.notifications.types.role_expiring.body", {
+          expiresAt: utcDateTimeFormat(locale).format(new Date(data.expiresAt)),
+        })
+      : undefined,
+    target: MEMBERSHIPS_PATH,
+    title: t("core.notifications.types.role_expiring.title", {
+      role: roleNameIn(data.roleName, locale),
+    }),
+  }),
+});
+
+/** Sent when a member's temporary role ended on its own. */
+export const roleExpiredNotification = buildNotificationType({
+  id: "core.role_expired",
+  icon: "clock-alert",
+  version: 1,
+  schema: roleGrantSchema,
+  category: "account",
+  label: "core.notifications.types.role_expired.label",
+  description: "core.notifications.types.role_expired.description",
+  defaults: { email: "none", inApp: true },
+  email: true,
+  present: ({ data, locale, t }) => ({
+    body: t("core.notifications.types.role_expired.body"),
+    target: MEMBERSHIPS_PATH,
+    title: t("core.notifications.types.role_expired.title", {
+      role: roleNameIn(data.roleName, locale),
+    }),
+  }),
+});
+
 export const coreNotificationTypes = [
   adminMessageNotification,
   warningIssuedNotification,
@@ -222,4 +303,7 @@ export const coreNotificationTypes = [
   suspensionRevokedNotification,
   reactionReceivedNotification,
   mentionNotification,
+  roleGrantedNotification,
+  roleExpiringNotification,
+  roleExpiredNotification,
 ];

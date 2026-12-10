@@ -111,6 +111,24 @@
           "description": "When someone mentions you with @.",
           "title": "{count, plural, offset:1 =1 {{name} mentioned you} =2 {{name} and 1 other person mentioned you} other {{name} and # others mentioned you}}",
           "title_in": "{count, plural, offset:1 =1 {{name} mentioned you in \"{title}\"} =2 {{name} and 1 other person mentioned you in \"{title}\"} other {{name} and # others mentioned you in \"{title}\"}}"
+        },
+        "role_granted": {
+          "label": "New roles",
+          "description": "When you receive a role for a limited time.",
+          "title": "You now have the {role} role",
+          "body_until": "It lasts until {expiresAt} (UTC)."
+        },
+        "role_expiring": {
+          "label": "Roles about to expire",
+          "description": "A few days before a role you hold for a limited time ends.",
+          "title": "Your {role} role expires soon",
+          "body": "It ends on {expiresAt} (UTC). Extend it from your memberships to keep it."
+        },
+        "role_expired": {
+          "label": "Expired roles",
+          "description": "When a role you held for a limited time ends.",
+          "title": "Your {role} role has ended",
+          "body": "Your previous role is back."
         }
       },
       "email": {

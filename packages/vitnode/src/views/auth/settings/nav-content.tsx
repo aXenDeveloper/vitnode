@@ -1,4 +1,5 @@
 import {
+  BadgeCheckIcon,
   BellIcon,
   DatabaseIcon,
   KeyRoundIcon,
@@ -42,6 +43,7 @@ const ICONS: Record<
 > = {
   ai: SparklesIcon,
   devices: MonitorSmartphoneIcon,
+  memberships: BadgeCheckIcon,
   notifications: BellIcon,
   overview: UserRoundIcon,
   privacy: DatabaseIcon,

@@ -17,6 +17,7 @@ import. You never register another plugin's definition yourself.
 | Domain                                          | Names                                        | Import the definition from                    |
 | :---------------------------------------------- | :------------------------------------------- | :-------------------------------------------- |
 | [Core](#core-events-vitnodecore)                | `user.*`, `file.editor.uploaded`, `role.*`   | `@vitnode/api/events/users`, `files`, `roles` |
+| [Temporary roles](#temporary-role-events)       | `role.grant.*`, `role.promotion*`, `role.package.*` | `@vitnode/api/events/roles`           |
 | [Notifications](#notification-events)           | `notifications.*`                            | `@vitnode/api/events/notifications`           |
 | [Moderation](#moderation-events)                | `moderation.*`                               | `@vitnode/api/events/moderation`              |
 | [Reactions](#reaction-events)                   | `reaction.*`, `reputation.changed`           | `@vitnode/api/events/reactions`               |
@@ -590,6 +591,35 @@ export const roleCleanupListener = buildEventListener({
 
 </Accordion>
 </Accordions>
+
+## Temporary role events
+
+Exported from `@vitnode/api/events/roles` and emitted after the change commits.
+See [Temporary roles](/docs/dev/working-with-users/temporary-roles),
+[Promotion rules](/docs/dev/working-with-users/promotions) and the
+[Role store](/docs/dev/working-with-users/role-store).
+
+| Event                          | Export                          | Payload                                                         | Fires when                                                                                     |
+| ------------------------------ | ------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `role.grant.created`           | `roleGrantCreatedEvent`         | `{ grantId, userId, roleId, slot, source, expiresAt }`          | A member received a temporary role from staff, a promotion rule or a purchase                  |
+| `role.grant.extended`          | `roleGrantExtendedEvent`        | `{ grantId, userId, roleId, expiresAt }`                        | A running temporary role got a new end date                                                    |
+| `role.grant.ended`             | `roleGrantEndedEvent`           | `{ grantId, userId, roleId, reason, restoredRoleId }`           | A temporary role stopped. `reason` is `expired`, `revoked`, `superseded`, `replaced` or `permanent` |
+| `role.promotion_rule.created`  | `rolePromotionRuleCreatedEvent` | `{ ruleId }`                                                    | A promotion rule is created in the AdminCP                                                     |
+| `role.promotion_rule.updated`  | `rolePromotionRuleUpdatedEvent` | `{ ruleId }`                                                    | A promotion rule is edited or reordered                                                        |
+| `role.promotion_rule.deleted`  | `rolePromotionRuleDeletedEvent` | `{ ruleId }`                                                    | A promotion rule is deleted                                                                    |
+| `role.promotion.applied`       | `rolePromotionAppliedEvent`     | `{ ruleId, userId, roleId, action, reverted }`                  | A rule changed a member's roles; `reverted: true` when a `sync` rule undid it                  |
+| `role.package.created`         | `rolePackageCreatedEvent`       | `{ packageId }`                                                 | A role store package is created                                                                |
+| `role.package.updated`         | `rolePackageUpdatedEvent`       | `{ packageId }`                                                 | A role store package is edited                                                                 |
+| `role.package.deleted`         | `rolePackageDeletedEvent`       | `{ packageId }`                                                 | A role store package is deleted                                                                |
+| `role.package.purchased`       | `rolePackagePurchasedEvent`     | `{ purchaseId, packageId, userId, grantId }`                    | A paid purchase was turned into a temporary role, or extended one                              |
+
+`expiresAt` is an ISO 8601 string. `restoredRoleId` is the primary role put
+back, or `null` when no role changed. A `role.grant.ended` with
+`reason: "revoked"` is also emitted when staff remove a temporary role in the
+**Edit roles** dialog.
+
+**A listener would** sync a Discord or game-server role, or send a thank-you
+message after `role.package.purchased`.
 
 ## Notification events
 

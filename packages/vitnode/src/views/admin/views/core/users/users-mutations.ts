@@ -53,7 +53,12 @@ export const updateAdminUser = async (
 
 export const updateAdminUserRoles = async (
   id: number,
-  body: { roleId: number; secondaryRoleIds: number[] },
+  body: {
+    roleId: number;
+    secondaryRoleIds: number[];
+    /** Needed while a temporary primary role runs; see the API route. */
+    temporaryPrimaryRole?: "base" | "end_grant";
+  },
 ): Promise<AdminMutationResult<AdminUserUpdated>> =>
   await updateAdminUser(id, body);
 

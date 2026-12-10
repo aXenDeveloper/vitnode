@@ -9,13 +9,24 @@ import {
   index,
   primaryKey,
   unique,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+import type {
+  RoleGrantEndReason,
+  RoleGrantSlot,
+  RoleGrantSource,
+} from "@/lib/shared/role-automation";
 import type {
   SsoOperationIntent,
   SsoProfileField,
 } from "@/lib/shared/sso-profile";
 
+import {
+  ROLE_GRANT_END_REASONS,
+  ROLE_GRANT_SLOTS,
+  ROLE_GRANT_SOURCES,
+} from "@/lib/shared/role-automation";
 import {
   SSO_OPERATION_INTENTS,
   SSO_PROFILE_FIELDS,
@@ -100,10 +111,96 @@ export const core_users_secondary_roles = camelCase.table.withRLS(
       })
       .notNull(),
     createdAt: t.timestamp().notNull().defaultNow(),
+    /**
+     * The temporary grant that added this role, so its expiry removes exactly
+     * this row. `null` for a role staff assigned for good.
+     */
+    grantId: t
+      .integer()
+      .references((): AnyPgColumn => core_users_role_grants.id, {
+        onDelete: "set null",
+      }),
   }),
   t => [
     primaryKey({ columns: [t.userId, t.roleId] }),
     index("core_users_secondary_roles_role_id_idx").on(t.roleId),
+    index("core_users_secondary_roles_grant_id_idx").on(t.grantId),
+  ],
+);
+
+/**
+ * A role a member holds for a while: given by staff, a promotion rule with a
+ * duration, or bought in the role store. `core_users.roleId` and
+ * `core_users_secondary_roles` stay the source of truth for permissions; a
+ * grant remembers why the role is there and how to undo it.
+ */
+export const core_users_role_grants = camelCase.table.withRLS(
+  "core_users_role_grants",
+  t => ({
+    id: t.serial().primaryKey(),
+    userId: t
+      .integer()
+      .references(() => core_users.id, { onDelete: "cascade" })
+      .notNull(),
+    roleId: t
+      .integer()
+      .references(() => core_roles.id, { onDelete: "cascade" })
+      .notNull(),
+    slot: t
+      .varchar({ enum: ROLE_GRANT_SLOTS, length: 16 })
+      .$type<RoleGrantSlot>()
+      .notNull(),
+    source: t
+      .varchar({ enum: ROLE_GRANT_SOURCES, length: 16 })
+      .$type<RoleGrantSource>()
+      .notNull(),
+    /** The promotion rule id or the purchase id behind the grant. */
+    sourceRef: t.varchar({ length: 64 }),
+    /**
+     * Primary grants only: the role restored when the grant ends. Staff and
+     * permanent promotions change this "base role" while the grant runs.
+     */
+    previousRoleId: t.integer().references(() => core_roles.id, {
+      onDelete: "set null",
+    }),
+    note: t.varchar({ length: 500 }),
+    startsAt: t.timestamp().notNull().defaultNow(),
+    /** `null` never expires. */
+    expiresAt: t.timestamp(),
+    /** When the "expires soon" reminder went out, so it goes out once. */
+    remindedAt: t.timestamp(),
+    createdById: t.integer().references((): AnyPgColumn => core_users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: t.timestamp().notNull().defaultNow(),
+    updatedAt: t
+      .timestamp()
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+    endedAt: t.timestamp(),
+    endReason: t
+      .varchar({ enum: ROLE_GRANT_END_REASONS, length: 16 })
+      .$type<RoleGrantEndReason>(),
+    endedById: t.integer().references((): AnyPgColumn => core_users.id, {
+      onDelete: "set null",
+    }),
+  }),
+  t => [
+    // One running grant per member and role: a second one extends it.
+    uniqueIndex("core_users_role_grants_active_role_unique")
+      .on(t.userId, t.roleId)
+      .where(sql`"endedAt" IS NULL`),
+    // One running temporary primary role per member.
+    uniqueIndex("core_users_role_grants_active_primary_unique")
+      .on(t.userId)
+      .where(sql`"endedAt" IS NULL AND "slot" = 'primary'`),
+    index("core_users_role_grants_due_idx")
+      .on(t.expiresAt)
+      .where(sql`"endedAt" IS NULL`),
+    index("core_users_role_grants_user_idx").on(t.userId, t.createdAt),
+    index("core_users_role_grants_role_idx").on(t.roleId),
+    index("core_users_role_grants_created_at_id_idx").on(t.createdAt, t.id),
   ],
 );
 
