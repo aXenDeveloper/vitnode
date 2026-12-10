@@ -1,9 +1,6 @@
 import type { Context } from "hono";
 
-import { inArray } from "drizzle-orm";
-
-import { core_roles } from "@/database/roles";
-import { getUserRoleIds } from "@/lib/check-staff-permission";
+import { loadUserRoles } from "@/lib/user-roles";
 
 import type { ReactionCatalogEntry } from "./catalog";
 
@@ -110,18 +107,7 @@ const readPolicy = async (
   const user = c.get("user");
   if (!user) return NO_REACTIONS;
 
-  const roleIds = await getUserRoleIds(c, user);
-  const roles = await c
-    .get("db")
-    .select({
-      allowReact: core_roles.allowReact,
-      allowReactOwnContent: core_roles.allowReactOwnContent,
-      id: core_roles.id,
-      maxReactionsPerItem: core_roles.maxReactionsPerItem,
-      reactionsPerDay: core_roles.reactionsPerDay,
-    })
-    .from(core_roles)
-    .where(inArray(core_roles.id, roleIds));
+  const roles = await loadUserRoles(c, user);
 
   return effectiveReactionPolicy(roles, catalog);
 };

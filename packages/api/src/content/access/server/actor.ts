@@ -8,10 +8,11 @@ import {
   core_users,
   core_users_secondary_roles,
 } from "../../../database/users";
+import { createRequestMemo } from "../../../lib/request-scope";
 
 const GUEST: ContentAccessActor = { kind: "guest" };
 
-const actors = new WeakMap<Context, Promise<ContentAccessActor>>();
+const actors = createRequestMemo<ContentAccessActor>();
 
 /**
  * Members' current roles, read from the database - never from
@@ -64,29 +65,26 @@ export const loadContentAccessActors = async (
 /**
  * Who the current request is for, as access rules see them: a guest, or a
  * member with their primary and secondary roles. Root roles follow the rules
- * like any other role. Read once per request. Server-only.
+ * like any other role. Read once per request (or page render, see
+ * `requestScopeOf`). Server-only.
  */
 export const resolveContentAccessActor = async (
   c: Context,
 ): Promise<ContentAccessActor> => {
-  const remembered = actors.get(c);
-  if (remembered) return await remembered;
-
   const user = c.get("user") as null | undefined | { id: number };
-  const load = async (): Promise<ContentAccessActor> => {
-    if (!user) return GUEST;
+  if (!user) return GUEST;
 
-    return (await loadContentAccessActors(c, [user.id])).get(user.id) ?? GUEST;
-  };
-  const promise = load();
-  actors.set(c, promise);
-
-  return await promise;
+  return await actors.get(
+    c,
+    String(user.id),
+    async () =>
+      (await loadContentAccessActors(c, [user.id])).get(user.id) ?? GUEST,
+  );
 };
 
 /** Forgets the memoised actor, after a write changed the user's roles. */
 export const forgetContentAccessActor = (c: Context): void => {
-  actors.delete(c);
+  actors.forget(c);
 };
 
 export const CONTENT_ACCESS_GUEST: ContentAccessActor = GUEST;

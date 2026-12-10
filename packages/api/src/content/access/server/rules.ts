@@ -10,15 +10,13 @@ import {
   core_content_access_rules,
 } from "../../../database/content-access";
 import { core_roles } from "../../../database/roles";
+import { createRequestMemo } from "../../../lib/request-scope";
 import { CONTENT_ACCESS_ACTIONS } from "../const";
 import { readContentAccessOverrides } from "../policy";
 
 export type ContentAccessRuleMap = Map<string, ContentAccessOverrides>;
 
-const memos = new WeakMap<
-  Context,
-  Map<string, Promise<ContentAccessRuleMap>>
->();
+const memos = createRequestMemo<ContentAccessRuleMap>();
 
 const readRules = async (
   db: ContentDatabase,
@@ -84,29 +82,17 @@ const readRules = async (
 
 /**
  * Every stored rule of one scope family, keyed by scope id. Read live once per
- * request, so a rule saved a moment ago applies on the next request. Server-only.
+ * request (or once per page render, see `requestScopeOf`), so a rule saved a
+ * moment ago applies on the next request. Server-only.
  */
 export const loadContentAccessRules = async (
   c: Context,
   family: string,
-): Promise<ContentAccessRuleMap> => {
-  let memo = memos.get(c);
-  if (!memo) {
-    memo = new Map();
-    memos.set(c, memo);
-  }
-
-  const remembered = memo.get(family);
-  if (remembered) return await remembered;
-
-  const promise = readRules(c.get("db"), family);
-  memo.set(family, promise);
-
-  return await promise;
-};
+): Promise<ContentAccessRuleMap> =>
+  await memos.get(c, family, async () => await readRules(c.get("db"), family));
 
 export const forgetContentAccessRules = (c: Context): void => {
-  memos.delete(c);
+  memos.forget(c);
 };
 
 export class ContentAccessRoleError extends Error {

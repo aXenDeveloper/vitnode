@@ -5,6 +5,7 @@ import {
 } from '@vitnode/api/cloudflare/database'
 import { coreRelations } from '@vitnode/api/database/relations'
 import { VITNODE_LOGO_SVG } from '@vitnode/api/lib/og-image/vitnode-logo'
+import { postgresDatabase } from '@vitnode/api/lib/postgres-database'
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
 import { blogApiPlugin } from '@vitnode/blog/config.api'
 import { forumApiPlugin } from '@vitnode/forum/config.api'
@@ -94,18 +95,22 @@ export const vitNodeApiConfig = buildApiConfig({
         : []),
     ],
   },
-  // One client per process on Node. On Workers a request cannot reuse a
-  // connection another request opened, so it gets its own, and the realtime
-  // hub closes its client when idle so it can hibernate.
+  // One client per process on Bun (Bun's native Bun.SQL) and Node
+  // (postgres.js). On Workers a request cannot reuse a connection another
+  // request opened, so it gets its own postgres.js client, and the realtime hub
+  // closes its client when idle so it can hibernate.
   dbProvider: scopedDatabase(({ env }) =>
-    drizzle({
-      connection: {
-        url: hyperdriveConnectionString(env) ?? POSTGRES_URL,
-        ...(ON_WORKERS ? { max: 5, max_pipeline: 1 } : {}),
-        onnotice: () => undefined,
-      },
-      relations: coreRelations,
-    }),
+    ON_WORKERS
+      ? drizzle({
+          connection: {
+            url: hyperdriveConnectionString(env) ?? POSTGRES_URL,
+            max: 5,
+            max_pipeline: 1,
+            onnotice: () => undefined,
+          },
+          relations: coreRelations,
+        })
+      : postgresDatabase({ url: POSTGRES_URL, relations: coreRelations }),
   ),
   // Leave REDIS_URL unset on Workers: the realtime hub owns every socket, and
   // the cache falls back to each isolate's memory.

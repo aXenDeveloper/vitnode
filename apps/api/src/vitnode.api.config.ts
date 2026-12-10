@@ -5,6 +5,7 @@ import { GoogleSSOApiPlugin } from "@vitnode/api/adapters/sso/google";
 import { LocalStorageAdapter } from "@vitnode/api/adapters/storage/local";
 import { coreRelations } from "@vitnode/api/database/relations";
 import { VITNODE_LOGO_SVG } from "@vitnode/api/lib/og-image/vitnode-logo";
+import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { blogApiPlugin } from "@vitnode/blog/config.api";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
@@ -14,7 +15,6 @@ import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
 import { StripePaymentAdapter } from "@vitnode/stripe";
 // import { SupabaseStorageAdapter } from "@vitnode/supabase-storage";
 import { config } from "dotenv";
-import { drizzle } from "drizzle-orm/postgres-js";
 import { newsroomApiPlugin } from "newsroom/config.api";
 import { paymentsDemoApiPlugin } from "payments-demo/config.api";
 
@@ -70,8 +70,9 @@ export const vitNodeApiConfig = buildApiConfig({
   },
 
   i18n,
-  dbProvider: drizzle({
-    connection: { url: POSTGRES_URL, onnotice: () => undefined },
+  // Bun's native Bun.SQL when the API runs on Bun, postgres.js on Node.
+  dbProvider: postgresDatabase({
+    url: POSTGRES_URL,
     relations: coreRelations,
   }),
   cron: NodeCronAdapter(),

@@ -9,7 +9,8 @@
     "outDir": "./dist",
     "jsx": "react-jsx",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "bun": ["./types/bun.d.ts"]
     }
   },
   "exclude": ["node_modules"],

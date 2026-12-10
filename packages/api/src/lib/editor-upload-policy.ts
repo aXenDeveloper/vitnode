@@ -1,14 +1,11 @@
 import type { Context } from "hono";
 
-import { inArray } from "drizzle-orm";
-
-import { core_roles } from "@/database/roles";
-import { getUserRoleIds } from "@/lib/check-staff-permission";
 import {
   EDITOR_UPLOAD_KINDS,
   type EditorUploadKind,
   isEditorUploadKind,
 } from "@/lib/shared/editor-uploads";
+import { loadUserRoles } from "@/lib/user-roles";
 
 /** Every kind: what an AdminCP session with `files:can_upload` may upload. */
 export const ALL_EDITOR_UPLOAD_KINDS: ReadonlySet<EditorUploadKind> = new Set(
@@ -42,15 +39,7 @@ export const resolveEditorUploadKinds = async (
 
   const user = c.get("user");
   const kinds = user
-    ? getUserRoleIds(c, user).then(async roleIds =>
-        effectiveEditorUploadKinds(
-          await c
-            .get("db")
-            .select({ editorUploadKinds: core_roles.editorUploadKinds })
-            .from(core_roles)
-            .where(inArray(core_roles.id, roleIds)),
-        ),
-      )
+    ? loadUserRoles(c, user).then(effectiveEditorUploadKinds)
     : Promise.resolve(NO_KINDS);
   resolved.set(c, kinds);
 

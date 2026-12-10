@@ -1,6 +1,6 @@
 import { coreRelations } from "@vitnode/api/database/relations";
+import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
-import { drizzle } from "drizzle-orm/postgres-js";
 
 import { contentModules } from "./content-modules.gen";
 import { frontendPlugins } from "./plugin-inventory.gen";
@@ -19,8 +19,9 @@ export const vitNodeApiConfig = buildApiConfig({
   frontendPlugins,
   
   i18n: vitNodeConfig.i18n,
-  dbProvider: drizzle({
-    connection: { url: POSTGRES_URL, onnotice: () => undefined },
+  // Bun's native Bun.SQL when the app runs on Bun, postgres.js on Node.
+  dbProvider: postgresDatabase({
+    url: POSTGRES_URL,
     relations: coreRelations,
   }),
   // Redis is opt-in: only enabled when REDIS_URL is set. Without it the cache

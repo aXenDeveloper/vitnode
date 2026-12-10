@@ -113,7 +113,12 @@ export interface VitNodeApiConfig {
    * called externally.
    */
   cron?: CronAdapter;
-  /** The Drizzle database, available to routes as `c.get("db")`. */
+  /**
+   * The Drizzle database, available to routes as `c.get("db")`. Build it with
+   * `postgresDatabase` (`@vitnode/api/lib/postgres-database`), which runs on
+   * Bun's native `Bun.SQL` under Bun and on `postgres.js` elsewhere, or with
+   * `drizzle` from `drizzle-orm/postgres-js` directly.
+   */
   dbProvider: ReturnType<typeof drizzle>;
   /**
    * Publishes the OpenAPI document at `/swagger/doc` and Swagger UI at
@@ -313,12 +318,12 @@ export interface VitNodeApiConfig {
  * // src/vitnode.api.config.ts
  * import { blogApiPlugin } from "@vitnode/blog/config.api";
  * import { coreRelations } from "@vitnode/api/database/relations";
+ * import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
  * import { buildApiConfig } from "@vitnode/api/vitnode.config";
- * import { drizzle } from "drizzle-orm/postgres-js";
  *
  * export const vitNodeApiConfig = buildApiConfig({
- *   dbProvider: drizzle({
- *     connection: process.env.POSTGRES_URL ?? "",
+ *   dbProvider: postgresDatabase({
+ *     url: process.env.POSTGRES_URL ?? "",
  *     relations: coreRelations,
  *   }),
  *   metadata: { title: "My community" },

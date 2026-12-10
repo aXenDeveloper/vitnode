@@ -16,6 +16,7 @@ import type { ResolvedContentContainerContext } from "./assignment";
 
 import { core_content_containers } from "../../../database/content-containers";
 import { resolveStaffPermissions } from "../../../lib/check-staff-permission";
+import { createRequestMemo, isReadRequest } from "../../../lib/request-scope";
 import { hasStaffPermission } from "../../../lib/staff-permission";
 import {
   ContentContainerAssignmentError,
@@ -91,6 +92,33 @@ export const loadContentContainerChain = async (
   return chain;
 };
 
+const chainMemo = createRequestMemo<ContentContainerChainEntry[]>();
+
+/**
+ * {@link loadContentContainerChain}, read once per container and request (or
+ * page render) when the request only reads and `db` is its own database: the
+ * permission checks of one page (edit, delete, move, close...) each resolve
+ * the same record's container. Writes and transactions always walk it live, so
+ * a move sees the tree it is changing.
+ */
+const loadContentContainerChainForRead = async (
+  c: Context,
+  db: ContentDatabase,
+  containerId: number,
+): Promise<ContentContainerChainEntry[]> => {
+  if (!isReadRequest(c) || db !== c.get("db")) {
+    return await loadContentContainerChain(db, containerId);
+  }
+
+  return [
+    ...(await chainMemo.get(
+      c,
+      String(containerId),
+      async () => await loadContentContainerChain(db, containerId),
+    )),
+  ];
+};
+
 const modelOf = (c: Context, contentTypeId: string) =>
   (c.get("core")?.contentModels ?? []).find(
     entry => entry.model.definition.id === contentTypeId,
@@ -136,14 +164,19 @@ const containerOfRelated = async (
 /**
  * A container by id as a {@link ContentRecordContainer}, with its chain of
  * ancestors - or `null` when it is gone or belongs to another collection.
+ * Given the request's context, a read shares the chain with the request's
+ * other checks (see `loadContentContainerChainForRead`).
  */
 export const loadContentRecordContainer = async (
   db: ContentDatabase,
   definition: AnyContentContainerDefinition,
   containerId: null | number,
+  c?: Context,
 ): Promise<ContentRecordContainer | null> => {
   if (containerId === null) return null;
-  const chain = await loadContentContainerChain(db, containerId);
+  const chain = c
+    ? await loadContentContainerChainForRead(c, db, containerId)
+    : await loadContentContainerChain(db, containerId);
   const [self] = chain;
   if (self?.definitionId !== definition.id) return null;
 
@@ -210,6 +243,7 @@ export const resolveContentRowContainer = async (
       db,
       source.container,
       typeof value === "number" ? value : null,
+      c,
     );
   }
 
@@ -217,6 +251,7 @@ export const resolveContentRowContainer = async (
     db,
     source.container,
     await containerOfRelated(c, db, definition, row[source.name]),
+    c,
   );
 };
 

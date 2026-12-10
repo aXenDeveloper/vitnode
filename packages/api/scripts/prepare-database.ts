@@ -12,6 +12,7 @@ import { core_moderators_permissions } from "@/database/moderators.js";
 import { core_reactions } from "@/database/reactions.js";
 import { core_roles } from "@/database/roles.js";
 import { SEARCH_TEXT_CONFIGS } from "@/database/search.js";
+import { ownPgErrorCode } from "@/lib/api/pg-error.js";
 import { MODERATION_DEFAULT_REPORT_REASONS } from "@/lib/moderation/const.js";
 import { REACTIONS_DEFAULT } from "@/lib/reactions/const.js";
 
@@ -152,9 +153,10 @@ const isAlreadyCreatedError = (error: unknown): boolean => {
   ]);
 
   for (let current = error, depth = 0; current != null && depth < 5; depth++) {
-    const { code } = current as { code?: unknown };
+    const code =
+      typeof current === "object" ? ownPgErrorCode(current) : undefined;
 
-    if (typeof code === "string" && TOLERATED.has(code)) return true;
+    if (code && TOLERATED.has(code)) return true;
 
     current = (current as { cause?: unknown }).cause;
   }
@@ -203,7 +205,6 @@ const ensureSearchTextConfigs = async (
 /** Every field Postgres attaches to an error, as lines a person can read. */
 export const describePostgresError = (err: unknown): string[] => {
   const e = err as {
-    code?: string;
     detail?: string;
     hint?: string;
     message?: string;
@@ -213,9 +214,13 @@ export const describePostgresError = (err: unknown): string[] => {
     where?: string;
   };
 
+  // postgres.js puts the SQLSTATE in `code`, Bun.SQL in `errno`.
+  const code =
+    typeof err === "object" && err !== null ? ownPgErrorCode(err) : undefined;
+
   return [
     ...(e.severity ? [`Severity:  ${e.severity}`] : []),
-    ...(e.code ? [`SQLSTATE:  ${e.code}`] : []),
+    ...(code ? [`SQLSTATE:  ${code}`] : []),
     `Message:   ${e.message ?? String(err)}`,
     ...(e.detail ? [`Detail:    ${e.detail}`] : []),
     ...(e.hint ? [`Hint:      ${e.hint}`] : []),
