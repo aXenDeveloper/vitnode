@@ -1,0 +1,176 @@
+---
+title: Close records to comments
+description: Close a VitNode forum topic or any Content Engine record to new comments and replies with close true, the close and reopen routes, and the comment section's closed state.
+icon: Lock
+implementation:
+  objective: Let moderators and, when a role allows it, authors close records of an existing content type to new comments and replies.
+  decisions:
+    - Which content type? Offer content types with a public API that are the root of a comment thread.
+  constraints:
+    - 'Set `close: true` on the root content type, not on the comment type. It needs `publicApi` and adds `closedAt` and `closedBy` columns, so build the plugins and run `db:migrate`.'
+    - 'List `closedAt` in `publicApi.fields` to read it on the page; pass `closed` (the record is closed) and `canCommentClosed` (its `GET /permissions` answer has `canComment`) to `useContentComments`.'
+    - 'Call `POST /{id}/close` and `POST /{id}/reopen` with `fetcher`; show the button only when `canClose` is `true`.'
+    - The server refuses replies under a closed root with the `closed` issue unless the member is a moderator with `can_comment_closed`.
+  related:
+    - title: Threads
+      href: /docs/content-engine/threads
+    - title: Public permissions API
+      href: /docs/content-engine/public-permissions-api
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+`close: true` lets a record be closed to new comments and replies in its thread, such as a forum topic that has run its course. Closed records stay public and readable; only writing under them stops. This page turns it on for Forum topics, which ship with it.
+
+## Who may close and comment
+
+| Who | May |
+| --- | --- |
+| Moderator with **Close and reopen** (`can_close`) | Close and reopen any record, in the forums (containers) the grant covers |
+| The author | Close their own record when one of their roles has **Allow closing own content** (off by default). They may reopen only what they closed, never what a moderator closed |
+| Moderator with **Comment in closed** (`can_comment_closed`) | Keep commenting and replying under a closed record |
+| Everyone else | Read the thread; new comments and replies are refused |
+
+Both moderator permissions are generated for the content type in **AdminCP → Staff → Moderators** and are scoped like its other permissions. The role switch is on the **Content** tab of **AdminCP → Core → Users → Roles**; see [Roles](/docs/dev/working-with-users/roles#editing-own-content).
+
+<Steps>
+
+<Step>
+
+### Turn on closing for topics
+
+Set `close: true` on the content type comments hang off, the `thread.root` target, and list `closedAt` in `publicApi.fields` so pages can read it. This is an excerpt:
+
+```ts title="plugins/forum/src/content/topic.ts"
+export const topicContentType = defineContentType({
+  id: 'forum.topic',
+  // ...
+  close: true, // [!code ++]
+  publicApi: {
+    path: 'topics',
+    fields: ['id', 'title', 'slug', 'body', 'forum', 'publishedAt', 'closedAt', 'createdAt', 'updatedAt'], // [!code highlight]
+    // ...
+  },
+})
+```
+
+`close` needs `publicApi`. It adds `closedAt` and `closedBy` columns, the routes `POST /{id}/close` and `POST /{id}/reopen`, a `canClose` flag on `GET /permissions`, and the `closed` and `reopened` [events](/docs/dev/events/built-in-events). `closedAt` is `null` while the record is open.
+
+</Step>
+
+<Step>
+
+### Build and migrate
+
+Run these from the workspace root. `db:migrate` writes the migration that adds the two columns, then applies it; commit the new folder in `apps/api/migrations/`.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build and migrate">
+
+```bash tab="bun"
+bun run build:plugins
+bun run db:migrate
+```
+
+```bash tab="pnpm"
+pnpm build:plugins
+pnpm db:migrate
+```
+
+```bash tab="npm"
+npm run build:plugins
+npm run db:migrate
+```
+
+</Tabs>
+
+</Step>
+
+<Step>
+
+### Add Close and Reopen to the page
+
+Show the button when the record's `GET /permissions` answer has `canClose`, and call the route that matches its state:
+
+```tsx title="plugins/forum/src/pages/topic-page.tsx"
+const { canClose } = useTopicPermissions([topic.id]).of(topic.id)
+const closed = topic.closedAt !== null
+
+const toggle = async () => {
+  const res = closed
+    ? await fetcher({
+        plugin: manifest.id,
+        method: 'post',
+        module: 'content/topics',
+        path: '/{id}/reopen',
+        args: { params: { id: topic.id } },
+      })
+    : await fetcher({
+        plugin: manifest.id,
+        method: 'post',
+        module: 'content/topics',
+        path: '/{id}/close',
+        args: { params: { id: topic.id } },
+      })
+  if (res.status !== 200) return toast.error(t('close_failed.title'))
+
+  await invalidateForumTopics(queryClient)
+  await router.invalidate()
+}
+```
+
+Both routes answer `{ id, closed, changed }`; `changed` is `false` when the record already was in that state. They expire the record's cached pages, so the page reloads with the new `closedAt`.
+
+</Step>
+
+<Step>
+
+### Close the comment section
+
+Pass `closed` to `useContentComments` when the record is closed, and `canCommentClosed` with the record's `canComment` from `GET /permissions`:
+
+```tsx title="plugins/forum/src/pages/topic-page.tsx"
+// In the loader: answer on the server, so the right composer renders at once.
+await queryContentPermissions(queryClient, { ids: [topic.id], queryKey, fetch })
+
+// In the component: `null` while the permissions load shows a skeleton.
+const permissions = useTopicPermissions([topic.id])
+
+<TopicComments
+  canCommentClosed={
+    permissions.isPending ? null : permissions.of(topic.id).canComment
+  }
+  closed={topic.closedAt !== null}
+/>
+```
+
+`queryContentPermissions` takes the same `ids`, `queryKey` and `fetch` as `useContentPermissions`. It skips renders shared by every visitor (prerender, HTML cache), where the browser asks instead.
+
+```tsx title="plugins/forum/src/pages/topic-comments.tsx"
+const comments = useContentComments({
+  // ...
+  allowed: canComment,
+  canCommentClosed, // [!code ++]
+  closed, // [!code ++]
+})
+```
+
+The composer becomes a **Comments are closed** note and **Reply** disappears. `canComment` on a closed record is `true` only for moderators with `can_comment_closed`: they keep the composer and **Reply**, with a line above each form saying the discussion is closed (`ContentCommentsClosedNote`).
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Sign in as the seeded admin, open a topic and choose **Close** in its **More actions** menu. A **Closed** badge appears in the header, and the comment box and **Reply** stay, each with a line saying the discussion is closed, because a root admin passes every moderator check.
+2. Open the same topic as a member. The comment box reads **Comments are closed** and no comment has **Reply**.
+3. Send a reply anyway, for example with `POST /api/@vitnode/forum/content/comments`. The server answers `403` with the issue `closed`.
+4. Choose **Reopen** as the admin. Members can comment again.
+
+The forum feed marks closed topics with a lock and replaces their reply box with **Closed to new replies**.
+
+## Related
+
+- [Threads](/docs/content-engine/threads): the comment threads closing applies to.
+- [Public permissions API](/docs/content-engine/public-permissions-api): the `canClose` and `canComment` flags.
+- [Built-in events](/docs/dev/events/built-in-events): `closed` and `reopened`.

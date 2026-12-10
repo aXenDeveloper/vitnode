@@ -37,7 +37,7 @@ import { isContentBaseRowPublic } from "./visibility";
  * one that does not exist - moderators included, who act from the site with
  * their own roles.
  */
-const readRow = async (
+export const readContentRowForAction = async (
   c: Context,
   model: AnyContentModel,
   id: ContentId,
@@ -101,7 +101,7 @@ export const contentPublicVisibilityRoutes = <
     if (!user) throw new HTTPException(401, { message: "Sign in first." });
 
     const id = contentIdentifier(c, definition);
-    const row = await readRow(c, anyModel, id);
+    const row = await readContentRowForAction(c, anyModel, id);
     if (!row || !isContentBaseRowPublic({ ...row, hiddenAt: null })) {
       throw new HTTPException(404, { message: `${name} not found.` });
     }
@@ -229,7 +229,7 @@ export const contentPublicDeleteRoute = <
       if (!user) throw new HTTPException(401, { message: "Sign in first." });
 
       const id = contentIdentifier(c, definition);
-      const row = await readRow(c, model, id);
+      const row = await readContentRowForAction(c, model, id);
       if (!row) throw new HTTPException(404, { message: `${name} not found.` });
       if (!(await canDeleteContentRecord(c, { model, pluginId, row }))) {
         if (contentPublicWriteRefusal(row) === "notFound") {
@@ -343,7 +343,11 @@ export const contentPublicDeleteRoute = <
 
       let parentId = parentColumn ? row[parentField] : null;
       while (parentId !== null && parentId !== undefined) {
-        const parent = await readRow(c, model, parentId as ContentId);
+        const parent = await readContentRowForAction(
+          c,
+          model,
+          parentId as ContentId,
+        );
         if (
           !parent ||
           parent.deletedAt === null ||

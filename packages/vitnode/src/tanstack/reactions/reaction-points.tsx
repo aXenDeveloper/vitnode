@@ -2,6 +2,7 @@ import type { ContentTarget } from "@vitnode/api/content/target";
 
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
+import { ArrowBigDownIcon, ArrowBigUpIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
@@ -36,6 +37,11 @@ export const reactionPoints = (
   );
 };
 
+/**
+ * Points as a vote: an up-arrow and the number, a down-arrow below zero. The
+ * arrow carries the sign, so the number is shown without one; the full signed
+ * value and its unit are spoken.
+ */
 const PointsBadge = ({
   className,
   value,
@@ -52,21 +58,22 @@ const PointsBadge = ({
         compactDisplay: "short",
         maximumFractionDigits: 1,
         notation: "compact",
-        signDisplay: "exceptZero",
       }),
     [locale],
   );
   const full = format.number(value, { signDisplay: "exceptZero" });
+  const Arrow = value < 0 ? ArrowBigDownIcon : ArrowBigUpIcon;
   // Its digits roll to each new value; the full number is spoken, and shown
   // in a tooltip once the visible one is shortened (`1.2K`).
   const number = (
     <span className="inline-flex">
-      <span className="sr-only">{full}</span>
+      <span className="sr-only">
+        {full} {t("unit", { count: value })}
+      </span>
       <SlidingNumber
         aria-hidden="true"
-        className="font-semibold"
         formatter={formatter}
-        value={value}
+        value={Math.abs(value)}
       />
     </span>
   );
@@ -74,26 +81,26 @@ const PointsBadge = ({
   return (
     <span
       className={cn(
-        "inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors duration-150 ease-out",
-        value > 0 && [
-          FEEDBACK_TONE_TEXT.success,
-          "bg-success/10 dark:bg-success/20",
-        ],
-        value < 0 && [
-          FEEDBACK_TONE_TEXT.destructive,
-          "bg-destructive/10 dark:bg-destructive/20",
-        ],
-        value === 0 && "bg-muted text-muted-foreground",
+        // No outline: beside the reaction buttons it must not read as one of them.
+        "inline-flex h-7 shrink-0 items-center gap-1 text-sm font-medium tabular-nums",
         className,
       )}
       title={t("hint")}
     >
+      <Arrow
+        aria-hidden="true"
+        className={cn(
+          "size-4 shrink-0 transition-colors duration-150 ease-out",
+          value > 0 && ["fill-current", FEEDBACK_TONE_TEXT.success],
+          value < 0 && ["fill-current", FEEDBACK_TONE_TEXT.destructive],
+          value === 0 && "text-muted-foreground",
+        )}
+      />
       {Math.abs(value) >= 1000 ? (
         <TooltipWithContent text={full}>{number}</TooltipWithContent>
       ) : (
         number
       )}
-      <span className="opacity-80">{t("unit", { count: value })}</span>
     </span>
   );
 };
@@ -102,7 +109,8 @@ const PointsBadge = ({
  * One item's live points from reactions, or `null` until they are known. It
  * only reads the summary and catalog a `ReactionBar` for the same target
  * loads - it never fetches them - so render that bar somewhere on the page,
- * and the value follows its live counts. For your own points display; use
+ * and the value follows its live counts. Warm them with `queryReactions` in
+ * the route's loader to have the points on the server too. For your own points display; use
  * `ReactionPoints` for the standard pill. Universal.
  *
  * @example
@@ -114,22 +122,31 @@ const PointsBadge = ({
  */
 export const useReactionPoints = (target: ContentTarget): null | number => {
   const session = useSessionQuery();
-  const viewerId = session.data?.user?.id ?? null;
-  // Read-only: the `ReactionBar` fetches both, after hydration. A fetch
-  // started here could land before the bar hydrates and make it render
-  // something the server did not.
+  const viewerId = session.isPending ? null : (session.data?.user?.id ?? null);
+  // Read-only: the `ReactionBar` fetches both. A fetch started here could
+  // land before the bar hydrates and make it render something the server did
+  // not. The guest view - what a loader warms for a shared page - stands in
+  // until the viewer's own is in: the counts, and so the points, are the same.
   const summary = useQuery({
     ...reactionSummaryQueryOptions(target, viewerId),
+    enabled: false,
+  });
+  const guestSummary = useQuery({
+    ...reactionSummaryQueryOptions(target, null),
     enabled: false,
   });
   const catalog = useQuery({
     ...reactionsCatalogQueryOptions(viewerId),
     enabled: false,
   });
+  const guestCatalog = useQuery({
+    ...reactionsCatalogQueryOptions(null),
+    enabled: false,
+  });
+  const counts = summary.data ?? guestSummary.data;
+  const items = catalog.data ?? guestCatalog.data;
 
-  return summary.data && catalog.data
-    ? reactionPoints(summary.data, catalog.data)
-    : null;
+  return counts && items ? reactionPoints(counts, items) : null;
 };
 
 const ReactionPointsInner = ({
@@ -150,12 +167,13 @@ const ReactionPointsInner = ({
     return <PointsBadge className={className} value={initial} />;
   }
 
-  return <Skeleton className={cn("h-7 w-20 rounded-full", className)} />;
+  return <Skeleton className={cn("h-7 w-10 rounded-md", className)} />;
 };
 
 /**
- * One item's points from reactions as a tinted pill, such as "+12 points":
- * green above zero, red below, gray at zero, the sign always written. Render
+ * One item's points from reactions as a vote: an up-arrow and "12", no outline,
+ * filled green above zero, a red down-arrow below, a gray outline arrow at
+ * zero - the arrow carries the sign, so color is never the only signal. Render
  * it next to the item's `ReactionBar`: it reads the summary and catalog the
  * bar loads (it never fetches them itself) and follows the bar's live counts,
  * its digits rolling to each new value (a jump under reduced motion).

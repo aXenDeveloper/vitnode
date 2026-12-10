@@ -4,44 +4,44 @@ import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { contentTarget } from "@vitnode/core/content";
 import { useReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
+import { ArrowBigDownIcon, ArrowBigUpIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { topicContentType } from "@/content/topic";
 import { manifest } from "@/manifest.gen";
 
-const SIZES = {
-  // The topic page's header, next to a 2xl-4xl title.
-  lg: {
-    label: "mt-1.5",
-    number: "text-2xl sm:text-3xl md:text-4xl",
-    root: "min-w-16 pt-1",
-    skeleton: "h-6 w-10 sm:h-8 sm:w-12 md:h-9 md:w-14",
+const LAYOUTS = {
+  // A feed card's header: a small bordered column, the arrow over the number.
+  column: {
+    icon: "size-4",
+    root: "min-w-10 flex-col gap-0.5 rounded-lg border px-2 py-1.5 text-sm font-semibold",
+    skeleton: "h-12 w-10 rounded-lg",
   },
-  // A feed card's header, level with the forum icon.
-  sm: {
-    label: "mt-1",
-    number: "text-xl",
-    root: "min-w-12",
-    skeleton: "h-5 w-8",
+  // The topic rail's Points tile: the arrow beside the number.
+  inline: {
+    icon: "size-5",
+    root: "gap-1.5",
+    skeleton: "my-0.5 h-6 w-12",
   },
 } as const;
 
 /**
- * A topic's points from reactions as a big number over a "points" label,
- * colored like the points pill - green above zero, red below, muted at zero,
- * the sign always written. It follows the `ReactionBar` rendered for the same
- * topic, rolling its digits whenever the live count changes; until that bar's
- * data is in it shows `initial`, or a placeholder of the same size.
+ * A topic's points from reactions as a vote: a filled green up-arrow and the
+ * number, a red down-arrow below zero, a gray outline arrow at zero - the
+ * arrow carries the sign, so the number has none and color is never the only
+ * signal. It follows the `ReactionBar` rendered for the same topic - the
+ * column rolls its digits to each live count - and until that bar's data is
+ * in it shows `initial`, or a placeholder of the same size.
  */
 export const TopicPoints = ({
   initial,
-  size = "lg",
+  layout,
   topicId,
 }: {
   /** The server's points, shown until the bar's live data is in. */
   initial?: number;
-  size?: keyof typeof SIZES;
+  layout: keyof typeof LAYOUTS;
   topicId: number;
 }) => {
   const t = useTranslations("core.reactions.points");
@@ -52,50 +52,43 @@ export const TopicPoints = ({
   );
   const points = live ?? initial ?? null;
   const formatter = React.useMemo(
-    () =>
-      new Intl.NumberFormat(locale, {
-        notation: "compact",
-        signDisplay: "exceptZero",
-      }),
+    () => new Intl.NumberFormat(locale, { notation: "compact" }),
     [locale],
   );
-  const sizes = SIZES[size];
+  const styles = LAYOUTS[layout];
+  if (points === null) return <Skeleton className={styles.skeleton} />;
+  const Arrow = points < 0 ? ArrowBigDownIcon : ArrowBigUpIcon;
 
   return (
-    <div
-      className={cn("flex shrink-0 flex-col items-center", sizes.root)}
+    <span
+      className={cn("flex shrink-0 items-center tabular-nums", styles.root)}
       title={t("hint")}
     >
-      {points === null ? (
-        <Skeleton className={cn("rounded-md", sizes.skeleton)} />
-      ) : (
-        <>
-          <span className="sr-only">
-            {format.number(points)} {t("unit", { count: points })}
-          </span>
-          <SlidingNumber
-            aria-hidden="true"
-            className={cn(
-              "leading-none font-semibold tracking-tight transition-colors duration-150 ease-out",
-              sizes.number,
-              points > 0 && FEEDBACK_TONE_TEXT.success,
-              points < 0 && FEEDBACK_TONE_TEXT.destructive,
-              points === 0 && "text-muted-foreground",
-            )}
-            formatter={formatter}
-            value={points}
-          />
-        </>
-      )}
-      <span
+      <Arrow
         aria-hidden="true"
         className={cn(
-          "text-muted-foreground text-xs font-medium tracking-wider uppercase",
-          sizes.label,
+          "shrink-0 transition-colors duration-150 ease-out",
+          styles.icon,
+          points > 0 && ["fill-current", FEEDBACK_TONE_TEXT.success],
+          points < 0 && ["fill-current", FEEDBACK_TONE_TEXT.destructive],
+          points === 0 && "text-muted-foreground",
         )}
-      >
-        {t("unit", { count: points ?? 0 })}
+      />
+      <span className="sr-only">
+        {format.number(points, { signDisplay: "exceptZero" })}{" "}
+        {t("unit", { count: points })}
       </span>
-    </div>
+      {layout === "inline" ? (
+        // Beside Replies and Views in the rail: the same plain digits, which
+        // the rolling ones (each a fixed 1ch) would not match.
+        <span aria-hidden="true">{formatter.format(Math.abs(points))}</span>
+      ) : (
+        <SlidingNumber
+          aria-hidden="true"
+          formatter={formatter}
+          value={Math.abs(points)}
+        />
+      )}
+    </span>
   );
 };

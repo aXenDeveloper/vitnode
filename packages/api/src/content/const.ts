@@ -8,6 +8,11 @@ export const CONTENT_VISIBILITY_FIELDS = ["hiddenAt", "hiddenBy"] as const;
 
 export const CONTENT_THREAD_FIELDS = ["deletedAt", "deletedBy"] as const;
 
+/** The columns `close: true` adds: when the record was closed, and by whom. */
+export const CONTENT_CLOSE_FIELDS = ["closedAt", "closedBy"] as const;
+
+export const CONTENT_CLOSE_ACTIONS = ["close", "reopen"] as const;
+
 export const CONTENT_HIDDEN_REASON_MAX_LENGTH = 500;
 
 export const CONTENT_VISIBILITY_ACTIONS = ["hide", "unhide"] as const;
@@ -248,6 +253,8 @@ export const CONTENT_PUBLIC_EXPOSABLE_COLUMNS = [
   "createdAt",
   "updatedAt",
   "publishedAt",
+  // Only on a content type with `close: true`.
+  "closedAt",
 ] as const;
 
 export const CONTENT_PUBLIC_ALWAYS_ORDERABLE = "publishedAt";
@@ -275,6 +282,8 @@ export const CONTENT_PUBLIC_WRITABLE_KINDS = [
 export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
   /** The scope's access rules keep this member from reading or replying there. */
   accessDenied: "access_denied",
+  /** The record the thread hangs off is closed to new comments and replies. */
+  closed: "closed",
   editWindowClosed: "edit_window_closed",
   invalidJson: "invalid_json",
   moderatorsOnly: "moderators_only",
@@ -471,6 +480,8 @@ export const coreAdminPathIssue = (
 
 export const CONTENT_PERMISSIONS = {
   approve: "can_approve",
+  close: "can_close",
+  commentClosed: "can_comment_closed",
   create: "can_create",
   delete: "can_delete",
   edit: "can_edit",

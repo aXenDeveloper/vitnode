@@ -138,6 +138,22 @@ export interface ContentCommentsConfig<
     ids: ContentCommentIdOf<R>[],
   ) => Promise<ContentCommentsApiResponse>;
   /**
+   * The visitor may still comment under the closed record: its
+   * `GET /permissions` answer has `canComment`, as for a moderator with
+   * `can_comment_closed`. They keep the composer and **Reply**, under a note
+   * that the discussion is closed. `null` while the permissions load: the
+   * composer shows a skeleton instead of guessing. Ignored while `closed` is
+   * `false`. Defaults to `false`.
+   */
+  canCommentClosed?: boolean | null;
+  /**
+   * The commented record is closed to new comments - it has `closedAt`. The
+   * composer becomes a "closed" note, for guests too, and **Reply** hides,
+   * unless `canCommentClosed`; the server refuses such writes anyway.
+   * Defaults to `false`.
+   */
+  closed?: boolean;
+  /**
    * Opens a new top-level comment or a reply - `POST /` with the root record,
    * `body` and `parent: parentId`. Without it nobody can comment here.
    */
@@ -434,6 +450,12 @@ export interface ContentCommentsController<
   canComment: boolean;
   /** Whether **Reply** shows under `node`: replies allowed, under `maxDepth`, not hidden or removed. */
   canReply: (node: ContentCommentNode<TRecord, TId>) => boolean;
+  /** Whether the commented record is closed to new comments, from `closed`. */
+  closed: boolean;
+  /** Whether the record is closed and its `canCommentClosed` is still loading. */
+  closedPending: boolean;
+  /** Whether the record is closed and this visitor may not comment under it anyway. */
+  closedToViewer: boolean;
   /** Whether a signed-in visitor is kept from commenting by access rules. */
   commentLocked: boolean;
   /** Which actions the plugin wired up. A button also needs the server's `can*` answer. */
@@ -735,6 +757,8 @@ export const useContentComments = <
   const {
     allowed = true,
     autoTranslate,
+    canCommentClosed = false,
+    closed = false,
     branches: requestBranches,
     create,
     delete: remove,
@@ -998,15 +1022,23 @@ export const useContentComments = <
 
   const missing = { ok: false as const, status: 404 };
 
+  const closedToViewer = closed && canCommentClosed === false;
+  const closedPending = closed && canCommentClosed === null;
+  const mayWriteHere = !closed || canCommentClosed === true;
+
   return {
     bulk,
     busy,
-    canComment: Boolean(create) && signedIn && allowed,
+    canComment: Boolean(create) && signedIn && allowed && mayWriteHere,
+    closed,
+    closedPending,
+    closedToViewer,
     commentLocked: signedIn && !allowed,
     canReply: node =>
       Boolean(create) &&
       signedIn &&
       allowed &&
+      mayWriteHere &&
       maxDepth !== undefined &&
       !node.hidden &&
       !node.removed &&

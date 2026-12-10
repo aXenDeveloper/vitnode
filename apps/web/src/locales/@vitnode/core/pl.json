@@ -958,6 +958,9 @@
         "hide_own_content": {
           "allow": "Zezwól na ukrywanie własnych treści"
         },
+        "close_own_content": {
+          "allow": "Zezwól na zamykanie własnych treści"
+        },
         "ai": {
           "unlimited": "Punkty bez limitu",
           "unlimited_desc": "Użytkowników z tą rolą nie zatrzyma miesięczny limit. Budżet strony nadal obowiązuje.",
@@ -4964,7 +4967,8 @@
           "not_writable": "Tego nie można tu zmienić.",
           "unavailable": "To nie jest już dostępne. Wybierz coś innego.",
           "moderators_only": "Tylko moderatorzy mogą tu publikować.",
-          "edit_window_closed": "Czas na edycję minął."
+          "edit_window_closed": "Czas na edycję minął.",
+          "closed": "Ta dyskusja jest zamknięta dla nowych komentarzy."
         },
         "conflict": {
           "title": "Ktoś inny zapisał zmiany w międzyczasie",
@@ -5259,6 +5263,11 @@
         "guest": "Aby komentować, potrzebujesz konta.",
         "sign_in": "Zaloguj się, aby skomentować",
         "open": "Napisz komentarz…"
+      },
+      "closed": {
+        "title": "Komentarze są zamknięte",
+        "desc": "Ta dyskusja została zamknięta, więc nie przyjmuje nowych komentarzy ani odpowiedzi.",
+        "moderator": "Ta dyskusja jest zamknięta. Nadal możesz komentować, bo ją moderujesz."
       },
       "form": {
         "body_label": "Twój komentarz",

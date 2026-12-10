@@ -78,6 +78,7 @@ export type FeedReply = z.infer<typeof zodFeedReply>;
 
 export const zodFeedTopic = z.object({
   author: zodPerson,
+  closed: z.boolean().catch(false),
   commentCount: z.number(),
   excerpt: z.string(),
   forum: z.number(),

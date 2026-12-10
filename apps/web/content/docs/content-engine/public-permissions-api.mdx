@@ -35,6 +35,8 @@ Cookie: vitnode_auth=<session>
 
 | Flag | `true` when | Guests |
 | --- | --- | --- |
+| `canClose` | The content type has `close` and the record is published: `POST /{id}/close` (or `/{id}/reopen` for a closed record) would accept this visitor, a moderator with `can_close` in the record's container or the author when one of their roles has **Allow closing own content**. An author may reopen only what they closed themselves. See [Close records to comments](/docs/content-engine/close) | Always `false` |
+| `canComment` | The access rules allow a reply here, and the record (or, for a reply, its thread root) is not [closed](/docs/content-engine/close), unless the visitor is a moderator with `can_comment_closed` | Follows the access rules; a closed record answers `false` |
 | `canEdit` | `GET /{id}/edit` and `PATCH /{id}` would accept this visitor: a moderator with `can_edit` in the record's container, or the owner while the record is not hidden, `update.own` is on and the container's `authorEdit` policy still allows it | Always `false` |
 | `canReport` | The content type has `reports`, the record is public, and the visitor did not write it | `true` on public records. The report dialog asks them to sign in |
 | `canWarn` | The content type has `reports`, the visitor is a moderator with `can_warn` for the record's scope, and did not write it. See [Warn content authors](/docs/dev/moderation/warn-content) | `false` |

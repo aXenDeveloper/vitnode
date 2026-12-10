@@ -80,7 +80,7 @@ import { manifest } from '@/manifest.gen'
       /> {/* [!code ++] */}
 ```
 
-`ReactionBar` reads the counts and the visitor's own reactions in the browser, so the cached page stays the same for everyone. It loads its own messages, shows a skeleton while it loads. Guests see the counts and, where the picker would be, a button that leads to sign-in and back, so the bar keeps the same size for everyone. They get no "who reacted".
+`ReactionBar` loads its own messages. On its own it reads the counts and the visitor's own reactions in the browser and shows a skeleton until they arrive; [render reactions on the server](#render-reactions-on-the-server) to have them in the page's HTML. Guests see the counts and, where the picker would be, a button that leads to sign-in and back, so the bar keeps the same size for everyone. They get no "who reacted".
 
 </Step>
 
@@ -106,11 +106,46 @@ Then pass a `reactions` callback to `useContentComments`, next to `report`. This
 
 </Step>
 
+<Step>
+
+### Render reactions on the server
+
+Warm the reactions in the route's `load` with `queryReactions`, so the bars and their points arrive with the page's HTML instead of a skeleton. Pass the article's target and one for each comment on the first page. This is an excerpt of `src/pages/article-page.tsx`:
+
+```tsx title="plugins/newsroom/src/pages/article-page.tsx"
+import { queryReactions, ReactionBar } from '@vitnode/core/tanstack/reactions' // [!code ++]
+```
+
+```tsx title="plugins/newsroom/src/pages/article-page.tsx"
+const translations = await loadAutoTranslateSnapshot(context.queryClient, {
+  // ...
+})
+await queryReactions(context.queryClient, [
+  // [!code ++]
+  contentTarget(manifest.id, articleContentType, page.item.id), // [!code ++]
+  ...(comments?.pages ?? []).flatMap(
+    (commentPage) =>
+      // [!code ++]
+      commentPage.items.flatMap(
+        (node) =>
+          // [!code ++]
+          node.record
+            ? [contentTarget(manifest.id, commentContentType, node.record.id)]
+            : [], // [!code ++]
+      ), // [!code ++]
+  ), // [!code ++]
+]) // [!code ++]
+```
+
+Summaries of one content type share one request per 100 targets. A normal render loads the visitor's own view. A page shared by every visitor, a prerender or the HTML cache, gets the guest view: the counts, none marked as anyone's. The bar shows that until the browser knows who is signed in, then switches to the visitor's own reactions without a skeleton. `queryReactions` never throws; whatever fails to load is read in the browser.
+
+</Step>
+
 </Steps>
 
 ## Check the result
 
-Sign in as a member who did not write the article and open it. A reaction bar shows below the body and under each comment. Click the smiley button and pick a reaction:
+Sign in as a member who did not write the article and open it. A reaction bar shows below the body and under each comment, already there in the page source, with no skeleton. Click the smiley button and pick a reaction:
 
 <ImgDocs
   src={picker}

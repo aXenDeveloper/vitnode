@@ -138,6 +138,11 @@
     @apply bg-background text-foreground antialiased wrap-break-word;
   }
 
+  /* No gray flash on tap: controls show their own pressed state. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   /* No double-tap-zoom wait on controls. */
   :where(button, a, input, select, textarea, [role="button"]) {
     touch-action: manipulation;

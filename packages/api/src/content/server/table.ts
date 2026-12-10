@@ -29,6 +29,7 @@ import { core_content_containers } from "../../database/content-containers";
 import { core_files } from "../../database/files";
 import { core_users } from "../../database/users";
 import {
+  CONTENT_CLOSE_FIELDS,
   CONTENT_EDITORIAL_FIELDS,
   CONTENT_PUBLICATION_FIELDS,
   CONTENT_THREAD_FIELDS,
@@ -39,6 +40,7 @@ import { contentIdSqlType } from "../ids";
 import { partitionContentFields } from "../localization";
 import { contentStorageColumns } from "../paths";
 import {
+  buildCloseColumns,
   buildContentColumn,
   buildEditorialColumns,
   buildPublicationColumns,
@@ -273,6 +275,7 @@ export const createContentTable = <
     ...(definition.thread.enabled
       ? buildThreadColumns(() => core_users.id)
       : {}),
+    ...(definition.close.enabled ? buildCloseColumns(() => core_users.id) : {}),
   };
 
   for (const name of Object.keys(fields)) {
@@ -371,6 +374,7 @@ export const contentTableColumns = <
       ? [...CONTENT_VISIBILITY_FIELDS, "hiddenReason"]
       : []),
     ...(definition.thread.enabled ? CONTENT_THREAD_FIELDS : []),
+    ...(definition.close.enabled ? CONTENT_CLOSE_FIELDS : []),
     ...Object.keys(contentStorageColumns(sharedFields)),
   ];
 

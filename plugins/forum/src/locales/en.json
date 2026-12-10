@@ -147,14 +147,16 @@
         "jump": "Jump to new replies",
         "write": "Write a reply…",
         "log_in": "Log in to reply…",
-        "be_first": "No replies yet. Be the first to answer…"
+        "be_first": "No replies yet. Be the first to answer…",
+        "closed": "Closed to new replies"
       },
       "card": {
         "last_post": "Last post",
         "by": "By <name></name>",
         "topics": "{count, plural, one {<n>#</n> topic} other {<n>#</n> topics}}",
         "comments": "{count, plural, one {<n>#</n> comment} other {<n>#</n> comments}}"
-      }
+      },
+      "closed": "Closed topic"
     },
     "topics": {
       "form": {
@@ -241,7 +243,6 @@
         "actions": "Topic actions",
         "more_actions": "More topic actions",
         "replies": "{count, plural, one {# reply} other {# replies}}",
-        "read_time": "{minutes} min read",
         "edited": "edited",
         "report": "Report",
         "report_type": "topic",
@@ -261,6 +262,33 @@
             "title": "Topic unpinned",
             "desc": "It goes back to its place in the forum."
           }
+        },
+        "closed_badge": "Closed",
+        "close": "Close",
+        "reopen": "Reopen",
+        "closed": {
+          "title": "Topic closed",
+          "desc": "Members can no longer comment on it."
+        },
+        "reopened": {
+          "title": "Topic reopened",
+          "desc": "Members can comment on it again."
+        },
+        "close_failed": {
+          "title": "Couldn't change the topic",
+          "desc": "Nothing changed. Please try again."
+        },
+        "pinned_badge": "Pinned",
+        "rail": {
+          "points": "Points",
+          "replies": "Replies",
+          "views": "Views",
+          "people": "{count, plural, one {# person} other {# people}} in this topic",
+          "and_others": "and others",
+          "follow_hint": "Follow to hear about new replies in this topic.",
+          "details": "Details",
+          "details_title": "About this topic",
+          "details_desc": "The forum, points, replies and people in this topic."
         }
       }
     },
@@ -314,6 +342,8 @@
   "@vitnode/forum:topic:can_view_reports": "View topic reports",
   "@vitnode/forum:topic:can_manage_reports": "Claim, assign and resolve topic reports",
   "@vitnode/forum:topic:can_view_hidden": "Open hidden topics",
+  "@vitnode/forum:topic:can_close": "Close and reopen topics",
+  "@vitnode/forum:topic:can_comment_closed": "Comment in closed topics",
   "@vitnode/forum:comment": "Comments",
   "@vitnode/forum:comment:can_view": "View comments",
   "@vitnode/forum:comment:can_create": "Create comments",

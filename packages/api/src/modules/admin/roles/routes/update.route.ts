@@ -41,6 +41,7 @@ export const zodUpdateRoleAdminSchema = z
     editOwnContentMinutes: zodRoleEditOwnContentMinutesSchema,
     allowDeleteOwnContent: z.boolean(),
     allowHideOwnContent: z.boolean(),
+    allowCloseOwnContent: z.boolean(),
     allowMentions: z.boolean(),
     maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema,
     maxAvatarSize: zodRoleImageSizeSchema,
@@ -158,6 +159,9 @@ export const updateRoleAdminRoute = buildRoute({
     }
     if (body.allowHideOwnContent !== undefined) {
       values.allowHideOwnContent = body.allowHideOwnContent;
+    }
+    if (body.allowCloseOwnContent !== undefined) {
+      values.allowCloseOwnContent = body.allowCloseOwnContent;
     }
     if (body.editorUploadKinds !== undefined) {
       values.editorUploadKinds = [...new Set(body.editorUploadKinds)];

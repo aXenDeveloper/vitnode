@@ -3,7 +3,10 @@ import type { ContentContainerFollowRoutesOf } from "../containers/server/public
 import type { AnyContentContainerDefinition } from "../containers/types";
 import type { AnyContentTypeDefinition } from "../types";
 import type { AnyContentModel } from "./model";
-import type { ContentFollowRoutesOf } from "./public-routes";
+import type {
+  ContentCloseRoutesOf,
+  ContentFollowRoutesOf,
+} from "./public-routes";
 
 import { buildModule } from "../../lib/module";
 import { buildContentContainerPublicRoutes } from "../containers/server/public-routes";
@@ -11,12 +14,14 @@ import { buildContentPublicRoutes } from "./public-routes";
 
 /**
  * Every generated public route of one content type, including the follow
- * routes only when it has `follow: true`.
+ * routes only when it has `follow: true` and the close routes only when it has
+ * `close: true`.
  */
 export type ContentPublicRoutes<
   P extends string,
   TDefinition extends AnyContentTypeDefinition,
 > = (
+  | ContentCloseRoutesOf<TDefinition, P>[number]
   | ContentFollowRoutesOf<TDefinition, P>[number]
   | ReturnType<typeof buildContentPublicRoutes<TDefinition, P>>[number]
 )[];

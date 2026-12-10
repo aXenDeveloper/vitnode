@@ -36,6 +36,8 @@ const deferredFetch = () => {
           inFlight--;
           resolve({
             items: ids.map(id => ({
+              canClose: false,
+              canComment: false,
               canDelete: false,
               canEdit: id % 2 === 0,
               canHide: false,
@@ -81,6 +83,8 @@ describe("useContentPermissions", () => {
     });
     expect(result.current.isPending).toBe(true);
     expect(result.current.of(2)).toStrictEqual({
+      canClose: false,
+      canComment: false,
       canDelete: false,
       canEdit: false,
       canHide: false,
@@ -110,6 +114,8 @@ describe("useContentPermissions", () => {
     expect(result.current.isError).toBe(false);
     expect([2, 3, 228, 229].map(id => result.current.of(id))).toStrictEqual([
       {
+        canClose: false,
+        canComment: false,
         canDelete: false,
         canEdit: true,
         canHide: false,
@@ -118,6 +124,8 @@ describe("useContentPermissions", () => {
         canWarn: false,
       },
       {
+        canClose: false,
+        canComment: false,
         canDelete: false,
         canEdit: false,
         canHide: false,
@@ -126,6 +134,8 @@ describe("useContentPermissions", () => {
         canWarn: false,
       },
       {
+        canClose: false,
+        canComment: false,
         canDelete: false,
         canEdit: true,
         canHide: false,
@@ -134,6 +144,8 @@ describe("useContentPermissions", () => {
         canWarn: false,
       },
       {
+        canClose: false,
+        canComment: false,
         canDelete: false,
         canEdit: false,
         canHide: false,
@@ -164,6 +176,8 @@ describe("useContentPermissions", () => {
     const [failed] = calls[1].ids;
     const [answered] = calls[2].ids.filter(id => id % 2 === 0);
     expect(result.current.of(failed)).toStrictEqual({
+      canClose: false,
+      canComment: false,
       canDelete: false,
       canEdit: false,
       canHide: false,
@@ -172,6 +186,8 @@ describe("useContentPermissions", () => {
       canWarn: false,
     });
     expect(result.current.of(answered)).toStrictEqual({
+      canClose: false,
+      canComment: false,
       canDelete: false,
       canEdit: true,
       canHide: false,

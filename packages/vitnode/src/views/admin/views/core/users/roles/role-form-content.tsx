@@ -77,6 +77,7 @@ export type AdminRoleAiValues = Omit<AdminAiRoleAccessInput, "roleId">;
 export interface AdminRoleFormValues {
   ai?: AdminRoleAiValues;
   allowBrowseAnonymously: boolean;
+  allowCloseOwnContent: boolean;
   allowDeleteAccount?: boolean;
   allowDeleteOwnContent: boolean;
   allowEditOwnContent: boolean;
@@ -105,6 +106,7 @@ export interface AdminRoleFormValues {
 /** The row an edit re-opens with. Absent for a create. */
 export interface AdminRoleFormData {
   allowBrowseAnonymously: boolean;
+  allowCloseOwnContent: boolean;
   allowDeleteAccount?: boolean;
   allowDeleteOwnContent: boolean;
   allowEditOwnContent: boolean;
@@ -328,6 +330,9 @@ export const AdminRoleFormContent = ({
     allowHideOwnContent: z
       .boolean()
       .default(data?.allowHideOwnContent ?? false),
+    allowCloseOwnContent: z
+      .boolean()
+      .default(data?.allowCloseOwnContent ?? false),
     editOwnContentMinutes: z
       .number()
       .int()
@@ -558,6 +563,16 @@ export const AdminRoleFormContent = ({
             />
           ),
           id: "allowHideOwnContent",
+          tab: "content",
+        },
+        {
+          component: props => (
+            <AutoFormSwitch
+              {...props}
+              label={t("form.close_own_content.allow")}
+            />
+          ),
+          id: "allowCloseOwnContent",
           tab: "content",
         },
         {

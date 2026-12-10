@@ -1,0 +1,306 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Avatar } from "@vitnode/core/components/avatar";
+import { Button } from "@vitnode/core/components/ui/button";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@vitnode/core/components/ui/drawer";
+import { UserPreview } from "@vitnode/core/components/user-preview";
+import { contentTarget } from "@vitnode/core/content";
+import { HrefLink } from "@vitnode/core/tanstack/link";
+import { ReactionPoints } from "@vitnode/core/tanstack/reactions";
+import { cn } from "cn";
+import {
+  ArrowRightIcon,
+  MessageSquareIcon,
+  PanelBottomOpenIcon,
+} from "lucide-react";
+import { useFormatter, useTranslations } from "use-intl";
+
+import { topicContentType } from "@/content/topic";
+import { manifest } from "@/manifest.gen";
+
+import type { Forum, ForumPerson } from "./forum-data";
+
+import { ForumIconTile } from "./forum-cover";
+import { forumHref } from "./forum-links";
+import { topicCommentsQueryOptions } from "./topic-comments";
+import { TopicPoints } from "./topic-points";
+
+/** How many faces the rail shows before "and others". */
+const MAX_FACES = 16;
+
+type Person = NonNullable<ForumPerson>;
+
+export interface TopicRailProps {
+  /** The forum's color for the card's wash; the primary color when `null`. */
+  color: null | string;
+  commentCount: number;
+  /** The topic's Follow button, rendered as wide as the rail. */
+  follow: React.ReactNode;
+  /** The forum's metadata, for its icon tile; `null` hides the tile. */
+  forumMetadata: Forum["metadata"] | null;
+  /** Scrolls to the comments, as the page's own `#comments` link does. */
+  onCommentsClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+  /** Scrolls to the post's reactions, the `#reactions` target. */
+  onReactionsClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+  starter: ForumPerson;
+  topicId: number;
+  /** The forums from the top level down to the topic's own. */
+  trail: { id: number; name: string; slug: string }[];
+  /** `undefined` until the view is counted; the tile keeps its room. */
+  viewCount: number | undefined;
+}
+
+/**
+ * Everyone who wrote in the topic, the starter first, from the comments
+ * already loaded in the cache - no request of its own.
+ */
+const useTopicParticipants = (
+  topicId: number,
+  starter: ForumPerson,
+): Person[] => {
+  const { data } = useInfiniteQuery(topicCommentsQueryOptions(topicId));
+  const people = new Map<number, Person>();
+  if (starter) people.set(starter.id, starter);
+  for (const page of data?.pages ?? []) {
+    for (const node of page.items) {
+      const author = node.record?.author;
+      if (author && !people.has(author.id)) people.set(author.id, author);
+    }
+  }
+
+  return [...people.values()];
+};
+
+const StatTile = ({
+  children,
+  label,
+}: {
+  children: React.ReactNode;
+  label: string;
+}) => (
+  // Every value row is the same height, so the labels line up at the bottom.
+  <div className="flex h-full flex-col gap-0.5 rounded-lg border px-3 py-2.5">
+    <span className="flex h-7 items-center text-xl font-semibold tracking-tight tabular-nums">
+      {children}
+    </span>
+    <span className="text-muted-foreground mt-auto text-xs">{label}</span>
+  </div>
+);
+
+/**
+ * A tile's number in the same compact notation as Points (`1.3M`), so seven
+ * digits still fit a third of the rail; the exact number is in the tooltip.
+ */
+const CompactCount = ({
+  className,
+  value,
+}: {
+  className?: string;
+  value: number;
+}) => {
+  const format = useFormatter();
+
+  return (
+    <span className={className} title={format.number(value)}>
+      {format.number(value, { notation: "compact" })}
+    </span>
+  );
+};
+
+/** The topic's forum as a card washed in the forum's color, linking to it. */
+const ForumCard = ({
+  color,
+  forumMetadata,
+  trail,
+}: Pick<TopicRailProps, "color" | "forumMetadata" | "trail">) => {
+  const forum = trail.at(-1);
+  if (!forum) return null;
+  const parent = trail.length > 1 ? trail.at(-2) : null;
+
+  return (
+    <HrefLink
+      className="group bg-card relative isolate flex items-center gap-3 overflow-hidden rounded-lg border p-3 transition-[border-color,scale] duration-150 ease-out hover:border-[color-mix(in_oklch,var(--forum)_40%,var(--border))] active:scale-99"
+      href={forumHref(forum.slug)}
+      style={{ "--forum": color ?? "var(--primary)" } as React.CSSProperties}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,color-mix(in_oklch,var(--forum)_16%,transparent),transparent_70%)] select-none"
+      />
+      {forumMetadata ? (
+        <ForumIconTile
+          className="bg-card size-11 rounded-lg"
+          forum={{ metadata: forumMetadata }}
+          glyphClassName="*:size-5 *:text-xl"
+        />
+      ) : null}
+      <span className="flex min-w-0 flex-1 flex-col">
+        {parent ? (
+          <span className="text-muted-foreground truncate text-xs">
+            {parent.name}
+          </span>
+        ) : null}
+        <span className="truncate text-sm font-semibold">{forum.name}</span>
+      </span>
+      <ArrowRightIcon
+        aria-hidden="true"
+        className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5"
+      />
+    </HrefLink>
+  );
+};
+
+/**
+ * The topic's facts beside the post and its comments: the forum, the points,
+ * replies and views, everyone who wrote in it and Follow. The page renders it
+ * in its 20rem column from `lg` up, and in the Details drawer below that.
+ */
+export const TopicRail = (props: TopicRailProps) => {
+  const t = useTranslations("@vitnode/forum.topics.detail.rail");
+  const participants = useTopicParticipants(props.topicId, props.starter);
+
+  return (
+    <div className="flex flex-col gap-4 text-sm">
+      <ForumCard
+        color={props.color}
+        forumMetadata={props.forumMetadata}
+        trail={props.trail}
+      />
+
+      <div className="grid grid-cols-3 gap-2">
+        <a
+          className="hover:bg-muted/40 active:bg-muted/60 rounded-lg transition-colors duration-150 ease-out"
+          href="#reactions"
+          onClick={props.onReactionsClick}
+        >
+          <StatTile label={t("points")}>
+            <TopicPoints layout="inline" topicId={props.topicId} />
+          </StatTile>
+        </a>
+        <a
+          className="hover:bg-muted/40 active:bg-muted/60 rounded-lg transition-colors duration-150 ease-out"
+          href="#comments"
+          onClick={props.onCommentsClick}
+        >
+          <StatTile label={t("replies")}>
+            <CompactCount value={props.commentCount} />
+          </StatTile>
+        </a>
+        <StatTile label={t("views")}>
+          <CompactCount
+            className={cn(props.viewCount === undefined && "invisible")}
+            value={props.viewCount ?? 0}
+          />
+        </StatTile>
+      </div>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-muted-foreground text-xs font-semibold">
+          {t("people", { count: participants.length })}
+        </h2>
+        <ul className="grid grid-cols-8 gap-1">
+          {participants.slice(0, MAX_FACES).map(person => (
+            <li key={person.id}>
+              {/* Each face links to the profile and previews it on hover, a
+                tap on touch screens. Named by the avatar's alt text. */}
+              <UserPreview
+                className="flex rounded-full transition-[scale] duration-150 ease-out active:scale-97"
+                nameCode={person.nameCode}
+              >
+                <Avatar
+                  alt={person.name}
+                  className="size-8"
+                  size={32}
+                  user={person}
+                />
+              </UserPreview>
+            </li>
+          ))}
+        </ul>
+        {participants.length > MAX_FACES ? (
+          <span className="text-muted-foreground">{t("and_others")}</span>
+        ) : null}
+      </section>
+
+      <div className="flex flex-col gap-2 border-t pt-4">
+        {/* Only the Follow segment stretches; the follower count and the
+          delivery menu of a member's split button keep their width. */}
+        <div className="flex *:w-full [&>[data-slot=button-group]>*:first-child]:flex-1 [&>a]:justify-center [&>button]:justify-center">
+          {props.follow}
+        </div>
+        <p className="text-muted-foreground text-xs leading-relaxed text-pretty">
+          {t("follow_hint")}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * The rail's place below `lg`: the forum as the same card the rail opens
+ * with, then the points, the reply count and a **Details** button that opens
+ * the whole rail in a bottom drawer.
+ */
+export const TopicDetails = ({
+  className,
+  ...props
+}: TopicRailProps & { className?: string }) => {
+  const t = useTranslations("@vitnode/forum.topics.detail");
+
+  return (
+    <div className={cn("flex flex-col gap-3", className)}>
+      <ForumCard
+        color={props.color}
+        forumMetadata={props.forumMetadata}
+        trail={props.trail}
+      />
+      {/* Each link reaches 44px tall on touch screens, as buttons do. */}
+      <div className="flex items-center gap-3">
+        <a
+          className="hover:bg-muted/60 active:bg-muted relative -my-1 rounded-md px-1.5 py-1 transition-colors duration-150 ease-out pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1"
+          href="#reactions"
+          onClick={props.onReactionsClick}
+        >
+          <ReactionPoints
+            target={contentTarget(manifest.id, topicContentType, props.topicId)}
+          />
+        </a>
+        <a
+          className="text-muted-foreground hover:text-foreground active:text-foreground relative -my-2 inline-flex items-center gap-1.5 py-2 text-sm tabular-nums transition-colors duration-150 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1"
+          href="#comments"
+          onClick={props.onCommentsClick}
+        >
+          <MessageSquareIcon aria-hidden="true" className="size-4" />
+          {t("replies", { count: props.commentCount })}
+        </a>
+        <span className="ms-auto flex">
+          <Drawer>
+            <DrawerTrigger asChild>
+              <Button size="sm" variant="ghost">
+                <PanelBottomOpenIcon aria-hidden="true" />
+                {t("rail.details")}
+              </Button>
+            </DrawerTrigger>
+            <DrawerContent className="max-h-[85dvh]">
+              <DrawerHeader>
+                <DrawerTitle>{t("rail.details_title")}</DrawerTitle>
+                <DrawerDescription className="sr-only">
+                  {t("rail.details_desc")}
+                </DrawerDescription>
+              </DrawerHeader>
+              <div className="overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+                <TopicRail {...props} />
+              </div>
+            </DrawerContent>
+          </Drawer>
+        </span>
+      </div>
+    </div>
+  );
+};

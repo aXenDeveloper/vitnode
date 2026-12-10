@@ -1,6 +1,11 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { RotateCwIcon, SmilePlusIcon, UsersIcon } from "lucide-react";
@@ -655,15 +660,21 @@ const ReactionBarItems = ({
 
 const useReactionBarQueries = (target: ContentTarget, enabled: boolean) => {
   const session = useSessionQuery();
-  const viewerId = session.data?.user?.id ?? null;
+  // Until the session is known - a page shared by every visitor, or before
+  // hydration ends - read the guest view a loader warmed (`queryReactions`)
+  // and ask nothing. Then switch to the viewer's own, keeping the guest view
+  // on screen until it arrives, so the server's bar never turns skeleton.
+  const viewerId = session.isPending ? null : (session.data?.user?.id ?? null);
   const ready = enabled && !session.isPending;
   const catalog = useQuery({
     ...reactionsCatalogQueryOptions(viewerId),
     enabled: ready,
+    placeholderData: keepPreviousData,
   });
   const summary = useQuery({
     ...reactionSummaryQueryOptions(target, viewerId),
     enabled: ready,
+    placeholderData: keepPreviousData,
   });
 
   return { catalog, summary, viewerId };

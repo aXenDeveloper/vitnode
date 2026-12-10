@@ -25,6 +25,7 @@
     "threads-editing",
     "threads-frontend",
     "threads-live",
+    "close",
     "notifications",
     "follows",
     "container-follows",

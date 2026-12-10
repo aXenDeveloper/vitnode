@@ -941,7 +941,8 @@
           "not_writable": "This can't be changed here.",
           "unavailable": "This is no longer available. Pick another one.",
           "moderators_only": "Only moderators can post here.",
-          "edit_window_closed": "The time to edit this has run out."
+          "edit_window_closed": "The time to edit this has run out.",
+          "closed": "This discussion is closed to new comments."
         },
         "conflict": {
           "title": "Someone else saved in the meantime",
@@ -1922,6 +1923,11 @@
         "guest": "You need an account to comment.",
         "sign_in": "Sign in to comment",
         "open": "Write a comment…"
+      },
+      "closed": {
+        "title": "Comments are closed",
+        "desc": "This discussion was closed, so it takes no new comments or replies.",
+        "moderator": "This discussion is closed. You can still comment because you moderate it."
       },
       "form": {
         "body_label": "Your comment",
@@ -5233,6 +5239,9 @@
         },
         "hide_own_content": {
           "allow": "Allow hiding own content"
+        },
+        "close_own_content": {
+          "allow": "Allow closing own content"
         },
         "personal_info": {
           "allow_edit": "Allow editing personal information",

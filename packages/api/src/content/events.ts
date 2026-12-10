@@ -7,6 +7,7 @@ import type { ContentFieldName, ContentLocalizedFieldName } from "./types";
  * {@link ContentEventsFor}. Listen with `contentEvent(definition, action)`.
  */
 export type ContentEventAction =
+  | "closed"
   | "created"
   | "deleted"
   | "delivery_redirect_created"
@@ -14,6 +15,7 @@ export type ContentEventAction =
   | "duplicated"
   | "hidden"
   | "published"
+  | "reopened"
   | "restored"
   | "schedule_cancelled"
   | "scheduled"
@@ -58,6 +60,19 @@ export interface ContentHiddenPayload<TId = number> {
 
 /** Payload of `content.{id}.unhidden` (needs `visibility`). */
 export interface ContentUnhiddenPayload<TId = number> {
+  actorUserId: null | number;
+  contentId: TId;
+}
+
+/** Payload of `content.{id}.closed` (needs `close`). */
+export interface ContentClosedPayload<TId = number> {
+  actorUserId: null | number;
+  closedAt: Date;
+  contentId: TId;
+}
+
+/** Payload of `content.{id}.reopened` (needs `close`). */
+export interface ContentReopenedPayload<TId = number> {
   actorUserId: null | number;
   contentId: TId;
 }
@@ -374,6 +389,18 @@ type ContentVisibilityEventsFor<TDefinition extends { id: string }> =
         >
     : Record<never, never>;
 
+type ContentCloseEventsFor<TDefinition extends { id: string }> =
+  TDefinition extends { close: { enabled: true } }
+    ? Record<
+        `content.${TDefinition["id"]}.closed`,
+        ContentClosedPayload<ContentIdOf<TDefinition>>
+      > &
+        Record<
+          `content.${TDefinition["id"]}.reopened`,
+          ContentReopenedPayload<ContentIdOf<TDefinition>>
+        >
+    : Record<never, never>;
+
 /**
  * The events a content type emits, as a literal-keyed map from event name to
  * the payload listeners receive. `contentEvent(definition, action)` types its
@@ -382,7 +409,8 @@ type ContentVisibilityEventsFor<TDefinition extends { id: string }> =
  * so the payloads stay minimal.
  */
 export type ContentEventsFor<TDefinition extends { id: string }> =
-  ContentDeliveryEventsFor<TDefinition> &
+  ContentCloseEventsFor<TDefinition> &
+    ContentDeliveryEventsFor<TDefinition> &
     ContentDuplicationEventsFor<TDefinition> &
     ContentEditorialEventsFor<TDefinition> &
     ContentLocalizationEventsFor<TDefinition> &

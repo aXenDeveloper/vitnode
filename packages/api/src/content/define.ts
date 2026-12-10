@@ -44,6 +44,7 @@ import type {
   ContentTypeDefinition,
   ContentViewsInput,
   ResolvedContentAuditConfig,
+  ResolvedContentCloseConfig,
   ResolvedContentDeliveryConfig,
   ResolvedContentDuplicationConfig,
   ResolvedContentEditorialConfig,
@@ -67,6 +68,7 @@ import {
 import { resolveContentTypeAccess } from "./define-access";
 import { resolveAdmin } from "./define-admin";
 import { resolveAutoTranslate } from "./define-auto-translate";
+import { resolveClose } from "./define-close";
 import { resolveEditorial } from "./define-editorial";
 import {
   assertField,
@@ -312,11 +314,13 @@ export const defineContentType = <
   TPublicPeople extends ContentPublicPersonField<TFields> = never,
   TPublicListField extends TPublicField = never,
   TFollow extends boolean = false,
+  TClose extends boolean = false,
 >({
   access,
   admin = {},
   audit,
   autoTranslate,
+  close,
   delivery,
   duplication,
   editorial,
@@ -376,6 +380,17 @@ export const defineContentType = <
   autoTranslate?: ContentAutoTranslateInput<
     ContentFieldNamesOfKind<TFields, "richText">
   >;
+
+  /**
+   * Lets a record be closed to new comments and replies in its thread (a forum
+   * topic, a blog article), with `closedAt` and `closedBy` columns. Moderators
+   * with `can_close` close and reopen any record; authors their own when one of
+   * their roles allows closing own content, and they may reopen only what they
+   * closed themselves. Moderators with `can_comment_closed` still reply. Needs
+   * `publicApi`; adds `POST /{id}/close` and `/{id}/reopen`, and lets
+   * `publicApi.fields` list `closedAt`. Defaults to `false`.
+   */
+  close?: TClose;
 
   /**
    * Public delivery: canonical URLs (`/{publicApi.path}/:slug` by default), SEO
@@ -534,7 +549,10 @@ export const defineContentType = <
   ContentPublicWriteResolved<TPublicWrite>,
   ContentPublicPeopleResolved<TPublicPeople>,
   ContentPublicListFieldsResolved<TPublicListField>
-> & { follow: ResolvedContentFollowConfig<TFollow> } => {
+> & {
+  close: ResolvedContentCloseConfig<TClose>;
+  follow: ResolvedContentFollowConfig<TFollow>;
+} => {
   if (!CONTENT_ID_PATTERN.test(id)) {
     throw new ContentEngineError(
       `Content type id "${id}" must look like "plugin.entity" (lowercase, dot separated).`,
@@ -804,6 +822,11 @@ export const defineContentType = <
     publicApi: resolvedPublicApi,
   });
 
+  const resolvedClose = resolveClose<TClose>(id, close, {
+    fields: fieldMap,
+    publicApi: resolvedPublicApi,
+  });
+
   const resolvedViews = resolveViews(id, views, {
     publicApi: resolvedPublicApi,
   });
@@ -834,7 +857,10 @@ export const defineContentType = <
     ContentPublicWriteResolved<TPublicWrite>,
     ContentPublicPeopleResolved<TPublicPeople>,
     ContentPublicListFieldsResolved<TPublicListField>
-  > & { follow: ResolvedContentFollowConfig<TFollow> } = {
+  > & {
+    close: ResolvedContentCloseConfig<TClose>;
+    follow: ResolvedContentFollowConfig<TFollow>;
+  } = {
     access: resolveContentTypeAccess(id, fieldMap, access),
     admin: resolvedAdmin,
     autoTranslate: resolveAutoTranslate(id, autoTranslate, {
@@ -860,6 +886,7 @@ export const defineContentType = <
     >,
     // The rebound copy, so a self-relation resolves rather than throwing.
     fields: fieldMap as unknown as TFields,
+    close: resolvedClose,
     follow: resolvedFollow,
     id,
     idStrategy: resolvedIdStrategy as TIdStrategy,

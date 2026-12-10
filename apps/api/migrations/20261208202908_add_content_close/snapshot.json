@@ -1,0 +1,158 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "443316e8-1fea-4ee1-85fe-ca24fd19b437",
+  "prevIds": [
+    "d46ece58-87a3-4903-a0ee-da306f243769"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_roles",
+        "allowCloseOwnContent"
+      ],
+      "writes": [
+        "s|col|public.core_roles.allowCloseOwnContent",
+        "n|col|public.core_roles.allowCloseOwnContent",
+        "e|col|public.core_roles.allowCloseOwnContent"
+      ],
+      "reads": [
+        "n|tbl|public.core_roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_topics",
+        "closedAt"
+      ],
+      "writes": [
+        "s|col|public.forum_topics.closedAt",
+        "n|col|public.forum_topics.closedAt",
+        "e|col|public.forum_topics.closedAt"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topics",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "forum_topics",
+        "closedBy"
+      ],
+      "writes": [
+        "s|col|public.forum_topics.closedBy",
+        "n|col|public.forum_topics.closedBy",
+        "e|col|public.forum_topics.closedBy"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topics",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topics"
+      ],
+      "writes": [
+        "s|fk|public.forum_topics.forum_topics_closedBy_core_users_id_fkey",
+        "n|fk|public.forum_topics.forum_topics_closedBy_core_users_id_fkey",
+        "e|fk|public.forum_topics.forum_topics_closedBy_core_users_id_fkey",
+        "n|con|public.forum_topics.forum_topics_closedBy_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topics",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.forum_topics.closedBy",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_roles",
+        "name": "allowCloseOwnContent",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topics",
+        "name": "closedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topics",
+        "name": "closedBy",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topics",
+        "name": "forum_topics_closedBy_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "closedBy"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

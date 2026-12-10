@@ -33,6 +33,7 @@ const PERMISSION_FIELDS = [
   "editOwnContentMinutes",
   "allowDeleteOwnContent",
   "allowHideOwnContent",
+  "allowCloseOwnContent",
   "allowMentions",
   "maxMentionsPerItem",
   "maxAvatarSize",

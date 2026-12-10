@@ -1098,6 +1098,18 @@ export interface ResolvedContentFollowConfig<
 }
 
 /**
+ * `true` lets moderators - and authors, when a role allows it - close a record
+ * to new comments and replies in its thread. Needs `publicApi`.
+ */
+export type ContentCloseInput = boolean;
+
+export interface ResolvedContentCloseConfig<
+  TEnabled extends boolean = boolean,
+> {
+  enabled: TEnabled;
+}
+
+/**
  * `true` counts how often records of this type are opened, guests included.
  * Needs `publicApi`.
  */
@@ -2218,6 +2230,8 @@ export interface ContentTypeDefinition<
   audit: ResolvedContentAuditConfig;
   /** Fields readers may get machine-translated, or the disabled default. */
   autoTranslate: ResolvedContentAutoTranslateConfig;
+  /** Closing records to new comments and replies, or the disabled default. */
+  close: ResolvedContentCloseConfig;
 
   delivery: ResolvedContentDeliveryConfig<TDeliveryEnabled>;
   duplication: ResolvedContentDuplicationConfig<TDuplicationEnabled>;
@@ -2466,7 +2480,7 @@ type ContentPublicValue<TFields, TName extends string, TId> = TName extends "id"
   ? TId
   : TName extends "createdAt" | "updatedAt"
     ? Date
-    : TName extends "publishedAt"
+    : TName extends "closedAt" | "publishedAt"
       ? Date | null
       : TName extends keyof TFields
         ? // A file crosses as the normalised descriptor rather than as the

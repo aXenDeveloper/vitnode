@@ -283,7 +283,9 @@ deep. Every comment shows its points next to its reactions, and comments by
 the topic's starter carry an **Author** badge.
 
 Comments come in posting order, like a classic forum. Above them, readers can
-switch to **Newest** or **Most points**; only whole conversations move. Edited
+switch to **Newest** or **Most points**; only whole conversations move. The
+choice is remembered in a cookie, and **Newest** puts the comment box above the
+comments. Edited
 comments get an **edited** link with the edit history, and new comments show up
 live while the topic is open.
 
@@ -313,6 +315,17 @@ and stays out of public results while its topic is not public - see
 [Borrow the title from a related record](/docs/content-engine/search#borrow-the-title-from-a-related-record).
 Upgrading a forum that already has posts? Rebuild the index once in
 **Debug Panel → Search** (`/admin/core/debug/search`).
+
+## Close a topic
+
+A topic that has run its course can be closed to new comments. **Close** sits
+in the topic's **More actions** menu for moderators with **Close and reopen topics** in
+that forum, and for the topic's author when one of their roles has **Allow
+closing own content** (off by default). A closed topic gets a **Closed** badge
+and a lock in the feed, and its comment box reads **Comments are closed**.
+Moderators with **Comment in closed topics** can still reply. An author can
+reopen what they closed, but not a topic a moderator closed. See
+[Close records to comments](/docs/content-engine/close).
 
 ## Choose who publishes straight away
 

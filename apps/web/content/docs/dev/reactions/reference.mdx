@@ -44,12 +44,13 @@ Counts of 1,000 and more are shortened with [Short Number](/docs/ui/short-number
 
 The same module exports:
 
-| Export                         | Use                                                                                                        |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `Reputation`                   | The colored reputation pill: `<Reputation value={n} />`. See [Reputation](/docs/dev/reactions/reputation). |
-| `ReactionIcon`                 | One reaction's emoji, icon or image at icon size.                                                          |
-| `reactionsCatalogQueryOptions` | The catalog and what the viewer's roles allow, for a custom picker.                                        |
-| `useReactionsLive`             | Live counts for a target while an element is on screen, for a custom bar.                                  |
+| Export                         | Use                                                                                                                                                                                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `queryReactions`               | Warms the catalog and the summaries of many targets from a route loader, so `ReactionBar` and `ReactionPoints` render on the server. See [render reactions on the server](/docs/content-engine/reactions#render-reactions-on-the-server). |
+| `Reputation`                   | The colored reputation pill: `<Reputation value={n} />`. See [Reputation](/docs/dev/reactions/reputation).                                                                                                                                |
+| `ReactionIcon`                 | One reaction's emoji, icon or image at icon size.                                                                                                                                                                                         |
+| `reactionsCatalogQueryOptions` | The catalog and what the viewer's roles allow, for a custom picker.                                                                                                                                                                       |
+| `useReactionsLive`             | Live counts for a target while an element is on screen, for a custom bar.                                                                                                                                                                 |
 
 ## Routes
 

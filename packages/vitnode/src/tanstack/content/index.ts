@@ -44,7 +44,7 @@ export type {
   ContentPermissions,
   ContentPermissionsResponse,
 } from "./permissions";
-export { useContentPermissions } from "./permissions";
+export { queryContentPermissions, useContentPermissions } from "./permissions";
 export { useContentPublicWrite } from "./public-write";
 export {
   CONTENT_VIEWS_NAMESPACES,

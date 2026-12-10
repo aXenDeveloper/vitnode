@@ -32,6 +32,7 @@ import type { ContentCommentNode } from "./thread";
 import type { ContentCommentEditable } from "./use-content-comments";
 
 import { contentCommentAuthor, contentCommentAuthorName } from "./author";
+import { ContentCommentsClosedNote } from "./closed-note";
 import { useContentCommentErrorToast, useContentCommentsContext } from "./root";
 
 let composerModule: React.ReactPromise<typeof ComposerModule> | undefined;
@@ -71,18 +72,25 @@ export const openContentCommentComposer = async (open: () => void) => {
 
 /**
  * The comment form - a new comment, a reply or an edit - loaded on first use
- * with a skeleton of its size. Render it inside a comments root.
+ * with a skeleton of its size. A reply under a closed record that a moderator
+ * may still answer gets a "closed" line above it. Render it inside a comments
+ * root.
  */
 export const ContentCommentComposer = (
   props: ContentCommentComposerFormProps,
 ) => (
-  <React.Suspense
-    fallback={
-      <Skeleton aria-hidden="true" className="h-40 w-full rounded-lg" />
-    }
-  >
-    <ComposerForm {...props} />
-  </React.Suspense>
+  <div className="flex min-w-0 flex-col gap-2">
+    {props.mode === "create" && props.parentId !== null ? (
+      <ContentCommentsClosedNote />
+    ) : null}
+    <React.Suspense
+      fallback={
+        <Skeleton aria-hidden="true" className="h-40 w-full rounded-lg" />
+      }
+    >
+      <ComposerForm {...props} />
+    </React.Suspense>
+  </div>
 );
 
 export const loadHideForm = async () => await import("./hide-form");

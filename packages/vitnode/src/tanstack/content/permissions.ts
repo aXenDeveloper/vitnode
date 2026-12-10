@@ -1,16 +1,33 @@
-import type { QueryKey, UseQueryResult } from "@tanstack/react-query";
+import type {
+  QueryClient,
+  QueryKey,
+  UseQueryResult,
+} from "@tanstack/react-query";
 
 import { useQueries } from "@tanstack/react-query";
 import { CONTENT_PUBLIC_MAX_PAGE_SIZE } from "@vitnode/api/content/const";
 import React from "react";
 
-import { useSessionQuery } from "../auth/session-query";
+import { sessionQueryOptions, useSessionQuery } from "../auth/session-query";
+import { isSharedRenderRequest } from "../prerender";
 
 /**
  * What the current visitor may do with one record, as the Content Engine's
  * `GET /{publicApi.path}/permissions` route decides it.
  */
 export interface ContentPermissions {
+  /**
+   * `POST /{id}/close` (or `/reopen` for a closed record) will work: a
+   * moderator with `can_close`, or the author when a role allows closing own
+   * content. Only on a content type with `close`.
+   */
+  canClose: boolean;
+  /**
+   * A new comment or reply under the record will be accepted: the access
+   * rules allow it, and the record - or the thread root of a reply - is not
+   * closed, unless the visitor is a moderator with `can_comment_closed`.
+   */
+  canComment: boolean;
   /** `POST /{id}/delete` will work: the author when a role allows it, or a moderator with `can_delete`. */
   canDelete: boolean;
   /** The edit page will open: the owner while allowed, or a moderator with `can_edit`. */
@@ -41,7 +58,12 @@ export interface ContentPermissions {
 
 /** The permissions route's answer, as `fetch` returns it. */
 export interface ContentPermissionsResponse<TId extends number | string> {
-  items: (Omit<ContentPermissions, "canReact" | "canWarn"> & {
+  items: (Omit<
+    ContentPermissions,
+    "canClose" | "canComment" | "canReact" | "canWarn"
+  > & {
+    canClose?: boolean;
+    canComment?: boolean;
     canReact?: boolean;
     canWarn?: boolean;
     id: TId;
@@ -49,6 +71,8 @@ export interface ContentPermissionsResponse<TId extends number | string> {
 }
 
 const NO_PERMISSIONS: ContentPermissions = {
+  canClose: false,
+  canComment: false,
   canDelete: false,
   canEdit: false,
   canHide: false,
@@ -114,6 +138,12 @@ const createLimiter = (max: number) => {
     }
   };
 };
+
+const permissionsQueryKey = <TId extends number | string>(
+  queryKey: QueryKey,
+  batch: TId[],
+  userId: null | number,
+) => [...queryKey, "permissions", { ids: batch, userId }];
 
 const combineBatches = <TId extends number | string>(
   results: UseQueryResult<ContentPermissionsResponse<TId>>[],
@@ -194,7 +224,7 @@ export const useContentPermissions = <TId extends number | string>({
     queries: contentPermissionBatches(ids).map(batch => ({
       enabled: !session.isPending,
       queryFn: async () => await limit(async () => await fetch(batch)),
-      queryKey: [...queryKey, "permissions", { ids: batch, userId }],
+      queryKey: permissionsQueryKey(queryKey, batch, userId),
       retry: false,
     })),
   });
@@ -207,6 +237,8 @@ export const useContentPermissions = <TId extends number | string>({
 
       return item
         ? {
+            canClose: item.canClose ?? false,
+            canComment: item.canComment ?? false,
             canDelete: item.canDelete,
             canEdit: item.canEdit,
             canHide: item.canHide,
@@ -227,4 +259,56 @@ export const useContentPermissions = <TId extends number | string>({
     /** The permissions of one record, all `false` until known. */
     of,
   };
+};
+
+/**
+ * Warms what `useContentPermissions` asks, from a route loader, so the page
+ * renders on the server with the visitor's own buttons and composer instead of
+ * swapping them in after hydration. Pass the same `queryKey` and `fetch` as
+ * the hook. Does nothing during a render shared by every visitor (prerender,
+ * HTML cache): the browser asks there. Never throws; a failed batch is asked
+ * again in the browser.
+ *
+ * @example
+ * ```ts
+ * loader: async ({ context: { queryClient } }) => {
+ *   await queryContentPermissions(queryClient, {
+ *     ids: [discussion.id],
+ *     queryKey: [manifest.id, "discussions"],
+ *     fetch: fetchDiscussionPermissions,
+ *   });
+ * };
+ * ```
+ */
+export const queryContentPermissions = async <TId extends number | string>(
+  queryClient: QueryClient,
+  {
+    fetch,
+    ids,
+    queryKey,
+  }: {
+    fetch: (ids: TId[]) => Promise<ContentPermissionsResponse<TId>>;
+    ids: readonly TId[];
+    queryKey: QueryKey;
+  },
+): Promise<void> => {
+  if (isSharedRenderRequest()) return;
+  const session = await queryClient
+    .query(sessionQueryOptions())
+    .catch(() => null);
+  if (!session) return;
+  const userId = session.user?.id ?? null;
+
+  await Promise.all(
+    contentPermissionBatches(ids).map(
+      async batch =>
+        await queryClient
+          .query({
+            queryFn: async () => await fetch(batch),
+            queryKey: permissionsQueryKey(queryKey, batch, userId),
+            retry: false,
+          })
+          .catch(() => undefined),
+    ),
+  );
 };

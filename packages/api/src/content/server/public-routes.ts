@@ -78,6 +78,7 @@ import {
   pinContentPublicGeneration,
   rememberContentPublicRead,
 } from "./public-cache";
+import { contentCloseRoutes } from "./public-close-routes";
 import {
   contentPublicHistoryRoutes,
   loadContentEditCounts,
@@ -103,6 +104,17 @@ import {
 } from "./revision-snapshot";
 import { readContentThread, readContentThreadBranches } from "./thread";
 import { resolveContentThreadRoot } from "./thread-access";
+
+/**
+ * `POST /{id}/close` and `/{id}/reopen` of a content type with `close: true`,
+ * and none for one without.
+ */
+export type ContentCloseRoutesOf<
+  TDefinition extends AnyContentTypeDefinition,
+  P extends string,
+> = TDefinition extends { close: { enabled: true } }
+  ? ReturnType<typeof contentCloseRoutes<TDefinition, P>>
+  : readonly [];
 
 /**
  * The follow routes of a content type with `follow: true`, and none for one
@@ -1035,7 +1047,8 @@ export const buildContentPublicRoutes = <
       : []),
     ...(definition.publicWrite.enabled ||
     definition.reports.enabled ||
-    definition.visibility.enabled
+    definition.visibility.enabled ||
+    definition.close.enabled
       ? [contentPermissionsRoute(model, { pluginId })]
       : []),
     ...(definition.visibility.enabled &&
@@ -1060,6 +1073,10 @@ export const buildContentPublicRoutes = <
     // conditional spread here would not survive the inferred return type.
     ...((definition.follow.enabled
       ? contentFollowRoutes(model, { pluginId })
+      : []) as never[]),
+    // Typed by `ContentPublicRoutes` too, for the same reason.
+    ...((definition.close.enabled
+      ? contentCloseRoutes(model, { pluginId })
       : []) as never[]),
     detail,
     ...contentPublicWriteRoutes(model, { pluginId }),

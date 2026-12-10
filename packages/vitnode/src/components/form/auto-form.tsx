@@ -15,7 +15,7 @@ import {
   type InputParams,
   isRequiredPath,
 } from "@vitnode/api/lib/helpers/auto-form";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import z from "zod";
 
@@ -219,16 +219,88 @@ const focusTargetOf = (fieldElement: HTMLElement): HTMLElement | null => {
   );
 };
 
-// Mirrors SHAKE_KEYFRAMES in lib/motion, run through WAAPI so the form does
-// not pull motion's animation engine into every bundle that renders it.
-const SHAKE_FRAMES: Keyframe[] = [0, -8, 8, -6, 6, -3, 3, 0].map(x => ({
-  easing: "ease-in-out",
-  transform: `translateX(${x}px)`,
-}));
-const SHAKE_DURATION_MS = 400;
+// A damped sine sampled densely and played linearly: three swings that fade
+// out on their own, so the shake reads as one fluid motion instead of a
+// zigzag. Run through WAAPI so the form does not pull motion's animation
+// engine into every bundle that renders it.
+const SHAKE_ID = "autoform-shake";
+const SHAKE_DURATION_MS = 420;
+const SHAKE_AMPLITUDE_PX = 7;
+const SHAKE_SWINGS = 3;
+const SHAKE_SAMPLES = 36;
+const SHAKE_FRAMES: Keyframe[] = Array.from(
+  { length: SHAKE_SAMPLES + 1 },
+  (_, index) => {
+    const progress = index / SHAKE_SAMPLES;
+    const x =
+      -SHAKE_AMPLITUDE_PX *
+      (1 - progress) ** 2 *
+      Math.sin(2 * Math.PI * SHAKE_SWINGS * progress);
+
+    return { transform: `translateX(${x.toFixed(2)}px)` };
+  },
+);
 
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const isShaking = (element: HTMLElement) =>
+  element
+    .getAnimations()
+    .some(
+      animation =>
+        animation.id === SHAKE_ID && animation.playState === "running",
+    );
+
+// A field already mid-shake keeps its motion instead of restarting it, so an
+// error that appears on submit shakes once, not twice.
+const shakeField = (element: HTMLElement) => {
+  if (prefersReducedMotion() || isShaking(element)) return;
+
+  element.animate(SHAKE_FRAMES, {
+    duration: SHAKE_DURATION_MS,
+    easing: "linear",
+    id: SHAKE_ID,
+  });
+};
+
+/**
+ * The field's `Field` wrapper. Shakes every time an error is shown: when one
+ * appears and when the message changes to another error. A field inside an
+ * invalid parent field stays still; the parent's shake moves both.
+ */
+const AutoFormFieldShell = ({
+  error,
+  invalid,
+  ...props
+}: Omit<React.ComponentProps<typeof Field>, "ref"> & {
+  error: string | undefined;
+  invalid: boolean;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const shownError = useRef(error);
+
+  useEffect(() => {
+    const isNewError = !!error && error !== shownError.current;
+    shownError.current = error;
+
+    const element = ref.current;
+    // The error changes inside the form store's validation, not in a handler
+    // this component owns, so the effect is where the change is observable.
+    if (
+      // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
+      !isNewError ||
+      !element ||
+      element.parentElement?.closest(INVALID_FIELD_SELECTOR)
+    ) {
+      return;
+    }
+
+    shakeField(element);
+  }, [error]);
+
+  return <Field data-invalid={invalid} ref={ref} {...props} />;
+};
 
 const belongsToField = (fieldName: string, itemId: string) =>
   fieldName === itemId ||
@@ -313,14 +385,11 @@ const revealInvalidFields = (
   )?.dataset.autoformTab;
   if (tabOfField) onRevealTab(tabOfField);
 
+  // After the tab switch paints, so a field on another tab shakes in view.
   requestAnimationFrame(() => {
     focusTargetOf(firstInvalidField)?.focus();
+    for (const field of invalidFields) shakeField(field);
   });
-
-  if (prefersReducedMotion()) return;
-  for (const field of invalidFields) {
-    field.animate(SHAKE_FRAMES, SHAKE_DURATION_MS);
-  }
 };
 
 const invalidTabsOf = <T extends z.ZodObject<z.ZodRawShape>>({
@@ -586,7 +655,11 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
         name={item.id}
         render={({ field, fieldState }) => {
           return (
-            <Field data-invalid={fieldState.invalid} orientation="responsive">
+            <AutoFormFieldShell
+              error={fieldState.error?.message}
+              invalid={fieldState.invalid}
+              orientation="responsive"
+            >
               <AutoFormFieldSlot
                 component={component}
                 {...(nestedFields.length
@@ -609,7 +682,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
                   params,
                 })}
               />
-            </Field>
+            </AutoFormFieldShell>
           );
         }}
       />

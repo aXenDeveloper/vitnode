@@ -67,8 +67,9 @@ export interface ContentCommentsDisplay<TRecord> {
    */
   permalink?: (anchorId: string) => string;
   /**
-   * A points pill (`ReactionPoints`) next to each comment's reactions: the sum
-   * of its reactions' points from AdminCP → Reactions. Off by default.
+   * Points (`ReactionPoints`) at the top right of each comment, before its
+   * menu: the sum of its reactions' points from AdminCP → Reactions. Off by
+   * default.
    */
   points?: boolean;
   /** Replaces parts of a comment. Each gets the comment's public record. */
@@ -359,7 +360,8 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
   return (
     <div className="flex min-h-8 min-w-0 items-center gap-2">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-sm">
-        <span className="min-w-0 truncate" id={entry.authorId}>
+        {/* A flex row, so the name's own ellipsis shows instead of a clip. */}
+        <span className="flex min-w-0" id={entry.authorId}>
           {render?.author ? (
             render.author(record)
           ) : entry.author ? (
@@ -415,6 +417,13 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
         {render?.meta?.(record)}
       </div>
       <div className="-me-2 flex shrink-0 items-center gap-1">
+        {/* How the comment landed, beside who wrote it - kept out of the
+          footer, where it would read as one more reaction button. */}
+        {entry.thread.display.points &&
+        entry.item.reactionTarget &&
+        !entry.node.hidden ? (
+          <ReactionPoints className="h-8" target={entry.item.reactionTarget} />
+        ) : null}
         <ContentCommentActions item={entry.item} node={entry.node} />
         <SelectCheckbox entry={entry} />
       </div>
@@ -486,7 +495,6 @@ const Reactions = ({ entry }: { entry: Entry }) => {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {entry.thread.display.points ? <ReactionPoints target={target} /> : null}
       <ReactionBar target={target} />
     </div>
   );

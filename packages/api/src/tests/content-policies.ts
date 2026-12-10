@@ -217,6 +217,7 @@ export const createPolicyWorld = async ({
           allowDeleteOwnContent: false,
           allowEditOwnContent: true,
           allowHideOwnContent: false,
+          allowCloseOwnContent: false,
           color: null,
           editOwnContentMinutes: null,
           id: MEMBER_ROLE,
