@@ -37,6 +37,7 @@ import { ADMIN_REPORT_REASONS_NAMESPACES } from "./tanstack/admin/report-reasons
 import { normalizeRoleGrantsRouteSearch } from "./tanstack/admin/roles/grants-route-search";
 import { ADMIN_ROLES_NAMESPACES } from "./tanstack/admin/roles/route";
 import { normalizeRolesRouteSearch } from "./tanstack/admin/roles/route-search";
+import { normalizeRoleStoreRouteSearch } from "./tanstack/admin/roles/store-route-search";
 import { normalizeSearchIndexRouteSearch } from "./tanstack/admin/search-index/route-search";
 import { ADMIN_SIGN_IN_NAMESPACES } from "./tanstack/admin/sign-in-route";
 import { normalizeAdminSignInSearch } from "./tanstack/admin/sign-in-search";
@@ -90,6 +91,10 @@ import {
   SEARCH_NAMESPACES,
 } from "./tanstack/search/namespaces";
 import { normalizeSearchRouteSearch } from "./tanstack/search/route-search";
+import {
+  MEMBERSHIPS_NAMESPACES,
+  normalizeMembershipsSearch,
+} from "./tanstack/settings-memberships/route";
 import {
   normalizeStandingSearch,
   STANDING_NAMESPACES,
@@ -216,6 +221,13 @@ export const routes = defineRoutes([
       page("privacy", {
         component: lazy(() => import("./pages/settings/privacy")),
         pendingComponent: FormPendingSkeleton,
+      }),
+
+      page("memberships", {
+        component: lazy(() => import("./pages/settings/memberships")),
+        messages: MEMBERSHIPS_NAMESPACES,
+        pendingComponent: () => <FeedPendingSkeleton rows={3} />,
+        search: normalizeMembershipsSearch,
       }),
 
       page("standing", {
@@ -455,6 +467,7 @@ export const routes = defineRoutes([
       page("store", {
         component: lazy(() => import("./pages/admin/users/roles/store")),
         pendingComponent: TablePendingSkeleton,
+        search: normalizeRoleStoreRouteSearch,
       }),
     ],
   }),
