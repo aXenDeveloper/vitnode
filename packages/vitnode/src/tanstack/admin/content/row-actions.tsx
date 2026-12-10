@@ -14,6 +14,7 @@ import {
   EllipsisIcon,
   EyeIcon,
   FileClockIcon,
+  FolderInputIcon,
   HistoryIcon,
   LinkIcon,
   LockIcon,
@@ -55,6 +56,7 @@ import {
 } from "@/content/index";
 import { ContentAccessDialog } from "@/views/admin/views/access/access-dialog";
 import { ContentDuplicateDialog } from "@/views/admin/views/content/actions/duplicate-dialog";
+import { ContentMoveDialog } from "@/views/admin/views/content/actions/move-dialog";
 import {
   CONTENT_EDITORIAL_ACTION_IDS,
   CONTENT_LIST_ACTION_IDS,
@@ -76,6 +78,7 @@ import {
   deleteContentRow,
   duplicateContentRow,
   invalidateContentList,
+  moveContentRow,
   readDuplicatedContent,
   setContentPublication,
   setContentVisibility,
@@ -290,6 +293,7 @@ const ACTION_ICONS: Record<
   delivery: <LinkIcon />,
   duplicate: <CopyPlusIcon />,
   history: <HistoryIcon />,
+  move: <FolderInputIcon />,
   preview: <EyeIcon />,
   schedule: <CalendarClockIcon />,
 };
@@ -448,6 +452,165 @@ const VisibilityRowPanel = ({
   );
 };
 
+const MoveRowPanel = ({
+  entry,
+  finalFocus,
+  labelField,
+  onOpenChange,
+  open,
+  row,
+  singular,
+  title,
+}: ContentRowPanelProps &
+  Pick<
+    ContentRowActionsProps,
+    "entry" | "labelField" | "row" | "singular"
+  >) => {
+  const { definition, pluginId } = entry;
+  const tMove = useTranslations("core.content.move");
+  const queryClient = useQueryClient();
+  const showError = useMutationToast();
+  const target = contentApiTarget(definition, pluginId);
+  const field = definition.move.field ?? "";
+  const fieldLabel = labelField(field);
+  const current = row[field];
+
+  const move = async (to: ContentId): Promise<boolean> => {
+    const result = await moveContentRow(queryClient, {
+      contentTypeId: definition.id,
+      expectedVersion: definition.editorial.enabled
+        ? versionOf(row)
+        : undefined,
+      id: row.id,
+      target,
+      to,
+    });
+
+    if (result.error !== undefined) {
+      if (result.conflict?.code === "CONTENT_VERSION_CONFLICT") {
+        await invalidateContentList(queryClient, definition.id);
+        toast.error(tMove("conflict.title"), {
+          description: tMove("conflict.desc"),
+        });
+
+        return false;
+      }
+
+      showError(result);
+
+      return false;
+    }
+
+    if (result.changed === false) {
+      toast.info(tMove("unchanged", { field: fieldLabel }), {
+        description: title,
+      });
+
+      return true;
+    }
+
+    toast.success(tMove("success", { name: singular }), {
+      description: title,
+    });
+
+    return true;
+  };
+
+  return (
+    <ContentMoveDialog
+      definition={definition}
+      description={tMove.rich("desc", {
+        field: fieldLabel,
+        title: () => <span className="text-foreground font-bold">{title}</span>,
+      })}
+      fieldLabel={fieldLabel}
+      finalFocus={finalFocus}
+      {...(typeof current === "number" || typeof current === "string"
+        ? { initial: current }
+        : {})}
+      onMove={move}
+      onOpenChange={onOpenChange}
+      open={open}
+      target={target}
+      title={tMove("title", { name: singular })}
+    />
+  );
+};
+
+/** The signed-in admin's row-action permissions for one content type. */
+const useContentRowPermissions = (module: string, plugin: string) => {
+  const can = (permission: string) => ({ module, permission, plugin });
+
+  return {
+    canCreate: useAdminPermission(can(CONTENT_PERMISSIONS.create)),
+    canDelete: useAdminPermission(can(CONTENT_PERMISSIONS.delete)),
+    canEdit: useAdminPermission(can(CONTENT_PERMISSIONS.edit)),
+    canHide: useAdminPermission(can(CONTENT_PERMISSIONS.hide)),
+    canMove: useAdminPermission(can(CONTENT_PERMISSIONS.move)),
+    canPublish: useAdminPermission(can(CONTENT_PERMISSIONS.publish)),
+    canView: useAdminPermission(can(CONTENT_PERMISSIONS.view)),
+  };
+};
+
+const DeleteRowPanel = ({
+  entry,
+  finalFocus,
+  onOpenChange,
+  open,
+  row,
+  singular,
+  title,
+}: ContentRowPanelProps &
+  Pick<ContentRowActionsProps, "entry" | "row" | "singular">) => {
+  const { definition, pluginId } = entry;
+  const tDelete = useTranslations("core.content.delete");
+  const queryClient = useQueryClient();
+  const showError = useMutationToast();
+  const target = contentApiTarget(definition, pluginId);
+
+  return (
+    <ConfirmActionAlertDialog
+      description={tDelete.rich("desc", {
+        title: () => <span className="text-foreground font-bold">{title}</span>,
+      })}
+      finalFocus={finalFocus}
+      icon={<Trash2Icon />}
+      onOpenChange={onOpenChange}
+      onSubmit={async ({ onClose }) => {
+        const result = await deleteContentRow(queryClient, {
+          contentTypeId: definition.id,
+          editorial: definition.editorial.enabled,
+          id: row.id,
+          target,
+          version: definition.editorial.enabled ? versionOf(row) : undefined,
+        });
+
+        if (result.error !== undefined) {
+          if (result.conflict?.code === "CONTENT_VERSION_CONFLICT") {
+            toast.error(tDelete("conflict.title"), {
+              description: tDelete("conflict.desc"),
+            });
+
+            return;
+          }
+
+          showError(result);
+
+          return;
+        }
+
+        toast.success(tDelete("success", { name: singular }), {
+          description: title,
+        });
+        onClose();
+      }}
+      open={open}
+      textSubmit={tDelete("confirm")}
+      title={tDelete("title", { name: singular })}
+    />
+  );
+};
+
 const ContentRowActionsMenu = ({
   entry,
   labelField,
@@ -459,9 +622,7 @@ const ContentRowActionsMenu = ({
 }: ContentRowActionsProps & { title: string }) => {
   const { definition, pluginId } = entry;
   const t = useTranslations("core.content");
-  const tDelete = useTranslations("core.content.delete");
   const queryClient = useQueryClient();
-  const showError = useMutationToast();
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = React.useState<null | {
@@ -469,39 +630,16 @@ const ContentRowActionsMenu = ({
     open: boolean;
   }>(null);
 
-  const module = definition.permissionModule;
-  const canView = useAdminPermission({
-    module,
-    permission: CONTENT_PERMISSIONS.view,
-    plugin: pluginId,
-  });
-  const canCreate = useAdminPermission({
-    module,
-    permission: CONTENT_PERMISSIONS.create,
-    plugin: pluginId,
-  });
-  const canPublish = useAdminPermission({
-    module,
-    permission: CONTENT_PERMISSIONS.publish,
-    plugin: pluginId,
-  });
-  const canHide = useAdminPermission({
-    module,
-    permission: CONTENT_PERMISSIONS.hide,
-    plugin: pluginId,
-  });
-  const canDelete = useAdminPermission({
-    module,
-    permission: CONTENT_PERMISSIONS.delete,
-    plugin: pluginId,
-  });
-  const canEdit = useAdminPermission({
-    module,
-    permission: CONTENT_PERMISSIONS.edit,
-    plugin: pluginId,
-  });
+  const {
+    canCreate,
+    canDelete,
+    canEdit,
+    canHide,
+    canMove,
+    canPublish,
+    canView,
+  } = useContentRowPermissions(definition.permissionModule, pluginId);
 
-  const target = contentApiTarget(definition, pluginId);
   const visibility = contentVisibilityTransition({
     hiddenAt: row.hiddenAt,
   });
@@ -512,11 +650,13 @@ const ContentRowActionsMenu = ({
     canDelete,
     canEdit,
     canHide,
+    canMove,
     canPublish,
     canView,
     delivery: definition.delivery.enabled,
     duplication: definition.duplication.enabled,
     editorial: definition.editorial.enabled,
+    move: definition.move.enabled,
     preview: definition.editorial.preview.enabled,
     renderable: [
       ...CONTENT_LIST_ACTION_IDS,
@@ -636,6 +776,19 @@ const ContentRowActionsMenu = ({
         />
       ) : null}
 
+      {panel?.id === "move" ? (
+        <MoveRowPanel
+          entry={entry}
+          finalFocus={triggerRef}
+          labelField={labelField}
+          onOpenChange={closePanel}
+          open={panel.open}
+          row={row}
+          singular={singular}
+          title={title}
+        />
+      ) : null}
+
       {panel?.id === "visibility" ? (
         <VisibilityRowPanel
           action={visibility.action}
@@ -669,48 +822,14 @@ const ContentRowActionsMenu = ({
       ) : null}
 
       {panel?.id === "delete" ? (
-        <ConfirmActionAlertDialog
-          description={tDelete.rich("desc", {
-            title: () => (
-              <span className="text-foreground font-bold">{title}</span>
-            ),
-          })}
+        <DeleteRowPanel
+          entry={entry}
           finalFocus={triggerRef}
-          icon={<Trash2Icon />}
           onOpenChange={closePanel}
-          onSubmit={async ({ onClose }) => {
-            const result = await deleteContentRow(queryClient, {
-              contentTypeId: definition.id,
-              editorial: definition.editorial.enabled,
-              id: row.id,
-              target,
-              version: definition.editorial.enabled
-                ? versionOf(row)
-                : undefined,
-            });
-
-            if (result.error !== undefined) {
-              if (result.conflict?.code === "CONTENT_VERSION_CONFLICT") {
-                toast.error(tDelete("conflict.title"), {
-                  description: tDelete("conflict.desc"),
-                });
-
-                return;
-              }
-
-              showError(result);
-
-              return;
-            }
-
-            toast.success(tDelete("success", { name: singular }), {
-              description: title,
-            });
-            onClose();
-          }}
           open={panel.open}
-          textSubmit={tDelete("confirm")}
-          title={tDelete("title", { name: singular })}
+          row={row}
+          singular={singular}
+          title={title}
         />
       ) : null}
 

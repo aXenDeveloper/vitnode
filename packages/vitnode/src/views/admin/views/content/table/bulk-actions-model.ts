@@ -12,6 +12,7 @@ export const CONTENT_BULK_ACTIONS = [
   "unpublish",
   "hide",
   "unhide",
+  "move",
   "delete",
 ] as const;
 
@@ -33,6 +34,7 @@ export const contentBulkActionApplies = (
 ): boolean => {
   switch (action) {
     case "delete":
+    case "move":
       return true;
     case "hide":
       return !isContentHidden({ hiddenAt: row.hiddenAt });
@@ -54,13 +56,18 @@ export interface ContentBulkResult<TId extends ContentId = ContentId> {
 export const contentBulkActions = ({
   canDelete,
   canHide,
+  canMove = false,
   canPublish,
+  move = false,
   publication,
   visibility,
 }: {
   canDelete: boolean;
   canHide: boolean;
+  canMove?: boolean;
   canPublish: boolean;
+  /** `definition.move.enabled`. */
+  move?: boolean;
   publication: boolean;
   visibility: boolean;
 }): ContentBulkAction[] =>
@@ -71,6 +78,8 @@ export const contentBulkActions = ({
       case "hide":
       case "unhide":
         return canHide && visibility;
+      case "move":
+        return canMove && move;
       case "publish":
       case "unpublish":
         return canPublish && publication;

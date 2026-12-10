@@ -74,19 +74,21 @@ const StickyHeaderBar = ({ editor }: { editor: ArticleEditorState }) => {
       <div className="sticky top-3 z-30 -mt-6 h-0">
         <div
           className={cn(
-            "bg-background/90 supports-backdrop-filter:bg-background/75 ring-foreground/10 absolute inset-x-0 top-0 flex flex-wrap items-center gap-2 rounded-xl px-3 py-2 shadow-lg ring-1 backdrop-blur transition-[opacity,translate] ease-out motion-reduce:transition-opacity",
+            "bg-background/90 supports-backdrop-filter:bg-background/75 ring-foreground/10 absolute inset-x-0 top-0 flex items-center gap-2 rounded-xl px-2 py-2 shadow-lg ring-1 backdrop-blur transition-[opacity,translate] ease-out motion-reduce:transition-opacity sm:px-3",
             past
               ? "translate-y-0 opacity-100 duration-200"
               : "pointer-events-none -translate-y-2 opacity-0 duration-150",
           )}
           inert={!past}
         >
-          <LanguageTabs editor={editor} />
-          <div className="ms-auto flex items-center gap-2">
-            <TranslationProgress editor={editor} />
-            <ArticlePreview editor={editor} />
+          <LanguageTabs className="min-w-0" compact editor={editor} />
+          <div className="ms-auto flex shrink-0 items-center gap-2">
+            <div className="max-sm:hidden">
+              <TranslationProgress editor={editor} />
+            </div>
+            <ArticlePreview compact editor={editor} />
             <ActionDivider />
-            <ContentFormSaveMenu />
+            <ContentFormSaveMenu compact />
           </div>
         </div>
       </div>

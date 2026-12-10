@@ -1021,7 +1021,7 @@ arrives as its exact decimal string, so never pass it through `Number()`.
 
 Which actions exist depends on what the definition opts into. A content type
 that declares nothing beyond its fields emits three events; one that declares
-everything emits nineteen.
+everything emits twenty-two.
 
 | The definition declares              | Events it adds                                                      |
 | ------------------------------------ | ------------------------------------------------------------------- |
@@ -1036,6 +1036,7 @@ everything emits nineteen.
 | `duplication`                        | `duplicated`                                                        |
 | `visibility`                         | `hidden`, `unhidden`                                                |
 | `close`                              | `closed`, `reopened`                                                |
+| `move`                               | `moved`                                                             |
 
 Listen with `contentEvent(contentType, action)` from `@vitnode/core/content`,
 which returns the definition of `content.<id>.<action>`:
@@ -1081,6 +1082,7 @@ owned by that plugin, so nothing else needs declaring. Date fields
 | `unhidden`           | `{ actorUserId, contentId }`                                                | A hidden record is made visible again                                             |
 | `closed`             | `{ actorUserId, closedAt, contentId }`                                      | A record is closed to new comments and replies                                    |
 | `reopened`           | `{ actorUserId, contentId }`                                                | A closed record takes comments again                                              |
+| `moved`              | `{ actorUserId, contentId, field, from, to }`                               | A record was filed under another container or category, right after its `updated` |
 
 <Accordions>
 <Accordion title="created, updated and deleted">
@@ -1311,6 +1313,44 @@ in its thread. It moves no field value and no version, so it emits no
 
 **A listener would** post a "this topic is locked" note to a chat channel, or
 tell the topic's followers that the discussion has ended.
+
+</Accordion>
+<Accordion title="moved">
+
+A [move](/docs/content-engine/move-content) is an edit of one field, so it
+first emits `updated` with that field in `changedFields`, then `moved`. Caches
+and search were already refreshed for `updated`, so `moved` is a notification
+only. Moving a record where it already is emits neither.
+
+<TypeTable
+  type={{
+    actorUserId: {
+      description:
+        'The staff member or moderator who moved it, or null for the system.',
+      type: 'null | number',
+    },
+    contentId: {
+      description: 'Id of the moved record.',
+      type: 'ContentIdOf<TDefinition>',
+    },
+    field: {
+      description: 'The `move.field` that was rewritten, such as `forum`.',
+      type: 'string',
+    },
+    from: {
+      description:
+        'Where the record was filed before: one container or related record id, several for a `multiple: true` relation, or none.',
+      type: '(number | string)[]',
+    },
+    to: {
+      description: 'The container or related record it is filed under now.',
+      type: 'number | string',
+    },
+  }}
+/>
+
+**A listener would** tell the author their topic moved to another forum, or
+recount a plugin-owned per-category total.
 
 </Accordion>
 </Accordions>

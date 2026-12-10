@@ -653,7 +653,7 @@ const FeedCard = ({
           ) : null}
 
           {topic.media.length > 0 ? (
-            <FeedMedia href={href} media={topic.media} title={topic.title} />
+            <FeedMedia media={topic.media} title={topic.title} />
           ) : null}
         </div>
 

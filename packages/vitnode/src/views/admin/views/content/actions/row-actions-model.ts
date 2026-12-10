@@ -7,6 +7,7 @@ export const CONTENT_ROW_ACTION_IDS = [
   "activity",
   "delivery",
   "duplicate",
+  "move",
   "visibility",
   "access",
   "delete",
@@ -16,6 +17,7 @@ export type ContentRowActionId = (typeof CONTENT_ROW_ACTION_IDS)[number];
 
 export const CONTENT_LIST_ACTION_IDS = [
   "duplicate",
+  "move",
   "visibility",
   "access",
   "delete",
@@ -46,6 +48,7 @@ export interface ContentRowActionInput {
   canDelete: boolean;
   canEdit?: boolean;
   canHide?: boolean;
+  canMove?: boolean;
   canPublish: boolean;
   canView: boolean;
   /** `definition.delivery.enabled` - the canonical path and URL history. */
@@ -53,6 +56,8 @@ export interface ContentRowActionInput {
   duplication?: boolean;
   /** `definition.editorial.enabled` - revisions, and therefore history. */
   editorial: boolean;
+  /** `definition.move.enabled` - filing a record under another container. */
+  move?: boolean;
   /** `definition.editorial.preview.enabled` - signed draft links. */
   preview: boolean;
 
@@ -69,6 +74,7 @@ const gateOf = (
     canDelete,
     canEdit = false,
     canHide = false,
+    canMove = false,
     canPublish,
     canView,
   }: ContentRowActionInput,
@@ -80,6 +86,8 @@ const gateOf = (
       return canDelete;
     case "duplicate":
       return canCreate && canView;
+    case "move":
+      return canMove && canView;
     case "schedule":
       return canPublish;
     case "visibility":
@@ -96,6 +104,7 @@ const featureOf = (
     delivery,
     duplication = false,
     editorial,
+    move = false,
     preview,
     scheduling,
     visibility = false,
@@ -114,6 +123,8 @@ const featureOf = (
       return duplication;
     case "history":
       return editorial;
+    case "move":
+      return move;
     case "preview":
       return preview;
     case "schedule":

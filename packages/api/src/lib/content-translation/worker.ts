@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 
 import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
+import { z } from "zod";
 
 import type { RichTextDocument } from "../../content/rich-text/document";
 import type { EnvVitNode } from "../../middlewares/global.middleware";
@@ -266,9 +267,11 @@ const translateJob = async (
     }
 
     const result = await ai.runAsSystem(request);
-    let value: RichTextDocument;
+    let value: RichTextDocument | string;
     try {
-      value = zodRichTextDocument.parse(
+      value = (
+        typeof field.value === "string" ? z.string() : zodRichTextDocument
+      ).parse(
         applyAutoTranslateSegments(
           field.value,
           field.source,

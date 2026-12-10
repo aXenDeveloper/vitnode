@@ -4,7 +4,7 @@ description: Let readers get a VitNode Content Engine type's public posts machin
 icon: Languages
 ---
 
-`autoTranslate` lets readers see a content type's public rich-text content in their own language, translated by AI once and shared by everyone. Titles and other plain text always stay as the author wrote them. It works on plain and on [localized](/docs/content-engine/localization) content types. This guide opts a content type in and adds the translation controls to its pages, using the `@vitnode/forum` plugin's topics and replies, then shows what changes for a localized type such as a blog article. Site owners turn the feature on and set its budget as described in [Automatic translation](/docs/dev/ai/automatic-translation).
+`autoTranslate` lets readers see a content type's public text, such as a title and a rich-text body, in their own language, translated by AI once and shared by everyone. It works on plain and on [localized](/docs/content-engine/localization) content types. This guide opts a content type in and adds the translation controls to its pages, using the `@vitnode/forum` plugin's topics and replies, then shows what changes for a localized type such as a blog article. Site owners turn the feature on and set its budget as described in [Automatic translation](/docs/dev/ai/automatic-translation).
 
 ## Before you begin
 
@@ -17,7 +17,7 @@ icon: Languages
 
 ### Opt the content type in
 
-List the fields to translate. They must be `richText` fields in `publicApi.fields`; anything else, a title included, is a type error and stops the app at boot.
+List the fields to translate. They must be `richText` or `text` fields in `publicApi.fields`; any other kind is a type error and stops the app at boot. A `text` field, such as a title, is translated as plain text and comes back as a string. A title is often too short to detect its language, so `languageFrom` lets it borrow the body's.
 
 ```ts title="plugins/forum/src/content/topic.ts (excerpt)"
 export const topicContentType = defineContentType({
@@ -25,7 +25,7 @@ export const topicContentType = defineContentType({
   // ...
   publication: true,
   visibility: true,
-  autoTranslate: { fields: ["body"] }, // [!code ++]
+  autoTranslate: { fields: ["title", "body"], languageFrom: { title: "body" } }, // [!code ++]
 });
 ```
 
@@ -53,7 +53,10 @@ import {
 
 const translations = await loadAutoTranslateSnapshot(queryClient, {
   items: [
-    autoTranslateItem(topicContentType.id, topic.id, { body: topic.body }),
+    autoTranslateItem(topicContentType.id, topic.id, {
+      title: topic.title,
+      body: topic.body,
+    }),
     ...replies.map(reply =>
       autoTranslateItem(commentContentType.id, reply.id, { body: reply.body }),
     ),
@@ -64,7 +67,7 @@ const translations = await loadAutoTranslateSnapshot(queryClient, {
 return { ...loaderData, translations };
 ```
 
-Pass exactly the values the page renders. A list that shows only titles has nothing to translate and needs none of this.
+Pass exactly the values the page renders, with the same field names you give `useAutoTranslation()`.
 
 </Step>
 
@@ -101,13 +104,13 @@ import {
 const TopicBody = ({ topic }: { topic: TopicData }) => {
   const { elementRef, ...translation } = useAutoTranslation({
     contentTypeId: topicContentType.id,
-    fields: { body: topic.body },
+    fields: { title: topic.title, body: topic.body },
     id: topic.id,
   });
 
   return (
     <article ref={elementRef}>
-      <h1>{topic.title}</h1>
+      <h1>{translation.values.title}</h1>
       <RichTextContent content={translation.values.body} />
       <AutoTranslateNote translation={translation} />
     </article>
@@ -201,11 +204,11 @@ Without `recordLocale` every field answers `stale`. When the row is already in t
 
 ## Check the result
 
-Turn the feature on in the AdminCP, sign in as a member with Polish as the language, and open a topic written in English. If it has no translation yet, a **Translate** button sits under the body: click it and the Polish text replaces the English one. Reload: the body now renders translated straight away, with **Automatically translated from English**. The title stays in English.
+Turn the feature on in the AdminCP, sign in as a member with Polish as the language, and open a topic written in English. If it has no translation yet, a **Translate** button sits under the body: click it and the Polish text replaces the English one. Reload: the title and body now render translated straight away, with **Automatically translated from English**.
 
 ## How a translation stays correct
 
-Every request names the fingerprint of the text the page renders, a SHA-256 of the field name and its value (and, on a localized content type, the language it was served in). The server computes the same fingerprint from the stored record and answers `stale` when they differ, so a translation is never shown for text that changed. An edited reply shows its original until the new version is translated, and a title-only edit leaves the body's translation alone, since titles are never translated.
+Every request names the fingerprint of the text the page renders, a SHA-256 of the field name and its value (and, on a localized content type, the language it was served in). The server computes the same fingerprint from the stored record and answers `stale` when they differ, so a translation is never shown for text that changed. An edited reply shows its original until the new version is translated. Each field is fingerprinted on its own, so a title-only edit leaves the body's translation alone.
 
 The server reads each record through the content type's public read service, as a guest, before answering, before calling the model and again before storing the result. A draft, a hidden record, a record awaiting approval or one in a closed container answers `unavailable` with reason `not_found`, exactly like a record that does not exist.
 

@@ -93,12 +93,16 @@ export const contentSitemapPageCacheTags = (
     ? [contentDeliverySitemapTag(definition.id)]
     : [];
 
-/** Changes after which a page must not be served again, even once. */
+/**
+ * Changes after which a page must not be served again, even once. `moved` is
+ * here because the new container may be one guests cannot read.
+ */
 const HARD_ACTIONS: ReadonlySet<ContentEventAction> = new Set([
   "deleted",
   "delivery_redirect_created",
   "delivery_slug_changed",
   "hidden",
+  "moved",
   "translation_deleted",
   "translation_unpublished",
   "unpublished",

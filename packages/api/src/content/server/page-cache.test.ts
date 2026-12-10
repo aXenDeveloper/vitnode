@@ -63,6 +63,7 @@ describe("contentPageInvalidationMode", () => {
   >([
     ["deleted", {}, "hard"],
     ["hidden", {}, "hard"],
+    ["moved", {}, "hard"],
     ["unpublished", {}, "hard"],
     ["translation_unpublished", {}, "hard"],
     ["translation_deleted", {}, "hard"],

@@ -24,7 +24,7 @@ const topicPermissions = {
   },
 };
 
-/** What the visitor may do with each topic on screen: `canEdit`, `canReport`. */
+/** What the visitor may do with each topic on screen: `canEdit`, `canMove`, `canReport`. */
 export const useTopicPermissions = (ids: readonly number[]) =>
   useContentPermissions({ ...topicPermissions, ids });
 

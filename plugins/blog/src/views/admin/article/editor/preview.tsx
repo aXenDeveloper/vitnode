@@ -529,7 +529,14 @@ const PreviewPane = ({
  * The Preview button and its sheet: the public article built from the unsaved
  * form, at desktop, tablet or mobile size, rotatable and resizable.
  */
-export const ArticlePreview = ({ editor }: { editor: ArticleEditorState }) => {
+export const ArticlePreview = ({
+  compact = false,
+  editor,
+}: {
+  /** Below `sm`, shows only the icon. */
+  compact?: boolean;
+  editor: ArticleEditorState;
+}) => {
   const t = useTranslations("@vitnode/blog.admin.article.editor.preview");
   const [open, setOpen] = React.useState(false);
 
@@ -544,7 +551,9 @@ export const ArticlePreview = ({ editor }: { editor: ArticleEditorState }) => {
           variant="outline"
         >
           <EyeIcon aria-hidden />
-          {t("open")}
+          <span className={compact ? "max-sm:sr-only" : undefined}>
+            {t("open")}
+          </span>
         </Button>
       </TooltipWithContent>
       <Sheet onOpenChange={setOpen} open={open}>

@@ -144,11 +144,12 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   const viewCount = useContentView({
     contentTypeId: topicContentType.id,
     id: topic.id,
+    initial: loaderData.viewCount,
   });
   useMarkTopicRead(topic.id);
   const { elementRef, ...translation } = useAutoTranslation({
     contentTypeId: topicContentType.id,
-    fields: { body: topic.body },
+    fields: { title: topic.title, body: topic.body },
     id: topic.id,
   });
 
@@ -192,7 +193,11 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
         id={FORUM_TOPIC_ZONE_IDS.header}
       />
 
-      <TopicHeader railProps={railProps} topic={topic} />
+      <TopicHeader
+        railProps={railProps}
+        title={translation.values.title}
+        topic={topic}
+      />
 
       {/* Not `items-start`: the aside stretches to the post and comments'
         height, which is the room its sticky rail travels in. */}

@@ -85,9 +85,12 @@ const isPending = (
  */
 export const LanguageTabs = ({
   className,
+  compact = false,
   editor,
 }: {
   className?: string;
+  /** Below `sm`, drops the "source" note from the source tab. */
+  compact?: boolean;
   editor: ArticleEditorState;
 }) => {
   const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
@@ -107,7 +110,12 @@ export const LanguageTabs = ({
       >
         <TabsTrigger value={editor.source}>
           {editor.sourceName}
-          <span className="text-muted-foreground text-xs font-normal">
+          <span
+            className={cn(
+              "text-muted-foreground text-xs font-normal",
+              compact && "max-sm:sr-only",
+            )}
+          >
             {t("tab_source")}
           </span>
         </TabsTrigger>

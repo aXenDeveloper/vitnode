@@ -17,5 +17,6 @@ export {
   ContentFollowRequestError,
   contentFollowStateSchema,
   invalidateContentFollows,
+  queryContentFollow,
   readContentFollowResponse,
 } from "./query";

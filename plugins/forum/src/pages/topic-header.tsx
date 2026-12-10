@@ -22,9 +22,12 @@ const EDITED_AFTER_MS = 60_000;
  */
 export const TopicHeader = ({
   railProps,
+  title,
   topic,
 }: {
   railProps: TopicRailProps;
+  /** The title as shown: its automatic translation while one is on screen. */
+  title: string;
   topic: Extract<TopicPageData, { accessRequired: false }>["topic"];
 }) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
@@ -42,7 +45,7 @@ export const TopicHeader = ({
           className="text-foreground min-w-0 flex-1 text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl md:text-4xl"
           id={TOPIC_TITLE_ID}
         >
-          {topic.title}
+          {title}
         </h1>
       </div>
       {/* The title keeps the full width; the actions sit on the author's row. */}
@@ -69,6 +72,7 @@ export const TopicHeader = ({
           <TopicActionsMenu
             author={topic.author}
             closed={closed}
+            forumId={topic.forum}
             title={topic.title}
             topicId={topic.id}
           />

@@ -83,6 +83,7 @@ import {
   contentPublicHistoryRoutes,
   loadContentEditCounts,
 } from "./public-history-routes";
+import { contentPublicMoveRoute } from "./public-move-route";
 import { contentPermissionsRoute } from "./public-permissions";
 import { resolveContentPublicRowPeople } from "./public-row-hydration";
 import {
@@ -1057,6 +1058,9 @@ export const buildContentPublicRoutes = <
       : []),
     ...(definition.publicWrite.enabled
       ? [contentPublicDeleteRoute(model, { pluginId })]
+      : []),
+    ...(definition.publicWrite.enabled && definition.move.enabled
+      ? [contentPublicMoveRoute(model, { pluginId })]
       : []),
     // Three segments, so it never shadows `/{slug}`. Mounted for every type
     // that exposes a file or a rich-text document, which is where protected

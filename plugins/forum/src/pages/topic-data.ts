@@ -12,8 +12,12 @@ import {
   autoTranslateItem,
   loadAutoTranslateSnapshot,
 } from "@vitnode/core/tanstack/auto-translate";
-import { contentPageItem } from "@vitnode/core/tanstack/content";
+import {
+  contentPageItem,
+  contentViewCountsQueryOptions,
+} from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { queryContentFollow } from "@vitnode/core/tanstack/follow";
 import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
 import { queryReactions } from "@vitnode/core/tanstack/reactions";
@@ -39,6 +43,7 @@ import {
   topicCommentAutoTranslateItem,
   topicCommentsQueryOptions,
 } from "./topic-comments";
+import { topicFollowConfig } from "./topic-follow-button";
 
 const DESCRIPTION_MAX_LENGTH = 160;
 
@@ -148,7 +153,7 @@ export const loadTopic = async (
   }
   const topic = contentPageItem(loaded.topic);
 
-  const [forum, , comments, ogImage] = await Promise.all([
+  const [forum, , comments, ogImage, viewCounts] = await Promise.all([
     queryForum(queryClient, String(topic.forum), locale).catch(() => null),
     // A failure only leaves the title without its pin.
     queryClient.query(topicPinnedQueryOptions(topic.id)).catch(() => false),
@@ -158,9 +163,23 @@ export const loadTopic = async (
       .infiniteQuery(topicCommentsQueryOptions(topic.id))
       .catch(() => null),
     queryClient.query(topicOgImageQueryOptions(topic.id)).catch(() => null),
+    // The rail's view count renders on the server; the browser's own view
+    // replaces it with the live count. A failure leaves the tile to wait.
+    queryClient
+      .query(
+        contentViewCountsQueryOptions({
+          contentTypeId: topicContentType.id,
+          ids: [topic.id],
+          locale,
+        }),
+      )
+      .catch(() => null),
     // The visitor's own actions and composer (a closed topic stays open to
     // moderators), so they render on the server instead of swapping in.
     queryTopicPermissions(queryClient, [topic.id]),
+    // The viewer's Follow, so a member sees it on the server instead of a
+    // skeleton; skipped for guests and shared renders.
+    queryContentFollow(queryClient, topicFollowConfig(topic.id)),
     // Never throws: without a layout the page renders without its zones.
     loadPageWidgets(queryClient, forumTopicPage),
   ]);
@@ -173,6 +192,7 @@ export const loadTopic = async (
     loadAutoTranslateSnapshot(queryClient, {
       items: [
         autoTranslateItem(topicContentType.id, topic.id, {
+          title: topic.title,
           body: topic.body,
         }),
         ...commentRecords.map(record => topicCommentAutoTranslateItem(record)),
@@ -214,6 +234,8 @@ export const loadTopic = async (
       slug: forumSlug,
     })),
     translations,
+    /** The view count when the page loaded, before this visit is counted. */
+    viewCount: viewCounts?.get(String(topic.id)),
   };
 };
 

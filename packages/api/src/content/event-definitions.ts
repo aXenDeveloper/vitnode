@@ -145,6 +145,14 @@ const payloadSchemaOf = (
         contentId: id,
         hiddenAt: eventDate(),
       });
+    case "moved":
+      return z.looseObject({
+        actorUserId: int.nullable(),
+        contentId: id,
+        field: z.string(),
+        from: z.array(z.union([int, z.string()])),
+        to: z.union([int, z.string()]),
+      });
     case "published":
       return z.looseObject({
         contentId: id,
@@ -275,6 +283,7 @@ export const contentEventActionsOf = (
     ...(definition.duplication.enabled ? (["duplicated"] as const) : []),
     ...(definition.visibility.enabled ? (["hidden", "unhidden"] as const) : []),
     ...(definition.close.enabled ? (["closed", "reopened"] as const) : []),
+    ...(definition.move.enabled ? (["moved"] as const) : []),
   ];
 };
 

@@ -17,6 +17,7 @@ import { forumContainers } from "@/content/forums";
 import { commentContent } from "@/database/comments";
 import { topicContent } from "@/database/topics";
 import { forumHomePage } from "@/editable-pages/forum-home";
+import { forumNewTopicPage } from "@/editable-pages/forum-new-topic";
 import { forumPage } from "@/editable-pages/forum-page";
 import { forumTopicPage } from "@/editable-pages/forum-topic";
 import messages from "@/locales/api";
@@ -27,7 +28,12 @@ export const forumApiPlugin = () =>
   buildApiPlugin({
     manifest,
     contentNotifications: [commentNotifications, topicNotifications],
-    editablePages: [forumHomePage, forumPage, forumTopicPage],
+    editablePages: [
+      forumHomePage,
+      forumPage,
+      forumTopicPage,
+      forumNewTopicPage,
+    ],
     eventDefinitions: [forumTopicPinnedEvent, forumTopicUnpinnedEvent],
     messages,
     modules: [

@@ -2,11 +2,21 @@ import type React from "react";
 
 /**
  * One option in a {@link Cascader}-style tree. An option with `children` is a
- * branch that opens the next level; only leaves can be chosen.
+ * branch that opens the next level; only leaves can be chosen, unless the
+ * cascader has `selectableBranches`.
  */
 export interface CascaderOption {
   children?: CascaderOption[];
+  /**
+   * A CSS color for the option, such as a category's color: its row is tinted
+   * with it on hover, focus and while open.
+   */
+  color?: null | string;
+  /** A second, muted line under the label in the list. */
+  description?: null | string;
   disabled?: boolean;
+  /** Shown before the label in the list and on the trigger. */
+  icon?: React.ReactNode;
   label: string;
   value: string;
 }
@@ -42,6 +52,7 @@ export const searchCascader = (
   options: readonly CascaderOption[],
   query: string,
   limit = 50,
+  includeBranches = false,
 ): CascaderOption[][] => {
   const needle = normalizeLabel(query.trim());
   if (!needle) return [];
@@ -56,6 +67,15 @@ export const searchCascader = (
       const path = [...trail, option];
 
       if (option.children?.length) {
+        // A branch that can be chosen is a result of its own when its label
+        // matches; its children still search on.
+        if (
+          includeBranches &&
+          !option.disabled &&
+          normalizeLabel(option.label).includes(needle)
+        ) {
+          results.push(path);
+        }
         walk(option.children, path);
       } else if (
         path.some(node => normalizeLabel(node.label).includes(needle))

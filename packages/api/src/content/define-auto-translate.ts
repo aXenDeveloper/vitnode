@@ -15,7 +15,7 @@ const DISABLED: ResolvedContentAutoTranslateConfig = {
 const OPTION_KEYS = new Set(["fields", "languageFrom"]);
 
 /**
- * Resolves `autoTranslate`: which public rich-text fields readers may get
+ * Resolves `autoTranslate`: which public rich-text and text fields readers may get
  * machine-translated, and which field's detected language stands in for a
  * short one. A localized field is only translated from the default language
  * served in place of a missing translation, so it needs
@@ -75,9 +75,9 @@ export const resolveAutoTranslate = (
   const names = new Set(autoTranslate.fields);
   const resolved = [...names].map(name => {
     const descriptor = fields[name];
-    if (descriptor?.kind !== "richText") {
+    if (descriptor?.kind !== "richText" && descriptor?.kind !== "text") {
       throw new ContentEngineError(
-        `autoTranslate field "${name}" must be a richText field: only rich-text content is translated automatically, titles and other plain text stay as written.`,
+        `autoTranslate field "${name}" must be a richText or text field: only written content is translated automatically.`,
         { contentTypeId: id },
       );
     }

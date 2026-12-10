@@ -6,6 +6,7 @@ import {
   CircleDotIcon,
   EyeIcon,
   FileClockIcon,
+  FolderInputIcon,
   SendIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
+import { ContentMoveDialog } from "@/views/admin/views/content/actions/move-dialog";
 import { CONTENT_VISIBILITY_ICONS } from "@/views/admin/views/content/actions/visibility-dialog";
 import {
   CONTENT_BULK_GROUPS,
@@ -41,6 +43,7 @@ import {
 import { contentRowTitle } from "@/views/admin/views/content/table/columns";
 import {
   deleteContentInBrowser,
+  moveContentInBrowser,
   setContentPublicationInBrowser,
   setContentVisibilityInBrowser,
 } from "@/views/admin/views/content/table/list-mutations";
@@ -52,6 +55,7 @@ const TITLES_IN_TOAST = 3;
 const ACTION_ICONS: Record<ContentBulkAction, React.ReactNode> = {
   ...CONTENT_VISIBILITY_ICONS,
   delete: <Trash2Icon />,
+  move: <FolderInputIcon />,
   publish: <SendIcon />,
   unpublish: <FileClockIcon />,
 };
@@ -66,7 +70,7 @@ const CONFIRMS_WITHOUT_LOSS = new Set<ContentBulkAction>(["publish", "unhide"]);
 export interface ContentBulkActionsProps {
   actions: readonly ContentBulkAction[];
   entry: RegisteredFrontendContentType;
-  labels: Pick<ContentLabels, "plural" | "singular">;
+  labels: Pick<ContentLabels, "labelField" | "plural" | "singular">;
   rows: readonly ContentRowData[];
 }
 
@@ -108,21 +112,27 @@ export const ContentBulkActions = ({
       return row !== undefined && contentBulkActionApplies(action, row);
     });
 
+  const versionOf = (id: ContentId): number => {
+    const version = rowsById.get(id)?.version;
+
+    return typeof version === "number" ? version : 1;
+  };
+
   const runOne = async (action: ContentBulkAction, id: ContentId) => {
     switch (action) {
-      case "delete": {
-        const version = rowsById.get(id)?.version;
-
+      case "delete":
         return await deleteContentInBrowser({
           editorial: definition.editorial.enabled,
           id,
           target,
-          version: typeof version === "number" ? version : 1,
+          version: versionOf(id),
         });
-      }
       case "hide":
       case "unhide":
         return await setContentVisibilityInBrowser({ action, id, target });
+      case "move":
+        // Reached only through `move` below, which knows the destination.
+        throw new Error("A bulk move needs a destination.");
       case "publish":
       case "unpublish":
         return await setContentPublicationInBrowser({ action, id, target });
@@ -189,6 +199,28 @@ export const ContentBulkActions = ({
     });
   };
 
+  const moveField = definition.move.field ?? "";
+  const moveFieldLabel = labels.labelField(moveField);
+
+  const move = async (to: ContentId): Promise<boolean> => {
+    const targets = targetsOf("move");
+    const result = await runContentBulkAction(targets, async id =>
+      moveContentInBrowser({
+        expectedVersion: definition.editorial.enabled
+          ? versionOf(id)
+          : undefined,
+        id,
+        target,
+        to,
+      }),
+    );
+
+    report("move", result);
+    settledRef.current = { action: "move", result, targets };
+
+    return true;
+  };
+
   const choose = (action: ContentBulkAction) => {
     setPending(action);
     setOpen(true);
@@ -238,6 +270,20 @@ export const ContentBulkActions = ({
         </DropdownMenu>
       ))}
 
+      {actions.includes("move") ? (
+        <Button
+          onClick={event => {
+            rememberTrigger(event);
+            choose("move");
+          }}
+          size="sm"
+          variant="ghost"
+        >
+          {ACTION_ICONS.move}
+          <span className="max-sm:sr-only">{tActions("move")}</span>
+        </Button>
+      ) : null}
+
       {actions.includes("delete") ? (
         <>
           {groups.length > 0 ? (
@@ -260,7 +306,28 @@ export const ContentBulkActions = ({
         </>
       ) : null}
 
-      {pending ? (
+      {pending === "move" ? (
+        <ContentMoveDialog
+          definition={definition}
+          description={t("move.desc", {
+            count: pendingCount,
+            field: moveFieldLabel,
+          })}
+          fieldLabel={moveFieldLabel}
+          finalFocus={returnFocusRef}
+          onMove={move}
+          onOpenChange={next => {
+            setOpen(next);
+            if (!next) void applySettled();
+          }}
+          open={open}
+          target={target}
+          title={t("move.title", {
+            count: pendingCount,
+            name: nameFor(pendingCount),
+          })}
+        />
+      ) : pending ? (
         <ConfirmActionAlertDialog
           description={t(`${pending}.desc`, { count: pendingCount })}
           finalFocus={returnFocusRef}

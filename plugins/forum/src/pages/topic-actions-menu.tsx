@@ -11,6 +11,7 @@ import { ReportDialog } from "@vitnode/core/tanstack/moderation";
 import {
   EllipsisIcon,
   FlagIcon,
+  FolderInputIcon,
   LockIcon,
   LockOpenIcon,
   PencilIcon,
@@ -25,32 +26,38 @@ import type { ForumPerson } from "./forum-data";
 import { topicEditHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
 import { topicTarget } from "./topic-data";
+import { TopicMoveDialog } from "./topic-move-dialog";
 import { useTopicActions } from "./use-topic-actions";
 
 /**
  * The topic's **More actions** menu beside Follow: Pin or Unpin, Close or
- * Reopen, Edit and Report, each shown only when the server allows it. Asked in the browser, so
- * a cached page stays shared. Renders nothing when no action is available.
+ * Reopen, Move, Edit and Report, each shown only when the server allows it.
+ * Asked in the browser, so a cached page stays shared. Renders nothing when no
+ * action is available.
  */
 export const TopicActionsMenu = ({
   author,
   closed,
+  forumId,
   title,
   topicId,
 }: {
   author: ForumPerson;
   closed: boolean;
+  /** The forum the topic is in, preselected when moving it. */
+  forumId: number;
   title: string;
   topicId: number;
 }) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
-  const { canClose, canEdit, canReport } = useTopicPermissions([topicId]).of(
+  const { canClose, canEdit, canMove, canReport } = useTopicPermissions([
     topicId,
-  );
+  ]).of(topicId);
   const { canPin, closeMutation, pinMutation, pinned } =
     useTopicActions(topicId);
   const [reportOpen, setReportOpen] = useState(false);
-  if (!canPin && !canClose && !canEdit && !canReport) return null;
+  const [moveOpen, setMoveOpen] = useState(false);
+  if (!canPin && !canClose && !canMove && !canEdit && !canReport) return null;
 
   return (
     <>
@@ -96,6 +103,16 @@ export const TopicActionsMenu = ({
               {closed ? t("reopen") : t("close")}
             </DropdownMenuItem>
           ) : null}
+          {canMove ? (
+            <DropdownMenuItem
+              onClick={() => {
+                setMoveOpen(true);
+              }}
+            >
+              <FolderInputIcon aria-hidden="true" />
+              {t("move")}
+            </DropdownMenuItem>
+          ) : null}
           {canEdit ? (
             <DropdownMenuItem
               render={<HrefLink href={topicEditHref(topicId)} />}
@@ -106,7 +123,9 @@ export const TopicActionsMenu = ({
           ) : null}
           {canReport ? (
             <>
-              {canPin || canClose || canEdit ? <DropdownMenuSeparator /> : null}
+              {canPin || canClose || canMove || canEdit ? (
+                <DropdownMenuSeparator />
+              ) : null}
               <DropdownMenuItem
                 onClick={() => {
                   setReportOpen(true);
@@ -119,6 +138,15 @@ export const TopicActionsMenu = ({
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      {canMove ? (
+        <TopicMoveDialog
+          currentForumId={forumId}
+          onOpenChange={setMoveOpen}
+          open={moveOpen}
+          title={title}
+          topicId={topicId}
+        />
+      ) : null}
       {canReport ? (
         <ReportDialog
           onOpenChange={setReportOpen}

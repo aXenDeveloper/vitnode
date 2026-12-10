@@ -8,6 +8,9 @@ import { followDeliverySchema } from "@vitnode/api/lib/notifications/follow";
 import { NOTIFICATION_EMAIL_MODES } from "@vitnode/api/lib/notifications/types";
 import { z } from "zod";
 
+import { sessionQueryOptions } from "../auth/session-query";
+import { isSharedRenderRequest } from "../prerender";
+
 /** The response of a typed `fetcher` call, as the follow control reads it. */
 export interface ContentFollowApiResponse {
   json: () => Promise<unknown>;
@@ -105,6 +108,36 @@ export const contentFollowQueryOptions = ({
     queryKey: contentFollowQueryKey(userId, config.contentTypeId, config.id),
     staleTime: 30_000,
   });
+
+/**
+ * Warms the signed-in viewer's follow of one record from a loader, so the
+ * Follow control renders on the server instead of a skeleton. Skipped for
+ * guests and on shared renders (prerender, HTML cache), where the page must
+ * not carry a viewer's state. Never throws: a failure leaves the control to
+ * load in the browser. Universal.
+ *
+ * @example
+ * ```ts
+ * import { queryContentFollow } from "@vitnode/core/tanstack/follow";
+ *
+ * await queryContentFollow(context.queryClient, topicFollowConfig(topic.id));
+ * ```
+ */
+export const queryContentFollow = async (
+  queryClient: QueryClient,
+  config: Pick<ContentFollowConfig, "contentTypeId" | "id" | "read">,
+): Promise<void> => {
+  if (isSharedRenderRequest()) return;
+  const session = await queryClient
+    .query(sessionQueryOptions())
+    .catch(() => null);
+  const userId = session?.user?.id;
+  if (userId === undefined) return;
+
+  await queryClient
+    .query(contentFollowQueryOptions({ config, userId }))
+    .catch(() => undefined);
+};
 
 /** Refreshes every follow query - after a comment, which may have followed its thread. */
 export const invalidateContentFollows = async (

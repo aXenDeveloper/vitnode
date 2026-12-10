@@ -111,6 +111,11 @@ const ContentListTable = ({
     permission: CONTENT_PERMISSIONS.hide,
     plugin: pluginId,
   });
+  const canMove = useAdminPermission({
+    module: definition.permissionModule,
+    permission: CONTENT_PERMISSIONS.move,
+    plugin: pluginId,
+  });
   const routerNavigate = useNavigate();
   const [duplicated, setDuplicated] =
     React.useState<ContentDuplicatedRecord | null>(null);
@@ -121,7 +126,9 @@ const ContentListTable = ({
   const bulkActions = contentBulkActions({
     canDelete,
     canHide,
+    canMove,
     canPublish,
+    move: definition.move.enabled,
     publication: definition.publication.enabled,
     visibility: definition.visibility.enabled,
   });

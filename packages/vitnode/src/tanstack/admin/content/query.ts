@@ -10,6 +10,7 @@ import type { ContentItem } from "@/views/admin/views/content/form/item-query";
 import type {
   ContentDuplicateInput,
   ContentDuplicateMutationResult,
+  ContentMoveMutationResult,
   ContentRowMutationArgs,
   ContentRowMutationResult,
 } from "@/views/admin/views/content/table/list-mutations";
@@ -35,6 +36,7 @@ import {
 import {
   deleteContentInBrowser,
   duplicateContentInBrowser,
+  moveContentInBrowser,
   setContentPublicationInBrowser,
   setContentVisibilityInBrowser,
 } from "@/views/admin/views/content/table/list-mutations";
@@ -212,6 +214,33 @@ export const setContentVisibility = async (
     expectedVersion,
     id,
     target,
+  });
+
+  if (result.error === undefined) {
+    await invalidateContentAfterWrite(queryClient, {
+      contentTypeId,
+      itemId: id,
+    });
+  }
+
+  return result;
+};
+
+export const moveContentRow = async (
+  queryClient: QueryClient,
+  {
+    contentTypeId,
+    expectedVersion,
+    id,
+    target,
+    to,
+  }: ContentRowWriteArgs & { expectedVersion?: number; to: ContentId },
+): Promise<ContentMoveMutationResult> => {
+  const result = await moveContentInBrowser({
+    expectedVersion,
+    id,
+    target,
+    to,
   });
 
   if (result.error === undefined) {

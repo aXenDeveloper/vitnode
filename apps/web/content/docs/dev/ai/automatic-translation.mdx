@@ -75,7 +75,7 @@ Translations run on core's `ai` queue. Right after a reader asks, VitNode starts
 
 A reader with automatic translation on sees posts already translated, from the first render. VitNode translates a post into every allowed language as soon as it is published or edited, so by the time someone reads it the translation is usually waiting. Comment threads load each page together with its translations, so text never flips from the original to the translation while someone reads.
 
-Only rich-text content (a post's body, a comment) is translated; titles and other plain text always stay as written. A post with no translation yet (older content, or one written seconds ago) keeps its original for this visit, with a **Translate** button under it for a reader who doesn't want to wait. It is translated in the background either way, and the next visit shows it translated automatically. Nothing on the page polls for it. **Automatically translated from English · Show original** sits under each translated post, and **Show original** sticks while the reader stays on the page.
+The text each content type opts in is translated: for the forum, a topic's title and body and every reply. A post with no translation yet (older content, or one written seconds ago) keeps its original for this visit, with a **Translate** button under it for a reader who doesn't want to wait. It is translated in the background either way, and the next visit shows it translated automatically. Nothing on the page polls for it. **Automatically translated from English · Show original** sits under each translated post, and **Show original** sticks while the reader stays on the page.
 
 <ImgDocs
   withoutBackground
@@ -113,7 +113,7 @@ No AI decides what to translate. VitNode detects the language of each field with
 | Event                                    | What happens                                                                                       |
 | :--------------------------------------- | :------------------------------------------------------------------------------------------------- |
 | The body is edited                       | The body is translated again right after the edit.                                                 |
-| Only the title is edited                 | Nothing; titles are never translated.                                                              |
+| Only the title is edited                 | The title is translated again; the body keeps its translation.                                     |
 | Tags, reactions or other metadata change | Nothing; every translation is reused.                                                              |
 | An edit is undone                        | The earlier translation is served again while it is kept.                                         |
 | An editor adds a translation in the reader's language | The editor's translation is shown from then on; the machine one is no longer served.   |
@@ -127,7 +127,7 @@ A job makes at most three attempts at a failed provider call, with growing waits
 ## Check the result
 
 1. Turn the feature on and sign in as a member whose language is Polish.
-2. Open an English forum topic. If it has no translation yet, click **Translate** under the body; reload and the body renders in Polish straight away with **Automatically translated from English**. The title stays in English.
+2. Open an English forum topic. If it has no translation yet, click **Translate** under the body; reload and the title and body render in Polish straight away with **Automatically translated from English**.
 3. Open the same topic as a guest in Polish. The saved translation shows on the first render.
 4. On **Automatic translation**, **This month** counts the new translations, the spend and the average time to translate.
 

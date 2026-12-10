@@ -486,6 +486,7 @@ export const CONTENT_PERMISSIONS = {
   delete: "can_delete",
   edit: "can_edit",
   hide: "can_hide",
+  move: "can_move",
   publish: "can_publish",
   restore: "can_restore",
   view: "can_view",

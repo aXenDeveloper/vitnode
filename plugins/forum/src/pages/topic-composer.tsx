@@ -1,0 +1,213 @@
+import type { ItemAutoFormComponentProps } from "@vitnode/core/components/form/auto-form";
+
+import { useSelector } from "@tanstack/react-form";
+import { RichTextContent } from "@vitnode/core/components/rich-text";
+import { Button } from "@vitnode/core/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@vitnode/core/components/ui/dialog";
+import {
+  FormControl,
+  FormMessage,
+  useFormApi,
+  useFormField,
+} from "@vitnode/core/components/ui/form";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@vitnode/core/components/ui/input-group";
+import { isRichTextEmpty, type RichTextDocument } from "@vitnode/core/content";
+import { cn } from "cn";
+import { EyeIcon, ListChecksIcon } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import type { Forum } from "./forum-data";
+
+import { CheckMark, ComposerFrame, ProgressMeter } from "./topic-composer-ui";
+import { ForumLabel } from "./topic-forum-picker";
+
+// The pieces the create and edit pages share inside their `AutoForm`.
+
+export const TITLE_MAX = 200;
+
+interface TopicDraft {
+  body?: RichTextDocument;
+  forum?: string;
+  title?: string;
+}
+
+/** The form's values as they are typed, for the checklist and the preview. */
+export const useDraft = (): TopicDraft => {
+  const { form } = useFormApi();
+
+  return useSelector(form.store, state => state.values) as TopicDraft;
+};
+
+export const isTitleReady = (title = "") => {
+  const length = title.trim().length;
+
+  return length >= 3 && length <= TITLE_MAX;
+};
+
+export const isBodyReady = (body: RichTextDocument | undefined) =>
+  !!body && !isRichTextEmpty(body);
+
+/** The title as one large line with a character count. */
+export const TitleField = ({
+  field,
+  otherProps,
+}: ItemAutoFormComponentProps) => {
+  const t = useTranslations("@vitnode/forum.topics.form.title");
+  const { formItemId } = useFormField();
+  const value = typeof field.value === "string" ? field.value : "";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label
+        className="text-foreground text-sm font-medium"
+        htmlFor={formItemId}
+      >
+        {t("label")}
+      </label>
+      <InputGroup className="h-11">
+        <FormControl>
+          <InputGroupInput
+            autoComplete="off"
+            className="text-base font-medium md:text-base"
+            maxLength={otherProps.maxLength}
+            name={field.name}
+            onBlur={field.onBlur}
+            onChange={event => {
+              field.onChange(event.target.value);
+            }}
+            onKeyDown={event => {
+              // A title is one line: Enter moves on to the message instead of
+              // posting half a topic.
+              if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) {
+                event.preventDefault();
+                event.currentTarget.form
+                  ?.querySelector<HTMLElement>('[contenteditable="true"]')
+                  ?.focus();
+              }
+            }}
+            placeholder={t("placeholder")}
+            value={value}
+          />
+        </FormControl>
+        <InputGroupAddon align="inline-end">
+          <span
+            className={cn(
+              "text-muted-foreground text-xs tabular-nums",
+              value.length > TITLE_MAX - 20 && "text-foreground",
+            )}
+          >
+            {value.length}/{TITLE_MAX}
+          </span>
+        </InputGroupAddon>
+      </InputGroup>
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {t("desc")}
+      </p>
+      <FormMessage />
+    </div>
+  );
+};
+
+/** A checklist frame: a progress bar over rows that tick as they are met. */
+export const ReadyFrame = ({
+  rows,
+  title,
+}: {
+  rows: { id: string; label: string; ok: boolean }[];
+  title: string;
+}) => {
+  const t = useTranslations("@vitnode/forum.topics.new.checks");
+  const done = rows.filter(row => row.ok).length;
+
+  return (
+    <ComposerFrame
+      action={
+        <span className="text-muted-foreground text-sm tabular-nums">
+          {done}/{rows.length}
+        </span>
+      }
+      icon={ListChecksIcon}
+      panelClassName="gap-3"
+      title={title}
+    >
+      <ProgressMeter done={done} total={rows.length} />
+      <ul className="flex flex-col gap-2.5">
+        {rows.map(row => (
+          <li
+            className="flex items-center gap-2.5 text-sm leading-relaxed"
+            key={row.id}
+          >
+            <CheckMark ok={row.ok} />
+            <span
+              className={cn(
+                "transition-colors duration-200",
+                row.ok ? "text-muted-foreground" : "text-foreground",
+              )}
+            >
+              {row.label}
+            </span>
+            <span className="sr-only">{row.ok ? t("done") : t("todo")}</span>
+          </li>
+        ))}
+      </ul>
+    </ComposerFrame>
+  );
+};
+
+/**
+ * The draft as readers will see it, in a dialog. The forum is the one chosen
+ * in the form, or `forumId` when the form has no forum field.
+ */
+export const PreviewDialog = ({
+  forumId,
+  forums,
+}: {
+  forumId?: number;
+  forums: Forum[];
+}) => {
+  const t = useTranslations("@vitnode/forum.topics.new.preview");
+  const { body, forum, title } = useDraft();
+  const selectedId = forumId === undefined ? forum : String(forumId);
+  const selected = forums.find(item => String(item.id) === selectedId);
+  const shownTitle = title?.trim() ?? "";
+
+  return (
+    <Dialog>
+      <DialogTrigger render={<Button type="button" variant="outline" />}>
+        <EyeIcon aria-hidden="true" />
+        {t("action")}
+      </DialogTrigger>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogDescription className="flex min-h-6 items-center">
+            {selected ? <ForumLabel forum={selected} /> : t("no_forum")}
+          </DialogDescription>
+          <DialogTitle className="text-2xl font-semibold tracking-tight text-balance break-words">
+            {shownTitle === "" ? t("untitled") : shownTitle}
+          </DialogTitle>
+        </DialogHeader>
+        {isBodyReady(body) ? (
+          <RichTextContent
+            className="text-foreground leading-relaxed text-pretty"
+            content={body}
+          />
+        ) : (
+          <p className="text-muted-foreground leading-relaxed">
+            {t("no_message")}
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};

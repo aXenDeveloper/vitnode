@@ -67,6 +67,7 @@ Many of these rules are type errors too, so your editor often complains before t
 | `search`       | [`search`](#search)                     | No       | off        | Site search indexing                                                              |
 | `visibility`   | `boolean`                               | No       | off        | [Hide and unhide](#visibility) records. Needs `publication`                       |
 | `duplication`  | `true` \| [`duplication`](#duplication) | No       | off        | A [Duplicate](#duplication) action that copies a record into a new draft          |
+| `move`         | [`move`](#move)                         | No       | off        | A [Move](#move) action that files a record under another container or category    |
 | `reports`      | `true` \| [`reports`](#reports)         | No       | off        | Readers can [report](#reports) published records to moderators. Needs `publicApi` |
 | `thread`       | [`thread`](#thread)                     | No       | off        | Replies that answer each other under one root record. Needs `publicApi`           |
 | `indexes`      | [`indexes`](#indexes)                   | No       | `[]`       | Extra database indexes                                                            |
@@ -89,7 +90,7 @@ Two names are derived from the id:
 - The **entity key** is the id without its first segment, with further dots turned into `_`. `newsroom.story` becomes `story`. Strings live under `{pluginId}.content.{entityKey}`, for example `newsroom.content.story`.
 - The **permission module** is the entity key with anything outside `a-z0-9` turned into `_`, so an id such as `newsroom.breaking-story` gets `breaking_story`. Permissions are named `newsroom:story:can_view`. Override it with `admin.permissionModule`.
 
-Every content type gets `can_view`, `can_create`, `can_edit` and `can_delete`. `publication` adds `can_publish`, `editorial` adds `can_restore` and `visibility` adds `can_hide`. Duplicating needs `can_create` and `can_view`, so `duplication` adds no permission.
+Every content type gets `can_view`, `can_create`, `can_edit` and `can_delete`. `publication` adds `can_publish`, `editorial` adds `can_restore`, `visibility` adds `can_hide` and `move` adds `can_move`. Duplicating needs `can_create` and `can_view`, so `duplication` adds no permission.
 
 ## `admin`
 
@@ -349,6 +350,20 @@ Adds a **Duplicate** action and the `POST /{id}/duplicate` staff route, which co
 duplication: true,
 ```
 
+## `move`
+
+Adds a **Move** action (one row or a selection) to the AdminCP list and the `POST /{id}/move` staff route, which rewrite one field: the `field.container()` or `field.relation()` a record is filed under. With `publicWrite`, the public module gets `POST /{id}/move` too, for moderators. Guide: [Move content](/docs/content-engine/move-content).
+
+| Name    | Type     | Required | Default | Description                                                                                                                                  |
+| ------- | -------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field` | `string` | Yes      |         | A `field.container()`, or a `field.relation()` that is neither `container: true` nor a self-relation. A `multiple: true` relation is allowed |
+
+```ts title="plugins/forum/src/content/topic.ts"
+move: { field: "forum" },
+```
+
+The request body is `{ to, expectedVersion? }`: `to` is a container id or the related record's id, and `expectedVersion` guards an editorial record. A record in several categories ends up in exactly the one it was moved to. Moving a record where it already is answers `200` with `changed: false`.
+
 ## `idStrategy`
 
 The type of the primary key. Every foreign key, junction column and translation `itemId` that points at the record takes the same type. Guide: [Record IDs](/docs/content-engine/id-strategy).
@@ -422,6 +437,7 @@ Each row is a rule `defineContentType` enforces, with the start of the message i
 | `editorial.scheduling`                                              | `publication`                                            | ``editorial.scheduling needs `publication: true`.``                                                        |
 | `visibility`                                                        | `publication`                                            | ``visibility needs `publication: true`.``                                                                  |
 | `duplication.titleSuffix: true`                                     | `admin.titleField` pointing at a `field.text()`          | ``duplication.titleSuffix needs `admin.titleField` to be a text field``                                    |
+| `move.field`                                                        | A container field, or a relation that follows no parent  | `move.field "x" is a "text" field.`                                                                        |
 | A `localized: true` field                                           | `localization`                                           | ``Field "title" is `localized: true` but the content type has no `localization: { defaultLocale }` block`` |
 | `localization`                                                      | At least one `localized: true` field                     | ``localization is enabled but no field is marked `localized: true`,``                                      |
 | Any block with an `enabled` key                                     | Nothing: a block is on when present                      | `publicApi.enabled is not an option.`                                                                      |

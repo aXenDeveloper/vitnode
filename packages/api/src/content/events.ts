@@ -14,6 +14,7 @@ export type ContentEventAction =
   | "delivery_slug_changed"
   | "duplicated"
   | "hidden"
+  | "moved"
   | "published"
   | "reopened"
   | "restored"
@@ -75,6 +76,22 @@ export interface ContentClosedPayload<TId = number> {
 export interface ContentReopenedPayload<TId = number> {
   actorUserId: null | number;
   contentId: TId;
+}
+
+/**
+ * Payload of `content.{id}.moved` (needs `move`): the record was filed under
+ * another container or category. Emitted after the `updated` the same write
+ * emits, so a listener of `updated` keeps seeing every change.
+ */
+export interface ContentMovedPayload<TId = number> {
+  actorUserId: null | number;
+  contentId: TId;
+  /** The `move.field` that was rewritten. */
+  field: string;
+  /** Where it was filed before: one id, or several for a multiple relation. */
+  from: (number | string)[];
+  /** The container or related record it is filed under now. */
+  to: number | string;
 }
 
 /** Payload of `content.{id}.deleted`. */
@@ -401,6 +418,14 @@ type ContentCloseEventsFor<TDefinition extends { id: string }> =
         >
     : Record<never, never>;
 
+type ContentMoveEventsFor<TDefinition extends { id: string }> =
+  TDefinition extends { move: { enabled: true } }
+    ? Record<
+        `content.${TDefinition["id"]}.moved`,
+        ContentMovedPayload<ContentIdOf<TDefinition>>
+      >
+    : Record<never, never>;
+
 /**
  * The events a content type emits, as a literal-keyed map from event name to
  * the payload listeners receive. `contentEvent(definition, action)` types its
@@ -414,6 +439,7 @@ export type ContentEventsFor<TDefinition extends { id: string }> =
     ContentDuplicationEventsFor<TDefinition> &
     ContentEditorialEventsFor<TDefinition> &
     ContentLocalizationEventsFor<TDefinition> &
+    ContentMoveEventsFor<TDefinition> &
     ContentPublicationEventsFor<TDefinition> &
     ContentVisibilityEventsFor<TDefinition> &
     Record<

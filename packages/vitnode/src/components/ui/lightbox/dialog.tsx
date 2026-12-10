@@ -10,7 +10,8 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from "lucide-react";
-import { useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -59,9 +60,55 @@ const tweenSlides = (api: EmblaApi) => {
   });
 };
 
+/**
+ * The counter's number rolls like an odometer: forward pushes it up, back
+ * pulls it down. `custom` is the direction, 1 or -1.
+ */
+const COUNT_VARIANTS = {
+  center: { opacity: 1, y: "0%" },
+  enter: (direction: number) => ({ opacity: 0, y: `${direction * 100}%` }),
+  exit: (direction: number) => ({ opacity: 0, y: `${direction * -100}%` }),
+};
+
+/** The counter's current number, rolling to each new value. */
+const RollingCount = ({
+  children,
+  direction,
+  value,
+}: {
+  children: React.ReactNode;
+  direction: number;
+  value: number;
+}) => {
+  const shouldReduceMotion = useReducedMotion();
+  if (shouldReduceMotion) return <>{children}</>;
+
+  // Old and new number share one cell, so nothing beside them moves.
+  return (
+    <span className="grid overflow-hidden">
+      <AnimatePresence custom={direction} initial={false}>
+        <m.span
+          animate="center"
+          className="col-start-1 row-start-1 text-center"
+          custom={direction}
+          exit="exit"
+          initial="enter"
+          key={value}
+          transition={{ duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
+          variants={COUNT_VARIANTS}
+        >
+          {children}
+        </m.span>
+      </AnimatePresence>
+    </span>
+  );
+};
+
 const CONTROL_CLASS_NAME =
   "pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-black/70 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none";
-const NAV_CONTROL_CLASS_NAME = cn(CONTROL_CLASS_NAME, "size-14");
+/** Bare chevrons beside the counter: the bottom gradient already gives contrast. */
+const NAV_CONTROL_CLASS_NAME =
+  "pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full text-white outline-none transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none";
 
 /**
  * The full-screen viewer of a {@link LightboxGroup}: a carousel of pictures
@@ -99,6 +146,7 @@ export const LightboxDialog = ({
   const chromeRef = React.useRef<HTMLDivElement>(null);
   const [selected, setSelected] = React.useState(index);
   const [zoomed, setZoomed] = React.useState(false);
+  const [direction, setDirection] = React.useState(1);
   // Kept the same object for the dialog's life: Embla re-initialises on new
   // options, which would snap mid-scroll to the selected picture on every
   // render.
@@ -116,8 +164,10 @@ export const LightboxDialog = ({
     if (!emblaApi) return;
     const onSelect = () => {
       const next = emblaApi.selectedScrollSnap();
+      const previous = emblaApi.previousScrollSnap();
       // The picture left behind starts over unzoomed.
-      slidesRef.current.get(emblaApi.previousScrollSnap())?.jumpToRest();
+      slidesRef.current.get(previous)?.jumpToRest();
+      setDirection(next >= previous ? 1 : -1);
       setSelected(next);
       zoomedRef.current = false;
       setZoomed(false);
@@ -249,22 +299,7 @@ export const LightboxDialog = ({
               className="pointer-events-none absolute inset-0 flex flex-col justify-between transition-opacity duration-150 motion-reduce:transition-none"
               ref={chromeRef}
             >
-              <div className="flex items-center justify-between gap-2 bg-linear-to-b from-black/50 to-transparent p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:p-4 sm:pt-[max(1rem,env(safe-area-inset-top))] sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]">
-                <p
-                  aria-live="polite"
-                  className="ps-2 text-sm leading-relaxed text-white/90 tabular-nums"
-                >
-                  {total > 1 ? (
-                    <>
-                      <span aria-hidden="true">
-                        {selected + 1} / {total}
-                      </span>
-                      <span className="sr-only">
-                        {t("position", { current: selected + 1, total })}
-                      </span>
-                    </>
-                  ) : null}
-                </p>
+              <div className="flex items-center justify-end gap-2 bg-linear-to-b from-black/50 to-transparent p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:p-4 sm:pt-[max(1rem,env(safe-area-inset-top))] sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]">
                 <div className="flex items-center gap-2">
                   <button
                     aria-label={zoomed ? t("zoom_out") : t("zoom_in")}
@@ -287,37 +322,60 @@ export const LightboxDialog = ({
                 </div>
               </div>
 
-              {total > 1 ? (
-                <div className="hidden items-center justify-between px-4 sm:flex">
-                  <button
-                    aria-label={t("previous")}
-                    className={NAV_CONTROL_CLASS_NAME}
-                    disabled={selected === 0}
-                    onClick={() => {
-                      go(selected - 1);
-                    }}
-                    type="button"
-                  >
-                    <ChevronLeftIcon aria-hidden="true" className="size-7" />
-                  </button>
-                  <button
-                    aria-label={t("next")}
-                    className={NAV_CONTROL_CLASS_NAME}
-                    disabled={selected === total - 1}
-                    onClick={() => {
-                      go(selected + 1);
-                    }}
-                    type="button"
-                  >
-                    <ChevronRightIcon aria-hidden="true" className="size-7" />
-                  </button>
-                </div>
-              ) : null}
-
-              <div className="flex min-h-16 items-end justify-center bg-linear-to-t from-black/50 to-transparent p-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-sm leading-relaxed">
+              <div className="flex min-h-16 flex-col items-center justify-end gap-2 bg-linear-to-t from-black/50 to-transparent p-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] text-sm leading-relaxed">
                 {footer && item ? (
                   <div className="pointer-events-auto">
                     {footer(item, selected)}
+                  </div>
+                ) : null}
+                {total > 1 ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      aria-label={t("previous")}
+                      className={NAV_CONTROL_CLASS_NAME}
+                      disabled={selected === 0}
+                      onClick={() => {
+                        go(selected - 1);
+                      }}
+                      type="button"
+                    >
+                      <ChevronLeftIcon aria-hidden="true" className="size-6" />
+                    </button>
+                    {/* Flex keeps the rolling number on the text's line;
+                        whitespace-pre keeps the space before "of". */}
+                    <p
+                      aria-live="polite"
+                      className="flex min-w-20 justify-center whitespace-pre text-white/90 tabular-nums"
+                    >
+                      <span aria-hidden="true" className="flex">
+                        {t.rich("counter", {
+                          current: selected + 1,
+                          number: chunks => (
+                            <RollingCount
+                              direction={direction}
+                              value={selected}
+                            >
+                              {chunks}
+                            </RollingCount>
+                          ),
+                          total,
+                        })}
+                      </span>
+                      <span className="sr-only">
+                        {t("position", { current: selected + 1, total })}
+                      </span>
+                    </p>
+                    <button
+                      aria-label={t("next")}
+                      className={NAV_CONTROL_CLASS_NAME}
+                      disabled={selected === total - 1}
+                      onClick={() => {
+                        go(selected + 1);
+                      }}
+                      type="button"
+                    >
+                      <ChevronRightIcon aria-hidden="true" className="size-6" />
+                    </button>
                   </div>
                 ) : null}
               </div>
