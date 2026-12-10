@@ -312,6 +312,7 @@
   "@vitnode/blog:comment:can_manage_reports": "Przejmowanie, przydzielanie i zamykanie zgłoszeń komentarzy",
   "@vitnode/blog:comment:can_view_hidden": "Otwieranie ukrytych komentarzy",
   "@vitnode/blog:posts:can_hide": "Ukrywanie i pokazywanie artykułów",
+  "@vitnode/blog:posts:can_move": "Przenoszenie artykułów między kategoriami",
   "@vitnode/blog:posts:can_view_reports": "Przeglądanie zgłoszeń artykułów",
   "@vitnode/blog:posts:can_manage_reports": "Przejmowanie, przydzielanie i zamykanie zgłoszeń artykułów",
   "@vitnode/blog:posts:can_view_hidden": "Otwieranie ukrytych artykułów"

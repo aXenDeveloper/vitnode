@@ -1,5 +1,4 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router'
-import { MainBreadcrumb } from '@vitnode/core/tanstack/breadcrumb'
 import { intlQueryOptions, RouteMessages } from '@vitnode/core/tanstack/i18n'
 import {
   loadMainShell,
@@ -14,7 +13,7 @@ import marketingCss from '@/site/marketing/marketing.css?url'
 
 const MainLayout = () => (
   <>
-    <ThemeLayoutContent breadcrumb={<MainBreadcrumb />} header={<MainHeader />}>
+    <ThemeLayoutContent header={<MainHeader />}>
       <Outlet />
     </ThemeLayoutContent>
     <RouteMessages namespaces={FOOTER_NAMESPACES}>

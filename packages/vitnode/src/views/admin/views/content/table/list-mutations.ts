@@ -162,3 +162,52 @@ export const deleteContentInBrowser = async ({
         target,
       }),
   );
+
+export type ContentMoveMutationResult = ContentRowMutationResult & {
+  /** `false` when the record was already filed where it was moved to. */
+  changed?: boolean;
+};
+
+/**
+ * Files one record under another container or category (`move.field`).
+ * `expectedVersion` guards an editorial record the same way a delete does.
+ */
+export const moveContentInBrowser = async ({
+  expectedVersion,
+  id,
+  target,
+  to,
+}: ContentRowMutationArgs & {
+  expectedVersion?: number;
+  to: ContentId;
+}): Promise<ContentMoveMutationResult> => {
+  let response: Response;
+
+  try {
+    response = await contentApiFetch({
+      body: {
+        ...(expectedVersion === undefined ? {} : { expectedVersion }),
+        to,
+      },
+      method: "post",
+      path: `/${id}/move`,
+      target,
+    });
+  } catch {
+    return UNREACHABLE;
+  }
+
+  if (!response.ok) {
+    return {
+      ...contentFailureResult({
+        error: await response.text(),
+        status: response.status,
+      }),
+      status: response.status,
+    };
+  }
+
+  const { changed } = (await response.json()) as { changed: boolean };
+
+  return { changed, status: response.status };
+};

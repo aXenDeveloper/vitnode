@@ -100,6 +100,11 @@ import { contentLocaleRouting } from "./locale-routing";
 import { buildContentLocalizedAdminRoutes } from "./localized-admin-routes";
 import { resolveContentLocalizedValues } from "./localized-display";
 import { contentDefinitionOf } from "./model";
+import {
+  moveContentRecord,
+  parseContentMoveTarget,
+  zodContentMoveBody,
+} from "./move";
 import { contentPublicStateOf } from "./page-cache";
 import {
   assertContentPreviewIsServable,
@@ -1399,6 +1404,66 @@ export const buildContentRoutes = <
       },
     });
 
+  /**
+   * `POST /{id}/move`: files the record under another container or category
+   * (`move.field`), through the same write an edit takes, then emits `moved`.
+   * Its own permission, because moving can change who may read the record.
+   */
+  const move = () =>
+    buildRoute({
+      pluginId,
+      adminStaffPermission: staffPermission(CONTENT_PERMISSIONS.move),
+      route: {
+        method: "post",
+        path: "/{id}/move",
+        description: `Move a ${name} to another ${definition.move.field ?? "container"}`,
+        request: {
+          params: schemas.params,
+          body: jsonBody(zodContentMoveBody),
+        },
+        responses: {
+          200: jsonResponse(
+            publicationResponse,
+            `${name} moved, or already there`,
+          ),
+          400: writeRejection(
+            "Invalid identifier, or a destination the record cannot be filed under",
+          ),
+          404: { description: `${name} not found` },
+          ...(editorial
+            ? {
+                409: jsonResponse(
+                  conflictSchema,
+                  "The version moved since the record was read",
+                ),
+              }
+            : {}),
+        },
+      },
+      handler: async c => {
+        const id = contentIdentifier(c, definition);
+        const body = await readJson(c, zodContentMoveBody);
+        const to = parseContentMoveTarget(definition, body.to);
+        if (to === null) {
+          throw new HTTPException(400, {
+            message: "That is not a destination this record can be moved to.",
+          });
+        }
+
+        const result = await moveContentRecord(
+          c,
+          model as unknown as ContentModel<AnyContentTypeDefinition>,
+          { expectedVersion: body.expectedVersion, id, pluginId, to },
+        );
+        if (!result) throw notFound(definition);
+
+        return c.json(
+          { changed: result.changed, row: result.row as never },
+          200,
+        );
+      },
+    });
+
   const zodRevisionMeta = z.object({
     actorName: z.string().nullable(),
     actorRoleColor: z.string().nullable(),
@@ -2145,6 +2210,7 @@ export const buildContentRoutes = <
       ? [publicationRoute("publish"), publicationRoute("unpublish")]
       : []),
     ...(definition.duplication.enabled ? [duplicate] : []),
+    ...(definition.move.enabled ? [move()] : []),
     ...(definition.visibility.enabled
       ? [visibilityRoute("hide"), visibilityRoute("unhide")]
       : []),

@@ -47,7 +47,10 @@ export interface TopicRailProps {
   commentCount: number;
   /** The topic's Follow button, rendered as wide as the rail. */
   follow: React.ReactNode;
-  /** The forum's metadata, for its icon tile; `null` hides the tile. */
+  /**
+   * The forum's metadata, for its icon tile and description; `null` hides
+   * both.
+   */
   forumMetadata: Forum["metadata"] | null;
   /** Scrolls to the comments, as the page's own `#comments` link does. */
   onCommentsClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -60,7 +63,7 @@ export interface TopicRailProps {
   topicTitle: string;
   /** The forums from the top level down to the topic's own. */
   trail: { id: number; name: string; slug: string }[];
-  /** `undefined` until the view is counted; the tile keeps its room. */
+  /** `undefined` until the count is known; the tile keeps its room. */
   viewCount: number | undefined;
 }
 
@@ -142,8 +145,12 @@ const TopicShareButton = ({
   );
 };
 
-/** The topic's forum as a card washed in the forum's color, linking to it. */
-const ForumCard = ({
+/**
+ * The topic's forum as a card washed in the forum's color, with its
+ * description in two lines under the name. The name is the link, stretched
+ * over the whole card, so the link reads as the forum's name alone.
+ */
+export const ForumCard = ({
   color,
   forumMetadata,
   trail,
@@ -151,11 +158,14 @@ const ForumCard = ({
   const forum = trail.at(-1);
   if (!forum) return null;
   const parent = trail.length > 1 ? trail.at(-2) : null;
+  const description = forumMetadata?.description;
 
   return (
-    <HrefLink
-      className="group bg-card relative isolate flex items-center gap-3 overflow-hidden rounded-lg border p-3 transition-[border-color,scale] duration-150 ease-out hover:border-[color-mix(in_oklch,var(--forum)_40%,var(--border))] active:scale-99"
-      href={forumHref(forum.slug)}
+    <div
+      className={cn(
+        "group bg-card has-[a:focus-visible]:ring-ring relative isolate flex gap-3 overflow-hidden rounded-lg border p-3 transition-[border-color,scale] duration-150 ease-out hover:border-[color-mix(in_oklch,var(--forum)_40%,var(--border))] has-[a:active]:scale-99 has-[a:focus-visible]:ring-2",
+        description ? "items-start" : "items-center",
+      )}
       style={{ "--forum": color ?? "var(--primary)" } as React.CSSProperties}
     >
       <span
@@ -169,19 +179,36 @@ const ForumCard = ({
           glyphClassName="*:size-5 *:text-xl"
         />
       ) : null}
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         {parent ? (
           <span className="text-muted-foreground truncate text-xs">
             {parent.name}
           </span>
         ) : null}
-        <span className="truncate text-sm font-semibold">{forum.name}</span>
+        <HrefLink
+          className="truncate text-sm font-semibold outline-none after:absolute after:inset-0"
+          href={forumHref(forum.slug)}
+        >
+          {forum.name}
+        </HrefLink>
+        {description ? (
+          <span
+            className="text-muted-foreground line-clamp-2 text-sm leading-relaxed text-pretty"
+            title={description}
+          >
+            {description}
+          </span>
+        ) : null}
       </span>
+      {/* Level with the name once the description pushes it off center. */}
       <ArrowRightIcon
         aria-hidden="true"
-        className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5"
+        className={cn(
+          "text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5",
+          description && (parent ? "mt-5" : "mt-0.5"),
+        )}
       />
-    </HrefLink>
+    </div>
   );
 };
 

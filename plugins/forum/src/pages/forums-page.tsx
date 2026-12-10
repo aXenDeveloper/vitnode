@@ -1,18 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ContentContainerTreeNode } from "@vitnode/core/content";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
-import { useRouter } from "@tanstack/react-router";
-import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
-import { ButtonGroup } from "@vitnode/core/components/ui/button-group";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@vitnode/core/components/ui/dropdown-menu";
+import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -29,11 +18,7 @@ import {
   PageWidgets,
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
-import {
-  ChevronDownIcon,
-  MessagesSquareIcon,
-  PenSquareIcon,
-} from "lucide-react";
+import { MessagesSquareIcon, PenSquareIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import {
@@ -41,7 +26,6 @@ import {
   forumHomePage,
 } from "@/editable-pages/forum-home";
 
-import type { Forum } from "./forum-data";
 import type { ForumSearch } from "./forum-links";
 
 import { indexBy } from "./forum-data";
@@ -93,63 +77,6 @@ export const route = defineRoute<ForumsPageData, ForumSearch>({
   }),
 });
 
-/**
- * The page's one way to start a topic: New topic, and a chevron that lists
- * the forums to start in (subforums under their parent).
- */
-const NewTopicSplit = ({
-  tree,
-}: {
-  tree: ContentContainerTreeNode<Forum>[];
-}) => {
-  const t = useTranslations("@vitnode/forum.forums");
-  const router = useRouter();
-  const rows = tree.flatMap(node => [
-    { depth: 0, node },
-    ...node.children.map(child => ({ depth: 1, node: child })),
-  ]);
-
-  return (
-    <ButtonGroup>
-      <HrefLink className={buttonVariants()} href={topicNewHref()}>
-        <PenSquareIcon aria-hidden="true" />
-        {t("new_topic")}
-      </HrefLink>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button aria-label={t("new_topic_choose")} size="icon">
-              <ChevronDownIcon aria-hidden="true" />
-            </Button>
-          }
-        />
-        <DropdownMenuContent align="end" className="max-h-96 min-w-60">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>{t("new_topic_in")}</DropdownMenuLabel>
-            {rows.map(({ depth, node }) => (
-              <DropdownMenuItem
-                className={depth === 1 ? "ps-8" : undefined}
-                disabled={!node.access.canRead}
-                key={node.id}
-                onClick={() => {
-                  void router.navigate({ href: topicNewHref(node.id) });
-                }}
-              >
-                <ForumIcon
-                  className="size-6 rounded-md"
-                  color={node.metadata.color}
-                  icon={node.metadata.icon}
-                />
-                {node.name}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </ButtonGroup>
-  );
-};
-
 const ForumsPage = ({
   loaderData,
 }: PluginRoutePageProps<ForumsPageData, ForumSearch>) => {
@@ -195,7 +122,10 @@ const ForumsPage = ({
             <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
               {t("title")}
             </h1>
-            <NewTopicSplit tree={tree} />
+            <HrefLink className={buttonVariants()} href={topicNewHref()}>
+              <PenSquareIcon aria-hidden="true" />
+              {t("new_topic")}
+            </HrefLink>
           </header>
 
           <PageWidgetsZone id={FORUM_HOME_ZONE_IDS.header} />

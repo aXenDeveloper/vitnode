@@ -5,9 +5,8 @@ import {
   LightboxGroup,
   LightboxImage,
 } from "@vitnode/core/components/ui/lightbox";
-import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
-import { ArrowRightIcon, PlayIcon } from "lucide-react";
+import { PlayIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -99,21 +98,16 @@ const TILE_SIZES = {
 
 /**
  * The pictures and YouTube videos of a topic, laid out like a social post:
- * pictures open full screen (swipe between them, with a link to the topic),
- * videos play in place.
+ * pictures open full screen (swipe between them), videos play in place.
  */
 export const FeedMedia = ({
-  href,
   media,
   title,
 }: {
-  /** The topic, linked from the full-screen view. */
-  href: string;
   media: readonly RichTextMedia[];
-  /** The topic title, for the labels of videos and links. */
+  /** The topic title, for the labels of videos and the viewer. */
   title: string;
 }) => {
-  const t = useTranslations("@vitnode/forum.forums.media");
   const tiles = media.slice(0, 4);
   const [first] = tiles;
   if (!first) return null;
@@ -121,21 +115,7 @@ export const FeedMedia = ({
   const layout = TILE_LAYOUTS[tiles.length];
 
   return (
-    <LightboxGroup
-      footer={() => (
-        <HrefLink
-          className="inline-flex items-center gap-1.5 font-medium text-white underline-offset-4 hover:underline"
-          href={href}
-        >
-          {t("open_topic")}
-          <ArrowRightIcon
-            aria-hidden="true"
-            className="size-4 rtl:rotate-180"
-          />
-        </HrefLink>
-      )}
-      label={title}
-    >
+    <LightboxGroup label={title}>
       <div
         className={cn(
           "bg-border overflow-hidden rounded-xl border",

@@ -47,8 +47,10 @@ const formSchema = z.object({
 />
 ```
 
-The form stores the **picked leaf's value** (`"krakow"`), not the path. Optional
-fields get a clear button automatically.
+The form stores the **picked option's value** (`"krakow"`), not the path.
+Only leaves can be picked unless you set
+[`selectableBranches`](#icons-colors-and-parent-options). Optional fields get a
+clear button automatically.
 
   </Tab>
 
@@ -73,7 +75,8 @@ const [office, setOffice] = React.useState<string | null>(null)
 ## Options
 
 A plain tree. An option with `children` is a branch that opens the next level;
-one without is a pickable leaf.
+one without is a pickable leaf. Each option can also carry an `icon`, a `color`
+and a `description` ([below](#icons-colors-and-parent-options)).
 
 ```ts
 import type { CascaderOption } from '@vitnode/core/components/ui/cascader'
@@ -111,6 +114,62 @@ Need "Europe / Poland" too? `onValueChange` also gets the full path:
 `searchable` adds a box that searches every leaf at once. Type "krak" in the
 preview and "Europe / Poland / Kraków" is one click away. Accents don't matter:
 "sao" finds São Paulo.
+
+## Icons, colors and parent options
+
+<Preview name="cascader-rich" />
+
+Give options an `icon`, a `color` and a `description` when the tree is a set of
+categories people recognise by sight, such as forums. The forum's **Start a
+topic** page uses exactly this to pick a forum.
+
+```tsx
+const categories: CascaderOption[] = [
+  {
+    label: 'Brewing',
+    value: 'brewing',
+    color: 'hsl(30, 90%, 38%)',
+    description: 'Recipes, technique and troubleshooting.',
+    icon: <CoffeeIcon className="size-4" />,
+    children: [{ label: 'Espresso', value: 'espresso' }],
+  },
+]
+
+<AutoFormCascader
+  {...props}
+  branchLabel={(option) => `Post in ${option.label}`}
+  display="stacked"
+  label="Category"
+  options={categories}
+  searchable
+  selectableBranches
+/>
+```
+
+- `icon` shows before the label in the list and on the trigger. Pass any
+  element: an icon, an emoji, a colored tile.
+- `color` tints the option's row. The highlight under the pointer or keyboard
+  focus slides from row to row and takes each row's color on the way; an open
+  branch keeps the tint. Once chosen, the option's color also washes the
+  trigger from its start edge. Options without one use the default highlight.
+  Any CSS color works.
+- `description` adds a muted second line in the list. Search results leave it
+  out.
+- `selectableBranches` lets a branch be picked too, not only leaves. Each open
+  branch starts with a row that picks it, "Choose Brewing" by default or your
+  own text from `branchLabel`. Search then finds branches as well as leaves.
+- `display="stacked"` shows the choice on the trigger as the parents in a small
+  line above the option's label, instead of one joined path.
+
+| Option field  | Type               | Description                                       |
+| :------------ | :----------------- | :------------------------------------------------ |
+| `label`       | `string`           | Shown in the list and searched.                   |
+| `value`       | `string`           | Stored by the form; unique across the whole tree. |
+| `children`    | `CascaderOption[]` | Makes the option a branch.                        |
+| `disabled`    | `boolean`          | Shown but cannot be opened or picked.             |
+| `icon`        | `ReactNode`        | Before the label, in the list and on the trigger. |
+| `color`       | `string \| null`   | Tints the row on hover, focus and while open.     |
+| `description` | `string \| null`   | A second, muted line in the list.                 |
 
 ## Columns
 
@@ -154,7 +213,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       required: true,
     },
     value: {
-      description: 'Picked leaf value (controlled).',
+      description: 'Picked option value (controlled).',
       type: 'string | null',
     },
     defaultValue: {
@@ -170,6 +229,24 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       description: 'Adds a search box across every leaf.',
       type: 'boolean',
       default: 'false',
+    },
+    selectableBranches: {
+      description:
+        'Lets a branch be picked too: an open branch starts with a row that picks it, and search finds branches.',
+      type: 'boolean',
+      default: 'false',
+    },
+    branchLabel: {
+      description:
+        'The text of the row that picks an open branch, with selectableBranches.',
+      type: '(option: CascaderOption) => ReactNode',
+      default: '"Choose {label}"',
+    },
+    display: {
+      description:
+        'How the trigger shows the choice: one joined path, or the parents above the label.',
+      type: '"inline" | "stacked"',
+      default: '"inline"',
     },
     layout: {
       description: 'One level at a time, or every level side by side.',

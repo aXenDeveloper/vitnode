@@ -1119,13 +1119,43 @@ export interface ResolvedContentViewsConfig {
   enabled: boolean;
 }
 
+/**
+ * Options for `move`: the field a record is filed under, which the Move action
+ * rewrites - a `field.container()` (a forum) or a `field.relation()` to another
+ * content type (a blog category).
+ */
+export interface ContentMoveInput<TField extends string = string> {
+  /**
+   * The container or relation field records move between. Not a relation that
+   * follows its parent's container (`container: true`) or points at its own
+   * content type.
+   */
+  field: TField;
+}
+
+/** `true` when `move` names a field, as a literal the event map can gate on. */
+export type ContentMoveEnabled<TMove> = boolean &
+  (TMove extends false | undefined ? false : true);
+
+export interface ResolvedContentMoveConfig<TEnabled extends boolean = boolean> {
+  enabled: TEnabled;
+  /** The field the Move action rewrites, or `null` when `move` is off. */
+  field: null | string;
+  /**
+   * A `multiple: true` relation: a moved record ends up filed under exactly the
+   * one target it was moved to.
+   */
+  multiple: boolean;
+}
+
 /** Options for `autoTranslate`. */
 export interface ContentAutoTranslateConfig<TField extends string = string> {
   /**
-   * `richText` fields in `publicApi.fields` that readers may get
-   * machine-translated into their language. Titles and other plain text are
-   * never translated. Each field is translated, stored and versioned on its
-   * own.
+   * `richText` and `text` fields in `publicApi.fields` that readers may get
+   * machine-translated into their language, such as a body and a title. A
+   * `text` field translates as plain text and comes back as a string. Each
+   * field is translated, stored and versioned on its own; give a short field
+   * the language of a longer one with `languageFrom`.
    *
    * A localized field (`localized: true`) needs `localization.fallback:
    * "default"`: an editor's translation in the reader's language always wins,
@@ -1454,6 +1484,21 @@ export type ContentPublicWriteResolved<TWrite> = [TWrite] extends [
 export type ContentFieldNamesOfKind<TFields, TKind extends string> = string &
   {
     [K in keyof TFields]: TFields[K] extends { kind: TKind } ? K : never;
+  }[keyof TFields];
+
+/**
+ * Fields `move.field` may name: a container, or a relation that neither
+ * follows its parent's container nor points at its own content type.
+ */
+export type ContentMoveFieldOf<TFields> = string &
+  {
+    [K in keyof TFields]: TFields[K] extends { kind: "container" }
+      ? K
+      : TFields[K] extends { container: true } | { self: true }
+        ? never
+        : TFields[K] extends { kind: "relation" }
+          ? K
+          : never;
   }[keyof TFields];
 
 /**
@@ -2254,6 +2299,8 @@ export interface ContentTypeDefinition<
    * omitted.
    */
   localization: ResolvedContentLocalizationConfig<TLocalizationEnabled>;
+  /** Moving records between containers or categories, or the disabled default. */
+  move: ResolvedContentMoveConfig;
   /** Derived from `admin.permissionModule`, or the id without its plugin segment. */
   permissionModule: string;
   publicApi: ResolvedContentPublicApiConfig<

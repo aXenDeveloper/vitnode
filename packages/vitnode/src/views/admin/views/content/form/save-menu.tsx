@@ -85,7 +85,18 @@ const PublicationDialog = ({
   );
 };
 
-export const ContentFormSaveMenu = () => {
+/**
+ * The one-row save actions: **Save changes** with a ▾ menu holding Publish or
+ * Unpublish and Hide or Unhide, each behind a confirmation. When creating, the
+ * plain submit buttons ("Save as draft" and "Publish" with publication).
+ * Below `sm` the save button shows only its icon.
+ */
+export const ContentFormSaveMenu = ({
+  compact = false,
+}: {
+  /** Below `sm`, "Save as draft" shows only its icon too; "Publish" keeps its label - for a toolbar with little room. */
+  compact?: boolean;
+} = {}) => {
   const t = useTranslations("core.content");
   const { mode, publication, singular, skeleton, title, visibility } =
     useContentForm();
@@ -94,7 +105,7 @@ export const ContentFormSaveMenu = () => {
   const [shown, setShown] = React.useState<ContentFormMenuAction>("publish");
 
   if (skeleton) return <ContentFormButtonSkeleton />;
-  if (mode === "create") return <ContentFormSubmit />;
+  if (mode === "create") return <ContentFormSubmit compact={compact} />;
 
   const choose = (action: ContentFormMenuAction) => {
     setShown(action);

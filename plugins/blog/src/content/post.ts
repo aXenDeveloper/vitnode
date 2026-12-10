@@ -16,7 +16,7 @@ import { blogCategoryContentType } from "./category";
  * - A public API at `content/blog`, site search, and delivery with SEO
  *   metadata, sitemap and hreflang entries and redirects from retired slugs.
  * - At least one category; a category that still has articles cannot be
- *   deleted.
+ *   deleted. Articles move between categories with the Move action.
  *
  * Browser-safe: the server model that binds it to Drizzle is `postContent` in
  * `@vitnode/blog/database/posts`.
@@ -39,6 +39,9 @@ export const blogPostContentType = defineContentType({
   access: { from: "categoryId" },
 
   duplication: true,
+  // "Move" in the AdminCP files an article under another category; one in
+  // several categories ends up in exactly the one it was moved to.
+  move: { field: "categoryId" },
 
   visibility: true,
 

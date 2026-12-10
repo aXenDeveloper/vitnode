@@ -32,6 +32,7 @@ import {
   contentThreadRootsClosedTo,
   isContentClosed,
 } from "./content-actions-access";
+import { canMoveContentRecord } from "./move";
 import {
   authorizeContentPublicWrite,
   contentPublicWriteOwnerOf,
@@ -65,6 +66,13 @@ export interface ContentViewerPermissions extends ContentAccessFlags {
    * Only for published records of a type with `visibility`.
    */
   canHide: boolean;
+  /**
+   * `POST /{id}/move` will accept this visitor for at least one destination:
+   * staff with the AdminCP `can_move`, or a moderator with `can_move` where the
+   * record is (the destination is checked again on the move). Only for a type
+   * with `move` and `publicWrite`.
+   */
+  canMove: boolean;
   /**
    * A reaction bar makes sense: the type has `reactions`, the record is public
    * and the visitor did not write it - unless one of their roles allows
@@ -228,6 +236,13 @@ export const resolveContentViewerPermissions = async (
       const canClose =
         isPublished &&
         (await canCloseContentRecord(c, { model, pluginId, row }));
+      const canMove =
+        definition.publicWrite.enabled &&
+        (await canMoveContentRecord(c, {
+          model,
+          pluginId,
+          row,
+        }));
 
       if (!isPublic && !canEdit && !canHide && !canDelete && !canClose) {
         return null;
@@ -251,6 +266,7 @@ export const resolveContentViewerPermissions = async (
         canDelete,
         canEdit,
         canHide,
+        canMove,
         canReact:
           definition.reactions.enabled &&
           isPublic &&
@@ -298,7 +314,7 @@ export const contentPermissionsRoute = <
     route: {
       method: "get",
       path: "/permissions",
-      description: `What the current visitor may do with each listed ${name}: read, comment on, download from, edit, delete, hide, close, report it or warn its author`,
+      description: `What the current visitor may do with each listed ${name}: read, comment on, download from, edit, delete, hide, close, move, report it or warn its author`,
       request: {
         query: z.object({
           ids: z
@@ -320,6 +336,7 @@ export const contentPermissionsRoute = <
                     canDownloadAttachments: z.boolean(),
                     canEdit: z.boolean(),
                     canHide: z.boolean(),
+                    canMove: z.boolean(),
                     canRead: z.boolean(),
                     canReact: z.boolean(),
                     canReport: z.boolean(),

@@ -16,8 +16,12 @@ export const topicContentType = defineContentType({
   },
 
   publication: true,
+  // Staff move topics between forums from the AdminCP, moderators from the
+  // topic page with `can_move` in both forums.
+  move: { field: "forum" },
   visibility: true,
-  autoTranslate: { fields: ["body"] },
+  // A title is often too short to detect its language: it borrows the body's.
+  autoTranslate: { fields: ["title", "body"], languageFrom: { title: "body" } },
   reports: true,
   reactions: true,
   follow: true,

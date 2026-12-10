@@ -431,6 +431,16 @@ export const contentPermissionEntries = (
         },
       ]
     : []),
+  // Moving files a record somewhere else, which can change who may read it, so
+  // it is its own gate rather than a side effect of `can_edit`.
+  ...(definition?.move.enabled
+    ? [
+        {
+          dependsOn: [CONTENT_PERMISSIONS.view],
+          permission: CONTENT_PERMISSIONS.move,
+        },
+      ]
+    : []),
   // Restoring is the one generated operation that rewrites many fields at once
   // from a source the editor did not type, so it gets its own gate. It depends
   // on `can_edit` rather than `can_view`: somebody who may not edit must not
@@ -460,7 +470,7 @@ export type ContentPermission =
  *
  * @throws {Error} When the content type does not generate `permission` -
  * `can_publish` without publication, `can_hide` without visibility,
- * `can_restore` without editorial.
+ * `can_move` without move, `can_restore` without editorial.
  *
  * @example
  * ```ts
@@ -489,7 +499,8 @@ export const contentAdminStaffPermission = <const P extends string>(
  * members write (for a type with `reports`, the moderation entries add
  * `can_hide` instead, behind `can_view_hidden`); `can_approve` reviews
  * submissions. With `close`, `can_close` closes and reopens any record and
- * `can_comment_closed` still comments under a closed one. In a container collection with policies they are scoped by
+ * `can_comment_closed` still comments under a closed one; `can_move` (with
+ * `move`) files a record elsewhere. In a container collection with policies they are scoped by
  * that collection, so a grant names the containers it covers.
  */
 export const contentModeratorPermissionEntries = (
@@ -520,6 +531,11 @@ export const contentModeratorPermissionEntries = (
           scoped(CONTENT_PERMISSIONS.close),
           scoped(CONTENT_PERMISSIONS.commentClosed),
         ]
+      : []),
+    // Scoped by the container the record is in: a moderator moves a record out
+    // of a forum they moderate, into any forum they may also move records in.
+    ...(definition.publicWrite.enabled && definition.move.enabled
+      ? [scoped(CONTENT_PERMISSIONS.move)]
       : []),
   ];
 };

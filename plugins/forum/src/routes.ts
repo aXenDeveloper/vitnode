@@ -74,6 +74,7 @@ export const routes = definePluginRoutes([
       "@vitnode/forum.forums",
       "@vitnode/forum.topics",
       "core.comments",
+      "core.follow",
       "core.reactions",
       "core.views",
     ],

@@ -11,6 +11,7 @@ import type {
   ContentDuplicatedPayload,
   ContentEventAction,
   ContentHiddenPayload,
+  ContentMovedPayload,
   ContentPublishedPayload,
   ContentReopenedPayload,
   ContentTranslationCreatedPayload,
@@ -45,6 +46,7 @@ type ContentPayload =
   | ContentDuplicableCreatedPayload<ContentId>
   | ContentDuplicatedPayload<ContentId>
   | ContentHiddenPayload<ContentId>
+  | ContentMovedPayload<ContentId>
   | ContentPublishedPayload<ContentId>
   | ContentReopenedPayload<ContentId>
   | ContentTranslationCreatedPayload<ContentId>

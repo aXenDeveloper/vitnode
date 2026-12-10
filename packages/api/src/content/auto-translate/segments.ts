@@ -91,16 +91,29 @@ const buildSource = (
   return { blocks: [...blocks.values()], plain: plain.join(" "), slots };
 };
 
+/** A plain-text value (a title) as the one-paragraph document it translates as. */
+const plainTextDocument = (text: string): RichTextDocument => ({
+  type: "doc",
+  content:
+    text === ""
+      ? []
+      : [{ type: "paragraph", content: [{ type: "text", text }] }],
+});
+
 /**
- * Splits a rich-text value into the segments a model translates: one segment
- * per text run, grouped by the block (paragraph, heading, list item) that
- * holds it. Code, mentions and
+ * Splits a field value into the segments a model translates: one segment per
+ * text run, grouped by the block (paragraph, heading, list item) that holds
+ * it. A plain-text value (a title) is one run in one block. Code, mentions and
  * link text that only repeats its URL are left out, and URLs, mentions and
  * inline code inside a run become placeholders, so none of them can change.
  *
  * Browser-safe and deterministic: the same value always yields the same ids.
  */
 export const autoTranslateSource = (value: unknown): AutoTranslateSource => {
+  if (typeof value === "string") {
+    return autoTranslateSource(plainTextDocument(value));
+  }
+
   const runs: { block: number; node: RichTextNode; path: number[] }[] = [];
   let blockCounter = 0;
   const visit = (node: RichTextNode, path: number[], block: number) => {
@@ -138,7 +151,7 @@ export class AutoTranslateSegmentsError extends Error {
 /**
  * Puts translated segments back into a copy of the original value. Only the
  * text of the runs that were sent changes; every node, mark, link and
- * attribute stays as it was.
+ * attribute stays as it was. A plain-text value comes back as plain text.
  *
  * @throws {AutoTranslateSegmentsError} When a segment is missing, unknown,
  * repeated or empty, or a placeholder was lost or invented.
@@ -147,7 +160,7 @@ export const applyAutoTranslateSegments = (
   value: unknown,
   source: AutoTranslateSource,
   translated: readonly AutoTranslateSegment[],
-): RichTextDocument => {
+): RichTextDocument | string => {
   const byId = new Map<string, string>();
   for (const segment of translated) {
     if (byId.has(segment.id)) {
@@ -174,7 +187,10 @@ export const applyAutoTranslateSegments = (
     return `${slot.leading}${restored}${slot.trailing}`;
   });
 
-  const copy = structuredClone(value) as RichTextDocument;
+  const isPlainText = typeof value === "string";
+  const copy = (
+    isPlainText ? plainTextDocument(value) : structuredClone(value)
+  ) as RichTextDocument;
   source.slots.forEach((slot, index) => {
     let node: RichTextNode | undefined = copy;
     for (const step of slot.path) node = node?.content?.[step];
@@ -184,5 +200,9 @@ export const applyAutoTranslateSegments = (
     node.text = texts[index];
   });
 
-  return copy;
+  if (!isPlainText) return copy;
+
+  return (copy.content?.[0]?.content ?? [])
+    .map(node => node.text ?? "")
+    .join("");
 };

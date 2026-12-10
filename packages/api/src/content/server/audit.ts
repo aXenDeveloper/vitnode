@@ -429,3 +429,40 @@ export const withContentSaveAudit = async <TResult>(
 
   return result;
 };
+
+/**
+ * Runs a move so that it leaves one `content.moved` entry naming where the
+ * record was filed before and after, instead of the plain `content.updated`
+ * the write underneath would record.
+ */
+export const withContentMoveAudit = async <TResult>(
+  c: Context,
+  definition: AnyContentTypeDefinition,
+  move: { field: string; from: readonly unknown[]; to: unknown },
+  body: () => Promise<TResult>,
+): Promise<TResult> =>
+  await withAuditContext(
+    c,
+    {
+      intercept: entry => {
+        if (
+          !isOwnEntry(entry, definition) ||
+          entry.action !== contentAuditAction("updated")
+        ) {
+          return entry;
+        }
+
+        return {
+          ...entry,
+          action: contentAuditAction("moved"),
+          metadata: {
+            ...entry.metadata,
+            field: move.field,
+            from: [...move.from],
+            to: move.to,
+          },
+        };
+      },
+    },
+    body,
+  );

@@ -21,6 +21,9 @@ import type {
   ContentIndexInput,
   ContentLocalizationConfig,
   ContentLocalizationEnabled,
+  ContentMoveEnabled,
+  ContentMoveFieldOf,
+  ContentMoveInput,
   ContentPreviewEnabled,
   ContentPublicApiConfig,
   ContentPublicExposableField,
@@ -50,6 +53,7 @@ import type {
   ResolvedContentEditorialConfig,
   ResolvedContentFollowConfig,
   ResolvedContentLocalizationConfig,
+  ResolvedContentMoveConfig,
   ResolvedContentPublicApiConfig,
   ResolvedContentSearchConfig,
   ResolvedContentVisibilityConfig,
@@ -85,6 +89,7 @@ import {
   resolveIdStrategy,
   resolveVisibility,
 } from "./define-lifecycle";
+import { resolveMove } from "./define-move";
 import { resolvePublicApi } from "./define-public-api";
 import { resolvePublicWrite } from "./define-public-write";
 import { resolveReactions } from "./define-reactions";
@@ -315,6 +320,7 @@ export const defineContentType = <
   TPublicListField extends TPublicField = never,
   TFollow extends boolean = false,
   TClose extends boolean = false,
+  TMove extends ContentMoveInput<ContentMoveFieldOf<TFields>> | false = false,
 >({
   access,
   admin = {},
@@ -331,6 +337,7 @@ export const defineContentType = <
   indexes = [],
   liveEditing,
   localization,
+  move,
   publicApi,
   publicWrite,
   publication,
@@ -373,12 +380,12 @@ export const defineContentType = <
   /**
    * Lets readers get public records machine-translated into their language,
    * once the site turns automatic translation on in the AdminCP. Lists the
-   * shared text fields to translate; translations are stored per field and
-   * source version and shared by every reader. Needs `publicApi` and
+   * rich-text and text fields to translate; translations are stored per field
+   * and source version and shared by every reader. Needs `publicApi` and
    * `publication`.
    */
   autoTranslate?: ContentAutoTranslateInput<
-    ContentFieldNamesOfKind<TFields, "richText">
+    ContentFieldNamesOfKind<TFields, "richText" | "text">
   >;
 
   /**
@@ -461,6 +468,15 @@ export const defineContentType = <
    * (default `"none"`: no fallback).
    */
   localization?: TLocalization;
+  /**
+   * Adds a "Move" action that files a record under another container or
+   * category: `field` names the `field.container()` (a forum) or
+   * `field.relation()` (a blog category) it rewrites. Adds the `can_move` staff
+   * permission, `POST /{id}/move` to the admin module (and to the public module
+   * for moderators, with `publicApi`) and the `moved` event. A record in several
+   * categories ends up in exactly the one it was moved to.
+   */
+  move?: TMove;
   /**
    * Opts into a generated read-only public API. Needs `publication` and exactly
    * one exposed slug field. Omit it and nothing public is generated.
@@ -552,6 +568,7 @@ export const defineContentType = <
 > & {
   close: ResolvedContentCloseConfig<TClose>;
   follow: ResolvedContentFollowConfig<TFollow>;
+  move: ResolvedContentMoveConfig<ContentMoveEnabled<TMove>>;
 } => {
   if (!CONTENT_ID_PATTERN.test(id)) {
     throw new ContentEngineError(
@@ -860,6 +877,7 @@ export const defineContentType = <
   > & {
     close: ResolvedContentCloseConfig<TClose>;
     follow: ResolvedContentFollowConfig<TFollow>;
+    move: ResolvedContentMoveConfig<ContentMoveEnabled<TMove>>;
   } = {
     access: resolveContentTypeAccess(id, fieldMap, access),
     admin: resolvedAdmin,
@@ -892,6 +910,9 @@ export const defineContentType = <
     idStrategy: resolvedIdStrategy as TIdStrategy,
     indexes: resolvedIndexes,
     liveEditing: { enabled: liveEditing === true },
+    move: resolveMove(id, move, fieldMap) as ResolvedContentMoveConfig<
+      ContentMoveEnabled<TMove>
+    >,
     localization: resolvedLocalization as ResolvedContentLocalizationConfig<
       ContentLocalizationEnabled<TLocalization>
     >,

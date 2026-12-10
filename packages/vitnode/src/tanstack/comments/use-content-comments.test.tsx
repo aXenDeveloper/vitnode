@@ -158,6 +158,7 @@ const NONE = {
   canDelete: false,
   canEdit: false,
   canHide: false,
+  canMove: false,
   canReact: false,
   canReport: false,
   canWarn: false,

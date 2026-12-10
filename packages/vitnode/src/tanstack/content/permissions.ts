@@ -38,6 +38,12 @@ export interface ContentPermissions {
    */
   canHide: boolean;
   /**
+   * `POST /{id}/move` will work for some destination: a moderator with
+   * `can_move` where the record is (and, checked on the move, where it goes),
+   * or staff with the AdminCP `can_move`. Only for a type with `move`.
+   */
+  canMove: boolean;
+  /**
    * A reaction bar makes sense: `reactions` is on, the record is public and
    * not the visitor's - unless one of their roles allows reacting to own
    * content.
@@ -60,10 +66,11 @@ export interface ContentPermissions {
 export interface ContentPermissionsResponse<TId extends number | string> {
   items: (Omit<
     ContentPermissions,
-    "canClose" | "canComment" | "canReact" | "canWarn"
+    "canClose" | "canComment" | "canMove" | "canReact" | "canWarn"
   > & {
     canClose?: boolean;
     canComment?: boolean;
+    canMove?: boolean;
     canReact?: boolean;
     canWarn?: boolean;
     id: TId;
@@ -76,6 +83,7 @@ const NO_PERMISSIONS: ContentPermissions = {
   canDelete: false,
   canEdit: false,
   canHide: false,
+  canMove: false,
   canReact: false,
   canReport: false,
   canWarn: false,
@@ -242,6 +250,7 @@ export const useContentPermissions = <TId extends number | string>({
             canDelete: item.canDelete,
             canEdit: item.canEdit,
             canHide: item.canHide,
+            canMove: item.canMove ?? false,
             canReact: item.canReact ?? false,
             canReport: item.canReport,
             canWarn: item.canWarn ?? false,

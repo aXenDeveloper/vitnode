@@ -21,11 +21,48 @@ import {
   useContentFormHidden,
 } from "./visibility";
 
+/** "Save as draft", plus "Publish" for an admin who may publish. */
+const ContentFormCreateButtons = ({
+  canPublish,
+  compact,
+}: {
+  canPublish: boolean;
+  compact: boolean;
+}) => {
+  const tContent = useTranslations("core.content");
+
+  return (
+    <>
+      <AutoFormSubmitButton
+        intent="draft"
+        variant={canPublish ? "outline" : "default"}
+      >
+        <SaveIcon />
+        <span className={compact && canPublish ? "max-sm:sr-only" : undefined}>
+          {tContent("create.save_draft")}
+        </span>
+      </AutoFormSubmitButton>
+      {canPublish ? (
+        <AutoFormSubmitButton intent="publish">
+          <SendIcon />
+          {tContent("create.publish")}
+        </AutoFormSubmitButton>
+      ) : null}
+    </>
+  );
+};
+
 export const ContentFormSubmit = ({
+  compact = false,
   label,
   withPublicationToggle = true,
   withVisibilityToggle = true,
 }: {
+  /**
+   * Below `sm`, the secondary "Save as draft" shows only its icon (the label
+   * stays for screen readers). The primary button always keeps its label.
+   */
+  compact?: boolean;
   label?: React.ReactNode;
   withPublicationToggle?: boolean;
   withVisibilityToggle?: boolean;
@@ -44,21 +81,10 @@ export const ContentFormSubmit = ({
 
   if (mode === "create" && publication.enabled) {
     return (
-      <>
-        <AutoFormSubmitButton
-          intent="draft"
-          variant={publication.canPublish ? "outline" : "default"}
-        >
-          <SaveIcon />
-          {tContent("create.save_draft")}
-        </AutoFormSubmitButton>
-        {publication.canPublish ? (
-          <AutoFormSubmitButton intent="publish">
-            <SendIcon />
-            {tContent("create.publish")}
-          </AutoFormSubmitButton>
-        ) : null}
-      </>
+      <ContentFormCreateButtons
+        canPublish={publication.canPublish}
+        compact={compact}
+      />
     );
   }
 

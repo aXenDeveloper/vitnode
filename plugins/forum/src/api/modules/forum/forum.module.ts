@@ -16,6 +16,7 @@ import {
   topicReadsRoute,
 } from "./routes/reads.route";
 import { topicSlugRoute } from "./routes/show-topic-slug.route";
+import { similarTopicsRoute } from "./routes/similar-topics.route";
 
 export const forumModule = buildModule({
   name: "forum",
@@ -25,6 +26,7 @@ export const forumModule = buildModule({
     forumStatsRoute,
     topicStatsRoute,
     topicSlugRoute,
+    similarTopicsRoute,
     forumTopicsRoute,
     topicPinRoute,
     updateTopicPinRoute,

@@ -1,7 +1,13 @@
-import type { AutoFormOnSubmit } from "@vitnode/core/components/form/auto-form";
 import type { ContentApprovalState } from "@vitnode/core/content";
+import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  AutoForm,
+  type AutoFormOnSubmit,
+  AutoFormSubmitButton,
+} from "@vitnode/core/components/form/auto-form";
+import { AutoFormEditor } from "@vitnode/core/components/form/fields/editor";
 import {
   Alert,
   AlertDescription,
@@ -13,17 +19,18 @@ import {
   parseContentPublicWriteRejection,
   zodRichTextDocument,
 } from "@vitnode/core/content";
-import {
-  definePluginRoute,
-  type PluginRoutePageProps,
-} from "@vitnode/core/routing";
 import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
+import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import {
+  ArrowLeftIcon,
   ClockIcon,
+  FolderTreeIcon,
   HourglassIcon,
   LogInIcon,
+  PenLineIcon,
+  SaveIcon,
   SearchXIcon,
   ShieldAlertIcon,
   XCircleIcon,
@@ -35,8 +42,10 @@ import { z } from "zod";
 
 import { manifest } from "@/manifest.gen";
 
+import type { Forum } from "./forum-data";
 import type { TopicFormValues } from "./topic-form";
 
+import { forumColor } from "./forum-cover";
 import {
   FORUM_HREF,
   FORUM_PENDING_HREF,
@@ -44,13 +53,23 @@ import {
   topicEditHref,
   topicHref,
 } from "./forum-links";
-import { invalidateForumTopics } from "./forum-queries";
-import { forumPageCrumbs, ForumShell, RefusedState } from "./forum-ui";
+import { forumsQueryOptions, invalidateForumTopics } from "./forum-queries";
+import { forumPageCrumbs, RefusedState } from "./forum-ui";
 import {
+  isBodyReady,
+  isTitleReady,
+  PreviewDialog,
+  ReadyFrame,
+  TitleField,
+  useDraft,
+} from "./topic-composer";
+import { ComposerFrame } from "./topic-composer-ui";
+import {
+  createTopicFormSchema,
   TOPIC_FORM_FIELDS,
-  TopicForm,
   type TopicFormSchema,
 } from "./topic-form";
+import { ForumCard } from "./topic-rail";
 
 const zodProposedValues = z
   .object({
@@ -102,14 +121,46 @@ type TopicEditData = Awaited<ReturnType<typeof loadEditableTopic>>;
 
 type EditableTopic = Extract<TopicEditData, { state: "ready" }>["record"];
 
+interface TopicEditPageData {
+  forums: Forum[];
+  topic: TopicEditData;
+}
+
+/** The forums from the top level down to `id`; empty when it is unknown. */
+const forumTrail = (forums: Forum[], id: number): Forum[] => {
+  const byId = new Map(forums.map(forum => [forum.id, forum]));
+  const trail: Forum[] = [];
+  const seen = new Set<number>();
+  let parentId: null | number = id;
+  while (parentId !== null && !seen.has(parentId)) {
+    const forum = byId.get(parentId);
+    if (!forum) break;
+    seen.add(parentId);
+    trail.unshift(forum);
+    parentId = forum.parentId;
+  }
+
+  return trail;
+};
+
 const TopicEditBreadcrumb = () => {
   const t = useTranslations("@vitnode/forum.topics.edit");
 
   return <span>{t("title")}</span>;
 };
 
-export const route = definePluginRoute<TopicEditData>({
-  load: async ({ params }) => await loadEditableTopic(params.id),
+export const route = defineRoute<TopicEditPageData>({
+  load: async ({ context, params }) => {
+    const [topic, forums] = await Promise.all([
+      loadEditableTopic(params.id),
+      // Only for the forum card and the preview's forum: a failure hides them.
+      context.queryClient
+        .query(forumsQueryOptions(context.locale))
+        .catch((): Forum[] => []),
+    ]);
+
+    return { forums, topic };
+  },
 
   head: ({ t }) => ({
     description: t("@vitnode/forum.topics.edit.desc"),
@@ -181,8 +232,34 @@ const ApprovalNotice = ({
   return null;
 };
 
-const TopicEditForm = ({ record }: { record: EditableTopic }) => {
+const EditReadyFrame = () => {
   const t = useTranslations("@vitnode/forum.topics");
+  const { body, title } = useDraft();
+
+  return (
+    <ReadyFrame
+      rows={[
+        { id: "title", label: t("new.checks.title"), ok: isTitleReady(title) },
+        { id: "body", label: t("new.checks.body"), ok: isBodyReady(body) },
+      ]}
+      title={t("edit.frames.ready")}
+    />
+  );
+};
+
+/**
+ * The topic in the main frame like the create page's, with the forum it is
+ * in and a checklist in the side column. The forum is shown, not chosen here.
+ */
+const TopicEditForm = ({
+  forums,
+  record,
+}: {
+  forums: Forum[];
+  record: EditableTopic;
+}) => {
+  const t = useTranslations("@vitnode/forum.topics");
+  const tForm = useTranslations("@vitnode/forum.topics.form");
   const queryClient = useQueryClient();
   const [current, setCurrent] = useState({
     approval: record.approval,
@@ -240,37 +317,112 @@ const TopicEditForm = ({ record }: { record: EditableTopic }) => {
     }
   };
 
+  const forumId = record.values.forum;
+  const trail = forumTrail(forums, forumId);
+  const forum = trail.at(-1);
+  const published = current.slug !== null && current.status === "published";
+
   return (
-    <>
-      <ApprovalNotice approval={current.approval} />
+    <div className="container mx-auto flex max-w-6xl flex-col px-4 py-8 md:py-10">
+      <AutoForm
+        fields={[
+          { id: "title", component: props => <TitleField {...props} /> },
+          {
+            id: "body",
+            component: props => (
+              <AutoFormEditor
+                {...props}
+                className="[&_.tiptap]:min-h-72"
+                description={tForm("body.desc")}
+                disableScroll
+                format="json"
+                label={tForm("body.label")}
+              />
+            ),
+          },
+        ]}
+        formSchema={createTopicFormSchema(tForm, defaults)}
+        layout={fields => (
+          <div className="flex flex-col gap-6">
+            <header className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <HrefLink
+                  className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
+                  href={
+                    published && current.slug !== null
+                      ? topicHref(current.slug)
+                      : FORUM_HREF
+                  }
+                >
+                  <ArrowLeftIcon aria-hidden="true" className="size-4" />
+                  {published ? t("edit.back") : t("new.back")}
+                </HrefLink>
+                <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
+                  {t("edit.title")}
+                </h1>
+                <p className="text-muted-foreground leading-relaxed text-pretty">
+                  {t("edit.desc")}
+                </p>
+              </div>
+              <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
+                <PreviewDialog forumId={forumId} forums={forums} />
+                <AutoFormSubmitButton>
+                  <SaveIcon aria-hidden="true" />
+                  {t("edit.submit")}
+                </AutoFormSubmitButton>
+              </div>
+            </header>
 
-      {write.conflict}
+            <ApprovalNotice approval={current.approval} />
 
-      <TopicForm
-        defaultValues={defaults}
+            {write.conflict}
+
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <ComposerFrame
+                icon={PenLineIcon}
+                panelClassName="gap-6 p-4 sm:p-6"
+                title={t("new.frames.topic")}
+              >
+                {fields.title}
+                {fields.body}
+              </ComposerFrame>
+
+              <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
+                {forum ? (
+                  <ComposerFrame
+                    icon={FolderTreeIcon}
+                    title={t("edit.frames.forum")}
+                  >
+                    <ForumCard
+                      color={forumColor(forum)}
+                      forumMetadata={forum.metadata}
+                      trail={trail}
+                    />
+                  </ComposerFrame>
+                ) : null}
+                <EditReadyFrame />
+              </aside>
+            </div>
+          </div>
+        )}
+        onKeyDown={event => {
+          // The editor saves on Mod+Enter itself and marks the key handled.
+          if (event.defaultPrevented) return;
+          if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.requestSubmit();
+          }
+        }}
         onSubmit={onSubmit}
-        submitLabel={t("edit.submit")}
       />
-
-      {current.slug !== null && current.status === "published" ? (
-        <HrefLink
-          className={buttonVariants({
-            className: "self-start",
-            variant: "link",
-          })}
-          href={topicHref(current.slug)}
-        >
-          {t("edit.view")}
-        </HrefLink>
-      ) : null}
-    </>
+    </div>
   );
 };
 
 const TopicEditPage = ({
-  loaderData,
+  loaderData: { forums, topic: loaderData },
   params,
-}: PluginRoutePageProps<TopicEditData>) => {
+}: PluginRoutePageProps<TopicEditPageData>) => {
   const t = useTranslations("@vitnode/forum.topics");
 
   if (loaderData.state === "unauthenticated") {
@@ -325,9 +477,7 @@ const TopicEditPage = ({
   }
 
   return (
-    <ForumShell description={t("edit.desc")} title={t("edit.title")}>
-      <TopicEditForm key={params.id} record={loaderData.record} />
-    </ForumShell>
+    <TopicEditForm forums={forums} key={params.id} record={loaderData.record} />
   );
 };
 

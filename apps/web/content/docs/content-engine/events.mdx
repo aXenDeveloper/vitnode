@@ -33,11 +33,13 @@ Which events exist depends on what the definition enables. `newsroom.category` d
 | `duplicated`                | `{ actorUserId, contentId, contentTypeId, sourceId }`                                           | `duplication`                  |
 | `hidden`                    | `{ actorUserId, contentId, hiddenAt }`                                                          | `visibility`                   |
 | `unhidden`                  | `{ actorUserId, contentId }`                                                                    | `visibility`                   |
+| `moved`                     | `{ actorUserId, contentId, field, from, to }`                                                   | `move`                         |
 
 A few payload details that change what a listener does:
 
 - `contentId` has the type of the content type's [id strategy](/docs/content-engine/id-strategy): a `number` for `serial`, a `string` for `uuid` and `bigint`. A bigint id arrives as its exact decimal string.
 - A [duplicate](/docs/content-engine/duplicate-content) emits the copy's `created` with `duplicatedFromId`, one `translation_created` per copied language, then `duplicated`. `duplicatedFromId` is absent on an ordinary create.
+- A [move](/docs/content-engine/move-content) emits `updated` with the moved field in `changedFields`, then `moved` with where the record was (`from`) and is now (`to`).
 - `hidden` and `unhidden` never replace `published` or `unpublished`, because [hiding](/docs/content-engine/content-visibility) does not change the status.
 - `changedFields` lists only the fields whose value actually moved, typed as the content type's own field names. On translation events it names localized fields only.
 - `restored` replaces `updated` for a rollback, so a listener that cares about field changes should handle both.

@@ -104,8 +104,12 @@ const HARD_ACTIONS: ReadonlySet<ContentEventAction> = new Set([
   "unpublished",
 ]);
 
-/** Changes that touch no public page. */
+/**
+ * Changes that touch no public page - or, for `moved`, none the `updated` the
+ * same write emitted has not already expired.
+ */
 const PRIVATE_ACTIONS: ReadonlySet<ContentEventAction> = new Set([
+  "moved",
   "schedule_cancelled",
   "scheduled",
 ]);

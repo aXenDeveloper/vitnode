@@ -249,7 +249,8 @@
         "next": "Next image",
         "zoom_in": "Zoom in",
         "zoom_out": "Zoom out",
-        "position": "Image {current} of {total}"
+        "position": "Image {current} of {total}",
+        "counter": "<number>{current}</number> of {total}"
       },
       "confirm": "Confirm",
       "clear": "Clear",
@@ -973,7 +974,8 @@
         "search_desc": "Find posts, topics and people.",
         "notifications": "Notifications",
         "notifications_desc": "Replies, mentions and reactions, with a badge for unread ones."
-      }
+      },
+      "choose_branch": "Choose {label}"
     },
     "profile": {
       "title": "{name} (@{nameCode})",
@@ -2120,6 +2122,7 @@
         "delivery": "Delivery",
         "delete": "Delete",
         "duplicate": "Duplicate",
+        "move": "Move",
         "hide": "Hide",
         "unhide": "Unhide",
         "access": "Access",
@@ -2168,7 +2171,26 @@
           "unique_required": "{count, plural, one {{fields} has to be unique} other {{fields} have to be unique}}, so the copy can't reuse the original's value. Create a new record instead, or change the value on the original first."
         }
       },
+      "move": {
+        "title": "Move {name}",
+        "desc": "Choose the {field} <title></title> is filed under from now on. Its address stays the same, and who may read it follows the new {field}.",
+        "confirm": "Move",
+        "cancel": "Cancel",
+        "required": "Choose where to move it.",
+        "success": "{name} moved.",
+        "unchanged": "It is already in that {field}.",
+        "conflict": {
+          "title": "This record changed",
+          "desc": "Someone saved it while the list was open. The list has been refreshed - try the move again."
+        }
+      },
       "bulk": {
+        "move": {
+          "title": "Move {count} {name}",
+          "desc": "Choose the {field} {count, plural, one {it is} other {they are}} filed under from now on. A record in several will end up only in this one.",
+          "confirm": "Move",
+          "success": "{count} {name} moved."
+        },
         "publish": {
           "title": "Publish {count} {name}",
           "desc": "{count, plural, one {It becomes} other {They become}} visible to everyone.",
@@ -2414,6 +2436,7 @@
         "can_delete": "Delete",
         "can_publish": "Publish and unpublish",
         "can_hide": "Hide and unhide",
+        "can_move": "Move between categories",
         "can_restore": "Restore an earlier version"
       },
       "errors": {
@@ -3689,6 +3712,7 @@
           "unpublished": "Unpublished {type}",
           "hidden": "Hid {type}",
           "unhidden": "Unhid {type}",
+          "moved": "Moved {type}",
           "restored": "Restored a revision of {type}",
           "scheduled": "Scheduled {type}",
           "schedule_cancelled": "Cancelled a schedule of {type}",

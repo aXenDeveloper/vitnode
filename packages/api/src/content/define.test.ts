@@ -1247,9 +1247,9 @@ describe("defineContentType", () => {
           /needs `id` in publicApi.fields/,
         ],
         [
-          "a field that is not rich text",
-          { ...LOCALIZED, autoTranslate: { fields: ["title" as never] } },
-          /autoTranslate field "title" must be a richText field/,
+          "a field that is neither rich text nor text",
+          { ...LOCALIZED, autoTranslate: { fields: ["slug" as never] } },
+          /autoTranslate field "slug" must be a richText or text field/,
         ],
       ],
     )("refuses %s", (_case, overrides, message) => {
