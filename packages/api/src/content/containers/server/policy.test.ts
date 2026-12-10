@@ -1,13 +1,17 @@
-import { describe, expect, it } from "vitest";
+import type { Context } from "hono";
+
+import { describe, expect, it, vi } from "vitest";
 
 import { core_content_containers } from "@/database/content-containers";
 import { createMemoryDb } from "@/tests/memory-db";
 
 import type { ContentDatabase } from "../../server/service";
+import type { AnyContentContainerDefinition } from "../types";
 
 import {
   contentContainerScopeResources,
   expandContentContainerScope,
+  loadContentRecordContainer,
 } from "./policy";
 
 describe("contentContainerScopeResources", () => {
@@ -86,5 +90,60 @@ describe("expandContentContainerScope", () => {
     await expect(
       expandContentContainerScope(db, "forum.forums", resources),
     ).resolves.toEqual(expected);
+  });
+});
+
+describe("loadContentRecordContainer", () => {
+  const CREATED = new Date("2026-09-01T10:00:00.000Z");
+  const row = (id: number, parentId: null | number = null) => ({
+    createdAt: CREATED,
+    definitionId: "forum.forums",
+    id,
+    metadata: {},
+    name: `Container ${id}`,
+    parentId,
+    pluginId: "@vitnode/forum",
+    policies: {},
+    position: 0,
+    slug: `container-${id}`,
+    updatedAt: CREATED,
+  });
+  const definition = {
+    id: "forum.forums",
+  } as unknown as AnyContentContainerDefinition;
+
+  const setup = (method: string) => {
+    // 1 ── 2 ── 3
+    const db = createMemoryDb([
+      [core_content_containers, [row(1), row(2, 1), row(3, 2)]],
+    ]).db as unknown as ContentDatabase;
+    const select = vi.spyOn(db, "select");
+    const c = {
+      env: {},
+      get: (key: string) => (key === "db" ? db : undefined),
+      req: { method },
+    } as unknown as Context;
+
+    return { c, db, select };
+  };
+
+  it("walks a container's chain once per read request", async () => {
+    const { c, db, select } = setup("GET");
+
+    const first = await loadContentRecordContainer(db, definition, 3, c);
+    const second = await loadContentRecordContainer(db, definition, 3, c);
+
+    expect(second?.chain.map(entry => entry.id)).toEqual([3, 2, 1]);
+    expect(second).toEqual(first);
+    expect(select).toHaveBeenCalledTimes(3);
+  });
+
+  it("walks it live on every call of a write", async () => {
+    const { c, db, select } = setup("PATCH");
+
+    await loadContentRecordContainer(db, definition, 3, c);
+    await loadContentRecordContainer(db, definition, 3, c);
+
+    expect(select).toHaveBeenCalledTimes(6);
   });
 });

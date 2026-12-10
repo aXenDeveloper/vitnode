@@ -12,6 +12,17 @@ export const IN_PROCESS_REQUEST_SCOPE = Symbol.for(
 const SHARED_METHODS = new Set(["GET", "HEAD"]);
 
 /**
+ * Whether the request only reads (`GET`/`HEAD`). Memos of data a write may
+ * change mid-request (a container tree a move rewrites) are kept to reads.
+ */
+export const isReadRequest = (c: Context): boolean => {
+  // Contexts built for background work (and tests) may carry no request.
+  const method = (c as { req?: { method?: string } }).req?.method;
+
+  return method !== undefined && SHARED_METHODS.has(method);
+};
+
+/**
  * The object request-level memos are keyed by. Usually the request's own
  * context. A read (`GET`/`HEAD`) made in process for a page render shares the
  * scope of that render instead, so the API calls one SSR page makes read the
@@ -20,9 +31,7 @@ const SHARED_METHODS = new Set(["GET", "HEAD"]);
  * change, live. Server-only.
  */
 export const requestScopeOf = (c: Context): object => {
-  // Contexts built for background work (and tests) may carry no request.
-  const method = (c as { req?: { method?: string } }).req?.method;
-  if (!method || !SHARED_METHODS.has(method)) return c;
+  if (!isReadRequest(c)) return c;
 
   const env: unknown = c.env;
   if (typeof env !== "object" || env === null) return c;
