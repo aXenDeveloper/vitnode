@@ -1,6 +1,12 @@
 {
   "site": {
     "home": {
+      "content_engine": {
+        "eyebrow": "Content Engine",
+        "title": "Define it in one file. <mark>VitNode builds the rest.</mark>",
+        "description": "Flip a switch or add a field below. One TypeScript definition generates your PostgreSQL tables, typed API routes, AdminCP editor, site search and SEO automatically.",
+        "docs_link": "How Content Engine works"
+      },
       "bento": {
         "eyebrow": "Built in",
         "title": "From your first member to your <mark>first sale</mark>.",
@@ -184,6 +190,7 @@
         }
       },
       "cta": {
+        "package_manager": "Package manager",
         "title": "Everything a community needs, <mark>from the first minute</mark>.",
         "points": {
           "core": "Members, roles, moderation and an admin panel",
@@ -206,8 +213,8 @@
             "answer": "An open-source platform for community websites. Members and roles, publishing with the Content Engine, search, moderation and an admin panel (AdminCP) come out of the box, built on TanStack Start, Hono, Drizzle and PostgreSQL."
           },
           "ready": {
-            "question": "Can I run my community on VitNode today?",
-            "answer": "Not in production yet. VitNode 2.0 is a canary build, so expect bugs and breaking changes between releases. For now it is for exploring, prototyping and building plugins ahead of the stable release."
+            "question": "Can I build with VitNode 2.0 today?",
+            "answer": "Yes — this entire site (forum, blog, search, docs and AdminCP) runs on VitNode 2.0 right now. Because 2.0 is in active canary preview before the stable cut, expect occasional API changes between releases. It is ideal today for building prototypes, custom plugins and early-access communities."
           },
           "non_dev": {
             "question": "I’m not a developer. Can I still build with VitNode?",
@@ -231,14 +238,26 @@
           },
           "catch": {
             "question": "Is there a catch?",
-            "answer": "Yes. 2.0 is still a canary, so expect rough edges and breaking changes. That is the whole list."
+            "answer": "2.0 is still in canary preview, so expect fast-moving updates until the stable release. There are no licence fees, no member limits and no revenue cut — now or later."
           }
         }
       },
       "hero": {
+        "agent_hint": "Paste into Claude Code, Cursor or Codex",
+        "agent_tab": "AI agent",
+        "cli_hint": "One command · Postgres + AdminCP ready",
         "copied": "Copied",
+        "copy_agent_prompt": "Copy AI agent setup prompt",
         "copy_command": "Copy install command",
-        "description": "Members and an admin panel come first. A forum, a blog, a shop or that idea you had in the shower come later as plugins, all behind one login.",
+        "description": "Stop duct-taping Discourse, Ghost, Stripe and four separate logins — or spending three months building auth, roles, search, i18n and an AdminCP from scratch. One open-source stack, behind one login.",
+        "install_with": "Start with",
+        "live_demo": "Try live community",
+        "live_pill": "VitNode 2.0 Preview · Running this site live",
+        "proof": {
+          "database": "Your PostgreSQL",
+          "license": "MIT · 0% revenue cut",
+          "stack": "TanStack Start + Hono + Drizzle"
+        },
         "scene": {
           "all": {
             "off": "Connect them all",
@@ -278,8 +297,7 @@
           "accent": "your community lives in",
           "lead": "Build the app"
         },
-        "note": "No credit card required. There is nowhere to put one.",
-        "source": "Steal our code (legally)",
+        "source": "Go on, steal it (legally).",
         "docs": "Docs",
         "canary": "VitNode 2.0 · Canary · very early build"
       },
@@ -373,14 +391,28 @@
         }
       },
       "companies": {
-        "eyebrow": "For companies",
-        "title": "Your members, your data and your domain stay yours.",
-        "description": "VitNode is open source under the MIT licence, so your community is never rented. The licence costs the same at a hundred members as at a million.",
+        "eyebrow": "Stop renting your community",
+        "title": "What a stitched-together SaaS stack costs vs <mark>owning it</mark>.",
+        "description": "Pick the pieces you need and slide the member count. SaaS platforms charge more every time your community grows — VitNode stays $0 in licence fees under MIT.",
         "meter": {
-          "members": "Members",
+          "members": "Active members",
+          "stack_label": "Pick what your community runs",
+          "features": {
+            "forum": "Forum",
+            "blog": "Blog & CMS",
+            "memberships": "Paid access",
+            "search": "Site search",
+            "ai": "AI translations"
+          },
+          "saas_label": "Typical stitched SaaS stack",
+          "saas_unit": "/mo",
+          "scratch_label": "Building from scratch",
+          "scratch_weeks": "~{weeks} weeks of boilerplate",
+          "vitnode_label": "VitNode licence",
+          "vitnode_sub": "0% revenue cut · your PostgreSQL",
           "cost": "Licence cost",
           "caption": "We tried to make this number go up. It refused.",
-          "note": "AI features, if you switch them on, are billed by your AI provider."
+          "note": "Hosting and optional AI API calls are billed directly by your own providers at cost."
         },
         "values": {
           "account": {
@@ -415,8 +447,7 @@
         "label": "Pet Tabby, the VitNode cat",
         "nudge": "Nudge Tabby off the block",
         "hide": "Make Tabby hide",
-        "read": "Let Tabby read the headline",
-        "type": "Let Tabby type the install command"
+        "read": "Let Tabby read the headline"
       }
     },
     "plugins": {
@@ -427,42 +458,6 @@
         "views": "Screens of the {name} plugin",
         "own": "Need something neither of them does? Every feature in VitNode is a plugin, and the next one can be yours. The cat is not a plugin.",
         "own_link": "How plugins work"
-      },
-      "page": {
-        "eyebrow": "Plugin",
-        "start": "Create your app",
-        "live": "See it on this site",
-        "included": {
-          "eyebrow": "Comes with VitNode",
-          "title": "The parts this plugin never had to build.",
-          "description": "Every plugin stands on the same base, so these work from the first day.",
-          "items": {
-            "account": {
-              "title": "One account",
-              "text": "Members sign in once and use every plugin with the same profile."
-            },
-            "search": {
-              "title": "Search",
-              "text": "Members find an old answer before they finish typing the question."
-            },
-            "notifications": {
-              "title": "Notifications",
-              "text": "Replies and mentions bring people back, on the site and by email."
-            },
-            "moderation": {
-              "title": "Moderation",
-              "text": "Reports, escalating warnings and approval for first posts."
-            },
-            "languages": {
-              "title": "Languages",
-              "text": "AI translates a post once, within a monthly budget you set."
-            },
-            "roles": {
-              "title": "Roles",
-              "text": "Decide who reads, who posts and who moderates."
-            }
-          }
-        }
       },
       "items": {
         "forum": {
@@ -555,8 +550,8 @@
         "description": "VitNode is an open-source community framework with plugins, a Content Engine, AdminCP, real-time updates, AI building blocks and search."
       },
       "plugins": {
-        "title": "Plugins - The Blog, the Example and Features of Your Own",
-        "description": "Every VitNode feature ships as a plugin. Meet the blog plugin, the example plugin for learning, and see what a plugin of your own looks like."
+        "title": "Plugins - Blog, Forum, AI and Features of Your Own",
+        "description": "One plugin adds one whole feature. The blog and the forum each bring their own pages, admin screens and AI features. Or build a plugin of your own."
       },
       "plugin_forum": {
         "title": "Forum Plugin - Topics, Replies, Reactions and Points",

@@ -8,6 +8,7 @@ import {
   MessagesSquare,
   Search,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import { Bar, EASE, GUTTER, Kbd } from '@/site/home/illustrations/bento/scene'
@@ -18,43 +19,52 @@ const DURATIONS = [900, 320, 320, 420, 3400] as const
 
 const RESULTS = ['recap', 'library', 'photos'] as const
 
-const Title = ({ query, title }: { query: string; title: string }) => (
-  <span className="truncate font-medium">
-    <span
-      className={cn(
-        'rounded-sm transition-colors duration-200 motion-reduce:transition-none',
-        query && 'bg-orange-200 dark:bg-orange-400/30',
-      )}
-    >
-      {title.slice(0, query.length)}
-    </span>
-    {title.slice(query.length)}
-  </span>
-)
+const Title = ({ query, title }: { query: string; title: string }) => {
+  const lower = title.toLowerCase()
+  const idx = query ? lower.indexOf(query.toLowerCase()) : -1
 
-/** The header search palette: a grey frame around a white panel, as the app draws it. */
+  if (idx === -1) return <span className="truncate font-medium">{title}</span>
+
+  return (
+    <span className="truncate font-medium">
+      {title.slice(0, idx)}
+      <span className="rounded-sm bg-orange-200 transition-colors duration-200 dark:bg-orange-400/30 motion-reduce:transition-none">
+        {title.slice(idx, idx + query.length)}
+      </span>
+      {title.slice(idx + query.length)}
+    </span>
+  )
+}
+
+/** The header search palette: auto-types while idle, and lets visitors type live on focus. */
 export const SearchDialogScene = () => {
   const t = useTranslations('site.home.bento.search')
-  const { ref, step } = useLoopStep(DURATIONS)
-  const query = QUERIES[step]
-  const top = t('results.recap.title')
+  const [typed, setTyped] = useState<null | string>(null)
+  const { ref, step } = useLoopStep(DURATIONS, typed !== null)
+  const query = typed ?? QUERIES[step]
 
   return (
     <div className={cn('absolute top-0', GUTTER)} ref={ref}>
       <span className="bg-background dark:bg-muted flex flex-col rounded-xl border p-1 shadow-lg">
         <span className="bg-card dark:bg-background flex flex-col overflow-hidden rounded-lg border">
-          <span className="flex h-13 shrink-0 items-center gap-3 px-4">
+          <label className="flex h-13 shrink-0 items-center gap-3 px-4">
             <Search
               aria-hidden
               className="text-muted-foreground size-5 shrink-0"
             />
-            <span className="flex min-w-0 flex-1 items-center text-lg">
-              <span className="shrink-0">{query}</span>
-              <span className="bg-primary h-5 w-0.5 shrink-0" />
-              <span className="text-muted-foreground truncate">
-                {query ? top.slice(query.length) : ` ${t('placeholder')}`}
-              </span>
-            </span>
+            <span className="sr-only">{t('placeholder')}</span>
+            <input
+              className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-base outline-none sm:text-lg"
+              onChange={(event) => {
+                setTyped(event.target.value)
+              }}
+              onFocus={() => {
+                if (typed === null) setTyped('')
+              }}
+              placeholder={t('placeholder')}
+              type="search"
+              value={query}
+            />
             <span
               className={cn(
                 'text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs transition-opacity duration-300 motion-reduce:transition-none',
@@ -64,7 +74,7 @@ export const SearchDialogScene = () => {
               <Kbd>Tab</Kbd>
               <span className="hidden @sm:block">{t('complete')}</span>
             </span>
-          </span>
+          </label>
 
           <span className="flex h-52 shrink-0 flex-col overflow-hidden border-t p-2">
             <span className="text-muted-foreground flex h-7 shrink-0 items-center px-2 text-xs font-medium">
@@ -72,7 +82,9 @@ export const SearchDialogScene = () => {
             </span>
             {RESULTS.map((key, index) => {
               const title = t(`results.${key}.title`)
-              const matches = title.toLowerCase().startsWith(query)
+              const matches =
+                !query.trim() ||
+                title.toLowerCase().includes(query.trim().toLowerCase())
               const active = index === 0
               const Icon = active ? MessagesSquare : MessageSquare
 
@@ -99,7 +111,7 @@ export const SearchDialogScene = () => {
                       </span>
                       <span className="flex min-h-10 min-w-0 flex-1 flex-col justify-center gap-2">
                         <span className="flex min-w-0 items-baseline gap-2">
-                          <Title query={query} title={title} />
+                          <Title query={query.trim()} title={title} />
                           {active ? (
                             <span className="text-muted-foreground hidden shrink-0 text-xs @sm:block">
                               {t('where')}

@@ -1,0 +1,421 @@
+/* /plugins/forum and /plugins/blog. Everything here is `mk-plugin-`.
+   Transform and opacity only; every motion has a reduced-motion path. */
+
+/* Header entrance: once per session, skipped once `data-plugin-seen` is set. */
+@keyframes mk-plugin-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@keyframes mk-plugin-line {
+  from {
+    translate: 0 110%;
+  }
+}
+
+@keyframes mk-plugin-stage-in {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.97;
+  }
+}
+
+@keyframes mk-plugin-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A headline line is its own mask: the words rise into it from below. */
+.mk-plugin-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.mk-plugin-line > span {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-plugin-rise {
+    animation: mk-plugin-rise 480ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    animation-delay: calc(var(--mk-n, 0) * 90ms);
+  }
+
+  .mk-plugin-line > span {
+    animation: mk-plugin-line 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--mk-n, 0) * 90ms);
+  }
+
+  .mk-plugin-stage-in {
+    transform-origin: 50% 100%;
+    animation: mk-plugin-stage-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--mk-n, 0) * 90ms);
+  }
+}
+
+/* Less motion: nothing moves, the header fades in briefly. */
+@media (prefers-reduced-motion: reduce) {
+  .mk-plugin-rise,
+  .mk-plugin-line > span,
+  .mk-plugin-stage-in {
+    animation: mk-plugin-fade 200ms ease-out both;
+  }
+}
+
+[data-plugin-seen] .mk-plugin-rise,
+[data-plugin-seen] .mk-plugin-line > span,
+[data-plugin-seen] .mk-plugin-stage-in {
+  animation: none;
+}
+
+/* The eyebrow of a block: small, spaced capitals. */
+.mk-plugin-eyebrow {
+  letter-spacing: 0.08em;
+}
+
+/* A dark card with the primary colour glowing at its top. */
+.mk-plugin-night {
+  background:
+    radial-gradient(
+      70% 60% at 50% 0%,
+      color-mix(in oklab, var(--primary) 30%, transparent),
+      transparent 70%
+    ),
+    var(--background);
+}
+
+/* A collage reserves its whole height; the pieces stand on it in percent. */
+.mk-plugin-collage {
+  position: relative;
+  /* The pieces' stacking order stays inside the collage. */
+  isolation: isolate;
+  aspect-ratio: 100 / var(--mk-plugin-h-sm);
+}
+
+.mk-plugin-piece {
+  position: absolute;
+  top: var(--mk-plugin-y-sm);
+  left: var(--mk-plugin-x-sm);
+  z-index: var(--mk-plugin-z);
+  width: var(--mk-plugin-w-sm);
+}
+
+.mk-plugin-piece[data-sm='off'] {
+  display: none;
+}
+
+@media (width >= 64rem) {
+  .mk-plugin-collage {
+    aspect-ratio: 100 / var(--mk-plugin-h-lg);
+  }
+
+  .mk-plugin-piece {
+    top: var(--mk-plugin-y-lg);
+    left: var(--mk-plugin-x-lg);
+    width: var(--mk-plugin-w-lg);
+  }
+
+  .mk-plugin-piece[data-sm='off'] {
+    display: block;
+  }
+
+  .mk-plugin-piece[data-lg='off'] {
+    display: none;
+  }
+}
+
+/* A piece brought forward by the stage's pills: on top, on a longer shadow. */
+.mk-plugin-piece[data-focused] {
+  --mk-plugin-lift: -6px;
+  z-index: 10;
+}
+
+/* The others step back; only their opacity changes, so nothing moves. */
+.mk-plugin-collage[data-mode='lean'] .mk-plugin-piece {
+  transition: opacity 220ms ease-out;
+}
+
+.mk-plugin-collage[data-focus] .mk-plugin-piece:not([data-focused]) {
+  opacity: 0.38;
+}
+
+.mk-plugin-piece[data-pickable] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mk-plugin-piece[data-focused] .mk-frag {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 18px 32px -12px rgb(0 0 0 / 0.26),
+    0 40px 72px -32px rgb(0 0 0 / 0.3);
+}
+
+.dark .mk-plugin-piece[data-focused] .mk-frag {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.16),
+    0 32px 64px -24px rgb(0 0 0 / 0.9);
+}
+
+/* Under a mouse a piece comes to the front on a longer shadow, in both modes. */
+@media (hover: hover) and (pointer: fine) {
+  .mk-plugin-piece:hover {
+    z-index: 9;
+  }
+
+  .mk-plugin-collage[data-focus] .mk-plugin-piece:not([data-focused]):hover {
+    opacity: 0.75;
+  }
+
+  .mk-plugin-piece:hover .mk-frag {
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.08),
+      0 2px 4px rgb(0 0 0 / 0.08),
+      0 18px 32px -12px rgb(0 0 0 / 0.26),
+      0 40px 72px -32px rgb(0 0 0 / 0.3);
+  }
+
+  .dark .mk-plugin-piece:hover .mk-frag {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.16),
+      0 32px 64px -24px rgb(0 0 0 / 0.9);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* Raise: the piece rises 6px. */
+  .mk-plugin-collage[data-mode='raise'] .mk-plugin-piece {
+    transition: translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .mk-plugin-collage[data-mode='raise'] .mk-plugin-piece:hover {
+    translate: 0 -6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Lean: every piece follows a mouse by its depth, the near ones further
+     (only a mouse sets the pointer variables), and a piece brought forward
+     rises 6px. */
+  .mk-plugin-collage[data-mode='lean'] .mk-plugin-piece {
+    translate: calc(var(--mk-plugin-px, 0) * var(--mk-plugin-depth, 0) * 1px)
+      calc(
+        var(--mk-plugin-py, 0) * var(--mk-plugin-depth, 0) * 1px +
+          var(--mk-plugin-lift, 0px)
+      );
+    transition:
+      translate 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 220ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-plugin-collage .mk-frag {
+    transition: none;
+  }
+}
+
+/* Layers of one cell: the box keeps the largest one's size. */
+.mk-plugin-stack > * {
+  grid-area: 1 / 1;
+}
+
+.mk-plugin-layer {
+  transition: opacity 200ms ease-out;
+}
+
+.mk-plugin-layer:not([data-shown]) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A row that scrolls sideways when it is wider than its column. */
+.mk-plugin-scroll {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.mk-plugin-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Blog: a co-author's caret moving to another field. */
+@media (prefers-reduced-motion: no-preference) {
+  .mk-plugin-glide {
+    transition: translate 600ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}
+
+/* The segmented switches. */
+.mk-plugin-seg {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    scale 150ms ease-out;
+}
+
+.mk-plugin-seg:active {
+  scale: 0.97;
+}
+
+.mk-plugin-seg:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-plugin-seg:active {
+    scale: none;
+  }
+}
+
+/* Blog: Tabby sits on the editor's buttons and swats a crumpled draft off them. */
+.mk-plugin-knock {
+  position: absolute;
+  top: 0;
+  right: 1.25rem;
+  z-index: 2;
+  width: 0;
+  height: 0;
+}
+
+/* The pet's ground is 94.8% down its drawing. */
+.mk-plugin-knock-cat {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 9rem;
+  height: 10.4rem;
+  translate: 0 5.2%;
+}
+
+.mk-plugin-knock-ball {
+  position: absolute;
+  right: 8.4rem;
+  bottom: 0;
+  width: 2.6rem;
+  height: 2.6rem;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+
+.mk-plugin-knock-ball[data-phase='gone'] {
+  opacity: 0;
+}
+
+.mk-plugin-knock-arm {
+  visibility: hidden;
+}
+
+.mk-plugin-knock-arm[data-phase='swat'],
+.mk-plugin-knock-arm[data-phase='watch'] {
+  visibility: visible;
+}
+
+.mk-plugin-knock-arm[data-phase='watch'] {
+  transform: rotate(16deg);
+}
+
+/* The paw comes down on the draft. */
+@keyframes mk-plugin-knock-swat {
+  from {
+    transform: rotate(58deg);
+  }
+
+  55% {
+    transform: rotate(-6deg);
+  }
+
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+/* A hop off the edge, then a fall that keeps accelerating. */
+@keyframes mk-plugin-knock-fall {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+
+  24% {
+    transform: translate(-1.1rem, -0.6rem) rotate(-110deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
+  }
+
+  82% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-2rem, var(--mk-plugin-drop)) rotate(-520deg);
+  }
+}
+
+/* The next draft lands on the edge with one small bounce. */
+@keyframes mk-plugin-knock-fresh {
+  from {
+    opacity: 0;
+    transform: translate(0, -2.5rem);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+
+  78% {
+    transform: translate(0, -0.3rem);
+  }
+
+  to {
+    transform: translate(0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-plugin-knock-arm[data-phase='swat'] {
+    animation: mk-plugin-knock-swat 300ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+
+  .mk-plugin-knock-ball[data-phase='fall'] {
+    animation: mk-plugin-knock-fall 840ms both;
+  }
+
+  .mk-plugin-knock-ball[data-phase='fresh'] {
+    animation: mk-plugin-knock-fresh 480ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-plugin-knock-ball[data-phase='fall'] {
+    opacity: 0;
+  }
+}
+
+/* Forum: the count on Tabby's note pops when it goes up. */
+@keyframes mk-plugin-pop {
+  from {
+    scale: 0.6;
+  }
+}
+
+.mk-plugin-count {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-plugin-count {
+    animation: mk-plugin-pop 320ms cubic-bezier(0.34, 1.45, 0.64, 1);
+  }
+}

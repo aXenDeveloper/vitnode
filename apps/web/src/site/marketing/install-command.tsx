@@ -3,7 +3,16 @@ import { cn } from 'cn'
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import type { PackageManager } from './use-package-manager'
+
 export const INSTALL_COMMAND = 'npx create-vitnode-app@canary'
+
+/** The command that creates a VitNode app, for each package manager. */
+export const CREATE_APP_COMMANDS = {
+  bun: 'bun create vitnode-app@canary',
+  npm: INSTALL_COMMAND,
+  pnpm: 'pnpm create vitnode-app@canary',
+} satisfies Record<PackageManager, string>
 
 const COPIED_MS = 1500
 

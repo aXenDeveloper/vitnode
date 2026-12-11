@@ -4,7 +4,7 @@
   "scripts": {
     "release": "tsx ./scripts/bump-version/bump-version.ts",
     "release:commit": "tsx ./scripts/bump-version/commit-version.ts",
-    "release:publish":"tsx ./scripts/publish/publish-packages.ts",
+    "release:publish": "tsx ./scripts/publish/publish-packages.ts",
     "release:update-manifest": "tsx ./scripts/update-manifest/publish-update-manifest.ts",
     "demo:seed": "tsx ./scripts/demo/demo.ts",
     "db:migrate": "turbo db:migrate",

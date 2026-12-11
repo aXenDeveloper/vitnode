@@ -43,14 +43,20 @@ export const AiBudget = ({
   budget,
   className,
   formatter,
+  lastEvent,
   onChange,
+  spent = 0,
 }: {
   /** The feature on show; it is the one "using" the budget. */
   active: AiFeatureKey
   budget: number
   className?: string
   formatter: Intl.NumberFormat
+  /** Most recent interactive demo charge event, shown live beside the tank. */
+  lastEvent?: null | string
   onChange: (budget: number) => void
+  /** Cumulative micro-spend from the interactive demo below, in USD. */
+  spent?: number
 }) => {
   const t = useTranslations('site.home.ai')
   const labelId = useId()
@@ -147,32 +153,47 @@ export const AiBudget = ({
         </div>
       </div>
 
-      <p
-        aria-hidden
-        className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs select-none lg:w-52 lg:shrink-0"
-      >
-        <span
-          className={cn(
-            'size-1.5 shrink-0 rounded-full',
-            isPaused ? 'bg-muted-foreground' : 'mk-anim-ai-live bg-primary',
-          )}
-        />
-        <span className="shrink-0 whitespace-nowrap">
-          {isPaused ? t('budget.waiting') : t('budget.using')}
-        </span>
-        <span className="text-foreground grid min-w-0 font-medium">
-          {AI_FEATURES.map(({ Icon, key }) => (
-            <span
-              className="mk-swap flex items-center gap-1.5"
-              data-active={key === active ? '' : undefined}
-              key={key}
-            >
-              <Icon className="size-3.5 shrink-0" />
-              <span className="truncate">{t(`features.${key}.label`)}</span>
+      <div className="flex min-w-0 flex-col gap-1.5 select-none lg:w-56 lg:shrink-0">
+        <p
+          aria-hidden
+          className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs"
+        >
+          <span
+            className={cn(
+              'size-1.5 shrink-0 rounded-full',
+              isPaused ? 'bg-muted-foreground' : 'mk-anim-ai-live bg-primary',
+            )}
+          />
+          <span className="shrink-0 whitespace-nowrap">
+            {isPaused ? t('budget.waiting') : t('budget.using')}
+          </span>
+          <span className="text-foreground grid min-w-0 font-medium">
+            {AI_FEATURES.map(({ Icon, key }) => (
+              <span
+                className="mk-swap flex items-center gap-1.5"
+                data-active={key === active ? '' : undefined}
+                key={key}
+              >
+                <Icon className="size-3.5 shrink-0" />
+                <span className="truncate">{t(`features.${key}.label`)}</span>
+              </span>
+            ))}
+          </span>
+        </p>
+        <p
+          aria-live="polite"
+          className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums"
+        >
+          <span className="truncate">
+            {lastEvent ?? `Demo spend: $${spent.toFixed(3)}`}
+          </span>
+          {spent > 0 ? (
+            <span className="text-primary shrink-0">
+              ${spent.toFixed(3)} used
             </span>
-          ))}
-        </span>
-      </p>
+          ) : null}
+        </p>
+      </div>
 
       {/* Only where the strip sits under empty space: on phones a line of text stands above it. */}
       <PeekPet
