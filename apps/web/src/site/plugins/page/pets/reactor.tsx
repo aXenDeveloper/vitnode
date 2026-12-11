@@ -18,6 +18,9 @@ import { HomePet } from '@/site/home/home-pet'
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace'
 
+/** The note starts with a few reactions on it, the way a topic people read does. */
+const START = 14
+
 /**
  * A reaction for the pet: petting plays `love`, and a new `celebrateKey` (the
  * command was copied) plays `celebrate`. Both go through one counter, so the
@@ -73,7 +76,7 @@ const PointingTabby = () => (
 
 /**
  * The forum's cat: Tabby gives reactions. Its note holds a count, the way a
- * topic holds its points: every press adds one and plays `love`. Copying the
+ * topic holds its points, starting at 14: every press adds one and plays `love`. Copying the
  * command plays `celebrate`. The note stays up through every pose.
  */
 export const ReactorPet = ({
@@ -85,7 +88,7 @@ export const ReactorPet = ({
   className?: string
 }) => {
   const reactions = useReactions(celebrateKey)
-  const [count, setCount] = useState(0)
+  const [count, setCount] = useState(START)
 
   return (
     <div className={cn('relative', className)}>
@@ -136,7 +139,7 @@ export const ReactorPet = ({
         </text>
       </svg>
       <span aria-live="polite" className="sr-only">
-        {count === 0 ? '' : `Reactions given: ${count}`}
+        {count === START ? '' : `Reactions: ${count}`}
       </span>
     </div>
   )

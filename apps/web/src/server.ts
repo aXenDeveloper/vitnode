@@ -6,6 +6,7 @@ import { withSiteManifest } from '@vitnode/core/tanstack/site-settings/server'
 import { unprefixedDocsPath } from './docs/redirects'
 import { docsSitemapSource } from './docs/sitemap.server'
 import { pageCacheBuildId, pageCacheRoutes } from './page-cache.gen'
+import { withSlowRequestLog } from './server/slow-request-log'
 import { unprefixedEnglishOnlyPath } from './site/english-only'
 import { ENGLISH_ONLY_PATHS } from './site/prerender'
 import { sitemapManifest } from './sitemap-sources.gen'
@@ -41,22 +42,24 @@ const NON_DEFAULT_LOCALES = vitNodeConfig.i18n.locales
   .map(({ code }) => code)
   .filter((code) => code !== vitNodeConfig.i18n.defaultLocale)
 
-export default {
-  fetch: async (request: Request, ...rest: never[]) => {
-    if (request.method === 'GET' || request.method === 'HEAD') {
-      const url = new URL(request.url)
-      const englishPath =
-        unprefixedDocsPath(url.pathname, NON_DEFAULT_LOCALES) ??
-        unprefixedEnglishOnlyPath(url.pathname, NON_DEFAULT_LOCALES)
+const fetch = async (request: Request, ...rest: never[]) => {
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const url = new URL(request.url)
+    const englishPath =
+      unprefixedDocsPath(url.pathname, NON_DEFAULT_LOCALES) ??
+      unprefixedEnglishOnlyPath(url.pathname, NON_DEFAULT_LOCALES)
 
-      if (englishPath !== undefined) {
-        return new Response(null, {
-          headers: { location: englishPath + url.search },
-          status: 301,
-        })
-      }
+    if (englishPath !== undefined) {
+      return new Response(null, {
+        headers: { location: englishPath + url.search },
+        status: 301,
+      })
     }
+  }
 
-    return await entry.fetch(request, ...rest)
-  },
+  return await entry.fetch(request, ...rest)
+}
+
+export default {
+  fetch: import.meta.env.DEV ? withSlowRequestLog(fetch) : fetch,
 }

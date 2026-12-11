@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { intlQueryOptions } from '@vitnode/core/tanstack/i18n'
 
 import { withoutHmrTimestamp } from '@/lib/without-hmr-timestamp'
+import { ENGLISH_PAGE_LOCALE, EnglishPage } from '@/site/marketing/english-page'
 import {
   loadMarketingPageText,
   MARKETING_PAGES,
@@ -14,17 +15,27 @@ import {
   PluginsPage,
 } from '@/site/plugins/plugins-page'
 
+const PluginsRoute = () => (
+  <EnglishPage namespaces={PLUGINS_PAGE_NAMESPACES}>
+    <PluginsPage />
+  </EnglishPage>
+)
+
 export const Route = createFileRoute('/_main/plugins/')({
+  // English only: `/pl/plugins` reached by a client-side link still reads English.
   loader: async ({ context }) => {
     const [, text] = await Promise.all([
       context.queryClient.query({
         ...intlQueryOptions({
-          locale: context.locale,
+          locale: ENGLISH_PAGE_LOCALE,
           namespaces: PLUGINS_PAGE_NAMESPACES,
         }),
         staleTime: 'static',
       }),
-      loadMarketingPageText(context, 'plugins'),
+      loadMarketingPageText(
+        { ...context, locale: ENGLISH_PAGE_LOCALE },
+        'plugins',
+      ),
     ])
 
     return { text }
@@ -41,5 +52,5 @@ export const Route = createFileRoute('/_main/plugins/')({
     }
   },
   staticData: { breadcrumb: <PluginsBreadcrumb /> },
-  component: PluginsPage,
+  component: PluginsRoute,
 })

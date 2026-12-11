@@ -1,4 +1,6 @@
-// Every claim here was checked against plugins/blog/src/content/* and
+// Every claim here was checked against plugins/blog/src/content/*,
+// plugins/blog/src/views/admin/article/editor (AI review), the Content
+// Engine's delivery (localized slugs, hreflang) and
 // apps/web/content/docs/guides/blog.mdx.
 import {
   CalendarClock,
@@ -44,12 +46,6 @@ const CUTS = {
     rect: { h: 285, w: 504, x: 1075, y: 292 },
     src: screenSource('blogIndex'),
   },
-  cover: {
-    alt: 'The cover image card of the article editor, with a drop area for the file and an alt text field that has a language selector.',
-    radius: 16,
-    rect: { h: 412, w: 353, x: 1228, y: 121 },
-    src: screenSource('contentEditor'),
-  },
   form: {
     alt: 'The article editor card with title, friendly URL and content fields. Each field has its own language selector set to English.',
     radius: 16,
@@ -68,23 +64,11 @@ const CUTS = {
     rect: { h: 62, w: 150, x: 166, y: 502 },
     src: aiWindowSource('translate'),
   },
-  reviewTop: {
-    alt: 'The AI review sheet: one thing worth fixing and two nice to have, and a note on structure that says to split the steps into a numbered list.',
-    radius: 18,
-    rect: { h: 426, w: 478, x: 1106, y: 16 },
-    src: aiWindowSource('review'),
-  },
   search: {
     alt: 'The site search field with its keyboard shortcut.',
     radius: 16,
     rect: { h: 62, w: 344, x: 983, y: 14 },
     src: screenSource('blogIndex'),
-  },
-  settings: {
-    alt: 'The article settings card with a field for categories and a field for authors.',
-    radius: 16,
-    rect: { h: 247, w: 353, x: 1228, y: 553 },
-    src: screenSource('contentEditor'),
   },
   sort: {
     alt: 'The comment order switch: Oldest, Newest and Most points.',
@@ -120,21 +104,78 @@ const piece = (
 export const BLOG_PAGE: PluginPageContent = {
   add: {
     caption:
-      'Tabby files rejected drafts under the desk. The plugin keeps the last 20 versions of yours.',
-    commands: {
-      bun: 'bun add @vitnode/blog@canary',
-      npm: 'npm install @vitnode/blog@canary',
-      pnpm: 'pnpm add @vitnode/blog@canary',
-    },
+      'Press Tabby to swat another rejected draft off the desk. The plugin keeps the last 20 versions of yours.',
+    configSnippet: `// vitnode.config.ts
+plugins: [blogPlugin()]
+// vitnode.api.config.ts
+plugins: [blogApiPlugin()]`,
+    faq: [
+      {
+        answer:
+          'Yes. This site runs the same plugin right now. Open the blog here to read an article, its threaded comments and table of contents before installing anything.',
+        key: 'try',
+        question: 'Can I try it first?',
+      },
+      {
+        answer:
+          'The plugin is open source under the MIT licence, so you can fork it or have your AI agent build on it. Reader accounts live in VitNode itself, and removing the blog leaves every account and role untouched.',
+        key: 'change',
+        question: 'Can I change it, or take it out later?',
+      },
+    ],
     mark: 'Add it',
-    move: 'There is no importer yet, so posts from another blog come over by hand.',
+    package: '@vitnode/blog@canary',
     pet: { kind: 'knock', perch: CUTS.actions },
-    text: 'Run this in your VitNode app. The guide covers the rest.',
+    text: 'Install the package, add two lines to your config and run a migration — or hand the whole job to your AI agent with one prompt.',
     title: 'On npm today. {mark} to your app.',
+  },
+  comparison: {
+    alternativeLabel: 'WordPress, Ghost or Substack',
+    eyebrow: 'Why switch',
+    lead: 'Standalone CMS platforms force a second login for comments, brittle translation plugins, and extra monthly bills. @vitnode/blog shares your app, accounts and database.',
+    mark: 'without a second CMS',
+    rows: [
+      {
+        alternative:
+          'Disqus embeds or a separate reader account nobody creates',
+        criterion: 'Reader accounts & comments',
+        vitnode:
+          'Readers comment, react and follow with the account they already use on your site',
+      },
+      {
+        alternative:
+          'Paid multilingual plugins duplicating posts and breaking URLs',
+        criterion: 'Multi-language & SEO',
+        vitnode:
+          'Per-field language switch, localised slugs, hreflang tags and AI “Translate missing fields” built in',
+      },
+      {
+        alternative:
+          'Copy-pasting drafts into Google Docs or ChatGPT for feedback',
+        criterion: 'Editorial workflow',
+        vitnode:
+          'Live co-author cursors, 20 saved revisions, signed preview links and built-in AI article review',
+      },
+      {
+        alternative:
+          'PHP themes or rigid hosted templates you cannot deeply extend',
+        criterion: 'Customisation',
+        vitnode:
+          'TypeScript + React + Drizzle source code your team or AI coding agent can modify cleanly',
+      },
+      {
+        alternative:
+          'Per-tier hosting fees or 5–10% platform cuts on paid posts',
+        criterion: 'Licence & revenue cut',
+        vitnode: '$0 licence under MIT · 0% revenue cut',
+      },
+    ],
+    title: 'Editorial publishing, {mark}.',
+    vitnodeLabel: '@vitnode/blog',
   },
   guide: 'guides/blog',
   hero: {
-    lead: 'Front page, categories, comments, drafts, scheduling and a translation for every field come with the plugin. The first sentence is the only part it leaves to you.',
+    lead: 'Skip the separate CMS and the comment section nobody signs in to. Drafts, co-authors editing at once, an AI review before you publish and a translation for every field all run inside your VitNode app, where readers already have an account to comment and follow with.',
     lines: ['The blog is ready.', 'The article is {mark}'],
     live: 'See it on this site',
     mark: 'your job.',
@@ -191,25 +232,26 @@ export const BLOG_PAGE: PluginPageContent = {
     cards: [
       {
         collage: {
-          height: { lg: 62, sm: 84 },
+          // From 64rem up about as tall as the language card beside it.
+          height: { lg: 48.5, sm: 84 },
           pieces: [
             piece('header', {
-              lg: { w: 96, x: 4, y: 0 },
+              lg: { w: 80, x: 10, y: 0 },
               sm: { w: 100, x: 0, y: 0 },
               z: 1,
             }),
             piece('translated', {
-              lg: { w: 62, x: 0, y: 36 },
+              lg: { w: 60, x: 0, y: 30.3 },
               sm: { w: 96, x: 0, y: 41 },
               z: 3,
             }),
             piece('reactions', {
-              lg: { w: 24, x: 2, y: 50.5 },
+              lg: { w: 20, x: 0, y: 39.4 },
               sm: { w: 36, x: 0, y: 54 },
               z: 2,
             }),
             piece('sort', {
-              lg: { w: 66, x: 32, y: 50 },
+              lg: { w: 58, x: 24, y: 38.8 },
               sm: { w: 78, x: 22, y: 70.5 },
               z: 2,
             }),
@@ -243,21 +285,36 @@ export const BLOG_PAGE: PluginPageContent = {
         tone: 'night',
       },
       {
-        collage: {
-          height: { lg: 62, sm: 110 },
-          pieces: [
-            piece('form', {
-              lg: { w: 74, x: 0, y: 0 },
-              sm: { w: 100, x: 0, y: 0 },
-              z: 1,
-            }),
-            piece('cover', { lg: { w: 32, x: 6, y: 22 }, z: 2 }),
-            piece('reviewTop', {
-              lg: { w: 46, x: 50, y: 12 },
-              sm: { w: 80, x: 20, y: 38 },
-              z: 3,
-            }),
-            piece('actions', { lg: { w: 48, x: 36, y: 55.5 }, z: 4 }),
+        demo: {
+          byline: 'Guides',
+          kind: 'article',
+          note: 'Each language gets its own address and hreflang tag.',
+          switchLabel: 'Article language',
+          variants: [
+            {
+              code: 'en',
+              label: 'EN',
+              excerpt:
+                'Twelve hours in the fridge and a coarse grind. Here is the recipe, and a challenge for the weekend.',
+              path: '/blog/article/cold-brew-season',
+              text: 'Cold brew season is coming',
+            },
+            {
+              code: 'pl',
+              label: 'PL',
+              excerpt:
+                'Dwanaście godzin w lodówce i grube mielenie. Oto przepis i wyzwanie na weekend.',
+              path: '/pl/blog/article/sezon-cold-brew',
+              text: 'Nadchodzi sezon na cold brew',
+            },
+            {
+              code: 'de',
+              label: 'DE',
+              excerpt:
+                'Zwölf Stunden im Kühlschrank und ein grober Mahlgrad. Hier ist das Rezept und eine Aufgabe fürs Wochenende.',
+              path: '/de/blog/article/cold-brew-saison',
+              text: 'Die Cold-Brew-Saison beginnt',
+            },
           ],
         },
         eyebrow: 'Languages and AI',
@@ -348,7 +405,7 @@ export const BLOG_PAGE: PluginPageContent = {
     },
     {
       collage: {
-        height: { lg: 75, sm: 114 },
+        height: { lg: 74, sm: 124 },
         pieces: [
           piece('actions', {
             lg: { w: 58, x: 40, y: 0 },
@@ -356,13 +413,14 @@ export const BLOG_PAGE: PluginPageContent = {
             z: 3,
           }),
           piece('table', {
-            lg: { w: 78, x: 0, y: 9 },
+            lg: { w: 72, x: 0, y: 9 },
             sm: { w: 100, x: 0, y: 14 },
             z: 1,
           }),
-          piece('settings', {
-            lg: { w: 40, x: 60, y: 43 },
-            sm: { w: 52, x: 48, y: 76 },
+          piece('form', {
+            lg: { w: 68, x: 32, y: 40 },
+            overlay: 'coauthors',
+            sm: { w: 92, x: 8, y: 80 },
             z: 2,
           }),
         ],
@@ -378,7 +436,7 @@ export const BLOG_PAGE: PluginPageContent = {
         {
           Icon: UsersRound,
           key: 'together',
-          text: 'Co-authors write in one article at the same time and see each other’s cursor.',
+          text: 'Co-authors edit one article at the same time and see each other’s cursor, like Ewa and Piotr here.',
           title: 'Write together',
         },
         {
@@ -399,6 +457,42 @@ export const BLOG_PAGE: PluginPageContent = {
   ],
   stage: {
     height: { lg: 42, sm: 76 },
+    highlights: [
+      {
+        Icon: PanelsTopLeft,
+        caption:
+          'Categories, authors, the date and the reading time on top, and On this page beside the text.',
+        key: 'article',
+        label: 'Article page',
+        pieces: ['header', 'toc'],
+      },
+      {
+        Icon: Newspaper,
+        caption:
+          'The newest article leads with its cover, and every article turns up in the site search.',
+        key: 'front',
+        label: 'Front page',
+        pieces: ['card', 'search'],
+      },
+      {
+        Icon: Languages,
+        caption:
+          'Title, address, text and cover description each have their own language switch.',
+        key: 'editor',
+        label: 'Language editor',
+        pieces: ['form'],
+      },
+      {
+        Icon: LayoutList,
+        caption:
+          'Drafts and published articles in one list, with their authors and their status.',
+        key: 'list',
+        label: 'Article list',
+        pieces: ['table'],
+      },
+    ],
+    overview:
+      'Real pieces of the blog running on this site. Pick one to bring it forward.',
     pieces: [
       piece('header', {
         depth: 6,
@@ -410,14 +504,14 @@ export const BLOG_PAGE: PluginPageContent = {
       piece('card', {
         depth: 14,
         lg: { w: 30, x: 0, y: 6 },
-        sm: { w: 72, x: 28, y: 35 },
+        sm: { w: 70, x: 30, y: 35 },
         z: 3,
       }),
       piece('form', { depth: 18, lg: { w: 40, x: 14, y: 21 }, z: 4 }),
       piece('toc', {
         depth: 22,
         lg: { w: 11, x: 55, y: 27 },
-        sm: { w: 36, x: 0, y: 47 },
+        sm: { w: 32, x: 0, y: 47 },
         z: 5,
       }),
       piece('search', { depth: 20, lg: { w: 19, x: 3, y: 0.5 }, z: 5 }),

@@ -5,17 +5,25 @@ import { Slider } from '@vitnode/core/components/ui/slider'
 import { cn } from 'cn'
 import {
   ArrowRight,
+  Check,
+  Clock,
+  CreditCard,
   Database,
   KeyRound,
   Languages,
   Layers,
+  MessagesSquare,
+  PenLine,
   Puzzle,
+  Search,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useFormatter, useTranslations } from 'use-intl'
 
 import {
+  headingMark,
   MarketingSection,
   SectionHeading,
   TextLink,
@@ -33,6 +41,22 @@ const VALUES: readonly { doc: string; Icon: LucideIcon; key: ValueKey }[] = [
   { doc: 'guides/first-plugin', Icon: Puzzle, key: 'code' },
 ]
 
+type StackFeatureKey = 'ai' | 'blog' | 'forum' | 'memberships' | 'search'
+
+const STACK_FEATURES: readonly {
+  baseMonthly: number
+  Icon: LucideIcon
+  key: StackFeatureKey
+  weeks: number
+}[] = [
+  { baseMonthly: 100, Icon: MessagesSquare, key: 'forum', weeks: 4 },
+  { baseMonthly: 35, Icon: PenLine, key: 'blog', weeks: 2 },
+  { baseMonthly: 89, Icon: CreditCard, key: 'memberships', weeks: 3 },
+  { baseMonthly: 45, Icon: Search, key: 'search', weeks: 2 },
+  { baseMonthly: 49, Icon: Sparkles, key: 'ai', weeks: 2 },
+]
+
+const CORE_WEEKS = 4
 const MIN_MEMBERS = 100
 const DECADES = 4
 const SLIDER_MAX = 100
@@ -45,6 +69,9 @@ const membersAt = (position: number) => {
 
   return Math.round(raw / magnitude) * magnitude
 }
+
+/** Realistic SaaS tier multiplier as active members grow from 100 to 1,000,000. */
+const saasMultiplier = (position: number) => 1 + (position / SLIDER_MAX) * 7
 
 const HEX = { columns: 16, radius: 10, rows: 4 }
 const HEX_WIDTH = Math.sqrt(3) * HEX.radius
@@ -72,16 +99,78 @@ const MemberMeter = () => {
   const t = useTranslations('site.home.companies.meter')
   const format = useFormatter()
   const [position, setPosition] = useState(SLIDER_START)
+  const [selected, setSelected] = useState<Record<StackFeatureKey, boolean>>({
+    ai: false,
+    blog: true,
+    forum: true,
+    memberships: true,
+    search: false,
+  })
   const labelId = useId()
   const filled = Math.max(2, Math.round((position / SLIDER_MAX) * CELLS.length))
 
+  const activeFeatures = STACK_FEATURES.filter(({ key }) => selected[key])
+  const baseSaas = activeFeatures.reduce(
+    (sum, item) => sum + item.baseMonthly,
+    0,
+  )
+  const monthlySaas =
+    Math.round((baseSaas * saasMultiplier(position)) / 10) * 10
+  const scratchWeeks =
+    CORE_WEEKS + activeFeatures.reduce((sum, item) => sum + item.weeks, 0)
+
+  const toggleFeature = (key: StackFeatureKey) => {
+    setSelected((prev) => {
+      const next = { ...prev, [key]: !prev[key] }
+      // Keep at least one feature enabled so the comparison stays meaningful.
+      const hasAny = Object.values(next).some(Boolean)
+
+      return hasAny ? next : prev
+    })
+  }
+
   return (
     <div
-      className="bg-muted dark:bg-card flex flex-col justify-between gap-8 rounded-3xl p-6 sm:p-8 lg:col-span-5"
+      className="bg-muted dark:bg-card flex flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8 lg:col-span-5"
       data-visual
     >
       <div className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <span className="text-muted-foreground text-xs font-medium">
+            {t('stack_label')}
+          </span>
+          <div className="flex flex-wrap gap-1.5" role="group">
+            {STACK_FEATURES.map(({ Icon, key }) => {
+              const isOn = selected[key]
+
+              return (
+                <button
+                  aria-pressed={isOn}
+                  className={cn(
+                    'mk-press inline-flex h-8 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors pointer-coarse:h-10',
+                    isOn
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'bg-background text-muted-foreground hover:text-foreground',
+                  )}
+                  key={key}
+                  onClick={() => {
+                    toggleFeature(key)
+                  }}
+                  type="button"
+                >
+                  {isOn ? (
+                    <Check aria-hidden className="size-3.5" />
+                  ) : (
+                    <Icon aria-hidden className="size-3.5" />
+                  )}
+                  {t(`features.${key}`)}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-baseline justify-between gap-4 pt-1">
           <span className="text-muted-foreground text-sm" id={labelId}>
             {t('members')}
           </span>
@@ -113,19 +202,54 @@ const MemberMeter = () => {
         />
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-4">
-          <span className="text-muted-foreground text-sm">{t('cost')}</span>
-          <span className="text-5xl font-semibold tracking-tight tabular-nums">
+      <div className="grid gap-3 border-t pt-5 sm:grid-cols-2">
+        <div className="bg-background/70 flex flex-col justify-between gap-2 rounded-2xl border p-4">
+          <span className="text-muted-foreground text-xs font-medium">
+            {t('saas_label')}
+          </span>
+          <p className="text-2xl font-semibold tracking-tight tabular-nums">
+            {format.number(monthlySaas, {
+              currency: 'USD',
+              maximumFractionDigits: 0,
+              style: 'currency',
+            })}
+            <span className="text-muted-foreground text-sm font-normal">
+              {t('saas_unit')}
+            </span>
+          </p>
+          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+            <Clock aria-hidden className="size-3.5 shrink-0" />
+            <span>
+              {t('scratch_label')}:{' '}
+              <strong className="text-foreground font-medium">
+                {t('scratch_weeks', { weeks: scratchWeeks })}
+              </strong>
+            </span>
+          </p>
+        </div>
+
+        <div className="border-primary/40 bg-primary/8 flex flex-col justify-between gap-2 rounded-2xl border p-4">
+          <span className="text-primary text-xs font-semibold">
+            {t('vitnode_label')}
+          </span>
+          <p className="text-4xl font-semibold tracking-tight tabular-nums">
             {format.number(0, {
               currency: 'USD',
               maximumFractionDigits: 0,
               style: 'currency',
             })}
-          </span>
+          </p>
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            {t('vitnode_sub')}
+          </p>
         </div>
-        <p className="text-sm leading-relaxed text-pretty">{t('caption')}</p>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <p className="text-sm leading-relaxed font-medium text-pretty">
+          {t('caption')}
+        </p>
+        <p className="text-muted-foreground text-xs leading-relaxed text-pretty">
           {t('note')}
         </p>
       </div>
@@ -141,7 +265,7 @@ export const CompaniesSection = () => {
       <SectionHeading
         eyebrow={t('eyebrow')}
         id="companies-title"
-        title={t('title')}
+        title={t.rich('title', { mark: headingMark })}
       >
         {t('description')}
       </SectionHeading>
@@ -173,9 +297,6 @@ export const CompaniesSection = () => {
       </div>
 
       <div className="flex flex-col gap-4">
-        <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty">
-          {t('canary')}
-        </p>
         <ul className="flex flex-wrap items-center gap-2">
           {SOLUTION_SLUGS.map((slug) => (
             <li key={slug}>

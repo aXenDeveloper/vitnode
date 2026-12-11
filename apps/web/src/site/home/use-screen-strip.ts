@@ -115,6 +115,15 @@ export const useScreenStrip = ({
   }>(null)
   // The click that ends a drag lands on whatever is under the pointer.
   const hasDraggedRef = useRef(false)
+  // Hears the release of a press anywhere on the page, see `onPointerDown`.
+  const releaseRef = useRef<AbortController | null>(null)
+
+  useEffect(
+    () => () => {
+      releaseRef.current?.abort()
+    },
+    [],
+  )
 
   // Start on the middle copy, so there is a screen on both sides.
   useLayoutEffect(() => {
@@ -307,13 +316,39 @@ export const useScreenStrip = ({
           return
         }
 
+        const id = event.pointerId
+
         dragRef.current = {
           from: nearestSlide(track),
-          id: event.pointerId,
+          id,
           isMoving: false,
           scroll: track.scrollLeft,
           x: event.clientX,
         }
+
+        // The track captures the pointer only once a press becomes a drag, so
+        // a press let go outside the strip before that never reaches it. Left
+        // pending, it would hold autoplay forever and scroll on a bare hover.
+        releaseRef.current?.abort()
+        const release = new AbortController()
+        const onRelease = (released: PointerEvent) => {
+          if (released.pointerId !== id) return
+
+          release.abort()
+
+          if (dragRef.current?.id === id && !dragRef.current.isMoving) {
+            dragRef.current = null
+            take()
+          }
+        }
+
+        releaseRef.current = release
+        window.addEventListener('pointerup', onRelease, {
+          signal: release.signal,
+        })
+        window.addEventListener('pointercancel', onRelease, {
+          signal: release.signal,
+        })
       },
       onPointerEnter: () => {
         hoverRef.current = true

@@ -1,30 +1,38 @@
 import { cn } from 'cn'
 
 import { InstallCommand } from '@/site/marketing/install-command'
-import { TextLink } from '@/site/marketing/shared'
+import {
+  PACKAGE_MANAGERS,
+  usePackageManager,
+} from '@/site/marketing/use-package-manager'
 
-import { ADD_COMMAND, MAKE_COMMAND, MANAGERS } from './content'
-import { useHub } from './hub-context'
+import type { OfficialPlugin } from './content'
 
-/** The package manager for every command on the page; picking one changes them all. */
-const ManagerSwitch = () => {
-  const { manager, setManager } = useHub()
+import { addCommand, makeCommand } from './content'
+
+/** One segment of a small switch: the package manager, the view, the mode. */
+export const segmentClass = (isActive: boolean) =>
+  cn(
+    'mk-hub-tab inline-flex h-8 cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:shrink-0',
+    isActive
+      ? 'bg-background text-foreground shadow-sm'
+      : 'text-muted-foreground hover:text-foreground',
+  )
+
+/** The package manager for every command on the site; picking one changes them all. */
+export const ManagerSwitch = ({ className }: { className?: string }) => {
+  const [manager, setManager] = usePackageManager()
 
   return (
     <div
       aria-label="Package manager"
-      className="bg-muted flex w-fit gap-0.5 rounded-xl p-1"
+      className={cn('bg-muted flex w-fit gap-0.5 rounded-xl p-1', className)}
       role="group"
     >
-      {MANAGERS.map((name) => (
+      {PACKAGE_MANAGERS.map((name) => (
         <button
           aria-pressed={name === manager}
-          className={cn(
-            'mk-hub-tab h-8 cursor-pointer touch-manipulation rounded-lg px-3 font-mono text-sm pointer-coarse:h-11 pointer-coarse:px-4',
-            name === manager
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
+          className={cn(segmentClass(name === manager), 'font-mono')}
           key={name}
           onClick={() => {
             setManager(name)
@@ -42,53 +50,50 @@ const ManagerSwitch = () => {
 const COMMAND_CLASS =
   'min-h-16 w-full sm:min-h-11 [&_code]:text-xs sm:[&_code]:text-sm'
 
-/** The command that adds a plugin, with the choice of package manager and the way to the guide. */
-export const AddCommand = ({ className }: { className?: string }) => {
-  const { manager, onCopy } = useHub()
+/** The command that installs official plugins, for the package manager picked on the site. */
+export const AddCommand = ({
+  className,
+  onCopy,
+  plugins,
+}: {
+  className?: string
+  onCopy?: () => void
+  plugins: readonly OfficialPlugin[]
+}) => {
+  const [manager] = usePackageManager()
 
   return (
-    <div className={cn('flex w-full max-w-md flex-col gap-3', className)}>
-      <ManagerSwitch />
-      <InstallCommand
-        className={COMMAND_CLASS}
-        command={ADD_COMMAND[manager]}
-        copiedLabel="Copied"
-        copyLabel="Copy the command that adds the blog plugin"
-        isMultiline
-        onCopy={onCopy}
-      />
-      <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-relaxed">
-        <span>
-          The blog&rsquo;s command, as the example. Its guide has four steps,
-          and this is the first.
-        </span>
-        <TextLink
-          className="text-sm"
-          params={{ _splat: 'guides/blog' }}
-          to="/docs/$"
-        >
-          Blog setup guide
-        </TextLink>
-      </p>
-    </div>
+    <InstallCommand
+      className={cn(COMMAND_CLASS, className)}
+      command={addCommand(manager, plugins)}
+      copiedLabel="Copied"
+      copyLabel="Copy the install command"
+      isMultiline
+      onCopy={onCopy}
+    />
   )
 }
 
-/** The command that creates a plugin. It is long, so on a phone it takes two lines. */
-export const MakeCommand = ({ className }: { className?: string }) => {
-  const { manager, onCopy } = useHub()
+/** The command that creates a plugin called `name`. It is long, so on a phone it takes two lines. */
+export const MakeCommand = ({
+  className,
+  name,
+  onCopy,
+}: {
+  className?: string
+  name: string
+  onCopy?: () => void
+}) => {
+  const [manager] = usePackageManager()
 
   return (
-    <div className={cn('flex w-full max-w-xl flex-col gap-3', className)}>
-      <ManagerSwitch />
-      <InstallCommand
-        className={COMMAND_CLASS}
-        command={MAKE_COMMAND[manager]}
-        copiedLabel="Copied"
-        copyLabel="Copy the command that creates a plugin"
-        isMultiline
-        onCopy={onCopy}
-      />
-    </div>
+    <InstallCommand
+      className={cn(COMMAND_CLASS, className)}
+      command={makeCommand(manager, name)}
+      copiedLabel="Copied"
+      copyLabel="Copy the command that creates the plugin"
+      isMultiline
+      onCopy={onCopy}
+    />
   )
 }

@@ -48,3 +48,102 @@ export const FeatureText = ({
     </p>
   </div>
 )
+
+export interface SegmentOption<T extends string> {
+  className?: string
+  Icon?: Feature['Icon']
+  label: React.ReactNode
+  /** The option's language, when its label is written in one. */
+  lang?: string
+  value: T
+}
+
+/**
+ * A row of toggle buttons on a muted track, one of them pressed. 32px tall
+ * under a mouse and 44px on a touch screen; the row scrolls sideways when
+ * it is wider than its column.
+ */
+export const Segmented = <T extends string>({
+  className,
+  label,
+  onChange,
+  options,
+  value,
+}: {
+  className?: string
+  /** What the group is called for assistive technology. */
+  label: string
+  onChange: (value: T) => void
+  options: readonly SegmentOption<T>[]
+  value: T
+}) => (
+  <div
+    aria-label={label}
+    className={cn(
+      'mk-plugin-scroll bg-muted flex max-w-full gap-1 overflow-x-auto rounded-xl p-1',
+      className,
+    )}
+    role="group"
+  >
+    {options.map((option) => (
+      <button
+        aria-pressed={option.value === value}
+        className={cn(
+          'mk-plugin-seg inline-flex h-8 shrink-0 cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:shrink-0',
+          option.value === value
+            ? 'bg-background text-foreground shadow-sm'
+            : 'text-muted-foreground hover:text-foreground',
+          option.className,
+        )}
+        key={option.value}
+        lang={option.lang}
+        onClick={() => {
+          onChange(option.value)
+        }}
+        type="button"
+      >
+        {option.Icon ? <option.Icon aria-hidden /> : null}
+        {option.label}
+      </button>
+    ))}
+  </div>
+)
+
+/**
+ * Lays its children on one cell, so the box keeps the size of the largest
+ * whichever is shown; the hidden ones fade out and leave the tab order.
+ */
+export const Stack = ({
+  as: Tag = 'div',
+  children,
+  className,
+}: {
+  as?: 'div' | 'span'
+  children: React.ReactNode
+  className?: string
+}) => <Tag className={cn('mk-plugin-stack grid', className)}>{children}</Tag>
+
+/** One layer of a {@link Stack}. */
+export const Layer = ({
+  as: Tag = 'div',
+  children,
+  className,
+  lang,
+  shown,
+}: {
+  as?: 'div' | 'span'
+  children: React.ReactNode
+  className?: string
+  lang?: string
+  shown: boolean
+}) => (
+  <Tag
+    aria-hidden={shown ? undefined : true}
+    className={cn('mk-plugin-layer', className)}
+    data-shown={shown ? '' : undefined}
+    inert={!shown}
+    lang={lang}
+  >
+    {children}
+  </Tag>
+)

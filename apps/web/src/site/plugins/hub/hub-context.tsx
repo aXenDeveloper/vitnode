@@ -1,13 +1,9 @@
 import { createContext, use, useMemo, useState } from 'react'
 
-import type { Manager } from './content'
-
 interface Hub {
-  /** How many commands were copied; Tabby cheers at each, and the sidebar gains the blog. */
+  /** How many prompts and commands were copied in the studio; Tabby cheers at each. */
   copies: number
-  manager: Manager
   onCopy: () => void
-  setManager: (manager: Manager) => void
 }
 
 const HubContext = createContext<Hub | null>(null)
@@ -20,20 +16,20 @@ export const useHub = () => {
   return hub
 }
 
-/** One package manager for every command on the page, and the copy count. */
+/**
+ * The copy count of the page. The package manager is not here: it is shared
+ * by the whole site through `usePackageManager`.
+ */
 export const HubProvider = ({ children }: { children: React.ReactNode }) => {
-  const [manager, setManager] = useState<Manager>('npm')
   const [copies, setCopies] = useState(0)
   const hub = useMemo(
     () => ({
       copies,
-      manager,
       onCopy: () => {
         setCopies((count) => count + 1)
       },
-      setManager,
     }),
-    [copies, manager],
+    [copies],
   )
 
   return <HubContext value={hub}>{children}</HubContext>

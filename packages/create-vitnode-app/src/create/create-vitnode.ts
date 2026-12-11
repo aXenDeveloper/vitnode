@@ -19,6 +19,7 @@ import { getAvailablePackageManagers } from "../helpers/get-available-package-ma
 import { initGitRepository } from "../helpers/init-git.js";
 import { installDependencies } from "../helpers/install-dependencies.js";
 import { isFolderEmpty } from "../helpers/is-folder-empty.js";
+import { createAgentsFiles } from "./agents-md.js";
 import { createDockerFiles } from "./create-docker.js";
 import { createPackageJSON } from "./create-package-json.js";
 import { gateDevOnDatabase } from "./turbo-config.js";
@@ -289,6 +290,18 @@ export const createVitNode = async ({
       );
     }
   }
+
+  spinner.message("Writing AGENTS.md for AI coding agents...");
+  await createAgentsFiles({
+    root,
+    templatePath,
+    deploy,
+    docker,
+    mode,
+    monorepo,
+    oxlint,
+    packageManager,
+  });
 
   spinner.message("Creating package.json...");
   await createPackageJSON({

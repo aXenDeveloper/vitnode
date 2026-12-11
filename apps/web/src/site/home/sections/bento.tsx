@@ -27,6 +27,8 @@ interface Tile {
   className: string
   /** Where the copy sits: over the picture or under it. */
   copy: 'bottom' | 'top'
+  /** Interactive scenes stay reachable by pointer and keyboard. */
+  interactive?: boolean
   key: TileKey
   order: number
   /** Height of the picture slot, when the default is too short for it. */
@@ -38,6 +40,7 @@ const TILES: readonly Tile[] = [
   {
     className: 'md:col-span-2 xl:col-span-4',
     copy: 'top',
+    interactive: true,
     key: 'account',
     order: 0,
     picture: 'min-h-72 @3xl:min-h-84',
@@ -61,6 +64,7 @@ const TILES: readonly Tile[] = [
   {
     className: 'xl:col-span-2',
     copy: 'bottom',
+    interactive: true,
     key: 'ai',
     order: 1,
     Scene: TranslatedPostScene,
@@ -75,6 +79,7 @@ const TILES: readonly Tile[] = [
   {
     className: 'xl:col-span-2',
     copy: 'top',
+    interactive: true,
     key: 'search',
     order: 0,
     picture: 'min-h-80',
@@ -116,29 +121,31 @@ export const BentoSection = () => {
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-        {TILES.map(({ className, copy, key, order, picture, Scene }) => (
-          <article
-            className={cn(
-              'mk-reveal bg-muted dark:bg-card @container flex flex-col overflow-hidden rounded-3xl',
-              className,
-            )}
-            key={key}
-            style={{ '--mk-n': order } as React.CSSProperties}
-          >
-            <div
-              className={cn('p-6 sm:p-8', copy === 'bottom' && 'order-last')}
+        {TILES.map(
+          ({ className, copy, interactive, key, order, picture, Scene }) => (
+            <article
+              className={cn(
+                'mk-reveal bg-muted dark:bg-card @container flex flex-col overflow-hidden rounded-3xl',
+                className,
+              )}
+              key={key}
+              style={{ '--mk-n': order } as React.CSSProperties}
             >
-              <Lead tile={key} />
-            </div>
-            <div
-              aria-hidden
-              className={cn('relative flex-1', picture ?? PICTURE)}
-              inert
-            >
-              <Scene />
-            </div>
-          </article>
-        ))}
+              <div
+                className={cn('p-6 sm:p-8', copy === 'bottom' && 'order-last')}
+              >
+                <Lead tile={key} />
+              </div>
+              <div
+                aria-hidden={interactive ? undefined : true}
+                className={cn('relative flex-1', picture ?? PICTURE)}
+                inert={interactive ? undefined : true}
+              >
+                <Scene />
+              </div>
+            </article>
+          ),
+        )}
       </div>
     </MarketingSection>
   )

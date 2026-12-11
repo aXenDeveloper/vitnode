@@ -1,5 +1,8 @@
 // Every claim here was checked against plugins/forum/src/content/*, the
-// forum guide (apps/web/content/docs/guides/forum.mdx) or a capture on this page.
+// forum guide (apps/web/content/docs/guides/forum.mdx), the similar topics
+// route (plugins/forum/src/pages/topic-similar.tsx), the stored machine
+// translations (packages/api/src/database/content-translations.ts) or a
+// capture on this page.
 import {
   ArrowUpDown,
   Bell,
@@ -22,12 +25,13 @@ import {
   PenLine,
   Pin,
   Search,
+  SearchCheck,
   ShieldCheck,
 } from 'lucide-react'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 
-import { aiWindowSource, screenSource } from '@/site/marketing/fragment'
+import { screenSource } from '@/site/marketing/fragment'
 import { REPOSITORY_URL } from '@/site/marketing/links'
 import { SCREENS } from '@/site/marketing/screens'
 
@@ -54,18 +58,6 @@ const CUTS = {
     radius: 20,
     rect: { h: 580, w: 1210, x: 350, y: 258 },
     src: screenSource('adminForums'),
-  },
-  aiMenu: {
-    alt: 'The Quick Ask menu of the editor: Proofread, Rewrite, Concise, and the tones Friendly and Professional.',
-    radius: 24,
-    rect: { h: 509, w: 461, x: 683, y: 352 },
-    src: aiWindowSource('write'),
-  },
-  commentSort: {
-    alt: 'The switch above the replies: Oldest, Newest or Most points.',
-    radius: 20,
-    rect: { h: 80, w: 436, x: 1004, y: 646 },
-    src: aiWindowSource('translate'),
   },
   feedCard: {
     alt: 'A topic card in the feed: Roast log #3 in Home roasting by Dev Patel, 10 points, with the first lines of the post.',
@@ -97,12 +89,6 @@ const CUTS = {
     rect: { h: 446, w: 400, x: 1180, y: 140 },
     src: screenSource('forumFeed'),
   },
-  reactions: {
-    alt: 'Two reactions under a post: a thumbs up given 6 times and a surprised face given twice.',
-    radius: 20,
-    rect: { h: 60, w: 148, x: 166, y: 503 },
-    src: aiWindowSource('translate'),
-  },
   roles: {
     alt: 'The roles table of the admin panel: Moderator, Administrator, Member and Guest, with the number of users in each.',
     radius: 12,
@@ -116,12 +102,6 @@ const CUTS = {
     src: screenSource('forumTopic'),
     tab: { h: 12, w: 84, x: 223, y: 192 },
   },
-  translated: {
-    alt: 'The end of a post read in Polish, with the note Automatically translated from English and a Show original link.',
-    radius: 20,
-    rect: { h: 118, w: 934, x: 156, y: 360 },
-    src: aiWindowSource('translate'),
-  },
 } satisfies Record<string, FragmentCut>
 
 const piece = (
@@ -132,24 +112,77 @@ const piece = (
 export const FORUM_PAGE: PluginPageContent = {
   add: {
     caption:
-      'Tabby reacts to everything. On the forum, each reaction is worth the points you decide.',
-    commands: {
-      bun: `bun add ${PACKAGE}`,
-      npm: `npm install ${PACKAGE}`,
-      pnpm: `pnpm add ${PACKAGE}`,
-    },
-    mark: 'one command',
-    move: 'Moving from another forum? There is no importer, so the posts you have today stay where they are.',
+      'Press Tabby to add a reaction. On the forum, each one is worth the points you decide.',
+    configSnippet: `// vitnode.config.ts
+plugins: [forumPlugin()]
+// vitnode.api.config.ts
+plugins: [forumApiPlugin()]`,
+    faq: [
+      {
+        answer:
+          'Yes. This site runs the same plugin right now. Open the live forum to sort the feed, search topics and read a thread before installing anything.',
+        key: 'try',
+        question: 'Can I try it first?',
+      },
+      {
+        answer:
+          'The plugin is open source under the MIT licence, so you can fork it or have your AI agent extend it. Member accounts live in VitNode itself, and removing the forum leaves every account and role untouched.',
+        key: 'change',
+        question: 'Can I change it, or take it out later?',
+      },
+    ],
+    mark: 'under two minutes',
+    package: PACKAGE,
     pet: { kind: 'reactor' },
-    text: 'Run this in your VitNode app. The guide covers the rest: switching the plugin on, the migration and your first forums.',
-    title: 'Add it with {mark}.',
+    text: 'Install the package, add two lines to your config and run a migration — or hand the whole job to your AI agent with one prompt.',
+    title: 'Add it in {mark}.',
+  },
+  comparison: {
+    alternativeLabel: 'Discord, Discourse or Circle',
+    eyebrow: 'Why switch',
+    lead: 'Chat tools bury answers in a scroll. Hosted forums split your login and charge per tier. @vitnode/forum runs inside your own app and database.',
+    mark: 'without the trade-offs',
+    rows: [
+      {
+        alternative: 'Hidden behind chat scroll or a separate subdomain',
+        criterion: 'Search & SEO',
+        vitnode:
+          'Every topic is an indexed page on your domain with canonical URLs, redirects and sitemap entries',
+      },
+      {
+        alternative: 'Second account, separate profile and SSO paid add-ons',
+        criterion: 'Member accounts',
+        vitnode:
+          'Shared login, roles, notifications and profiles with your blog, shop and custom plugins',
+      },
+      {
+        alternative: 'Separate channels per language or manual copy-paste',
+        criterion: 'Global members',
+        vitnode:
+          'AI translates topics and replies once per language, cached for every reader inside one monthly budget',
+      },
+      {
+        alternative:
+          'Opaque export formats, monthly SaaS tiers or Ruby plugins',
+        criterion: 'Data & customisation',
+        vitnode:
+          'Standard PostgreSQL tables + TypeScript source your team or AI coding agent can extend',
+      },
+      {
+        alternative: '$100–$400+/mo as traffic and seats grow',
+        criterion: 'Licence cost',
+        vitnode: '$0 forever under MIT · host on your own server or cloud',
+      },
+    ],
+    title: 'Everything you like about forums, {mark}.',
+    vitnodeLabel: '@vitnode/forum',
   },
   guide: 'guides/forum',
   hero: {
-    lead: 'The forum plugin gives your VitNode site a tree of forums, topics your members write and replies that nest six levels deep. Reactions add up to points, so a useful topic climbs the feed.',
-    lines: ['Forums, topics and threaded replies.', '{mark}'],
+    lead: 'Good answers sink in a chat scroll within the hour. The forum plugin gives every topic its own page on your domain for search engines to find, shows similar topics while a member types a title, and translates threads so every language reads the same forum.',
+    lines: ['Where community answers become', '{mark}'],
     live: 'Open the live forum',
-    mark: 'Bring your own opinions.',
+    mark: 'pages people find.',
   },
   included: {
     items: [
@@ -203,7 +236,8 @@ export const FORUM_PAGE: PluginPageContent = {
     cards: [
       {
         collage: {
-          height: { lg: 60, sm: 77.095 },
+          // From 64rem up about as tall as the language card beside it.
+          height: { lg: 48, sm: 77.095 },
           pieces: [
             piece('feedCard', {
               lg: { w: 96, x: 4, y: 0 },
@@ -211,12 +245,12 @@ export const FORUM_PAGE: PluginPageContent = {
               z: 1,
             }),
             piece('roles', {
-              lg: { w: 70, x: 0, y: 25 },
+              lg: { w: 62, x: 0, y: 19 },
               sm: { w: 81.006, x: 0, y: 0 },
               z: 2,
             }),
             piece('adminNav', {
-              lg: { w: 36, x: 64, y: 15 },
+              lg: { w: 33, x: 64, y: 13 },
               sm: { w: 44.693, x: 55.307, y: 5.587 },
               z: 3,
             }),
@@ -250,33 +284,27 @@ export const FORUM_PAGE: PluginPageContent = {
         tone: 'light',
       },
       {
-        collage: {
-          // Phones: the translated line on top, reactions and the reply order
-          // side by side under it, the Quick Ask menu centred below, so no
-          // piece hides another.
-          height: { lg: 60, sm: 100 },
-          pieces: [
-            piece('topicHeader', { lg: { w: 100, x: 0, y: 0 }, z: 1 }),
-            piece('translated', {
-              lg: { w: 70, x: 0, y: 23.6 },
-              sm: { w: 100, x: 0, y: 0 },
-              z: 2,
-            }),
-            piece('reactions', {
-              lg: { w: 17, x: 3, y: 36.2 },
-              sm: { w: 30, x: 0, y: 17 },
-              z: 3,
-            }),
-            piece('commentSort', {
-              lg: { w: 52, x: 3, y: 47 },
-              sm: { w: 66, x: 34, y: 17 },
-              z: 4,
-            }),
-            piece('aiMenu', {
-              lg: { w: 36, x: 64, y: 20 },
-              sm: { w: 60, x: 20, y: 34 },
-              z: 5,
-            }),
+        demo: {
+          byline: 'Jonas Berg',
+          kind: 'reply',
+          note: 'Translated once per language, then shared with every reader.',
+          switchLabel: 'Read the reply in',
+          variants: [
+            {
+              code: 'en',
+              label: 'English',
+              text: 'Cold brew wins for me. Coarse grind, twelve hours in the fridge, and it tastes like chocolate instead of regret.',
+            },
+            {
+              code: 'pl',
+              label: 'Polski',
+              text: 'U mnie wygrywa cold brew. Grube mielenie, dwanaście godzin w lodówce i smakuje jak czekolada, a nie jak żal.',
+            },
+            {
+              code: 'ja',
+              label: '日本語',
+              text: '私はコールドブリュー派です。粗挽きで冷蔵庫に12時間。後悔ではなく、チョコレートの味がします。',
+            },
           ],
         },
         eyebrow: 'Languages and AI',
@@ -296,12 +324,12 @@ export const FORUM_PAGE: PluginPageContent = {
           {
             Icon: Gauge,
             key: 'budget',
-            text: 'Both run on the model you connect, inside a monthly limit you set.',
+            text: 'Both run on the model you connect, and the cost comes out of the monthly AI budget you set.',
             title: 'One AI budget',
           },
         ],
         id: 'languages',
-        lead: 'Topics and replies are translated automatically, so each reader gets the thread in their own language with a link back to the original. A post is translated once and the result is shared with everyone.',
+        lead: 'With AI set up, topics and replies are translated automatically, so each reader gets the thread in their own language with a link back to the original. Try it on the reply below.',
         mark: 'read in Polish',
         title: 'Written in English, {mark}.',
         tone: 'dark',
@@ -350,10 +378,10 @@ export const FORUM_PAGE: PluginPageContent = {
           title: 'Points from reactions',
         },
         {
-          Icon: ListTree,
-          key: 'tree',
-          text: 'Forums and subforums sit beside the feed, with a count on every row.',
-          title: 'Every forum in reach',
+          Icon: SearchCheck,
+          key: 'similar',
+          text: 'While a member types a title, matching topics drop down right under the field so answered questions get solved before a duplicate is posted.',
+          title: 'Similar topics first',
         },
       ],
       id: 'members',
@@ -417,6 +445,42 @@ export const FORUM_PAGE: PluginPageContent = {
   ],
   stage: {
     height: { lg: 47.4, sm: 74.86 },
+    highlights: [
+      {
+        Icon: ArrowUpDown,
+        caption:
+          'One feed of topics from every forum, sorted by Hot, New, Active, Top or Most viewed.',
+        key: 'feed',
+        label: 'Topic feed',
+        pieces: ['feedSort', 'feedCard'],
+      },
+      {
+        Icon: ListTree,
+        caption:
+          'Forums nest up to four levels deep, with a count on every row.',
+        key: 'tree',
+        label: 'Forum tree',
+        pieces: ['forumTree'],
+      },
+      {
+        Icon: Heart,
+        caption:
+          'Reactions add up to points, so a useful topic climbs. Replies nest six levels deep.',
+        key: 'points',
+        label: 'Points and replies',
+        pieces: ['topicHeader'],
+      },
+      {
+        Icon: DoorOpen,
+        caption:
+          'Each forum gets a cover, an icon, a description and a Follow button of its own.',
+        key: 'door',
+        label: 'Forum pages',
+        pieces: ['forumHeader'],
+      },
+    ],
+    overview:
+      'Real pieces of the forum running on this site. Pick one to bring it forward.',
     pieces: [
       piece('topicHeader', {
         depth: 5,

@@ -353,7 +353,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         description:
-          'Payments are the honest gap: VitNode has no billing built in. Connect Stripe or your provider through a plugin and map subscriptions to roles.',
+          'Payments connect through the official Stripe plugin, keeping 100% of your revenue after Stripe fees. Map purchases to roles and content unlocks automatically.',
         eyebrow: 'What a membership site needs',
         items: [
           { label: 'Posts with SEO and sitemap', status: 'available' },
@@ -367,8 +367,14 @@ export const SOLUTIONS: Solution[] = [
             label: 'Search across everything you published',
             status: 'available',
           },
-          { label: 'Payments and subscriptions', status: 'plugin' },
-          { label: 'Podcast RSS feeds', status: 'plugin' },
+          {
+            label: 'One-time payments with Stripe (0% cut)',
+            status: 'available',
+          },
+          {
+            label: 'Recurring subscriptions & billing portal',
+            status: 'plugin',
+          },
           { label: 'Discussions with the forum plugin', status: 'available' },
         ],
         title: 'Ready today, and what you can add',
@@ -396,7 +402,7 @@ export const SOLUTIONS: Solution[] = [
         items: [
           {
             answer:
-              'Not out of the box. Connect Stripe or your provider through a plugin that assigns a role on payment. Roles then gate the content. The framework itself takes no cut.',
+              'Yes. The official Stripe adapter ships for one-time access today, and custom subscription webhooks can map directly to VitNode roles that gate content. VitNode takes 0% of your revenue.',
             question: 'Can I charge for tiers?',
           },
           {
@@ -867,7 +873,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         description:
-          'Everything editorial ships today. AI translation drafts are a plugin on top of the built-in AI blocks.',
+          'Everything editorial ships today in @vitnode/blog — including threaded comments, per-field AI translations and AI review inside your monthly budget.',
         eyebrow: 'What a newsroom needs',
         items: [
           {
@@ -888,13 +894,19 @@ export const SOLUTIONS: Solution[] = [
           },
           { label: 'Search with language-aware ranking', status: 'available' },
           {
-            label: 'Reader alerts, live and by email',
-            status: 'roadmap',
+            label: 'AI-assisted field translations & article review',
+            status: 'available',
           },
-          { label: 'AI-assisted translation drafts', status: 'plugin' },
-          { label: 'Reader comments', status: 'roadmap' },
+          {
+            label: 'Threaded reader comments & reactions',
+            status: 'available',
+          },
+          {
+            label: 'Reader alerts, live and by email',
+            status: 'available',
+          },
         ],
-        title: 'Ready today, and what is on the way',
+        title: 'Ready today in @vitnode/blog',
         type: 'checklist',
       },
       {
@@ -924,7 +936,7 @@ export const SOLUTIONS: Solution[] = [
           },
           {
             answer:
-              'Not out of the box, but the AI building blocks are. A small plugin can draft a translation with your provider and leave the translator to approve it.',
+              'Yes. With your own AI key connected, “Translate missing fields” fills in any locale right inside the editor while preserving formatting and staying within your monthly AI budget.',
             question: 'Can AI draft translations?',
           },
           {

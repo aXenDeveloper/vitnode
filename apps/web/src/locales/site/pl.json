@@ -1,6 +1,12 @@
 {
   "site": {
     "home": {
+      "content_engine": {
+        "eyebrow": "Content Engine",
+        "title": "Zdefiniuj raz w jednym pliku. <mark>VitNode zbuduje resztę.</mark>",
+        "description": "Przełącz opcję albo dodaj pole poniżej. Jedna definicja w TypeScript generuje tabele PostgreSQL, typowane endpointy API, edytor AdminCP, wyszukiwarkę i SEO automatycznie.",
+        "docs_link": "Jak działa Content Engine"
+      },
       "bento": {
         "eyebrow": "W zestawie",
         "title": "Od pierwszego powitania do <mark>pierwszej sprzedaży</mark>.",
@@ -184,6 +190,7 @@
         }
       },
       "cta": {
+        "package_manager": "Menedżer pakietów",
         "title": "Wszystko, czego potrzebuje społeczność, <mark>od pierwszej minuty</mark>.",
         "points": {
           "core": "Użytkownicy, role, moderacja i panel administratora",
@@ -206,8 +213,8 @@
             "answer": "To platforma open source do stron społeczności. Użytkownicy i role, publikowanie w Content Engine, wyszukiwarka, moderacja i panel administracyjny (AdminCP) działają od razu. Całość zbudowano na TanStack Start, Hono, Drizzle i PostgreSQL."
           },
           "ready": {
-            "question": "Czy mogę już dziś uruchomić na nim swoją społeczność?",
-            "answer": "Jeszcze nie produkcyjnie. VitNode 2.0 to wersja canary, więc spodziewaj się błędów i zmian łamiących zgodność między wydaniami. Na razie służy do poznawania platformy, prototypowania i budowania wtyczek przed stabilnym wydaniem."
+            "question": "Czy mogę już dziś budować na VitNode 2.0?",
+            "answer": "Tak — cała ta strona (forum, blog, wyszukiwarka, dokumentacja i AdminCP) działa właśnie na VitNode 2.0. Ponieważ 2.0 jest w aktywnej wersji canary przed stabilnym wydaniem, między wersjami mogą pojawiać się zmiany API. Świetnie sprawdza się już dziś do prototypów, własnych wtyczek i społeczności early-access."
           },
           "non_dev": {
             "question": "Nie jestem programistą. Czy mimo to zbuduję coś z VitNode?",
@@ -231,14 +238,26 @@
           },
           "catch": {
             "question": "Czy jest w tym jakiś haczyk?",
-            "answer": "Tak. 2.0 to wciąż wersja canary, więc spodziewaj się niedoróbek i zmian łamiących zgodność. To cała lista."
+            "answer": "2.0 to wciąż wersja canary, więc aktualizacje pojawiają się szybko aż do stabilnego wydania. Nie ma żadnych opłat licencyjnych, limitów użytkowników ani prowizji od przychodów — ani teraz, ani później."
           }
         }
       },
       "hero": {
+        "agent_hint": "Wklej do Claude Code, Cursor albo Codex",
+        "agent_tab": "Agent AI",
+        "cli_hint": "Jedna komenda · Postgres + AdminCP gotowe",
         "copied": "Skopiowano",
+        "copy_agent_prompt": "Skopiuj prompt instalacji dla agenta AI",
         "copy_command": "Skopiuj komendę instalacji",
-        "description": "Najpierw użytkownicy i panel administratora. Forum, blog, sklep albo ten pomysł spod prysznica dojdą później jako wtyczki, wszystko za jednym logowaniem.",
+        "description": "Koniec ze sklejaniem Discourse, Ghosta, Stripe i czterech osobnych loginów — albo trzema miesiącami pisania auth, ról, wyszukiwarki, tłumaczeń i AdminCP od zera. Jeden otwarty stos za jednym logowaniem.",
+        "install_with": "Zacznij od",
+        "live_demo": "Zobacz społeczność na żywo",
+        "live_pill": "VitNode 2.0 Preview · Ta strona działa na nim na żywo",
+        "proof": {
+          "database": "Twój PostgreSQL",
+          "license": "MIT · 0% prowizji",
+          "stack": "TanStack Start + Hono + Drizzle"
+        },
         "scene": {
           "all": {
             "off": "Połącz wszystkie",
@@ -278,8 +297,7 @@
           "accent": "w której żyje Twoja społeczność",
           "lead": "Zbuduj aplikację,"
         },
-        "note": "Karta kredytowa nie jest wymagana. Nie ma nawet gdzie jej wpisać.",
-        "source": "Ukradnij nasz kod (legalnie)",
+        "source": "No dalej, ukradnij go (legalnie).",
         "docs": "Dokumentacja",
         "canary": "VitNode 2.0 · Canary · bardzo wczesna wersja"
       },
@@ -373,14 +391,28 @@
         }
       },
       "companies": {
-        "eyebrow": "Dla firm",
-        "title": "Twoi użytkownicy, Twoje dane i Twoja domena zostają Twoje.",
-        "description": "VitNode to open source na licencji MIT, więc swojej społeczności nigdy nie wynajmujesz. Licencja kosztuje tyle samo przy stu użytkownikach, co przy milionie.",
+        "eyebrow": "Przestań wynajmować społeczność",
+        "title": "Ile kosztuje sklejony stack SaaS vs <mark>własna platforma</mark>.",
+        "description": "Zaznacz funkcje, których potrzebujesz, i przesuń liczbę użytkowników. Platformy SaaS podnoszą rachunek za każdym razem, gdy rośniesz — VitNode zostaje przy $0 licencji na MIT.",
         "meter": {
-          "members": "Użytkownicy",
+          "members": "Aktywni użytkownicy",
+          "stack_label": "Zaznacz, czego potrzebuje społeczność",
+          "features": {
+            "forum": "Forum",
+            "blog": "Blog i CMS",
+            "memberships": "Płatny dostęp",
+            "search": "Wyszukiwarka",
+            "ai": "Tłumaczenia AI"
+          },
+          "saas_label": "Typowy sklejony stack SaaS",
+          "saas_unit": "/mies.",
+          "scratch_label": "Pisanie od zera",
+          "scratch_weeks": "~{weeks} tyg. pisania boilerplate’u",
+          "vitnode_label": "Licencja VitNode",
+          "vitnode_sub": "0% prowizji · Twój PostgreSQL",
           "cost": "Koszt licencji",
           "caption": "Próbowaliśmy sprawić, żeby ta liczba rosła. Odmówiła.",
-          "note": "Za funkcje AI, jeśli je włączysz, płacisz swojemu dostawcy AI."
+          "note": "Hosting i opcjonalne zapytania AI rozliczasz bezpośrednio ze swoimi dostawcami po kosztach."
         },
         "values": {
           "account": {
@@ -415,8 +447,7 @@
         "label": "Pogłaszcz Tabby’ego, kota VitNode",
         "nudge": "Strąć Tabby’ego z bloku",
         "hide": "Niech Tabby się schowa",
-        "read": "Niech Tabby przeczyta nagłówek",
-        "type": "Niech Tabby wpisze komendę instalacji"
+        "read": "Niech Tabby przeczyta nagłówek"
       }
     },
     "plugins": {

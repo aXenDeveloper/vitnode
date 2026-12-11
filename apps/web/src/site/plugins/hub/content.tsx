@@ -1,25 +1,35 @@
 // The words and data of the /plugins hub. The page is English-only (see
 // `@/site/english-only`), so the copy lives here instead of in locale files.
+// Every claim was checked against the code: the CLI in packages/api/scripts/cli,
+// create-vitnode-app, plugins/blog/src and apps/web/content/docs.
 import type { LucideIcon } from 'lucide-react'
 
 import {
-  BookOpen,
-  Bot,
+  Boxes,
   Braces,
+  BriefcaseBusiness,
+  CalendarDays,
   Copy,
   Database,
+  FileText,
   Languages,
   LayoutDashboard,
+  ListChecks,
   MessagesSquare,
   PanelsTopLeft,
   PenLine,
   Route,
+  ShieldCheck,
   ToggleRight,
+  UsersRound,
+  Vote,
   Wallet,
+  Wrench,
 } from 'lucide-react'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { ScreenKey } from '@/site/marketing/screens'
+import type { PackageManager } from '@/site/marketing/use-package-manager'
 
 import { aiWindowSource, screenSource } from '@/site/marketing/fragment'
 import { headingMark } from '@/site/marketing/shared'
@@ -28,23 +38,26 @@ import type { Spot } from './hub-window'
 
 /* ------------------------------------------------------------- Commands */
 
-export const MANAGERS = ['npm', 'pnpm', 'bun'] as const
+export type OfficialPlugin = 'blog' | 'forum'
 
-export type Manager = (typeof MANAGERS)[number]
-
-/** The blog is the example: it is the plugin with a package to install. */
-export const ADD_COMMAND: Record<Manager, string> = {
-  bun: 'bun add @vitnode/blog@canary',
-  npm: 'npm install @vitnode/blog@canary',
-  pnpm: 'pnpm add @vitnode/blog@canary',
+const ADD_VERB: Record<PackageManager, string> = {
+  bun: 'bun add',
+  npm: 'npm install',
+  pnpm: 'pnpm add',
 }
 
-/** The generator, with `site-notes`, the name the docs use. */
-export const MAKE_COMMAND: Record<Manager, string> = {
-  bun: 'bun create vitnode-app@canary site-notes --plugin',
-  npm: 'npm create vitnode-app@canary site-notes -- --plugin',
-  pnpm: 'pnpm create vitnode-app@canary site-notes --plugin',
-}
+/** The command that installs the given official plugins, as each guide's first step has it. */
+export const addCommand = (
+  manager: PackageManager,
+  plugins: readonly OfficialPlugin[],
+) =>
+  `${ADD_VERB[manager]} ${plugins.map((plugin) => `@vitnode/${plugin}@canary`).join(' ')}`
+
+/** The plugin generator, as `/docs/guides/first-plugin` writes it. */
+export const makeCommand = (manager: PackageManager, name: string) =>
+  manager === 'npm'
+    ? `npm create vitnode-app@canary ${name} -- --plugin`
+    : `${manager} create vitnode-app@canary ${name} --plugin`
 
 /* ------------------------------------------------------------ Fragments */
 
@@ -56,14 +69,6 @@ export const ADMIN_NAV_CUT: FragmentCut = {
   src: screenSource('adminArticles'),
 }
 
-/** The review sheet of the blog, from the dark capture the home page uses. */
-export const AI_REVIEW_CUT: FragmentCut = {
-  alt: 'The AI review sheet of the article editor: one thing worth fixing and two nice to have, each with a Dismiss button.',
-  radius: 16,
-  rect: { h: 800, w: 480, x: 1105, y: 15 },
-  src: aiWindowSource('review'),
-}
-
 /** The list of AI switches in the admin panel, from the same dark captures. */
 export const AI_ACTIONS_CUT: FragmentCut = {
   alt: 'The AI actions list in the admin panel: the blog plugin registered two, Review article before publishing and Translate article field, each with a switch.',
@@ -72,19 +77,36 @@ export const AI_ACTIONS_CUT: FragmentCut = {
   src: aiWindowSource('actions'),
 }
 
+/** The article list in the admin panel, which the content type's `admin` block lays out. */
+const ARTICLE_TABLE_CUT: FragmentCut = {
+  alt: 'Six rows of the article list in the admin panel: each with a cover, a title, its authors and a Draft or Published status.',
+  radius: 16,
+  rect: { h: 552, w: 702, x: 350, y: 304 },
+  src: screenSource('adminArticles'),
+}
+
+/** The top of an article page, at the address `routes.ts` gives it. */
+const ARTICLE_HEADER_CUT: FragmentCut = {
+  alt: 'The top of an article page: Guides and Community labels, the title Cold brew season is coming, the author, the date and a one minute reading time.',
+  radius: 20,
+  rect: { h: 355, w: 840, x: 380, y: 195 },
+  src: screenSource('blogPost'),
+}
+
 /* ----------------------------------------------------------------- Hero */
 
 export const HERO = {
-  lead: 'A plugin adds one whole feature to your VitNode app. It brings its own pages and its own admin screens, and your members reach it with the account they already have. There is no Allen key in the box.',
-  title: ['Features that arrive', 'already assembled.'],
+  eyebrow: 'Plugins',
+  lead: 'Skip the forum on a subdomain with its own login. Official plugins add a blog or a forum to your VitNode app, and your AI coding agent can build the next one on the accounts, roles, search and admin panel you already have. There is no Allen key in the box.',
+  title: ['Install a forum or a blog.', 'Ask your AI agent for the rest.'],
 } as const
 
 /* ---------------------------------------------------------------- Shelf */
 
 export const SHELF = {
-  eyebrow: 'On the shelf',
-  lead: 'Blog and Forum are built by the VitNode team, and both run on this site. More are on the way, and the next one could be yours. The credit is still available.',
-  title: <>Two plugins so far. {headingMark('Plenty of shelf left.')}</>,
+  eyebrow: 'Official plugins',
+  lead: 'Blog and Forum are built by the VitNode team and run on this site right now. Install either one, or point your AI agent at their source before it writes a plugin of its own. Both are MIT licensed.',
+  title: <>Start with ours. {headingMark('Read the source for yours.')}</>,
 }
 
 export interface ShelfView {
@@ -97,8 +119,10 @@ export interface ShelfPlugin {
   ai: string
   Icon: LucideIcon
   link: string
+  /** Where the plugin runs on vitnode.com itself. */
+  live: string
   name: string
-  slug: 'blog' | 'forum'
+  slug: OfficialPlugin
   text: string
   /** Whole screens of the plugin: two public ones and the admin panel. */
   views: readonly ShelfView[]
@@ -109,6 +133,7 @@ export const SHELF_PLUGINS: readonly ShelfPlugin[] = [
     ai: 'Reviews an article before it goes out and translates it',
     Icon: PenLine,
     link: 'See the blog plugin',
+    live: '/blog',
     name: 'Blog',
     slug: 'blog',
     text: 'Articles with categories, several authors and comments. The writing is still up to you.',
@@ -122,6 +147,7 @@ export const SHELF_PLUGINS: readonly ShelfPlugin[] = [
     ai: 'Translates topics and replies for each reader',
     Icon: MessagesSquare,
     link: 'See the forum plugin',
+    live: '/forum',
     name: 'Forum',
     slug: 'forum',
     text: 'Topics, replies, reactions and points in a tree of forums. Members answer each other, so you can stop being the help desk.',
@@ -133,6 +159,297 @@ export const SHELF_PLUGINS: readonly ShelfPlugin[] = [
   },
 ]
 
+/* ---------------------------------------------------- Build with AI agents */
+
+export const STUDIO = {
+  caption:
+    'Every plugin arrives as one package. Your agent reads all 400+ docs pages, so you do not have to.',
+  cliNote:
+    'Run it from the root of a Turborepo workspace. It makes a working plugin with its first page and adds it to your app, ready for your agent to grow.',
+  eyebrow: 'Build with AI agents',
+  helper:
+    'Works with Claude Code, Cursor, Codex and any agent that reads files. Every new VitNode app ships with an AGENTS.md for it.',
+  lead: 'Open your VitNode project in Claude Code, Cursor or Codex and ask in plain English. Accounts, roles, moderation, search and the admin panel already exist in core, so your agent only writes the part that is new.',
+  sketch: 'A sketch of a possible result, drawn with VitNode’s own components.',
+  title: (
+    <>Describe the feature. {headingMark('Your AI agent builds the plugin.')}</>
+  ),
+}
+
+const READ_AND_CHECK =
+  'Use https://vitnode.com/llms-full.txt and finish with vitnode doctor.'
+
+export type IdeaKey = 'changelog' | 'events' | 'jobs' | 'voting'
+
+export interface Idea {
+  /** The two screens the plugin adds to the admin sidebar. */
+  admin: readonly [string, string]
+  Icon: LucideIcon
+  key: IdeaKey
+  label: string
+  /** The plugin's package name, for the generator. */
+  name: string
+  /** Its public address, after the domain. */
+  path: string
+  prompt: string
+}
+
+/** Four plugins nobody has built yet, as prompts to copy. They are examples, not packages. */
+export const IDEAS: readonly Idea[] = [
+  {
+    admin: ['Ideas', 'Statuses'],
+    Icon: Vote,
+    key: 'voting',
+    label: 'Feature voting',
+    name: 'feature-voting',
+    path: '/ideas',
+    prompt: `Create a feature-voting plugin in this VitNode app. Signed-in members submit ideas and upvote them, and anyone can filter the list by Planned, In progress or Shipped. Moderators change the status from the admin panel. ${READ_AND_CHECK}`,
+  },
+  {
+    admin: ['Events', 'Attendees'],
+    Icon: CalendarDays,
+    key: 'events',
+    label: 'Events & RSVP',
+    name: 'events',
+    path: '/events',
+    prompt: `Create an events plugin in this VitNode app. Staff post meetups with a date, a place and a number of seats, and signed-in members press Going to take one. Each event page shows who is going. ${READ_AND_CHECK}`,
+  },
+  {
+    admin: ['Openings', 'Waiting for review'],
+    Icon: BriefcaseBusiness,
+    key: 'jobs',
+    label: 'Job board',
+    name: 'job-board',
+    path: '/jobs',
+    prompt: `Create a job board plugin in this VitNode app. Members post open roles, moderators approve each one in the admin panel before it goes live, and members can save the ones they like. ${READ_AND_CHECK}`,
+  },
+  {
+    admin: ['Releases', 'Followers'],
+    Icon: ListChecks,
+    key: 'changelog',
+    label: 'Changelog',
+    name: 'changelog',
+    path: '/changelog',
+    prompt: `Create a changelog plugin in this VitNode app. Staff publish release notes with a version tag, members react to them, and followers get a notification for each new release. ${READ_AND_CHECK}`,
+  },
+]
+
+export interface Pillar {
+  Icon: LucideIcon
+  text: string
+  title: string
+}
+
+export const PILLARS: readonly Pillar[] = [
+  {
+    Icon: Boxes,
+    text: 'Sign-in, roles, moderation, notifications and site search come from core. Your agent builds on them instead of writing them again.',
+    title: 'Most of it already exists',
+  },
+  {
+    Icon: FileText,
+    text: 'Agents read /llms-full.txt, any docs page as .md, and the whole source of the Blog and Forum plugins.',
+    title: 'Docs in plain text',
+  },
+  {
+    Icon: ShieldCheck,
+    text: 'TypeScript checks every API call, and vitnode doctor checks permission guards, duplicate routes and how the plugin is registered.',
+    title: 'Checked before it ships',
+  },
+]
+
+/* -------------------------------------------------------------- Anatomy */
+
+export const ANATOMY = {
+  eyebrow: 'Anatomy of a plugin',
+  lead: 'This is the src folder of the blog plugin, as it sits in the VitNode repository. Pick a file to see a real excerpt and what VitNode makes from it.',
+  more: 'Your app adds the plugin with one line in each of its two config files. From there, it is folders all the way down.',
+  title: (
+    <>
+      One file describes the article. {headingMark('VitNode builds the rest.')}
+    </>
+  ),
+}
+
+/** What a file turns into: a whole component cut from a capture, or a whole screen in a window. */
+export type AnatomyResult =
+  | { cut: FragmentCut; kind: 'cut' }
+  | { kind: 'screen'; screen: ScreenKey }
+
+export interface AnatomyPart {
+  /** A real excerpt of the file; `// …` marks the lines left out. */
+  code: string
+  Icon: LucideIcon
+  /** What VitNode makes from the file, in one line. */
+  makes: string
+  /** The file inside `plugins/blog/src`. */
+  path: string
+  result: AnatomyResult
+  text: string
+  title: string
+}
+
+export const ANATOMY_PARTS: readonly AnatomyPart[] = [
+  {
+    code: `export const blogPostContentType = defineContentType({
+  id: "blog.post",
+  tableName: "blog_posts",
+  publication: true,
+  autoTranslate: { fields: ["content"] },
+  reactions: true,
+  follow: true,
+  liveEditing: true,
+  // … fields, search, delivery and admin
+});`,
+    Icon: Database,
+    makes:
+      'The blog_posts table, the public API, the admin editor, site search, sitemap and hreflang entries.',
+    path: 'content/post.ts',
+    result: { cut: ARTICLE_TABLE_CUT, kind: 'cut' },
+    text: 'Describe the fields and switches once. VitNode makes the table, the API and the editor from it.',
+    title: 'Content types',
+  },
+  {
+    code: `export const blogApiPlugin = () =>
+  buildApiPlugin({
+    manifest,
+    aiActions: blogAiActions,
+    eventDefinitions: blogEventDefinitions,
+    // … modules and messages
+    permissionStaff: staffPermissions,
+  });`,
+    Icon: Braces,
+    makes:
+      'Typed routes your pages call with fetcher, and the blog’s two AI actions in your admin panel.',
+    path: 'config.api.ts',
+    result: { cut: AI_ACTIONS_CUT, kind: 'cut' },
+    text: 'The half that runs on the server: API modules, staff permissions, events and AI actions.',
+    title: 'The API half',
+  },
+  {
+    code: `export const blogPlugin = () =>
+  buildPlugin({
+    manifest,
+    localeFiles: {
+      en: "@vitnode/blog/locales/en.json",
+    },
+    messages,
+    navigation: { items: [articlesNavItem] },
+    routes,
+  });`,
+    Icon: PanelsTopLeft,
+    makes: 'The Blog link in your menu, and the pages it opens.',
+    path: 'config.tsx',
+    result: { kind: 'screen', screen: 'blogIndex' },
+    text: 'The half that runs in the browser: the pages, the menu link and the translations.',
+    title: 'The web half',
+  },
+  {
+    code: `export const routes = definePluginRoutes([
+  page("/blog", {
+    cache: { maxAge: 300, staleWhileRevalidate: 60 },
+    component: lazy(() => import("./pages/blog-page")),
+    pendingComponent: BlogPendingSkeleton,
+  }),
+  page("/blog/article/:slug", {
+  // …`,
+    Icon: Route,
+    makes:
+      'The /blog page, one page per category and one per article, each cached for five minutes.',
+    path: 'routes.ts',
+    result: { cut: ARTICLE_HEADER_CUT, kind: 'cut' },
+    text: 'Every address the plugin owns, with its loading skeleton and cache rules. A page loads its code when somebody opens it.',
+    title: 'Pages',
+  },
+  {
+    code: `export const blogPostNav = {
+  definition: blogPostContentType,
+  icon: <NotebookPenIcon />,
+};
+
+export const adminNav = {
+  pluginId: manifest.id,
+  contentTypes: [blogPostNav, blogCategoryNav],
+} satisfies AdminNavPluginSource;`,
+    Icon: LayoutDashboard,
+    makes:
+      'The Blog section of the admin sidebar, with no extra line in your config.',
+    path: 'admin/nav.tsx',
+    result: { cut: ADMIN_NAV_CUT, kind: 'cut' },
+    text: 'Sidebar entries that sit beside the built-in ones. VitNode finds them in the package by itself.',
+    title: 'Admin screens',
+  },
+  {
+    code: `{
+  "@vitnode/blog": {
+    "title": "Blog",
+    "content": {
+      "post": {
+        "title": "Articles",
+        "desc": "Write and manage your blog articles.",
+        …`,
+    Icon: Languages,
+    makes:
+      'Every label on the blog’s screens, from Articles to the line under it.',
+    path: 'locales/en.json',
+    result: { kind: 'screen', screen: 'adminArticles' },
+    text: 'One file per language. Your app can replace any line, which settles most arguments about wording.',
+    title: 'Translations',
+  },
+]
+
+export interface TreeEntry {
+  depth: 0 | 1
+  /** The part this row opens, by its path. */
+  file?: string
+  isFolder?: boolean
+  name: string
+}
+
+/** `plugins/blog/src`, abridged: its folders and the files the parts point at. */
+export const ANATOMY_TREE: readonly TreeEntry[] = [
+  { depth: 0, isFolder: true, name: 'admin' },
+  { depth: 1, file: 'admin/nav.tsx', name: 'nav.tsx' },
+  { depth: 0, isFolder: true, name: 'api' },
+  { depth: 1, name: 'event-definitions.ts' },
+  { depth: 0, isFolder: true, name: 'content' },
+  { depth: 1, file: 'content/post.ts', name: 'post.ts' },
+  { depth: 0, isFolder: true, name: 'database' },
+  { depth: 0, isFolder: true, name: 'emails' },
+  { depth: 0, isFolder: true, name: 'locales' },
+  { depth: 1, file: 'locales/en.json', name: 'en.json' },
+  { depth: 0, isFolder: true, name: 'pages' },
+  { depth: 0, file: 'config.api.ts', name: 'config.api.ts' },
+  { depth: 0, file: 'config.tsx', name: 'config.tsx' },
+  { depth: 0, file: 'routes.ts', name: 'routes.ts' },
+  { depth: 0, name: 'staff-permissions.ts' },
+]
+
+/* ---------------------------------------------------- After the command */
+
+export const AFTER = {
+  eyebrow: 'After the command',
+  title: <>Add one, and it shows up {headingMark('in your admin panel')}.</>,
+}
+
+export const AFTER_STEPS = [
+  {
+    Icon: Copy,
+    text: 'It adds the package to your app.',
+    title: 'Copy the command',
+  },
+  {
+    Icon: Wrench,
+    text: 'List the plugin in your two config files and run the migrations.',
+    title: 'Follow the guide',
+  },
+  {
+    Icon: LayoutDashboard,
+    text: 'Each plugin gets its own section there, beside the built-in ones.',
+    title: 'Open your admin panel',
+  },
+] as const
+
 /* -------------------------------------------------------------------- AI */
 
 export const AI = {
@@ -142,9 +459,28 @@ export const AI = {
   title: <>Plugins bring the AI. {headingMark('You hold the budget.')}</>,
 }
 
+export interface AiScreen {
+  alt: string
+  key: 'actions' | 'review'
+  label: string
+}
+
+/** Whole screens of the AI features the blog brings, from the dark captures the home page uses. */
+export const AI_SCREENS: readonly AiScreen[] = [
+  {
+    alt: 'The article editor with the AI review sheet open: one thing worth fixing and two nice to have, each with a Dismiss button.',
+    key: 'review',
+    label: 'Review before publishing',
+  },
+  {
+    alt: 'The AI actions list in the admin panel: the blog plugin registered two, Review article before publishing and Translate article field, each with a switch, above the actions of the core.',
+    key: 'actions',
+    label: 'Switches in the admin panel',
+  },
+]
+
 export interface AiPoint {
   Icon: LucideIcon
-  link?: { href: string; label: string }
   text: string
   title: string
 }
@@ -161,10 +497,9 @@ export const AI_POINTS: readonly AiPoint[] = [
     title: 'One budget for all of it',
   },
   {
-    Icon: Bot,
-    link: { href: '/llms-full.txt', label: 'Docs for AI agents' },
-    text: 'Building your own? The docs ship as one text file, so your AI agent can read the whole manual. Somebody had to.',
-    title: 'Docs your agent can read',
+    Icon: UsersRound,
+    text: 'Each role gets its own monthly AI points and daily limits, so one keen member cannot spend the month by Tuesday.',
+    title: 'Limits per role',
   },
 ]
 
@@ -172,7 +507,7 @@ export const AI_POINTS: readonly AiPoint[] = [
 
 export const WHAT = {
   eyebrow: 'What a plugin is',
-  lead: 'You add it once. These three things come with it.',
+  lead: 'You add it once. These three things come with it. Pick one to see where it lives.',
   title: <>One plugin is {headingMark('one whole feature')}.</>,
 }
 
@@ -208,131 +543,3 @@ export const WHAT_PARTS: readonly WhatPart[] = [
     title: 'The members you already have',
   },
 ]
-
-/* -------------------------------------------------------------- Anatomy */
-
-export const ANATOMY = {
-  eyebrow: 'Anatomy of a plugin',
-  lead: 'A plugin is one package. This is the src folder of the blog, as it sits in the VitNode repository. Two config files describe its two halves, and every other folder is one part of the feature.',
-  more: 'Your app lists the plugin in two config files, one line in each. VitNode reads them when it builds and connects the pages, the API routes, the admin navigation and the translations by itself.',
-  title: <>Open one up. {headingMark('It is folders all the way down.')}</>,
-}
-
-export interface AnatomyPart {
-  Icon: LucideIcon
-  /** The file inside `plugins/blog/src`. */
-  path: string
-  text: string
-  title: string
-}
-
-export const ANATOMY_PARTS: readonly AnatomyPart[] = [
-  {
-    Icon: PanelsTopLeft,
-    path: 'config.tsx',
-    text: 'The half that runs in the browser: the pages, the menu item and the translations.',
-    title: 'The web half',
-  },
-  {
-    Icon: Braces,
-    path: 'config.api.ts',
-    text: 'The half that runs on the server: typed API modules, permissions, events and AI actions. A wrong path fails the build instead of the page.',
-    title: 'The API half',
-  },
-  {
-    Icon: Route,
-    path: 'routes.ts',
-    text: 'Every address the plugin owns, with its own loading skeleton and cache rules. A page loads its code when somebody opens it.',
-    title: 'Pages',
-  },
-  {
-    Icon: Database,
-    path: 'content/post.ts',
-    text: 'Describe the fields once. VitNode makes the database tables and the admin form from the description.',
-    title: 'Content types',
-  },
-  {
-    Icon: LayoutDashboard,
-    path: 'admin/nav.tsx',
-    text: 'Sidebar entries and forms that sit beside the built-in ones. VitNode finds them in the package by itself.',
-    title: 'Admin screens',
-  },
-  {
-    Icon: Languages,
-    path: 'locales/en.json',
-    text: 'One file per language. Your app can replace any line, which settles most arguments about wording.',
-    title: 'Translations',
-  },
-]
-
-/** The file the poster opens: an excerpt of the real `plugins/blog/src/admin/nav.tsx`. */
-export const ANATOMY_FILE = {
-  code: `export const adminNav = {
-  pluginId: manifest.id,
-  contentTypes: [blogPostNav, blogCategoryNav],
-} satisfies AdminNavPluginSource;`,
-  path: 'admin/nav.tsx',
-}
-
-export interface TreeEntry {
-  depth: 0 | 1
-  /** The file the poster has open. */
-  isActive?: boolean
-  isFolder?: boolean
-  name: string
-}
-
-/** `plugins/blog/src`, abridged: its folders and the files the parts point at. */
-export const ANATOMY_TREE: readonly TreeEntry[] = [
-  { depth: 0, isFolder: true, name: 'admin' },
-  { depth: 1, isActive: true, name: 'nav.tsx' },
-  { depth: 0, isFolder: true, name: 'api' },
-  { depth: 1, name: 'event-definitions.ts' },
-  { depth: 0, isFolder: true, name: 'content' },
-  { depth: 1, name: 'post.ts' },
-  { depth: 0, isFolder: true, name: 'database' },
-  { depth: 0, isFolder: true, name: 'emails' },
-  { depth: 0, isFolder: true, name: 'locales' },
-  { depth: 1, name: 'en.json' },
-  { depth: 0, isFolder: true, name: 'pages' },
-  { depth: 0, name: 'config.api.ts' },
-  { depth: 0, name: 'config.tsx' },
-  { depth: 0, name: 'routes.ts' },
-  { depth: 0, name: 'staff-permissions.ts' },
-]
-
-/* ---------------------------------------------------- After the command */
-
-export const AFTER = {
-  eyebrow: 'After the command',
-  title: <>Add one, and it shows up {headingMark('in your admin panel')}.</>,
-}
-
-export const AFTER_STEPS = [
-  {
-    Icon: Copy,
-    text: 'It adds the plugin to your app.',
-    title: 'Copy the command',
-  },
-  {
-    Icon: BookOpen,
-    text: 'It switches the plugin on in a few short steps.',
-    title: 'Follow the guide',
-  },
-  {
-    Icon: LayoutDashboard,
-    text: 'The plugin has its own section there, beside the built-in ones.',
-    title: 'Open your admin panel',
-  },
-] as const
-
-/* -------------------------------------------------------- Build your own */
-
-export const BUILD = {
-  caption: 'Every plugin arrives as one package. The cat is not included.',
-  eyebrow: 'Build your own',
-  lead: 'One command makes a working plugin with its first page and adds it to your app. The lessons then grow it into a real feature: an API, a database table, permissions and an admin screen.',
-  title: (
-    <>Need a feature nobody has built? {headingMark('Build it as a plugin.')}</>
-  ),
-}

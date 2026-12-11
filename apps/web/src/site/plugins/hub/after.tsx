@@ -1,135 +1,161 @@
 // "After the command", built from the design system instead of a screenshot:
-// the one deliberate exception to "real screens only" on the marketing site.
-// The words and three steps stand beside an admin sidebar made of the site's
-// own card, badge and button. Copying a command (or the button under the
-// card) adds the blog's section to the sidebar; the button takes it away
-// again. The section's place is held from the start, so nothing on the page
-// moves when it arrives.
+// an admin sidebar made of the site's own card, badge and button. Two toggles
+// add the blog and the forum to it, the command beside it follows them, and
+// copying the command adds what it installs. The sidebar holds room for both
+// sections from the start, so nothing on the page moves when they arrive.
 import { Badge } from '@vitnode/core/components/ui/badge'
-import { Button } from '@vitnode/core/components/ui/button'
 import { Card } from '@vitnode/core/components/ui/card'
 import { cn } from 'cn'
 import {
   Check,
-  Flag,
-  LayoutDashboard,
   List,
-  PackageMinus,
+  MessagesSquare,
+  PackageCheck,
   PackagePlus,
-  Server,
-  ShieldCheck,
-  Sparkles,
   SquarePen,
-  Users,
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { WindowDots } from '@/site/marketing/screen-frame'
-import { MarketingSection, SectionHeading } from '@/site/marketing/shared'
+import {
+  MarketingSection,
+  SectionHeading,
+  TextLink,
+} from '@/site/marketing/shared'
 
-import { AddCommand } from './commands'
+import type { OfficialPlugin } from './content'
+
+import { CORE_ITEMS, GroupLabel, SidebarItem, WindowBar } from './admin-sidebar'
+import { AddCommand, ManagerSwitch } from './commands'
 import { AFTER, AFTER_STEPS } from './content'
-import { useHub } from './hub-context'
 import { IconTile } from './icon-tile'
 
-const CORE = [
-  { Icon: LayoutDashboard, label: 'Dashboard' },
-  { Icon: Server, label: 'System' },
-  { Icon: Users, label: 'Users' },
-  { Icon: ShieldCheck, label: 'Staff' },
-  { Icon: Flag, label: 'Moderation' },
-  { Icon: Sparkles, label: 'Artificial Intelligence' },
-] as const
+/** The order of a piece of a section as it arrives. */
+const arrival = (index: number) =>
+  ({ '--mk-hub-i': index }) as React.CSSProperties
 
-const BLOG = [
+/** A plugin's section of the sidebar, in its reserved place. */
+const PluginSection = ({
+  className,
+  isOn,
+  items,
+  name,
+}: {
+  className?: string
+  isOn: boolean
+  items: readonly { Icon: typeof List; label: string }[]
+  name: string
+}) => (
+  <div
+    aria-hidden={!isOn}
+    className={cn('mk-hub-slot-section flex flex-col', className)}
+    data-on={isOn ? '' : undefined}
+  >
+    <GroupLabel>
+      <span className="mk-hub-slot-item" style={arrival(0)}>
+        {name}
+      </span>
+      <Badge className="mk-hub-slot-item" style={arrival(0)}>
+        New
+      </Badge>
+    </GroupLabel>
+    <ul className="flex flex-col gap-0.5">
+      {items.map(({ Icon, label }, index) => (
+        <SidebarItem
+          className="mk-hub-slot-item"
+          Icon={Icon}
+          isActive={index === 0}
+          key={label}
+          label={label}
+          style={arrival(index + 1)}
+        />
+      ))}
+    </ul>
+  </div>
+)
+
+const BLOG_ITEMS = [
   { Icon: SquarePen, label: 'Articles' },
   { Icon: List, label: 'Categories' },
 ] as const
 
-const ROW =
-  'text-sidebar-foreground flex h-8 items-center gap-2 rounded-md px-2 text-sm'
+const FORUM_ITEMS = [{ Icon: MessagesSquare, label: 'Forums' }] as const
 
-/** The order of a piece of the blog's section as it arrives. */
-const arrival = (index: number) =>
-  ({ '--mk-hub-i': index }) as React.CSSProperties
-
-const GroupLabel = ({ children }: { children: React.ReactNode }) => (
-  <p className="text-sidebar-foreground/60 flex h-8 items-center gap-2 px-2 text-xs font-medium">
-    {children}
-  </p>
-)
-
-/** The admin sidebar, with the blog's section in its reserved place. */
-const Sidebar = ({ isOn }: { isOn: boolean }) => (
+/**
+ * The admin sidebar. The blog's section sits first and the forum's under it;
+ * with the blog out, the forum's slides up into its place.
+ */
+const Sidebar = ({ blog, forum }: { blog: boolean; forum: boolean }) => (
   <Card className="bg-sidebar w-full max-w-xs gap-0 py-0" size="sm">
-    <div className="bg-muted/70 flex h-10 items-center gap-3 border-b px-4">
-      <WindowDots />
-      <span className="bg-background text-muted-foreground min-w-0 truncate rounded-md px-2.5 py-0.5 font-mono text-xs">
-        yourcommunity.com/admin
-      </span>
-    </div>
+    <WindowBar>yourcommunity.com/admin</WindowBar>
 
     <nav aria-label="Admin panel, as an example" className="flex flex-col p-2">
       <GroupLabel>Core</GroupLabel>
       <ul className="flex flex-col gap-0.5">
-        {CORE.map(({ Icon, label }) => (
-          <li className={ROW} key={label}>
-            <Icon aria-hidden className="size-4 shrink-0" />
-            <span className="truncate">{label}</span>
-          </li>
+        {CORE_ITEMS.map(({ Icon, label }) => (
+          <SidebarItem Icon={Icon} key={label} label={label} />
         ))}
       </ul>
 
-      {/* Held at its full size whether or not the blog is in. */}
-      <div className="mk-hub-slot mt-2 grid" data-on={isOn ? '' : undefined}>
+      <div
+        className="mk-hub-slot mt-2 grid"
+        data-blog={blog ? '' : undefined}
+        data-empty={blog || forum ? undefined : ''}
+      >
         <p className="mk-hub-slot-empty text-muted-foreground flex items-center justify-center rounded-lg border border-dashed px-4 text-center text-xs leading-relaxed">
           A plugin’s section lands here.
         </p>
-        <div aria-hidden={!isOn} className="mk-hub-slot-full flex flex-col">
-          <GroupLabel>
-            <span className="mk-hub-slot-item" style={arrival(0)}>
-              Blog
-            </span>
-            <Badge className="mk-hub-slot-item" style={arrival(0)}>
-              New
-            </Badge>
-          </GroupLabel>
-          <ul className="flex flex-col gap-0.5">
-            {BLOG.map(({ Icon, label }, index) => (
-              <li
-                className={cn(
-                  ROW,
-                  'mk-hub-slot-item',
-                  index === 0 &&
-                    'bg-background text-foreground ring-foreground/10 shadow-xs ring-1',
-                )}
-                key={label}
-                style={arrival(index + 1)}
-              >
-                <Icon aria-hidden className="size-4 shrink-0" />
-                <span className="truncate">{label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <PluginSection isOn={blog} items={BLOG_ITEMS} name="Blog" />
+        <PluginSection
+          className="mk-hub-slot-forum"
+          isOn={forum}
+          items={FORUM_ITEMS}
+          name="Forum"
+        />
       </div>
     </nav>
   </Card>
 )
 
+const PLUGIN_TOGGLES = [
+  { label: 'Blog', value: 'blog' },
+  { label: 'Forum', value: 'forum' },
+] as const satisfies readonly { label: string; value: OfficialPlugin }[]
+
+/** What the sidebar says under itself, for what is in it and what was. */
+const status = (blog: boolean, forum: boolean, hasBeenOn: boolean) => {
+  if (blog && forum)
+    return 'Both sections sit beside the built-in screens, for the same members.'
+  if (blog)
+    return 'Articles and Categories are in the sidebar, beside the built-in screens.'
+  if (forum) return 'Forums is in the sidebar, beside the built-in screens.'
+
+  return hasBeenOn
+    ? 'Removed, and every member account, role and setting is still here.'
+    : 'Press Blog or Forum, or copy the command.'
+}
+
 /** "After the command": the command, three steps, and the sidebar they change. */
 export const HubAfter = () => {
-  const { copies } = useHub()
-  const [isOn, setIsOn] = useState(false)
-  const [seenCopies, setSeenCopies] = useState(copies)
+  const [plugins, setPlugins] = useState<Record<OfficialPlugin, boolean>>({
+    blog: false,
+    forum: false,
+  })
+  const [hasCopied, setHasCopied] = useState(false)
+  const [hasBeenOn, setHasBeenOn] = useState(false)
+  const isAnyOn = plugins.blog || plugins.forum
+  // The command installs what is switched on, and the blog when nothing is.
+  const inCommand: OfficialPlugin[] = isAnyOn
+    ? PLUGIN_TOGGLES.filter(({ value }) => plugins[value]).map(
+        ({ value }) => value,
+      )
+    : ['blog']
 
-  // A copy anywhere on the page adds the blog, the way running it would.
-  if (copies !== seenCopies) {
-    setSeenCopies(copies)
-    setIsOn(true)
+  const toggle = (plugin: OfficialPlugin) => {
+    setPlugins((value) => ({ ...value, [plugin]: !value[plugin] }))
+    setHasBeenOn(true)
   }
 
-  const done = [copies > 0, false, isOn]
+  const done = [hasCopied, false, isAnyOn]
 
   return (
     <MarketingSection
@@ -143,7 +169,40 @@ export const HubAfter = () => {
           id="after-title"
           title={AFTER.title}
         />
-        <AddCommand />
+        <div className="flex w-full max-w-md flex-col gap-3">
+          <ManagerSwitch />
+          {/* Room for both packages on the longest manager, so a toggle never moves the steps. */}
+          <AddCommand
+            className="min-h-18 sm:min-h-14"
+            onCopy={() => {
+              setHasCopied(true)
+              setHasBeenOn(true)
+              setPlugins((value) =>
+                value.blog || value.forum ? value : { ...value, blog: true },
+              )
+            }}
+            plugins={inCommand}
+          />
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 text-sm leading-relaxed">
+            <p className="basis-full">
+              This is step one. Each guide walks through the rest.
+            </p>
+            <TextLink
+              className="text-sm"
+              params={{ _splat: 'guides/blog' }}
+              to="/docs/$"
+            >
+              Blog guide
+            </TextLink>
+            <TextLink
+              className="text-sm"
+              params={{ _splat: 'guides/forum' }}
+              to="/docs/$"
+            >
+              Forum guide
+            </TextLink>
+          </div>
+        </div>
         <ol className="flex flex-col gap-5">
           {AFTER_STEPS.map(({ Icon, text, title }, index) => {
             const isDone = done[index] ?? false
@@ -180,26 +239,46 @@ export const HubAfter = () => {
       </div>
 
       <div className="mk-hub-mat bg-muted/40 flex min-w-0 flex-col items-center gap-6 rounded-3xl border p-6 sm:p-10 lg:col-span-6">
-        <Sidebar isOn={isOn} />
-        <div className="flex flex-col items-center gap-3">
-          <Button
-            onClick={() => {
-              setIsOn((value) => !value)
-            }}
-            variant="outline"
-          >
-            {isOn ? <PackageMinus aria-hidden /> : <PackagePlus aria-hidden />}
-            {isOn ? 'Remove the blog' : 'Add the blog'}
-          </Button>
-          <p
-            aria-live="polite"
-            className="text-muted-foreground min-h-12 max-w-xs text-center text-sm leading-relaxed text-pretty"
-          >
-            {isOn
-              ? 'Articles and Categories are in the sidebar, beside the built-in screens.'
-              : 'Removed, and every member is still here. Plugins come and go; accounts stay.'}
-          </p>
+        <div
+          aria-label="Plugins in this example"
+          className="flex flex-wrap justify-center gap-2"
+          role="group"
+        >
+          {PLUGIN_TOGGLES.map(({ label, value }) => {
+            const isOn = plugins[value]
+
+            return (
+              <button
+                aria-pressed={isOn}
+                className={cn(
+                  'mk-hub-tab mk-press inline-flex h-10 cursor-pointer touch-manipulation items-center gap-2 rounded-full border px-4 text-sm font-medium pointer-coarse:h-11',
+                  isOn
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'bg-card text-foreground hover:bg-muted',
+                )}
+                key={value}
+                onClick={() => {
+                  toggle(value)
+                }}
+                type="button"
+              >
+                {isOn ? (
+                  <PackageCheck aria-hidden className="size-4" />
+                ) : (
+                  <PackagePlus aria-hidden className="size-4" />
+                )}
+                {label}
+              </button>
+            )
+          })}
         </div>
+        <Sidebar blog={plugins.blog} forum={plugins.forum} />
+        <p
+          aria-live="polite"
+          className="text-muted-foreground min-h-12 max-w-xs text-center text-sm leading-relaxed text-pretty"
+        >
+          {status(plugins.blog, plugins.forum, hasBeenOn)}
+        </p>
       </div>
     </MarketingSection>
   )

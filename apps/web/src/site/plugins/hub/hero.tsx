@@ -1,14 +1,9 @@
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { ArrowDown, Hammer } from 'lucide-react'
+import { ArrowDown, Bot } from 'lucide-react'
 import { useEffect } from 'react'
 
-import {
-  ActionLink,
-  BUTTON,
-  Eyebrow,
-  staggerStyle,
-} from '@/site/marketing/shared'
+import { BUTTON, Eyebrow, staggerStyle } from '@/site/marketing/shared'
 
 import { HERO } from './content'
 
@@ -41,7 +36,7 @@ const useIntroOnce = () => {
 /** The headline, rising out of a mask line by line. */
 const HeroTitle = () => (
   <h1
-    className="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl xl:text-6xl"
+    className="max-w-4xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl xl:text-6xl"
     id="hub-title"
   >
     <span className="mk-hub-line">
@@ -66,7 +61,7 @@ export const HubHero = () => {
       <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
       <div aria-hidden className="mk-grid absolute inset-0 -z-10" />
       <div className="container mx-auto flex flex-col items-center gap-6 px-4 pt-14 pb-4 text-center sm:px-6 sm:pt-20">
-        <Eyebrow className="mk-hub-rise">Plugins</Eyebrow>
+        <Eyebrow className="mk-hub-rise">{HERO.eyebrow}</Eyebrow>
         <HeroTitle />
         <p
           className="mk-hub-rise text-muted-foreground max-w-2xl text-lg leading-relaxed text-pretty"
@@ -87,17 +82,19 @@ export const HubHero = () => {
             href="#plugins"
           >
             <ArrowDown aria-hidden />
-            See the plugins
+            See official plugins
           </a>
-          <ActionLink
-            className="mk-press mk-step bg-card"
-            params={{ _splat: 'guides/first-plugin' }}
-            to="/docs/$"
-            variant="outline"
+          <a
+            className={cn(
+              buttonVariants({ size: 'lg', variant: 'outline' }),
+              BUTTON,
+              'mk-press mk-step bg-card',
+            )}
+            href="#build"
           >
-            <Hammer aria-hidden />
-            Build your own
-          </ActionLink>
+            <Bot aria-hidden />
+            Build one with AI
+          </a>
         </div>
       </div>
     </section>

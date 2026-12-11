@@ -130,10 +130,48 @@
   }
 }
 
+/* A piece brought forward by the stage's pills: on top, on a longer shadow. */
+.mk-plugin-piece[data-focused] {
+  --mk-plugin-lift: -6px;
+  z-index: 10;
+}
+
+/* The others step back; only their opacity changes, so nothing moves. */
+.mk-plugin-collage[data-mode='lean'] .mk-plugin-piece {
+  transition: opacity 220ms ease-out;
+}
+
+.mk-plugin-collage[data-focus] .mk-plugin-piece:not([data-focused]) {
+  opacity: 0.38;
+}
+
+.mk-plugin-piece[data-pickable] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mk-plugin-piece[data-focused] .mk-frag {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 2px 4px rgb(0 0 0 / 0.08),
+    0 18px 32px -12px rgb(0 0 0 / 0.26),
+    0 40px 72px -32px rgb(0 0 0 / 0.3);
+}
+
+.dark .mk-plugin-piece[data-focused] .mk-frag {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.16),
+    0 32px 64px -24px rgb(0 0 0 / 0.9);
+}
+
 /* Under a mouse a piece comes to the front on a longer shadow, in both modes. */
 @media (hover: hover) and (pointer: fine) {
   .mk-plugin-piece:hover {
     z-index: 9;
+  }
+
+  .mk-plugin-collage[data-focus] .mk-plugin-piece:not([data-focused]):hover {
+    opacity: 0.75;
   }
 
   .mk-plugin-piece:hover .mk-frag {
@@ -160,12 +198,21 @@
   .mk-plugin-collage[data-mode='raise'] .mk-plugin-piece:hover {
     translate: 0 -6px;
   }
+}
 
-  /* Lean: every piece follows the pointer by its depth, the near ones further. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Lean: every piece follows a mouse by its depth, the near ones further
+     (only a mouse sets the pointer variables), and a piece brought forward
+     rises 6px. */
   .mk-plugin-collage[data-mode='lean'] .mk-plugin-piece {
     translate: calc(var(--mk-plugin-px, 0) * var(--mk-plugin-depth, 0) * 1px)
-      calc(var(--mk-plugin-py, 0) * var(--mk-plugin-depth, 0) * 1px);
-    transition: translate 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      calc(
+        var(--mk-plugin-py, 0) * var(--mk-plugin-depth, 0) * 1px +
+          var(--mk-plugin-lift, 0px)
+      );
+    transition:
+      translate 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 220ms ease-out;
   }
 }
 
@@ -175,7 +222,38 @@
   }
 }
 
-/* The package manager switch. */
+/* Layers of one cell: the box keeps the largest one's size. */
+.mk-plugin-stack > * {
+  grid-area: 1 / 1;
+}
+
+.mk-plugin-layer {
+  transition: opacity 200ms ease-out;
+}
+
+.mk-plugin-layer:not([data-shown]) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A row that scrolls sideways when it is wider than its column. */
+.mk-plugin-scroll {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.mk-plugin-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Blog: a co-author's caret moving to another field. */
+@media (prefers-reduced-motion: no-preference) {
+  .mk-plugin-glide {
+    transition: translate 600ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+}
+
+/* The segmented switches. */
 .mk-plugin-seg {
   -webkit-tap-highlight-color: transparent;
   transition:

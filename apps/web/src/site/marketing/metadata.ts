@@ -8,6 +8,8 @@ import { isEnglishOnlyPath } from '@/site/english-only'
 import { HOME_DESCRIPTION, HOME_TITLE } from '@/site/home/metadata'
 import { vitNodeConfig } from '@/vitnode.config'
 
+import type { Screen } from './screens'
+
 import {
   AUTHOR_NAME,
   AUTHOR_URL,
@@ -15,6 +17,7 @@ import {
   REPOSITORY_URL,
   SITE_ORIGIN,
 } from './links'
+import { SCREEN_SIZE, SCREENS } from './screens'
 
 const BRAND_BLUE = '#3261bf'
 
@@ -26,6 +29,11 @@ export interface MarketingCrumb {
 export interface MarketingPageMeta {
   breadcrumbs?: MarketingCrumb[]
   description: string
+  /**
+   * A real screen for the social card, in its light theme. Without one the
+   * page gets the site's generated card.
+   */
+  ogImage?: Screen
   path: string
   title: string
 }
@@ -87,6 +95,7 @@ export const MARKETING_PAGES = {
       { name: 'Plugins', path: '/plugins' },
       { name: 'Blog', path: '/plugins/blog' },
     ],
+    ogImage: SCREENS.blogIndex,
     description:
       'The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens.',
     path: '/plugins/blog',
@@ -97,6 +106,7 @@ export const MARKETING_PAGES = {
       { name: 'Plugins', path: '/plugins' },
       { name: 'Forum', path: '/plugins/forum' },
     ],
+    ogImage: SCREENS.forumFeed,
     description:
       'The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens.',
     path: '/plugins/forum',
@@ -104,6 +114,7 @@ export const MARKETING_PAGES = {
   },
   plugins: {
     breadcrumbs: [{ name: 'Plugins', path: '/plugins' }],
+    ogImage: SCREENS.adminArticles,
     description:
       'One plugin adds one whole feature. The blog and the forum each bring their own pages, admin screens and AI features. Or build a plugin of your own.',
     path: '/plugins',
@@ -189,7 +200,18 @@ export const marketingHead = (
     description,
     home: page.path === '/',
     locale,
-    openGraph: { description, title: socialTitle, type: 'website' },
+    openGraph: {
+      description,
+      image: page.ogImage && {
+        alt: page.ogImage.alt,
+        height: SCREEN_SIZE.height,
+        type: 'image/webp',
+        url: page.ogImage.light.large,
+        width: SCREEN_SIZE.width,
+      },
+      title: socialTitle,
+      type: 'website',
+    },
     robots: 'index, follow',
     title,
   })

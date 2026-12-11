@@ -6,10 +6,11 @@ import { MarketingPage } from '@/site/marketing/marketing-page'
 import type { PluginEntry } from './catalog'
 
 import { AddSection } from './page/add-section'
+import { ComparisonSection } from './page/comparison-section'
 import { PLUGIN_PAGE_CONTENT } from './page/content'
+import { ForumDuplicateDemo } from './page/duplicate-demo'
 import { IncludedSection } from './page/included'
 import { PairSection } from './page/pair'
-import { ScreenStrip } from './page/screen-strip'
 import { SplitSection } from './page/split-block'
 import { StageHero } from './page/stage-hero'
 
@@ -27,9 +28,10 @@ export const PLUGIN_PAGE_NAMESPACES = [
 /**
  * One plugin's own page, the same template for every plugin: the stage
  * header, two split blocks with the collage on alternate sides, a pair of
- * cards, what comes without extra work, every screen in a strip, the command
- * to add it, and the shared final call to action. Load
- * `page/plugin-page.css` in the route's `head`.
+ * cards, what comes without extra work, a live interactive demo (where
+ * applicable), a concrete comparison table, the command or AI agent prompt to
+ * add it with three questions before installing, and the shared final call to
+ * action. Load `page/plugin-page.css` in the route's `head`.
  */
 export const PluginPage = ({ plugin }: { plugin: PluginEntry }) => {
   const content = PLUGIN_PAGE_CONTENT[plugin.slug]
@@ -42,12 +44,9 @@ export const PluginPage = ({ plugin }: { plugin: PluginEntry }) => {
         <SplitSection block={first} />
         <SplitSection block={second} isFlipped />
         <PairSection pair={content.pair} />
+        {plugin.slug === 'forum' ? <ForumDuplicateDemo /> : null}
         <IncludedSection included={content.included} />
-        <ScreenStrip
-          eyebrow={content.strip.eyebrow}
-          name={plugin.name.toLowerCase()}
-          shots={content.strip.shots}
-        />
+        <ComparisonSection comparison={content.comparison} />
         <AddSection content={content} plugin={plugin} />
         <FinalCtaSection />
       </MarketingPage>

@@ -21,6 +21,7 @@ import {
   ShoppingBag,
   User,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useFormatter, useTranslations } from 'use-intl'
 
 import {
@@ -220,14 +221,26 @@ const Account = ({ signed, step }: { signed: boolean; step: number }) => {
 }
 
 /** The site in the browser: its bar, an article with its comment box, and the plugins it runs. */
-const Site = ({ signed, step }: { signed: boolean; step: number }) => {
+const Site = ({
+  onPickView,
+  pickedView,
+  signed,
+  step,
+}: {
+  onPickView: (view: number) => void
+  pickedView: null | number
+  signed: boolean
+  step: number
+}) => {
   const t = useTranslations(MESSAGES)
   const name = t('members.marta')
   const format = useFormatter()
-  // While she logs out the site still shows everything it had.
-  const has = (added: number) => step === LEAVING || step >= added
-  // The page on screen: the blog, then each plugin as it is added.
-  const view = PLUGINS.filter(({ added }) => has(added)).length - 1
+  // Once the visitor clicks a plugin, all three stay unlocked so they can switch freely.
+  const has = (added: number) =>
+    pickedView !== null || step === LEAVING || step >= added
+  // The page on screen: the blog, then each plugin as it is added, or the visitor's pick.
+  const view =
+    pickedView ?? PLUGINS.filter(({ added }) => has(added)).length - 1
 
   return (
     <span className="bg-background flex h-full flex-col overflow-hidden rounded-2xl border shadow-lg">
@@ -261,17 +274,22 @@ const Site = ({ signed, step }: { signed: boolean; step: number }) => {
               )}
               key={key}
             >
-              <span
+              <button
+                aria-pressed={index === view}
                 className={cn(
-                  'mr-1 flex h-6.5 items-center rounded-md px-2 text-xs font-medium whitespace-nowrap',
+                  'mr-1 flex h-6.5 cursor-pointer items-center rounded-md px-2 text-xs font-medium whitespace-nowrap',
                   TONE,
                   index === view
                     ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground',
+                    : 'text-muted-foreground hover:text-foreground',
                 )}
+                onClick={() => {
+                  onPickView(index)
+                }}
+                type="button"
               >
                 {t(`pages.${key}`)}
-              </span>
+              </button>
             </span>
           ))}
         </span>
@@ -411,18 +429,24 @@ const Site = ({ signed, step }: { signed: boolean; step: number }) => {
           <span className="text-muted-foreground flex h-4 items-center text-xs font-medium">
             {t('plugins')}
           </span>
-          {PLUGINS.map(({ added, Icon, key, tone }) => {
+          {PLUGINS.map(({ added, Icon, key, tone }, index) => {
             const on = has(added)
 
             return (
-              <span
+              <button
+                aria-pressed={index === view}
                 className={cn(
-                  'flex h-10 shrink-0 items-center gap-2 px-2.5 text-xs font-medium transition-[border-color,opacity] duration-300 ease-out motion-reduce:transition-none',
+                  'flex h-10 shrink-0 cursor-pointer items-center gap-2 px-2.5 text-start text-xs font-medium transition-[border-color,opacity] duration-300 ease-out motion-reduce:transition-none',
                   CARD,
                   on ? 'opacity-100' : 'border-dashed opacity-60',
-                  step === added && step > GUEST && 'border-primary/50',
+                  (index === view || (step === added && step > GUEST)) &&
+                    'border-primary/50',
                 )}
                 key={key}
+                onClick={() => {
+                  onPickView(index)
+                }}
+                type="button"
               >
                 <span
                   className={cn(
@@ -445,7 +469,7 @@ const Site = ({ signed, step }: { signed: boolean; step: number }) => {
                 >
                   <Check aria-hidden className="size-3" strokeWidth={2.75} />
                 </span>
-              </span>
+              </button>
             )
           })}
           <span className={cn('flex flex-1 flex-col gap-2 p-3', CARD)}>
@@ -459,11 +483,12 @@ const Site = ({ signed, step }: { signed: boolean; step: number }) => {
 }
 
 export const OneAccountScene = () => {
-  const { cycle, ref, step } = useLoopStep(DURATIONS)
-  const signed = step >= MEMBER || step === LEAVING
+  const [pickedView, setPickedView] = useState<null | number>(null)
+  const { cycle, ref, step } = useLoopStep(DURATIONS, pickedView !== null)
+  const signed = pickedView !== null || step >= MEMBER || step === LEAVING
   // Each round is a fresh visit: the site is drawn anew when the form empties,
   // so the plugins added last round never visibly rewind.
-  const visit = step === LEAVING ? cycle - 1 : cycle
+  const visit = pickedView !== null ? 0 : step === LEAVING ? cycle - 1 : cycle
 
   return (
     <div className="absolute inset-0" ref={ref}>
@@ -474,7 +499,12 @@ export const OneAccountScene = () => {
         )}
         key={visit}
       >
-        <Site signed={signed} step={step} />
+        <Site
+          onPickView={setPickedView}
+          pickedView={pickedView}
+          signed={signed}
+          step={step}
+        />
       </span>
       <span className="absolute top-13 left-6 hidden w-52 sm:left-8 @xl:block">
         <Account signed={signed} step={step} />

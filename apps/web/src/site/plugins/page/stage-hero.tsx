@@ -1,8 +1,8 @@
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { Eye, Terminal } from 'lucide-react'
-import { useEffect } from 'react'
+import { Eye, LayoutGrid, Terminal } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 import type { PluginEntry } from '@/site/plugins/catalog'
 
@@ -13,9 +13,10 @@ import {
   staggerStyle,
 } from '@/site/marketing/shared'
 
-import type { PluginPageContent } from './types'
+import type { PluginPageContent, StageSpec } from './types'
 
 import { Collage, useLean } from './collage'
+import { Layer, Segmented, Stack } from './parts'
 
 const INTRO_KEY = 'vitnode-plugin-intro'
 
@@ -44,11 +45,90 @@ const useIntroOnce = () => {
   }, [])
 }
 
+const OVERVIEW = 'overview'
+
+/**
+ * Hides a pill below 64rem when none of its pieces stands on the stage there,
+ * and from 64rem up the same way.
+ */
+const pillVisibility = (spec: StageSpec, pieces: readonly string[]) => {
+  const placed = spec.pieces.filter((piece) => pieces.includes(piece.id))
+  const onPhone = placed.some((piece) => piece.sm)
+  const onDesktop = placed.some((piece) => piece.lg)
+
+  return cn(!onPhone && 'max-lg:hidden', !onDesktop && 'lg:hidden')
+}
+
+/**
+ * The pills over the stage and the line under them, then the stage. A pill
+ * or a click on a piece brings its pieces forward and dims the rest; every
+ * line is laid on one cell, so the stage never moves when the line changes.
+ */
+const Stage = ({ spec }: { spec: StageSpec }) => {
+  const lean = useLean<HTMLDivElement>()
+  const [active, setActive] = useState(OVERVIEW)
+  const highlight = spec.highlights.find((item) => item.key === active)
+
+  return (
+    <div
+      className="mk-plugin-stage-in flex w-full flex-col items-center gap-4"
+      style={staggerStyle(2)}
+    >
+      <Segmented
+        className="mx-auto"
+        label="Bring a part of the stage forward"
+        onChange={setActive}
+        options={[
+          { Icon: LayoutGrid, label: 'Overview', value: OVERVIEW },
+          ...spec.highlights.map((item) => ({
+            Icon: item.Icon,
+            className: pillVisibility(spec, item.pieces),
+            label: item.label,
+            value: item.key,
+          })),
+        ]}
+        value={active}
+      />
+      <Stack
+        as="div"
+        className="text-muted-foreground max-w-2xl px-2 text-center text-sm leading-relaxed text-pretty"
+      >
+        <Layer shown={active === OVERVIEW}>{spec.overview}</Layer>
+        {spec.highlights.map((item) => (
+          <Layer key={item.key} shown={active === item.key}>
+            {item.caption}
+          </Layer>
+        ))}
+      </Stack>
+      <div
+        className="bg-muted/40 relative isolate w-full overflow-hidden rounded-3xl border p-3 sm:p-8 lg:p-10"
+        {...lean}
+      >
+        <div aria-hidden className="mk-grid absolute inset-0 -z-10" />
+        <Collage
+          focus={highlight?.pieces}
+          mode="lean"
+          onPick={(id) => {
+            const picked = spec.highlights.find((item) =>
+              item.pieces.includes(id),
+            )
+
+            if (picked) setActive(picked.key === active ? OVERVIEW : picked.key)
+          }}
+          priority
+          spec={spec}
+        />
+      </div>
+    </div>
+  )
+}
+
 /**
  * The header: the words in the middle, and under them a stage as wide as the
  * page with the plugin's pieces spread across it. The headline's two lines
  * rise out of a mask and the stage arrives whole; on a device with a mouse
- * the pieces lean after the pointer and the one under it comes forward.
+ * the pieces lean after the pointer and the one under it comes forward, and
+ * on any device the pills over it bring one part forward.
  */
 export const StageHero = ({
   content,
@@ -57,7 +137,6 @@ export const StageHero = ({
   content: PluginPageContent
   plugin: PluginEntry
 }) => {
-  const lean = useLean<HTMLDivElement>()
   const [first, second] = content.hero.lines
   const [before, after = ''] = second.split('{mark}')
   useIntroOnce()
@@ -123,14 +202,7 @@ export const StageHero = ({
           </div>
         </div>
 
-        <div
-          className="mk-plugin-stage-in bg-muted/40 relative isolate w-full overflow-hidden rounded-3xl border p-3 sm:p-8 lg:p-10"
-          style={staggerStyle(2)}
-          {...lean}
-        >
-          <div aria-hidden className="mk-grid absolute inset-0 -z-10" />
-          <Collage mode="lean" priority spec={content.stage} />
-        </div>
+        <Stage spec={content.stage} />
       </div>
     </section>
   )

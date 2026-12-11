@@ -1,4 +1,6 @@
+import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { cn } from 'cn'
+import { Eye } from 'lucide-react'
 import { useState } from 'react'
 
 import {
@@ -75,7 +77,13 @@ const PluginCard = ({
           <div className="flex items-center gap-3">
             <IconTile Icon={plugin.Icon} />
             <h3 className="text-xl font-semibold tracking-tight" id={headingId}>
-              {plugin.name}
+              <Link
+                className="underline-offset-4 hover:underline"
+                params={{ slug: plugin.slug }}
+                to="/plugins/$slug"
+              >
+                {plugin.name}
+              </Link>
             </h3>
             <span className="bg-muted text-muted-foreground ms-auto rounded-full px-2.5 py-1 text-xs font-semibold">
               Official
@@ -85,13 +93,22 @@ const PluginCard = ({
             {plugin.text}
           </p>
           <AiLine>{plugin.ai}</AiLine>
-          <TextLink
-            className="mt-auto pt-1 text-sm"
-            params={{ slug: plugin.slug }}
-            to="/plugins/$slug"
-          >
-            {plugin.link}
-          </TextLink>
+          <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+            <TextLink
+              className="text-sm"
+              params={{ slug: plugin.slug }}
+              to="/plugins/$slug"
+            >
+              {plugin.link}
+            </TextLink>
+            <Link<RegisteredRouter, string, string>
+              className="text-muted-foreground hover:text-foreground relative inline-flex w-fit items-center gap-1.5 text-sm font-medium underline-offset-4 transition-colors hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5"
+              href={plugin.live}
+            >
+              <Eye aria-hidden className="size-4" />
+              Live on this site
+            </Link>
+          </div>
         </div>
       </article>
     </li>

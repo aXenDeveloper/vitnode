@@ -5,6 +5,7 @@ import { MarketingSection, SectionHeading } from '@/site/marketing/shared'
 import type { PairCard, PluginPageContent } from './types'
 
 import { Collage } from './collage'
+import { LanguageCard } from './languages'
 import { BlockEyebrow, FeatureMark, FeatureText, Marked } from './parts'
 
 const TONE: Record<PairCard['tone'], string> = {
@@ -15,8 +16,10 @@ const TONE: Record<PairCard['tone'], string> = {
 
 /**
  * One card of the pair. From 64rem up it spans three rows of the pair's grid
- * through `subgrid`, so its words, collage and features line up with the
- * other card's and the two collages, of one height, start on the same line.
+ * through `subgrid`, so its words, picture and features line up with the
+ * other card's. The picture is a collage or a live language card, drawn to
+ * about the other card's height: a shorter collage is centred in its row, and
+ * a language card stretches its reply or article to fill the row.
  */
 const Card = ({ card }: { card: PairCard }) => {
   const titleId = `plugin-${card.id}`
@@ -42,7 +45,11 @@ const Card = ({ card }: { card: PairCard }) => {
         </p>
       </div>
 
-      <Collage className="self-center" mode="raise" spec={card.collage} />
+      {card.demo ? (
+        <LanguageCard demo={card.demo} />
+      ) : (
+        <Collage className="self-center" mode="raise" spec={card.collage} />
+      )}
 
       <ul className="flex flex-col gap-5 border-t pt-6">
         {card.features.map((feature) => (

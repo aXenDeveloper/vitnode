@@ -4,9 +4,14 @@ import { useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'use-intl'
 
 import type { AiFeature, AiFeatureKey, AiSpot } from '@/site/home/ai-features'
+import type { AiChargeEvent } from '@/site/home/illustrations/ai-interactive-demo'
 
 import { AI_FEATURES } from '@/site/home/ai-features'
 import { AiBudget } from '@/site/home/illustrations/ai-budget'
+import {
+  AiInteractiveDemo,
+  isInteractiveAiKey,
+} from '@/site/home/illustrations/ai-interactive-demo'
 import { useAutoAdvance } from '@/site/home/use-auto-advance'
 import { WindowDots } from '@/site/marketing/screen-frame'
 import { SCREEN_SIZE, SCREEN_SMALL_WIDTH } from '@/site/marketing/screens'
@@ -83,6 +88,7 @@ const BrowserWindow = ({
   feature,
   isAutoPaused,
   isPaused,
+  onCharge,
   onToggleAuto,
   ref,
   ...hoverProps
@@ -92,6 +98,7 @@ const BrowserWindow = ({
   /** The visitor stopped the features from changing by themselves. */
   isAutoPaused: boolean
   isPaused: boolean
+  onCharge: (event: AiChargeEvent) => void
   onPointerEnter: (event: React.PointerEvent) => void
   onPointerLeave: () => void
   onToggleAuto: () => void
@@ -99,6 +106,7 @@ const BrowserWindow = ({
 }) => {
   const t = useTranslations('site.home.ai')
   const chip = chipPlace(feature.window.spot)
+  const interactiveKey = isInteractiveAiKey(feature.key) ? feature.key : null
 
   return (
     <div
@@ -114,6 +122,11 @@ const BrowserWindow = ({
         <span className="bg-background text-muted-foreground min-w-0 truncate rounded-md px-2.5 py-0.5 font-mono text-xs">
           {feature.window.url}
         </span>
+        {interactiveKey ? (
+          <span className="bg-primary/15 text-primary hidden shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:inline">
+            Interactive
+          </span>
+        ) : null}
         <button
           aria-label={isAutoPaused ? t('play') : t('pause')}
           className="text-muted-foreground hover:text-foreground relative ms-auto flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 ease-out before:absolute before:-inset-2 motion-reduce:hidden"
@@ -129,43 +142,62 @@ const BrowserWindow = ({
         </button>
       </div>
 
-      <div
-        className="mk-ai-frame bg-background w-full"
-        data-paused={isPaused ? '' : undefined}
-      >
-        <div className="mk-ai-stack">
-          <Shots activeKey={feature.key} isDecorative={false} />
+      {interactiveKey ? (
+        <div className="bg-background relative min-h-88 w-full lg:aspect-[1600/866]">
+          <AiInteractiveDemo
+            activeKey={interactiveKey}
+            isPaused={isPaused}
+            onCharge={onCharge}
+          />
+          <p
+            className="mk-ai-notice bg-warn text-background absolute inset-x-3 bottom-3 flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm leading-relaxed font-medium"
+            data-shown={isPaused ? '' : undefined}
+          >
+            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {t('budget.notice')}
+          </p>
         </div>
-        <div className="mk-ai-veil" />
-        <div aria-hidden className="mk-ai-glow">
-          <div className="mk-ai-spot" style={spotInsets(feature.window.spot)}>
-            <Shots activeKey={feature.key} isDecorative />
+      ) : (
+        <div
+          className="mk-ai-frame bg-background w-full"
+          data-paused={isPaused ? '' : undefined}
+        >
+          <div className="mk-ai-stack">
+            <Shots activeKey={feature.key} isDecorative={false} />
           </div>
+          <div className="mk-ai-veil" />
+          <div aria-hidden className="mk-ai-glow">
+            <div className="mk-ai-spot" style={spotInsets(feature.window.spot)}>
+              <Shots activeKey={feature.key} isDecorative />
+            </div>
+          </div>
+          <span
+            aria-hidden
+            className="mk-ai-chip bg-primary text-primary-foreground flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold shadow-lg"
+            data-beside={chip.isBeside ? '' : undefined}
+            style={
+              {
+                '--mk-ai-cdx': chip.dx,
+                '--mk-ai-cdy': chip.dy,
+                '--mk-ai-cx': chip.x,
+                '--mk-ai-cy': chip.y,
+              } as React.CSSProperties
+            }
+          >
+            <feature.Icon aria-hidden className="size-3.5 shrink-0" />
+            <span className="truncate">
+              {t(`features.${feature.key}.label`)}
+            </span>
+          </span>
+          <p
+            className="mk-ai-notice bg-warn text-background absolute inset-x-3 bottom-3 flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm leading-relaxed font-medium"
+            data-shown={isPaused ? '' : undefined}
+          >
+            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {t('budget.notice')}
+          </p>
         </div>
-        <span
-          aria-hidden
-          className="mk-ai-chip bg-primary text-primary-foreground flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold shadow-lg"
-          data-beside={chip.isBeside ? '' : undefined}
-          style={
-            {
-              '--mk-ai-cdx': chip.dx,
-              '--mk-ai-cdy': chip.dy,
-              '--mk-ai-cx': chip.x,
-              '--mk-ai-cy': chip.y,
-            } as React.CSSProperties
-          }
-        >
-          <feature.Icon aria-hidden className="size-3.5 shrink-0" />
-          <span className="truncate">{t(`features.${feature.key}.label`)}</span>
-        </span>
-        <p
-          className="mk-ai-notice bg-warn text-background absolute inset-x-3 bottom-3 flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm leading-relaxed font-medium"
-          data-shown={isPaused ? '' : undefined}
-        >
-          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {t('budget.notice')}
-        </p>
-      </div>
+      )}
     </div>
   )
 }
@@ -245,8 +277,14 @@ export const AiSection = () => {
   const t = useTranslations('site.home.ai')
   const locale = useLocale()
   const [budget, setBudget] = useState(START_BUDGET)
+  const [spent, setSpent] = useState(0)
+  const [lastEvent, setLastEvent] = useState<null | string>(null)
+  const [hasInteracted, setHasInteracted] = useState(false)
   const isPaused = budget === 0
-  const auto = useAutoAdvance({ count: AI_FEATURES.length, isHeld: isPaused })
+  const auto = useAutoAdvance({
+    count: AI_FEATURES.length,
+    isHeld: isPaused || hasInteracted,
+  })
   const formatter = useMemo(
     () =>
       new Intl.NumberFormat(locale, {
@@ -261,6 +299,11 @@ export const AiSection = () => {
   const activeKey = feature.key
   const pickKey = (picked: AiFeatureKey) => {
     auto.pick(AI_FEATURES.findIndex(({ key }) => key === picked))
+  }
+  const handleCharge = (event: AiChargeEvent) => {
+    setHasInteracted(true)
+    setSpent((prev) => prev + event.cost)
+    setLastEvent(event.label)
   }
 
   return (
@@ -285,7 +328,9 @@ export const AiSection = () => {
             budget={budget}
             className="lg:col-span-12"
             formatter={formatter}
+            lastEvent={lastEvent}
             onChange={setBudget}
+            spent={spent}
           />
 
           <FeatureList
@@ -300,7 +345,11 @@ export const AiSection = () => {
             feature={feature}
             isAutoPaused={auto.isPaused}
             isPaused={isPaused}
-            onToggleAuto={auto.togglePause}
+            onCharge={handleCharge}
+            onToggleAuto={() => {
+              setHasInteracted(false)
+              auto.togglePause()
+            }}
             ref={auto.viewRef}
             {...auto.hoverProps}
           />
