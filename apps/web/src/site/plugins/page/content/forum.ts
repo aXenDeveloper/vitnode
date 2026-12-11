@@ -140,8 +140,6 @@ export const FORUM_PAGE: PluginPageContent = {
     },
     mark: 'one command',
     move: 'Moving from another forum? There is no importer, so the posts you have today stay where they are.',
-    // Delete on the day @vitnode/forum is published.
-    note: 'Not on npm yet. Today it ships in the VitNode repository.',
     pet: { kind: 'reactor' },
     text: 'Run this in your VitNode app. The guide covers the rest: switching the plugin on, the migration and your first forums.',
     title: 'Add it with {mark}.',

@@ -1,7 +1,7 @@
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { ArrowUpRight, BookOpen, Eye, Info } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Eye } from 'lucide-react'
 import { useState } from 'react'
 
 import type { PluginEntry } from '@/site/plugins/catalog'
@@ -73,12 +73,6 @@ const AddCommand = ({
         isMultiline
         onCopy={onCopy}
       />
-      {add.note ? (
-        <p className="text-muted-foreground flex items-start gap-2 text-sm leading-relaxed text-pretty">
-          <Info aria-hidden className="text-warn mt-0.5 size-4 shrink-0" />
-          {add.note}
-        </p>
-      ) : null}
     </div>
   )
 }

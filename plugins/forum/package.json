@@ -8,7 +8,20 @@
     "url": "https://vitnode.com"
   },
   "license": "MIT",
-  "private": true,
+  "homepage": "https://vitnode.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aXenDeveloper/vitnode.git",
+    "directory": "plugins/forum"
+  },
+  "keywords": [
+    "vitnode",
+    "react",
+    "hono.js",
+    "typescript",
+    "forum",
+    "community"
+  ],
   "type": "module",
   "exports": {
     "./locales/*.json": "./src/locales/*.json",
@@ -33,6 +46,7 @@
     "@tanstack/react-router": "^1.171.0",
     "@vitnode/api": "workspace:*",
     "@vitnode/core": "workspace:*",
+    "cn": "^0.5.2",
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^5.0.0",
@@ -48,7 +62,6 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitnode/config": "workspace:*",
-    "cn": "^0.5.2",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "postgres": "^4.2.0",

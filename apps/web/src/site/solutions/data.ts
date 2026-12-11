@@ -150,7 +150,7 @@ export const SOLUTIONS: Solution[] = [
           },
           {
             Icon: MessageCircleQuestion,
-            text: 'When a guide misses the mark, members will ask. Model a question as a content type today; threaded discussions are on the roadmap.',
+            text: 'When a guide misses the mark, members ask in the forum plugin. Their topics and the answers show up in the same search as your guides.',
             title: 'Asked',
           },
         ],
@@ -220,7 +220,10 @@ export const SOLUTIONS: Solution[] = [
             status: 'available',
           },
           { label: 'Transactional email', status: 'available' },
-          { label: 'Threaded member questions', status: 'roadmap' },
+          {
+            label: 'Threaded member questions with the forum plugin',
+            status: 'available',
+          },
           { label: 'Sync with your ticketing tool', status: 'plugin' },
           { label: 'Article feedback and analytics', status: 'roadmap' },
         ],
@@ -366,9 +369,9 @@ export const SOLUTIONS: Solution[] = [
           },
           { label: 'Payments and subscriptions', status: 'plugin' },
           { label: 'Podcast RSS feeds', status: 'plugin' },
-          { label: 'Comments and discussions', status: 'roadmap' },
+          { label: 'Discussions with the forum plugin', status: 'available' },
         ],
-        title: 'Ready today, and what is on the way',
+        title: 'Ready today, and what you can add',
         type: 'checklist',
       },
       {
@@ -534,7 +537,7 @@ export const SOLUTIONS: Solution[] = [
           },
           {
             Icon: MessagesSquare,
-            text: 'Feedback needs a place to land. Point people at GitHub Discussions or Discord today; threaded discussions here are on the roadmap.',
+            text: 'Feedback needs a place to land. Add the forum plugin and people discuss the release on the hub, with the account they already have.',
             title: 'Discuss',
           },
         ],
@@ -543,7 +546,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         description:
-          'The honest list for a project hub. Most is here; discussions are on the roadmap.',
+          'The honest list for a project hub. Most is here; the rest is a plugin you can build.',
         eyebrow: 'What a project hub needs',
         items: [
           {
@@ -566,11 +569,14 @@ export const SOLUTIONS: Solution[] = [
             label: 'Live toasts through the WebSocket channel',
             status: 'available',
           },
-          { label: 'Threaded discussions and Q&A', status: 'roadmap' },
+          {
+            label: 'Threaded discussions and Q&A with the forum plugin',
+            status: 'available',
+          },
           { label: 'GitHub release and issue sync', status: 'plugin' },
           { label: 'Sponsor tiers as roles', status: 'plugin' },
         ],
-        title: 'Ready today, and what is on the way',
+        title: 'Ready today, and what you can add',
         type: 'checklist',
       },
       {
@@ -740,9 +746,12 @@ export const SOLUTIONS: Solution[] = [
           },
           { label: 'Events with RSVPs and live reminders', status: 'plugin' },
           { label: 'Leaderboards and stats', status: 'plugin' },
-          { label: 'Recruitment and discussion threads', status: 'roadmap' },
+          {
+            label: 'Recruitment and discussion threads with the forum plugin',
+            status: 'available',
+          },
         ],
-        title: 'Ready today, and what is on the way',
+        title: 'Ready today, and what you can add',
         type: 'checklist',
       },
       {

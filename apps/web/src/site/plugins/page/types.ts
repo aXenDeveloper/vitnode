@@ -92,8 +92,6 @@ export interface PluginPageContent {
     commands: Record<PackageManager, string>
     /** The honest line for someone who runs one somewhere else today. */
     move: string
-    /** A warning under the command, while the package is not published. */
-    note?: string
     /** Tabby: knocking a draft off `perch` (a fragment), or giving reactions. */
     pet: { kind: 'knock'; perch: FragmentCut } | { kind: 'reactor' }
     text: string
