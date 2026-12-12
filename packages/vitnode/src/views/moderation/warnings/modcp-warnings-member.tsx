@@ -54,6 +54,7 @@ import type { ReportPerson } from "../modcp/report-tone";
 import type { ModcpMemberStanding } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
+import { SuspendMemberButton } from "./suspend-dialog";
 import { LiftSanctionButton } from "./warning-list";
 import { SanctionSummary } from "./warning-sanction";
 import {
@@ -296,6 +297,7 @@ const useCollapse = () => {
 
 const SuspensionNotice = ({ standing }: { standing: ModcpMemberStanding }) => {
   const t = useTranslations("core.moderation.warn");
+  const tSuspend = useTranslations("core.moderation.suspend");
   const collapse = useCollapse();
   const sanction =
     standing.sanctions?.find(candidate => candidate.active) ?? null;
@@ -325,6 +327,9 @@ const SuspensionNotice = ({ standing }: { standing: ModcpMemberStanding }) => {
                 />
                 {sanction.threshold
                   ? ` ${t("sanctions.from_threshold", { points: sanction.threshold.points })}.`
+                  : null}
+                {sanction.source === "manual"
+                  ? ` ${tSuspend("manual")}.`
                   : null}
               </span>
             </p>
@@ -441,6 +446,9 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             {t("member.profile")}
           </Link>
           <WarnThisMember standing={data} />
+          {data.permissions.suspend ? (
+            <SuspendMemberButton user={data.user} />
+          ) : null}
           <ClearMemberButton />
         </div>
       </m.div>

@@ -14,6 +14,7 @@
     "configure-warnings",
     "issue-warnings",
     "warn-content",
+    "bans",
     "reference"
   ]
 }

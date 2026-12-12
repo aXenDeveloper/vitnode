@@ -6,6 +6,7 @@ import { SessionAdminModel } from "@/models/session-admin";
 
 export const signOutRoute = buildRoute({
   allowWhenOffline: true,
+  allowWhenBanned: true,
   route: {
     method: "delete",
     description: "Sign out the current admin",

@@ -1,4 +1,5 @@
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
+import type { BanScope } from "@vitnode/api/lib/moderation/bans";
 import type { WarningMessage } from "@vitnode/api/lib/moderation/warnings";
 
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
@@ -231,6 +232,8 @@ const WARNING_FAILURES = [
   "self",
   "user_not_found",
   "conflict",
+  "invalid_duration",
+  "unknown_ip",
 ] as const;
 
 export type WarningFailure =
@@ -362,5 +365,55 @@ export const revokeSanction = async ({
         method: "post",
         module: "moderation",
         path: "/sanctions/{id}/revoke",
+      }),
+  );
+
+const fetchMemberBanCandidates = async (userId: number) => {
+  const response = await fetcher({
+    plugin: manifest.id,
+    args: { params: { id: userId } },
+    method: "get",
+    module: "moderation",
+    path: "/members/{id}/ips",
+  });
+  if (!response.ok) {
+    throw new ModcpRequestError(response.status, "the member's known IPs");
+  }
+
+  return await response.json();
+};
+
+export type MemberBanCandidates = Awaited<
+  ReturnType<typeof fetchMemberBanCandidates>
+>;
+
+/** The member's email and known IPs, for "Also ban" in the suspend dialog. */
+export const memberBanCandidatesQueryOptions = (userId: number) =>
+  queryOptions({
+    queryFn: async () => await fetchMemberBanCandidates(userId),
+    queryKey: [...WARNINGS_QUERY_ROOT, "member", userId, "ips"],
+    retry: false,
+    staleTime: 30_000,
+  });
+
+export interface SuspendMemberInput {
+  ban: null | { email: boolean; ips: string[]; scope: BanScope };
+  /** ISO string; `null` for an indefinite suspension. */
+  endsAt: null | string;
+  message: WarningMessage;
+  revokeSessions: boolean;
+  staffNote: null | RichTextDocument;
+  userId: number;
+}
+
+export const suspendMember = async ({ userId, ...body }: SuspendMemberInput) =>
+  await settle(
+    async () =>
+      await fetcherClient({
+        plugin: manifest.id,
+        args: { body: { ...body, type: "suspension" }, params: { id: userId } },
+        method: "post",
+        module: "moderation",
+        path: "/members/{id}/sanctions",
       }),
   );

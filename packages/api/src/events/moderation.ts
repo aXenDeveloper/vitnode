@@ -7,6 +7,28 @@ import { eventDate } from "./wire";
 
 const pluginId = manifest.id;
 
+export const moderationBanCreatedEvent = defineEvent({
+  pluginId,
+  name: "moderation.ban.created",
+  /** The banned value is personal data, so it is not part of the payload. */
+  payload: z.object({
+    banId: z.number().int(),
+    kind: z.enum(["ip", "email", "email_domain"]),
+    sanctionId: z.number().int().nullable(),
+    scope: z.enum(["registration", "all"]),
+  }),
+});
+
+export const moderationBanDeletedEvent = defineEvent({
+  pluginId,
+  name: "moderation.ban.deleted",
+  payload: z.object({
+    banId: z.number().int(),
+    kind: z.enum(["ip", "email", "email_domain"]),
+    scope: z.enum(["registration", "all"]),
+  }),
+});
+
 export const moderationReportActionEvent = defineEvent({
   pluginId,
   name: "moderation.report.action",
@@ -181,6 +203,8 @@ export const moderationWarningThresholdUpdatedEvent = defineEvent({
 
 /** Every `moderation.*` event core defines. */
 export const moderationEventDefinitions = [
+  moderationBanCreatedEvent,
+  moderationBanDeletedEvent,
   moderationReportActionEvent,
   moderationReportAssignedEvent,
   moderationReportCreatedEvent,

@@ -218,6 +218,11 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           href: "/admin/core/users/notifications",
           permission: staffPermissionArgs(admin.notifications.canView),
         },
+        {
+          title: key("admin.global.nav.users.bans"),
+          href: "/admin/core/users/bans",
+          permission: staffPermissionArgs(admin.bans.canView),
+        },
       ],
     },
     {

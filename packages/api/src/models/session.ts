@@ -6,6 +6,7 @@ import { getCookie } from "hono/cookie";
 import { core_sessions } from "@/database/sessions";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { cacheStore } from "@/lib/cache";
+import { assertMayStartSession } from "@/lib/moderation/ban-list.server";
 import { hashSessionToken } from "@/lib/session-token";
 import { realtime } from "@/ws/registry";
 
@@ -26,6 +27,8 @@ export class SessionModel {
   protected readonly c: Context;
 
   async createSessionByUserId(userId: number) {
+    await assertMayStartSession(this.c, userId);
+
     // Generate secure random bytes using Web Crypto API
     const randomBytes = new Uint8Array(64);
     crypto.getRandomValues(randomBytes);
