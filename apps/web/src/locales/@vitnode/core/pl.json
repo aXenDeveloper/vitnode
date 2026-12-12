@@ -3542,6 +3542,14 @@
               "enabled_toast_desc": "Ta przeglądarka może teraz otrzymywać Twoje powiadomienia.",
               "enable_short": "Włącz"
             },
+            "sound": {
+              "title": "Dźwięk",
+              "desc": "Krótki dzwonek na tym urządzeniu, gdy przyjdzie powiadomienie w trakcie przeglądania.",
+              "on_toast": "Dźwięk włączony",
+              "on_toast_desc": "To urządzenie zadzwoni przy nowych powiadomieniach.",
+              "off_toast": "Dźwięk wyłączony",
+              "off_toast_desc": "Nowe powiadomienia przychodzą na tym urządzeniu po cichu."
+            },
             "email": {
               "title": "E-mail",
               "stop_title": "Wyłączyć wszystkie e-maile z powiadomieniami?",
@@ -4628,8 +4636,7 @@
       },
       "file": {
         "any_format": "Dowolny typ pliku",
-        "choose": "Wybierz plik",
-        "drop": "Przeciągnij plik tutaj",
+        "drop": "Przeciągnij plik tutaj lub wybierz z dysku",
         "errors": {
           "too_large": "Ten plik ma {size}. Maksimum to {max}.",
           "wrong_format": "\"{value}\" nie jest akceptowanym formatem. Akceptowane: {formats}.",
@@ -4651,8 +4658,7 @@
         "removed_desc": "{name} zniknął z tego pola. Zmiana planów? Cofnij to.",
         "undo": "Cofnij",
         "count": "{used} z {max} plików",
-        "drop_many": "Upuść pliki tutaj",
-        "choose_many": "Wybierz pliki",
+        "drop_many": "Przeciągnij pliki tutaj lub wybierz z dysku",
         "remove_named": "Usuń {name}",
         "reorder": "Zmień kolejność: {name}",
         "reorder_instructions": "Naciśnij Spację lub Enter, aby podnieść plik. Przesuwaj go strzałkami. Naciśnij ponownie Spację lub Enter, aby upuścić go w nowym miejscu, albo Escape, aby anulować.",
@@ -4661,7 +4667,7 @@
         "reorder_ended": "Upuszczono {name} na pozycji {position} z {total}.",
         "reorder_cancelled": "Anulowano zmianę kolejności. {name} wraca na pozycję {position} z {total}.",
         "stored": "Zapisany plik",
-        "full": "To pole mieści maksymalnie {max} plików. Usuń jeden, aby dodać kolejny."
+        "limit_reached": "Osiągnięto limit plików"
       },
       "go_back": "Wróć",
       "go_to_next_page": "Przejdź do następnej strony",
@@ -4707,7 +4713,20 @@
       "field_tip": "Więcej informacji",
       "or": "lub",
       "pick_color": "Wybierz kolor",
-      "color_value": "Wartość koloru",
+      "color_picker": {
+        "copy": "Kopiuj kolor {format}",
+        "area": "Nasycenie i jasność",
+        "area_value": "Nasycenie {saturation}%, jasność {brightness}%",
+        "hue": "Odcień",
+        "hex": "Kolor szesnastkowy",
+        "format": "Format koloru: {format}",
+        "eyedropper": "Pobierz kolor z ekranu",
+        "red": "Czerwony",
+        "green": "Zielony",
+        "blue": "Niebieski",
+        "saturation": "Nasycenie",
+        "lightness": "Jasność"
+      },
       "preferences": "Preferencje",
       "previous": "Wstecz",
       "previous_page": "Poprzednia strona",
@@ -7179,6 +7198,7 @@
     "follow": {
       "follow": "Obserwuj",
       "following": "Obserwujesz",
+      "unfollow": "Przestań obserwować",
       "undo": "Cofnij",
       "retry": "Spróbuj ponownie",
       "group_label": "Obserwuj",

@@ -4,7 +4,7 @@
   "scripts": {
     "release": "tsx ./scripts/bump-version/bump-version.ts",
     "release:commit": "tsx ./scripts/bump-version/commit-version.ts",
-    "release:publish":"tsx ./scripts/publish/publish-packages.ts",
+    "release:publish": "tsx ./scripts/publish/publish-packages.ts",
     "release:update-manifest": "tsx ./scripts/update-manifest/publish-update-manifest.ts",
     "demo:seed": "tsx ./scripts/demo/demo.ts",
     "db:migrate": "turbo db:migrate",
@@ -28,13 +28,13 @@
     "doctor": "npx react-doctor@latest"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vitnode/config": "workspace:*",
     "oxfmt": "^0.82.0",
     "react-doctor": "^0.9.23",
     "tsx": "^4.23.15",
     "turbo": "^2.11.14",
-    "typescript": "7.1.0-beta",
+    "typescript": "7.1.1-rc",
     "zod": "^4.6.6"
   },
   "engines": {

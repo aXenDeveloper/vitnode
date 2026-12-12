@@ -33,6 +33,8 @@ import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import { planContentContainerCreate } from "@vitnode/api/content/containers/tree";
 import { cn } from "cn";
 import {
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
   ExternalLinkIcon,
   FolderTreeIcon,
   PlusIcon,
@@ -44,6 +46,7 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
+import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Empty,
@@ -649,7 +652,22 @@ export const ContentContainerManager = ({
               size="sm"
               variant="ghost"
             >
-              {collapsed.size > 0 ? t("list.expandAll") : t("list.collapseAll")}
+              <ActionSwapIcon
+                value={collapsed.size > 0 ? "expand" : "collapse"}
+              >
+                {collapsed.size > 0 ? (
+                  <ChevronsUpDownIcon />
+                ) : (
+                  <ChevronsDownUpIcon />
+                )}
+              </ActionSwapIcon>
+              <ActionSwapText
+                value={collapsed.size > 0 ? "expand" : "collapse"}
+              >
+                {collapsed.size > 0
+                  ? t("list.expandAll")
+                  : t("list.collapseAll")}
+              </ActionSwapText>
             </Button>
           ) : null}
         </header>

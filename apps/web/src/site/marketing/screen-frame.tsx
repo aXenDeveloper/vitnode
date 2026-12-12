@@ -41,9 +41,12 @@ export const WindowDots = ({ className }: { className?: string }) => (
 )
 
 export const ScreenShot = ({
+  alt,
   priority = false,
   screen,
 }: {
+  /** Replaces the screen's English `alt`, for a page shown in another language. */
+  alt?: string
   priority?: boolean
   screen: Screen
 }) => (
@@ -52,13 +55,13 @@ export const ScreenShot = ({
     style={{ aspectRatio: `${SCREEN_SIZE.width} / ${SCREEN_SIZE.height}` }}
   >
     <ScreenImg
-      alt={screen.alt}
+      alt={alt ?? screen.alt}
       className="block size-full object-cover object-top dark:hidden"
       image={screen.light}
       priority={priority}
     />
     <ScreenImg
-      alt={screen.alt}
+      alt={alt ?? screen.alt}
       className="hidden size-full object-cover object-top dark:block"
       image={screen.dark}
       priority={priority}

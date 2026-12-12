@@ -1,12 +1,28 @@
 ---
 title: Color
-description: A color picker field with a preset palette, a free-form picker and a text input, storing HSL strings.
+description: A color picker field with a saturation area, hue slider, hex/RGB/HSL inputs, an eyedropper and a preset palette.
 icon: Pipette
 ---
+
+`ColorPicker` is a pill button that shows the current color and opens a
+popover for picking a new one. Use it through `AutoFormColor` in forms, or on
+its own as a controlled component.
 
 ## Preview
 
 <Preview name="color" />
+
+The popover holds, from top to bottom:
+
+- a saturation and brightness area,
+- a hue slider, with an eyedropper button in browsers that support the
+  [EyeDropper API](https://developer.mozilla.org/en-US/docs/Web/API/EyeDropper),
+- a hex field, or R/G/B or H/S/L fields (the format button cycles them), and
+  a copy button,
+- the [preset palette](#preset-palette).
+
+While you drag a thumb, a loupe above it shows the picked color. With reduced
+motion turned on, the thumbs jump instead of gliding and the loupe stays hidden.
 
 ## Usage
 
@@ -46,7 +62,7 @@ import { ColorPicker } from '@vitnode/core/components/ui/color-picker'
 ```
 
 ```tsx
-const [color, setColor] = React.useState('hsl(215, 81%, 52%)')
+const [color, setColor] = React.useState('#2275e8')
 
 <ColorPicker onChange={setColor} value={color} />
 ```
@@ -55,6 +71,27 @@ const [color, setColor] = React.useState('hsl(215, 81%, 52%)')
 
   </Tab>
 </Tabs>
+
+## Copy and paste
+
+The copy button copies the color in the format the fields show:
+
+| Format | Copied text          |
+| ------ | -------------------- |
+| HEX    | `#2275e8`            |
+| RGB    | `rgb(34, 117, 232)`  |
+| HSL    | `hsl(215, 81%, 52%)` |
+
+Paste a color anywhere in the popover, in any field or on a slider, to apply
+it. The fields switch to the format you pasted. The picker reads:
+
+- hex with 3 or 6 digits, like `#2275e8` or `#27e`; six digits also work
+  without the `#`,
+- `rgb()`, `rgba()`, `hsl()` and `hsla()`, with commas or spaces, like
+  `rgb(34 117 232)` or `hsl(215deg 81% 52%)`,
+- `oklch()`, like `oklch(0.58 0.19 258)`.
+
+Alpha values are dropped. Text that isn't a color pastes as plain text.
 
 ## Preset palette
 
@@ -75,16 +112,20 @@ import { ColorPresetPicker } from '@vitnode/core/components/ui/color-preset-pick
 <ColorPresetPicker onChange={setColor} value={color} />
 ```
 
-The swatches are one radio group, so arrow keys move between them.
+The swatches are one radio group, so arrow keys move between them. A ring
+marks the chosen swatch and glides to the next one.
 
 ## Output format
 
-Presets and the picker store HSL, like `hsl(215, 81%, 52%)`. The text input
-stores any CSS color you type. Hex, `rgb()`, `hsl()` and `oklch()` move the
-picker; anything else parks it on black.
+The area, the hue slider, the eyedropper and the fields store hex, like
+`#2275e8`. Presets store their HSL value, like `hsl(215, 81%, 52%)`.
 
-[react-colorful](https://github.com/omgovich/react-colorful) loads only when the
-popover opens.
+An existing value in hex, `rgb()`, `hsl()` or `oklch()` opens the picker on
+that color. An empty or unknown value opens it on blue.
+
+The hex field accepts 3 or 6 digits. Six digits update the color as you type.
+Press Enter or leave the field to apply 3 digits. Anything else makes the field
+shake and puts back the current color.
 
 ## Clearing
 
@@ -105,7 +146,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     label: { description: 'Label above the field.', type: 'string' },
     description: { description: 'Help text below the field.', type: 'string' },
     placeholder: {
-      description: 'Trigger text when empty, and the text input placeholder.',
+      description: 'Trigger text when empty.',
       type: 'string',
       default: '"Pick a color"',
     },

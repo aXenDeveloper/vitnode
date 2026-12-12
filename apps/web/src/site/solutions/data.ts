@@ -23,7 +23,7 @@ import {
 
 import type { ScreenKey } from '@/site/marketing/screens'
 
-import { solutionEntry } from './catalog'
+import { solutionEntry, type SolutionSlug } from './catalog'
 
 export type Availability = 'available' | 'plugin' | 'roadmap'
 
@@ -53,7 +53,6 @@ export type SolutionSection =
     }
   | {
       bullets: string[]
-      illustrative?: boolean
       screen: ScreenKey
       text: string
       title: string
@@ -105,11 +104,10 @@ export interface Solution {
   audience: string[]
   description: string
   eyebrow: string
-  heroScreen: ScreenKey
   metaDescription: string
   name: string
   sections: SolutionSection[]
-  slug: string
+  slug: SolutionSlug
   tagline: string
   title: string
 }
@@ -124,37 +122,36 @@ export const SOLUTIONS: Solution[] = [
       'Open-source maintainers',
     ],
     description:
-      'Articles, guides and troubleshooting steps as content types, site-wide search on top, and a place for members to ask what the docs missed. Your team writes once, and the answer keeps working long after the ticket would have closed.',
+      'Turn a good support reply into a guide. Customers can find it in search and ask a follow-up when they need a hand.',
     eyebrow: 'Solution · Help center',
-    heroScreen: 'contentEditor',
     sections: [
       {
         description:
-          'The loop that keeps a help center alive: write it once, let search do the repeating.',
+          'Give your team a way to turn repeat questions into useful answers.',
         eyebrow: 'How it works',
         steps: [
           {
             Icon: PenLine,
-            text: 'An editor drafts a guide in the Content Engine. Fields, validation and translations are already there.',
+            text: 'Draft a guide with the steps that solved the problem.',
             title: 'Write',
           },
           {
             Icon: Send,
-            text: 'A reviewer with the right staff permission publishes it. The sitemap and canonical URL update themselves.',
+            text: 'A reviewer checks the steps and publishes the guide.',
             title: 'Publish',
           },
           {
             Icon: Search,
-            text: 'Site-wide search indexes it the same second. Members find it from the search bar or the Discover feed.',
-            title: 'Found',
+            text: 'Customers can look up the answer from anywhere on your site.',
+            title: 'Find',
           },
           {
             Icon: MessageCircleQuestion,
-            text: 'When a guide misses the mark, members will ask. Model a question as a content type today; threaded discussions are on the roadmap.',
-            title: 'Asked',
+            text: 'Add the Forum plugin so readers can ask about anything you missed.',
+            title: 'Ask',
           },
         ],
-        title: 'Write it once. Let search do the repeating.',
+        title: 'From support reply to searchable guide',
         type: 'flow',
       },
       {
@@ -165,7 +162,7 @@ export const SOLUTIONS: Solution[] = [
           'Canonical URLs, slug redirects and a sitemap',
         ],
         screen: 'contentEditor',
-        text: 'Describe a “Guide” content type once and this editor appears, with the table, the API and the validation behind it. Nobody waits for a developer to add a field.',
+        text: 'Define a guide once. Your team gets an editor with the right fields for every article.',
         title: 'An editor your support team actually uses',
         type: 'feature',
       },
@@ -177,7 +174,7 @@ export const SOLUTIONS: Solution[] = [
           'A separate admin session for the control panel',
         ],
         screen: 'roles',
-        text: 'Roles decide who drafts, who reviews and who publishes. The API enforces it, the UI reflects it, and nobody writes a custom check.',
+        text: 'Let new teammates write drafts while experienced editors handle publishing.',
         title: 'Editors, reviewers and champions as roles',
         type: 'feature',
       },
@@ -200,7 +197,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         description:
-          'Most of the list ships in the canary today. The rest is a plugin you can build now or on the roadmap.',
+          'Start with searchable guides. Add an integration for the tools your support team already uses.',
         eyebrow: 'What a help center needs',
         items: [
           {
@@ -220,7 +217,10 @@ export const SOLUTIONS: Solution[] = [
             status: 'available',
           },
           { label: 'Transactional email', status: 'available' },
-          { label: 'Threaded member questions', status: 'roadmap' },
+          {
+            label: 'Threaded member questions with the forum plugin',
+            status: 'available',
+          },
           { label: 'Sync with your ticketing tool', status: 'plugin' },
           { label: 'Article feedback and analytics', status: 'roadmap' },
         ],
@@ -268,8 +268,8 @@ export const SOLUTIONS: Solution[] = [
         type: 'faq',
       },
     ],
-    tagline: 'A knowledge base with a community attached.',
-    title: 'Answers people find before they ask.',
+    tagline: 'Turn repeat questions into guides people can find.',
+    title: 'Answer once. Help the next person, too.',
   },
   {
     ...solutionEntry('membership-site'),
@@ -280,9 +280,8 @@ export const SOLUTIONS: Solution[] = [
       'Niche experts',
     ],
     description:
-      'Publish posts, gate them by tier, and keep the member list in your own database. Payments plug in through the provider you already use, and the framework takes nothing off the top.',
+      'Publish a free edition and save the extras for supporters. Choose what each member can read with roles you control.',
     eyebrow: 'Solution · Membership site',
-    heroScreen: 'contentEditor',
     sections: [
       {
         description:
@@ -350,7 +349,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         description:
-          'Payments are the honest gap: VitNode has no billing built in. Connect Stripe or your provider through a plugin and map subscriptions to roles.',
+          'Stripe handles one-time payments. Connect purchases to member roles in your plugin to unlock paid content.',
         eyebrow: 'What a membership site needs',
         items: [
           { label: 'Posts with SEO and sitemap', status: 'available' },
@@ -364,17 +363,28 @@ export const SOLUTIONS: Solution[] = [
             label: 'Search across everything you published',
             status: 'available',
           },
-          { label: 'Payments and subscriptions', status: 'plugin' },
-          { label: 'Podcast RSS feeds', status: 'plugin' },
-          { label: 'Comments and discussions', status: 'roadmap' },
+          {
+            label: 'One-time payments with Stripe (0% cut)',
+            status: 'available',
+          },
+          {
+            label: 'Recurring subscriptions & billing portal',
+            status: 'plugin',
+          },
+          { label: 'Discussions with the forum plugin', status: 'available' },
         ],
-        title: 'Ready today, and what is on the way',
+        title: 'Ready today, and what you can add',
         type: 'checklist',
       },
       {
         description: 'The member side and your side, both ready.',
         eyebrow: 'Two sides of the same site',
         screens: [
+          {
+            caption:
+              'Members can see their role, recent activity and contributions on one profile across your site.',
+            screen: 'profile',
+          },
           {
             caption:
               'Members sign in with Google, Discord or Facebook. Registration and password reset come ready.',
@@ -393,7 +403,7 @@ export const SOLUTIONS: Solution[] = [
         items: [
           {
             answer:
-              'Not out of the box. Connect Stripe or your provider through a plugin that assigns a role on payment. Roles then gate the content. The framework itself takes no cut.',
+              'Yes. The official Stripe adapter ships for one-time access today, and custom subscription webhooks can map directly to VitNode roles that gate content. VitNode takes 0% of your revenue.',
             question: 'Can I charge for tiers?',
           },
           {
@@ -411,8 +421,8 @@ export const SOLUTIONS: Solution[] = [
         type: 'faq',
       },
     ],
-    tagline: 'Tiers as roles, content behind a door you control.',
-    title: 'Members-only, without the middleman.',
+    tagline: 'Give supporters early access and a space of their own.',
+    title: 'Give members a reason to stay.',
   },
   {
     ...solutionEntry('open-source-hub'),
@@ -423,9 +433,8 @@ export const SOLUTIONS: Solution[] = [
       'Meetup organisers',
     ],
     description:
-      'Release notes, guides and community updates as content types, contributors and maintainers as roles, Discord sign-in today and your own OAuth2 provider tomorrow. Plus docs your users’ AI agents can read too.',
+      'Publish release notes, collect examples and give contributors a place to share what they built. Keep the issue tracker for issues.',
     eyebrow: 'Solution · Open-source project hub',
-    heroScreen: 'dashboard',
     sections: [
       {
         description:
@@ -508,7 +517,7 @@ export const SOLUTIONS: Solution[] = [
           'HttpOnly sessions with hashed tokens',
         ],
         screen: 'login',
-        text: 'Your users already have accounts everywhere. Let them in with Discord today, wire your own OAuth2 provider tomorrow, and keep the sign-up form boring for bots.',
+        text: 'Let contributors sign in with Discord or connect an account from your own product.',
         title: 'Sign in with the account they already have',
         type: 'feature',
       },
@@ -529,12 +538,12 @@ export const SOLUTIONS: Solution[] = [
           },
           {
             Icon: Bell,
-            text: 'An event listener in your plugin pushes a live toast to every open tab over the WebSocket core ships. Email goes out through the adapter you chose.',
+            text: 'Your plugin can alert followers on the site or send them the release notes by email.',
             title: 'Notify',
           },
           {
             Icon: MessagesSquare,
-            text: 'Feedback needs a place to land. Point people at GitHub Discussions or Discord today; threaded discussions here are on the roadmap.',
+            text: 'Feedback needs a place to land. Add the forum plugin and people discuss the release on the hub, with the account they already have.',
             title: 'Discuss',
           },
         ],
@@ -543,7 +552,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         description:
-          'The honest list for a project hub. Most is here; discussions are on the roadmap.',
+          'The honest list for a project hub. Most is here; the rest is a plugin you can build.',
         eyebrow: 'What a project hub needs',
         items: [
           {
@@ -566,17 +575,25 @@ export const SOLUTIONS: Solution[] = [
             label: 'Live toasts through the WebSocket channel',
             status: 'available',
           },
-          { label: 'Threaded discussions and Q&A', status: 'roadmap' },
+          {
+            label: 'Threaded discussions and Q&A with the forum plugin',
+            status: 'available',
+          },
           { label: 'GitHub release and issue sync', status: 'plugin' },
           { label: 'Sponsor tiers as roles', status: 'plugin' },
         ],
-        title: 'Ready today, and what is on the way',
+        title: 'Ready today, and what you can add',
         type: 'checklist',
       },
       {
         description: 'What the maintainers see.',
         eyebrow: 'For the maintainers',
         screens: [
+          {
+            caption:
+              'Give maintainers a dashboard with the numbers and shortcuts they need on release day.',
+            screen: 'dashboard',
+          },
           {
             caption:
               'Email, storage, search and WebSockets report their status in one place, with test buttons.',
@@ -613,8 +630,8 @@ export const SOLUTIONS: Solution[] = [
         type: 'faq',
       },
     ],
-    tagline: 'Announcements, contributors and docs in one place.',
-    title: 'A home for your project that is not an issue tracker.',
+    tagline: 'Share releases and turn users into contributors.',
+    title: 'Give your project a front door.',
   },
   {
     ...solutionEntry('gaming-guild'),
@@ -625,9 +642,8 @@ export const SOLUTIONS: Solution[] = [
       'LAN organisers',
     ],
     description:
-      'A home base for clans, guilds and esports teams: members sign in with Discord, roles mirror your ranks, announcements go out live to every open tab, and the roster stops living in a spreadsheet.',
+      'Let players sign in with Discord. Give officers a place to post updates and recruits a way to catch up before raid night.',
     eyebrow: 'Solution · Gaming guild hub',
-    heroScreen: 'login',
     sections: [
       {
         bullets: [
@@ -672,7 +688,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         description:
-          'What a raid night looks like when the hub does the nagging.',
+          'Here’s how raid night could work with a custom events plugin.',
         eyebrow: 'Raid night',
         steps: [
           {
@@ -687,7 +703,7 @@ export const SOLUTIONS: Solution[] = [
           },
           {
             Icon: Bell,
-            text: 'Thirty minutes before, the events plugin pushes a live toast over the WebSocket core already ships. No refresh, no pinned message.',
+            text: 'Send a reminder 30 minutes before the raid. Even the healer needs a nudge.',
             title: 'Get pinged',
           },
           {
@@ -740,9 +756,12 @@ export const SOLUTIONS: Solution[] = [
           },
           { label: 'Events with RSVPs and live reminders', status: 'plugin' },
           { label: 'Leaderboards and stats', status: 'plugin' },
-          { label: 'Recruitment and discussion threads', status: 'roadmap' },
+          {
+            label: 'Recruitment and discussion threads with the forum plugin',
+            status: 'available',
+          },
         ],
-        title: 'Ready today, and what is on the way',
+        title: 'Ready today, and what you can add',
         type: 'checklist',
       },
       {
@@ -780,8 +799,8 @@ export const SOLUTIONS: Solution[] = [
         type: 'faq',
       },
     ],
-    tagline: 'Roster, events and news, with Discord sign-in built in.',
-    title: 'Your guild deserves more than a pinned message.',
+    tagline: 'Keep ranks and announcements out of the chat scroll.',
+    title: 'Keep the guild on the same page.',
   },
   {
     ...solutionEntry('multilingual-magazine'),
@@ -792,9 +811,8 @@ export const SOLUTIONS: Solution[] = [
       'Multi-market brands',
     ],
     description:
-      'Articles with drafts, revisions, scheduling and a translation for every field. Canonical URLs, hreflang and the sitemap handle themselves, and authors, translators and editors each get exactly the permissions they need.',
+      'Write one story and edit each translation alongside it. Your team can review changes and schedule the next edition together.',
     eyebrow: 'Solution · Multilingual magazine',
-    heroScreen: 'contentEditor',
     sections: [
       {
         description: 'One newsroom, every market, no copy-paste between sites.',
@@ -838,7 +856,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         description:
-          'A newsroom is roles all the way down. Each one is a role with staff permissions scoped to the content it touches.',
+          'Choose who can edit translations, approve drafts and publish the finished story.',
         eyebrow: 'The newsroom as roles',
         screen: 'roles',
         tiers: [
@@ -858,7 +876,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         description:
-          'Everything editorial ships today. AI translation drafts are a plugin on top of the built-in AI blocks.',
+          'Everything editorial ships today in @vitnode/blog — including threaded comments, per-field AI translations and AI review inside your monthly budget.',
         eyebrow: 'What a newsroom needs',
         items: [
           {
@@ -879,13 +897,19 @@ export const SOLUTIONS: Solution[] = [
           },
           { label: 'Search with language-aware ranking', status: 'available' },
           {
-            label: 'Reader alerts, live and by email',
-            status: 'roadmap',
+            label: 'AI-assisted field translations & article review',
+            status: 'available',
           },
-          { label: 'AI-assisted translation drafts', status: 'plugin' },
-          { label: 'Reader comments', status: 'roadmap' },
+          {
+            label: 'Threaded reader comments & reactions',
+            status: 'available',
+          },
+          {
+            label: 'Reader alerts, live and by email',
+            status: 'available',
+          },
         ],
-        title: 'Ready today, and what is on the way',
+        title: 'Ready today in @vitnode/blog',
         type: 'checklist',
       },
       {
@@ -915,7 +939,7 @@ export const SOLUTIONS: Solution[] = [
           },
           {
             answer:
-              'Not out of the box, but the AI building blocks are. A small plugin can draft a translation with your provider and leave the translator to approve it.',
+              'Yes. With your own AI key connected, “Translate missing fields” fills in any locale right inside the editor while preserving formatting and staying within your monthly AI budget.',
             question: 'Can AI draft translations?',
           },
           {
@@ -928,8 +952,8 @@ export const SOLUTIONS: Solution[] = [
         type: 'faq',
       },
     ],
-    tagline: 'An editorial workflow with translations built in.',
-    title: 'One newsroom. Every language your readers speak.',
+    tagline: 'Edit, translate and schedule stories in one newsroom.',
+    title: 'One story. More readers.',
   },
 ]
 

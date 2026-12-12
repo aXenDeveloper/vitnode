@@ -1,0 +1,90 @@
+.vn-bento {
+  display: grid;
+  gap: 1rem;
+}
+.vn-card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: inline-size;
+  min-width: 0;
+  gap: 0.625rem;
+  padding: 1.5rem;
+  border: 1px solid var(--vn-rule);
+  border-radius: var(--vn-radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  transition:
+    transform 200ms var(--vn-ease),
+    border-color 150ms ease;
+}
+.vn-arrow {
+  color: var(--vn-muted);
+  flex-shrink: 0;
+}
+.vn-card p {
+  max-width: 42ch;
+}
+.vn-card::before,
+.vn-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(var(--vn-rule) 1px, transparent 1px) center / 14px
+    14px;
+  mask-image: linear-gradient(transparent 25%, black);
+}
+.vn-card::after {
+  background: radial-gradient(var(--primary) 1px, transparent 1px) center / 14px
+    14px;
+  mask-image: radial-gradient(
+    circle 11rem at var(--beam-x, 50%) var(--beam-y, 75%),
+    black,
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+@media (width >= 40rem) {
+  .vn-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vn-card:last-child {
+    grid-column: span 2;
+  }
+}
+@media (width >= 64rem) {
+  .vn-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .vn-bento .vn-card {
+    grid-column: span 4;
+  }
+  .vn-bento .vn-card:is(:first-child, :nth-child(6), :nth-child(7)) {
+    grid-column: span 5;
+  }
+  .vn-bento .vn-card:is(:nth-child(3), :nth-child(5), :nth-child(8)) {
+    grid-column: span 3;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .vn-card:hover {
+    border-color: color-mix(in oklch, var(--primary) 60%, var(--border));
+  }
+  .vn-card:hover h3 {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+  .vn-card:hover::after {
+    opacity: 0.5;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .vn-card:hover {
+    transform: translateY(-2px);
+  }
+}

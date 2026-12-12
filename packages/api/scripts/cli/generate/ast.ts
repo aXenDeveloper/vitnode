@@ -5,6 +5,7 @@ import type {
   ImportDeclaration,
   ObjectExpression,
   ObjectProperty,
+  ObjectPropertyKind,
   Program,
 } from "oxc-parser";
 
@@ -92,12 +93,18 @@ export const objectArgument = (
   return value.type === "ObjectExpression" ? value : null;
 };
 
+/** A plain `key: value` entry: not a spread, method, getter or setter. */
+export const isValueProperty = (
+  property: ObjectPropertyKind,
+): property is ObjectProperty =>
+  property.type === "Property" && property.kind === "init" && !property.method;
+
 export const getProperty = (
   object: ObjectExpression,
   key: string,
 ): null | ObjectProperty => {
   for (const property of object.properties) {
-    if (property.type !== "Property" || property.computed) continue;
+    if (!isValueProperty(property) || property.computed) continue;
     const name =
       property.key.type === "Identifier"
         ? property.key.name

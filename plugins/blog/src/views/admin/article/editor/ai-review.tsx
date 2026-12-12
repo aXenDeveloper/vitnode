@@ -1,9 +1,9 @@
 import type { RichTextDocument } from "@vitnode/core/content/rich-text";
 
 import { useAvailableAiActions } from "@vitnode/core/components/ai/use-available-ai-actions";
+import { ActionSwapText } from "@vitnode/core/components/ui/action-swap";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button } from "@vitnode/core/components/ui/button";
-import { Spinner } from "@vitnode/core/components/ui/spinner";
 import { isRichTextEmpty } from "@vitnode/core/content/rich-text";
 import {
   aiErrorCodeOf,
@@ -217,14 +217,17 @@ export const ArticleAiReview = ({
   const runButton = (
     <Button
       className="self-start"
-      disabled={pending || !title.trim() || isRichTextEmpty(content)}
+      disabled={!title.trim() || isRichTextEmpty(content)}
+      isLoading={pending}
       onClick={() => void run()}
       size="sm"
       type="button"
       variant="outline"
     >
-      {pending ? <Spinner /> : <SparklesIcon aria-hidden />}
-      {review ? t("again") : t("run")}
+      <SparklesIcon aria-hidden />
+      <ActionSwapText value={review ? "again" : "run"}>
+        {review ? t("again") : t("run")}
+      </ActionSwapText>
     </Button>
   );
   const high = review

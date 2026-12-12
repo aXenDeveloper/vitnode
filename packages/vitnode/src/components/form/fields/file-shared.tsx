@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/attachment";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
@@ -136,17 +135,19 @@ export const useUploadFailureMessage = (): ((args: {
   );
 };
 
-export const FileConstraintsLine = ({
-  allowedExtensions,
-  allowedMimeTypes,
-  count,
-  maxBytes,
-}: {
+interface FileConstraintsProps {
   allowedExtensions?: readonly string[];
   allowedMimeTypes?: readonly string[];
   count?: { max: number; used: number };
   maxBytes: number;
-}) => {
+}
+
+const useFileConstraintParts = ({
+  allowedExtensions,
+  allowedMimeTypes,
+  count,
+  maxBytes,
+}: FileConstraintsProps) => {
   const t = useTranslations("core.global.file");
   const formats = fileFormatLabels({
     allowedExtensions,
@@ -154,18 +155,49 @@ export const FileConstraintsLine = ({
     maxBytes,
   });
 
+  return {
+    count: count ? t("count", { max: count.max, used: count.used }) : null,
+    formats: formats.length > 0 ? formats.join(", ") : t("any_format"),
+    maxSize: t("max_size", { size: formatBytes(maxBytes) }),
+  };
+};
+
+export const FileConstraintsLine = (props: FileConstraintsProps) => {
+  const parts = useFileConstraintParts(props);
+
   return (
     <div className="text-muted-foreground flex flex-col gap-0.5 text-xs">
-      <span data-slot="file-formats">
-        {formats.length > 0 ? formats.join(", ") : t("any_format")}
-      </span>
+      <span data-slot="file-formats">{parts.formats}</span>
       <span data-slot="file-max-size">
-        {t("max_size", { size: formatBytes(maxBytes) })}
-        {count
-          ? ` · ${t("count", { max: count.max, used: count.used })}`
-          : null}
+        {parts.maxSize}
+        {parts.count ? ` · ${parts.count}` : null}
       </span>
     </div>
+  );
+};
+
+const FileConstraintsHint = (props: FileConstraintsProps) => {
+  const parts = useFileConstraintParts(props);
+
+  return (
+    <>
+      <span data-slot="file-formats">{parts.formats}</span>
+      {" · "}
+      <span className="whitespace-nowrap" data-slot="file-max-size">
+        {parts.maxSize}
+      </span>
+      {parts.count ? (
+        <>
+          {" · "}
+          <span
+            className="whitespace-nowrap tabular-nums"
+            data-slot="file-count"
+          >
+            {parts.count}
+          </span>
+        </>
+      ) : null}
+    </>
   );
 };
 
@@ -191,9 +223,16 @@ const UploadProgress = ({
   );
 };
 
+/**
+ * The drop target of the file fields: a large surface that opens the file
+ * picker on click and accepts files dragged onto it. `constraints` prints the
+ * accepted formats and size limit inside it; while `pending` it shows upload
+ * progress and an optional cancel button instead.
+ */
 export const FileDropzone = ({
   accept,
   compact = false,
+  constraints,
   disabled,
   disabledLabel,
   multiple = false,
@@ -205,9 +244,12 @@ export const FileDropzone = ({
   state,
 }: {
   accept?: string;
-  /** One row (icon, prompt, button at the end) instead of a centred block. */
+  /** One row (icon, prompt and hint side by side) instead of a centred block. */
   compact?: boolean;
+  /** Accepted formats, size limit and optional count, printed under the prompt. */
+  constraints?: FileConstraintsProps;
   disabled?: boolean;
+  /** The prompt while `disabled`, such as a limit being reached. */
   disabledLabel?: string;
   multiple?: boolean;
   onCancel?: () => void;
@@ -218,7 +260,6 @@ export const FileDropzone = ({
   state: "done" | "error" | "idle" | "uploading";
 }) => {
   const t = useTranslations("core.global.file");
-  const inputId = React.useId();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const dragDepthRef = React.useRef(0);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -231,10 +272,96 @@ export const FileDropzone = ({
     if (files.length > 0) onPick(files);
   };
 
-  const endDrag = () => {
-    dragDepthRef.current = 0;
-    setIsDragging(false);
+  const dragProps = {
+    onDragEnter: (event: React.DragEvent) => {
+      if (!carriesFiles(event)) return;
+
+      event.preventDefault();
+      dragDepthRef.current += 1;
+      if (isInteractive) setIsDragging(true);
+    },
+    onDragLeave: (event: React.DragEvent) => {
+      if (!carriesFiles(event)) return;
+
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) setIsDragging(false);
+    },
+    onDragOver: (event: React.DragEvent) => {
+      if (!carriesFiles(event)) return;
+
+      event.preventDefault();
+      event.dataTransfer.dropEffect = isInteractive ? "copy" : "none";
+    },
+    onDrop: (event: React.DragEvent) => {
+      event.preventDefault();
+      dragDepthRef.current = 0;
+      setIsDragging(false);
+      pick(event.dataTransfer.files);
+    },
   };
+
+  const surfaceClassName = cn(
+    "group/dropzone bg-muted/60 ease-fluid flex w-full rounded-2xl p-1.5 text-start transition-[scale,background-color] duration-200 outline-none motion-reduce:transition-none",
+    "focus-visible:ring-ring/50 focus-visible:ring-3",
+    isInteractive && "hover:bg-muted cursor-pointer",
+    isDragging && "bg-muted scale-101 motion-reduce:scale-100",
+    disabled && "cursor-not-allowed",
+  );
+  const frameClassName = cn(
+    "border-border ease-fluid flex min-w-0 flex-1 items-center rounded-xl border border-dashed transition-colors duration-200 motion-reduce:transition-none",
+    compact
+      ? "flex-row gap-3 px-3 py-2.5"
+      : "min-h-48 flex-col justify-center gap-3 p-6 text-center",
+    isInteractive && "group-hover/dropzone:border-muted-foreground/40",
+    isDragging && "border-primary group-hover/dropzone:border-primary",
+    state === "error" && !isDragging && "border-destructive/40",
+  );
+  const iconClassName = cn(
+    "bg-background text-foreground ease-fluid flex shrink-0 items-center justify-center rounded-full shadow-xs ring-1 ring-black/8 transition-[translate,scale,background-color,color] duration-200 motion-reduce:transition-none dark:ring-white/10 [&_svg]:size-4",
+    compact ? "size-9" : "size-11",
+    isDragging &&
+      "bg-primary text-primary-foreground -translate-y-1 scale-110 motion-reduce:translate-y-0 motion-reduce:scale-100",
+    disabled && "text-muted-foreground",
+  );
+  const textClassName = cn(
+    "flex min-w-0 flex-col gap-1",
+    compact ? "flex-1" : "items-center",
+  );
+  const hintClassName =
+    "text-muted-foreground text-xs leading-relaxed text-pretty";
+
+  if (pending) {
+    return (
+      <div
+        aria-busy
+        className={surfaceClassName}
+        data-slot="file-dropzone"
+        {...dragProps}
+      >
+        <div className={frameClassName}>
+          <span aria-hidden className={iconClassName}>
+            <LoaderCircleIcon className="text-muted-foreground animate-spin motion-reduce:animate-none" />
+          </span>
+          <div className={cn(textClassName, "w-full max-w-xs")}>
+            <span className="text-sm font-medium">{t("uploading")}</span>
+            {progress !== null && (
+              <UploadProgress label={t("uploading")} progress={progress} />
+            )}
+          </div>
+          {!!onCancel && (
+            <Button
+              onClick={onCancel}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {t("cancel_upload")}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -243,7 +370,6 @@ export const FileDropzone = ({
         className="hidden"
         data-slot="file-input"
         disabled={!isInteractive}
-        id={inputId}
         multiple={multiple}
         onChange={event => {
           pick(event.target.files);
@@ -253,92 +379,35 @@ export const FileDropzone = ({
         tabIndex={-1}
         type="file"
       />
-      <label
-        className={cn(
-          "border-input ease-fluid flex items-center rounded-xl border border-dashed transition-colors duration-150 motion-reduce:transition-none",
-          compact
-            ? "flex-row flex-wrap gap-3 px-4 py-3 text-start"
-            : "flex-col justify-center gap-2 p-6 text-center",
-          isInteractive && "hover:bg-muted/50 cursor-pointer",
-          isDragging && "border-primary bg-primary/5",
-          state === "error" && "border-destructive/40",
-          disabled && "opacity-60",
-        )}
+      <button
+        // Not `disabled`: a disabled button drops drag events, and the browser
+        // would then open a dropped file in place of the page.
+        aria-disabled={disabled ? true : undefined}
+        className={surfaceClassName}
         data-dragging={isDragging ? "" : undefined}
         data-slot="file-dropzone"
-        htmlFor={inputId}
-        onDragEnter={event => {
-          if (!carriesFiles(event)) return;
-
-          event.preventDefault();
-          dragDepthRef.current += 1;
-          if (isInteractive) setIsDragging(true);
+        onClick={() => {
+          if (isInteractive) inputRef.current?.click();
         }}
-        onDragLeave={event => {
-          if (!carriesFiles(event)) return;
-
-          dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
-          if (dragDepthRef.current === 0) setIsDragging(false);
-        }}
-        onDragOver={event => {
-          if (!carriesFiles(event)) return;
-
-          event.preventDefault();
-          event.dataTransfer.dropEffect = isInteractive ? "copy" : "none";
-        }}
-        onDrop={event => {
-          event.preventDefault();
-          endDrag();
-          pick(event.dataTransfer.files);
-        }}
+        type="button"
+        {...dragProps}
       >
-        {pending ? (
-          <>
-            <LoaderCircleIcon
-              aria-hidden
-              className="text-muted-foreground size-5 animate-spin motion-reduce:animate-none"
-            />
-            <span className="text-muted-foreground text-sm">
-              {t("uploading")}
+        <span className={frameClassName}>
+          <span aria-hidden className={iconClassName}>
+            <UploadIcon />
+          </span>
+          <span className={textClassName}>
+            <span className="text-sm font-medium text-balance">
+              {disabled && disabledLabel ? disabledLabel : promptLabel}
             </span>
-            {progress !== null && (
-              <div className="w-full max-w-xs">
-                <UploadProgress label={t("uploading")} progress={progress} />
-              </div>
+            {!!constraints && (
+              <span className={hintClassName}>
+                <FileConstraintsHint {...constraints} />
+              </span>
             )}
-            {!!onCancel && (
-              <Button
-                onClick={event => {
-                  event.stopPropagation();
-                  onCancel();
-                }}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                {t("cancel_upload")}
-              </Button>
-            )}
-          </>
-        ) : (
-          <>
-            <UploadIcon aria-hidden className="text-muted-foreground size-5" />
-            <span className="text-muted-foreground text-sm text-balance">
-              {disabled ? disabledLabel : promptLabel}
-            </span>
-            <Button
-              className={cn(compact && "ms-auto")}
-              disabled={disabled}
-              onClick={() => inputRef.current?.click()}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              {t(multiple ? "choose_many" : "choose")}
-            </Button>
-          </>
-        )}
-      </label>
+          </span>
+        </span>
+      </button>
     </>
   );
 };
@@ -383,41 +452,67 @@ export const FileCard = ({
 );
 
 export const FileCardSkeleton = ({
+  className,
   leading,
   name,
   onCancel,
   progress = null,
   size,
+  style,
 }: {
+  className?: string;
   leading?: React.ReactNode;
   name: string;
   onCancel?: () => void;
   progress?: null | number;
   size: number;
+  style?: React.CSSProperties;
 }) => {
   const t = useTranslations("core.global.file");
+  const percent = progress === null ? null : Math.round(progress * 100);
 
   return (
-    <Attachment className="w-full" state="uploading">
+    <Attachment
+      className={cn("isolate w-full", className)}
+      state="uploading"
+      style={style}
+    >
+      {percent !== null && (
+        <span
+          aria-hidden
+          className="absolute inset-0 -z-10 overflow-hidden rounded-xl"
+        >
+          <span
+            className="bg-primary/10 ease-fluid block h-full w-full origin-left transition-transform duration-300 motion-reduce:transition-none rtl:origin-right"
+            data-slot="file-progress-fill"
+            style={{ transform: `scaleX(${progress})` }}
+          />
+        </span>
+      )}
       {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
-      <AttachmentMedia variant="image">
-        <Skeleton className="size-full rounded-none" />
+      <AttachmentMedia>
+        <FileIcon aria-hidden />
       </AttachmentMedia>
-      <AttachmentContent className="flex flex-col gap-1">
+      <AttachmentContent>
         <AttachmentTitle>{name}</AttachmentTitle>
-        <AttachmentDescription className="mt-0">
+        <AttachmentDescription>
           {t("uploading")} · {formatBytes(size)}
         </AttachmentDescription>
-        {progress !== null && (
-          <UploadProgress
-            label={t("upload_progress_named", { name })}
-            progress={progress}
-          />
-        )}
       </AttachmentContent>
       <AttachmentActions className="gap-1">
-        {progress === null && (
+        {percent === null ? (
           <Spinner aria-label={t("uploading")} className="mx-1.5" />
+        ) : (
+          <span
+            aria-label={t("upload_progress_named", { name })}
+            aria-valuemax={100}
+            aria-valuemin={0}
+            aria-valuenow={percent}
+            className="text-muted-foreground w-10 text-end text-xs tabular-nums"
+            role="progressbar"
+          >
+            {percent}%
+          </span>
         )}
         {!!onCancel && (
           <AttachmentAction
@@ -449,7 +544,7 @@ export const FileCardFailed = ({
   const t = useTranslations("core.global.file");
 
   return (
-    <Attachment className="w-full" state="error">
+    <Attachment className="bg-destructive/5 w-full" state="error">
       {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
       <AttachmentMedia>
         <TriangleAlertIcon aria-hidden />

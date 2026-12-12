@@ -6,6 +6,7 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 
 import { AutoFormDesc } from "@/components/form/common/desc";
 import { AutoFormTip } from "@/components/form/common/tip";
+import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormMessage } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
@@ -101,7 +102,11 @@ export const SocialImageField = ({
             variant="outline"
           >
             <ImagesIcon aria-hidden="true" />
-            {value.fileId === null ? tImage("choose") : tImage("replace")}
+            <ActionSwapText
+              value={value.fileId === null ? "choose" : "replace"}
+            >
+              {value.fileId === null ? tImage("choose") : tImage("replace")}
+            </ActionSwapText>
           </Button>
         </div>
       ) : null}

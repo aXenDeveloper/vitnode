@@ -35,11 +35,16 @@ const content = (hidden: boolean): BlogPostAnswer["resolution"] => ({
 
 describe("blogPostQueryOptions", () => {
   it.each<[string, number, BlogPostAnswer]>([
-    ["a published article", 1, { item: ITEM, resolution: content(false) }],
+    [
+      "a published article",
+      1,
+      { accessRequired: false, item: ITEM, resolution: content(false) },
+    ],
     [
       "a redirect",
       1,
       {
+        accessRequired: false,
         item: null,
         resolution: { location: "/blog/new", status: 308, type: "redirect" },
       },
@@ -47,9 +52,13 @@ describe("blogPostQueryOptions", () => {
     [
       "a hidden article only staff see",
       2,
-      { item: ITEM, resolution: content(true) },
+      { accessRequired: false, item: ITEM, resolution: content(true) },
     ],
-    ["a miss", 2, { item: null, resolution: { type: "not_found" } }],
+    [
+      "a miss",
+      2,
+      { accessRequired: false, item: null, resolution: { type: "not_found" } },
+    ],
   ])("loading %s twice asks the API %i time(s)", async (_, calls, answer) => {
     const queryClient = createVitNodeQueryClient();
     const queryFn = vi.fn(async () => await Promise.resolve(answer));

@@ -173,6 +173,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
     commentCount: loaderData.commentCount,
     follow: <TopicFollowButton topicId={topic.id} />,
     forumMetadata,
+    forumStats: loaderData.forumStats,
     onCommentsClick: followAnchor,
     onReactionsClick: followAnchor,
     starter: topic.author,

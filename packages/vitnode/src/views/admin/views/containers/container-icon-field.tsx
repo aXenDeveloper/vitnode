@@ -12,10 +12,7 @@ import { useTranslations } from "use-intl";
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 
 import { AutoFormLabel } from "@/components/form/common/label";
-import {
-  FileConstraintsLine,
-  FileDropzone,
-} from "@/components/form/fields/file-shared";
+import { FileDropzone } from "@/components/form/fields/file-shared";
 import { Button } from "@/components/ui/button";
 import { EmojiIconPicker } from "@/components/ui/emoji-icon-picker";
 import { FormControl, FormMessage } from "@/components/ui/form";
@@ -149,6 +146,10 @@ export const AutoFormContainerIcon = ({
         <div className="flex flex-col gap-2">
           <FileDropzone
             accept={CONTENT_CONTAINER_ICON_MIME_TYPES.join(",")}
+            constraints={{
+              allowedMimeTypes: CONTENT_CONTAINER_ICON_MIME_TYPES,
+              maxBytes,
+            }}
             onPick={files => {
               const [file] = files;
               if (file) void upload(file);
@@ -156,10 +157,6 @@ export const AutoFormContainerIcon = ({
             pending={isUploading}
             promptLabel={t("drop")}
             state={isUploading ? "uploading" : hasFailed ? "error" : "idle"}
-          />
-          <FileConstraintsLine
-            allowedMimeTypes={CONTENT_CONTAINER_ICON_MIME_TYPES}
-            maxBytes={maxBytes}
           />
         </div>
       )}

@@ -9,6 +9,7 @@ const LIGHT_TOKENS = `
   --primary: oklch(0.52 0.2 264);
   --destructive: oklch(0.565 0.209 27);
   --success: oklch(0.6 0.14 155);
+  --warning: oklch(0.56 0.13 65);
   --code-bg: oklch(0.965 0.006 258);
   --elevation: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 3px rgb(0 0 0 / 0.05), 0 12px 32px -12px rgb(0 0 0 / 0.12);
   --elevation-flat: 0 0 0 1px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.04);
@@ -25,6 +26,7 @@ const DARK_TOKENS = `
   --primary: oklch(0.7 0.14 264);
   --destructive: oklch(0.709 0.17 27);
   --success: oklch(0.78 0.13 155);
+  --warning: oklch(0.83 0.14 80);
   --code-bg: oklch(0.175 0.014 258);
   --elevation: 0 0 0 1px rgb(255 255 255 / 0.08);
   --elevation-flat: 0 0 0 1px rgb(255 255 255 / 0.08);
@@ -110,7 +112,11 @@ code { font-family: var(--font-mono); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 10px 12px; }
 .bar-count { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .bar-count span { color: var(--muted-foreground); font-weight: 400; }
-.status-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--card); box-shadow: var(--elevation-flat); font-size: 13px; white-space: nowrap; }
+.status-pill { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--card); box-shadow: var(--elevation-flat); font-size: 13px; white-space: nowrap; }
+.status-pill:not(:has(.channel)) { padding-inline-end: 12px; }
+.channel { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 500; }
+.channel.is-warning { box-shadow: none; background: color-mix(in oklab, var(--warning) 16%, transparent); color: var(--warning); }
+.channel .icon { width: 12px; height: 12px; }
 .card { display: flex; flex-direction: column; gap: 28px; padding: 24px 20px; border-radius: 16px; background: var(--card); box-shadow: var(--elevation-flat); }
 .top { display: flex; flex-direction: column; gap: 12px; }
 .badges { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }

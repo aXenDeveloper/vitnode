@@ -12,12 +12,28 @@ Content Engine pieces - a [container](/docs/content-engine/containers) for the
 forums, two content types and a [thread](/docs/content-engine/threads) - so
 everything you learn here works the same way in your own plugins.
 
-<Callout type="info" title="Lives in the monorepo">
-  The plugin is `private: true` and ships with the VitNode repository, like the
-  `newsroom` plugin. It is not published to npm yet.
-</Callout>
-
 <Steps>
+  <Step>
+
+### Install the package
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install @vitnode/forum">
+
+```bash tab="bun"
+bun add @vitnode/forum@canary
+```
+
+```bash tab="pnpm"
+pnpm add @vitnode/forum@canary
+```
+
+```bash tab="npm"
+npm install @vitnode/forum@canary
+```
+
+</Tabs>
+
+  </Step>
   <Step>
 
 ### Enable the API plugin

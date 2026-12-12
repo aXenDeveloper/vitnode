@@ -5,16 +5,28 @@
 
 @source '../../node_modules/fumadocs-ui/dist/**/*.js';
 
-:root:not(.dark) #fd-spacious-layout {
+/* One surface: the frame around the page panel matches the sidebar and the
+   site header in both themes instead of Fumadocs' card color. */
+#fd-spacious-layout {
   background-color: var(--color-fd-background);
 }
 
-:root:not(.dark) #nd-sidebar {
+#nd-sidebar {
   background-color: var(--background);
   --color-fd-accent: var(--accent);
 }
 
+/* Fumadocs rounds the panel with a sticky shadow on its header, which we hide
+   on wide screens, so the panel rounds its own corners instead. */
+#nd-page-panel > header::before {
+  content: none;
+}
+
 @media (width >= 48rem) {
+  #nd-page-panel {
+    border-radius: var(--radius-2xl);
+  }
+
   #nd-sidebar > div > div:first-child,
   #nd-page-panel button[aria-controls='nd-sidebar'] {
     display: none;
@@ -32,6 +44,7 @@
 
   #nd-page-panel > div {
     padding-top: --spacing(4);
+    border-radius: inherit;
   }
 }
 

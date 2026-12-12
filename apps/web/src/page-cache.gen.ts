@@ -16,6 +16,14 @@
 
 import type { PageCacheRouteTable } from '@vitnode/core/page-cache/policy'
 
+// `define`d by the `vitnode:plugin-routes` Vite plugin, so it is always a string,
+// whatever other ambient types (Bun's, say) say about `import.meta.env`.
+declare global {
+  interface ImportMetaEnv {
+    readonly VITNODE_BUILD_ID: string
+  }
+}
+
 export const pageCacheBuildId: string = import.meta.env.VITNODE_BUILD_ID
 
 export const pageCacheRoutes: PageCacheRouteTable = [

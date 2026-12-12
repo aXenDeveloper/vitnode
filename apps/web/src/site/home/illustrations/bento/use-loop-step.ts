@@ -9,7 +9,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
  * finished frame. `cycle` counts completed loops, for feeds that gain an item
  * each time round.
  */
-export const useLoopStep = (durations: readonly number[]) => {
+export const useLoopStep = (durations: readonly number[], isPaused = false) => {
   const ref = useRef<HTMLDivElement>(null)
   const lastStep = durations.length - 1
   const [state, setState] = useState({ cycle: 0, step: lastStep })
@@ -18,7 +18,7 @@ export const useLoopStep = (durations: readonly number[]) => {
   useEffect(() => {
     const node = ref.current
 
-    if (!node || window.matchMedia(REDUCED_MOTION).matches) return
+    if (!node || isPaused || window.matchMedia(REDUCED_MOTION).matches) return
 
     let timer: number | undefined
 
@@ -61,7 +61,7 @@ export const useLoopStep = (durations: readonly number[]) => {
       observer.disconnect()
       stop()
     }
-  }, [durations])
+  }, [durations, isPaused])
 
   return { ...state, ref }
 }

@@ -1,8 +1,11 @@
 ---
 title: Comparison
-description: A before/after slider. Drag, tap or use the arrow keys to reveal one image over another.
+description: A before/after slider. Drag, tap or use the arrow keys to reveal one image over another, with a divider that bends as it moves.
 icon: Columns2
 ---
+
+Use `Comparison` to show two versions of the same picture, like a photo before
+and after editing, or a screen in light and dark themes.
 
 ## Preview
 
@@ -15,56 +18,79 @@ import {
   Comparison,
   ComparisonHandle,
   ComparisonItem,
+  ComparisonLabel,
 } from '@vitnode/core/components/ui/comparison'
 ```
 
 ```tsx
-<Comparison aria-label="Before and after" className="aspect-video">
+<Comparison
+  aria-label="Photo, before and after editing"
+  className="aspect-video"
+>
   <ComparisonItem position="left">
     <img alt="" draggable={false} src={before} />
   </ComparisonItem>
   <ComparisonItem position="right">
     <img alt="" draggable={false} src={after} />
   </ComparisonItem>
+  <ComparisonLabel position="left">Before</ComparisonLabel>
+  <ComparisonLabel position="right">After</ComparisonLabel>
   <ComparisonHandle />
 </Comparison>
 ```
 
-`position="left"` is the image left of the handle, `right` the one on its
+`position="left"` is the image left of the divider, `right` the one on its
 right. Images fill their item with `object-cover`, so give `Comparison` a size
-or aspect ratio.
+or aspect ratio. Labels are optional; each one fades out as the divider covers
+its side. Pass translated text to them, like any other UI string.
 
-Tap somewhere new and the handle glides there, then follows your finger one to
-one. Keyboard steps glide too.
+## How it moves
+
+- **Drag** anywhere on the image. Press on the divider and it stays under the
+  pointer; press anywhere else and it glides there first.
+- **Tap** on a phone to glide the divider to that spot. A drag starts only when
+  the finger moves sideways, so swiping up and down still scrolls the page.
+- **Bend**: the divider's ends trail its middle in proportion to its speed, and
+  the cut between the images follows the same curve.
+- **Hint**: the first time the slider is 60% in view, the divider sweeps right
+  and left once to show it can move. The sweep does not change the position,
+  and any input stops it. Turn it off with `hint={false}`.
 
 ## Hover mode
 
 <Preview name="comparison-hover" />
 
-With `mode="hover"` the handle follows the pointer, no click needed. Fun for
-quick looks; stick with dragging for anything precise.
+With `mode="hover"` the divider follows the pointer, no click needed. Fun for
+quick looks; stick with dragging for anything precise. Hover mode has no grip
+and no hint.
 
-## Starting point and changes
+## Controlled position
+
+`position` runs from 0 (all right image) to 100 (all left image). Read it with
+`onPositionChange`, start it with `defaultPosition`, or control it with
+`position`:
 
 ```tsx
-<Comparison defaultPosition={30} onPositionChange={setPosition}>
+const [position, setPosition] = React.useState(30)
+
+<Comparison onPositionChange={setPosition} position={position}>
   ...
 </Comparison>
 ```
 
-`position` runs from 0 (all right image) to 100 (all left image).
+A new `position` from outside glides the divider there. `disabled` locks it in
+place.
 
 ## Custom handle
 
 <Preview name="comparison-handle" />
 
-Pass children to `ComparisonHandle` to draw your own. It still moves with the
-slider.
+Pass children to `ComparisonHandle` to draw your own grip. The divider line
+stays and still moves and bends with the slider.
 
 ```tsx
 <ComparisonHandle>
-  <div className="bg-primary absolute inset-y-0 w-0.5" />
-  <div className="bg-primary text-primary-foreground relative flex size-8 items-center justify-center rounded-full">
+  <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full">
     <ChevronsLeftRightIcon className="size-4" />
   </div>
 </ComparisonHandle>
@@ -72,33 +98,65 @@ slider.
 
 ## Accessibility
 
-- The comparison is a slider. Arrow keys move 5% (10% with <kbd>Shift</kbd>);
-  <kbd>Home</kbd> and <kbd>End</kbd> jump to the ends.
-- Screen readers hear the position as a percentage. Name it with `aria-label`.
-- Images are decorative (`alt=""`). Describe the comparison in the label or a
-  caption.
-- Dragging sideways never blocks vertical page scrolling on phones.
-- With reduced motion, the handle jumps instead of gliding.
+- The comparison is a slider. Arrow keys move 1% (10% with <kbd>Shift</kbd>),
+  <kbd>Page Up</kbd> and <kbd>Page Down</kbd> move 10%, <kbd>Home</kbd> and
+  <kbd>End</kbd> jump to the ends.
+- Screen readers hear the position as a percentage. Name it with `aria-label`;
+  the default is "Comparison slider" in the user's language.
+- Images and labels are hidden from screen readers (`alt=""`). Describe what
+  is compared in `aria-label` or a caption.
+- With reduced motion, the divider jumps instead of gliding, never bends, and
+  skips the hint.
 
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
+### Comparison
+
 <TypeTable
   type={{
     mode: {
-      description: 'Drag the handle, or have it follow the pointer.',
+      description: 'Drag the divider, or have it follow the pointer.',
       type: '"drag" | "hover"',
       default: '"drag"',
     },
     defaultPosition: {
-      description: 'Where the handle starts, from 0 to 100.',
+      description: 'Where the divider starts when uncontrolled, from 0 to 100.',
       type: 'number',
       default: '50',
     },
+    position: {
+      description: 'Controlled position, from 0 to 100.',
+      type: 'number',
+    },
     onPositionChange: {
-      description: 'Called with the new position as it moves.',
+      description: 'Called with the new position as the user moves it.',
       type: '(position: number) => void',
+    },
+    hint: {
+      description:
+        'Sweep the divider once when the slider first scrolls into view. Drag mode only.',
+      type: 'boolean',
+      default: 'true',
+    },
+    disabled: {
+      description:
+        'Locks the divider, removes it from the tab order and skips the hint.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
+
+### ComparisonItem and ComparisonLabel
+
+<TypeTable
+  type={{
+    position: {
+      description: 'Which side of the divider it belongs to.',
+      type: '"left" | "right"',
+      required: true,
     },
   }}
 />

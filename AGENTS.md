@@ -78,6 +78,8 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - Mobile-first. Semantic tokens (`bg-background`, `text-foreground`); 3–5 colors, no prominent purple/violet; overriding a background means overriding its text color.
 - Never change the primary colors: don't edit `--primary`/`--primary-foreground`, and don't add variants or text-only tokens (like a `--primary-text` for dark mode) that change how `text-primary`, `bg-primary` or `var(--primary)` look.
 - Every action button has a `lucide-react` icon (`aria-hidden`) before its label, except Cancel/dismiss. Text links underline on hover (`underline-offset-4 hover:underline`).
+- A button that stays on screen and switches state (Follow/Following, Pin/Unpin, Publish/Unpublish, Show/Hide) animates the change with `ActionSwapIcon` + `ActionSwapText` from `@vitnode/core/components/ui/action-swap` (keyed by a `value` naming the state), never a bare `{on ? <A /> : <B />}` swap; `ActionSwapButton` for local toggles. Not for buttons that close or leave, rotating chevrons, or `CopyButton`.
+- A number that changes on screen (counts, totals, prices, scores, live stats) rolls to its new value with `SlidingNumber` from `@vitnode/core/components/ui/sliding-number`; pass an `Intl.NumberFormat` as `formatter` for grouping, currency or units. Never hand-roll a count-up (`requestAnimationFrame`, timers, `textContent` writes, CSS counters) or swap the text bare. `Counter` already uses it.
 - Tailwind scale only (no `p-[16px]`); spacing with `gap-*`, never `space-*`, never mixing margin/padding with gap on one element; avoid floats/absolute positioning. Body text `leading-relaxed`, ≥14px; `text-balance`/`text-pretty` on headings.
 - After a UI change, check that content doesn't jump: on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.
 
@@ -85,6 +87,11 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 - Use the `vitnode-docs` skill for MDX docs in `apps/web/content/docs`. Docs call APIs with `fetcher`, never raw `fetch`. Never end a page with a "Next step" section — use `## Related`. Install commands go in bun/pnpm/npm `<Tabs>`.
 - Developer-facing exports of `@vitnode/core` and plugins need concise English JSDoc on the declaration (purpose, real constraints/runtime/`@throws`, per-property config docs, `@example` for major entry points). Update it in the same change as the behavior.
+
+### Pull requests
+
+- Target `canary` and prefix the PR title with a Conventional Commits type (`feat:`, `fix:`, `refactor:`, `perf:`, `docs:`, `style:`, `test:`, `chore:`, etc., with optional scope like `feat(forum): ...`) — enforced by `.github/workflows/lint-pr.yml` and used for auto-labeling.
+- When creating a PR on GitHub with UI or visual changes, take screenshots of the affected views/states and attach them to the PR description.
 
 ## Testing
 

@@ -2,6 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { SharePopover } from "@vitnode/core/components/share-popover";
 import { Button } from "@vitnode/core/components/ui/button";
+import { ContainerIcon } from "@vitnode/core/components/ui/container-icon";
 import {
   Drawer,
   DrawerContent,
@@ -18,6 +19,7 @@ import { cn } from "cn";
 import {
   ArrowRightIcon,
   MessageSquareIcon,
+  MessagesSquareIcon,
   PanelBottomOpenIcon,
   Share2Icon,
 } from "lucide-react";
@@ -26,9 +28,9 @@ import { useFormatter, useTranslations } from "use-intl";
 import { topicContentType } from "@/content/topic";
 import { manifest } from "@/manifest.gen";
 
-import type { Forum, ForumPerson } from "./forum-data";
+import type { Forum, ForumPerson, ForumStats } from "./forum-data";
 
-import { ForumIconTile } from "./forum-cover";
+import { ForumCover, ForumIconTile } from "./forum-cover";
 import { forumHref, topicHref } from "./forum-links";
 import { topicCommentsQueryOptions } from "./topic-comments";
 import { TopicPoints } from "./topic-points";
@@ -52,6 +54,15 @@ export interface TopicRailProps {
    * both.
    */
   forumMetadata: Forum["metadata"] | null;
+  /**
+   * The forum's counts (subforums included) and cover picture for the rail's
+   * card; `null` shows the card without them.
+   */
+  forumStats: null | {
+    comments: number;
+    cover: ForumStats["cover"];
+    topics: number;
+  };
   /** Scrolls to the comments, as the page's own `#comments` link does. */
   onCommentsClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
   /** Scrolls to the post's reactions, the `#reactions` target. */
@@ -146,6 +157,93 @@ const TopicShareButton = ({
 };
 
 /**
+ * The topic's forum in the rail, as a small copy of the forum page's header:
+ * the cover, the icon on its tile over it, the name, the description and the
+ * counts. The name is the link, stretched over the whole card.
+ */
+const ForumCoverCard = ({
+  color,
+  forumMetadata,
+  forumStats,
+  trail,
+}: Pick<
+  TopicRailProps,
+  "color" | "forumMetadata" | "forumStats" | "trail"
+>) => {
+  const t = useTranslations("@vitnode/forum.forums");
+  const forum = trail.at(-1);
+  if (!forum || !forumMetadata) {
+    return (
+      <ForumCard color={color} forumMetadata={forumMetadata} trail={trail} />
+    );
+  }
+  const parent = trail.length > 1 ? trail.at(-2) : null;
+  const forumColor = color ?? "var(--primary)";
+  const number = (chunks: React.ReactNode) => (
+    <span className="text-foreground font-medium">{chunks}</span>
+  );
+
+  return (
+    <div
+      className="group bg-card has-[a:focus-visible]:ring-ring relative isolate flex flex-col overflow-hidden rounded-xl border shadow-xs transition-[border-color,scale] duration-150 ease-out hover:border-[color-mix(in_oklch,var(--forum)_40%,var(--border))] has-[a:active]:scale-99 has-[a:focus-visible]:ring-2"
+      style={{ "--forum": forumColor } as React.CSSProperties}
+    >
+      <ForumCover
+        className="h-20"
+        color={forumColor}
+        media={forumStats?.cover ?? null}
+      />
+      <div className="-mt-8 flex flex-col gap-3 px-4 pb-4">
+        {/* Positioned, so it paints over the cover's picture. */}
+        <ForumIconTile
+          className="bg-card relative size-16"
+          forum={{ metadata: forumMetadata }}
+          glyphClassName="*:size-7 *:text-3xl"
+        />
+        <div className="flex min-w-0 flex-col gap-1">
+          {parent ? (
+            <span className="text-muted-foreground truncate text-xs">
+              {parent.name}
+            </span>
+          ) : null}
+          <HrefLink
+            className="text-foreground flex items-center gap-1.5 text-lg font-semibold tracking-tight outline-none after:absolute after:inset-0"
+            href={forumHref(forum.slug)}
+          >
+            <span className="truncate">{forum.name}</span>
+            <ArrowRightIcon
+              aria-hidden="true"
+              className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5"
+            />
+          </HrefLink>
+          {forumMetadata.description ? (
+            <p
+              className="text-muted-foreground line-clamp-2 leading-relaxed text-pretty"
+              title={forumMetadata.description}
+            >
+              {forumMetadata.description}
+            </p>
+          ) : null}
+        </div>
+        {forumStats ? (
+          <div className="text-muted-foreground flex flex-wrap gap-1.5 tabular-nums">
+            <span className="bg-muted rounded-full px-3 py-1">
+              {t.rich("card.topics", { count: forumStats.topics, n: number })}
+            </span>
+            <span className="bg-muted rounded-full px-3 py-1">
+              {t.rich("card.comments", {
+                count: forumStats.comments,
+                n: number,
+              })}
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
+/**
  * The topic's forum as a card washed in the forum's color, with its
  * description in two lines under the name. The name is the link, stretched
  * over the whole card, so the link reads as the forum's name alone.
@@ -173,11 +271,16 @@ export const ForumCard = ({
         className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,color-mix(in_oklch,var(--forum)_16%,transparent),transparent_70%)] select-none"
       />
       {forumMetadata ? (
-        <ForumIconTile
-          className="bg-card size-11 rounded-lg"
-          forum={{ metadata: forumMetadata }}
-          glyphClassName="*:size-5 *:text-xl"
-        />
+        <span
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center text-[color-mix(in_oklch,var(--forum)_85%,var(--foreground))]"
+        >
+          <ContainerIcon
+            className="size-7 rounded-md text-2xl"
+            fallback={<MessagesSquareIcon className="size-6" />}
+            value={forumMetadata.icon}
+          />
+        </span>
       ) : null}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         {parent ? (
@@ -233,9 +336,10 @@ export const TopicRail = ({
 
   return (
     <div className="flex flex-col gap-4 text-sm">
-      <ForumCard
+      <ForumCoverCard
         color={props.color}
         forumMetadata={props.forumMetadata}
+        forumStats={props.forumStats}
         trail={props.trail}
       />
 

@@ -194,7 +194,7 @@ const MobilePreview = ({
 
   return (
     <div
-      className="bg-card text-card-foreground w-full overflow-hidden rounded-lg border"
+      className="bg-muted/50 text-foreground w-full overflow-hidden rounded-lg border p-3"
       ref={barRef}
     >
       <nav aria-label={t("mobile")}>

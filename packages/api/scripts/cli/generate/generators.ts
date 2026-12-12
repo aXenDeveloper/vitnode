@@ -32,6 +32,7 @@ import {
   arrayValue,
   findConstInit,
   isExported,
+  isValueProperty,
   listImports,
   objectValue,
   stringValue,
@@ -573,12 +574,7 @@ export const readAdminPermissions = (
 
   const modules = new Map<string, string[]>();
   for (const property of adminObject.properties) {
-    if (
-      property.type !== "Property" ||
-      property.computed ||
-      property.kind !== "init" ||
-      property.method
-    ) {
+    if (!isValueProperty(property) || property.computed) {
       return {
         reason: "the admin permissions have a computed key, getter or method",
         status: "unresolved",

@@ -379,6 +379,12 @@ heading, so later sessions can see the trend.
 | A paid layer in the future | Shapes sponsor copy and the "$0, forever" line | None; sponsors only |
 | Is "company management" a real target | No code exists for it | Shown as "Team workspace, build it", not in the hero |
 
+## Solutions page decision
+
+Use Stories for `/solutions`, linked from the homepage company section. Pair
+each customer problem with a nine-second, click-to-play tour and a guide.
+Keep the stories on one page rather than requiring a playlist or a goal picker.
+
 ## Related
 
 - `apps/web/src/site/home/home-content.tsx`: home page sections.

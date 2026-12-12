@@ -1,4 +1,5 @@
 import { RichTextContent } from "@vitnode/core/components/rich-text";
+import { ActionSwapText } from "@vitnode/core/components/ui/action-swap";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
@@ -182,11 +183,17 @@ export const TranslateMissingButton = ({
       variant={variant}
     >
       <SparklesIcon aria-hidden />
-      {pending
-        ? t("ai.translating")
-        : missing.length > 0
-          ? t("translate.missing_fields")
-          : t("translate.update_changed")}
+      <ActionSwapText
+        value={
+          pending ? "translating" : missing.length > 0 ? "missing" : "changed"
+        }
+      >
+        {pending
+          ? t("ai.translating")
+          : missing.length > 0
+            ? t("translate.missing_fields")
+            : t("translate.update_changed")}
+      </ActionSwapText>
     </Button>
   );
 };
