@@ -1,0 +1,223 @@
+---
+title: Action Swap
+description: Swap a button's icon and label when its state changes, with a blur, roll, per-letter cascade or letter morph, while the button width glides to fit.
+icon: Repeat
+---
+
+Action Swap animates a button from one state to the next, like Follow →
+Following or Pin → Unpin. The old icon and label leave while the new ones
+arrive in the same spot, and the button's width glides instead of jumping.
+
+## Preview
+
+<Preview name="action-swap" />
+
+## Usage
+
+```ts
+import {
+  ActionSwapButton,
+  ActionSwapIcon,
+  ActionSwapText,
+} from '@vitnode/core/components/ui/action-swap'
+```
+
+## Swap inside a Button
+
+<Preview name="action-swap-composed" />
+
+Most buttons show state that comes from the server: a follow, a pin, a
+publication. Keep the regular `Button`, and wrap its icon in `ActionSwapIcon`
+and its label in `ActionSwapText`. Give both a `value` that names the state; a
+new `value` plays the swap.
+
+```tsx
+<Button
+  isLoading={mutation.isPending}
+  onClick={() => mutation.mutate({ pinned: !pinned })}
+  variant="outline"
+>
+  <ActionSwapIcon value={pinned ? 'unpin' : 'pin'}>
+    {pinned ? <PinOffIcon /> : <PinIcon />}
+  </ActionSwapIcon>
+  <ActionSwapText value={pinned ? 'unpin' : 'pin'}>
+    {pinned ? t('unpin') : t('pin')}
+  </ActionSwapText>
+</Button>
+```
+
+`isLoading` still works: the spinner covers the button while the request runs,
+and the swap plays when the new state arrives.
+
+## Local toggles
+
+For a state that lives only in the browser, like play/pause or list/grid,
+`ActionSwapButton` steps through `items` on each press. It takes every
+[Button](/docs/ui/button) prop except `children`.
+
+```tsx
+<ActionSwapButton
+  items={[
+    { id: 'play', icon: <PlayIcon />, label: t('play') },
+    { id: 'pause', icon: <PauseIcon />, label: t('pause') },
+  ]}
+  onValueChange={(id) => setPlaying(id === 'pause')}
+  variant="outline"
+/>
+```
+
+On icon sizes only the icon shows. Give each item an `ariaLabel`, so the
+button's name follows its state.
+
+```tsx
+<ActionSwapButton
+  aria-label={t('show_grid')}
+  items={[
+    {
+      ariaLabel: t('show_grid'),
+      id: 'list',
+      icon: <ListIcon />,
+      label: 'List',
+    },
+    {
+      ariaLabel: t('show_list'),
+      id: 'grid',
+      icon: <LayoutGridIcon />,
+      label: 'Grid',
+    },
+  ]}
+  size="icon"
+  variant="ghost"
+/>
+```
+
+Pass `value` to control it, or `cycle={false}` to keep the item and handle the
+press yourself. `event.preventDefault()` in your `onClick` also skips the step.
+
+## Animations
+
+<Preview name="action-swap-animations" />
+
+| Animation | Use it for                                                                      |
+| --------- | ------------------------------------------------------------------------------- |
+| `blur`    | The default. Most toggles: follow, pin, publish, show/hide.                     |
+| `roll`    | States that count up or move forward, like Send → Sent.                         |
+| `cascade` | A short, playful label. Rolls a string one letter at a time.                    |
+| `morph`   | Labels that share letters, like Copy → Copied. Shared letters glide into place. |
+
+`cascade` and `morph` need a plain string label. Icons and other labels play
+`roll`.
+
+## When to use it
+
+- Use it when one button switches between two or more states and stays on
+  screen: Follow/Following, Pin/Unpin, Publish/Unpublish, Show/Hide.
+- Don't use it for an icon that only rotates, like a chevron on a
+  disclosure. Rotate the icon and swap only the label with `ActionSwapText`.
+- Don't use it for a button that closes or leaves the screen after the press.
+  Nobody sees the swap.
+- `CopyButton` already swaps its icon for a drawn check mark. Don't wrap it.
+
+## Accessibility
+
+- Screen readers hear only the current label, never both during the swap.
+- The icon is decorative (`aria-hidden`). The label or `aria-label` names the
+  action.
+- With reduced motion, the swap is a plain crossfade and the width snaps.
+- The width glides only when `value` changes. Font loading or a parent
+  resizing never animates the button.
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+### ActionSwapIcon and ActionSwapText
+
+<TypeTable
+  type={{
+    value: {
+      description: 'Names the current state. A new value plays the swap.',
+      type: 'string',
+      required: true,
+    },
+    children: {
+      description: 'The icon or label for the current state.',
+      type: 'ReactNode',
+      required: true,
+    },
+    animation: {
+      description: 'How the old content leaves and the new content arrives.',
+      type: "'blur' | 'roll' | 'cascade' | 'morph'",
+      default: "'blur'",
+    },
+    className: { description: 'Classes on the wrapper.', type: 'string' },
+  }}
+/>
+
+### ActionSwapButton
+
+<TypeTable
+  type={{
+    items: {
+      description:
+        'The states the button steps through: `{ id, label, icon?, ariaLabel? }`.',
+      type: 'ActionSwapItem[]',
+      required: true,
+    },
+    value: {
+      description: 'The active item id, for controlled use.',
+      type: 'string',
+    },
+    defaultValue: {
+      description: 'The first active item id when uncontrolled.',
+      type: 'string',
+      default: 'items[0].id',
+    },
+    onValueChange: {
+      description:
+        'Called with the next item when a press advances the button.',
+      type: '(value: string, item: ActionSwapItem) => void',
+    },
+    cycle: {
+      description:
+        'Advance to the next item on each press, wrapping at the end.',
+      type: 'boolean',
+      default: 'true',
+    },
+    animation: {
+      description: 'How the icon and label swap.',
+      type: "'blur' | 'roll' | 'cascade' | 'morph'",
+      default: "'blur'",
+    },
+    variant: {
+      description: 'Button variant.',
+      type: 'default | outline | secondary | ghost | destructive | success | warning | link',
+      default: 'default',
+    },
+    size: {
+      description: 'Button size. Icon sizes show only the icon.',
+      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
+      default: 'default',
+    },
+  }}
+/>
+
+## Related
+
+<Cards>
+  <Card
+    title="Motion"
+    href="/docs/ui/motion"
+    description="Easing, timing, springs and reduced motion."
+  />
+  <Card
+    title="Button"
+    href="/docs/ui/button"
+    description="Variants, sizes and loading state."
+  />
+  <Card
+    title="Copy Button"
+    href="/docs/ui/copy-button"
+    description="Copies text and swaps its icon for a check mark."
+  />
+</Cards>

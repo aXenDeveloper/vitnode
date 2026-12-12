@@ -43,13 +43,13 @@
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2008",
-    "typescript": "^6.0.0 || ^7.1.0-beta"
+    "typescript": "^6.0.0 || ^7.1.1-rc"
   },
   "devDependencies": {
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "typescript": "7.1.0-beta"
+    "typescript": "7.1.1-rc"
   },
   "dependencies": {
     "eslint-plugin-perfectionist": "^5.14.0",

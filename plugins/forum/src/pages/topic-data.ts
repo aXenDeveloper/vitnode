@@ -29,11 +29,13 @@ import { topicContentType } from "@/content/topic";
 import { forumTopicPage } from "@/editable-pages/forum-topic";
 import { manifest } from "@/manifest.gen";
 
+import { forumBranchSummary } from "./forum-cover";
 import { zodPerson } from "./forum-data";
 import { topicHref } from "./forum-links";
 import { queryTopicPermissions } from "./forum-permissions";
 import {
   forumQueryKeys,
+  forumStatsQueryOptions,
   isSharedResponse,
   queryForum,
   TOPIC_STALE_TIME,
@@ -153,38 +155,52 @@ export const loadTopic = async (
   }
   const topic = contentPageItem(loaded.topic);
 
-  const [forum, , comments, ogImage, viewCounts] = await Promise.all([
-    queryForum(queryClient, String(topic.forum), locale).catch(() => null),
-    // A failure only leaves the title without its pin.
-    queryClient.query(topicPinnedQueryOptions(topic.id)).catch(() => false),
-    // A failure leaves the section to show its own error instead of breaking
-    // the page.
-    queryClient
-      .infiniteQuery(topicCommentsQueryOptions(topic.id))
-      .catch(() => null),
-    queryClient.query(topicOgImageQueryOptions(topic.id)).catch(() => null),
-    // The rail's view count renders on the server; the browser's own view
-    // replaces it with the live count. A failure leaves the tile to wait.
-    queryClient
-      .query(
-        contentViewCountsQueryOptions({
-          contentTypeId: topicContentType.id,
-          ids: [topic.id],
-          locale,
-        }),
-      )
-      .catch(() => null),
-    // The visitor's own actions and composer (a closed topic stays open to
-    // moderators), so they render on the server instead of swapping in.
-    queryTopicPermissions(queryClient, [topic.id]),
-    // The viewer's Follow, so a member sees it on the server instead of a
-    // skeleton; skipped for guests and shared renders.
-    queryContentFollow(queryClient, topicFollowConfig(topic.id)),
-    // Never throws: without a layout the page renders without its zones.
-    loadPageWidgets(queryClient, forumTopicPage),
-  ]);
+  const [forum, , comments, ogImage, viewCounts, forumStats] =
+    await Promise.all([
+      queryForum(queryClient, String(topic.forum), locale).catch(() => null),
+      // A failure only leaves the title without its pin.
+      queryClient.query(topicPinnedQueryOptions(topic.id)).catch(() => false),
+      // A failure leaves the section to show its own error instead of breaking
+      // the page.
+      queryClient
+        .infiniteQuery(topicCommentsQueryOptions(topic.id))
+        .catch(() => null),
+      queryClient.query(topicOgImageQueryOptions(topic.id)).catch(() => null),
+      // The rail's view count renders on the server; the browser's own view
+      // replaces it with the live count. A failure leaves the tile to wait.
+      queryClient
+        .query(
+          contentViewCountsQueryOptions({
+            contentTypeId: topicContentType.id,
+            ids: [topic.id],
+            locale,
+          }),
+        )
+        .catch(() => null),
+      // Shared with /forum and cached: the rail's forum counts and cover. A
+      // failure leaves the card without them.
+      queryClient.query(forumStatsQueryOptions()).catch(() => null),
+      // The visitor's own actions and composer (a closed topic stays open to
+      // moderators), so they render on the server instead of swapping in.
+      queryTopicPermissions(queryClient, [topic.id]),
+      // The viewer's Follow, so a member sees it on the server instead of a
+      // skeleton; skipped for guests and shared renders.
+      queryContentFollow(queryClient, topicFollowConfig(topic.id)),
+      // Never throws: without a layout the page renders without its zones.
+      loadPageWidgets(queryClient, forumTopicPage),
+    ]);
 
   const trail = forum ? [...forum.ancestors, forum.container] : [];
+  const forumSummary =
+    forum && forumStats
+      ? forumBranchSummary(
+          {
+            ...forum.container,
+            children: forum.children.map(child => ({ ...child, children: [] })),
+          },
+          new Map(forumStats.map(item => [item.forumId, item])),
+        )
+      : null;
   const commentRecords = (comments?.pages ?? []).flatMap(commentPage =>
     commentPage.items.flatMap(node => (node.record ? [node.record] : [])),
   );
@@ -225,6 +241,14 @@ export const loadTopic = async (
     description: excerptOf(plainText),
     /** The forum's color and icon, for the header's tile and glow. */
     forumMetadata: forum?.container.metadata ?? null,
+    /** The forum's counts and cover, as its own page header shows them. */
+    forumStats: forumSummary
+      ? {
+          comments: forumSummary.comments,
+          cover: forumSummary.cover,
+          topics: forumSummary.topics,
+        }
+      : null,
     locale,
     ogImage,
     topic,

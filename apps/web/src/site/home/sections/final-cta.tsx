@@ -6,18 +6,59 @@ import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import { SpacePet } from '@/site/home/illustrations/space-pet'
-import { InstallCommand } from '@/site/marketing/install-command'
+import {
+  CREATE_APP_COMMANDS,
+  InstallCommand,
+} from '@/site/marketing/install-command'
 import { ParallaxDust } from '@/site/marketing/parallax-dust'
 import { BUTTON, headingMark } from '@/site/marketing/shared'
+import {
+  PACKAGE_MANAGERS,
+  usePackageManager,
+} from '@/site/marketing/use-package-manager'
 
 /** Three true lines before the button, for a reader who needs a last reason. */
 const POINTS = ['core', 'agents', 'license'] as const
+
+/** The package manager the command is written for: one choice for the whole site. */
+const ManagerSwitch = () => {
+  const t = useTranslations('site.home.cta')
+  const [manager, setManager] = usePackageManager()
+
+  return (
+    <div
+      aria-label={t('package_manager')}
+      className="flex h-11 w-fit items-center gap-0.5 rounded-xl bg-white/10 p-1 ring-1 ring-white/20 pointer-coarse:h-13"
+      role="group"
+    >
+      {PACKAGE_MANAGERS.map((name) => (
+        <button
+          aria-pressed={name === manager}
+          className={cn(
+            'mk-press inline-flex h-full cursor-pointer touch-manipulation items-center rounded-lg px-3 font-mono text-sm transition-colors',
+            name === manager
+              ? 'bg-white text-blue-950'
+              : 'text-white/70 hover:text-white',
+          )}
+          key={name}
+          onClick={() => {
+            setManager(name)
+          }}
+          type="button"
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export const FinalCtaSection = () => {
   const t = useTranslations('site.home')
   // Tabby floats in the blue: its ship fires up when the main button is in reach, and it is delighted when the command is copied.
   const [isReady, setIsReady] = useState(false)
   const [copies, setCopies] = useState(0)
+  const [manager] = usePackageManager()
 
   return (
     <section
@@ -79,14 +120,19 @@ export const FinalCtaSection = () => {
             {t('hero.start')}
             <ArrowRight aria-hidden />
           </Link>
-          <InstallCommand
-            className="bg-white/10 text-white ring-white/20 [&_button]:text-white/70 [&_span]:text-white/60"
-            copiedLabel={t('hero.copied')}
-            copyLabel={t('hero.copy_command')}
-            onCopy={() => {
-              setCopies((count) => count + 1)
-            }}
-          />
+          {/* The switch before the command, so a longer command never moves it. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <ManagerSwitch />
+            <InstallCommand
+              className="bg-white/10 text-white ring-white/20 [&_button]:text-white/70 [&_span]:text-white/60"
+              command={CREATE_APP_COMMANDS[manager]}
+              copiedLabel={t('hero.copied')}
+              copyLabel={t('hero.copy_command')}
+              onCopy={() => {
+                setCopies((count) => count + 1)
+              }}
+            />
+          </div>
         </div>
 
         {/* In the flow on phones, so it never covers the text; beside the text on wide screens. */}

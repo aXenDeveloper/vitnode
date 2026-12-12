@@ -1,18 +1,21 @@
 import type {
   Expression,
   ObjectExpression,
+  ObjectMethodProperty,
   ObjectProperty,
   ObjectPropertyKind,
 } from "oxc-parser";
 
-import { unwrap } from "./ast";
+import { isValueProperty, unwrap } from "./ast";
 
 export type EffectiveProperty =
   | { at: number; kind: "unsafe"; reason: string }
   | { kind: "absent" }
   | { kind: "property"; property: ObjectProperty };
 
-const staticKey = (property: ObjectProperty): null | string => {
+const staticKey = (
+  property: ObjectMethodProperty | ObjectProperty,
+): null | string => {
   const { key } = property;
 
   if (!property.computed) {
@@ -69,7 +72,7 @@ export const effectiveProperty = (
     }
     if (name !== key) continue;
 
-    if (entry.kind !== "init" || entry.method) {
+    if (!isValueProperty(entry)) {
       selected = null;
       override = {
         at: entry.start,

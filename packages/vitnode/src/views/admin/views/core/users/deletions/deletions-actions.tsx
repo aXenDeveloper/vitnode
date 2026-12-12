@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 
 import type { AdminMutationResult } from "../../shared/admin-mutation";
@@ -67,8 +68,12 @@ export const AccountDeletionActions = ({
         title={t("retry.title")}
       >
         <Button size={size} variant={failed ? "destructive" : "outline"}>
-          <EraseIcon aria-hidden="true" />
-          {t(failed ? "retry.action" : "retry.now")}
+          <ActionSwapIcon value={status}>
+            <EraseIcon aria-hidden="true" />
+          </ActionSwapIcon>
+          <ActionSwapText value={status}>
+            {t(failed ? "retry.action" : "retry.now")}
+          </ActionSwapText>
         </Button>
       </ConfirmActionAlertDialog>
 

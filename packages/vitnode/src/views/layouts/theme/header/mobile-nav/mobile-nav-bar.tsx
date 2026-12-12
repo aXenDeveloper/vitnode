@@ -9,13 +9,27 @@ import type { HeaderNavItem, MobileNavBarItem } from "../header-nav";
 import { bottomBarLinks, isHeaderNavAction } from "../header-nav";
 import { NavActionTab } from "../nav-action";
 import { useIsNavHrefActive } from "../use-is-nav-href-active";
+import { MobileNavLensProvider, MobileNavTabLens } from "./mobile-nav-lens";
 import { MobileNavLinks } from "./mobile-nav-links";
 import { MobileNavIcon, MobileNavLink } from "./mobile-nav-parts";
 
-const BODY_CLEARANCE_CSS = `@media (width < 40rem){body:has([data-slot="mobile-nav"]){padding-bottom:calc(4rem + env(safe-area-inset-bottom, 0px))}}`;
+// The floating capsule is 4rem tall and sits 1rem (or the safe area) above the edge.
+const BODY_CLEARANCE_CSS = `@media (width < 40rem){body:has([data-slot="mobile-nav"]){padding-bottom:calc(4.5rem + max(env(safe-area-inset-bottom, 0px), 1rem))}}`;
 
+// Liquid glass: a blurred, saturated tint of the page with a rim that catches
+// light on two corners. Solid when blur is unsupported or transparency is reduced.
+const GLASS_CSS = `.vn-mobile-nav-glass{position:relative;isolation:isolate;background:color-mix(in oklab,var(--background) 52%,transparent);-webkit-backdrop-filter:blur(14px) saturate(190%) brightness(1.04);backdrop-filter:blur(14px) saturate(190%) brightness(1.04);box-shadow:0 0 0 .5px rgb(0 0 0/.1),0 10px 30px -10px rgb(0 0 0/.3),0 2px 8px -2px rgb(0 0 0/.12)}
+.vn-mobile-nav-glass::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;padding:1px;background:linear-gradient(150deg,rgb(255 255 255/.7),rgb(255 255 255/.12) 30%,rgb(255 255 255/0) 55%,rgb(255 255 255/.35));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.dark .vn-mobile-nav-glass{background:color-mix(in oklab,var(--background) 45%,transparent);box-shadow:0 0 0 .5px rgb(255 255 255/.1),0 12px 32px -10px rgb(0 0 0/.6),0 2px 8px -2px rgb(0 0 0/.4)}
+.dark .vn-mobile-nav-glass::before{background:linear-gradient(150deg,rgb(255 255 255/.35),rgb(255 255 255/.06) 30%,rgb(255 255 255/0) 55%,rgb(255 255 255/.16))}
+.vn-mobile-nav-lens{background:color-mix(in oklab,var(--foreground) 9%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),inset 0 0 0 .5px rgb(255 255 255/.12)}
+.dark .vn-mobile-nav-lens{background:color-mix(in oklab,var(--foreground) 12%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255/.14),inset 0 0 0 .5px rgb(255 255 255/.08)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.vn-mobile-nav-glass{background:var(--card)}}
+@media (prefers-reduced-transparency:reduce){.vn-mobile-nav-glass{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}`;
+
+// The selected tab keeps the normal text color; the glass lens marks it.
 const tabClassName =
-  "flex h-16 w-full min-w-0 touch-manipulation flex-col items-center justify-center gap-1 px-1 text-muted-foreground transition-colors duration-150 ease-out select-none active:text-foreground aria-[current=page]:text-primary aria-expanded:text-primary data-[current=true]:text-primary";
+  "relative isolate flex h-14 w-full min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-full px-1 text-foreground/75 transition-colors duration-150 ease-out outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:text-foreground aria-expanded:text-foreground data-[current=true]:text-foreground [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-out motion-safe:active:[&_svg]:scale-90";
 
 const tabLabelClassName = "w-full truncate text-center text-xs font-medium";
 
@@ -40,6 +54,7 @@ export const MobileNavMenuButton = ({
       onClick={onOpen}
       type="button"
     >
+      <MobileNavTabLens current={isCurrent} id="menu" open={open} />
       <MenuIcon aria-hidden className="size-6" />
       <span className={tabLabelClassName}>{t("menu")}</span>
     </button>
@@ -87,9 +102,11 @@ const MenuTab = ({
 };
 
 /**
- * The bar's tabs: the shortcuts (links, and actions that open a drawer), then
- * `menuTab` when there is one. What `MobileNavBar` renders inside its fixed
- * bar, and what the AdminCP preview renders in place.
+ * The bar's tabs in a floating glass capsule: the shortcuts (links, and
+ * actions that open a drawer), then `menuTab` when there is one. A glass lens
+ * slides to the current page's tab, or to the tab whose drawer is open. What
+ * `MobileNavBar` renders inside its fixed bar, and what the AdminCP preview
+ * renders in place.
  */
 export const MobileNavTabs = ({
   items,
@@ -101,35 +118,42 @@ export const MobileNavTabs = ({
   const isActive = useIsNavHrefActive();
 
   return (
-    <ul className="mx-auto flex max-w-lg items-stretch">
-      {items.map(item =>
-        isHeaderNavAction(item) ? (
-          <NavActionTab
-            className={tabClassName}
-            item={item}
-            key={item.id}
-            labelClassName={tabLabelClassName}
-          />
-        ) : (
-          <li className="flex min-w-0 flex-1" key={item.id}>
-            <MobileNavLink
-              aria-current={isActive(item.href) ? "page" : undefined}
+    <MobileNavLensProvider>
+      <style href="vitnode-mobile-nav-glass" precedence="default">
+        {GLASS_CSS}
+      </style>
+      <ul className="vn-mobile-nav-glass pointer-events-auto mx-auto flex max-w-md items-stretch rounded-full p-1">
+        {items.map(item =>
+          isHeaderNavAction(item) ? (
+            <NavActionTab
               className={tabClassName}
-              data-nav-id={item.id}
               item={item}
-            >
-              <MobileNavIcon
-                className="size-6"
-                icon={item.icon}
-                label={item.label}
-              />
-              <span className={tabLabelClassName}>{item.label}</span>
-            </MobileNavLink>
-          </li>
-        ),
-      )}
-      {menuTab ? <li className="flex min-w-0 flex-1">{menuTab}</li> : null}
-    </ul>
+              key={item.id}
+              labelClassName={tabLabelClassName}
+            />
+          ) : (
+            <li className="flex min-w-0 flex-1" key={item.id}>
+              <MobileNavLink
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className={tabClassName}
+                data-nav-id={item.id}
+                draggable={false}
+                item={item}
+              >
+                <MobileNavTabLens current={isActive(item.href)} id={item.id} />
+                <MobileNavIcon
+                  className="size-6"
+                  icon={item.icon}
+                  label={item.label}
+                />
+                <span className={tabLabelClassName}>{item.label}</span>
+              </MobileNavLink>
+            </li>
+          ),
+        )}
+        {menuTab ? <li className="flex min-w-0 flex-1">{menuTab}</li> : null}
+      </ul>
+    </MobileNavLensProvider>
   );
 };
 
@@ -166,7 +190,7 @@ export const MobileNavBar = ({
       </style>
       <nav
         aria-label={t("label")}
-        className="bg-card text-card-foreground fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] transition-[top,bottom,translate] transition-discrete delay-200 duration-0 group-data-active/indent:delay-0 motion-safe:group-data-active/indent:top-(--page-indent-bottom) motion-safe:group-data-active/indent:bottom-auto motion-safe:group-data-active/indent:-translate-y-full sm:hidden"
+        className="text-foreground pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] transition-[top,bottom,translate] transition-discrete delay-200 duration-0 group-data-active/indent:delay-0 motion-safe:group-data-active/indent:top-(--page-indent-bottom) motion-safe:group-data-active/indent:bottom-auto motion-safe:group-data-active/indent:-translate-y-full sm:hidden"
         data-slot="mobile-nav"
       >
         <MobileNavTabs

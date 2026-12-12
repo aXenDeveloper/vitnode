@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 
-import geistLatinExt from '@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2?url'
-import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
+import interLatinExt from '@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2?url'
+import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { ThemeScript } from '@vitnode/core/components/theme-script'
 import {
@@ -49,13 +49,13 @@ const preloadFont = (href: string): FontPreload => ({
 })
 
 /**
- * The Geist subsets a page needs at first paint. Polish letters (ą, ę, ł, ż…)
+ * The Inter subsets a page needs at first paint. Polish letters (ą, ę, ł, ż…)
  * live in latin-ext; without a preload they swap in late and the text reflows.
  */
 const fontPreloads = (locale: string): FontPreload[] =>
   locale === i18n.defaultLocale
-    ? [preloadFont(geistLatin)]
-    : [preloadFont(geistLatin), preloadFont(geistLatinExt)]
+    ? [preloadFont(interLatin)]
+    : [preloadFont(interLatin), preloadFont(interLatinExt)]
 
 export interface RootRouterContext {
   queryClient: QueryClient

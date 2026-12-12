@@ -64,6 +64,10 @@ export interface FileGalleryProps {
   rows: FileGalleryRow[];
 }
 
+/** New uploads slide in one after another, the fifth and later together. */
+const ENTER_STAGGER_MS = 50;
+const ENTER_STAGGER_MAX = 4;
+
 const dragHandleClassName =
   "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -ms-0.5 flex size-7 pointer-coarse:size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none active:cursor-grabbing";
 
@@ -212,6 +216,10 @@ export const FileGallery = ({
       t("reorder_started", spoken(Number(active.id), Number(active.id))),
   };
 
+  const pendingOrders = rows.flatMap(row =>
+    row.kind === "pending" ? [row.order] : [],
+  );
+
   const list = (
     <ul className="not-prose flex flex-col gap-2" data-slot="file-list">
       {rows.map(row => {
@@ -222,14 +230,20 @@ export const FileGallery = ({
         ) : undefined;
 
         if (row.kind === "pending") {
+          const delay =
+            Math.min(pendingOrders.indexOf(row.order), ENTER_STAGGER_MAX) *
+            ENTER_STAGGER_MS;
+
           return (
             <li key={`pending-${row.order}`}>
               <FileCardSkeleton
+                className="animate-in fade-in-0 slide-in-from-top-2 fill-mode-backwards duration-200 ease-out motion-reduce:animate-none"
                 leading={leadingSpacer}
                 name={row.name}
                 onCancel={onCancel ? () => onCancel(row.order) : undefined}
                 progress={row.progress}
                 size={row.size}
+                style={{ animationDelay: `${delay}ms` }}
               />
             </li>
           );

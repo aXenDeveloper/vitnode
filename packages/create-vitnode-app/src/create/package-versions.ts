@@ -5,7 +5,7 @@ export const versionsPackageJson = {
   typesBun: "latest",
 
   turbo: "^2.11",
-  typescript: "7.1.0-beta",
+  typescript: "7.1.1-rc",
   tsx: "^4.23",
   oxlint: "^1.97",
   oxlintTsgolint: "^7.0.2009",
@@ -18,8 +18,8 @@ export const versionsPackageJson = {
 
   react: "^19.3",
   reactDom: "^19.3",
-  useIntl: "^4.16.0",
-  lucide: "^1.89",
+  useIntl: "^4.16.2",
+  lucide: "^1.90",
   sonner: "^2.0.8",
   dotenv: "^18.0",
 
@@ -44,9 +44,9 @@ export const versionsPackageJson = {
   viteReact: "^6.3",
   tailwindVite: "^4.3",
   nitro: "3.0.261103-rc",
-  wrangler: "^4.171.1",
+  wrangler: "^4.173.1",
   tslib: "^2.9.1",
-  tsdown: "^0.23.9",
+  tsdown: "^0.23.10",
   vitest: "^5.1",
   shadcn: "^4.24",
 };

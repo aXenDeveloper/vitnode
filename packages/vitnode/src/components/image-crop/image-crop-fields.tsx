@@ -29,6 +29,11 @@ const KEYBOARD_STEP = 10;
 const ZOOM_STEP = 0.1;
 const WHEEL_ZOOM_STEP = 0.0015;
 const STAGE_MAX_HEIGHT = 260;
+/** Zoom 1-4 reads as 100%-400%, in the bubble and for screen readers. */
+const ZOOM_FORMAT: Intl.NumberFormatOptions = {
+  maximumFractionDigits: 0,
+  style: "percent",
+};
 
 export type ImageCropShape = "circle" | "rect";
 
@@ -252,6 +257,7 @@ export const ImageCropFields = ({
       <div className="flex flex-col gap-3">
         <FileDropzone
           accept={crop.accept}
+          constraints={constraints}
           disabled={disabled}
           disabledLabel={t("drop")}
           onPick={crop.pick}
@@ -259,7 +265,6 @@ export const ImageCropFields = ({
           promptLabel={t("drop")}
           state={crop.error ? "error" : "idle"}
         />
-        <FileConstraintsLine {...constraints} />
         {crop.error ? <FileError>{crop.error}</FileError> : null}
       </div>
     );
@@ -284,12 +289,13 @@ export const ImageCropFields = ({
         />
         <Slider
           aria-label={t("zoom")}
+          format={ZOOM_FORMAT}
           max={MAX_ZOOM}
           min={MIN_ZOOM}
-          onValueChange={value => {
-            const next = Array.isArray(value) ? value[0] : value;
-            if (typeof next === "number") crop.updateZoom(() => next);
+          onValueChange={next => {
+            crop.updateZoom(() => next);
           }}
+          showValue
           step={0.01}
           value={crop.zoom}
         />

@@ -16,6 +16,7 @@ import type { ContentFormSpec } from "@/content/admin/spec";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DateFormat } from "@/components/date-format";
+import { ActionSwapText } from "@/components/ui/action-swap";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -211,7 +212,9 @@ const RevisionChangesToggle = ({
           open && "rotate-180",
         )}
       />
-      {open ? t("hide_changes") : t("show_changes")}
+      <ActionSwapText value={open ? "hide" : "show"}>
+        {open ? t("hide_changes") : t("show_changes")}
+      </ActionSwapText>
     </Button>
   );
 };

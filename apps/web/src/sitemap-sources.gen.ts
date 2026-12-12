@@ -14,6 +14,14 @@
 
 import type { SeoSitemapManifest } from '@vitnode/core/tanstack/seo/server'
 
+// `define`d by the `vitnode:plugin-routes` Vite plugin, so it is always a string,
+// whatever other ambient types (Bun's, say) say about `import.meta.env`.
+declare global {
+  interface ImportMetaEnv {
+    readonly VITNODE_BUILD_ID: string
+  }
+}
+
 export const sitemapManifest: SeoSitemapManifest = {
   revision: import.meta.env.VITNODE_BUILD_ID,
   sources: [

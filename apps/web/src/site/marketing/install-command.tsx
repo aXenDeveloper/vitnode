@@ -3,7 +3,16 @@ import { cn } from 'cn'
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import type { PackageManager } from './use-package-manager'
+
 export const INSTALL_COMMAND = 'npx create-vitnode-app@canary'
+
+/** The command that creates a VitNode app, for each package manager. */
+export const CREATE_APP_COMMANDS = {
+  bun: 'bun create vitnode-app@canary',
+  npm: INSTALL_COMMAND,
+  pnpm: 'pnpm create vitnode-app@canary',
+} satisfies Record<PackageManager, string>
 
 const COPIED_MS = 1500
 
@@ -15,7 +24,6 @@ export const InstallCommand = ({
   isMultiline = false,
   onCopy,
   prefix = '$',
-  typed,
 }: {
   className?: string
   /** The text shown and copied. Defaults to the create-app command. */
@@ -28,12 +36,6 @@ export const InstallCommand = ({
   onCopy?: () => void
   /** The prompt character drawn before the text. */
   prefix?: string
-  /**
-   * How many characters of the text are drawn, for typing it out. The rest
-   * keeps its room, so the card never changes size, and the whole text is
-   * still what gets copied and read out. Leave it out to draw all of it.
-   */
-  typed?: number
 }) => {
   const [isCopied, setIsCopied] = useState(false)
   const timer = useRef<number | undefined>(undefined)
@@ -77,20 +79,7 @@ export const InstallCommand = ({
           isMultiline ? 'text-sm leading-relaxed wrap-anywhere' : 'truncate',
         )}
       >
-        {typed === undefined ? (
-          command
-        ) : (
-          <>
-            <span className="sr-only">{command}</span>
-            <span aria-hidden>{command.slice(0, typed)}</span>
-            <span aria-hidden className="mk-anim-caret text-primary">
-              ▍
-            </span>
-            <span aria-hidden className="invisible">
-              {command.slice(typed + 1)}
-            </span>
-          </>
-        )}
+        {command}
       </code>
       <button
         aria-label={isCopied ? copiedLabel : copyLabel}

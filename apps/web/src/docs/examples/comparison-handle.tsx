@@ -38,8 +38,7 @@ export default function ComparisonCustomHandle() {
         />
       </ComparisonItem>
       <ComparisonHandle>
-        <div className="bg-primary absolute inset-y-0 w-0.5" />
-        <div className="bg-primary text-primary-foreground relative flex size-8 items-center justify-center rounded-full shadow-md">
+        <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full shadow-md">
           <ChevronsLeftRightIcon className="size-4" />
         </div>
       </ComparisonHandle>

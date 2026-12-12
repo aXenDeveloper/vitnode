@@ -17,6 +17,7 @@ import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { roleOptionName } from "@/components/form/fields/roles";
+import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -140,12 +141,16 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
               />
             }
           >
-            {restricted ? (
-              <LockIcon aria-hidden="true" />
-            ) : (
-              <GlobeIcon aria-hidden="true" />
-            )}
-            {restricted ? t("notice.restricted") : t("notice.public")}
+            <ActionSwapIcon value={restricted ? "restricted" : "public"}>
+              {restricted ? (
+                <LockIcon aria-hidden="true" />
+              ) : (
+                <GlobeIcon aria-hidden="true" />
+              )}
+            </ActionSwapIcon>
+            <ActionSwapText value={restricted ? "restricted" : "public"}>
+              {restricted ? t("notice.restricted") : t("notice.public")}
+            </ActionSwapText>
             <ChevronDownIcon aria-hidden="true" />
           </PopoverTrigger>
           <PopoverContent

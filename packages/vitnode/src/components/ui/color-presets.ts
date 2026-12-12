@@ -1,4 +1,4 @@
-import { colorLuminance, normalizeColorString } from "@vitnode/api/lib/colors";
+import { normalizeColorString } from "@vitnode/api/lib/colors";
 
 export const COLOR_PRESET_ROWS = [
   [
@@ -56,8 +56,3 @@ export const getColorPresetId = (value: string): ColorPresetId | null =>
 export const getColorPresetValue = (id: string): string =>
   COLOR_PRESETS.find(preset => preset.id === id)?.value ??
   DEFAULT_COLOR_PRESET.value;
-
-const DARK_CHECK_MARK_LUMINANCE = 0.24;
-
-export const prefersDarkCheckMark = (value: string): boolean =>
-  (colorLuminance(value) ?? 0) > DARK_CHECK_MARK_LUMINANCE;

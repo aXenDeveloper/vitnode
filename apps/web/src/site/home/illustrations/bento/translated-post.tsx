@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { Ellipsis, Languages } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import {
@@ -20,7 +21,9 @@ const HEAD =
 
 export const TranslatedPostScene = () => {
   const t = useTranslations('site.home.bento.ai')
-  const { ref, step } = useLoopStep(DURATIONS)
+  const [picked, setPicked] = useState<null | number>(null)
+  const { ref, step: loopStep } = useLoopStep(DURATIONS, picked !== null)
+  const step = picked ?? loopStep
   const translated = step > 0
 
   return (
@@ -29,6 +32,7 @@ export const TranslatedPostScene = () => {
       ref={ref}
     >
       <span
+        aria-hidden
         className={cn('flex h-40 shrink-0 flex-col overflow-hidden', SURFACE)}
       >
         <span className={HEAD}>
@@ -68,43 +72,67 @@ export const TranslatedPostScene = () => {
             <span className="grid min-w-0">
               <Variant className="truncate" shown={translated}>
                 {t('notice')} ·{' '}
-                <span className="text-primary font-medium">
+                <button
+                  className="text-primary cursor-pointer font-medium underline-offset-4 hover:underline"
+                  onClick={() => {
+                    setPicked(0)
+                  }}
+                  type="button"
+                >
                   {t('show_original')}
-                </span>
+                </button>
               </Variant>
               <Variant className="truncate" shown={!translated}>
                 {t('source')} ·{' '}
-                <span className="text-primary font-medium">
+                <button
+                  className="text-primary cursor-pointer font-medium underline-offset-4 hover:underline"
+                  onClick={() => {
+                    setPicked(1)
+                  }}
+                  type="button"
+                >
                   {t('show_translation')}
-                </span>
+                </button>
               </Variant>
             </span>
           </span>
         </span>
       </span>
 
-      <span className="bg-foreground/5 dark:bg-foreground/10 w-full max-w-72 shrink-0 rounded-full p-1">
-        <span className="relative grid grid-cols-3">
+      <div
+        aria-label={t('title')}
+        className="bg-foreground/5 dark:bg-foreground/10 w-full max-w-72 shrink-0 rounded-full p-1"
+        role="group"
+      >
+        <div className="relative grid grid-cols-3">
           <span
+            aria-hidden
             className={cn(
-              'bg-card dark:bg-foreground/20 absolute inset-y-0 left-0 w-1/3 rounded-full shadow-sm transition-transform duration-500 motion-reduce:transition-none',
+              'bg-card dark:bg-foreground/20 pointer-events-none absolute inset-y-0 left-0 w-1/3 rounded-full shadow-sm transition-transform duration-500 motion-reduce:transition-none',
               EASE,
             )}
             style={{ transform: `translateX(${step * 100}%)` }}
           />
           {LANGUAGES.map((language, index) => (
-            <span
+            <button
+              aria-pressed={step === index}
               className={cn(
-                'relative flex h-6 items-center justify-center text-xs font-medium transition-colors duration-300 motion-reduce:transition-none',
-                step === index ? 'text-foreground' : 'text-muted-foreground',
+                'relative flex h-7 cursor-pointer touch-manipulation items-center justify-center rounded-full text-xs font-medium transition-colors duration-300 motion-reduce:transition-none',
+                step === index
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
               )}
               key={language}
+              onClick={() => {
+                setPicked(index)
+              }}
+              type="button"
             >
               {t(`languages.${language}`)}
-            </span>
+            </button>
           ))}
-        </span>
-      </span>
+        </div>
+      </div>
     </div>
   )
 }

@@ -1,0 +1,311 @@
+---
+title: Text Animation
+description: Animate headlines and labels in React with Text Reveal, Text Scramble, Text Sweep and Text Cascade, all respecting reduced motion.
+icon: LetterText
+---
+
+Text animations draw attention to a headline or show that a short label
+changed. Reveal and Sweep are for marketing-style headlines. Scramble and
+Cascade animate a label when its value changes.
+
+## Preview
+
+<Preview name="text-animation" />
+
+## Usage
+
+```ts
+import {
+  TextCascade,
+  TextReveal,
+  TextScramble,
+  TextSweep,
+} from '@vitnode/core/components/ui/text-animation'
+```
+
+| Component      | Plays                           | Use it for                                  |
+| -------------- | ------------------------------- | ------------------------------------------- |
+| `TextReveal`   | On mount or on scroll into view | Hero headlines and section titles           |
+| `TextSweep`    | On a loop                       | One sentence whose last word keeps changing |
+| `TextScramble` | When `text` changes             | Progress steps and technical status         |
+| `TextCascade`  | When `text` changes             | Short labels like a status or a count       |
+
+For a loading highlight on text, use the [Shimmer](/docs/ui/shimmer) utility.
+
+## Text Reveal
+
+`TextReveal` brings text in word by word. Each word rises into place with a
+spring while its blur clears. Pass an array to put each string on its own line.
+
+```tsx
+<TextReveal
+  as="h2"
+  className="text-4xl font-semibold"
+  text={['A home for your', 'community.']}
+/>
+```
+
+It plays once on mount. Change its `key` to replay it, or set `startOnView` to
+wait until the text scrolls into view.
+
+### Letter by letter
+
+<Preview name="text-animation-letters" />
+
+Set `split="char"` for a short title. Lower `stagger`, because every letter
+waits for the one before it.
+
+```tsx
+<TextReveal split="char" stagger={0.03} text="Welcome back!" />
+```
+
+Long lines still wrap between words, never inside one.
+
+## Text Sweep
+
+<Preview name="text-animation-sweep" />
+
+`TextSweep` keeps the start of a sentence fixed and changes its last word. A
+band of color sweeps across each word, the word rests, and the next one
+takes its place.
+
+```tsx
+<TextSweep
+  className="text-lg font-semibold sm:text-3xl"
+  prefix="A home for your"
+  words={['fans.', 'players.', 'customers.']}
+/>
+```
+
+The word slot is as wide as the longest word, so the sentence never shifts.
+The sentence doesn't wrap, so pick a font size that fits on a phone and grow
+it at a breakpoint, for example `text-lg sm:text-3xl`.
+
+It starts when it scrolls into view. Pass `startOnView={false}` to start on
+mount, and `loop={false}` to stop on the last word. Change the band with
+`colors`. When the text isn't the theme's foreground color, pass that color as
+`textColor`, because the word is painted by a gradient, not by `color`.
+
+## Text Scramble
+
+<Preview name="text-animation-scramble" />
+
+`TextScramble` cycles random glyphs through every position when `text`
+changes, then settles on the new text from start to end. The first render
+shows the text as is.
+
+```tsx
+<TextScramble className="font-mono" text={steps[step]} />
+```
+
+The box keeps the size of the final text, so nothing around it moves while
+the glyphs cycle. A monospace font keeps the glyphs inside that box.
+
+## Text Cascade
+
+<Preview name="text-animation-cascade" />
+
+`TextCascade` rolls new text in one letter at a time when `text` changes,
+while its width glides to fit.
+
+```tsx
+<p>
+  Status: <TextCascade text={t(status)} />
+</p>
+```
+
+It plays the same motion as [Action Swap](/docs/ui/action-swap) with
+`animation="cascade"`. Inside a button, use `ActionSwapText` instead.
+
+## Accessibility
+
+- Screen readers get the whole text at once, never single words, letters or
+  scrambled glyphs.
+- With reduced motion, Reveal fades in without travel or blur, Sweep shows the
+  first word and stops, Scramble swaps the text instantly and Cascade
+  crossfades.
+- Keep animated text short and use one animation per screen. A page where
+  every heading moves is hard to read.
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+### TextReveal
+
+<TypeTable
+  type={{
+    text: {
+      description: 'Text to reveal. An array puts each string on its own line.',
+      type: 'string | string[]',
+      required: true,
+    },
+    as: {
+      description: 'Element rendered as the root.',
+      type: 'ElementType',
+      default: "'span'",
+    },
+    split: {
+      description: 'Animate word by word or letter by letter.',
+      type: "'word' | 'char'",
+      default: "'word'",
+    },
+    stagger: {
+      description: 'Delay between words or letters, in seconds.',
+      type: 'number',
+      default: '0.09',
+    },
+    delay: {
+      description: 'Delay before the first word or letter, in seconds.',
+      type: 'number',
+      default: '0',
+    },
+    blur: {
+      description: 'Starting blur of each word or letter, in pixels.',
+      type: 'number',
+      default: '12',
+    },
+    yOffset: {
+      description: 'How far below each word or letter starts.',
+      type: 'string | number',
+      default: "'40%'",
+    },
+    spring: {
+      description: 'Overrides the rise spring.',
+      type: '{ stiffness?, damping?, mass? }',
+      default: '{ stiffness: 140, damping: 26, mass: 1.2 }',
+    },
+    startOnView: {
+      description: 'Wait until the text scrolls into view before playing.',
+      type: 'boolean',
+      default: 'false',
+    },
+    once: {
+      description:
+        'With `startOnView`, play only on the first scroll into view.',
+      type: 'boolean',
+      default: 'true',
+    },
+    className: { description: 'Classes on the root element.', type: 'string' },
+  }}
+/>
+
+### TextSweep
+
+<TypeTable
+  type={{
+    prefix: {
+      description: 'The fixed start of the sentence.',
+      type: 'string',
+      required: true,
+    },
+    words: {
+      description: 'Words that take turns after the prefix.',
+      type: 'string[]',
+      required: true,
+    },
+    colors: {
+      description: 'Colors of the band that sweeps across each word.',
+      type: 'string[]',
+      default: "['#60a5fa', '#22d3ee', '#f472b6', '#fb7185', '#fbbf24']",
+    },
+    textColor: {
+      description: 'Color of the word once the band has passed.',
+      type: 'string',
+      default: "'var(--foreground)'",
+    },
+    duration: {
+      description: 'One sweep, in seconds.',
+      type: 'number',
+      default: '1.2',
+    },
+    delay: {
+      description: 'Delay before the first sweep, in seconds.',
+      type: 'number',
+      default: '0',
+    },
+    pauseDuration: {
+      description: 'Rest on a revealed word before the next one, in seconds.',
+      type: 'number',
+      default: '0.8',
+    },
+    loop: {
+      description: 'Go back to the first word after the last one.',
+      type: 'boolean',
+      default: 'true',
+    },
+    startOnView: {
+      description: 'Start when the text scrolls into view.',
+      type: 'boolean',
+      default: 'true',
+    },
+    once: {
+      description:
+        'With `startOnView`, start only on the first scroll into view.',
+      type: 'boolean',
+      default: 'true',
+    },
+    viewMargin: {
+      description: 'IntersectionObserver root margin for `startOnView`.',
+      type: 'string',
+    },
+    className: { description: 'Classes on the root element.', type: 'string' },
+  }}
+/>
+
+### TextScramble
+
+<TypeTable
+  type={{
+    text: {
+      description: 'The text to show. A new value scrambles into place.',
+      type: 'string',
+      required: true,
+    },
+    duration: {
+      description: 'Longest the scramble runs, in milliseconds.',
+      type: 'number',
+      default: '32 per character, between 420 and 760',
+    },
+    glyphs: {
+      description: 'Characters shown while a position is still scrambling.',
+      type: 'string',
+      default: "'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&@$?/'",
+    },
+    className: { description: 'Classes on the root element.', type: 'string' },
+  }}
+/>
+
+### TextCascade
+
+<TypeTable
+  type={{
+    text: {
+      description:
+        'The text to show. A new value rolls in one letter at a time.',
+      type: 'string',
+      required: true,
+    },
+    className: { description: 'Classes on the root element.', type: 'string' },
+  }}
+/>
+
+## Related
+
+<Cards>
+  <Card
+    title="Motion"
+    href="/docs/ui/motion"
+    description="Easing, timing, springs and reduced motion."
+  />
+  <Card
+    title="Action Swap"
+    href="/docs/ui/action-swap"
+    description="Swap a button's icon and label when its state changes."
+  />
+  <Card
+    title="Shimmer"
+    href="/docs/ui/shimmer"
+    description="A highlight that sweeps across text while something loads."
+  />
+</Cards>

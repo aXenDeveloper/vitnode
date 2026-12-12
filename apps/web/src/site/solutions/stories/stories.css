@@ -1,0 +1,151 @@
+@import '../solutions.css';
+
+.sx-heading {
+  padding-block: clamp(2.5rem, 4vw, 4rem);
+}
+.sx-heading h1 {
+  max-width: 20ch;
+  font-size: clamp(2.375rem, 5.75vw, 5rem);
+}
+.sx-heading h1 span {
+  display: block;
+}
+.sx-jump {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.sx-jump a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--vs-line);
+  border-radius: 2rem;
+  font-size: 0.9375rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  transition: background-color 160ms ease-out;
+}
+.sx-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.75rem, 5vw, 5rem);
+  scroll-margin-top: 5rem;
+  outline: none;
+  padding-block: clamp(2.5rem, 4vw, 4rem);
+  border-top: 1px solid var(--vs-line);
+}
+.sx-copy {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+}
+.sx-page .sx-copy h2 {
+  font-size: clamp(2rem, 3.7vw, 3.5rem);
+  max-width: 18ch;
+}
+.sx-page .sx-copy p {
+  font-size: clamp(1rem, 1.35vw, 1.1875rem);
+  max-width: 45ch;
+}
+.sx-player {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+  aspect-ratio: 8/5;
+  border-radius: clamp(1rem, 2vw, 1.75rem);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.sx-player video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sx-player .sx-toggle {
+  position: absolute;
+  inset-block-end: 0.75rem;
+  inset-inline-end: 0.75rem;
+  min-width: 5.75rem;
+  gap: 0.375rem;
+  border-radius: 999px;
+  padding-inline: 0.75rem;
+  background: rgb(12 17 26 / 72%);
+  color: white;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%);
+  backdrop-filter: blur(12px);
+}
+.sx-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+}
+@media (width >= 56rem) {
+  .sx-story {
+    grid-template-columns: 2fr 3fr;
+  }
+  .sx-story:nth-of-type(even) {
+    grid-template-columns: 3fr 2fr;
+  }
+  .sx-story:nth-of-type(even) .sx-player {
+    order: -1;
+  }
+}
+@media (width < 40rem) {
+  .sx-jump a {
+    font-size: 0.875rem;
+    padding-inline: 0.75rem;
+  }
+}
+@media (hover: hover) {
+  .sx-jump a:hover {
+    background: var(--vs-wash);
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+  .sx-player .sx-toggle:hover {
+    background: rgb(12 17 26 / 88%);
+    color: white;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sx-jump a {
+    transition:
+      background-color 160ms ease-out,
+      transform 160ms ease-out;
+  }
+  .sx-jump a:active {
+    transform: scale(0.97);
+  }
+  /* Set by glideTo: the section's parts rise in, one after another, as the
+     page scrolls them into view. */
+  .sx-story[data-arrive] :is(.sx-copy > *, .sx-player) {
+    animation: sx-arrive var(--sx-arrive, 900ms) cubic-bezier(0.45, 0, 0.2, 1)
+      backwards;
+  }
+  .sx-story[data-arrive] .sx-copy > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .sx-story[data-arrive] .sx-copy > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  .sx-story[data-arrive] .sx-copy > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+  .sx-story[data-arrive] .sx-player {
+    animation-delay: 90ms;
+  }
+}
+@keyframes sx-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sx-from, 2.5rem));
+  }
+}

@@ -14,6 +14,7 @@ This file and `docs/design/` say **when to use what**. Props, previews and scale
 6. Space with `gap-*`, never `space-*`, and stay on the Tailwind scale (no `p-[16px]`).
 7. Text is 12px at minimum. UI text is `text-sm`, and paragraphs get `leading-relaxed`.
 8. Action buttons get a lucide icon before the label. The exceptions are Cancel, dismiss, and the submit or confirm buttons that `AutoForm` and `ConfirmActionAlertDialog` render. Icon-only buttons get an `aria-label` and a tooltip.
+9. A button that stays on screen and switches state (Follow/Following, Pin/Unpin, Publish/Unpublish, Show/Hide) swaps its icon and label with `ActionSwapIcon` and `ActionSwapText` from `@vitnode/core/components/ui/action-swap`, never a bare ternary. Use `ActionSwapButton` for local toggles. See [buttons.md](docs/design/buttons.md#state-and-links).
 
 ## Index
 

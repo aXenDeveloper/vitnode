@@ -3,6 +3,7 @@ import { intlQueryOptions } from '@vitnode/core/tanstack/i18n'
 
 import { HomeRouteContent } from '@/site/home/home-content'
 import { HOME_NAMESPACES } from '@/site/home/namespaces'
+import css from '@/site/home/styles/home.css?url'
 import {
   loadMarketingPageText,
   MARKETING_PAGES,
@@ -25,6 +26,6 @@ export const Route = createFileRoute('/_main/')({
     return { text }
   },
   head: ({ loaderData }) =>
-    marketingHead(MARKETING_PAGES.home, loaderData?.text),
+    marketingHead(MARKETING_PAGES.home, loaderData?.text, css),
   component: HomeRouteContent,
 })

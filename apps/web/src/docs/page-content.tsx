@@ -21,13 +21,16 @@ const ScrollToHash = () => {
 }
 
 export const DocsPageContent = ({
+  description,
   githubUrl,
+  implementation,
   markdownUrl,
   path,
+  title,
   url,
 }: DocsPageData) => {
   const pathname = usePathname()
-  const page = docs.getPage(path)
+  const page = docs.client().getPage(path)
 
   if (!page) throw new Error(`Unknown docs page: ${path}`)
 
@@ -44,11 +47,11 @@ export const DocsPageContent = ({
       toc={toc}
     >
       <DocsPageHeader
-        description={page.description}
+        description={description}
         githubUrl={githubUrl}
-        implementation={page.implementation}
+        implementation={implementation}
         markdownUrl={markdownUrl}
-        title={page.title}
+        title={title}
         url={url}
       />
 

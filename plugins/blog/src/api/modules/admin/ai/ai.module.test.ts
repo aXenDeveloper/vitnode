@@ -34,14 +34,14 @@ const createCache = () => {
     },
   } as unknown as CacheClient;
 
-  return new CacheModel(client, { get: () => undefined });
+  return new CacheModel(client, { get: () => undefined } as unknown as Context);
 };
 
 const grant = async (cache: CacheModel, canEdit: boolean) => {
   await writeStaffPermissions(
     {
       get: (key: string) => (key === "cache" ? cache : undefined),
-    },
+    } as Context,
     { type: "admin", userId: EDITOR_ID },
     {
       permissions: [

@@ -8,7 +8,6 @@ import {
   BellIcon,
   BellOffIcon,
   BellPlusIcon,
-  BellRingIcon,
   CalendarDaysIcon,
   CalendarRangeIcon,
   CheckIcon,
@@ -16,6 +15,7 @@ import {
   EyeOffIcon,
   type LucideIcon,
   MailXIcon,
+  PlusIcon,
   RotateCwIcon,
   Settings2Icon,
   UsersIcon,
@@ -48,6 +48,7 @@ import type { ContentFollowConfig, ContentFollowState } from "./query";
 import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
 import { RouteMessages } from "../i18n/route-messages";
+import { FollowToggle, useFollowBeat } from "./follow-toggle";
 import {
   contentFollowersQueryOptions,
   contentFollowQueryKey,
@@ -209,13 +210,13 @@ const GuestFollowButton = ({
     <Link
       aria-label={t("sign_in_to_follow")}
       className={cn(
-        buttonVariants({ size: iconOnly ? "icon" : "sm", variant: "outline" }),
+        buttonVariants({ size: iconOnly ? "icon" : "sm", variant: "default" }),
         className,
       )}
       search={{ returnTo }}
       to={LOGIN_PATH}
     >
-      <BellPlusIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" />
       {iconOnly ? null : t("follow")}
     </Link>
   );
@@ -449,23 +450,6 @@ const FollowLoadError = ({
   );
 };
 
-/** Follow's bell: a plus to follow, ringing while it notifies, off when muted. */
-const FollowBell = ({
-  following,
-  notifying,
-}: {
-  following: boolean;
-  notifying: boolean;
-}) => {
-  if (!following) return <BellPlusIcon aria-hidden="true" />;
-
-  return notifying ? (
-    <BellRingIcon aria-hidden="true" />
-  ) : (
-    <BellOffIcon aria-hidden="true" />
-  );
-};
-
 const MemberFollowButton = ({
   className,
   iconOnly,
@@ -479,6 +463,7 @@ const MemberFollowButton = ({
   const t = useTranslations("core.follow");
   const locale = useLocale();
   const { mutation, query } = useContentFollow({ ...config, userId });
+  const { beat, play } = useFollowBeat();
   const [panelOpen, setPanelOpen] = React.useState(false);
   const [followersOpen, setFollowersOpen] = React.useState(false);
   // Mounted on first open and kept, so the chunk and the list load only on
@@ -506,42 +491,41 @@ const MemberFollowButton = ({
   }
 
   const state = query.data;
-  const { delivery, following } = state;
+  const { following } = state;
   const pendingAction = mutation.isPending ? mutation.variables : undefined;
   const busy = mutation.isPending;
-  const emailOffered = state.availableDelivery.emailModes.some(
-    mode => mode !== "none",
-  );
-  const variant = following ? "default" : "outline";
+  // Follow is the call to action; Following settles into an outline once the
+  // beat has played, so the whole group changes color together.
+  const variant = following && beat === "idle" ? "outline" : "default";
   const count = formatShortNumber(state.followerCount, { locale });
   const countLabel = t("followers_label", { count: state.followerCount });
 
-  const bell = (
-    <FollowBell
+  const toggle = (
+    <FollowToggle
+      beat={beat}
+      className={iconOnly ? className : undefined}
+      disabled={busy}
       following={following}
-      notifying={!!delivery && notifies(delivery, emailOffered)}
+      iconOnly={iconOnly}
+      onToggle={() => {
+        if (following) {
+          mutation.mutate({ kind: "unfollow" });
+
+          return;
+        }
+        play(mutation.mutateAsync({ kind: "follow" }));
+      }}
+      pending={
+        pendingAction?.kind === "follow" || pendingAction?.kind === "unfollow"
+          ? pendingAction.kind
+          : null
+      }
+      variant={variant}
     />
   );
 
   // Only the toggle: the count and the delivery panel need the full control.
-  if (iconOnly) {
-    return (
-      <Button
-        aria-label={following ? t("following") : t("follow")}
-        aria-pressed={following}
-        className={className}
-        disabled={busy}
-        isLoading={busy}
-        onClick={() => {
-          mutation.mutate({ kind: following ? "unfollow" : "follow" });
-        }}
-        size="icon"
-        variant={variant}
-      >
-        {bell}
-      </Button>
-    );
-  }
+  if (iconOnly) return toggle;
 
   const openFollowers = () => {
     setPanelOpen(false);
@@ -556,27 +540,12 @@ const MemberFollowButton = ({
         className={cn(
           // Primary segments keep a transparent border; fill it so no page
           // shows between them.
-          following && "*:data-[slot=button]:border-primary",
+          variant === "default" && "*:data-[slot=button]:border-primary",
           className,
         )}
       >
-        <Button
-          aria-pressed={following}
-          disabled={busy}
-          isLoading={
-            pendingAction?.kind === "follow" ||
-            pendingAction?.kind === "unfollow"
-          }
-          onClick={() => {
-            mutation.mutate({ kind: following ? "unfollow" : "follow" });
-          }}
-          size="sm"
-          variant={variant}
-        >
-          {bell}
-          {following ? t("following") : t("follow")}
-        </Button>
-        {following ? <PrimarySeparator /> : null}
+        {toggle}
+        {variant === "default" ? <PrimarySeparator /> : null}
         <TooltipWithContent text={countLabel}>
           <Button
             aria-label={countLabel}
@@ -588,7 +557,7 @@ const MemberFollowButton = ({
             {count.short}
           </Button>
         </TooltipWithContent>
-        {following ? <PrimarySeparator /> : null}
+        {variant === "default" ? <PrimarySeparator /> : null}
         <Popover onOpenChange={setPanelOpen} open={panelOpen}>
           <PopoverTrigger
             render={

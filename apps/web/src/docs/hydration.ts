@@ -35,6 +35,7 @@ export const hydrateDocsPage = async ({
 
   await Promise.all([
     docs
+      .client()
       .getPage(docsPagePath)
       ?.preload()
       .catch(() => undefined),

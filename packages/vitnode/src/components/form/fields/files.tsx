@@ -21,7 +21,6 @@ import { AutoFormLabel } from "../common/label";
 import { FileGallery } from "./file-gallery";
 import { planFileGallery, removeFileId } from "./file-order";
 import {
-  FileConstraintsLine,
   FileDropzone,
   FileError,
   resolveFormFiles,
@@ -273,19 +272,16 @@ export const AutoFormFiles = ({
         </AutoFormLabel>
       )}
 
-      <FileConstraintsLine
-        allowedExtensions={allowedExtensions}
-        allowedMimeTypes={allowedMimeTypes}
-        count={{ max: maxItems, used: ids.length }}
-        maxBytes={maxBytes}
-      />
-
       <FormControl>
         <div className="flex flex-col gap-2">
           <FileDropzone
             accept={accept}
+            constraints={{
+              ...constraints,
+              count: { max: maxItems, used: ids.length },
+            }}
             disabled={remaining <= 0}
-            disabledLabel={t("full", { max: maxItems })}
+            disabledLabel={t("limit_reached")}
             multiple
             onPick={pick}
             pending={false}

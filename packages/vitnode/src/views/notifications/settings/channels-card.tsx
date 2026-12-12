@@ -5,6 +5,7 @@ import {
   MailIcon,
   MailXIcon,
   SmartphoneIcon,
+  Volume2Icon,
 } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
@@ -23,6 +24,12 @@ import { ItemMedia } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
 
 import type { EmailChannelState } from "./email-channel";
+
+import {
+  previewNotificationSound,
+  setNotificationSoundEnabled,
+  useNotificationSoundEnabled,
+} from "../notification-sound";
 
 type PushPermission = "default" | "denied" | "granted" | "unsupported";
 
@@ -153,6 +160,35 @@ const PushRow = () => {
   );
 };
 
+const SoundRow = () => {
+  const t = useTranslations("core.auth.settings.notifications.channels.sound");
+  const switchId = React.useId();
+  const enabled = useNotificationSoundEnabled();
+
+  return (
+    <ChannelRow
+      control={
+        <Switch
+          checked={enabled}
+          id={switchId}
+          onCheckedChange={on => {
+            setNotificationSoundEnabled(on);
+            if (on) previewNotificationSound();
+            toast.success(on ? t("on_toast") : t("off_toast"), {
+              description: on ? t("on_toast_desc") : t("off_toast_desc"),
+            });
+          }}
+        />
+      }
+      Icon={Volume2Icon}
+      labelFor={switchId}
+      title={t("title")}
+    >
+      {t("desc")}
+    </ChannelRow>
+  );
+};
+
 export const NotificationChannelsGroup = ({
   email,
   emailState,
@@ -188,6 +224,8 @@ export const NotificationChannelsGroup = ({
         </ChannelRow>
 
         <PushRow />
+
+        <SoundRow />
 
         <ChannelRow
           control={

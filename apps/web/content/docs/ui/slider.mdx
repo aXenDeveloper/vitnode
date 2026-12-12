@@ -1,0 +1,207 @@
+---
+title: Slider
+description: A draggable control for picking a number or a range, with an optional value bubble that rolls to each new value, plus an AutoForm field.
+icon: SlidersHorizontal
+---
+
+## Preview
+
+<Preview name="slider" />
+
+## Usage
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+<Tabs items={['Auto Form', 'Manual']}>
+  <Tab value="Auto Form">
+
+<Preview name="slider-auto-form" />
+
+```ts
+import { z } from 'zod'
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormSlider } from '@vitnode/core/components/form/fields/slider'
+```
+
+```tsx
+const formSchema = z.object({
+  volume: z.number().min(0).max(100).default(40),
+  price: z.array(z.number().min(0).max(500)).length(2).default([50, 250]),
+})
+
+<AutoForm
+  formSchema={formSchema}
+  fields={[
+    {
+      id: 'volume',
+      component: props => <AutoFormSlider {...props} label="Volume" />,
+    },
+    {
+      id: 'price',
+      component: props => (
+        <AutoFormSlider {...props} label="Price range" max={500} step={5} />
+      ),
+    },
+  ]}
+/>
+```
+
+A `z.number()` field gets one thumb. A `z.array(z.number())` field gets one
+thumb per entry, so give it a `.default()` with both ends. Pass the same `min`
+and `max` as the schema: the schema validates, the props limit the track.
+
+`AutoFormSlider` names the slider from `label`, links `description` and errors
+to it, and shows the value bubble by default. Turn the bubble off with
+`showValue={false}`.
+
+  </Tab>
+  <Tab value="Manual">
+
+```tsx
+import { Slider } from '@vitnode/core/components/ui/slider'
+```
+
+```tsx
+<Slider aria-label="Volume" defaultValue={40} showValue />
+```
+
+Name every slider. Use `aria-label`, or point `aria-labelledby` at a visible
+label. The name reaches each thumb's range input, which is what screen readers
+announce.
+
+  </Tab>
+</Tabs>
+
+## Motion
+
+- Pressing the track glides the thumb and fill to the new value in 200ms with
+  `ease-fluid`.
+- Dragging and the arrow keys move the thumb instantly, so it never trails the
+  pointer.
+- The thumb grows while it's dragged.
+- With `showValue`, a bubble grows out of the thumb on hover, keyboard focus
+  and drag. Its digits roll with [Sliding Number](/docs/ui/counter#sliding-number).
+
+With reduced motion on, the glide and scaling are off and the bubble only
+fades. See [Motion](/docs/ui/motion).
+
+## Range
+
+<Preview name="slider-range" />
+
+Pass an array to get one thumb per entry. `format` takes
+`Intl.NumberFormat` options and applies to the bubble and to the value screen
+readers announce. `minStepsBetweenValues` stops the thumbs from crossing.
+
+```tsx
+<Label id="price">Price</Label>
+<Slider
+  aria-labelledby="price"
+  defaultValue={[20, 80]}
+  format={{ style: 'currency', currency: 'USD', maximumFractionDigits: 0 }}
+  minStepsBetweenValues={10}
+  showValue
+  step={5}
+/>
+```
+
+## States
+
+<Preview name="slider-states" />
+
+- `step` snaps the value. Combine it with `min` and `max` for small scales,
+  like a 1–5 rating.
+- `disabled` dims the slider and ignores input.
+- `orientation="vertical"` fills the parent's height. The bubble sits on the
+  inline-end side.
+
+```tsx
+<div className="h-40">
+  <Slider aria-label="Brightness" defaultValue={70} orientation="vertical" />
+</div>
+```
+
+## Controlled
+
+Use `value` and `onValueChange` to own the state. `onValueChange` fires on
+every move; `onValueCommitted` fires once on release, which suits saving.
+
+```tsx
+const [zoom, setZoom] = React.useState(1)
+
+<Slider
+  aria-label="Zoom"
+  max={3}
+  min={1}
+  onValueChange={setZoom}
+  step={0.01}
+  value={zoom}
+/>
+```
+
+## Props
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    showValue: {
+      description:
+        "Shows each thumb's value in a bubble while it's hovered, focused with the keyboard or dragged.",
+      type: 'boolean',
+      default: '`false`, `true` in AutoFormSlider',
+    },
+    label: {
+      description:
+        'AutoFormSlider only. Shown above the slider and used as its name.',
+      type: 'ReactNode',
+    },
+    description: {
+      description: 'AutoFormSlider only. Shown below the slider.',
+      type: 'ReactNode',
+    },
+    format: {
+      description: 'Formats the bubble and the announced value.',
+      type: 'Intl.NumberFormatOptions',
+    },
+    orientation: {
+      description: 'Direction of the track.',
+      type: '"horizontal" | "vertical"',
+      default: '"horizontal"',
+    },
+    min: {
+      description: 'Lowest value.',
+      type: 'number',
+      default: '0',
+    },
+    max: {
+      description: 'Highest value.',
+      type: 'number',
+      default: '100',
+    },
+  }}
+/>
+
+Every [Base UI Slider](https://base-ui.com/react/components/slider#api-reference)
+root prop works too. Thumbs align to the track's edge (`thumbAlignment="edge"`),
+so the thumb never overhangs the ends.
+
+## Related
+
+<Cards>
+  <Card
+    title="Number Field"
+    href="/docs/ui/number-field"
+    description="Type an exact number, with step buttons."
+  />
+  <Card
+    title="Progress"
+    href="/docs/ui/progress"
+    description="Show progress the user doesn't control."
+  />
+  <Card
+    title="Motion"
+    href="/docs/ui/motion"
+    description="Easing, timing and reduced motion in VitNode."
+  />
+</Cards>
