@@ -22,6 +22,7 @@ export interface EmailApiPlugin {
     metadata: { title: string; shortTitle?: string }
     replyTo?: string
     idempotencyKey?: string
+    headers?: Record<string, string>
   }) => Promise<EmailSendResult | void>
 }
 
@@ -128,8 +129,21 @@ export const vitNodeApiConfig = buildApiConfig({
       description: "Stable per logical email, the same on every retry. Forward it if your provider deduplicates on a key; ignore it otherwise.",
       type: "string",
     },
+    headers: {
+      description: "Extra message headers, such as `List-Unsubscribe` on bulk mail. Names are RFC 5322 field names and values never contain line breaks. Forward them if your provider supports custom headers; an adapter that ignores them still sends a valid email.",
+      type: "Record<string, string>",
+    },
   }}
 />
+
+[Bulk mail](/docs/dev/email/bulk-mail) passes `List-Unsubscribe` and `List-Unsubscribe-Post` in `headers` on every newsletter, which lets Gmail and Outlook show their own unsubscribe button. The Nodemailer and Resend adapters forward them. For Postmark, map them to its `Headers` array:
+
+```ts
+body: JSON.stringify({
+  // ...as above
+  Headers: Object.entries(headers ?? {}).map(([Name, Value]) => ({ Name, Value })), // [!code ++]
+}),
+```
 
 ## Idempotency and the Return Value
 

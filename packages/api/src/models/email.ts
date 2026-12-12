@@ -7,6 +7,7 @@ import { render, toPlainText } from "react-email";
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { runAfterResponse } from "@/lib/after-response";
+import { assertSafeEmailHeaders } from "@/lib/email-headers";
 import { processQueueTasksByIds } from "@/modules/queue/lib/process-queue-tasks";
 import { sendEmailQueueTask } from "@/modules/queue/tasks/send-email.task";
 
@@ -45,6 +46,13 @@ export interface EmailApiPlugin {
    * caller of `deliver` passes one, should reach providers that support it.
    */
   sendEmail: (args: {
+    /**
+     * Extra message headers, e.g. `List-Unsubscribe` on bulk mail. Pass them
+     * to the provider when it supports custom headers; an adapter that
+     * ignores them still sends a valid email. Names and values never contain
+     * line breaks.
+     */
+    headers?: Record<string, string>;
     html: string;
     idempotencyKey?: string;
     metadata: ContextVariableMap["core"]["metadata"];
@@ -74,6 +82,11 @@ export type EmailModelSendArgs = {
     props: Omit<DefaultTemplateEmailProps, "children"> &
       Pick<EmailModelSendArgs, "user">,
   ) => React.ReactNode;
+  /**
+   * Extra message headers passed to the adapter, e.g. `List-Unsubscribe`.
+   * Names must be RFC 5322 field names and values single-line.
+   */
+  headers?: Record<string, string>;
   html?: string;
   locale?: string;
   replyTo?: string;
@@ -84,6 +97,7 @@ export type EmailModelSendArgs = {
 } & (EmailModelSendArgsWithEmail | EmailModelSendArgsWithUser);
 
 export interface BuiltEmail {
+  headers?: Record<string, string>;
   html: string;
   replyTo?: string;
   subject: string;
@@ -153,9 +167,11 @@ export class EmailModel {
   /**
    * Renders an email to HTML and plain text without sending it.
    *
-   * @throws `HTTPException(400)` when there is no recipient address.
+   * @throws `HTTPException(400)` when there is no recipient address, or a
+   * header has a line break or an invalid name.
    */
   async build({
+    headers,
     html,
     replyTo,
     subject,
@@ -166,6 +182,7 @@ export class EmailModel {
   }: EmailModelSendArgs): Promise<BuiltEmail> {
     const core = this.c.get("core");
     const i18n = this.c.get("i18n");
+    if (headers) assertSafeEmailHeaders(headers);
 
     // The recipient's own language decides, never the language of whoever
     // triggered the send - so this deliberately does not fall back to the
@@ -217,21 +234,25 @@ export class EmailModel {
       html: renderedHtml,
       text: toPlainText(renderedHtml),
       replyTo,
+      ...(headers && Object.keys(headers).length > 0 ? { headers } : {}),
     };
   }
 
   /**
    * Sends an already built email right away, through the adapter.
    *
-   * @throws `HTTPException(500)` when no email adapter is configured.
+   * @throws `HTTPException(500)` when no email adapter is configured, and
+   * `HTTPException(400)` when a header has a line break or an invalid name.
    */
   async deliver(
     email: BuiltEmail,
     { idempotencyKey }: { idempotencyKey?: string } = {},
   ): Promise<EmailSendResult> {
     const provider = this.requireProvider();
+    if (email.headers) assertSafeEmailHeaders(email.headers);
 
     const sendResult = await provider.sendEmail({
+      ...(email.headers ? { headers: email.headers } : {}),
       html: email.html,
       idempotencyKey,
       to: email.to,
@@ -287,6 +308,7 @@ export class EmailModel {
       html: email.html,
       text: email.text,
       ...(email.replyTo ? { replyTo: email.replyTo } : {}),
+      ...(email.headers ? { headers: email.headers } : {}),
     });
     if (id !== null) this.queued.push(id);
   }
