@@ -1,3 +1,4 @@
+import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
 import { cn } from 'cn'
 import { Check, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useTranslations } from 'use-intl'
@@ -65,7 +66,9 @@ export const CoreTour = () => {
               onClick={togglePause}
               type="button"
             >
-              {isPaused ? <Play aria-hidden /> : <Pause aria-hidden />}
+              <ActionSwapIcon value={isPaused ? 'paused' : 'playing'}>
+                {isPaused ? <Play aria-hidden /> : <Pause aria-hidden />}
+              </ActionSwapIcon>
             </button>
             <button
               aria-label={t('previous')}

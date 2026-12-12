@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/attachment";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { Spinner } from "@/components/ui/spinner";
 
 /**
@@ -511,7 +512,7 @@ export const FileCardSkeleton = ({
             className="text-muted-foreground w-10 text-end text-xs tabular-nums"
             role="progressbar"
           >
-            {percent}%
+            <SlidingNumber value={percent} />%
           </span>
         )}
         {!!onCancel && (
