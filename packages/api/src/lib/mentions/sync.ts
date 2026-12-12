@@ -8,6 +8,7 @@ import type { EnvVitNode } from "@/middlewares/global.middleware";
 import { richTextMentionsOf } from "@/content/rich-text/mentions";
 import { core_mentions } from "@/database/mentions";
 import { mentionCreatedEvent, mentionRemovedEvent } from "@/events/mentions";
+import { filterRecipientsForActor } from "@/lib/user-blocks/server";
 import { loadMentionedUsers } from "@/models/mentions/users";
 import { detachNotificationEvents } from "@/models/notifications/inbox";
 
@@ -187,9 +188,19 @@ export const syncMentions = async ({
             .filter(userId => !skipped.has(userId)),
         }),
       );
+      // A member who ignores or blocks the author is not notified, and does
+      // not count towards the role's cap.
+      const listening = new Set(
+        actorId === null
+          ? readers
+          : await filterRecipientsForActor(c, {
+              actorId,
+              recipients: [...readers],
+            }),
+      );
       const rowOf = new Map(inserted.map(row => [row.userId, row]));
       const chosen = fresh
-        .filter(userId => readers.has(userId) && rowOf.has(userId))
+        .filter(userId => listening.has(userId) && rowOf.has(userId))
         .slice(0, room === Infinity ? undefined : room);
 
       for (const userId of chosen) {

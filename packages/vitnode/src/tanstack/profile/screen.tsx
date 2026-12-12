@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserPresenceStatus } from "@/components/user-presence-status";
+import { UserBlockMenu } from "@/views/blocks/user-block-menu";
 import { USER_HEADER_HREF } from "@/views/layouts/theme/header/user/user-header-model";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
 import { ProfileContent } from "@/views/profile/profile-content";
@@ -201,7 +202,17 @@ const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
 
   return (
     <ProfileContent
-      action={isOwner ? <EditProfileAction /> : null}
+      action={
+        isOwner ? (
+          <EditProfileAction />
+        ) : viewerId === null ? null : (
+          <UserBlockMenu
+            className="self-center sm:self-auto"
+            user={user}
+            viewerId={viewerId}
+          />
+        )
+      }
       aside={
         isOwner || session?.user?.isModerator ? (
           <ProfileWarningsSlot isOwner={isOwner} userId={user.id} />

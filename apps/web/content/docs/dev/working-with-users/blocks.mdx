@@ -1,0 +1,98 @@
+---
+title: Ignore and Block Members
+description: How VitNode members ignore or block each other, what core enforces on the server, and how a plugin collapses content from ignored members with IgnoredContent.
+icon: Ban
+---
+
+Members can shut another member out at two levels. Core stores the choice, drops the notifications that member causes, and keeps them out of mentions. Content stays public: ignoring is a reading preference, not moderation, so a plugin only collapses what the member already chose not to see.
+
+| Level      | What the member who acts gets                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Ignore** | Posts and comments by that member are collapsed, and no notification they cause arrives (mentions, replies, reactions). |
+| **Block**  | Everything Ignore does, and that member can't mention them: no notification, and they are left out of the `@` popup.    |
+
+Blocking is private. The blocked member is never told, and nothing in the API tells them who blocked them.
+
+## Where members manage it
+
+- **Profile → ⋯ menu**: **Ignore** or **Block** opens a dialog that explains both levels. On a member already in the list, the menu offers **Stop ignoring** or **Unblock** instead.
+- **Settings → Privacy → Ignored and blocked members**: the full list, with the level of each member and **Remove**. One member can ignore or block up to 1,000 members.
+
+Staff (anyone with an admin or moderator entry) can't be ignored or blocked, so moderators can always reach a member. Mandatory notifications, such as warnings and suspensions, are always delivered.
+
+## What core enforces
+
+You don't need to filter anything for notifications. Core checks blocks when it delivers each batch of an event, so the rule covers every notification type, core's and every plugin's:
+
+- A recipient who ignores or blocks the event's `actorId` is skipped.
+- Events from a staff actor and types with `mandatory: true` are delivered as before.
+- A block added after the event was published still applies to batches that haven't gone out yet.
+
+`syncMentions` also skips members who ignore or block the author, so they don't count towards the role's per-item cap and `mention.created` reports them with `notified: false`. The editor's `@` suggestions leave out members who blocked the person typing.
+
+Lists of content are not filtered on the server. Filtering every query of every plugin would be costly and would break page counts, so the browser collapses instead.
+
+## Collapse content in a plugin
+
+Wrap a post or comment body in `IgnoredContent` with its author's id:
+
+```tsx title="plugins/blog/src/views/comment-body.tsx"
+import { IgnoredContent } from '@vitnode/core/components/ignored-content'
+import { RichTextContent } from '@vitnode/core/components/rich-text'
+
+export const CommentBody = ({ comment }: { comment: BlogComment }) => (
+  <IgnoredContent authorId={comment.author?.id}>
+    <RichTextContent content={comment.body} />
+  </IgnoredContent>
+)
+```
+
+For an ignored author it renders one line, "Content from a member you ignore. **Show**", at the height of a one-line post. It renders the body unchanged for guests, for a `null` author and until the member's list has loaded in the browser, so the server render and the page cache never depend on who is reading. The shared comments section (`ContentComments`) already wraps every comment, which covers forum, blog and newsroom comments.
+
+## Filter your own recipients
+
+Code that sends something other than a notification (an email digest, a realtime message) can apply the same rule with `filterRecipientsForActor`. It returns the recipients without those who ignore or block the actor, and passes staff actors through:
+
+```ts title="plugins/forum/src/api/lib/notify-watchers.ts"
+import { filterRecipientsForActor } from '@vitnode/api/lib/user-blocks/server'
+
+const recipients = await filterRecipientsForActor(c, {
+  actorId: topic.authorId,
+  recipients: watcherIds,
+})
+```
+
+## API
+
+The routes live in core's `users/blocks` module and need a signed-in member:
+
+| Method   | Path                     | Answers                                                           |
+| -------- | ------------------------ | ----------------------------------------------------------------- |
+| `GET`    | `/users/blocks`          | The member's list, newest first, paged with `first` and `cursor`  |
+| `GET`    | `/users/blocks/ids`      | `{ ignored: number[], blocked: number[] }`; `blocked` is a subset |
+| `PUT`    | `/users/blocks/{userId}` | `{ level }` - ignores, blocks or changes the level                |
+| `DELETE` | `/users/blocks/{userId}` | Removes the member from the list; idempotent                      |
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const response = await fetcher({
+  plugin: '@vitnode/core',
+  method: 'put',
+  module: 'users/blocks',
+  path: '/{userId}',
+  args: { params: { userId: '87' }, body: { level: 'block' } },
+})
+// 200 { level: "block" }
+// 400 { error: "cannot_block_self" }
+// 403 { error: "cannot_block_staff" }
+// 404 { error: "not_found" }
+// 409 { error: "limit_reached" }
+```
+
+Each change emits `user.blocked` or `user.unblocked` with `{ userId, blockedUserId, level }`. Treat the payload as private: the blocked member must never see it.
+
+## Related
+
+- [Built-in events](/docs/dev/events/built-in-events#member-block-events)
+- [Mentions](/docs/dev/mentions)

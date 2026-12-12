@@ -20,6 +20,7 @@ import. You never register another plugin's definition yourself.
 | [Notifications](#notification-events)           | `notifications.*`                            | `@vitnode/api/events/notifications`           |
 | [Moderation](#moderation-events)                | `moderation.*`                               | `@vitnode/api/events/moderation`              |
 | [Reactions](#reaction-events)                   | `reaction.*`, `reputation.changed`           | `@vitnode/api/events/reactions`               |
+| [Member blocks](#member-block-events)           | `user.blocked`, `user.unblocked`             | `@vitnode/api/events/user-blocks`             |
 | [AI](#ai-events)                                | `ai.run.*`, `files.alt.updated`              | `@vitnode/api/events/ai`, `files`             |
 | [Payments](#payment-events)                     | `payment.*`                                  | `@vitnode/api/events/payments`                |
 | [Page layouts](#page-layout-events)             | `core.page-layout.updated`                   | `@vitnode/api/events/pages`                   |
@@ -660,7 +661,24 @@ after `syncMentions` commits, which for Content Engine records happens in the
 `users` is `{ id, notified }[]`. `notified` is `false` for a member who got no
 notification: they can't read the target, the author's role may not mention,
 or the role's per-post cap was reached. Deleting a target forgets its mentions
-without `mention.removed`.
+without `mention.removed`. A member who ignores or blocks the author is also
+reported with `notified: false`.
+
+## Member block events
+
+Two names, exported from `@vitnode/api/events/user-blocks`: `userBlockedEvent`
+and `userUnblockedEvent`. Core emits them with `pluginId: "@vitnode/core"`
+after the write commits. The envelope's `actor` is the member who changed their
+list. See [Ignore and Block Members](/docs/dev/working-with-users/blocks).
+
+| Event            | Payload                            | Fires when                                                                     |
+| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
+| `user.blocked`   | `{ userId, blockedUserId, level }` | A member ignores or blocks another, or changes the level (`ignore` or `block`) |
+| `user.unblocked` | `{ userId, blockedUserId, level }` | A member removes another from their list; `level` is the one that was removed  |
+
+Saving the level a member already has emits nothing. The payload is personal
+relationship data: the blocked member is never told, so never forward it
+anywhere they could see it.
 
 ## Moderation events
 

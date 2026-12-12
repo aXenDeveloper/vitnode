@@ -22,6 +22,7 @@ import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
+import { IgnoredContent } from "@/components/ignored-content";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { Button } from "@/components/ui/button";
 import {
@@ -286,11 +287,13 @@ export const ContentCommentItem = <TRecord,>({
             {options.render?.meta?.(record)}
           </header>
           <div className={cn(node.hidden && "opacity-70")}>
-            {options.render?.body ? (
-              options.render.body(record)
-            ) : (
-              <CommentBody record={record} />
-            )}
+            <IgnoredContent authorId={person?.id}>
+              {options.render?.body ? (
+                options.render.body(record)
+              ) : (
+                <CommentBody record={record} />
+              )}
+            </IgnoredContent>
           </div>
           {node.hidden && node.hiddenReason ? (
             <p className="text-muted-foreground border-t border-dashed pt-1.5 text-sm leading-relaxed text-pretty">

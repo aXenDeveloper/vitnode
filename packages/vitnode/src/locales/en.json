@@ -975,7 +975,11 @@
         "notifications": "Notifications",
         "notifications_desc": "Replies, mentions and reactions, with a badge for unread ones."
       },
-      "choose_branch": "Choose {label}"
+      "choose_branch": "Choose {label}",
+      "blocks": {
+        "collapsed": "Content from a member you ignore.",
+        "show": "Show"
+      }
     },
     "profile": {
       "title": "{name} (@{nameCode})",
@@ -1052,7 +1056,45 @@
       },
       "presence": "Online status",
       "warn": "Warn",
-      "view_warnings": "Warnings ({points, plural, one {# point} other {# points}})"
+      "view_warnings": "Warnings ({points, plural, one {# point} other {# points}})",
+      "blocks": {
+        "menu": "More actions for {name}",
+        "action": {
+          "ignore": "Ignore",
+          "block": "Block"
+        },
+        "stop_ignoring": "Stop ignoring",
+        "unblock": "Unblock",
+        "level": {
+          "ignore": {
+            "title": "Ignore",
+            "desc": "Their posts and comments are collapsed for you, and you get no notifications they cause. They notice nothing."
+          },
+          "block": {
+            "title": "Block",
+            "desc": "Everything Ignore does, and they can no longer mention you or find you in the mention list. They are never told."
+          }
+        },
+        "dialog": {
+          "title": "Ignore or block {name}?",
+          "desc": "This only changes what you see. Their content stays public - if they break the rules, report them instead.",
+          "level_label": "How far to shut them out"
+        },
+        "success": {
+          "ignore": "You ignore {name}",
+          "ignore_desc": "Their content is collapsed and their notifications are muted. Change it any time in Settings → Privacy.",
+          "block": "You blocked {name}",
+          "block_desc": "They can't mention you, and their content is collapsed. Change it any time in Settings → Privacy."
+        },
+        "removed": "{name} is no longer ignored or blocked",
+        "removed_desc": "Their content shows again and their notifications reach you.",
+        "errors": {
+          "cannot_block_self": "You can't ignore or block yourself.",
+          "cannot_block_staff": "Staff members can't be ignored or blocked, so moderators can always reach you.",
+          "limit_reached": "You already ignore or block 1,000 members. Remove some in Settings → Privacy first.",
+          "not_found": "This member no longer exists."
+        }
+      }
     },
     "files": {
       "title": "My Files",
@@ -1875,6 +1917,36 @@
             "desc": "Check your connection and try again."
           },
           "retry": "Try again"
+        },
+        "blocks": {
+          "title": "Ignored and blocked members",
+          "desc": "Ignored members' content is collapsed and their notifications are muted. Blocked members also can't mention you. Nobody is told.",
+          "empty": "You don't ignore or block anyone.",
+          "level": {
+            "ignore": "Ignored",
+            "block": "Blocked"
+          },
+          "level_label": "Level for {name}",
+          "level_saved": "Level saved",
+          "level_saved_desc": {
+            "ignore": "{name} is now ignored.",
+            "block": "{name} is now blocked."
+          },
+          "remove": "Remove",
+          "removed": "Member removed",
+          "removed_desc": "{name} is no longer ignored or blocked.",
+          "load_more": "Show more",
+          "refetch_error": "The list couldn't be refreshed. It may be out of date.",
+          "load_error": {
+            "title": "Couldn't load your ignored members",
+            "desc": "Something went wrong while loading the list. Try again in a moment."
+          },
+          "errors": {
+            "cannot_block_self": "You can't ignore or block yourself.",
+            "cannot_block_staff": "This member is now staff, so they can't be ignored or blocked.",
+            "limit_reached": "You already ignore or block 1,000 members.",
+            "not_found": "This member no longer exists."
+          }
         }
       },
       "verify_email": {
