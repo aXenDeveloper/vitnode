@@ -9,6 +9,10 @@ import type {
   HeldSignIn,
 } from "@/views/auth/sign-in/deletion-hold/schema";
 import type { SignInSubmit } from "@/views/auth/sign-in/form/sign-in-form-content";
+import type {
+  MfaChallenge,
+  MfaCodeSubmit,
+} from "@/views/auth/sign-in/mfa/schema";
 import type { PasskeySignInSubmit } from "@/views/auth/sign-in/passkey/passkey-sign-in-button";
 import type { SignUpSubmit } from "@/views/auth/sign-up/form/sign-up-form-content";
 import type { SSOSelectProvider } from "@/views/auth/sso/buttons/sso-buttons-content";
@@ -35,6 +39,7 @@ import {
 import type { SsoCallbackInput } from "./contract";
 
 import { removeAdminIdentityQueries } from "../admin/queries";
+import { markAdminTabAlive } from "../admin/tab-presence";
 import { internalDestination } from "./navigation";
 import { removeUserIdentityQueries } from "./queries";
 import {
@@ -59,18 +64,29 @@ import { authTransport } from "./transport";
 
 export type OnDeletionHold = (hold: HeldSignIn) => void;
 
+/** Called when a sign-in step needs a second factor before any session. */
+export type OnMfaRequired = (challenge: MfaChallenge) => void;
+
 export const useSignInAction = ({
   destination,
   onDeletionHold,
+  onMfaRequired,
 }: {
   destination: () => string;
   onDeletionHold?: OnDeletionHold;
+  onMfaRequired?: OnMfaRequired;
 }): SignInSubmit => {
   const queryClient = useQueryClient();
   const router = useRouter();
 
   return async values => {
     const result = await authTransport().signIn(values);
+
+    if (!result.ok && result.reason === "mfa_required" && onMfaRequired) {
+      onMfaRequired({ ...result.challenge, method: "password" });
+
+      return undefined;
+    }
 
     if (
       !result.ok &&
@@ -186,10 +202,12 @@ export const useCompleteSsoAction = (params: null | SsoCallbackInput) => {
 
 export const useLinkSsoAction = ({
   onDeletionHold,
+  onMfaRequired,
   onSignedIn,
   providerId,
 }: {
   onDeletionHold?: OnDeletionHold;
+  onMfaRequired?: OnMfaRequired;
   onSignedIn: () => void;
   providerId: string;
 }): SSOLinkSubmit => {
@@ -201,6 +219,15 @@ export const useLinkSsoAction = ({
       providerId,
       token,
     });
+
+    if (!result.ok && result.reason === "mfa_required" && onMfaRequired) {
+      onMfaRequired({
+        ...result.challenge,
+        method: ssoSignInMethod(providerId),
+      });
+
+      return undefined;
+    }
 
     if (
       !result.ok &&
@@ -253,6 +280,50 @@ export const useConfirmSsoEmailAction = (providerId: string) => {
     }
 
     return result;
+  };
+};
+
+/**
+ * Finishes a sign-in that needed a second factor. A public sign-in crosses the
+ * same identity boundary as any other; an AdminCP one (`admin`) only drops the
+ * AdminCP's entries, as the AdminCP password sign-in does.
+ */
+export const useMfaSignInAction = ({
+  admin = false,
+  onDeletionHold,
+  onSignedIn,
+}: {
+  admin?: boolean;
+  onDeletionHold?: OnDeletionHold;
+  onSignedIn: () => Promise<void> | void;
+}): MfaCodeSubmit => {
+  const queryClient = useQueryClient();
+
+  return async (challenge, code) => {
+    const result = await authTransport().finishMfaSignIn({
+      challengeToken: challenge.challengeToken,
+      code,
+    });
+
+    if (!result.ok && result.reason === "account_deletion_pending") {
+      if (!onDeletionHold) return { failure: "server_error" };
+      onDeletionHold({ ...result.hold, method: challenge.method });
+
+      return { recoveryCodesLeft: null };
+    }
+    if (!result.ok) return { failure: result.reason };
+
+    removeAdminIdentityQueries(queryClient);
+    if (admin) {
+      markAdminTabAlive();
+    } else {
+      rememberSignInMethod(challenge.method);
+      removeUserIdentityQueries(queryClient);
+      await invalidateSession(queryClient);
+    }
+    await onSignedIn();
+
+    return { recoveryCodesLeft: result.recoveryCodesLeft };
   };
 };
 

@@ -1,12 +1,11 @@
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
-import {
-  holdSignInForAccountDeletion,
-  zodAccountDeletionHold,
-} from "@/lib/account-deletion/sign-in-hold";
-import { SessionModel } from "@/models/session";
+import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
 import { SSOModel } from "@/models/sso";
+import { completeSignIn } from "@/models/user/complete-sign-in";
+
+import { MFA_REQUIRED_RESPONSE, mfaRequiredBody } from "../../mfa/mfa.schema";
 
 export const callbackRoute = buildRoute({
   allowWhenOffline: true,
@@ -61,6 +60,7 @@ export const callbackRoute = buildRoute({
         description:
           "The account is scheduled for deletion. No session starts until `POST /sign_in/cancel-deletion` confirms with `token`",
       },
+      ...MFA_REQUIRED_RESPONSE,
       409: {
         content: {
           "application/json": {
@@ -117,10 +117,15 @@ export const callbackRoute = buildRoute({
       );
     }
 
-    const hold = await holdSignInForAccountDeletion(c, outcome.userId);
-    if (hold) return c.json(hold, 403);
-
-    await new SessionModel(c).createSessionByUserId(outcome.userId);
+    const result = await completeSignIn(c, {
+      admin: false,
+      method: "sso",
+      userId: outcome.userId,
+    });
+    if (result.kind === "mfa_required") {
+      return c.json(mfaRequiredBody(result), 401);
+    }
+    if (result.kind === "deletion_hold") return c.json(result.hold, 403);
 
     return c.json({ id: outcome.userId }, 200);
   },

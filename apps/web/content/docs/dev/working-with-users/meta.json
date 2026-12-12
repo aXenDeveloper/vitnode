@@ -8,6 +8,7 @@
     "avatars",
     "admin-users",
     "email-verification",
+    "two-factor",
     "roles",
     "staff-permissions",
     "staff-permission-refs",

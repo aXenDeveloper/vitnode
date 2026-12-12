@@ -44,6 +44,7 @@ export const SettingsLayoutContent = ({
               items={visibleSettingsNavItems({
                 ...config,
                 aiFeatures: aiUsage !== undefined && hasAiFeatures(aiUsage),
+                mfa: true,
               })}
               pathname={pathname}
             />

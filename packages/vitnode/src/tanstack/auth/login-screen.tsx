@@ -2,6 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import React from "react";
 
 import type { HeldSignIn } from "@/views/auth/sign-in/deletion-hold/schema";
+import type { MfaChallenge } from "@/views/auth/sign-in/mfa/schema";
 
 import {
   ssoProviderOfMethod,
@@ -9,6 +10,7 @@ import {
 } from "@/views/auth/last-sign-in-method";
 import { AccountDeletionHoldDialog } from "@/views/auth/sign-in/deletion-hold/account-deletion-hold-dialog";
 import { SignInFormContent } from "@/views/auth/sign-in/form/sign-in-form-content";
+import { MfaCodeStep } from "@/views/auth/sign-in/mfa/mfa-code-step";
 import { PasskeySignInButton } from "@/views/auth/sign-in/passkey/passkey-sign-in-button";
 import { SignInContent } from "@/views/auth/sign-in/sign-in-content";
 import { SSOButtonsContent } from "@/views/auth/sso/buttons/sso-buttons-content";
@@ -18,6 +20,7 @@ import {
   requestPasswordResetAction,
   startSsoAction,
   useCancelDeletionSignInAction,
+  useMfaSignInAction,
   usePasskeySignInAction,
   useSignInAction,
 } from "./actions";
@@ -41,9 +44,20 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   const lastMethod = useLastSignInMethod();
   const router = useRouter();
   const [hold, setHold] = React.useState<HeldSignIn | null>(null);
+  const [mfa, setMfa] = React.useState<MfaChallenge | null>(null);
   const signIn = useSignInAction({
     destination: () => postAuthDestination(returnTo),
     onDeletionHold: setHold,
+    onMfaRequired: setMfa,
+  });
+  const mfaSignIn = useMfaSignInAction({
+    onDeletionHold: held => {
+      setMfa(null);
+      setHold(held);
+    },
+    onSignedIn: async () => {
+      await router.navigate(internalDestination(postAuthDestination(returnTo)));
+    },
   });
   const passkeySignIn = usePasskeySignInAction({
     destination: () => postAuthDestination(returnTo),
@@ -66,7 +80,15 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
       />
       <SignInContent
         form={
-          methods.password ? (
+          mfa ? (
+            <MfaCodeStep
+              challenge={mfa}
+              onCancel={() => {
+                setMfa(null);
+              }}
+              onSubmit={mfaSignIn}
+            />
+          ) : methods.password ? (
             <SignInFormContent
               captcha={config.captcha}
               onRequestReset={requestPasswordResetAction}
@@ -77,7 +99,7 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
         }
         isUnavailable={!hasSignInMethod(methods)}
         passkey={
-          methods.passkey ? (
+          methods.passkey && !mfa ? (
             <PasskeySignInButton
               isLastUsed={lastMethod === "passkey"}
               onSignIn={passkeySignIn}
@@ -87,7 +109,7 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
         }
         showSignUp={methods.signUp}
         sso={
-          methods.sso.length > 0 ? (
+          methods.sso.length > 0 && !mfa ? (
             <SSOButtonsContent
               lastUsedProviderId={ssoProviderOfMethod(lastMethod)}
               onSelectProvider={startSsoAction}

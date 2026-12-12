@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { releaseAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
-import { SessionModel } from "@/models/session";
+import { completeSignIn } from "@/models/user/complete-sign-in";
 
 export const zodCancelDeletionSignInSchema = z.object({
   token: z.string().min(16).max(2048),
@@ -48,7 +48,11 @@ export const cancelDeletionSignInRoute = buildRoute({
       return c.json({ error: "invalid_hold" as const }, 400);
     }
 
-    await new SessionModel(c).createSessionByUserId(userId);
+    await completeSignIn(c, {
+      admin: false,
+      method: "deletion_cancel",
+      userId,
+    });
 
     return c.json({ id: userId }, 201);
   },

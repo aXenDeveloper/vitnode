@@ -1,0 +1,73 @@
+import { z } from "zod";
+
+import { buildRoute } from "@/builders";
+import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
+import { consumeMfaChallenge } from "@/models/mfa";
+import { finishSignIn } from "@/models/user/complete-sign-in";
+
+import { MFA_INVALID, zodMfaCode } from "../mfa/mfa.schema";
+
+export const zodSignInMfaSchema = z.object({
+  challengeToken: z.string().min(16).max(256),
+  /** A 6-digit authenticator code or an unused recovery code. */
+  code: zodMfaCode,
+});
+
+export const signInMfaRoute = buildRoute({
+  allowWhenOffline: true,
+  route: {
+    method: "post",
+    description:
+      "Finish a sign-in that answered `401 { error: 'mfa_required' }` with an authenticator or recovery code. The challenge works once, in the browser that started it, for 5 minutes and 5 wrong codes. Starts the session the first step would have started (AdminCP or normal).",
+    path: "/sign_in/mfa",
+    request: {
+      body: {
+        required: true,
+        content: { "application/json": { schema: zodSignInMfaSchema } },
+      },
+    },
+    responses: {
+      201: {
+        content: {
+          "application/json": {
+            schema: z.object({
+              id: z.number(),
+              /** Set when a recovery code was used: how many are left. */
+              recoveryCodesLeft: z.number().int().nullable(),
+            }),
+          },
+        },
+        description: "Signed in",
+      },
+      400: {
+        content: {
+          "application/json": {
+            schema: z.object({ error: z.literal(MFA_INVALID) }),
+          },
+        },
+        description:
+          "Wrong code, or the challenge is expired, spent, unknown or from another browser - one answer for all",
+      },
+      403: {
+        content: { "application/json": { schema: zodAccountDeletionHold } },
+        description:
+          "The account is scheduled for deletion. No session starts until `POST /sign_in/cancel-deletion` confirms with `token`. An AdminCP sign-in answers with no body",
+      },
+    },
+  },
+  handler: async c => {
+    const challenge = await consumeMfaChallenge(c, c.req.valid("json"));
+    if (!challenge) return c.json({ error: MFA_INVALID }, 400);
+
+    const result = await finishSignIn(c, challenge);
+    if (result.kind === "deletion_hold") return c.json(result.hold, 403);
+
+    return c.json(
+      {
+        id: challenge.userId,
+        recoveryCodesLeft: challenge.recoveryCodesLeft,
+      },
+      201,
+    );
+  },
+});

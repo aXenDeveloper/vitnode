@@ -77,6 +77,11 @@ export const rateLimitKey = (ipAddress: string): string => {
 const AUTH_RATE_LIMITED_PATHS = [
   "/@vitnode/core/users/sign_in",
   "/@vitnode/core/users/sign_in/cancel-deletion",
+  "/@vitnode/core/users/sign_in/mfa",
+  "/@vitnode/core/users/mfa/totp/setup",
+  "/@vitnode/core/users/mfa/totp/enable",
+  "/@vitnode/core/users/mfa/totp/disable",
+  "/@vitnode/core/users/mfa/recovery-codes",
   "/@vitnode/core/users/sign_up",
   "/@vitnode/core/users/reset-password",
   "/@vitnode/core/users/verify-email",

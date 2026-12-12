@@ -4,6 +4,7 @@ import { core_users_deletions } from "@/database/account-deletions";
 import { core_audit_logs } from "@/database/audit";
 import { core_files } from "@/database/files";
 import { core_logs } from "@/database/logs";
+import { core_users_mfa } from "@/database/mfa";
 import { core_moderation_reports } from "@/database/moderation";
 import { core_users_passkeys } from "@/database/passkeys";
 import { core_payments } from "@/database/payments";
@@ -46,6 +47,7 @@ export const corePersonalData = definePersonalData({
       sanctions,
       reports,
       deletions,
+      mfa,
     ] = await Promise.all([
       db
         .select({
@@ -170,6 +172,10 @@ export const corePersonalData = definePersonalData({
         })
         .from(core_users_deletions)
         .where(eq(core_users_deletions.userId, userId)),
+      db
+        .select({ enabledAt: core_users_mfa.enabledAt })
+        .from(core_users_mfa)
+        .where(eq(core_users_mfa.userId, userId)),
     ]);
 
     return {
@@ -223,6 +229,9 @@ export const corePersonalData = definePersonalData({
         createdAt: iso(row.createdAt),
         cancelledAt: iso(row.cancelledAt),
       })),
+      // When two-factor sign-in was turned on; the secret and recovery codes
+      // are credentials, never exported.
+      twoFactor: { enabledAt: iso(mfa[0]?.enabledAt ?? null) },
     };
   },
 

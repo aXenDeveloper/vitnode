@@ -6,8 +6,8 @@ import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { EmailVerificationModel } from "@/models/email-verification";
 import { PasswordModel } from "@/models/password";
 import { UserModel } from "@/models/user";
+import { completeSignIn } from "@/models/user/complete-sign-in";
 
-import { SessionModel } from "../../../models/session";
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
@@ -85,7 +85,11 @@ export const signUpRoute = buildRoute({
     );
 
     if (data.emailVerified) {
-      await new SessionModel(c).createSessionByUserId(data.id);
+      await completeSignIn(c, {
+        admin: false,
+        method: "sign_up",
+        userId: data.id,
+      });
     } else {
       try {
         await new EmailVerificationModel(c).send(data);

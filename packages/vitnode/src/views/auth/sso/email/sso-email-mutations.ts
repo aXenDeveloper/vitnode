@@ -3,9 +3,11 @@ import { manifest } from "@vitnode/api/manifest";
 import { fetcherClient } from "@/lib/fetcher-client";
 
 import type { AccountDeletionHold } from "../../sign-in/deletion-hold/schema";
+import type { MfaChallenge } from "../../sign-in/mfa/schema";
 import type { SSOLinkOffer } from "../link/schema";
 
 import { accountDeletionHoldOf } from "../../sign-in/deletion-hold/schema";
+import { mfaChallengeOf } from "../../sign-in/mfa/schema";
 import { errorCodeOf } from "../error-code-of";
 
 const CREDENTIALS = { credentials: "include" } as const;
@@ -18,6 +20,11 @@ export type SSOSendEmailLinkResult =
   | { ok: true };
 
 export type SSOConfirmEmailResult =
+  | {
+      challenge: Omit<MfaChallenge, "method">;
+      failure: "mfa_required";
+      ok: false;
+    }
   | { failure: "deletion_pending"; hold: AccountDeletionHold; ok: false }
   | { failure: "invalid_link" | "invalid_pending" | "server_error"; ok: false }
   | { failure: "link_required"; offer: SSOLinkOffer; ok: false }
@@ -73,6 +80,10 @@ export const confirmSsoEmailInBrowser = async ({
     });
 
     if (response.status === 200) return { ok: true };
+    if (response.status === 401) {
+      const challenge = mfaChallengeOf(await response.json());
+      if (challenge) return { challenge, failure: "mfa_required", ok: false };
+    }
     if (response.status === 403) {
       const hold = accountDeletionHoldOf(await response.json());
       if (hold) return { failure: "deletion_pending", hold, ok: false };

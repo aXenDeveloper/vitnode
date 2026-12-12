@@ -11,7 +11,7 @@ import { createAuthOperations } from "./transport-operations";
  * The server's own transport: the server fetcher, and the cookie relay.
  *
  * `allowSaveCookies: true` on exactly the flows whose answer carries the
- * session cookie - sign-in and its deletion-hold confirmation, every passkey sign-in step, sign-out, the three SSO
+ * session cookie - sign-in, its second-factor step and its deletion-hold confirmation, every passkey sign-in step, sign-out, the three SSO
  * steps and sign-up. A password reset request, a token-based password change
  * and both email confirmation calls never mint a session, so none of them
  * relays a cookie.
@@ -61,6 +61,16 @@ const operations = createAuthOperations<SessionApi>({
       method: "post",
       module: "users/passkeys",
       path: "/admin-sign-in",
+    }),
+
+  finishMfaSignIn: async data =>
+    await fetcher({
+      plugin: manifest.id,
+      allowSaveCookies: true,
+      args: { body: data },
+      method: "post",
+      module: "users",
+      path: "/sign_in/mfa",
     }),
 
   finishPasskeySignIn: async data =>
@@ -188,6 +198,7 @@ export const changePasswordFromResetOnApi = operations.changePasswordFromReset;
 export const completeSsoOnApi = operations.completeSso;
 export const finishAdminPasskeySignInOnApi =
   operations.finishAdminPasskeySignIn;
+export const finishMfaSignInOnApi = operations.finishMfaSignIn;
 export const finishPasskeySignInOnApi = operations.finishPasskeySignIn;
 export const linkSsoOnApi = operations.linkSso;
 export const readSessionOnApi = operations.readSession;

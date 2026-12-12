@@ -5,6 +5,7 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { HeldSignIn } from "@/views/auth/sign-in/deletion-hold/schema";
+import type { MfaChallenge } from "@/views/auth/sign-in/mfa/schema";
 import type { SSOCallbackState } from "@/views/auth/sso/callback/use-sso-callback";
 
 import { Spinner } from "@/components/ui/spinner";
@@ -15,6 +16,7 @@ import { useSsoConnectionNotice } from "@/views/auth/settings/sso/connection-not
 import { completeSsoConnectionInBrowser } from "@/views/auth/settings/sso/sso-connections-mutations";
 import { SSO_CONNECTIONS_IDENTITY_ROOT } from "@/views/auth/settings/sso/sso-connections-query";
 import { AccountDeletionHoldDialog } from "@/views/auth/sign-in/deletion-hold/account-deletion-hold-dialog";
+import { MfaChallengeDialog } from "@/views/auth/sign-in/mfa/mfa-challenge-dialog";
 import { SSOCallbackContent } from "@/views/auth/sso/callback/sso-callback-content";
 import { useSSOCallback } from "@/views/auth/sso/callback/use-sso-callback";
 import { useSSOEmailConfirm } from "@/views/auth/sso/callback/use-sso-email-confirm";
@@ -28,6 +30,7 @@ import {
   useCompleteSsoAction,
   useConfirmSsoEmailAction,
   useLinkSsoAction,
+  useMfaSignInAction,
 } from "./actions";
 import { parseSsoCallback } from "./contract";
 import {
@@ -205,6 +208,55 @@ const useSsoDeletionHold = ({
   return { dialog, onDeletionHold: setLinkHold };
 };
 
+/**
+ * The second-factor dialog of an SSO sign-in: from the callback or emailed
+ * confirmation (`state`), or from the link form (`onMfaRequired`).
+ */
+const useSsoMfa = ({
+  onDeletionHold,
+  onSignedIn,
+  providerId,
+  state,
+}: {
+  onDeletionHold: (hold: HeldSignIn) => void;
+  onSignedIn: () => void;
+  providerId: string;
+  state: SSOCallbackState;
+}) => {
+  const [linkChallenge, setLinkChallenge] = React.useState<MfaChallenge | null>(
+    null,
+  );
+  const [isDone, setIsDone] = React.useState(false);
+  const router = useRouter();
+  const submit = useMfaSignInAction({
+    onDeletionHold: hold => {
+      setLinkChallenge(null);
+      setIsDone(true);
+      onDeletionHold(hold);
+    },
+    onSignedIn,
+  });
+  const challenge =
+    linkChallenge ??
+    (state.kind === "mfa_required" && !isDone
+      ? { ...state.challenge, method: ssoSignInMethod(providerId) }
+      : null);
+
+  const dialog = (
+    <MfaChallengeDialog
+      challenge={challenge}
+      onCancel={() => {
+        setLinkChallenge(null);
+        setIsDone(true);
+        void router.navigate(parseInternalDestination(AUTH_HREF.signIn));
+      }}
+      onSubmit={submit}
+    />
+  );
+
+  return { dialog, onMfaRequired: setLinkChallenge };
+};
+
 const SsoEmailConfirmRoute = ({
   errorActions,
   providerId,
@@ -221,8 +273,15 @@ const SsoEmailConfirmRoute = ({
     token,
   });
   const deletionHold = useSsoDeletionHold({ onSignedIn, providerId, state });
+  const mfa = useSsoMfa({
+    onDeletionHold: deletionHold.onDeletionHold,
+    onSignedIn,
+    providerId,
+    state,
+  });
   const linkSso = useLinkSsoAction({
     onDeletionHold: deletionHold.onDeletionHold,
+    onMfaRequired: mfa.onMfaRequired,
     onSignedIn,
     providerId,
   });
@@ -230,6 +289,7 @@ const SsoEmailConfirmRoute = ({
   return (
     <RouteMessages namespaces={SSO_CALLBACK_NAMESPACES}>
       {deletionHold.dialog}
+      {mfa.dialog}
       <SSOCallbackContent
         errorActions={errorActions}
         onLink={linkSso}
@@ -261,8 +321,15 @@ const SsoSignInCallbackRoute = ({
     providerId,
   });
   const deletionHold = useSsoDeletionHold({ onSignedIn, providerId, state });
+  const mfa = useSsoMfa({
+    onDeletionHold: deletionHold.onDeletionHold,
+    onSignedIn,
+    providerId,
+    state,
+  });
   const linkSso = useLinkSsoAction({
     onDeletionHold: deletionHold.onDeletionHold,
+    onMfaRequired: mfa.onMfaRequired,
     onSignedIn,
     providerId,
   });
@@ -270,6 +337,7 @@ const SsoSignInCallbackRoute = ({
   return (
     <RouteMessages namespaces={SSO_CALLBACK_NAMESPACES}>
       {deletionHold.dialog}
+      {mfa.dialog}
       <SSOCallbackContent
         captcha={config.captcha}
         emailCompletion={ssoEmailCompletionActions(providerId)}

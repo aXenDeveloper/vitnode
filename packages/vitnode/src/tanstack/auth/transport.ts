@@ -26,6 +26,7 @@ import type {
   VerifyEmailInput,
   VerifyEmailResult,
 } from "./contract";
+import type { MfaSignInInput, MfaSignInResult } from "./mfa-contract";
 import type { SessionApi } from "./session-api";
 
 import { defaultAuthTransport } from "./default-transport";
@@ -41,6 +42,8 @@ export interface AuthTransport {
   finishAdminPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<AdminPasskeySignInResult>;
+  /** Finishes a sign-in that answered `mfa_required` with a code. */
+  finishMfaSignIn: (input: MfaSignInInput) => Promise<MfaSignInResult>;
   finishPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<PasskeySignInResult>;

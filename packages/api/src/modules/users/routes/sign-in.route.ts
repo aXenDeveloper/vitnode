@@ -7,11 +7,7 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { core_admin_sessions } from "@/database/admins";
 import { core_sessions } from "@/database/sessions";
-import {
-  assertNoAccountDeletion,
-  holdSignInForAccountDeletion,
-  zodAccountDeletionHold,
-} from "@/lib/account-deletion/sign-in-hold";
+import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
 import { deleteAuthCookie } from "@/lib/auth-cookie";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { hashSessionToken } from "@/lib/session-token";
@@ -19,15 +15,15 @@ import {
   EMAIL_NOT_VERIFIED,
   mustVerifyEmail,
 } from "@/models/email-verification";
-import { SessionModel } from "@/models/session";
-import { SessionAdminModel } from "@/models/session-admin";
 import { UserModel } from "@/models/user";
+import { completeSignIn } from "@/models/user/complete-sign-in";
 import { isPasswordStillCurrent } from "@/models/user/sign-in-with-passwords";
 
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_PASSWORD_MAX_LENGTH,
 } from "../lib/credential-limits";
+import { MFA_REQUIRED_RESPONSE, mfaRequiredBody } from "../mfa/mfa.schema";
 
 export const zodSignInSchema = z.object({
   email: z.email().max(USER_EMAIL_MAX_LENGTH).toLowerCase().openapi({
@@ -106,6 +102,7 @@ export const signInRoute = buildRoute({
         },
         description: "User signed in",
       },
+      ...MFA_REQUIRED_RESPONSE,
     },
   },
   handler: async c => {
@@ -117,25 +114,22 @@ export const signInRoute = buildRoute({
       c,
     });
 
-    if (isAdmin) {
-      await assertNoAccountDeletion(c, data.id);
-      const { token } = await new SessionAdminModel(c).createSessionByUserId(
-        data.id,
-      );
-      await revokeIfPasswordChanged(c, data, { admin: true, token });
-
-      return c.json({ id: data.id }, 201);
-    }
-
-    if (mustVerifyEmail(c, data)) {
+    if (!isAdmin && mustVerifyEmail(c, data)) {
       return c.json({ error: EMAIL_NOT_VERIFIED } as const, 403);
     }
 
-    const hold = await holdSignInForAccountDeletion(c, data.id);
-    if (hold) return c.json(hold, 403);
+    const admin = isAdmin === true;
+    const result = await completeSignIn(c, {
+      admin,
+      method: "password",
+      userId: data.id,
+    });
+    if (result.kind === "mfa_required") {
+      return c.json(mfaRequiredBody(result), 401);
+    }
+    if (result.kind === "deletion_hold") return c.json(result.hold, 403);
 
-    const { token } = await new SessionModel(c).createSessionByUserId(data.id);
-    await revokeIfPasswordChanged(c, data, { admin: false, token });
+    await revokeIfPasswordChanged(c, data, { admin, token: result.token });
 
     return c.json({ id: data.id }, 201);
   },

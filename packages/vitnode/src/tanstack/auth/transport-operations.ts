@@ -27,6 +27,7 @@ import type {
   VerifyEmailInput,
   VerifyEmailResult,
 } from "./contract";
+import type { MfaSignInInput, MfaSignInResult } from "./mfa-contract";
 
 import { callUsersApi, readJson, readText } from "./api-helpers";
 import {
@@ -47,6 +48,7 @@ import {
   ssoStartResultFromStatus,
   verifyEmailResultFromStatus,
 } from "./contract";
+import { mfaSignInResultFromStatus } from "./mfa-contract";
 
 /** The only thing a status-mapped operation reads off its answer. */
 export interface AuthApiStatus {
@@ -62,7 +64,7 @@ export interface AuthApiJsonOrText<TBody> extends AuthApiJson<TBody> {
 }
 
 /**
- * The sixteen calls an auth transport makes, as requests rather than as results.
+ * The calls an auth transport makes, as requests rather than as results.
  *
  * A requester says *where* a call goes and *how* it travels - which fetcher,
  * and whether the answer's cookies may be relayed. Everything after the answer
@@ -85,6 +87,7 @@ export interface AuthApiRequester<TSession> {
   finishAdminPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<AuthApiJson<unknown>>;
+  finishMfaSignIn: (input: MfaSignInInput) => Promise<AuthApiJson<unknown>>;
   finishPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<AuthApiJson<unknown>>;
@@ -116,6 +119,7 @@ export interface AuthOperations<TSession> {
   finishAdminPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<AdminPasskeySignInResult>;
+  finishMfaSignIn: (input: MfaSignInInput) => Promise<MfaSignInResult>;
   finishPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<PasskeySignInResult>;
@@ -185,7 +189,8 @@ export const createAuthOperations = <TSession>(
     if (
       response.status === 409 ||
       response.status === 202 ||
-      response.status === 403
+      response.status === 403 ||
+      response.status === 401
     ) {
       return completeSsoResultFromStatus(
         response.status,
@@ -209,6 +214,22 @@ export const createAuthOperations = <TSession>(
     return adminPasskeySignInResultFromStatus(response.status);
   },
 
+  finishMfaSignIn: async data => {
+    const response = await callUsersApi(async () =>
+      request.finishMfaSignIn(data),
+    );
+
+    if (!response) return { ok: false, reason: "server_error" };
+    if (response.status === 201 || response.status === 403) {
+      return mfaSignInResultFromStatus(
+        response.status,
+        await readJson(response),
+      );
+    }
+
+    return mfaSignInResultFromStatus(response.status);
+  },
+
   finishPasskeySignIn: async data => {
     const response = await callUsersApi(async () =>
       request.finishPasskeySignIn(data),
@@ -226,8 +247,8 @@ export const createAuthOperations = <TSession>(
     const response = await callUsersApi(async () => request.linkSso(data));
 
     if (!response) return { ok: false, reason: "server_error" };
-    if (response.status === 403) {
-      return ssoLinkResultFromStatus(403, await readJson(response));
+    if (response.status === 403 || response.status === 401) {
+      return ssoLinkResultFromStatus(response.status, await readJson(response));
     }
 
     return ssoLinkResultFromStatus(response.status);
@@ -273,8 +294,8 @@ export const createAuthOperations = <TSession>(
     const response = await callUsersApi(async () => request.signIn(data));
 
     if (!response) return { ok: false, reason: "server_error" };
-    if (response.status === 403) {
-      return signInResultFromStatus(403, await readJson(response));
+    if (response.status === 403 || response.status === 401) {
+      return signInResultFromStatus(response.status, await readJson(response));
     }
 
     return signInResultFromStatus(response.status);
