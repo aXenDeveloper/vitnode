@@ -28,6 +28,7 @@ export interface AdminIntegrations {
     stale: boolean;
   };
   email: { active: boolean };
+  push: { active: boolean };
   queue: {
     active: boolean;
     cronStale: boolean;

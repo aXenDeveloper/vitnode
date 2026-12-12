@@ -6,7 +6,8 @@ import { onSiteSettingsChanged } from "@vitnode/api/lib/site-settings-signal";
 
 import type { VitNodeConfig } from "@/vitnode.config";
 
-import type { SiteWebManifest } from "./web-app";
+import { PUSH_SERVICE_WORKER_PATH } from "@/push/constants";
+import { buildPushServiceWorkerSource } from "@/push/sw";
 
 import { guestRawFetcher } from "../fetcher/server";
 import {
@@ -101,8 +102,9 @@ const createSettingsFetch =
 
 /**
  * Serves `GET` and `HEAD /site.webmanifest` from the config's `metadata` and
- * `webApp` with the settings published in AdminCP → System → General. See
- * {@link withSiteManifest}. Server-only.
+ * `webApp` with the settings published in AdminCP → System → General, and
+ * the web push service worker at `/sw.js`. See {@link withSiteManifest}.
+ * Server-only.
  */
 export const createSiteManifestHandler = (
   render: SiteManifestRender,
@@ -149,14 +151,13 @@ export const createSiteManifestHandler = (
 
   const respond = async (
     request: Request,
-    manifest: SiteWebManifest,
+    { body, contentType }: { body: string; contentType: string },
     cacheControl: string,
   ): Promise<Response> => {
-    const body = JSON.stringify(manifest);
     const etag = await etagOf(body);
     const headers = {
       "cache-control": cacheControl,
-      "content-type": WEB_MANIFEST_CONTENT_TYPE,
+      "content-type": contentType,
       etag,
       vary: "accept-encoding",
     };
@@ -174,9 +175,11 @@ export const createSiteManifestHandler = (
   };
 
   return async (request, ...rest) => {
+    const { pathname } = new URL(request.url);
     if (
       (request.method !== "GET" && request.method !== "HEAD") ||
-      new URL(request.url).pathname !== SITE_WEB_MANIFEST_PATH
+      (pathname !== SITE_WEB_MANIFEST_PATH &&
+        pathname !== PUSH_SERVICE_WORKER_PATH)
     ) {
       return await render(request, ...rest);
     }
@@ -200,16 +203,38 @@ export const createSiteManifestHandler = (
 
     // Browsers revalidate on every use; the ETag keeps that a `304`. The
     // config fallback of an outage is never stored anywhere.
+    const cacheControl = settings === null ? "no-store" : "no-cache";
+    if (pathname === PUSH_SERVICE_WORKER_PATH) {
+      return await respond(
+        request,
+        {
+          body: buildPushServiceWorkerSource({
+            icon: (
+              manifest.icons.find(icon => icon.purpose !== "maskable") ??
+              manifest.icons.at(0)
+            )?.src,
+          }),
+          contentType: "text/javascript; charset=utf-8",
+        },
+        cacheControl,
+      );
+    }
+
     return await respond(
       request,
-      manifest,
-      settings === null ? "no-store" : "no-cache",
+      {
+        body: JSON.stringify(manifest),
+        contentType: WEB_MANIFEST_CONTENT_TYPE,
+      },
+      cacheControl,
     );
   };
 };
 
 /**
- * Serves the web app manifest at `/site.webmanifest` - `GET` and `HEAD`, for
+ * Serves the web app manifest at `/site.webmanifest`, and the web push service
+ * worker at `/sw.js` (notifications only, no offline caching; its icon is the
+ * manifest's first non-maskable icon) - `GET` and `HEAD`, for
  * guests and signed-in visitors alike, also while the site is offline, never
  * under a locale prefix. Its name, short name, description, colors and icons
  * follow AdminCP → System → General; `id`, `start_url`, `scope` and `display`

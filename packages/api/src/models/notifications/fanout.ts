@@ -25,12 +25,15 @@ import type {
 } from "./shared";
 
 import { dispatchEmailDrain } from "./email-queue";
+import { failEvent, nextCandidates } from "./fanout-batch";
 import { loadActiveFollows, notificationFollowContextOf } from "./follow";
+import { queueNotificationPush, withPushSubscriptions } from "./push";
 import { checkNotificationAccess, notificationEventColumns } from "./render";
 import {
   getNotificationRegistry,
   getNotificationWorkers,
   isEmailConfigured,
+  isPushConfigured,
   loadNotificationSettings,
   sendNotificationStates,
 } from "./shared";
@@ -108,41 +111,11 @@ export const applyUnreadDeltas = async (
   return updates;
 };
 
-interface Candidates {
-  done: boolean;
-  recipientCursor: number;
-  userIds: number[];
-}
-
-const parseIdList = (value: string): number[] =>
-  value === "" ? [] : value.split(",").map(Number);
-
-const nextCandidates = (
-  event: Pick<NotificationEventRow, "recipientCursor">,
-  { recipientCount, slice }: { recipientCount: number; slice: string },
-): Candidates => {
-  const userIds = parseIdList(slice);
-  const recipientCursor = event.recipientCursor + userIds.length;
-
-  return {
-    done: recipientCursor >= recipientCount,
-    recipientCursor,
-    userIds,
-  };
-};
-
 interface BatchResult {
   delivered: number;
   done: boolean;
   states: StateUpdate[];
 }
-
-const failEvent = async (tx: NotificationsDb, id: number, error: string) => {
-  await tx
-    .update(core_notification_events)
-    .set({ completedAt: new Date(), lastError: error, status: "failed" })
-    .where(eq(core_notification_events.id, id));
-};
 
 const filterRecipients = async ({
   c,
@@ -247,6 +220,7 @@ const processBatch = async (
 
   const locked = await lockUserStates(tx, eligible);
   const emailConfigured = isEmailConfigured(c);
+  const pushConfigured = isPushConfigured(c);
   const policy = settings.policies.get(definition.id);
   // A follow is read again for every batch: a member who unfollowed, or
   // followed only after the event, gets nothing through it.
@@ -274,12 +248,20 @@ const processBatch = async (
             : undefined,
         policy,
         preference: row.preferences[definition.id],
+        pushConfigured,
       }),
     ]),
   );
 
+  // Push only counts for members with a browser to send to.
+  const pushUsers = await withPushSubscriptions(
+    tx,
+    [...channels].filter(([, ch]) => ch.push).map(([userId]) => userId),
+  );
+
   const receiving = [...channels].filter(
-    ([, channel]) => channel.inApp || channel.email !== "none",
+    ([userId, channel]) =>
+      channel.inApp || channel.email !== "none" || pushUsers.has(userId),
   );
 
   if (receiving.length > 0) {
@@ -405,6 +387,11 @@ const processBatch = async (
       );
       delivered = inApp.length;
     }
+
+    await queueNotificationPush(c, tx, {
+      eventId: event.id,
+      userIds: firstTimeRecipients.filter(userId => pushUsers.has(userId)),
+    });
 
     const immediate = firstTimeRecipients.filter(
       userId => channels.get(userId)?.email === "immediate",

@@ -1,18 +1,9 @@
-import {
-  BellIcon,
-  InboxIcon,
-  type LucideIcon,
-  MailIcon,
-  MailXIcon,
-  SmartphoneIcon,
-} from "lucide-react";
+import { InboxIcon, type LucideIcon, MailIcon, MailXIcon } from "lucide-react";
 import React from "react";
-import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Frame,
   FrameHeader,
@@ -24,19 +15,7 @@ import { Switch } from "@/components/ui/switch";
 
 import type { EmailChannelState } from "./email-channel";
 
-type PushPermission = "default" | "denied" | "granted" | "unsupported";
-
 type StatusVariant = React.ComponentProps<typeof Badge>["variant"];
-
-const PUSH_STATUS = {
-  default: { key: "off", variant: "secondary" },
-  denied: { key: "blocked", variant: "warning" },
-  granted: { key: "on", variant: "success" },
-  unsupported: { key: "unsupported", variant: "outline" },
-} as const satisfies Record<
-  PushPermission,
-  { key: string; variant: StatusVariant }
->;
 
 const EMAIL_STATUS = {
   off: { key: "off", variant: "secondary" },
@@ -46,28 +25,6 @@ const EMAIL_STATUS = {
   EmailChannelState,
   { key: string; variant: StatusVariant }
 >;
-
-const readPushPermission = (): PushPermission =>
-  "Notification" in window ? Notification.permission : "unsupported";
-
-const permissionListeners = new Set<() => void>();
-
-const subscribeToPermission = (listener: () => void) => {
-  permissionListeners.add(listener);
-
-  return () => {
-    permissionListeners.delete(listener);
-  };
-};
-
-const requestPushPermission = async (): Promise<PushPermission> => {
-  const next = await Notification.requestPermission();
-  permissionListeners.forEach(listener => {
-    listener();
-  });
-
-  return next;
-};
 
 const ChannelRow = ({
   children,
@@ -105,54 +62,6 @@ const ChannelRow = ({
   </li>
 );
 
-const PushRow = () => {
-  const t = useTranslations("core.auth.settings.notifications.channels");
-  const permission = React.useSyncExternalStore<null | PushPermission>(
-    subscribeToPermission,
-    readPushPermission,
-    () => null,
-  );
-  const [isAsking, setIsAsking] = React.useState(false);
-  const status = permission ? PUSH_STATUS[permission] : null;
-
-  return (
-    <ChannelRow
-      control={
-        permission === "default" ? (
-          <Button
-            aria-label={t("push.enable")}
-            isLoading={isAsking}
-            onClick={() => {
-              setIsAsking(true);
-              void requestPushPermission().then(next => {
-                setIsAsking(false);
-                if (next === "granted") {
-                  toast.success(t("push.enabled_toast"), {
-                    description: t("push.enabled_toast_desc"),
-                  });
-                }
-              });
-            }}
-            size="sm"
-            variant="outline"
-          >
-            <BellIcon aria-hidden />
-            {t("push.enable_short")}
-          </Button>
-        ) : status ? (
-          <Badge variant={status.variant}>{t(`status.${status.key}`)}</Badge>
-        ) : null
-      }
-      Icon={SmartphoneIcon}
-      title={t("push.title")}
-    >
-      {permission === "denied" || permission === "unsupported"
-        ? t(`push.${permission}`)
-        : t("push.desc")}
-    </ChannelRow>
-  );
-};
-
 export const NotificationChannelsGroup = ({
   email,
   emailState,
@@ -186,8 +95,6 @@ export const NotificationChannelsGroup = ({
         >
           {t("channels.list.desc")}
         </ChannelRow>
-
-        <PushRow />
 
         <ChannelRow
           control={

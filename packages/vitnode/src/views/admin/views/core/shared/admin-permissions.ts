@@ -25,6 +25,7 @@ export const ADMIN_DEBUG_PERMISSIONS = {
   system: admin.system.canView,
   testAi: admin.system.canTestAi,
   testEmail: admin.system.canSendTestEmail,
+  testPush: admin.system.canTestPush,
   testStorage: admin.system.canTestStorage,
   view: admin.debug.canView,
 } as const;

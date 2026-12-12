@@ -11,6 +11,7 @@ import type { PasskeysConfig } from "./lib/passkey-config";
 import type { PaymentProviderApiPlugin } from "./lib/payments/provider";
 import type { BuildPluginApiReturn } from "./lib/plugin";
 import type { FrontendPluginInventory } from "./lib/plugin-manifest";
+import type { NotificationPushConfig } from "./lib/push/config";
 import type { UpdateChannel } from "./lib/updates/manifest";
 import type { PersonalInformationFieldsConfig } from "./lib/user-personal-information";
 import type { RateLimiterConfig } from "./middlewares/rate-limiter-config";
@@ -171,8 +172,14 @@ export interface VitNodeApiConfig {
    * Notification worker tuning. Integers only, clamped to safe ranges. Defaults:
    * `emailBatchSize` 50, `emailConcurrency` 4, `fanoutBatchSize` 500,
    * `retentionDays` 90.
+   *
+   * `push` turns on web push notifications: see {@link NotificationPushConfig}.
+   * VAPID keys come from `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, or are
+   * generated on first use and stored in the database.
    */
-  notifications?: Partial<NotificationWorkerSettings>;
+  notifications?: Partial<NotificationWorkerSettings> & {
+    push?: NotificationPushConfig;
+  };
   /**
    * Generated social cards (`og:image`): the built-in template draws the site
    * name, a page's title and description at 1200 × 630. On by default; see
