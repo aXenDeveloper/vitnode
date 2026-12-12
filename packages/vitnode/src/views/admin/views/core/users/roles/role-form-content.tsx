@@ -3,6 +3,10 @@ import { AI_ACTION_LIMITS } from "@vitnode/api/lib/ai/action";
 import { EMOJI_ICON_MAX_LENGTH } from "@vitnode/api/lib/emoji-icon";
 import { multiLangValueSchema } from "@vitnode/api/lib/helpers/multi-lang";
 import {
+  ROLE_DEFAULT_MAX_FOLLOWING,
+  ROLE_MAX_FOLLOWING,
+} from "@vitnode/api/lib/member-follows/limits";
+import {
   ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM,
   ROLE_MAX_MENTIONS_PER_ITEM,
 } from "@vitnode/api/lib/mentions/limits";
@@ -94,6 +98,8 @@ export interface AdminRoleFormValues {
   forceBrowseAnonymously: boolean;
   maxAvatarSize: number;
   maxCoverSize: number;
+  /** Members one member may follow; `null` is unlimited. */
+  maxFollowing: null | number;
   maxMentionsPerItem: null | number;
   maxStorageForSubmit: null | number;
   name: { languageCode: string; value: string }[];
@@ -123,6 +129,7 @@ export interface AdminRoleFormData {
   id: number;
   maxAvatarSize: number;
   maxCoverSize: number;
+  maxFollowing: null | number;
   maxMentionsPerItem: null | number;
   maxStorageForSubmit: null | number;
   name: { languageCode: string; name: string }[];
@@ -352,6 +359,14 @@ export const AdminRoleFormContent = ({
         data ? data.maxMentionsPerItem : ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM,
       )
       .describe(t("form.mentions.max_per_item_desc")),
+    maxFollowing: z
+      .number()
+      .int()
+      .min(1)
+      .max(ROLE_MAX_FOLLOWING)
+      .nullable()
+      .default(data ? data.maxFollowing : ROLE_DEFAULT_MAX_FOLLOWING)
+      .describe(t("form.member_follows.max_following_desc")),
     allowEditPersonalInfo: z
       .boolean()
       .default(data?.allowEditPersonalInfo ?? true),
@@ -613,6 +628,23 @@ export const AdminRoleFormContent = ({
             />
           ),
           id: "allowEditPersonalInfo",
+          tab: "profile",
+        },
+        {
+          component: props => (
+            <AutoFormNullableNumber
+              label={t("form.member_follows.max_following")}
+              max={ROLE_MAX_FOLLOWING}
+              min={1}
+              orLabel={t("form.member_follows.or")}
+              resumeValue={ROLE_DEFAULT_MAX_FOLLOWING}
+              step={1}
+              toggleLabel={t("form.member_follows.unlimited")}
+              unitLabel={t("form.member_follows.in_unit")}
+              {...props}
+            />
+          ),
+          id: "maxFollowing",
           tab: "profile",
         },
         {

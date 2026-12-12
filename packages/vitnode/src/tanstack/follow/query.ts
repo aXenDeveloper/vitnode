@@ -11,6 +11,18 @@ import { z } from "zod";
 import { sessionQueryOptions } from "../auth/session-query";
 import { isSharedRenderRequest } from "../prerender";
 
+/**
+ * The message namespaces the follow control can render with: `core.follow`
+ * words it for content, `core.follow.member` for a member.
+ */
+export type FollowMessages = "core.follow" | "core.follow.member";
+
+/** The namespace of one followers-dialog list of `FollowMessages`. */
+export type FollowListMessages =
+  | "core.follow.followers"
+  | "core.follow.member.followers"
+  | "core.follow.member.following_list";
+
 /** The response of a typed `fetcher` call, as the follow control reads it. */
 export interface ContentFollowApiResponse {
   json: () => Promise<unknown>;

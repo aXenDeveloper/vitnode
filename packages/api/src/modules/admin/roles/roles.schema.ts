@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { EMOJI_ICON_MAX_LENGTH } from "@/lib/emoji-icon";
+import { ROLE_MAX_FOLLOWING } from "@/lib/member-follows/limits";
 import { ROLE_MAX_MENTIONS_PER_ITEM } from "@/lib/mentions/limits";
 import { ROLE_EDIT_OWN_CONTENT_MAX_MINUTES } from "@/lib/own-content";
 import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
@@ -34,6 +35,14 @@ export const zodRoleMaxMentionsPerItemSchema = z
   .int()
   .min(1)
   .max(ROLE_MAX_MENTIONS_PER_ITEM)
+  .nullable();
+
+/** Members one member may follow; `null` is unlimited. */
+export const zodRoleMaxFollowingSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(ROLE_MAX_FOLLOWING)
   .nullable();
 
 export const zodRoleEditOwnContentMinutesSchema = z

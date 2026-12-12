@@ -310,11 +310,15 @@ export const listContentFollowers = async (
   };
 };
 
-const encodeFollowerCursor = (followedAt: string, userId: number) =>
+/**
+ * The opaque cursor of a followers page: the last row's `followedAt` as
+ * Postgres prints it (microseconds kept) and its user id. Server-only.
+ */
+export const encodeFollowerCursor = (followedAt: string, userId: number) =>
   Buffer.from(JSON.stringify([followedAt, userId])).toString("base64url");
 
-/** `null` for a cursor this server never issued. */
-const decodeFollowerCursor = (
+/** Reads {@link encodeFollowerCursor}; `null` for a cursor this server never issued. Server-only. */
+export const decodeFollowerCursor = (
   cursor: string,
 ): null | { followedAt: string; userId: number } => {
   try {

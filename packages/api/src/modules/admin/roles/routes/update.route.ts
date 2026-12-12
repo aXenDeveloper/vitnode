@@ -17,6 +17,7 @@ import {
   zodRoleEditorUploadKindsSchema,
   zodRoleEditOwnContentMinutesSchema,
   zodRoleImageSizeSchema,
+  zodRoleMaxFollowingSchema,
   zodRoleMaxMentionsPerItemSchema,
   zodRoleNameSchema,
   zodRolePrefixSchema,
@@ -44,6 +45,7 @@ export const zodUpdateRoleAdminSchema = z
     allowCloseOwnContent: z.boolean(),
     allowMentions: z.boolean(),
     maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema,
+    maxFollowing: zodRoleMaxFollowingSchema,
     maxAvatarSize: zodRoleImageSizeSchema,
     allowUploadCover: z.boolean(),
     maxCoverSize: zodRoleImageSizeSchema,
@@ -171,6 +173,9 @@ export const updateRoleAdminRoute = buildRoute({
     }
     if (body.maxMentionsPerItem !== undefined) {
       values.maxMentionsPerItem = body.maxMentionsPerItem;
+    }
+    if (body.maxFollowing !== undefined) {
+      values.maxFollowing = body.maxFollowing;
     }
 
     if (body.allowUploadAvatar !== undefined) {

@@ -12,7 +12,9 @@ import { blogPostPreviewSearch } from "./pages/post-preview-search";
  * `/blog/category/:slug`, and `/blog/article/:slug`, which serves the article's
  * `delivery.path` and `search.pathTemplate` (`/blog/article/{slug}`); the web
  * build fails if that URL has no matching page. `/blog/comments/:slug` is a
- * comment's permalink and redirects to its place under the article.
+ * comment's permalink and redirects to its place under the article;
+ * `/blog/articles/:id` redirects an article's link by id (from notifications)
+ * to its friendly URL.
  * `/blog/:slug` only redirects links from before articles moved under
  * `/blog/article`.
  */
@@ -54,6 +56,10 @@ export const routes = definePluginRoutes([
 
   page("/blog/comments/:slug", {
     component: lazy(() => import("./pages/comment-redirect-page")),
+  }),
+
+  page("/blog/articles/:id", {
+    component: lazy(() => import("./pages/article-id-redirect-page")),
   }),
 
   page("/blog/:slug", {

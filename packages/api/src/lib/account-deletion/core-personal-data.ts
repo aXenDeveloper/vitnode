@@ -11,6 +11,7 @@ import {
   core_sessions,
   core_sessions_known_devices,
 } from "@/database/sessions";
+import { core_user_follows } from "@/database/user-follows";
 import {
   core_users,
   core_users_secondary_roles,
@@ -20,6 +21,7 @@ import {
   core_moderation_sanctions,
   core_moderation_warnings,
 } from "@/database/warnings";
+import { releaseMemberFollowCounters } from "@/lib/member-follows/follows";
 import { manifest } from "@/manifest";
 
 import { definePersonalData } from "../personal-data";
@@ -46,6 +48,7 @@ export const corePersonalData = definePersonalData({
       sanctions,
       reports,
       deletions,
+      memberFollows,
     ] = await Promise.all([
       db
         .select({
@@ -170,6 +173,17 @@ export const corePersonalData = definePersonalData({
         })
         .from(core_users_deletions)
         .where(eq(core_users_deletions.userId, userId)),
+      db
+        .select({
+          followingId: core_user_follows.followingId,
+          inApp: core_user_follows.inApp,
+          email: core_user_follows.email,
+          anonymous: core_user_follows.anonymous,
+          followedAt: core_user_follows.followedAt,
+          unfollowedAt: core_user_follows.unfollowedAt,
+        })
+        .from(core_user_follows)
+        .where(eq(core_user_follows.followerId, userId)),
     ]);
 
     return {
@@ -223,10 +237,18 @@ export const corePersonalData = definePersonalData({
         createdAt: iso(row.createdAt),
         cancelledAt: iso(row.cancelledAt),
       })),
+      memberFollows: memberFollows.map(row => ({
+        ...row,
+        followedAt: iso(row.followedAt),
+        unfollowedAt: iso(row.unfollowedAt),
+      })),
     };
   },
 
   erase: async ({ tx, userId }) => {
+    // The follow rows cascade with the account; the counters they fed do not.
+    await releaseMemberFollowCounters(tx, userId);
+
     await tx.delete(core_logs).where(eq(core_logs.userId, userId));
 
     await tx

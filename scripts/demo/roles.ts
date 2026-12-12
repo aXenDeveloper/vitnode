@@ -36,6 +36,7 @@ const PERMISSION_FIELDS = [
   "allowCloseOwnContent",
   "allowMentions",
   "maxMentionsPerItem",
+  "maxFollowing",
   "maxAvatarSize",
   "allowUploadCover",
   "maxCoverSize",

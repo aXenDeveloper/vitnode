@@ -162,6 +162,31 @@ export const userSsoProfileSyncedEvent = defineEvent({
   }),
 });
 
+const memberFollowPayload = z.object({
+  /** Who follows. */
+  followerId: z.number().int(),
+  /** The member followed. */
+  followingId: z.number().int(),
+});
+
+/**
+ * A member started following another member - a first follow or a refollow
+ * after an unfollow. Delivery or visibility changes of an active follow do not
+ * emit it.
+ */
+export const userFollowedEvent = defineEvent({
+  pluginId,
+  name: "user.followed",
+  payload: memberFollowPayload,
+});
+
+/** A member stopped following another member. */
+export const userUnfollowedEvent = defineEvent({
+  pluginId,
+  name: "user.unfollowed",
+  payload: memberFollowPayload,
+});
+
 /** Every `user.*` event core defines. */
 export const userEventDefinitions = [
   userCreatedEvent,
@@ -181,4 +206,6 @@ export const userEventDefinitions = [
   userSsoUnlinkedEvent,
   userSsoPreferencesUpdatedEvent,
   userSsoProfileSyncedEvent,
+  userFollowedEvent,
+  userUnfollowedEvent,
 ];

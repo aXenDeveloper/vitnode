@@ -29,6 +29,7 @@
     "notifications",
     "follows",
     "container-follows",
+    "member-follows",
     "views",
     "---Organization---",
     "relations",

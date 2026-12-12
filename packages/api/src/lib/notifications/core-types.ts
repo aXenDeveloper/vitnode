@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { core_reactions_entries } from "@/database/reactions";
 import { resolveLangValue } from "@/lib/helpers/multi-lang";
+import { newFollowerNotification } from "@/lib/member-follows/notification";
 import { mentionNotification } from "@/lib/mentions/notification";
 
 import { buildNotificationType } from "./registry";
@@ -222,4 +223,5 @@ export const coreNotificationTypes = [
   suspensionRevokedNotification,
   reactionReceivedNotification,
   mentionNotification,
+  newFollowerNotification,
 ];

@@ -30,7 +30,17 @@ import { contentIdFromKey } from "../../ids";
 import { contentDefinitionOf, findContentModel } from "../model";
 import { isContentBaseRowPublic } from "../visibility";
 import { readContentNotificationRow } from "./access";
+import { processAuthorFollowerPage } from "./author-followers";
 import { contentNotificationText } from "./define";
+import {
+  CONTENT_FOLLOWER_PAGE_SIZE,
+  type ContentNotificationOutcome,
+  type FollowerPageIntent,
+  publishFollowerPage,
+  recipientsFrom,
+  titleFieldOf,
+  userIdOf,
+} from "./follower-page";
 import {
   contentApprovalPendingKey,
   contentNotificationRegistryOf,
@@ -40,22 +50,6 @@ import {
 export const CONTENT_NOTIFICATIONS_LOG_PREFIX = "[content-notifications]";
 
 type Row = Record<string, unknown>;
-
-/** What one intent came to - for logs and tests. */
-export type ContentNotificationOutcome =
-  | { published: number; status: "processed" }
-  | {
-      reason:
-        | "gone"
-        | "invalid"
-        | "no_rules"
-        | "not_public"
-        | "stale_decision"
-        | "stale_submission"
-        | "unregistered";
-      status: "skipped";
-    }
-  | { removed: number; status: "cleaned"; updated: number };
 
 interface Publication {
   actorId: null | number;
@@ -67,36 +61,8 @@ interface Publication {
   type: string;
 }
 
-const userIdOf = (value: unknown): null | number =>
-  typeof value === "number" && Number.isInteger(value) && value > 0
-    ? value
-    : null;
-
 const keyOf = (value: unknown): null | string =>
   typeof value === "number" || typeof value === "string" ? String(value) : null;
-
-const titleFieldOf = (
-  definition: AnyContentTypeDefinition | null,
-  row: null | Row,
-): string =>
-  definition?.admin.titleField && row
-    ? contentNotificationText(row[definition.admin.titleField])
-    : "";
-
-const recipientsFrom = (
-  ids: readonly (null | number | undefined)[],
-  exclude: readonly (null | number)[],
-): number[] => {
-  const excluded = new Set(exclude);
-
-  return [
-    ...new Set(
-      ids
-        .map(userIdOf)
-        .filter((id): id is number => id !== null && !excluded.has(id)),
-    ),
-  ];
-};
 
 const warn = async (c: Context<EnvVitNode>, message: string) => {
   await c.get("log").warn(`${CONTENT_NOTIFICATIONS_LOG_PREFIX} ${message}`);
@@ -231,9 +197,6 @@ const threadPublications = (
     }));
 };
 
-/** Followers read per page, so a busy root never loads its whole audience. */
-export const CONTENT_FOLLOWER_PAGE_SIZE = 1000;
-
 /**
  * One page of a first publication's root followers: members whose follow is
  * active now and started before the publication, after `cursor` by user id.
@@ -255,6 +218,12 @@ const processFollowerPage = async (
     registered?.config.content.id === intent.contentTypeId
   ) {
     return await processContainerFollowerPage(c, intent, rule);
+  }
+  if (
+    rule?.kind === "authorPublication" &&
+    registered?.config.content.id === intent.contentTypeId
+  ) {
+    return await processAuthorFollowerPage(c, intent, rule);
   }
   const rootDefinition = registered?.config.root ?? null;
   if (
@@ -344,85 +313,10 @@ const processFollowerPage = async (
     entry,
     idempotencyKey: `first-publication:${intent.contentTypeId}:${itemKey}:followed:${intent.cursor}`,
     intent,
-    nextCursor,
+    next: nextCursor === null ? null : { ...intent, cursor: nextCursor },
     recipients,
     type: rule.type.id,
   });
-};
-
-type FollowerPageIntent = Extract<
-  ContentNotificationIntent,
-  { trigger: "firstPublicationFollowers" }
->;
-
-/**
- * Publishes one follower page and stores the next page's intent with it. The
- * page's event (stored even when nobody on the page is left) is its progress:
- * a retried page finds it and stores no second continuation.
- */
-const publishFollowerPage = async (
-  c: Context<EnvVitNode>,
-  {
-    actorId,
-    data,
-    entry,
-    idempotencyKey,
-    intent,
-    nextCursor,
-    recipients,
-    type,
-  }: {
-    actorId: null | number;
-    data: unknown;
-    entry: NonNullable<ReturnType<typeof findContentModel>>;
-    idempotencyKey: string;
-    intent: FollowerPageIntent;
-    nextCursor: null | number;
-    recipients: number[];
-    type: string;
-  },
-): Promise<ContentNotificationOutcome> => {
-  const model = entry.model;
-  const definition = contentDefinitionOf(model);
-  const columns = model.columns as Record<string, PgColumn>;
-  const table: PgTable = model.table;
-  const id = contentIdFromKey(definition.idStrategy, intent.itemId);
-
-  const published = await c.get("db").transaction(async tx => {
-    // Holds off a delete until the event exists, so its cleanup sees it.
-    const [locked] = await tx
-      .select({ id: columns.id })
-      .from(table)
-      .where(eq(columns.id, id))
-      .limit(1)
-      .for("share");
-    if (!locked) return null;
-
-    const result = await c.get("notifications").publish({
-      actorId,
-      allowSelf: false,
-      data,
-      idempotencyKey,
-      recipients,
-      subject: { id: intent.itemId, type: intent.contentTypeId },
-      tx,
-      type,
-    });
-    if (!result.duplicate && nextCursor !== null) {
-      await dispatchContentNotificationIntent(c, tx, {
-        ...intent,
-        cursor: nextCursor,
-      });
-    }
-
-    return result;
-  });
-
-  c.get("notifications").flushAfterResponse();
-
-  return published
-    ? { published: published.duplicate ? 0 : 1, status: "processed" }
-    : { reason: "gone", status: "skipped" };
 };
 
 type ContainerPublicationRule = Extract<
@@ -509,7 +403,7 @@ const processContainerFollowerPage = async (
     entry,
     idempotencyKey: `first-publication:${intent.contentTypeId}:${intent.itemId}:container-followed:${intent.cursor}`,
     intent,
-    nextCursor,
+    next: nextCursor === null ? null : { ...intent, cursor: nextCursor },
     recipients: recipientsFrom(
       followers.map(row => row.userId),
       [author, intent.actorId],
@@ -864,11 +758,13 @@ export const processContentNotificationIntent = async (
     intent.trigger === "firstPublication" ? (intent.publishedAt ?? null) : null;
   // The first follower page of each rule that notifies root followers. Every
   // page stores the next, so the root's audience is walked in bounded steps.
-  // Followers of the record's container are walked the same way.
+  // Followers of the record's container and of its authors are walked the
+  // same way.
   const followerRules = firstPublishedAt
     ? rules.flatMap(({ rule }) =>
         (rule.kind === "threadReply" && rule.rootFollowers && root) ||
-        rule.kind === "containerPublication"
+        rule.kind === "containerPublication" ||
+        rule.kind === "authorPublication"
           ? [rule]
           : [],
       )

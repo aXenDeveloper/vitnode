@@ -26,10 +26,16 @@ export interface ProfileRole {
 }
 
 export interface UserProfile {
+  /** The member accepts new followers. Absent from older APIs. */
+  allowFollowers?: boolean;
   avatarColor: string;
   avatarUrl: null | string;
   coverUrl: null | string;
   createdAt: Date | string;
+  /** Active followers, anonymous ones included. Absent from older APIs. */
+  followersCount?: number;
+  /** Members this member follows. Absent from older APIs. */
+  followingCount?: number;
   headline: null | string;
   id: number;
   name: string;
@@ -46,6 +52,8 @@ export interface UserProfile {
   reputation?: number;
   role: ProfileRole;
   secondaryRoles: ProfileRole[];
+  /** The follower and following lists are public. Absent from older APIs. */
+  showFollows?: boolean;
 }
 
 export type UserProfileFetcher = (nameCode: string) => Promise<UserProfile>;

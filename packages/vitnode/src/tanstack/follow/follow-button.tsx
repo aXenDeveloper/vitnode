@@ -43,7 +43,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { NOTIFICATION_SETTINGS_HREF } from "@/views/notifications/notifications-bell-content";
 
-import type { ContentFollowConfig, ContentFollowState } from "./query";
+import type {
+  ContentFollowConfig,
+  ContentFollowState,
+  FollowMessages,
+} from "./query";
 
 import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
@@ -65,6 +69,9 @@ export const CONTENT_FOLLOW_NAMESPACES = [
   "core.global",
   "core.follow",
 ] as const;
+
+/** The control's texts unless `messages` names others. */
+const DEFAULT_MESSAGES: FollowMessages = "core.follow";
 
 const EMAIL_OPTIONS = [
   { icon: MailXIcon, mode: "none" },
@@ -99,9 +106,15 @@ const notifies = (delivery: FollowDelivery, emailOffered: boolean) =>
  * state; a failed one shows an error toast and leaves the state as it was.
  */
 export const useContentFollow = (
-  config: ContentFollowConfig & { userId: number },
+  config: ContentFollowConfig & {
+    /** Message namespace of the texts; see `ContentFollowButton`. */
+    messages?: FollowMessages;
+    /** Called after each saved change, to refresh data that shows it. */
+    onChange?: () => void;
+    userId: number;
+  },
 ) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(config.messages ?? DEFAULT_MESSAGES);
   const tErrors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
   const query = useQuery(
@@ -149,10 +162,13 @@ export const useContentFollow = (
         description:
           error instanceof ContentFollowRequestError && error.status === 404
             ? t("error.gone")
-            : tErrors("internal_server_error"),
+            : error instanceof ContentFollowRequestError && error.status === 403
+              ? t("error.forbidden")
+              : tErrors("internal_server_error"),
       });
     },
     onSuccess: (state, action, previous) => {
+      config.onChange?.();
       queryClient.setQueryData<ContentFollowState>(
         key,
         current =>
@@ -196,11 +212,13 @@ const followSkeletonClassName = (iconOnly: boolean | undefined) =>
 const GuestFollowButton = ({
   className,
   iconOnly,
+  messages,
 }: {
   className?: string;
   iconOnly?: boolean;
+  messages: FollowMessages;
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const returnTo = useRouterState({
     select: state => returnToFor(state.location),
   });
@@ -227,18 +245,20 @@ const GuestFollowButton = ({
  */
 const FollowPanel = ({
   isSaving,
+  messages,
   onOpenFollowers,
   onSaved,
   onSubmit,
   state,
 }: {
   isSaving: boolean;
+  messages: FollowMessages;
   onOpenFollowers: () => void;
   onSaved: () => void;
   onSubmit: (choice: FollowChoice) => Promise<unknown>;
   state: ContentFollowState;
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const id = React.useId();
   const saved = state.delivery ?? FIRST_DELIVERY;
   const [delivery, setDelivery] = React.useState(saved);
@@ -408,14 +428,16 @@ const FollowLoadError = ({
   className,
   iconOnly,
   isRetrying,
+  messages,
   onRetry,
 }: {
   className?: string;
   iconOnly?: boolean;
   isRetrying: boolean;
+  messages: FollowMessages;
   onRetry: () => void;
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const alert = (
     <span className="sr-only" role="alert">
       {t("error.load")}
@@ -466,19 +488,60 @@ const FollowBell = ({
   );
 };
 
-const MemberFollowButton = ({
+/**
+ * Both labels share one grid cell, so the button keeps the width of the
+ * longer one and the count beside it never moves.
+ */
+const FollowLabel = ({
+  following,
+  messages,
+}: {
+  following: boolean;
+  messages: FollowMessages;
+}) => {
+  const t = useTranslations(messages);
+
+  return (
+    <span className="grid">
+      {(["following", "follow"] as const).map(label => {
+        const shown = (label === "following") === following;
+
+        return (
+          <span
+            aria-hidden={shown ? undefined : true}
+            className={cn("col-start-1 row-start-1", !shown && "invisible")}
+            key={label}
+          >
+            {t(label)}
+          </span>
+        );
+      })}
+    </span>
+  );
+};
+
+const SignedInFollowButton = ({
   className,
   iconOnly,
+  messages,
+  onChange,
   userId,
   ...config
 }: ContentFollowConfig & {
   className?: string;
   iconOnly?: boolean;
+  messages: FollowMessages;
+  onChange?: () => void;
   userId: number;
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const locale = useLocale();
-  const { mutation, query } = useContentFollow({ ...config, userId });
+  const { mutation, query } = useContentFollow({
+    ...config,
+    messages,
+    onChange,
+    userId,
+  });
   const [panelOpen, setPanelOpen] = React.useState(false);
   const [followersOpen, setFollowersOpen] = React.useState(false);
   // Mounted on first open and kept, so the chunk and the list load only on
@@ -500,6 +563,7 @@ const MemberFollowButton = ({
         className={className}
         iconOnly={iconOnly}
         isRetrying={query.isFetching}
+        messages={messages}
         onRetry={() => void query.refetch()}
       />
     );
@@ -574,7 +638,7 @@ const MemberFollowButton = ({
           variant={variant}
         >
           {bell}
-          {following ? t("following") : t("follow")}
+          <FollowLabel following={following} messages={messages} />
         </Button>
         {following ? <PrimarySeparator /> : null}
         <TooltipWithContent text={countLabel}>
@@ -608,6 +672,7 @@ const MemberFollowButton = ({
           >
             <FollowPanel
               isSaving={pendingAction?.kind === "save"}
+              messages={messages}
               onOpenFollowers={openFollowers}
               onSaved={() => {
                 setPanelOpen(false);
@@ -625,6 +690,7 @@ const MemberFollowButton = ({
           <FollowersDialog
             config={config}
             followerCount={state.followerCount}
+            messages={messages}
             onOpenChange={setFollowersOpen}
             open={followersOpen}
             userId={userId}
@@ -702,6 +768,8 @@ const PrimarySeparator = () => (
 export const ContentFollowButton = ({
   className,
   iconOnly,
+  messages = DEFAULT_MESSAGES,
+  onChange,
   ...config
 }: ContentFollowConfig & {
   className?: string;
@@ -711,6 +779,14 @@ export const ContentFollowButton = ({
    * delivery panel stay out, so render the full control somewhere too.
    */
   iconOnly?: boolean;
+  /**
+   * The message namespace of every text, loaded with `core.follow`. Defaults
+   * to `core.follow` (wording about content and comments); the member follow
+   * passes `core.follow.member`. A namespace needs the same keys.
+   */
+  messages?: FollowMessages;
+  /** Called after each saved change - to refresh data that shows the count. */
+  onChange?: () => void;
 }) => {
   const session = useSessionQuery();
   const userId = session.data?.user?.id;
@@ -729,11 +805,17 @@ export const ContentFollowButton = ({
             className={cn(followSkeletonClassName(iconOnly), className)}
           />
         ) : userId === undefined ? (
-          <GuestFollowButton className={className} iconOnly={iconOnly} />
-        ) : (
-          <MemberFollowButton
+          <GuestFollowButton
             className={className}
             iconOnly={iconOnly}
+            messages={messages}
+          />
+        ) : (
+          <SignedInFollowButton
+            className={className}
+            iconOnly={iconOnly}
+            messages={messages}
+            onChange={onChange}
             userId={userId}
             {...config}
           />

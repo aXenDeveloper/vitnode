@@ -27,6 +27,7 @@ import { UserPresenceStatus } from "@/components/user-presence-status";
 import { USER_HEADER_HREF } from "@/views/layouts/theme/header/user/user-header-model";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
 import { ProfileContent } from "@/views/profile/profile-content";
+import { ProfileFollowStats } from "@/views/profile/profile-follows";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 import { profileTimelineQueryOptions } from "@/views/profile/profile-timeline-query";
 import {
@@ -37,6 +38,7 @@ import { SearchFeedList } from "@/views/search/search-feed-content";
 import { SearchTimelineSkeleton } from "@/views/search/search-timeline-skeleton";
 
 import { useSessionQuery } from "../auth/session-query";
+import { MemberFollowButton } from "../follow/member";
 import { useLocale } from "../i18n/locale";
 import { RouteMessages } from "../i18n/route-messages";
 import { REPORT_NAMESPACES } from "../moderation/report-button";
@@ -199,9 +201,21 @@ const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
   );
   const editor = useOwnUserImageEditor({ enabled: isOwner, refresh });
 
+  const action = isOwner ? (
+    <EditProfileAction />
+  ) : user.allowFollowers === false ? null : (
+    <MemberFollowButton
+      className="self-center sm:self-auto"
+      onChange={() => {
+        void refresh();
+      }}
+      userId={user.id}
+    />
+  );
+
   return (
     <ProfileContent
-      action={isOwner ? <EditProfileAction /> : null}
+      action={action}
       aside={
         isOwner || session?.user?.isModerator ? (
           <ProfileWarningsSlot isOwner={isOwner} userId={user.id} />
@@ -214,6 +228,22 @@ const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
           viewerId={viewerId}
           viewerKnown={!isSessionPending}
         />
+      }
+      stats={
+        typeof user.followersCount === "number" ? (
+          <ProfileFollowStats
+            canOpen={
+              user.showFollows !== false ||
+              isOwner ||
+              !!session?.user?.isModerator ||
+              !!session?.user?.isAdmin
+            }
+            followersCount={user.followersCount}
+            followingCount={user.followingCount ?? 0}
+            userId={user.id}
+            viewerId={viewerId}
+          />
+        ) : null
       }
       user={user}
     >
