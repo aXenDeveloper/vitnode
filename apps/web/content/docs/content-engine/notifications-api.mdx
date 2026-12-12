@@ -103,6 +103,39 @@ Recipients are the active followers of the container the record is filed in, who
 
 `buildContentNotifications()` throws when the content type has no `field.container()`, its collection has no `follow`, or `authorField` is not a to-one `field.user()`.
 
+## `authorPublication` preset
+
+Tells members who [follow the record's author](/docs/content-engine/member-follows) that the author first published something. Runs on the record's [first publication](#triggers-and-deduplication).
+
+| Name                     | Type                      | Required | Default            | Description                                                                           |
+| ------------------------ | ------------------------- | -------- | ------------------ | ------------------------------------------------------------------------------------- |
+| `recipients.authorField` | shared `field.user()`     | Yes      |                    | The record's authors, to-one or to-many: their followers are notified, never they     |
+| `messages.label`         | API message key           | Yes      |                    | The type's name in preferences                                                        |
+| `messages.description`   | API message key           | No       |                    | One line under the label                                                              |
+| `messages.published`     | API message key           | Yes      |                    | Receives `{actor}`, the followed author, and `{title}`                                |
+| `category`               | string                    | No       | `"follows"`        | Preferences group, beside core's "New followers"                                      |
+| `target`                 | `({ content }) => string` | Yes      |                    | Same-site path the notification opens                                                 |
+| `title`                  | `({ content }) => string` | No       | `admin.titleField` | The `{title}` value, cut at 300 characters                                            |
+
+```ts title="plugins/forum/src/api/lib/notifications.ts"
+memberTopics: {
+  id: "forum.member_topic",
+  preset: "authorPublication",
+  recipients: { authorField: "author" },
+  messages: {
+    label: "@vitnode/forum.notifications.member_topic.label",
+    description: "@vitnode/forum.notifications.member_topic.description",
+    published: "@vitnode/forum.notifications.member_topic.published",
+  },
+  target: ({ content }) => topicHref(content.slug),
+  email: true,
+},
+```
+
+Recipients are the active followers of each author whose follow started before the record was published, read 1000 at a time, each page its own notification event. With several authors, in their stored order, a member who follows more than one hears once, about the first. A member who also follows the record's container, through a `containerPublication` rule of the same content type and with a follow that notifies, gets only that notification. The authors and whoever made the record public never receive it, and each follower gets the delivery saved on their follow. Like the other presets, the record must stay public and readable by the recipient.
+
+`buildContentNotifications()` throws when `authorField` is not a shared `field.user()`.
+
 ## `moderationDecision` preset
 
 Tells the submitter of a [moderated](/docs/content-engine/approvals) create or edit what a moderator decided.

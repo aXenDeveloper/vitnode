@@ -1052,7 +1052,13 @@
       },
       "presence": "Online status",
       "warn": "Warn",
-      "view_warnings": "Warnings ({points, plural, one {# point} other {# points}})"
+      "view_warnings": "Warnings ({points, plural, one {# point} other {# points}})",
+      "follows": {
+        "followers": "{count, plural, one {# follower} other {# followers}}",
+        "following": "{count} following",
+        "followers_label": "{count, plural, one {# follower, see who} other {# followers, see who}}",
+        "following_label": "Follows {count, plural, one {# member, see who} other {# members, see who}}"
+      }
     },
     "files": {
       "title": "My Files",
@@ -1753,6 +1759,23 @@
               "title": "Follow settings didn't load",
               "desc": "Check your connection and try again."
             }
+          },
+          "member_follows": {
+            "title": "Members you follow",
+            "desc": "How each member you follow notifies you when they publish something new.",
+            "in_app": "In the app",
+            "email": "Email",
+            "unfollow": "Unfollow",
+            "unfollowed": "Unfollowed",
+            "unfollowed_desc": "You won't hear about what {name} publishes any more.",
+            "saved_desc": "Delivery for {name} is saved.",
+            "load_more": "Show more",
+            "empty_title": "You don't follow anyone yet",
+            "empty_desc": "Follow members from their profile to hear when they publish something new.",
+            "load_error": {
+              "title": "Members you follow didn't load",
+              "desc": "Check your connection and try again."
+            }
           }
         },
         "ai": {
@@ -1875,6 +1898,19 @@
             "desc": "Check your connection and try again."
           },
           "retry": "Try again"
+        },
+        "member_follows": {
+          "title": "Followers",
+          "allow": "Allow others to follow me",
+          "allow_desc": "Members can follow you to hear when you publish something. Turning it off keeps the followers you have.",
+          "show": "Show my followers and the members I follow",
+          "show_desc": "When off, only you and the staff see these lists. The counts stay visible.",
+          "saved": "Saved",
+          "saved_desc": "Your follower settings are up to date.",
+          "load_error": {
+            "title": "Follower settings didn't load",
+            "desc": "Check your connection and try again."
+          }
         }
       },
       "verify_email": {
@@ -4176,7 +4212,71 @@
       "error": {
         "title": "Couldn't update your follow",
         "gone": "This page is no longer available to you.",
-        "load": "Your follow didn't load."
+        "load": "Your follow didn't load.",
+        "forbidden": "You can't follow this right now."
+      },
+      "member": {
+        "follow": "Follow",
+        "following": "Following",
+        "undo": "Undo",
+        "retry": "Try again",
+        "group_label": "Follow this member",
+        "menu_label": "Follow options",
+        "sign_in_to_follow": "Sign in to follow",
+        "followers_label": "{count, plural, one {# follower, see who} other {# followers, see who}}",
+        "panel": {
+          "title": "Follow this member",
+          "title_following": "Following this member",
+          "followers": "{count, plural, one {# follower} other {# followers}}",
+          "in_app_heading": "In the app",
+          "in_app": "A notification when they publish something new",
+          "email_heading": "By email",
+          "email_none": "No emails",
+          "email_immediate": "An email for everything they publish",
+          "email_daily": "One email a day with what they published",
+          "email_weekly": "One email a week with what they published",
+          "silent": "You won't be notified when they publish something.",
+          "anonymous": "Follow anonymously",
+          "save": "Save",
+          "settings": "Notification settings"
+        },
+        "followers": {
+          "title": "Followers",
+          "desc": "{count, plural, =0 {Nobody follows this member yet.} one {# person follows this member.} other {# people follow this member.}}",
+          "you": "You",
+          "anonymous": "Anonymous",
+          "anonymous_hint": "Others don't see you in this list.",
+          "anonymous_others": "{count, plural, one {# more follows anonymously.} other {# more follow anonymously.}}",
+          "empty_title": "No followers yet",
+          "empty_desc": "Follow to hear when they publish something new.",
+          "load_error": {
+            "title": "Followers didn't load",
+            "desc": "This member may keep their followers private. Otherwise, check your connection and try again."
+          }
+        },
+        "following_list": {
+          "title": "Following",
+          "desc": "{count, plural, =0 {This member doesn't follow anyone yet.} one {This member follows # person.} other {This member follows # people.}}",
+          "you": "You",
+          "anonymous": "Anonymous",
+          "anonymous_hint": "Others don't see this follow.",
+          "anonymous_others": "{count, plural, one {# more is followed anonymously.} other {# more are followed anonymously.}}",
+          "empty_title": "Not following anyone",
+          "empty_desc": "Members they follow show up here.",
+          "load_error": {
+            "title": "The list didn't load",
+            "desc": "This member may keep whom they follow private. Otherwise, check your connection and try again."
+          }
+        },
+        "toast": {
+          "unfollowed": "Unfollowed"
+        },
+        "error": {
+          "title": "Couldn't update your follow",
+          "gone": "This member is no longer available.",
+          "load": "Your follow didn't load.",
+          "forbidden": "This member doesn't accept new followers, or you follow as many members as your account allows."
+        }
       }
     },
     "views": {
@@ -5334,6 +5434,13 @@
           "allow_desc": "Typing @ in the editor offers members to mention, and they get a notification.",
           "max_per_item": "Members notified per post",
           "max_per_item_desc": "How many mentioned members one post can notify. Extra mentions still show, without a notification.",
+          "in_unit": "members",
+          "or": "or",
+          "unlimited": "Unlimited"
+        },
+        "member_follows": {
+          "max_following": "Members one member can follow",
+          "max_following_desc": "How many members someone with this role can follow at once. With several roles, the highest limit counts.",
           "in_unit": "members",
           "or": "or",
           "unlimited": "Unlimited"

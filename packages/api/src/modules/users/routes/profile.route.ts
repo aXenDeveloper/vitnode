@@ -46,6 +46,14 @@ export const profileRoute = buildRoute({
                 .nullable(),
               role: userRoleSchema,
               secondaryRoles: z.array(userRoleSchema),
+              /** Active followers, anonymous ones included. */
+              followersCount: z.number().int(),
+              /** Members this member follows, anonymous follows included. */
+              followingCount: z.number().int(),
+              /** The member accepts new followers. */
+              allowFollowers: z.boolean(),
+              /** The follower and following lists are public. */
+              showFollows: z.boolean(),
             }),
           },
         },
@@ -81,7 +89,13 @@ export const profileRoute = buildRoute({
     const roles = await resolveUserRoles(c, user);
     const [standing] = await c
       .get("db")
-      .select({ reputation: core_users.reputation })
+      .select({
+        allowFollowers: core_users.allowFollowers,
+        followersCount: core_users.followersCount,
+        followingCount: core_users.followingCount,
+        reputation: core_users.reputation,
+        showFollows: core_users.showFollows,
+      })
       .from(core_users)
       .where(eq(core_users.id, user.id))
       .limit(1);
@@ -103,6 +117,10 @@ export const profileRoute = buildRoute({
         reputation: standing?.reputation ?? 0,
         ogImage: profileOgImage(c, user),
         ...roles,
+        followersCount: standing?.followersCount ?? 0,
+        followingCount: standing?.followingCount ?? 0,
+        allowFollowers: standing?.allowFollowers ?? true,
+        showFollows: standing?.showFollows ?? true,
       },
       200,
     );

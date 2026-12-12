@@ -107,14 +107,15 @@ while the envelope's `pluginId` names the content type's owner (see
 
 ## Core events (`@vitnode/core`)
 
-Twenty-one names. The `user.*` definitions are exported from
+Twenty-three names. The `user.*` definitions are exported from
 `@vitnode/api/events/users` (`userCreatedEvent`, `userUpdatedEvent`,
 `userDeletedEvent`, `userDeletionRequestedEvent`,
 `userDeletionCancelledEvent`, `userEmailVerifiedEvent`, `userPasswordUpdatedEvent`,
 `userSessionsRevokedEvent`, `userSsoLinkedEvent`, `userSsoUnlinkedEvent`,
 `userSsoPreferencesUpdatedEvent`, `userSsoProfileSyncedEvent`,
 `userPasskeyCreatedEvent`, `userPasskeyUpdatedEvent`, `userPasskeyDeletedEvent`,
-`userAvatarUpdatedEvent`, `userCoverUpdatedEvent`), `file.editor.uploaded` from
+`userAvatarUpdatedEvent`, `userCoverUpdatedEvent`, `userFollowedEvent`,
+`userUnfollowedEvent`), `file.editor.uploaded` from
 `@vitnode/api/events/files` (`fileEditorUploadedEvent`) and `role.*` from
 `@vitnode/api/events/roles` (`roleCreatedEvent`, `roleUpdatedEvent`,
 `roleDeletedEvent`). Every one fires **after** the write it describes has
@@ -123,7 +124,7 @@ committed.
 | Event                          | Payload                                   | Fires when                                                                                                                                   |
 | ------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `user.created`                 | `{ userId, email, name, emailVerified }`  | A user row is inserted - public sign-up, AdminCP creation, or SSO sign-up                                                                    |
-| `user.updated`                 | `{ userId, email, name }`                 | A user is edited in the AdminCP, or a member saves their own profile, time zone or **Browse anonymously** in **Settings → Overview**         |
+| `user.updated`                 | `{ userId, email, name }`                 | A user is edited in the AdminCP, or a member saves their own profile, time zone or **Browse anonymously** in **Settings → Overview**, or their follower settings in **Settings → Privacy** |
 | `user.deletion.requested`      | `{ userId, scheduledAt, source }`         | An [account deletion](/docs/dev/working-with-users/account-deletion) is scheduled by the member in **Settings → Privacy & data** or by staff |
 | `user.deletion.cancelled`      | `{ userId }`                              | The member or staff cancel a pending deletion                                                                                                |
 | `user.deleted`                 | `{ userId, email }`                       | An account was erased, after every plugin's `personalData.erase` ran and the account row was deleted                                         |
@@ -139,6 +140,8 @@ committed.
 | `user.passkey.deleted`         | `{ userId, passkeyId }`                   | A passkey is removed - by its owner or by staff                                                                                              |
 | `user.avatar.updated`          | `{ userId, fileId }`                      | An avatar is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                  |
 | `user.cover.updated`           | `{ userId, fileId }`                      | A profile cover is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                            |
+| `user.followed`                | `{ followerId, followingId }`             | A member starts [following another member](/docs/content-engine/member-follows) - a first follow or a refollow                              |
+| `user.unfollowed`              | `{ followerId, followingId }`             | A member stops following another member                                                                                                      |
 | `file.editor.uploaded`         | `{ fileId, userId, kind }`                | An image, video or attachment is dropped, pasted or inserted into an [editor that allows uploads](/docs/ui/editor#images-and-files)          |
 | `role.created`                 | `{ roleId }`                              | A role is created in the AdminCP                                                                                                             |
 | `role.updated`                 | `{ roleId }`                              | A role is edited in the AdminCP                                                                                                              |
@@ -186,7 +189,7 @@ task under that plugin rather than under core.
 
 Emitted by the AdminCP user `PATCH` after it commits - profile fields (email,
 name, name code) and/or role assignments - and when a member saves their own
-profile fields, time zone or **Browse anonymously** setting. The payload carries
+profile fields, time zone, **Browse anonymously** or follower settings. The payload carries
 the user's **current** values.
 
 <TypeTable
@@ -531,6 +534,31 @@ account is already signed out everywhere and is erased at `scheduledAt`.
 
 **A listener would** pause a member's subscriptions or hide their listings
 during the grace period, and restore them on cancel.
+
+</Accordion>
+<Accordion title="user.followed and user.unfollowed">
+
+`user.followed` fires when a member starts
+[following another member](/docs/content-engine/member-follows): a first
+follow, or a refollow after an unfollow. Changing the delivery or visibility of
+an active follow emits nothing. `user.unfollowed` fires when the follow stops.
+An anonymous follow emits them too, so never show the payload publicly.
+
+<TypeTable
+  type={{
+    followerId: {
+      description: 'Id of the member who follows.',
+      type: 'number',
+    },
+    followingId: {
+      description: 'Id of the member followed.',
+      type: 'number',
+    },
+  }}
+/>
+
+**A listener would** award a "first follower" badge, or sync the follow
+graph to an external recommendation service.
 
 </Accordion>
 <Accordion title="role.created and role.updated">

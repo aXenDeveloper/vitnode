@@ -1,0 +1,136 @@
+---
+title: Follow members
+description: Let VitNode members follow other members from their profile and hear when they publish a forum topic or a blog article, with the authorPublication preset of buildContentNotifications.
+icon: UserPlus
+implementation:
+  objective: Notify the followers of a record's author when a record of a plugin content type is first published.
+  decisions:
+    - Which content type counts as "published something"? Offer top-level records such as topics or articles, not comments or replies.
+  constraints:
+    - 'Add an `authorPublication` rule to `buildContentNotifications` for the content type, with `recipients.authorField` (a shared `field.user()`, to-one or to-many), `messages.label`, `messages.published` and `target`.'
+    - Member follows are core. The plugin needs no table, route or Follow control of its own; members follow from profiles and preview cards.
+    - 'The rule category defaults to `follows`, next to the core "New followers" notification.'
+  related:
+    - title: Notifications API
+      href: /docs/content-engine/notifications-api#authorpublication-preset
+    - title: Follow containers
+      href: /docs/content-engine/container-follows
+---
+
+A member follow lets someone hear when a member they like publishes something new. Members click **Follow** on a profile or a preview card, pick in-app or email delivery, and get "Maya started "Light roasts"" when Maya's next topic goes live. VitNode core owns the follows; a plugin only decides which of its content types count, with one notification rule.
+
+The Forum plugin opts in topics and the Blog plugin opts in articles. Comments and replies do not notify followers: there would be too many.
+
+## What members get
+
+- **Follow control** on every profile header, and a bell on the user preview card. The chevron picks in-app notifications, an email mode (immediately, daily or weekly digest) and **Follow anonymously**, the same panel as [record follows](/docs/content-engine/follows).
+- **Counts** on the profile: followers and members followed, each opening its list. Anonymous follows are counted, not listed, except to the member who made them.
+- **New followers** notification for the member followed, grouped per day ("Anna and 4 others followed you"). Anonymous follows never notify.
+- **Settings → Privacy → Followers**: **Allow others to follow me** (off keeps existing followers) and **Show my followers and the members I follow** (off hides both lists from everyone but the member and staff).
+- **Settings → Notifications → Members you follow**: each follow's delivery, and **Unfollow**.
+- **Edit role → Profile → Members one member can follow**: a cap per role, 5000 by default, empty for unlimited. With several roles the highest limit counts.
+
+## Before you begin
+
+You need a working forum from [Run a Community Forum](/docs/guides/forum) and two member accounts, for example Alex and Sam. The Forum plugin in the VitNode repository already contains the edit below.
+
+<Steps>
+
+<Step>
+
+### Notify followers about new topics
+
+Add an `authorPublication` rule to the topic notifications in `plugins/forum/src/api/lib/notifications.ts`:
+
+```ts title="plugins/forum/src/api/lib/notifications.ts"
+export const topicNotifications = buildContentNotifications({
+  content: topicContentType,
+  rules: {
+    // ...
+    memberTopics: {
+      // [!code ++:12]
+      id: 'forum.member_topic',
+      preset: 'authorPublication',
+      recipients: { authorField: 'author' },
+      messages: {
+        label: '@vitnode/forum.notifications.member_topic.label',
+        description: '@vitnode/forum.notifications.member_topic.description',
+        published: '@vitnode/forum.notifications.member_topic.published',
+      },
+      target: ({ content }) => topicHref(content.slug),
+      email: true,
+    },
+  },
+})
+```
+
+The rule runs once, when a topic first becomes public: a plain publish, a scheduled publish when it fires, or the approval of a new topic. Unpublishing and publishing again never notify twice. `authorField` may be a to-many `field.user()`, as the blog's `authorId` is: followers of each author hear once.
+
+</Step>
+
+<Step>
+
+### Add the texts
+
+Add the texts to `plugins/forum/src/locales/api/en.json`:
+
+```json title="plugins/forum/src/locales/api/en.json"
+"member_topic": {
+  "label": "New topics by members you follow",
+  "description": "A member you follow starts a topic.",
+  "published": "{actor} started \"{title}\""
+}
+```
+
+`{actor}` is the followed author and `{title}` the topic title.
+
+</Step>
+
+<Step>
+
+### Rebuild the plugin
+
+Run `pnpm dev` from the repository root, or `pnpm build:plugins` when the dev server is already running.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Sign in as Alex, open Sam's profile and click **Follow**. The button turns into **Following** and Sam's follower count reads 1. Sam gets "Alex followed you".
+2. Sign in as Sam and start a topic.
+3. Back as Alex, open the notifications bell. It shows "Sam started "…"", and the item opens the topic.
+
+If Alex also follows the forum the topic is in, with a follow that notifies, Alex gets only the forum's notification. Alex never hears about a topic Alex can't read.
+
+## Follow routes
+
+The routes live in core's `users` module, so call them with `plugin: "@vitnode/core"`:
+
+| Method   | Path                              | Notes                                                                                        |
+| -------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET`    | `/users/{userId}/follow`          | The viewer's follow, its delivery and the member's follower count                            |
+| `PUT`    | `/users/{userId}/follow`          | Body `{ delivery?, anonymous? }`; `403` with `follow_unavailable` or `follow_limit`          |
+| `DELETE` | `/users/{userId}/follow`          | Stops the follow; the row stays, so a refollow keeps its delivery                            |
+| `GET`    | `/users/{userId}/followers`       | A page of followers; `403` with `follows_hidden` when the member hides their lists           |
+| `GET`    | `/users/{userId}/following`       | The same for the members they follow                                                         |
+| `GET`    | `/users/me/follows`               | The viewer's own follows with delivery                                                       |
+| `GET`    | `/users/me/follow-settings`       | `{ allowFollowers, showFollows }`; `PUT` saves them                                          |
+
+```ts
+await fetcher({
+  plugin: '@vitnode/core',
+  method: 'put',
+  module: 'users',
+  path: '/{userId}/follow',
+  args: { params: { userId: 87 }, body: { delivery: { inApp: true, email: 'daily' } } },
+})
+```
+
+To show the control somewhere else, render `MemberFollowButton` from `@vitnode/core/tanstack/follow` with the member's `userId`. Following someone emits `user.followed`, unfollowing `user.unfollowed`; see [built-in events](/docs/dev/events/built-in-events).
+
+## Related
+
+- [Notifications API](/docs/content-engine/notifications-api#authorpublication-preset): every `authorPublication` option.
+- [Follow containers](/docs/content-engine/container-follows): hear about everything published in a forum.

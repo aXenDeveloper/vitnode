@@ -74,6 +74,7 @@ export interface AdminRoleRow {
   id: number;
   maxAvatarSize: number;
   maxCoverSize: number;
+  maxFollowing: null | number;
   maxMentionsPerItem: null | number;
   maxStorageForSubmit: null | number;
   name: { languageCode: string; name: string }[];

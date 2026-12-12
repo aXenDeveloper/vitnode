@@ -5,6 +5,7 @@ import React from "react";
 import type { UpdatePrivacy } from "@/views/auth/settings/privacy/privacy-update";
 
 import { personalInfoPolicyQueryKey } from "@/views/auth/settings/overview/personal-update";
+import { FollowPrivacySettings } from "@/views/auth/settings/privacy/follow-privacy-settings";
 import { PrivacySettingsContent } from "@/views/auth/settings/privacy/privacy-content";
 import {
   accountDeletionQueryKey,
@@ -77,11 +78,14 @@ export const PrivacyPanelContent = ({
       userName={userName}
       visibility={
         session.user ? (
-          <PrivacySettings
-            hideOnlineStatus={session.user.hideOnlineStatus}
-            onUpdate={onPrivacyUpdate}
-            policy={policy.browseAnonymously}
-          />
+          <>
+            <PrivacySettings
+              hideOnlineStatus={session.user.hideOnlineStatus}
+              onUpdate={onPrivacyUpdate}
+              policy={policy.browseAnonymously}
+            />
+            <FollowPrivacySettings userId={userId} />
+          </>
         ) : null
       }
     />

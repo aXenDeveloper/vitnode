@@ -36,3 +36,27 @@ export const commentNotifications = buildContentNotifications({
     },
   },
 });
+
+/**
+ * Tells members who follow one of an article's authors that it was
+ * published. The text leaves out `{title}` (it is localized), and the link is
+ * `/blog/articles/:id`, which redirects to the article's friendly URL in the
+ * reader's language. Server-only.
+ */
+export const postNotifications = buildContentNotifications({
+  content: blogPostContentType,
+  rules: {
+    memberArticles: {
+      id: "blog.member_article",
+      preset: "authorPublication",
+      recipients: { authorField: "authorId" },
+      messages: {
+        label: "@vitnode/blog.notifications.member_article.label",
+        description: "@vitnode/blog.notifications.member_article.description",
+        published: "@vitnode/blog.notifications.member_article.published",
+      },
+      target: ({ content }) => `/blog/articles/${content.id}`,
+      email: true,
+    },
+  },
+});
