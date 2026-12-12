@@ -14,10 +14,12 @@ const zodTopicPinPayload = z.object({
 export const forumTopicPinnedEvent = defineEvent({
   name: "forum.topic.pinned",
   payload: zodTopicPinPayload,
+  webhook: { description: "@vitnode/forum.webhooks.events.topic_pinned" },
 });
 
 /** A moderator unpinned a topic. Emitted after the write. */
 export const forumTopicUnpinnedEvent = defineEvent({
   name: "forum.topic.unpinned",
   payload: zodTopicPinPayload,
+  webhook: { description: "@vitnode/forum.webhooks.events.topic_unpinned" },
 });

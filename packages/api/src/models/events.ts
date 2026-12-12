@@ -101,6 +101,39 @@ export class EventsModel {
     return this.c.get("core").events.adapter;
   }
 
+  // Without core's delivery task (a test context, an API without the core
+  // plugin's modules) there is nothing to deliver webhooks with.
+  private canDeliverWebhooks(): boolean {
+    const tasks: readonly { name: string; pluginId: string }[] | undefined =
+      this.c.get("core").queue;
+
+    return (
+      tasks?.some(
+        task =>
+          task.pluginId === "@vitnode/core" && task.name === "webhooks-deliver",
+      ) ?? false
+    );
+  }
+
+  // Never fails the emit: a webhook that cannot be queued is logged, like a
+  // failing listener. Loaded on demand, so events without a `webhook` option
+  // never touch the webhook code.
+  private async dispatchWebhooks(
+    definition: EventDefinition,
+    envelope: EventEnvelope,
+  ): Promise<void> {
+    try {
+      const { dispatchWebhookEvent } = await import("../lib/webhooks/dispatch");
+      await dispatchWebhookEvent(this.c, definition, envelope);
+    } catch (err) {
+      await this.c
+        .get("log")
+        .error(
+          `Webhooks for "${envelope.name}" were not queued: ${err instanceof Error ? err.message : String(err)}`,
+        );
+    }
+  }
+
   private envelope(
     name: string,
     payload: unknown,
@@ -197,7 +230,14 @@ export class EventsModel {
       throw new EventPayloadValidationError(event.name, parsed.reason);
     }
 
-    return await this.publish(this.envelope(event.name, parsed.data, options));
+    const envelope = this.envelope(event.name, parsed.data, options);
+    const result = await this.publish(envelope);
+    const definition = registered ?? event;
+    if (definition.webhook && this.canDeliverWebhooks()) {
+      await this.dispatchWebhooks(definition, envelope);
+    }
+
+    return result;
   }
 
   /** Name of the configured adapter, e.g. `"local"`. */

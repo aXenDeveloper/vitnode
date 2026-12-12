@@ -1,5 +1,10 @@
 {
   "newsroom": {
+    "webhooks": {
+      "events": {
+        "correction_filed": "A correction was filed on an article"
+      }
+    },
     "home": {
       "api": "Your plugin's API answered:",
       "desc": "This page ships inside the plugin and is served by the app that installed it.",

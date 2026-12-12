@@ -70,6 +70,11 @@ const definitionsByType = new WeakMap<
 const owners = new WeakMap<AnyContentTypeDefinition, string>();
 const CONTENT_ENGINE_PLUGIN_ID = "@vitnode/core";
 
+/** The content actions offered to outgoing webhooks, for every content type. */
+export const CONTENT_WEBHOOK_ACTIONS: ReadonlySet<ContentEventAction> = new Set(
+  ["created", "deleted", "published", "unpublished", "updated"],
+);
+
 /**
  * Records the plugin that registered a content type, which owns its events.
  * Called by `buildApiPlugin` for every content type it registers.
@@ -240,6 +245,14 @@ export const contentEventDefinitionOf = (
     get pluginId(): string {
       return owners.get(definition) ?? CONTENT_ENGINE_PLUGIN_ID;
     },
+    ...(CONTENT_WEBHOOK_ACTIONS.has(action)
+      ? {
+          webhook: Object.freeze({
+            description: `admin.webhooks.events.content.${action}`,
+            personalFields: Object.freeze([]),
+          }),
+        }
+      : {}),
   });
   byAction.set(action, created);
 

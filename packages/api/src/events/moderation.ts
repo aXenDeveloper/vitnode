@@ -32,6 +32,7 @@ export const moderationReportAssignedEvent = defineEvent({
 export const moderationReportCreatedEvent = defineEvent({
   pluginId,
   name: "moderation.report.created",
+  webhook: { description: "admin.webhooks.events.moderation_report_created" },
   payload: z.object({
     pluginId: z.string(),
     reason: z.string(),
@@ -101,6 +102,7 @@ export const moderationReportReasonUpdatedEvent = defineEvent({
 export const moderationSanctionAppliedEvent = defineEvent({
   pluginId,
   name: "moderation.sanction.applied",
+  webhook: { description: "admin.webhooks.events.moderation_sanction_applied" },
   payload: z.object({
     /** ISO string on the wire, a `Date` for listeners; `null` for an indefinite sanction. */
     endsAt: eventDate().nullable(),
@@ -116,6 +118,7 @@ export const moderationSanctionAppliedEvent = defineEvent({
 export const moderationSanctionRevokedEvent = defineEvent({
   pluginId,
   name: "moderation.sanction.revoked",
+  webhook: { description: "admin.webhooks.events.moderation_sanction_revoked" },
   payload: z.object({
     revokedById: z.number().int(),
     sanctionId: z.number().int(),

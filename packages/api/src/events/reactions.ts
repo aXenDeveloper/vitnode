@@ -20,6 +20,7 @@ const reactionPayload = z.object({
 export const reactionAddedEvent = defineEvent({
   pluginId,
   name: "reaction.added",
+  webhook: { description: "admin.webhooks.events.reaction_added" },
   payload: reactionPayload,
 });
 

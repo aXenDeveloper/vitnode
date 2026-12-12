@@ -47,6 +47,11 @@ export const ADMIN_REACTION_PERMISSIONS = {
   view: admin.reactions.canView,
 } as const;
 
+export const ADMIN_WEBHOOK_PERMISSIONS = {
+  manage: admin.webhooks.canManage,
+  view: admin.webhooks.canView,
+} as const;
+
 export const ADMIN_REPORT_REASON_PERMISSIONS = {
   create: admin.report_reasons.canCreate,
   delete: admin.report_reasons.canDelete,

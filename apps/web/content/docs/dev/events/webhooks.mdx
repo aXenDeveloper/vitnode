@@ -1,0 +1,205 @@
+---
+title: Outgoing webhooks
+description: "Send VitNode events to Discord bots, Zapier, n8n or your own service as signed HTTP requests, verify the Standard Webhooks signature, and offer your plugin's events."
+icon: Webhook
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+Outgoing webhooks POST a JSON request to a URL each time an event happens on your site, so another system (a Discord bot, Zapier, n8n, a CRM) can react without polling. Admins add endpoints in **AdminCP → System → Webhooks**; VitNode signs every request with the [Standard Webhooks](https://www.standardwebhooks.com/) scheme, retries failures for about a day and keeps a 30-day delivery log.
+
+Webhooks only send data out. They never change anything in VitNode.
+
+## Add an endpoint
+
+1. Open **AdminCP → System → Webhooks** and click **Add webhook**. You need the `Webhooks → Add, edit, test and delete webhooks` administrator permission.
+2. Enter a name and the receiver's URL. It must be `https` (plain `http` works outside production) and resolve to a public address: loopback, private, link-local, CGNAT and cloud metadata ranges are refused when you save and again before every request.
+3. Pick events. **All events** of a plugin also covers events it adds later.
+4. Leave **Include personal data** off unless the receiver may hold your members' data. Off, fields such as `email` are removed before sending.
+5. Save, then copy the signing secret. It is shown once.
+
+Open the endpoint and click **Send test event**: VitNode sends a `webhook.ping` and shows the HTTP status it got back.
+
+## Request format
+
+Every request is a `POST` with a JSON body:
+
+```http
+POST https://hooks.example.com/vitnode
+content-type: application/json
+user-agent: VitNode-Webhooks/2.0
+webhook-id: 7d3f8c1e-6a1b-4f0e-9b9a-2c1d5e4f6a7b
+webhook-timestamp: 1765531200
+webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
+
+{
+  "type": "user.created",
+  "eventId": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+  "plugin": "@vitnode/core",
+  "timestamp": "2026-12-12T10:00:00.000Z",
+  "actor": { "type": "system" },
+  "data": { "emailVerified": false, "name": "Ada", "userId": 42 }
+}
+```
+
+| Field       | Description                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `type`      | The event name, for example `user.created` or `content.blog.post.published`                         |
+| `eventId`   | The event's id. Every endpoint that receives the same event gets the same `eventId`                 |
+| `plugin`    | The plugin that owns the event                                                                      |
+| `timestamp` | When the event happened, ISO 8601                                                                   |
+| `actor`     | Who caused it: `{ "type": "admin" \| "user", "id": 42 }`, or `{ "type": "system" }`                 |
+| `data`      | The event's payload, as listed in [Built-in events](/docs/dev/events/built-in-events), without personal fields unless the endpoint includes them |
+
+`webhook-id` identifies the delivery and stays the same on every retry and on a manual redelivery. A retry after a timeout can arrive twice, so de-duplicate on `webhook-id`.
+
+## Verify the signature
+
+`webhook-signature` holds one or more space-separated `v1,<base64>` signatures. Each is the base64 HMAC-SHA256 of `${webhook-id}.${webhook-timestamp}.${body}`, keyed with the secret's bytes: the part after `whsec_`, base64-decoded. Compare against the raw request body, before any JSON parsing, and reject timestamps more than five minutes old.
+
+<Tabs items={['Node', 'Python', 'PHP']} label="Verify a webhook signature">
+<Tab value="Node">
+
+```ts title="verify.ts"
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+export const verify = (
+  secret: string,
+  headers: Headers,
+  body: string,
+): boolean => {
+  const id = headers.get('webhook-id') ?? ''
+  const timestamp = headers.get('webhook-timestamp') ?? ''
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false
+
+  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64')
+  const expected = createHmac('sha256', key)
+    .update(`${id}.${timestamp}.${body}`)
+    .digest('base64')
+
+  return (headers.get('webhook-signature') ?? '')
+    .split(' ')
+    .some(entry => {
+      const value = entry.split(',')[1] ?? ''
+
+      return (
+        value.length === expected.length &&
+        timingSafeEqual(Buffer.from(value), Buffer.from(expected))
+      )
+    })
+}
+```
+
+</Tab>
+<Tab value="Python">
+
+```python title="verify.py"
+import base64
+import hashlib
+import hmac
+import time
+
+
+def verify(secret: str, headers: dict[str, str], body: bytes) -> bool:
+    webhook_id = headers["webhook-id"]
+    timestamp = headers["webhook-timestamp"]
+    if abs(time.time() - int(timestamp)) > 300:
+        return False
+
+    key = base64.b64decode(secret.removeprefix("whsec_"))
+    signed = f"{webhook_id}.{timestamp}.".encode() + body
+    expected = base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest()).decode()
+
+    return any(
+        hmac.compare_digest(entry.split(",", 1)[-1], expected)
+        for entry in headers["webhook-signature"].split(" ")
+    )
+```
+
+</Tab>
+<Tab value="PHP">
+
+```php title="verify.php"
+<?php
+
+function verify(string $secret, array $headers, string $body): bool
+{
+    $id = $headers['webhook-id'];
+    $timestamp = $headers['webhook-timestamp'];
+    if (abs(time() - (int) $timestamp) > 300) {
+        return false;
+    }
+
+    $key = base64_decode(preg_replace('/^whsec_/', '', $secret));
+    $expected = base64_encode(hash_hmac('sha256', "$id.$timestamp.$body", $key, true));
+
+    foreach (explode(' ', $headers['webhook-signature']) as $entry) {
+        $parts = explode(',', $entry, 2);
+        if (hash_equals($expected, $parts[1] ?? '')) {
+            return true;
+        }
+    }
+
+    return false;
+}
+```
+
+</Tab>
+</Tabs>
+
+The official Standard Webhooks libraries (JavaScript, Python, PHP, Go, Ruby and more) verify these requests too.
+
+**Rotate secret** on the endpoint's page creates a new secret. For 24 hours requests carry two signatures, one per secret, so a receiver keeps working while you update it.
+
+## Retries and failures
+
+A delivery succeeds when the endpoint answers `2xx` within 10 seconds. Redirects are not followed and count as failures. A failed delivery is retried up to 8 attempts in total, about 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours and 10 hours apart; the queue runs once a minute, so the first retries land a little later.
+
+VitNode turns an endpoint off and notifies every admin who can manage webhooks when:
+
+- it answers `410 Gone`, or
+- 50 attempts in a row failed, or it has been failing for 3 days without a success.
+
+Events that happen while an endpoint is off are not sent later. The endpoint's page lists every delivery with the request body and the first 1 KB of the response; **Redeliver** sends a finished delivery again with a fresh timestamp and signature.
+
+## Offer your plugin's events
+
+An event is offered to webhooks only when its definition says so. Add `webhook` to `defineEvent` with a translation key for the AdminCP picker, and name the payload fields that hold personal data:
+
+```ts title="plugins/site-notes/src/api/events.ts"
+import { z } from 'zod'
+
+import { defineEvent } from '@/api/builders'
+
+export const noteArchivedEvent = defineEvent({
+  name: 'site-notes.note.archived',
+  payload: z.object({
+    authorEmail: z.string(),
+    noteId: z.number().int().positive(),
+  }),
+  webhook: {
+    description: 'site-notes.webhooks.events.note_archived',
+    personalFields: ['authorEmail'],
+  },
+})
+```
+
+```json title="plugins/site-notes/src/locales/en.json"
+{
+  "site-notes": {
+    "webhooks": {
+      "events": { "note_archived": "A note was archived" }
+    }
+  }
+}
+```
+
+Keep the key under your plugin's `webhooks` messages: the AdminCP loads them with the picker. `personalFields` lists top-level payload fields; they are removed unless the endpoint has **Include personal data** on. Leave `webhook` out for internal events such as cache invalidation, and for events whose payload must not leave the site.
+
+Content Engine events need nothing: `created`, `updated`, `deleted`, `published` and `unpublished` of every content type are offered automatically.
+
+## Related
+
+- [Built-in events](/docs/dev/events/built-in-events)
+- [Event payloads](/docs/dev/events/schema-events)
+- [Queue](/docs/dev/advanced/queue)
