@@ -76,6 +76,9 @@
   "@vitnode/core:staff_admins:can_create": "Create administrators",
   "@vitnode/core:staff_admins:can_edit": "Edit administrator permissions",
   "@vitnode/core:staff_admins:can_delete": "Remove administrators",
+  "@vitnode/core:webhooks": "Webhooks",
+  "@vitnode/core:webhooks:can_view": "View webhooks and their deliveries",
+  "@vitnode/core:webhooks:can_manage": "Add, edit, test and delete webhooks",
   "@vitnode/core:widgets": "Widgets",
   "@vitnode/core:widgets:can_edit": "Rearrange widgets on core's pages",
   "@vitnode/core:moderation:can_view_reports": "View reports",
@@ -3799,6 +3802,14 @@
         "cron": {
           "run": "Ran a cron job"
         },
+        "webhook": {
+          "created": "Added a webhook",
+          "updated": "Changed a webhook",
+          "deleted": "Deleted a webhook",
+          "secret_rotated": "Rotated a webhook secret",
+          "redelivered": "Redelivered a webhook event",
+          "disabled": "Turned off a failing webhook"
+        },
         "queue": {
           "cleaned": "Cleaned up the queue"
         },
@@ -4476,7 +4487,8 @@
           "general": "General",
           "navigation": "Navigation",
           "files": "Files",
-          "plugins": "Plugins"
+          "plugins": "Plugins",
+          "webhooks": "Webhooks"
         },
         "ai": {
           "title": "Artificial Intelligence (AI)",
@@ -4516,6 +4528,10 @@
           "plugins": {
             "desc": "Installed plugins, their versions and available updates.",
             "keywords": "extensions, addons, modules, updates, upgrade, versions"
+          },
+          "webhooks": {
+            "desc": "Send events to other apps as signed HTTP requests, and see every delivery.",
+            "keywords": "integrations, zapier, n8n, discord, slack, api, events, callbacks, http, notify"
           },
           "files": {
             "desc": "Every uploaded file, its storage and alt text.",
@@ -7154,6 +7170,225 @@
         "saved": {
           "title": "Automatic translation saved",
           "desc": "Readers get the new settings on their next page."
+        }
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "desc": "Send events to other apps, like a Discord bot, Zapier, n8n or your CRM, the moment they happen.",
+      "create": "Add webhook",
+      "limit": "You can have up to {max} webhooks",
+      "never": "Never",
+      "columns": {
+        "name": "Endpoint",
+        "events": "Events",
+        "status": "Status",
+        "last_success": "Last success"
+      },
+      "events_count": "{count, plural, one {# event} other {# events}}",
+      "status": {
+        "active": "Active",
+        "failing": "Failing",
+        "disabled": "Off",
+        "gone": "Off: 410 Gone",
+        "failing_off": "Off: kept failing"
+      },
+      "empty": {
+        "title": "No webhooks yet",
+        "desc": "Add an endpoint, pick events, and VitNode sends each one as a signed POST request."
+      },
+      "load_error": {
+        "title": "Webhooks didn't load",
+        "desc": "Check your connection and try again.",
+        "retry": "Try again"
+      },
+      "actions": {
+        "label": "Actions for {name}",
+        "edit": "Edit",
+        "delete": "Delete",
+        "test": "Send test event",
+        "rotate": "Rotate secret",
+        "enable": "Turn back on"
+      },
+      "delete": {
+        "title": "Delete {name}?",
+        "desc": "Events stop going to this endpoint and its delivery log is deleted. You can't undo this.",
+        "confirm": "Delete webhook",
+        "success": "Webhook deleted",
+        "success_desc": "{name} no longer receives events.",
+        "error": "The webhook wasn't deleted",
+        "unknown": "Something went wrong. Try again."
+      },
+      "form": {
+        "create_title": "Add a webhook",
+        "edit_title": "Edit webhook",
+        "dialog_desc": "Where to send events, and which ones.",
+        "sections": {
+          "endpoint": "Endpoint",
+          "events": "Events",
+          "privacy": "Privacy"
+        },
+        "name": "Name",
+        "name_desc": "Only staff see it, in this list and in notifications.",
+        "url": "URL",
+        "url_desc": "VitNode POSTs each event here. Use an https address that is reachable from the internet.",
+        "events": "Events",
+        "events_desc": "\"All events\" also covers events the plugin adds later.",
+        "events_all": "All events",
+        "events_selected": "{count, plural, =0 {None selected} one {# selected} other {# selected}}",
+        "events_personal": "Personal data: {fields}",
+        "events_required": "Pick at least one event.",
+        "events_load_error": "The events didn't load. Close the form and try again.",
+        "personal": "Include personal data",
+        "personal_desc": "Adds fields like email addresses to the events that have them. Off, they are removed before sending.",
+        "personal_warning": "Only turn this on for a system you trust with your members' data. Sending it there must be covered by your privacy policy.",
+        "enabled": "Send events",
+        "enabled_desc": "Turn off to pause the webhook without deleting it. Events that happen while it's off are not sent later.",
+        "submit_create": "Add webhook",
+        "submit_edit": "Save changes",
+        "created": "Webhook added",
+        "created_desc": "Copy its signing secret now. You won't see it again.",
+        "updated": "Webhook saved",
+        "updated_desc": "New events use the new settings.",
+        "error": "The webhook wasn't saved",
+        "errors": {
+          "invalid_url": "Enter a full URL, like https://example.com/hook, without a user name or password.",
+          "insecure_protocol": "Use an https URL.",
+          "private_address": "This address points to a private network. Use a public URL.",
+          "dns_failed": "This host name doesn't resolve. Check it for typos.",
+          "unknown_event": "One of the events no longer exists. Pick the events again.",
+          "limit_reached": "You can have up to {max} webhooks.",
+          "unknown": "Something went wrong. Try again."
+        }
+      },
+      "secret": {
+        "title": "Signing secret",
+        "desc": "Your receiver uses it to check that requests come from VitNode. You won't see it again.",
+        "rotated_title": "New signing secret",
+        "rotated_desc": "For 24 hours requests are signed with both the old and the new secret. Update your receiver before then. You won't see this secret again.",
+        "label": "Secret",
+        "done": "Done"
+      },
+      "rotate": {
+        "title": "Rotate the signing secret?",
+        "desc": "VitNode creates a new secret. For 24 hours requests carry signatures from both, then only from the new one.",
+        "confirm": "Rotate secret",
+        "error": "The secret wasn't rotated",
+        "error_desc": "Something went wrong. Try again."
+      },
+      "test": {
+        "success": "Test event delivered",
+        "success_desc": "The endpoint answered {status} in {duration} ms.",
+        "failed": "Test event failed",
+        "error": "The test event wasn't sent",
+        "error_desc": "Something went wrong. Try again."
+      },
+      "enable": {
+        "success": "Webhook turned back on",
+        "success_desc": "New events go to {name} again.",
+        "error": "The webhook wasn't turned on",
+        "error_desc": "Something went wrong. Try again."
+      },
+      "detail": {
+        "back": "All webhooks",
+        "url": "URL",
+        "events": "Events",
+        "personal": "Personal data",
+        "personal_on": "Included",
+        "personal_off": "Removed",
+        "created": "Added",
+        "last_success": "Last success",
+        "previous_secret": "The previous secret also signs requests until {date}.",
+        "off_title": "This webhook is off",
+        "off_failing": "It was turned off because its deliveries kept failing. Fix the endpoint, send a test event, then turn it back on.",
+        "off_gone": "It was turned off because the endpoint answered 410 Gone. Turn it back on if that was a mistake.",
+        "off_manual": "Events that happen while it's off are not sent later.",
+        "failing_title": "Deliveries are failing",
+        "failing_desc": "{count, plural, one {The last attempt} other {The last # attempts}} failed. After {max} failures in a row, or 3 days without a success, the webhook turns off.",
+        "load_error": {
+          "title": "The webhook didn't load",
+          "desc": "Check your connection and try again."
+        }
+      },
+      "deliveries": {
+        "title": "Deliveries",
+        "desc": "Every event sent in the last 30 days, newest first.",
+        "columns": {
+          "status": "Status",
+          "event": "Event",
+          "response": "Response",
+          "duration": "Duration",
+          "time": "Sent"
+        },
+        "status": {
+          "pending": "Retrying",
+          "success": "Delivered",
+          "failed": "Failed"
+        },
+        "filter": "Status",
+        "filter_all": "All",
+        "attempts": "{count, plural, one {# attempt} other {# attempts}}",
+        "duration": "{ms, number} ms",
+        "no_response": "No response",
+        "empty_title": "No deliveries yet",
+        "empty_desc": "Send a test event to see one here.",
+        "load_more": "Load older deliveries",
+        "load_error": {
+          "title": "Deliveries didn't load",
+          "desc": "Check your connection and try again."
+        },
+        "refetch_error": "The list couldn't be refreshed. It may be out of date.",
+        "view": "View delivery {event}",
+        "redeliver": "Redeliver",
+        "redeliver_success": "Redelivery queued",
+        "redeliver_success_desc": "It goes out in a moment with the same webhook-id and a new signature.",
+        "redeliver_error": "It wasn't redelivered",
+        "redeliver_pending": "It is still being retried. Wait for it to finish.",
+        "redeliver_disabled": "The webhook is off. Turn it back on first.",
+        "sheet": {
+          "desc": "What VitNode sent, and how the endpoint answered.",
+          "webhook_id": "webhook-id",
+          "event_id": "Event ID",
+          "attempts": "Attempts",
+          "request": "Request body",
+          "response": "Response",
+          "error": "Error"
+        }
+      },
+      "errors": {
+        "invalid_url": "Invalid URL",
+        "insecure_protocol": "Not https",
+        "private_address": "Private address refused",
+        "dns_failed": "Host name didn't resolve",
+        "timeout": "Timed out after 10 seconds",
+        "network": "Couldn't connect",
+        "redirect": "Answered with a redirect",
+        "http_error": "Answered with an error",
+        "endpoint_disabled": "The webhook was off",
+        "secret_unreadable": "The secret couldn't be read. Rotate it."
+      },
+      "events": {
+        "core": "VitNode",
+        "user_created": "A member signed up",
+        "user_updated": "A member's name or email changed",
+        "user_deleted": "An account was deleted",
+        "content_approval_submitted": "Content was sent for approval",
+        "content_approval_approved": "Content was approved",
+        "content_approval_rejected": "Content was rejected",
+        "reaction_added": "Someone reacted to content",
+        "moderation_report_created": "Something was reported",
+        "moderation_sanction_applied": "A member was suspended",
+        "moderation_sanction_revoked": "A suspension was lifted",
+        "payment_processing": "A payment is processing",
+        "payment_succeeded": "A payment succeeded",
+        "payment_failed": "A payment failed",
+        "payment_expired": "A checkout expired",
+        "content": {
+          "created": "{type} created",
+          "updated": "{type} updated",
+          "deleted": "{type} deleted",
+          "published": "{type} published",
+          "unpublished": "{type} unpublished"
         }
       }
     },

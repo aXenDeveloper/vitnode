@@ -21,6 +21,7 @@ import { reactionEventDefinitions } from "./events/reactions";
 import { roleEventDefinitions } from "./events/roles";
 import { siteEventDefinitions } from "./events/site";
 import { userEventDefinitions } from "./events/users";
+import { webhookEventDefinitions } from "./events/webhooks";
 import { corePersonalData } from "./lib/account-deletion/core-personal-data";
 import {
   altGenerateAiAction,
@@ -47,6 +48,7 @@ import { reactionsModule } from "./modules/reactions/reactions.module";
 import { searchModule } from "./modules/search/search.module";
 import { siteModule } from "./modules/site/site.module";
 import { usersModule } from "./modules/users/users.module";
+import { webhooksModule } from "./modules/webhooks/webhooks.module";
 
 export const newBuildPluginApiCore = buildApiPlugin({
   manifest,
@@ -76,6 +78,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     ...roleEventDefinitions,
     ...siteEventDefinitions,
     ...userEventDefinitions,
+    ...webhookEventDefinitions,
   ],
   modules: [
     middlewareModule,
@@ -93,6 +96,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     reactionsModule,
     searchModule,
     siteModule,
+    webhooksModule,
   ],
   permissionStaff: coreStaffPermissions,
   personalData: corePersonalData,

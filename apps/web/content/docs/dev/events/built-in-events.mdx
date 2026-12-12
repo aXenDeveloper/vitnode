@@ -22,6 +22,7 @@ import. You never register another plugin's definition yourself.
 | [Reactions](#reaction-events)                   | `reaction.*`, `reputation.changed`           | `@vitnode/api/events/reactions`               |
 | [AI](#ai-events)                                | `ai.run.*`, `files.alt.updated`              | `@vitnode/api/events/ai`, `files`             |
 | [Payments](#payment-events)                     | `payment.*`                                  | `@vitnode/api/events/payments`                |
+| [Webhooks](#webhook-events)                     | `webhook.*`                                  | `@vitnode/api/events/webhooks`                |
 | [Page layouts](#page-layout-events)             | `core.page-layout.updated`                   | `@vitnode/api/events/pages`                   |
 | [Content Engine](#content-engine-events)        | `content.<content type id>.<action>`         | `contentEvent()` from `@vitnode/core/content` |
 | [Content containers](#content-container-events) | `content.container.*`                        | `@vitnode/api/events/content-containers`      |
@@ -901,6 +902,23 @@ prerendered pages ship the new menu without waiting for hydration.
 
 </Accordion>
 </Accordions>
+
+## Webhook events
+
+Exported from `@vitnode/api/events/webhooks` as `webhookCreatedEvent`,
+`webhookUpdatedEvent`, `webhookDeletedEvent` and `webhookDisabledEvent`. They
+describe the [outgoing webhook](/docs/dev/events/webhooks) endpoints themselves,
+fire **after** the change has committed, and are never sent to webhooks.
+
+| Event              | Payload                      | Fires when                                                                                                     |
+| ------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `webhook.created`  | `{ webhookId }`              | An admin adds an endpoint in **AdminCP → System → Webhooks**                                                   |
+| `webhook.updated`  | `{ webhookId, secretRotated }` | An admin edits an endpoint, turns it back on, or rotates its secret (`secretRotated: true`)                   |
+| `webhook.deleted`  | `{ webhookId }`              | An admin deletes an endpoint and its delivery log                                                              |
+| `webhook.disabled` | `{ webhookId, reason }`      | Core turns an endpoint off: it answered `410 Gone` (`reason: "gone"`), or kept failing (`reason: "failing"`) |
+
+**A listener would** page the on-call team when `webhook.disabled` fires for
+the endpoint that feeds your CRM.
 
 ## Queue events
 

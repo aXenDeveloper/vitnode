@@ -16,6 +16,7 @@ import { siteAdminModule } from "./site/site.module";
 import { staffAdminModule } from "./staff/staff.module";
 import { usersAdminModule } from "./users/users.module";
 import { warningsAdminModule } from "./warnings/warnings.module";
+import { webhooksAdminModule } from "./webhooks/webhooks.module";
 
 export const adminModule = buildModule({
   name: "admin",
@@ -36,6 +37,7 @@ export const adminModule = buildModule({
     reportReasonsAdminModule,
     warningsAdminModule,
     siteAdminModule,
+    webhooksAdminModule,
   ],
   cronJobs: [],
 });
