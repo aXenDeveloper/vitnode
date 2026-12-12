@@ -1,0 +1,40 @@
+{
+  "name": "@vitnode/akismet",
+  "version": "2.0.0-canary.14",
+  "description": "Akismet spam service adapter for VitNode: checks sign-ups and posts, and learns from moderators' decisions.",
+  "author": "VitNode Team",
+  "license": "MIT",
+  "homepage": "https://vitnode.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aXenDeveloper/vitnode.git",
+    "directory": "packages/akismet"
+  },
+  "keywords": [
+    "vitnode",
+    "akismet",
+    "spam"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/src/index.js",
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build:plugins": "vitnode build",
+    "dev:plugins": "vitnode dev",
+    "lint": "oxlint --type-aware",
+    "lint:fix": "oxlint --type-aware --fix"
+  },
+  "devDependencies": {
+    "@vitnode/api": "workspace:*",
+    "@vitnode/config": "workspace:*",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "tsdown": "^0.23.9",
+    "typescript": "7.1.0-beta"
+  }
+}

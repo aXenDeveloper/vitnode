@@ -2,6 +2,8 @@ import type { Context } from "hono";
 
 import { and, desc, eq } from "drizzle-orm";
 
+import type { FilterReason } from "../../../lib/moderation/spam/const";
+import type { SpamCheckInput } from "../../../models/spam";
 import type { ContentRecordContainer } from "../../containers/server/policy";
 import type { ContentId } from "../../ids";
 import type { AnyContentModel } from "../../server/model";
@@ -96,9 +98,13 @@ export interface OpenContentSubmissionInput {
   baseVersion?: null | number;
   container: ContentRecordContainer | null;
   definition: AnyContentTypeDefinition;
+  /** Why the content filters sent it here, shown to moderators as chips. */
+  filterReasons?: FilterReason[] | null;
   itemId: ContentId;
   kind: ContentSubmissionKind;
   pluginId: string;
+  /** What the spam service was asked, for reporting the decision back. */
+  spamCheck?: null | SpamCheckInput;
   values: Record<string, unknown>;
 }
 
@@ -139,9 +145,11 @@ export const openContentSubmission = async (
       containerDefinitionId: input.container?.definition.id ?? null,
       containerId: input.container?.container.id ?? null,
       contentTypeId: input.definition.id,
+      filterReasons: input.filterReasons ?? null,
       itemId: contentIdKey(input.itemId),
       kind: input.kind,
       pluginId: input.pluginId,
+      spamCheck: input.spamCheck ?? null,
       values: input.values,
     })
     .returning();
@@ -150,15 +158,22 @@ export const openContentSubmission = async (
   return { replaced: previous?.id ?? null, row };
 };
 
-/** Keeps a pending create's snapshot in step with the draft it describes. */
+/**
+ * Keeps a pending create's snapshot in step with the draft it describes. With
+ * `filter`, the content filters' reasons of the new text replace the old ones.
+ */
 export const refreshContentSubmissionValues = async (
   tx: ContentDatabase,
   id: number,
   values: Record<string, unknown>,
+  filter?: {
+    filterReasons: FilterReason[] | null;
+    spamCheck: null | SpamCheckInput;
+  },
 ): Promise<void> => {
   await tx
     .update(core_content_submissions)
-    .set({ values })
+    .set({ values, ...filter })
     .where(
       and(
         eq(core_content_submissions.id, id),

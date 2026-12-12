@@ -1,0 +1,81 @@
+---
+title: Word filter
+description: Mask, hold for approval or refuse posts that contain words you list, and keep links from brand-new members out of the forum, in AdminCP → Moderation → Word filter and the role settings.
+icon: Filter
+---
+
+The word filter checks what members write before it is saved. Each word or phrase on the list either masks the match, sends the post to the [approval queue](/docs/dev/moderation/review-approvals), or refuses the save. The same filter stage also applies the new-member link rules and, when one is set up, the [spam service](/docs/dev/moderation/spam).
+
+## Where the filter runs
+
+Every public create and edit through a content type's public write API runs the filter before the database transaction starts: forum topics and comments, blog comments, and any plugin's content type with `publicWrite`. Names and the headline are checked at sign-up and in the profile settings, against filters marked **Also apply to profiles**. Profiles are never rewritten: any match refuses the save.
+
+Staff skip the filter. Administrators always do, and moderators do when their entry has **Content filters → Post past the content filters** (`content_filters.can_bypass`). AdminCP edits never run it.
+
+## Add a filter
+
+<Steps>
+
+<Step>
+
+### Open the word filter
+
+Go to **AdminCP → Moderation → Word filter** and choose **Add filter**. You need the `word_filters.can_manage` administrator permission.
+
+</Step>
+
+<Step>
+
+### Describe the match
+
+| Field                      | What it does                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Word or phrase**         | Plain text. `*` matches any letters or digits, so `casino*` also hits "casinos". At most two `*`. Regular expressions are not supported. |
+| **Match**                  | **Whole word** ignores the text inside longer words; **Anywhere** matches inside words too.                                       |
+| **Action**                 | **Replace** masks the match, **Send to approval** saves the post into the queue, **Reject** refuses the save.                    |
+| **Replacement**            | For **Replace**. Leave it empty to mask each character with `*`.                                                                 |
+| **Also apply to profiles** | Blocks names and the headline that match.                                                                                        |
+
+</Step>
+
+<Step>
+
+### Try it
+
+The **Test text** box under the list runs every enabled filter on the text you type and shows what would be saved and which filters matched, without saving anything.
+
+</Step>
+
+</Steps>
+
+Matching ignores case, accents and zero-width characters, and folds common look-alikes (`0` as `o`, `1` as `l`, `3` as `e`, `4` and `@` as `a`, `5` and `$` as `s`, `7` as `t`), so `fr33 m0ney` hits `free money`. In rich text the filter reads one paragraph at a time, so a word split by formatting still counts, and a replacement keeps the marks and links around it.
+
+| Pattern         | Match    | Action   | Member writes          | Result                                              |
+| --------------- | -------- | -------- | ---------------------- | --------------------------------------------------- |
+| `damn`          | word     | replace  | "damn, that was close" | Saved as "\*\*\*\*, that was close"                 |
+| `casino*`       | word     | moderate | "best casinos online"  | Saved, waits in Approvals with **Filtered word: casino\*** |
+| `buy followers` | anywhere | reject   | "BUY F0LLOWERS cheap"  | Not saved; the form shows "Remove: BUY F0LLOWERS"   |
+
+A refused save answers `422` with the code `CONTENT_FILTERED` and one issue per field, `filtered_word`, whose `message` lists the words to remove. `useContentPublicWrite` shows it under the field.
+
+## Limit links from new members
+
+A member is trusted once their account is old enough and they have enough published posts: 24 hours and 3 posts by default, set in [**AdminCP → Moderation → Spam**](/docs/dev/moderation/spam#set-the-trust-threshold). Staff are always trusted.
+
+Until then, each role decides what happens to their posts with links in **AdminCP → Users → Roles → Edit → Content → Links from new members**:
+
+- **Allow**: links are fine.
+- **Send to approval** (the default): the post waits in the queue with **New member link**.
+- **Reject**: the save is refused with `new_member_link`.
+
+The most generous of a member's roles wins. A link is a URL in the text (`https://` or `www.`) or a link in rich text.
+
+## Check the result
+
+Add a `casino*` filter set to **Send to approval**, sign in as a member, and post "best casinos online" in a forum. The post is saved as pending, and in **Moderator CP → Approvals** it shows the chip **Filtered word: casino\***. Each filter's **Hits** column counts how often it matched.
+
+## Related
+
+- [Spam protection](/docs/dev/moderation/spam)
+- [Review approvals](/docs/dev/moderation/review-approvals)
+- [Built-in events](/docs/dev/events/built-in-events)

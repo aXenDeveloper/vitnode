@@ -2,6 +2,8 @@ import type { Context } from "hono";
 
 import { HTTPException } from "hono/http-exception";
 
+import type { ContentSubmissionRow } from "@/content/approvals/server/submissions";
+
 import { ContentSubmissionDecisionError } from "@/content/approvals/server/decide";
 import {
   canReviewSubmission,
@@ -9,6 +11,9 @@ import {
   reviewableContentTypes,
 } from "@/content/approvals/server/queue";
 import { requireModerator } from "@/lib/moderation/access";
+import { spamAdapterOf } from "@/lib/moderation/spam/check";
+
+import { spamReportQueueTask } from "../tasks/spam-report.task";
 
 export const decisionError = (error: unknown): never => {
   if (error instanceof ContentSubmissionDecisionError) {
@@ -40,4 +45,22 @@ export const reviewableSubmission = async (c: Context, id: number) => {
   }
 
   return { moderator, row };
+};
+
+/**
+ * Feeds a moderator's decision back to a spam service that learns, in a
+ * background task. Does nothing without one.
+ */
+export const reportDecisionToSpamService = async (
+  c: Context,
+  submission: Pick<ContentSubmissionRow, "id">,
+  verdict: "ham" | "spam",
+): Promise<void> => {
+  if (!spamAdapterOf(c)?.report) return;
+
+  await c.get("queue").dispatch(spamReportQueueTask, {
+    submissionId: submission.id,
+    userId: null,
+    verdict,
+  });
 };

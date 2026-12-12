@@ -119,6 +119,18 @@
         "wrangler": "^4.171.1",
       },
     },
+    "packages/akismet": {
+      "name": "@vitnode/akismet",
+      "version": "2.0.0-canary.14",
+      "devDependencies": {
+        "@vitnode/api": "workspace:*",
+        "@vitnode/config": "workspace:*",
+        "oxlint": "^1.97.0",
+        "oxlint-tsgolint": "^7.0.2009",
+        "tsdown": "^0.23.9",
+        "typescript": "7.1.0-beta",
+      },
+    },
     "packages/api": {
       "name": "@vitnode/api",
       "version": "2.0.0-canary.14",
@@ -304,6 +316,18 @@
       "dependencies": {
         "@aws-sdk/client-s3": "^3.1186.0",
       },
+      "devDependencies": {
+        "@vitnode/api": "workspace:*",
+        "@vitnode/config": "workspace:*",
+        "oxlint": "^1.97.0",
+        "oxlint-tsgolint": "^7.0.2009",
+        "tsdown": "^0.23.9",
+        "typescript": "7.1.0-beta",
+      },
+    },
+    "packages/stopforumspam": {
+      "name": "@vitnode/stopforumspam",
+      "version": "2.0.0-canary.14",
       "devDependencies": {
         "@vitnode/api": "workspace:*",
         "@vitnode/config": "workspace:*",
@@ -1819,6 +1843,8 @@
 
     "@vitest/spy": ["@vitest/spy@5.1.2", "", {}, "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA=="],
 
+    "@vitnode/akismet": ["@vitnode/akismet@workspace:packages/akismet"],
+
     "@vitnode/api": ["@vitnode/api@workspace:packages/api"],
 
     "@vitnode/blog": ["@vitnode/blog@workspace:plugins/blog"],
@@ -1838,6 +1864,8 @@
     "@vitnode/resend": ["@vitnode/resend@workspace:packages/resend"],
 
     "@vitnode/s3": ["@vitnode/s3@workspace:packages/s3"],
+
+    "@vitnode/stopforumspam": ["@vitnode/stopforumspam@workspace:packages/stopforumspam"],
 
     "@vitnode/stripe": ["@vitnode/stripe@workspace:packages/stripe"],
 

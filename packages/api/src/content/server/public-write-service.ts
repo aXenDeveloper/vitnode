@@ -8,6 +8,8 @@ import type { Context } from "hono";
 import { and, eq, getColumns, getColumnTable, inArray } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 
+import type { FilterReason } from "../../lib/moderation/spam/const";
+import type { SpamCheckInput } from "../../models/spam";
 import type { ContentAccessAction } from "../access/policy";
 import type { ContentAccessScopeRef } from "../access/server/source";
 import type { ContentSubmissionRow } from "../approvals/server/submissions";
@@ -71,6 +73,7 @@ import {
   emitContentAutoFollow,
 } from "./auto-follow";
 import { contentThreadRootsClosedTo } from "./content-actions-access";
+import { ContentFilteredError, runContentFilters } from "./filters";
 import { canViewHiddenContentRecord } from "./hidden-access";
 import {
   authorizeContentPublicWrite,
@@ -211,6 +214,34 @@ export const createContentPublicWriteService = <
     reason: ContentPublicWriteDenied["reason"],
     issue: ContentPublicWriteDenied["issue"] = null,
   ) => new ContentPublicWriteDenied({ contentTypeId, issue, reason });
+
+  /**
+   * The filter stage: word filter, new-member link rules and the spam
+   * service, before the transaction. A refusal throws; `moderation` says the
+   * write goes to the approval queue, and why.
+   */
+  const filterWrite = async (
+    values: Record<string, unknown>,
+  ): Promise<{
+    moderation: null | {
+      filterReasons: FilterReason[];
+      spamCheck: null | SpamCheckInput;
+    };
+    values: Record<string, unknown>;
+  }> => {
+    const outcome = await runContentFilters(c, { definition, values });
+    if (outcome.action === "reject") {
+      throw new ContentFilteredError({ contentTypeId, issues: outcome.issues });
+    }
+
+    return {
+      moderation:
+        outcome.action === "moderate"
+          ? { filterReasons: outcome.reasons, spamCheck: outcome.spamCheck }
+          : null,
+      values: outcome.values,
+    };
+  };
 
   const accessModel = model as unknown as AnyContentModel;
   // A reply is written under its parent's `comment` rule; anything else needs
@@ -584,27 +615,40 @@ export const createContentPublicWriteService = <
       actor,
       container,
       policy,
+      moderation,
       row,
       via,
     }: {
       actor: ContentPublicWriteActor;
       container: ContentRecordContainer | null;
+      moderation: Awaited<ReturnType<typeof filterWrite>>["moderation"];
       policy: EffectiveContentContainerPolicy | null;
       row: Record<string, unknown>;
       via: "moderator" | "owner";
     },
   ): Promise<null | { replaced: null | number; row: ContentSubmissionRow }> => {
-    if (!policy || row.status === "published") return null;
+    if (row.status === "published") return null;
 
     const id = row.id as ContentId;
     const pending = await findPendingContentSubmission(tx, definition, id, {
       lock: true,
     });
     if (pending) {
-      await refreshContentSubmissionValues(tx, pending.id, await valuesOf(row));
+      await refreshContentSubmissionValues(
+        tx,
+        pending.id,
+        await valuesOf(row),
+        via === "owner"
+          ? {
+              filterReasons: moderation?.filterReasons ?? null,
+              spamCheck: moderation?.spamCheck ?? pending.spamCheck,
+            }
+          : undefined,
+      );
 
       return null;
     }
+    if (!policy) return null;
     if (via !== "owner" || policy.policy.publish !== "approve") return null;
     if (await canApprove(container)) return null;
 
@@ -631,7 +675,9 @@ export const createContentPublicWriteService = <
         throw deny("notFound");
       }
       const actor = requireActor();
-      const parsed = schemas.create.parse(values) as Record<string, unknown>;
+      const { moderation, values: parsed } = await filterWrite(
+        schemas.create.parse(values),
+      );
       const stamped = { ...parsed, [ownerField]: actor.userId };
 
       const prepare = async (tx: ContentDatabase) => {
@@ -645,7 +691,7 @@ export const createContentPublicWriteService = <
           async () =>
             await resolveContentWriteContainer(c, tx, definition, parsed),
         );
-        const decision = await resolveContentPublicationPolicy({
+        const resolved = await resolveContentPublicationPolicy({
           actor,
           c,
           container,
@@ -653,6 +699,12 @@ export const createContentPublicWriteService = <
           operation: "create",
           pluginId,
         });
+        // A write the filters flagged waits for a moderator instead of going
+        // live - in the approval queue even where its container asks for none.
+        const decision: ContentPublicationDecision =
+          moderation && resolved.status === "published"
+            ? { ...resolved, approval: true, status: "draft" }
+            : resolved;
 
         return { container, decision };
       };
@@ -670,6 +722,7 @@ export const createContentPublicWriteService = <
           kind: "create",
           pluginId,
           values: await valuesOf(row),
+          ...moderation,
         });
 
       if (editorial) {
@@ -789,10 +842,13 @@ export const createContentPublicWriteService = <
     update: async (id, body) => {
       if (!publicWrite.update.enabled) throw deny("notFound");
       const actor = requireActor();
-      const { expectedVersion, values } = schemas.updateBody.parse(body) as {
+      const { expectedVersion, values: submitted } = schemas.updateBody.parse(
+        body,
+      ) as {
         expectedVersion?: number;
         values: Record<string, unknown>;
       };
+      const { moderation, values } = await filterWrite(submitted);
 
       /**
        * An owner's edit of a published record in a container that reviews
@@ -839,6 +895,7 @@ export const createContentPublicWriteService = <
           kind: "edit",
           pluginId,
           values: proposed,
+          ...moderation,
         });
 
         return { full, opened };
@@ -851,9 +908,11 @@ export const createContentPublicWriteService = <
         via,
       }: Awaited<ReturnType<typeof authorize>>) =>
         via === "owner" &&
-        policy?.policy.edits === "approve" &&
         row.status === "published" &&
-        !(await canApprove(container));
+        // An edit the filters flagged is a proposal wherever it is filed.
+        (moderation !== null ||
+          (policy?.policy.edits === "approve" &&
+            !(await canApprove(container))));
 
       if (editorial) {
         const service = editorialService();
@@ -887,6 +946,7 @@ export const createContentPublicWriteService = <
             opened: await syncDraftSubmission(tx, {
               ...access,
               actor,
+              moderation,
               row: outcome.row,
             }),
             outcome,
@@ -932,6 +992,7 @@ export const createContentPublicWriteService = <
           opened: await syncDraftSubmission(tx, {
             ...access,
             actor,
+            moderation,
             row: updated.row,
           }),
           updated,

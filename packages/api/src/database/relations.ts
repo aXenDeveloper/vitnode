@@ -6,6 +6,7 @@ import * as audit from "./audit";
 import * as content from "./content";
 import * as contentAccess from "./content-access";
 import * as contentContainers from "./content-containers";
+import * as contentFilters from "./content-filters";
 import * as contentSubmissions from "./content-submissions";
 import * as cron from "./cron";
 import * as dashboard from "./dashboard";
@@ -31,6 +32,7 @@ export const coreSchema = {
   ...audit,
   ...content,
   ...contentAccess,
+  ...contentFilters,
   ...contentContainers,
   ...contentSubmissions,
   ...cron,

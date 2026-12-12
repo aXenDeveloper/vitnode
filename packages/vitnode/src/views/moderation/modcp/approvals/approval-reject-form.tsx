@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm } from "@/components/form/auto-form";
+import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 
 import type { ApprovalResult } from "../../approval-mutations";
@@ -22,12 +23,17 @@ const ApprovalRejectForm = ({
   const t = useTranslations("core.moderation.modcp.approvals.reject");
   const formSchema = z.object({
     reason: z.string().trim().max(REASON_MAX_LENGTH).optional(),
+    spam: z.boolean().default(false),
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const reason = values.reason?.trim() ?? "";
     await onSettled(
-      await rejectSubmission({ id, reason: reason === "" ? null : reason }),
+      await rejectSubmission({
+        id,
+        reason: reason === "" ? null : reason,
+        spam: values.spam,
+      }),
     );
   };
 
@@ -45,6 +51,16 @@ const ApprovalRejectForm = ({
             />
           ),
           id: "reason",
+        },
+        {
+          component: props => (
+            <AutoFormSwitch
+              {...props}
+              description={t("spam_desc")}
+              label={t("spam")}
+            />
+          ),
+          id: "spam",
         },
       ]}
       formSchema={formSchema}

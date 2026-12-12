@@ -1,3 +1,5 @@
+import type { NewMemberLinkPolicy } from "@vitnode/api/lib/moderation/spam/const";
+
 import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
@@ -77,6 +79,7 @@ export interface AdminRoleRow {
   maxMentionsPerItem: null | number;
   maxStorageForSubmit: null | number;
   name: { languageCode: string; name: string }[];
+  newMemberLinks: NewMemberLinkPolicy;
   prefix: null | string;
   protected: boolean;
   root: boolean;

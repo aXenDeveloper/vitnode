@@ -943,7 +943,10 @@
           "unavailable": "This is no longer available. Pick another one.",
           "moderators_only": "Only moderators can post here.",
           "edit_window_closed": "The time to edit this has run out.",
-          "closed": "This discussion is closed to new comments."
+          "closed": "This discussion is closed to new comments.",
+          "filtered_word": "Remove: {words}",
+          "new_member_link": "New members can't post links yet. Remove the link, or post again once you've been here a little longer.",
+          "spam": "This looks like spam, so it was not saved."
         },
         "conflict": {
           "title": "Someone else saved in the meantime",
@@ -1200,7 +1203,8 @@
           "min_length": "Username must be at least 3 characters long.",
           "max_length": "Username must be at most 32 characters long.",
           "exists": "Username already exists.",
-          "your_user_code": "Your user code: <code></code>"
+          "your_user_code": "Your user code: <code></code>",
+          "filtered": "This name isn't allowed. Try another one."
         },
         "email": {
           "label": "Email",
@@ -1238,7 +1242,8 @@
         "unavailable": {
           "title": "Registration is unavailable",
           "desc": "This site isn't accepting new accounts right now. Please check back later."
-        }
+        },
+        "spam": "We couldn't create your account. If you think this is a mistake, contact the site's team."
       },
       "sign_in": {
         "desc": "Welcome back! Sign in to your account.",
@@ -1416,7 +1421,8 @@
           "autoTranslateOn": "Content is translated automatically",
           "autoTranslateOnDesc": "Posts in other languages now appear in yours.",
           "autoTranslateOff": "Automatic translation is off",
-          "autoTranslateOffDesc": "Posts now appear as written. Use Translate under a post to read it in your language."
+          "autoTranslateOffDesc": "Posts now appear as written. Use Translate under a post to read it in your language.",
+          "filtered": "Remove: {words}"
         },
         "devices": {
           "title": "Devices",
@@ -2982,7 +2988,8 @@
           "approve": {
             "button": "Approve",
             "success": "Approved",
-            "success_desc": "“{title}” is live now."
+            "success_desc": "“{title}” is live now.",
+            "button_not_spam": "Approve (not spam)"
           },
           "reject": {
             "button": "Reject",
@@ -2992,7 +2999,9 @@
             "reason_desc": "Optional, and shown to the author - keep it kind and specific.",
             "submit": "Reject submission",
             "success": "Rejected",
-            "success_desc": "“{title}” stays as it was."
+            "success_desc": "“{title}” stays as it was.",
+            "spam": "Reject as spam",
+            "spam_desc": "Also tells the spam service, so it learns. Use it for spam, not for posts that only break the rules."
           },
           "errors": {
             "decided": {
@@ -3082,6 +3091,11 @@
               "stale_title": "The live version changed",
               "stale_desc": "Someone edited the record after this was proposed - reject it and ask the author to resubmit."
             }
+          },
+          "filter_reasons": {
+            "filtered_word": "Filtered word: {words}",
+            "new_member_link": "New member link",
+            "spam_suspected": "Suspected spam ({service})"
           }
         },
         "reports": {
@@ -3600,6 +3614,27 @@
           "revoke_failed": "Could not revoke the warning",
           "lift_failed": "Could not lift the suspension"
         }
+      },
+      "spammer": {
+        "button": "Mark as spammer",
+        "button_author": "Mark author as spammer",
+        "title": "Mark {name} as a spammer?",
+        "desc": "Their account is suspended until a moderator lifts it, and their pending submissions are rejected.",
+        "hide_content": "Hide everything they posted",
+        "hide_content_desc": "Runs in the background. Each post can be unhidden again.",
+        "report": "Report to the spam service",
+        "report_desc": "Helps the service catch them on other sites. Only sent when the service accepts reports.",
+        "submit": "Mark as spammer",
+        "success": "{name} is marked as a spammer",
+        "success_desc": "{hidden, plural, =0 {Nothing to hide} one {# post is being hidden} other {# posts are being hidden}}, {rejected, plural, =0 {no pending submissions} one {# pending submission rejected} other {# pending submissions rejected}}.",
+        "error": "Could not mark the member",
+        "errors": {
+          "forbidden": "You can't suspend members.",
+          "not_found": "This member no longer exists.",
+          "protected": "Staff members can't be marked as spammers.",
+          "self": "You can't mark yourself.",
+          "unknown": "Something went wrong. Try again in a moment."
+        }
       }
     },
     "activity_logs": {
@@ -3826,6 +3861,14 @@
           "created": "Created warning action",
           "updated": "Updated warning action",
           "deleted": "Deleted warning action"
+        },
+        "word_filter": {
+          "created": "Added a word filter",
+          "updated": "Changed a word filter",
+          "deleted": "Deleted a word filter"
+        },
+        "spam_settings": {
+          "updated": "Changed spam protection settings"
         }
       },
       "fields": {
@@ -4182,6 +4225,10 @@
     "views": {
       "count": "{count, plural, one {view} other {views}}",
       "label": "{count, plural, one {# view} other {# views}}"
+    },
+    "errors": {
+      "content_filtered": "Some of what you wrote is not allowed here.",
+      "spam_sign_up": "We could not create your account."
     }
   },
   "admin": {
@@ -4461,7 +4508,9 @@
         "moderation": {
           "title": "Moderation",
           "report_reasons": "Report reasons",
-          "warnings": "Warnings"
+          "warnings": "Warnings",
+          "word_filter": "Word filter",
+          "spam": "Spam"
         },
         "user_bar": {
           "home_page": "Home Page",
@@ -4634,6 +4683,14 @@
             "title": "Moderator activity log",
             "desc": "What moderators did, and when.",
             "keywords": "audit, history, moderation actions"
+          },
+          "word_filter": {
+            "desc": "Words and phrases that are masked, held for approval or refused when members post.",
+            "keywords": "censor, profanity, bad words, blocklist"
+          },
+          "spam": {
+            "desc": "The spam service, the trust threshold for new members and what was caught.",
+            "keywords": "akismet, stopforumspam, bots, new members"
           }
         }
       },
@@ -5337,6 +5394,13 @@
           "in_unit": "members",
           "or": "or",
           "unlimited": "Unlimited"
+        },
+        "new_member_links": {
+          "label": "Links from new members",
+          "desc": "What happens when members below the trust threshold (AdminCP → Moderation → Spam) post a link. The most generous role wins.",
+          "allow": "Allow",
+          "moderate": "Send to approval",
+          "reject": "Reject"
         }
       }
     },
@@ -5646,6 +5710,135 @@
           "error_desc": "Check the fields and try again.",
           "duplicate_points": "Another enabled action already uses this number of points.",
           "limit_reached": "You can have up to {max} actions."
+        }
+      },
+      "word_filter": {
+        "title": "Word filter",
+        "desc": "Words and phrases checked whenever members post. Each one masks the match, sends the post to approval, or refuses it. Staff skip the filter.",
+        "create": "Add filter",
+        "limit": "You can have up to {max} filters. Delete one to add another.",
+        "empty": "No word filters yet",
+        "empty_desc": "Add a word or phrase to mask it, hold posts with it for approval, or refuse them.",
+        "disabled": "Off",
+        "profiles": "Profiles too",
+        "mask_default": "****",
+        "columns": {
+          "pattern": "Word or phrase",
+          "match": "Match",
+          "action": "Action",
+          "replacement": "Replacement",
+          "hits": "Hits"
+        },
+        "match": {
+          "word": "Whole word",
+          "word_desc": "“damn” hits “damn!” but not “damnation”.",
+          "contains": "Anywhere",
+          "contains_desc": "Matches inside longer words too."
+        },
+        "action": {
+          "replace": "Replace",
+          "replace_desc": "Saves the post with the match masked.",
+          "moderate": "Send to approval",
+          "moderate_desc": "Saves the post, but it waits for a moderator in the approval queue.",
+          "reject": "Reject",
+          "reject_desc": "Refuses the save and tells the member which words to remove."
+        },
+        "actions": {
+          "label": "Actions for {pattern}",
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "form": {
+          "create_title": "Add word filter",
+          "edit_title": "Edit word filter",
+          "sheet_desc": "Applies to the next post. Text saved earlier stays as it is.",
+          "pattern": "Word or phrase",
+          "pattern_desc": "Plain text, not case-sensitive. Use * for any letters: “casino*” also hits “casinos”. Look-alikes like “0” for “o” are caught too.",
+          "pattern_invalid": "Enter some letters or digits, with at most {max} * wildcards.",
+          "match": "Match",
+          "action": "Action",
+          "replacement": "Replacement",
+          "replacement_desc": "Only for Replace. Leave empty to mask each character with *.",
+          "apply_to_profiles": "Also apply to profiles",
+          "apply_to_profiles_desc": "Refuses names and headlines that match, at sign-up and in profile settings.",
+          "enabled": "On",
+          "submit_create": "Add filter",
+          "submit_edit": "Save changes",
+          "created": "Filter added",
+          "created_desc": "“{pattern}” is checked from the next post.",
+          "updated": "Filter saved",
+          "updated_desc": "“{pattern}” applies to the next post.",
+          "error": "Could not save the filter",
+          "error_desc": "Check the fields and try again.",
+          "exists": "A filter with the same word and match already exists."
+        },
+        "delete": {
+          "title": "Delete “{pattern}”?",
+          "desc": "Members can post it again. Posts saved earlier stay as they are.",
+          "confirm": "Delete filter",
+          "success": "Filter deleted",
+          "success_desc": "“{pattern}” is no longer checked.",
+          "error": "Could not delete the filter",
+          "error_desc": "Something went wrong. Try again in a moment."
+        },
+        "test": {
+          "title": "Test text",
+          "desc": "Type a sample to see what the enabled filters would do. Nothing is saved.",
+          "label": "Sample text",
+          "placeholder": "Best casinos online, buy followers cheap…",
+          "empty": "The result shows here as you type.",
+          "no_match": "No filter matches. This would be saved as written.",
+          "verdict": {
+            "replace": "Saved with the matches masked:",
+            "moderate": "Saved, but held in the approval queue.",
+            "reject": "Refused: the member is asked to remove the words."
+          }
+        }
+      },
+      "spam": {
+        "title": "Spam",
+        "desc": "Who counts as a new member, what the spam service checks, and what it caught.",
+        "service": {
+          "title": "Spam service",
+          "configured": "Connected",
+          "learns": "Learns from decisions",
+          "not_configured": "Not configured",
+          "configured_desc": "Checks sign-ups and posts of members below the trust threshold. If it fails or takes longer than 3 seconds, the post goes through.",
+          "not_configured_desc": "Set spam.adapter in vitnode.api.config.ts, for example with @vitnode/akismet or @vitnode/stopforumspam. The word filter and link rules work without it.",
+          "privacy_title": "Mention it in your privacy policy",
+          "privacy_desc": "The service receives new members' posts, names, email addresses and IP addresses.",
+          "last_error": "Last error"
+        },
+        "stats": {
+          "title": "Last 30 days",
+          "desc": "Posts the spam service sent to the approval queue.",
+          "caught": "Caught",
+          "pending": "Waiting",
+          "approved": "Approved after all",
+          "rejected": "Rejected"
+        },
+        "form": {
+          "title": "New members",
+          "desc": "A member is trusted once they meet both numbers. Trusted members and staff skip the spam check and the new-member link rules.",
+          "min_approved_posts": "Published posts",
+          "min_approved_posts_desc": "Posts that went live, counted across the site.",
+          "min_account_age": "Account age",
+          "min_account_age_desc": "Time since sign-up.",
+          "hours": "hours",
+          "check_sign_ups": "Check sign-ups",
+          "check_sign_ups_desc": "A sign-up the service calls spam is refused.",
+          "check_content": "Check posts",
+          "check_content_desc": "Posts of members below the trust threshold are checked before they are saved.",
+          "on_spam": "When a post looks like spam",
+          "on_spam_moderate": "Send to approval",
+          "on_spam_moderate_desc": "A moderator decides; their decision is reported back to the service.",
+          "on_spam_reject": "Reject",
+          "on_spam_reject_desc": "The post is not saved, and the member is not told why.",
+          "submit": "Save settings",
+          "saved": "Settings saved",
+          "saved_desc": "They apply to the next sign-up and post.",
+          "error": "Could not save the settings",
+          "error_desc": "Check the fields and try again."
         }
       }
     },
@@ -7306,5 +7499,13 @@
   "@vitnode/core:warning_settings": "Warning settings",
   "@vitnode/core:warning_settings:can_view": "View warning reasons and actions",
   "@vitnode/core:warning_settings:can_manage": "Manage warning reasons and actions",
-  "@vitnode/core:moderation:can_warn": "Warn authors of this content"
+  "@vitnode/core:moderation:can_warn": "Warn authors of this content",
+  "@vitnode/core:content_filters": "Content filters",
+  "@vitnode/core:content_filters:can_bypass": "Post past the word filter, the new-member link rules and the spam check",
+  "@vitnode/core:word_filters": "Word filter",
+  "@vitnode/core:word_filters:can_view": "View the word filter",
+  "@vitnode/core:word_filters:can_manage": "Add, edit and delete word filters",
+  "@vitnode/core:spam_settings": "Spam protection",
+  "@vitnode/core:spam_settings:can_view": "View the spam protection status",
+  "@vitnode/core:spam_settings:can_manage": "Change the spam protection settings"
 }

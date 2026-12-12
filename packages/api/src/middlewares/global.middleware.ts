@@ -88,6 +88,7 @@ import type {
   SearchIndexerConfig,
   SearchProviderApiPlugin,
 } from "../models/search";
+import type { SpamApiPlugin } from "../models/spam";
 import type { SSOApiPlugin } from "../models/sso";
 
 import { assertAiModelPricing } from "../lib/ai/pricing";
@@ -287,6 +288,8 @@ export interface EnvVariablesVitNode {
     reactions: ReactionsRegistry;
     search: { adapter: SearchProviderApiPlugin };
     searchIndexers: SearchIndexerConfig[];
+    /** The spam service, when one is configured. */
+    spam: { adapter: null | SpamApiPlugin };
     storage?: VitNodeApiConfig["storage"];
     /** Core and every catalog plugin, with the update source and versions to check. */
     updates: {
@@ -400,6 +403,7 @@ export const globalMiddleware = ({
   payments,
   queue,
   search,
+  spam,
   storage,
   updates,
   users,
@@ -424,6 +428,7 @@ export const globalMiddleware = ({
     | "plugins"
     | "queue"
     | "search"
+    | "spam"
     | "storage"
     | "updates"
     | "users"
@@ -720,6 +725,7 @@ export const globalMiddleware = ({
       },
       search: { adapter: searchAdapter },
       searchIndexers: searchIndexersMetadata,
+      spam: { adapter: spam?.adapter ?? null },
       storage,
       authorization: {
         cookieName: authorization?.cookieName ?? DEFAULT_SESSION_COOKIE_NAME,

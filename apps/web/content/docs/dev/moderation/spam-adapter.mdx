@@ -1,0 +1,74 @@
+---
+title: Write a spam adapter
+description: Connect VitNode to any spam service by implementing the SpamApiPlugin interface - check sign-ups and posts, and report moderators' decisions back.
+icon: Plug
+---
+
+A spam adapter is an object with a `name`, a `check` function and an optional `report` function. Write one to use a service VitNode has no package for, such as CleanTalk or your own classifier, and set it as `spam.adapter` in `vitnode.api.config.ts`. The built-in [`@vitnode/akismet` and `@vitnode/stopforumspam`](/docs/dev/moderation/spam) follow the same shape.
+
+## SpamApiPlugin
+
+```ts title="src/spam/my-service.ts"
+import type { SpamApiPlugin } from "@vitnode/api/models/spam";
+
+export const myService = ({ apiKey }: { apiKey: string }): SpamApiPlugin => ({
+  name: "my-service",
+  check: async (input, { signal }) => {
+    if (input.kind !== "content") return { verdict: "unknown" };
+
+    const res = await fetch("https://spam.example.com/v1/check", {
+      method: "POST",
+      headers: { authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ ip: input.ip, text: input.text }),
+      signal,
+    });
+    if (!res.ok) throw new Error(`The service answered ${res.status}.`);
+    const { spam, score } = (await res.json()) as { score: number; spam: boolean };
+
+    return { score, verdict: spam ? "spam" : "ham" };
+  },
+  report: async ({ verdict, ...input }) => {
+    await fetch(`https://spam.example.com/v1/report/${verdict}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify(input),
+    });
+  },
+});
+```
+
+| Member   | Type                                                     | Required | Description                                                                                       |
+| -------- | -------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `name`   | `string`                                                 | Yes      | Shown in the AdminCP and on the **Suspected spam** chip.                                          |
+| `check`  | `(input, { signal }) => Promise<SpamCheckResult>`        | Yes      | Judges one sign-up, post or profile.                                                               |
+| `report` | `(input & { verdict: "ham" \| "spam" }) => Promise<void>` | No       | Receives a moderator's decision. Its presence marks the service as one that learns.                |
+
+## The input
+
+`check` and `report` receive a `SpamCheckInput`:
+
+| Field       | Type                                   | Description                                                            |
+| ----------- | -------------------------------------- | ---------------------------------------------------------------------- |
+| `kind`      | `"sign_up"` \| `"content"` \| `"profile"` | What is being checked.                                              |
+| `ip`        | `string`                               | The client IP of the request, or the member's sign-up IP in a report.  |
+| `email`     | `string`                               | The member's email, when known.                                         |
+| `name`      | `string`                               | The member's name, or the name they sign up with.                      |
+| `text`      | `string`                               | The post as plain text: rich text is flattened first.                  |
+| `userAgent` | `string`                               | The browser's user agent.                                              |
+| `locale`    | `string`                               | The first language of `Accept-Language`.                               |
+| `url`       | `string`                               | The page the text appears on, when known.                              |
+
+## The answer
+
+Return `{ verdict, score? }`. `verdict` is `"spam"`, `"ham"` or `"unknown"`; `score` is the service's own confidence and is shown with the reason. Return `unknown` for kinds the service does not handle.
+
+## Errors and timeouts
+
+`check` runs inside the write it judges, with a 3-second limit. When it throws or takes longer, VitNode aborts `signal`, lets the write through as if the answer were `unknown`, and shows the error as **Last error** in **AdminCP → Moderation → Spam**. A service outage never stops members from posting.
+
+`report` runs later in the `spam-report` background task. Throw to have the task retried, up to five attempts.
+
+## Related
+
+- [Spam protection](/docs/dev/moderation/spam)
+- [Word filter](/docs/dev/moderation/word-filter)

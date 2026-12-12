@@ -94,8 +94,12 @@
           "unavailable": "This is not available.",
           "forum_unavailable": "This forum is not available. Pick another one.",
           "parent_unavailable": "That comment can no longer be answered. Reply higher up in the thread.",
-          "topic_unavailable": "This topic no longer accepts comments."
-        }
+          "topic_unavailable": "This topic no longer accepts comments.",
+          "filtered_word": "Remove: {words}",
+          "new_member_link": "New members can't post links yet. Remove the link, or post again once you have been here a little longer.",
+          "spam": "This looks like spam, so it was not posted."
+        },
+        "filtered": "Some of what you wrote is not allowed here."
       },
       "access_required": "Members only",
       "members_only": "Restricted",

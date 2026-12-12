@@ -31,7 +31,11 @@ import {
 import { ModcpPluginMessages } from "../plugin-messages";
 import { PersonAvatar, PersonName } from "../report-tone";
 import { approvalTypeLabelKey, useApprovalLabels } from "./approval-labels";
-import { ApprovalKindChip, ApprovalStatusChip } from "./approval-tone";
+import {
+  ApprovalFilterReasonChips,
+  ApprovalKindChip,
+  ApprovalStatusChip,
+} from "./approval-tone";
 
 const StatusTabs = ({ status }: { status: ModcpApprovalStatus }) => {
   const t = useTranslations("core.moderation.modcp.approvals");
@@ -152,6 +156,7 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
           {item.status === "pending" ? null : (
             <ApprovalStatusChip status={item.status} />
           )}
+          <ApprovalFilterReasonChips reasons={item.filterReasons} />
         </span>
 
         <span

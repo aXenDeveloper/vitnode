@@ -13,9 +13,11 @@ import { reportReasonsAdminModule } from "./report-reasons/report-reasons.module
 import { rolesAdminModule } from "./roles/roles.module";
 import { sessionAdminRoute } from "./routes/session.route";
 import { siteAdminModule } from "./site/site.module";
+import { spamAdminModule } from "./spam/spam.module";
 import { staffAdminModule } from "./staff/staff.module";
 import { usersAdminModule } from "./users/users.module";
 import { warningsAdminModule } from "./warnings/warnings.module";
+import { wordFiltersAdminModule } from "./word-filters/word-filters.module";
 
 export const adminModule = buildModule({
   name: "admin",
@@ -36,6 +38,8 @@ export const adminModule = buildModule({
     reportReasonsAdminModule,
     warningsAdminModule,
     siteAdminModule,
+    wordFiltersAdminModule,
+    spamAdminModule,
   ],
   cronJobs: [],
 });

@@ -658,7 +658,9 @@
         "moderation": {
           "title": "Moderacja",
           "report_reasons": "Powody zgłoszeń",
-          "warnings": "Ostrzeżenia"
+          "warnings": "Ostrzeżenia",
+          "word_filter": "Filtr słów",
+          "spam": "Spam"
         },
         "system": {
           "files": "Pliki",
@@ -833,6 +835,14 @@
           "warnings": {
             "desc": "Powody ostrzeżeń, punkty i czas ich wygaśnięcia.",
             "keywords": "ostrzeżenie, punkty, sankcje, wygaśnięcie, wykroczenia"
+          },
+          "word_filter": {
+            "desc": "Słowa i frazy, które są maskowane, kierowane do zatwierdzenia lub odrzucane, gdy członkowie publikują.",
+            "keywords": "cenzura, wulgaryzmy, zakazane słowa, czarna lista"
+          },
+          "spam": {
+            "desc": "Usługa antyspamowa, próg zaufania dla nowych członków i to, co zostało wyłapane.",
+            "keywords": "akismet, stopforumspam, boty, nowi członkowie"
           }
         },
         "placeholder": "Szukaj ustawień, stron i użytkowników…",
@@ -1005,6 +1015,13 @@
           "per_item_unit": "na element",
           "save_error": "Rola została zapisana, ale jej ustawienia reakcji nie",
           "load_error": "Nie udało się wczytać ustawień reakcji. Zamknij okno i spróbuj ponownie."
+        },
+        "new_member_links": {
+          "label": "Linki od nowych członków",
+          "desc": "Co się dzieje, gdy członkowie poniżej progu zaufania (AdminCP → Moderacja → Spam) publikują link. Wygrywa najbardziej liberalna rola.",
+          "allow": "Zezwalaj",
+          "moderate": "Wyślij do zatwierdzenia",
+          "reject": "Odrzuć"
         }
       },
       "list": {
@@ -1333,6 +1350,135 @@
           "error_desc": "Sprawdź pola i spróbuj ponownie.",
           "duplicate_points": "Inna włączona akcja używa już tej liczby punktów.",
           "limit_reached": "Możesz mieć maksymalnie {max} akcji."
+        }
+      },
+      "word_filter": {
+        "title": "Filtr słów",
+        "desc": "Słowa i frazy sprawdzane przy każdej publikacji członków. Każda z nich maskuje dopasowanie, wysyła post do zatwierdzenia albo go odrzuca. Zespół pomija filtr.",
+        "create": "Dodaj filtr",
+        "limit": "Możesz mieć najwyżej {max} filtrów. Usuń jeden, aby dodać kolejny.",
+        "empty": "Brak filtrów słów",
+        "empty_desc": "Dodaj słowo lub frazę, aby ją maskować, kierować posty z nią do zatwierdzenia albo je odrzucać.",
+        "disabled": "Wyłączony",
+        "profiles": "Także profile",
+        "mask_default": "****",
+        "columns": {
+          "pattern": "Słowo lub fraza",
+          "match": "Dopasowanie",
+          "action": "Akcja",
+          "replacement": "Zamiennik",
+          "hits": "Trafienia"
+        },
+        "match": {
+          "word": "Całe słowo",
+          "word_desc": "„kurde” trafi „kurde!”, ale nie „kurdesz”.",
+          "contains": "Gdziekolwiek",
+          "contains_desc": "Dopasowuje także wewnątrz dłuższych słów."
+        },
+        "action": {
+          "replace": "Zamień",
+          "replace_desc": "Zapisuje post z zamaskowanym dopasowaniem.",
+          "moderate": "Wyślij do zatwierdzenia",
+          "moderate_desc": "Zapisuje post, ale czeka on na moderatora w kolejce zatwierdzeń.",
+          "reject": "Odrzuć",
+          "reject_desc": "Odrzuca zapis i pokazuje członkowi, które słowa usunąć."
+        },
+        "actions": {
+          "label": "Akcje dla {pattern}",
+          "edit": "Edytuj",
+          "delete": "Usuń"
+        },
+        "form": {
+          "create_title": "Dodaj filtr słów",
+          "edit_title": "Edytuj filtr słów",
+          "sheet_desc": "Działa od następnego postu. Wcześniej zapisany tekst pozostaje bez zmian.",
+          "pattern": "Słowo lub fraza",
+          "pattern_desc": "Zwykły tekst, bez rozróżniania wielkości liter. Użyj * dla dowolnych liter: „kasyn*” trafi też „kasyna”. Podobne znaki, np. „0” zamiast „o”, też są wyłapywane.",
+          "pattern_invalid": "Wpisz litery lub cyfry, z najwyżej {max} symbolami *.",
+          "match": "Dopasowanie",
+          "action": "Akcja",
+          "replacement": "Zamiennik",
+          "replacement_desc": "Tylko dla akcji Zamień. Zostaw puste, aby zamaskować każdy znak gwiazdką.",
+          "apply_to_profiles": "Stosuj także do profili",
+          "apply_to_profiles_desc": "Odrzuca pasujące nazwy i nagłówki przy rejestracji i w ustawieniach profilu.",
+          "enabled": "Włączony",
+          "submit_create": "Dodaj filtr",
+          "submit_edit": "Zapisz zmiany",
+          "created": "Dodano filtr",
+          "created_desc": "„{pattern}” jest sprawdzane od następnego postu.",
+          "updated": "Zapisano filtr",
+          "updated_desc": "„{pattern}” obowiązuje od następnego postu.",
+          "error": "Nie udało się zapisać filtra",
+          "error_desc": "Sprawdź pola i spróbuj ponownie.",
+          "exists": "Filtr z tym samym słowem i dopasowaniem już istnieje."
+        },
+        "delete": {
+          "title": "Usunąć „{pattern}”?",
+          "desc": "Członkowie znów będą mogli to publikować. Wcześniej zapisane posty pozostaną bez zmian.",
+          "confirm": "Usuń filtr",
+          "success": "Usunięto filtr",
+          "success_desc": "„{pattern}” nie jest już sprawdzane.",
+          "error": "Nie udało się usunąć filtra",
+          "error_desc": "Coś poszło nie tak. Spróbuj ponownie za chwilę."
+        },
+        "test": {
+          "title": "Testuj tekst",
+          "desc": "Wpisz przykład, aby zobaczyć, co zrobią włączone filtry. Nic nie jest zapisywane.",
+          "label": "Przykładowy tekst",
+          "placeholder": "Najlepsze kasyna online, kup obserwujących tanio…",
+          "empty": "Wynik pojawi się tutaj w trakcie pisania.",
+          "no_match": "Żaden filtr nie pasuje. Tekst zostałby zapisany tak, jak napisano.",
+          "verdict": {
+            "replace": "Zapisane z zamaskowanymi dopasowaniami:",
+            "moderate": "Zapisane, ale zatrzymane w kolejce zatwierdzeń.",
+            "reject": "Odrzucone: członek zostanie poproszony o usunięcie słów."
+          }
+        }
+      },
+      "spam": {
+        "title": "Spam",
+        "desc": "Kto jest nowym członkiem, co sprawdza usługa antyspamowa i co wyłapała.",
+        "service": {
+          "title": "Usługa antyspamowa",
+          "configured": "Połączona",
+          "learns": "Uczy się z decyzji",
+          "not_configured": "Nieskonfigurowana",
+          "configured_desc": "Sprawdza rejestracje i posty członków poniżej progu zaufania. Jeśli zawiedzie lub odpowiada dłużej niż 3 sekundy, post przechodzi.",
+          "not_configured_desc": "Ustaw spam.adapter w vitnode.api.config.ts, np. przez @vitnode/akismet lub @vitnode/stopforumspam. Filtr słów i reguły linków działają bez niej.",
+          "privacy_title": "Wspomnij o tym w polityce prywatności",
+          "privacy_desc": "Usługa otrzymuje posty nowych członków, ich nazwy, adresy e-mail i adresy IP.",
+          "last_error": "Ostatni błąd"
+        },
+        "stats": {
+          "title": "Ostatnie 30 dni",
+          "desc": "Posty, które usługa antyspamowa skierowała do kolejki zatwierdzeń.",
+          "caught": "Wyłapane",
+          "pending": "Oczekujące",
+          "approved": "Jednak zatwierdzone",
+          "rejected": "Odrzucone"
+        },
+        "form": {
+          "title": "Nowi członkowie",
+          "desc": "Członek jest zaufany, gdy spełnia oba progi. Zaufani członkowie i zespół pomijają sprawdzanie spamu i reguły linków dla nowych członków.",
+          "min_approved_posts": "Opublikowane posty",
+          "min_approved_posts_desc": "Posty, które zostały opublikowane, liczone w całej witrynie.",
+          "min_account_age": "Wiek konta",
+          "min_account_age_desc": "Czas od rejestracji.",
+          "hours": "godz.",
+          "check_sign_ups": "Sprawdzaj rejestracje",
+          "check_sign_ups_desc": "Rejestracja uznana przez usługę za spam jest odrzucana.",
+          "check_content": "Sprawdzaj posty",
+          "check_content_desc": "Posty członków poniżej progu zaufania są sprawdzane przed zapisaniem.",
+          "on_spam": "Gdy post wygląda na spam",
+          "on_spam_moderate": "Wyślij do zatwierdzenia",
+          "on_spam_moderate_desc": "Decyduje moderator; jego decyzja jest przekazywana usłudze.",
+          "on_spam_reject": "Odrzuć",
+          "on_spam_reject_desc": "Post nie jest zapisywany, a członek nie dowiaduje się dlaczego.",
+          "submit": "Zapisz ustawienia",
+          "saved": "Zapisano ustawienia",
+          "saved_desc": "Obowiązują od następnej rejestracji i postu.",
+          "error": "Nie udało się zapisać ustawień",
+          "error_desc": "Sprawdź pola i spróbuj ponownie."
         }
       }
     },
@@ -3283,7 +3429,8 @@
           "autoTranslateOn": "Treści są tłumaczone automatycznie",
           "autoTranslateOnDesc": "Posty w innych językach będą teraz wyświetlane w Twoim języku.",
           "autoTranslateOff": "Automatyczne tłumaczenie jest wyłączone",
-          "autoTranslateOffDesc": "Posty są teraz wyświetlane tak, jak je napisano. Użyj opcji Tłumacz pod postem, aby przeczytać go w swoim języku."
+          "autoTranslateOffDesc": "Posty są teraz wyświetlane tak, jak je napisano. Użyj opcji Tłumacz pod postem, aby przeczytać go w swoim języku.",
+          "filtered": "Usuń: {words}"
         },
         "passkeys": {
           "add": "Dodaj klucz dostępu",
@@ -3858,8 +4005,10 @@
           "label": "Nazwa użytkownika",
           "max_length": "Nazwa użytkownika może mieć najwyżej 32 znaki.",
           "min_length": "Nazwa użytkownika musi mieć co najmniej 3 znaki.",
-          "your_user_code": "Twój kod użytkownika: <code></code>"
-        }
+          "your_user_code": "Twój kod użytkownika: <code></code>",
+          "filtered": "Ta nazwa jest niedozwolona. Wybierz inną."
+        },
+        "spam": "Nie udało się utworzyć konta. Jeśli to pomyłka, skontaktuj się z zespołem strony."
       },
       "sso": {
         "heading": "Kontynuuj przez",
@@ -4968,7 +5117,10 @@
           "unavailable": "To nie jest już dostępne. Wybierz coś innego.",
           "moderators_only": "Tylko moderatorzy mogą tu publikować.",
           "edit_window_closed": "Czas na edycję minął.",
-          "closed": "Ta dyskusja jest zamknięta dla nowych komentarzy."
+          "closed": "Ta dyskusja jest zamknięta dla nowych komentarzy.",
+          "filtered_word": "Usuń: {words}",
+          "new_member_link": "Nowi członkowie nie mogą jeszcze publikować linków. Usuń link albo spróbuj ponownie, gdy będziesz tu nieco dłużej.",
+          "spam": "To wygląda na spam, więc nie zostało zapisane."
         },
         "conflict": {
           "title": "Ktoś inny zapisał zmiany w międzyczasie",
@@ -6120,7 +6272,8 @@
           "approve": {
             "button": "Zatwierdź",
             "success": "Zatwierdzono",
-            "success_desc": "„{title}” jest już na stronie."
+            "success_desc": "„{title}” jest już na stronie.",
+            "button_not_spam": "Zatwierdź (to nie spam)"
           },
           "reject": {
             "button": "Odrzuć",
@@ -6130,7 +6283,9 @@
             "reason_desc": "Opcjonalny i widoczny dla autora - napisz go uprzejmie i konkretnie.",
             "submit": "Odrzuć propozycję",
             "success": "Odrzucono",
-            "success_desc": "„{title}” pozostaje bez zmian."
+            "success_desc": "„{title}” pozostaje bez zmian.",
+            "spam": "Odrzuć jako spam",
+            "spam_desc": "Informuje też usługę antyspamową, żeby się uczyła. Używaj tego przy spamie, a nie przy postach, które tylko łamią zasady."
           },
           "errors": {
             "decided": {
@@ -6220,6 +6375,11 @@
               "stale_title": "Obecna wersja się zmieniła",
               "stale_desc": "Ktoś edytował rekord po złożeniu tej propozycji - odrzuć ją i poproś autora o ponowne przesłanie."
             }
+          },
+          "filter_reasons": {
+            "filtered_word": "Filtrowane słowo: {words}",
+            "new_member_link": "Link nowego członka",
+            "spam_suspected": "Podejrzenie spamu ({service})"
           }
         },
         "reports": {
@@ -6738,6 +6898,27 @@
           "revoke_failed": "Nie udało się cofnąć ostrzeżenia",
           "lift_failed": "Nie udało się zdjąć zawieszenia"
         }
+      },
+      "spammer": {
+        "button": "Oznacz jako spamera",
+        "button_author": "Oznacz autora jako spamera",
+        "title": "Oznaczyć {name} jako spamera?",
+        "desc": "Konto zostanie zawieszone, dopóki moderator tego nie cofnie, a oczekujące zgłoszenia treści zostaną odrzucone.",
+        "hide_content": "Ukryj wszystko, co opublikował",
+        "hide_content_desc": "Działa w tle. Każdy post można później przywrócić.",
+        "report": "Zgłoś do usługi antyspamowej",
+        "report_desc": "Pomaga usłudze wyłapać go na innych stronach. Wysyłane tylko, gdy usługa przyjmuje zgłoszenia.",
+        "submit": "Oznacz jako spamera",
+        "success": "{name} oznaczono jako spamera",
+        "success_desc": "{hidden, plural, =0 {Nie ma nic do ukrycia} one {Ukrywanie # posta} few {Ukrywanie # postów} other {Ukrywanie # postów}}, {rejected, plural, =0 {brak oczekujących zgłoszeń} one {odrzucono # oczekujące zgłoszenie} few {odrzucono # oczekujące zgłoszenia} other {odrzucono # oczekujących zgłoszeń}}.",
+        "error": "Nie udało się oznaczyć członka",
+        "errors": {
+          "forbidden": "Nie możesz zawieszać członków.",
+          "not_found": "Ten członek już nie istnieje.",
+          "protected": "Członków zespołu nie można oznaczyć jako spamerów.",
+          "self": "Nie możesz oznaczyć samego siebie.",
+          "unknown": "Coś poszło nie tak. Spróbuj ponownie za chwilę."
+        }
       }
     },
     "activity_logs": {
@@ -6963,6 +7144,14 @@
         },
         "queue": {
           "cleaned": "Wyczyszczono kolejkę"
+        },
+        "word_filter": {
+          "created": "Dodano filtr słów",
+          "updated": "Zmieniono filtr słów",
+          "deleted": "Usunięto filtr słów"
+        },
+        "spam_settings": {
+          "updated": "Zmieniono ustawienia ochrony przed spamem"
         }
       },
       "fields": {
@@ -7381,6 +7570,10 @@
         "digest_heading_weekly": "Oto, co wydarzyło się w tym tygodniu",
         "digest_more": "Czeka na Ciebie jeszcze {count, plural, one {# powiadomienie} few {# powiadomienia} many {# powiadomień} other {# powiadomienia}}."
       }
+    },
+    "errors": {
+      "content_filtered": "Część tego, co napisano, jest tu niedozwolona.",
+      "spam_sign_up": "Nie udało się utworzyć konta."
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",
@@ -7434,5 +7627,13 @@
   "@vitnode/core:warning_settings:can_view": "Wyświetlanie powodów i działań ostrzeżeń",
   "@vitnode/core:warning_settings:can_manage": "Zarządzanie powodami i działaniami ostrzeżeń",
   "@vitnode/core:moderation:can_warn": "Ostrzeganie autorów tej treści",
-  "@vitnode/core:queue:can_clean": "Czyść zakończone zadania kolejki"
+  "@vitnode/core:queue:can_clean": "Czyść zakończone zadania kolejki",
+  "@vitnode/core:content_filters": "Filtry treści",
+  "@vitnode/core:content_filters:can_bypass": "Publikowanie z pominięciem filtra słów, reguł linków dla nowych członków i sprawdzania spamu",
+  "@vitnode/core:word_filters": "Filtr słów",
+  "@vitnode/core:word_filters:can_view": "Wyświetlanie filtra słów",
+  "@vitnode/core:word_filters:can_manage": "Dodawanie, edytowanie i usuwanie filtrów słów",
+  "@vitnode/core:spam_settings": "Ochrona przed spamem",
+  "@vitnode/core:spam_settings:can_view": "Wyświetlanie stanu ochrony przed spamem",
+  "@vitnode/core:spam_settings:can_manage": "Zmiana ustawień ochrony przed spamem"
 }

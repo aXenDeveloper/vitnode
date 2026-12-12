@@ -25,6 +25,7 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
         dependsOn: ["can_view_sanctions"],
       },
     ],
+    content_filters: ["can_bypass"],
   },
   admin: {
     dashboard: [
@@ -99,6 +100,14 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       { permission: "can_manage", dependsOn: ["can_view"] },
     ],
     reactions: [
+      "can_view",
+      { permission: "can_manage", dependsOn: ["can_view"] },
+    ],
+    word_filters: [
+      "can_view",
+      { permission: "can_manage", dependsOn: ["can_view"] },
+    ],
+    spam_settings: [
       "can_view",
       { permission: "can_manage", dependsOn: ["can_view"] },
     ],

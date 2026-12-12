@@ -98,6 +98,8 @@ export const signUpFormResult = (
 
   if (result.reason === "email_exists") return { message: "email_exists" };
   if (result.reason === "name_exists") return { message: "name_exists" };
+  if (result.reason === "name_filtered") return { message: "name_filtered" };
+  if (result.reason === "spam") return { message: "spam" };
 
   return { message: "Internal Server Error" };
 };
