@@ -2,6 +2,11 @@
   "@vitnode/core": {
     "title": "Rdzeń"
   },
+  "@vitnode/core:bulk_mail": "Masowa wysyłka",
+  "@vitnode/core:bulk_mail:can_create": "Pisanie szkiców masowych wiadomości i wysyłanie testów do siebie",
+  "@vitnode/core:bulk_mail:can_send": "Wysyłanie, planowanie, wstrzymywanie i anulowanie newsletterów",
+  "@vitnode/core:bulk_mail:can_send_notice": "Wysyłanie powiadomień o koncie do członków, którzy nie zapisali się na newsletter",
+  "@vitnode/core:bulk_mail:can_view": "Wyświetlanie masowych wiadomości, liczby odbiorców i nieudanych wysyłek",
   "@vitnode/core:cron": "Zadania Cron",
   "@vitnode/core:cron:can_run": "Uruchamianie zadań cron",
   "@vitnode/core:cron:can_view": "Wyświetlanie zadań cron",
@@ -680,7 +685,8 @@
           "roles": "Role",
           "title": "Użytkownicy",
           "notifications": "Powiadomienia",
-          "reactions": "Reakcje"
+          "reactions": "Reakcje",
+          "bulk_mail": "Masowa wysyłka"
         },
         "ai": {
           "title": "Sztuczna Inteligencja (AI)",
@@ -833,6 +839,10 @@
           "warnings": {
             "desc": "Powody ostrzeżeń, punkty i czas ich wygaśnięcia.",
             "keywords": "ostrzeżenie, punkty, sankcje, wygaśnięcie, wykroczenia"
+          },
+          "bulk_mail": {
+            "desc": "Pisz newslettery i powiadomienia o koncie, wysyłaj je członkom partiami i śledź postęp.",
+            "keywords": "newsletter, email, mailing, ogłoszenie, powiadomienie, kampania"
           }
         },
         "placeholder": "Szukaj ustawień, stron i użytkowników…",
@@ -3160,6 +3170,205 @@
         "code_taken": "Inna reakcja używa już tego kodu.",
         "limit_reached": "Możesz mieć maksymalnie {max} reakcji."
       }
+    },
+    "bulk_mail": {
+      "title": "Masowa wysyłka",
+      "desc": "Newslettery dla członków, którzy się zapisali, i powiadomienia o koncie dla wszystkich, których dotyczą.",
+      "status": {
+        "draft": "Szkic",
+        "scheduled": "Zaplanowana",
+        "sending": "Wysyłanie",
+        "paused": "Wstrzymana",
+        "sent": "Wysłana",
+        "cancelled": "Anulowana"
+      },
+      "kind": {
+        "newsletter": "Newsletter",
+        "notice": "Powiadomienie o koncie"
+      },
+      "progress": {
+        "label": "Postęp wysyłki",
+        "count": "Wysłano {sent, number} z {total, number}",
+        "failed": "{count, plural, one {# nieudana} few {# nieudane} many {# nieudanych} other {# nieudanych}}"
+      },
+      "load_error": {
+        "title": "Nie udało się wczytać masowych wiadomości",
+        "desc": "Sprawdź połączenie i spróbuj ponownie."
+      },
+      "list": {
+        "create": "Nowa masowa wiadomość",
+        "columns": {
+          "subject": "Temat",
+          "status": "Status",
+          "progress": "Postęp",
+          "date": "Data"
+        },
+        "date": {
+          "created": "Utworzono",
+          "scheduled": "Zaplanowano na",
+          "started": "Rozpoczęto",
+          "completed": "Zakończono"
+        },
+        "empty": {
+          "title": "Nie ma jeszcze masowych wiadomości",
+          "desc": "Napisz newsletter lub powiadomienie o koncie, obejrzyj podgląd, wyślij test do siebie, a potem wyślij od razu albo zaplanuj."
+        },
+        "no_subject": "(bez tematu)",
+        "page": "Strona {page} z {pages}",
+        "previous": "Poprzednia",
+        "next": "Następna"
+      },
+      "audience": {
+        "count": "{count, plural, =0 {Nikt tego nie otrzyma} one {Otrzyma to # członek} few {Otrzyma to # członków} many {Otrzyma to # członków} other {Otrzyma to # członka}}",
+        "count_error": "Nie udało się policzyć odbiorców.",
+        "rules_newsletter": "Tylko członkowie zapisani na newsletter. Zawieszeni członkowie i konta oczekujące na usunięcie są zawsze pomijani.",
+        "rules_notice": "Każdy pasujący członek, niezależnie od zapisu na newsletter. Zawieszeni członkowie i konta oczekujące na usunięcie są zawsze pomijani."
+      },
+      "preview": {
+        "title": "Podgląd",
+        "language": "Język podglądu",
+        "empty": "Napisz temat lub treść, aby zobaczyć wiadomość.",
+        "error": "Nie udało się wygenerować podglądu. Sprawdź, czy dostawca poczty jest skonfigurowany.",
+        "subject": "Temat:",
+        "frame_title": "Podgląd wiadomości"
+      },
+      "errors": {
+        "not_found": "Ta masowa wiadomość już nie istnieje.",
+        "not_editable": "Ta wiadomość jest już wysyłana lub zakończona, więc nie można jej zmienić.",
+        "notice_reason_required": "Powiadomienie o koncie wymaga powodu o długości co najmniej 10 znaków.",
+        "content_required": "Najpierw dodaj temat i treść w co najmniej jednym języku.",
+        "invalid_status": "Ta wiadomość nie pozwala na to w obecnym statusie. Odśwież stronę.",
+        "schedule_in_past": "Wybierz termin w przyszłości.",
+        "no_recipients": "Żaden członek nie pasuje do tej grupy odbiorców, więc nie ma do kogo wysłać.",
+        "email_not_configured": "Nie skonfigurowano dostawcy poczty. Najpierw ustaw go w konfiguracji API.",
+        "delivery_failed": "Dostawca poczty odrzucił wiadomość testową. Sprawdź jego ustawienia i log serwera."
+      },
+      "placeholders": {
+        "title": "Zmienne",
+        "name": "wyświetlana nazwa członka",
+        "nameCode": "@identyfikator członka",
+        "siteName": "nazwa strony w jego języku",
+        "unsubscribeUrl": "jego link do wypisania się (newslettery mają go też w stopce)"
+      },
+      "actions": {
+        "save_first": "Zapisz zmiany przed testem lub wysyłką.",
+        "test": {
+          "button": "Wyślij test do mnie",
+          "success": "Test wysłany",
+          "success_desc": "Sprawdź {email}. Temat zaczyna się od [Test]."
+        },
+        "schedule": {
+          "button": "Zaplanuj",
+          "reschedule": "Zmień termin",
+          "title": "Zaplanuj tę wiadomość",
+          "desc": "Wysyłka rozpocznie się o tej godzinie. Odbiorcy są liczeni właśnie wtedy, więc uwzględnieni zostaną członkowie, którzy dołączą lub się wypiszą wcześniej.",
+          "label": "Wyślij o",
+          "submit": "Zaplanuj",
+          "past": "Wybierz termin w przyszłości.",
+          "success": "Zaplanowano",
+          "success_desc": "Wysyłka rozpocznie się {date}."
+        },
+        "send": {
+          "button": "Wyślij teraz",
+          "title": "Wysłać tę wiadomość teraz?",
+          "desc": "{count, plural, =0 {Żaden członek nie pasuje teraz do odbiorców.} one {Trafi do # członka, partiami, od teraz.} other {Trafi do # członków, partiami, od teraz.}} Możesz ją wstrzymać lub anulować w trakcie wysyłki.",
+          "submit": "Wyślij teraz",
+          "success": "Rozpoczęto wysyłkę",
+          "success_desc": "{count, plural, one {Wysyłamy do # członka.} other {Wysyłamy do # członków.}}"
+        },
+        "unschedule": {
+          "button": "Anuluj zaplanowanie",
+          "title": "Anulować zaplanowaną wiadomość?",
+          "desc": "Nie zostanie wysłana. Wiadomość zostanie na liście jako anulowana.",
+          "submit": "Anuluj wiadomość",
+          "success": "Anulowano zaplanowanie",
+          "success_desc": "Wiadomość nie zostanie wysłana."
+        },
+        "delete": {
+          "button": "Usuń szkic",
+          "desc": "Szkic zostanie usunięty na zawsze.",
+          "submit": "Usuń",
+          "success": "Usunięto szkic",
+          "success_desc": "Zniknął z listy."
+        }
+      },
+      "sending": {
+        "pause": "Wstrzymaj",
+        "resume": "Wznów",
+        "paused": "Wstrzymano",
+        "paused_desc": "Wysyłka zatrzyma się po bieżącej partii.",
+        "resumed": "Wznowiono",
+        "resumed_desc": "Wysyłka będzie kontynuowana od następnego członka.",
+        "cancel": "Anuluj wysyłkę",
+        "cancel_title": "Anulować tę wiadomość na zawsze?",
+        "cancel_desc": "Nikt więcej jej nie otrzyma. Wiadomości przekazane już dostawcy pozostaną wysłane. Tego nie można cofnąć.",
+        "cancel_submit": "Anuluj wiadomość",
+        "cancelled": "Anulowano",
+        "cancelled_desc": "Pozostali członkowie jej nie otrzymają.",
+        "refresh_error": "Nie udało się odświeżyć postępu. Pokazano ostatnio odczytany stan.",
+        "started": "Rozpoczęto",
+        "finished": "zakończono",
+        "cancelled_at": "anulowano",
+        "sending_note": "Wiadomości wychodzą partiami w tempie, na które pozwala dostawca. Możesz opuścić tę stronę - wysyłka trwa w tle.",
+        "notice_reason": "Powód powiadomienia:"
+      },
+      "failures": {
+        "title": "Nieudane wysyłki",
+        "desc": "Członkowie, których dostawca poczty odrzucił, wraz z jego odpowiedzią.",
+        "error": "Nie udało się wczytać nieudanych wysyłek.",
+        "member": "Członek",
+        "error_column": "Błąd",
+        "when": "Kiedy",
+        "deleted_member": "Usunięty członek #{id}",
+        "previous": "Poprzednia",
+        "next": "Następna"
+      },
+      "editor": {
+        "create_title": "Nowa masowa wiadomość",
+        "edit_title": "Masowa wiadomość",
+        "create_desc": "Napisz treść, wybierz odbiorców i zapisz jako szkic, aby przetestować i wysłać.",
+        "edit_desc": "Edytuj szkic, sprawdź podgląd, wyślij test do siebie, a potem wyślij lub zaplanuj.",
+        "sending_desc": "Śledź postęp, wstrzymaj lub anuluj wysyłkę i zobacz, do kogo się nie udała.",
+        "back": "Wróć do masowej wysyłki",
+        "message_title": "Wiadomość",
+        "message_desc": "Napisz temat i treść dla każdego języka. Członkowie czytają wersję w swoim języku lub w języku domyślnym.",
+        "audience_title": "Odbiorcy",
+        "audience_desc": "Zostaw filtr pusty, aby objąć wszystkich. Filtry łączą się: członek musi spełnić wszystkie.",
+        "actions_title": "Wysyłka",
+        "save_to_send": "Zapisz szkic, aby wysłać test, zaplanować lub wysłać wiadomość.",
+        "kind": {
+          "label": "Rodzaj",
+          "newsletter": "Newsletter",
+          "newsletter_desc": "Nowości i aktualności. Otrzymują go tylko zapisani członkowie, z linkiem do wypisania się.",
+          "notice": "Powiadomienie o koncie",
+          "notice_desc": "Coś, o czym każdy członek musi wiedzieć, np. zmiana regulaminu. Pomija wybór dotyczący newslettera; bez treści marketingowych."
+        },
+        "notice_reason": {
+          "label": "Dlaczego członkowie muszą to otrzymać",
+          "desc": "Zapisywane w dzienniku aktywności, niewidoczne dla członków. Co najmniej 10 znaków.",
+          "required": "Wyjaśnij, dlaczego to powiadomienie nie może czekać na newsletter, w co najmniej 10 znakach."
+        },
+        "subject": "Temat",
+        "body": "Treść",
+        "audience": {
+          "roles": "Role",
+          "roles_desc": "Członkowie z jedną z tych ról, główną lub dodatkową.",
+          "languages": "Języki",
+          "languages_desc": "Członkowie korzystający z jednego z tych języków.",
+          "joinedAfter": "Dołączyli od",
+          "joinedBefore": "Dołączyli przed",
+          "lastSeenAfter": "Aktywni od",
+          "lastSeenBefore": "Nieaktywni od",
+          "verified": "Tylko zweryfikowane adresy email",
+          "verified_desc": "Zalecane: niezweryfikowane adresy częściej odbijają wiadomości i szkodzą dostarczalności."
+        },
+        "save": "Zapisz szkic",
+        "create": "Zapisz szkic",
+        "saved": "Zapisano szkic",
+        "saved_desc": "Twoje zmiany zostały zapisane.",
+        "created": "Utworzono szkic",
+        "created_desc": "Teraz obejrzyj podgląd, wyślij test do siebie, a potem wyślij lub zaplanuj."
+      }
     }
   },
   "core": {
@@ -3725,6 +3934,15 @@
           "account": "Konto",
           "preferences": "Preferencje",
           "safety": "Prywatność i bezpieczeństwo"
+        },
+        "newsletter": {
+          "title": "Newsletter",
+          "label": "Wysyłaj mi newsletter",
+          "desc": "Nowości i aktualności od zespołu, od czasu do czasu. Możesz wypisać się tutaj lub z dowolnego newslettera. Powiadomienia o koncie, np. o zmianie regulaminu, nadal będą do Ciebie docierać.",
+          "on_toast": "Zapisano",
+          "on_toast_desc": "Otrzymasz następny newsletter.",
+          "off_toast": "Wypisano",
+          "off_toast_desc": "Nie będziesz już otrzymywać newsletterów."
         }
       },
       "sign_in": {
@@ -6963,6 +7181,17 @@
         },
         "queue": {
           "cleaned": "Wyczyszczono kolejkę"
+        },
+        "bulk_mail": {
+          "created": "Utworzył masową wiadomość",
+          "updated": "Edytował masową wiadomość",
+          "deleted": "Usunął szkic masowej wiadomości",
+          "test_sent": "Wysłał test masowej wiadomości do siebie",
+          "scheduled": "Zaplanował masową wiadomość",
+          "sent": "Rozpoczął wysyłkę masowej wiadomości",
+          "paused": "Wstrzymał masową wiadomość",
+          "resumed": "Wznowił masową wiadomość",
+          "cancelled": "Anulował masową wiadomość"
         }
       },
       "fields": {
@@ -7380,6 +7609,30 @@
         "digest_heading_daily": "Oto, co wydarzyło się dzisiaj",
         "digest_heading_weekly": "Oto, co wydarzyło się w tym tygodniu",
         "digest_more": "Czeka na Ciebie jeszcze {count, plural, one {# powiadomienie} few {# powiadomienia} many {# powiadomień} other {# powiadomienia}}."
+      }
+    },
+    "newsletter": {
+      "unsubscribe": {
+        "page_title": "Wypisz się",
+        "title": "Wypisano Cię",
+        "desc": "Nie będziesz już otrzymywać newsletterów od {site}.",
+        "notices": "Powiadomienia o koncie, np. o zmianie regulaminu, nadal będą do Ciebie docierać.",
+        "undo": "Cofnij, chcę dalej otrzymywać",
+        "undo_error": "Nie udało się. Link do cofnięcia mógł wygasnąć - włącz newsletter ponownie w ustawieniach powiadomień.",
+        "resubscribed_title": "Zapisano Cię ponownie",
+        "resubscribed_desc": "Nadal będziesz otrzymywać newslettery od {site}.",
+        "invalid_title": "Ten link nie działa",
+        "invalid_desc": "Link do wypisania się jest niepełny lub błędny. Otwórz go ponownie z newslettera albo wyłącz newsletter w ustawieniach powiadomień.",
+        "error_title": "Coś poszło nie tak",
+        "error_desc": "Nie udało się teraz Cię wypisać. Spróbuj ponownie za chwilę."
+      }
+    },
+    "bulk_mail": {
+      "email": {
+        "newsletter_footer": "Otrzymujesz tę wiadomość, ponieważ zapisałeś się na newsletter {site}.",
+        "unsubscribe": "Wypisz się",
+        "notice_footer": "To powiadomienie o koncie od {site}. Wysyłamy je niezależnie od wyboru dotyczącego newslettera, ponieważ dotyczy Twojego konta.",
+        "test_subject": "[Test] {subject}"
       }
     }
   },

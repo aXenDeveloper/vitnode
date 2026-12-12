@@ -127,6 +127,14 @@
       "duplicate": {
         "title_suffix": "(Copy)"
       }
+    },
+    "bulk_mail": {
+      "email": {
+        "newsletter_footer": "You're receiving this because you subscribed to the {site} newsletter.",
+        "unsubscribe": "Unsubscribe",
+        "notice_footer": "This is an account notice from {site}. It's sent to members whatever their newsletter choice, because it concerns your account.",
+        "test_subject": "[Test] {subject}"
+      }
     }
   }
 }

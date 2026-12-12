@@ -780,6 +780,28 @@ these events for side effects such as a thank-you notification.
 **A listener would** send a receipt notification, post to a sales channel, or
 clear a cached page that shows the buyer's purchases.
 
+## Bulk mail events
+
+Exported from `@vitnode/api/events/bulk-mail` and emitted by
+[bulk mail](/docs/dev/email/bulk-mail) **after** the write has committed.
+`kind` is `newsletter` or `notice`.
+
+| Event                 | Payload                                       | Fires when                                                                                         |
+| --------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `bulk_mail.created`   | `{ mailId, kind, createdById }`               | An admin saves a new draft in **AdminCP → Users → Bulk mail**                                      |
+| `bulk_mail.updated`   | `{ mailId, kind }`                            | A draft or scheduled mail is edited                                                                |
+| `bulk_mail.deleted`   | `{ mailId, kind }`                            | A draft is deleted                                                                                 |
+| `bulk_mail.started`   | `{ mailId, kind, totalRecipients }`           | Sending starts: **Send now**, or the scheduled time came. `totalRecipients` is frozen at this point |
+| `bulk_mail.completed` | `{ mailId, kind, sentCount, failedCount }`    | The last batch went out                                                                            |
+| `bulk_mail.cancelled` | `{ mailId, kind, sentCount, failedCount }`    | A scheduled, sending or paused mail is cancelled for good                                          |
+
+Scheduling, pausing and resuming emit nothing; they are recorded in the
+activity log with the rest. A member turning the newsletter on or off,
+from settings or an unsubscribe link, emits `user.updated`.
+
+**A listener would** post "Newsletter sent to 1,284 members" to a staff chat
+on `bulk_mail.completed`.
+
 ## Site status events
 
 One name, exported from `@vitnode/api/events/site` as

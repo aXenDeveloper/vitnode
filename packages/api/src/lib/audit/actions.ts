@@ -166,4 +166,13 @@ export const CORE_AUDIT_ACTIONS = defineAuditActions([
   { action: "payment.expired", targetType: "payment" },
   { action: "audit_logs.pruned", targetType: "settings" },
   { action: "audit_logs.exported", targetType: "settings" },
+  { action: "bulk_mail.created", targetType: "bulk_mail" },
+  { action: "bulk_mail.updated", targetType: "bulk_mail" },
+  { action: "bulk_mail.deleted", targetType: "bulk_mail" },
+  { action: "bulk_mail.test_sent", targetType: "bulk_mail" },
+  { action: "bulk_mail.scheduled", targetType: "bulk_mail" },
+  { action: "bulk_mail.sent", targetType: "bulk_mail" },
+  { action: "bulk_mail.paused", targetType: "bulk_mail" },
+  { action: "bulk_mail.resumed", targetType: "bulk_mail" },
+  { action: "bulk_mail.cancelled", targetType: "bulk_mail" },
 ] as const);
