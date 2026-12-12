@@ -15,7 +15,7 @@ export const integrationsDebugAdminRoute = buildRoute({
   route: {
     method: "get",
     description:
-      "Report whether the core integrations (AI, WebSocket, Redis, Email, Captcha, Cron) are active on the server.",
+      "Report whether the core integrations (AI, WebSocket, Redis, Email, Push, Captcha, Cron) are active on the server.",
     path: "/integrations",
     responses: {
       200: {
@@ -59,6 +59,10 @@ export const integrationsDebugAdminRoute = buildRoute({
                 stale: z.boolean(),
               }),
               email: z.object({
+                active: z.boolean(),
+              }),
+              push: z.object({
+                // `true` when `notifications.push` is enabled in the API config.
                 active: z.boolean(),
               }),
               queue: z.object({
@@ -161,6 +165,9 @@ export const integrationsDebugAdminRoute = buildRoute({
         },
         email: {
           active: !!core.email?.adapter,
+        },
+        push: {
+          active: !!core.notificationPush,
         },
         queue: {
           active: queueStatus.active,

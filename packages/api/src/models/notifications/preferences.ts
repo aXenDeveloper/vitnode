@@ -19,10 +19,12 @@ import type { NotificationsContext } from "./shared";
 
 import { lockUserStates } from "./fanout";
 import { setFollowEmailEnabled } from "./follow-preferences";
+import { countPushSubscriptions } from "./push";
 import { createTranslatorCache } from "./render";
 import {
   getNotificationRegistry,
   isEmailConfigured,
+  isPushConfigured,
   loadNotificationSettings,
 } from "./shared";
 
@@ -47,6 +49,14 @@ export interface NotificationTypePreferenceView {
 export interface NotificationPreferencesView {
   /** `false` while the account email switch also mutes email from follows. */
   followEmailEnabled: boolean;
+  push: {
+    /** How many browsers the member turned push on in. */
+    devices: number;
+    /** Whether this site sends web push at all. */
+    enabled: boolean;
+    /** `false` sends push without content (**Show content in push** off). */
+    previews: boolean;
+  };
   types: NotificationTypePreferenceView[];
 }
 
@@ -67,7 +77,7 @@ export const getNotificationPreferences = async (
   { language, userId }: { language?: string; userId: number },
 ): Promise<NotificationPreferencesView> => {
   const db = c.get("db");
-  const [settings, [state], { t }] = await Promise.all([
+  const [settings, [state], { t }, pushDevices] = await Promise.all([
     loadNotificationSettings(db),
     db
       .select()
@@ -75,8 +85,10 @@ export const getNotificationPreferences = async (
       .where(eq(core_notification_user_state.userId, userId))
       .limit(1),
     createTranslatorCache(c)(language),
+    isPushConfigured(c) ? countPushSubscriptions(db, userId) : 0,
   ]);
   const emailConfigured = isEmailConfigured(c);
+  const pushConfigured = isPushConfigured(c);
   const preferences = state?.preferences ?? {};
 
   const types = getNotificationRegistry(c)
@@ -111,6 +123,7 @@ export const getNotificationPreferences = async (
           definition,
           emailConfigured,
           policy,
+          pushConfigured,
         }).email,
         description: definition.description
           ? translateOr(t, [definition.description], definition.description)
@@ -125,12 +138,13 @@ export const getNotificationPreferences = async (
         locked,
         mandatory: !!definition.mandatory,
         pluginId,
-        pushAvailable: isNotificationPushAvailable(policy),
+        pushAvailable: isNotificationPushAvailable({ policy, pushConfigured }),
         value: resolveNotificationChannels({
           definition,
           emailConfigured,
           policy,
           preference: preferences[definition.id],
+          pushConfigured,
         }),
       };
     });
@@ -138,6 +152,11 @@ export const getNotificationPreferences = async (
   return {
     followEmailEnabled: resolveFollowPreferences(state?.followPreferences)
       .followEmailEnabled,
+    push: {
+      devices: pushDevices,
+      enabled: pushConfigured,
+      previews: state?.pushPreviews ?? true,
+    },
     types,
   };
 };
@@ -145,6 +164,8 @@ export const getNotificationPreferences = async (
 export interface UpdateNotificationPreferencesArgs {
   /** Mutes or restores email from follows, in the same transaction as `types`. */
   followEmailEnabled?: boolean;
+  /** Turns **Show content in push** on or off. */
+  pushPreviews?: boolean;
   types?: Record<string, NotificationTypePreference>;
 }
 
@@ -157,6 +178,7 @@ export const updateNotificationPreferences = async (
   const db = c.get("db");
   const settings = await loadNotificationSettings(db);
   const emailConfigured = isEmailConfigured(c);
+  const pushConfigured = isPushConfigured(c);
 
   const patch: Record<string, NotificationTypePreference> = {};
   for (const [typeId, preference] of Object.entries(args.types ?? {})) {
@@ -190,7 +212,10 @@ export const updateNotificationPreferences = async (
         message: `"${typeId}" has no email channel.`,
       });
     }
-    if (preference.push === true && !isNotificationPushAvailable(policy)) {
+    if (
+      preference.push === true &&
+      !isNotificationPushAvailable({ policy, pushConfigured })
+    ) {
       throw new HTTPException(400, {
         message: `"${typeId}" is not sent as push.`,
       });
@@ -213,6 +238,9 @@ export const updateNotificationPreferences = async (
       .update(core_notification_user_state)
       .set({
         preferences: sql`${sql.param(merged)}::jsonb`,
+        ...(args.pushPreviews === undefined
+          ? {}
+          : { pushPreviews: args.pushPreviews }),
         updatedAt: new Date(),
       })
       .where(eq(core_notification_user_state.userId, userId));

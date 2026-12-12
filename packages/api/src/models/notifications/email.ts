@@ -51,6 +51,7 @@ import {
 import {
   getNotificationWorkers,
   isEmailConfigured,
+  isPushConfigured,
   loadNotificationSettings,
 } from "./shared";
 
@@ -112,6 +113,7 @@ const currentEmailMode = ({
       : undefined,
     policy: settings.policies.get(event.type),
     preference: preferences[event.type],
+    pushConfigured: isPushConfigured(c),
   }).email;
 };
 

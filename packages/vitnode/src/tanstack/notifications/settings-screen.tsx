@@ -30,6 +30,7 @@ import {
   emailSnapshot,
 } from "@/views/notifications/settings/email-channel";
 import { FollowPreferencesCard } from "@/views/notifications/settings/follow-card";
+import { PushNotificationsCard } from "@/views/notifications/settings/push-card";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
 
 import { sessionQueryOptions } from "../auth/session-query";
@@ -50,6 +51,10 @@ const usePreferenceSaver = (userId: number) => {
               ...data,
               followEmailEnabled:
                 body.followEmailEnabled ?? data.followEmailEnabled,
+              push: {
+                ...data.push,
+                previews: body.pushPreviews ?? data.push.previews,
+              },
               types: data.types.map(type =>
                 body.types?.[type.id]
                   ? {
@@ -96,8 +101,14 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
     NotificationEmailMode
   >>(null);
 
+  // Per-type push switches appear once a browser has push.
+  const pushShown = data.push.enabled && data.push.devices > 0;
   const groups = [
     ...data.types
+      .map(type => ({
+        ...type,
+        pushAvailable: type.pushAvailable && pushShown,
+      }))
       .reduce((map, type) => {
         const group = map.get(type.category) ?? {
           label: type.categoryLabel,
@@ -148,6 +159,22 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
         emailState={emailChannelState(data.types)}
         onEmailChange={setEmail}
       />
+
+      {data.push.enabled ? (
+        <PushNotificationsCard
+          devices={data.push.devices}
+          onPreviewsChange={pushPreviews => {
+            void save(
+              { pushPreviews },
+              pushPreviews
+                ? t("push_device.previews_on_toast")
+                : t("push_device.previews_off_toast"),
+            );
+          }}
+          previews={data.push.previews}
+          userId={userId}
+        />
+      ) : null}
 
       <FollowPreferencesCard
         emailAvailable={emailChannelState(data.types) !== "unavailable"}

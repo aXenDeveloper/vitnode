@@ -23,6 +23,7 @@ import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-cha
 import { SendTestEmailAction } from "@/views/admin/views/core/system/integrations/send-test-email/send-test-email";
 import { sendTestEmailInBrowser } from "@/views/admin/views/core/system/integrations/send-test-email/send-test-email-mutation";
 import { TestAIAction } from "@/views/admin/views/core/system/integrations/test-ai/test-ai";
+import { TestPushAction } from "@/views/admin/views/core/system/integrations/test-push/test-push";
 import { TestStorageAction } from "@/views/admin/views/core/system/integrations/test-storage/test-storage";
 import { CheckUpdatesButton } from "@/views/admin/views/core/system/plugins/check-updates-button";
 import { checkPluginUpdates } from "@/views/admin/views/core/system/plugins/plugin-updates-query";
@@ -213,6 +214,7 @@ const SERVICE_DOCS: Record<DebugService, string> = {
   ai: DOCS_URLS.ai,
   captcha: DOCS_URLS.captcha,
   email: DOCS_URLS.email,
+  push: DOCS_URLS.push,
   storage: DOCS_URLS.storage,
   websocket: DOCS_URLS.websocket,
 };
@@ -228,6 +230,13 @@ const ServiceTest = ({
     return (
       <AdminStaffPermissionGate {...ADMIN_DEBUG_PERMISSIONS.testEmail}>
         <SendTestEmailAction onSend={sendTestEmailInBrowser} />
+      </AdminStaffPermissionGate>
+    );
+  }
+  if (service === "push") {
+    return (
+      <AdminStaffPermissionGate {...ADMIN_DEBUG_PERMISSIONS.testPush}>
+        <TestPushAction />
       </AdminStaffPermissionGate>
     );
   }

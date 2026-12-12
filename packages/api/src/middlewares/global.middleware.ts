@@ -79,6 +79,7 @@ import type { ResolvedOgImageConfig } from "../lib/og-image/types";
 import type { ResolvedPasskeysConfig } from "../lib/passkey-config";
 import type { PaymentProviderApiPlugin } from "../lib/payments/provider";
 import type { PermissionStaffCatalogEntry } from "../lib/permission-staff";
+import type { ResolvedNotificationPushConfig } from "../lib/push/config";
 import type { QueueTaskConfig } from "../lib/queue";
 import type { ReactionsRegistry } from "../lib/reactions/targets";
 import type { UpdateComponent } from "../lib/updates/components";
@@ -114,6 +115,7 @@ import { resolveOgImageConfig } from "../lib/og-image";
 import { resolvePasskeysConfig } from "../lib/passkey-config";
 import { validatePaymentProviders } from "../lib/payments/provider";
 import { normalizePermissionStaffModules } from "../lib/permission-staff";
+import { resolveNotificationPushConfig } from "../lib/push/config";
 import { validateReactionsRegistry } from "../lib/reactions/targets";
 import { collectUpdateComponents } from "../lib/updates/components";
 import { resolveUpdatesConfig } from "../lib/updates/config";
@@ -263,6 +265,8 @@ export interface EnvVariablesVitNode {
     mentions: MentionsRegistry;
     metadata: VitNodeMetadata;
     moderation: ModerationRegistry;
+    /** Web push for notifications; `null` while `notifications.push` is off. */
+    notificationPush?: null | ResolvedNotificationPushConfig;
     notifications?: NotificationRegistry;
     notificationWorkers?: NotificationWorkerSettings;
     /** Generated social cards: fonts, theme and templates, with defaults applied. */
@@ -431,6 +435,7 @@ export const globalMiddleware = ({
     cacheClient: CacheClient | null;
   }) => {
   const notificationWorkers = resolveNotificationWorkerSettings(notifications);
+  const notificationPush = resolveNotificationPushConfig(notifications?.push);
   const auditRetentionDays = resolveAuditRetentionDays(activityLogs);
   const queueRetentionDays = resolveQueueRetentionDays(queue);
   const pluginsMetadata = plugins.map(plugin => ({
@@ -758,6 +763,7 @@ export const globalMiddleware = ({
       mentions: mentionsMetadata,
       reactions: reactionsMetadata,
       notificationWorkers,
+      notificationPush,
       ogImage: resolveOgImageConfig({
         config: ogImage,
         contentTypeIds: new Set(

@@ -161,6 +161,8 @@ export const core_notification_user_state = camelCase.table.withRLS(
       .notNull()
       .default({}),
     followPreferences: t.jsonb().$type<NotificationFollowPreferencesState>(),
+    /** `false` sends push without content: a generic title and no body. */
+    pushPreviews: t.boolean().notNull().default(true),
     updatedAt: t.timestamp().notNull().defaultNow(),
   }),
   t => [index("core_notification_user_state_unread_idx").on(t.unreadCount)],

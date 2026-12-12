@@ -1,9 +1,11 @@
 import type { Context } from "hono";
 
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { getCookie } from "hono/cookie";
 
+import { core_push_subscriptions } from "@/database/push-subscriptions";
 import { core_sessions } from "@/database/sessions";
+import { notificationsPushUnsubscribedEvent } from "@/events/notifications";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { cacheStore } from "@/lib/cache";
 import { hashSessionToken } from "@/lib/session-token";
@@ -96,6 +98,33 @@ export class SessionModel {
 
     for (const { userId } of deleted) {
       realtime.closeUserConnections(userId, device.id);
+    }
+
+    // Signing out turns push off in this browser for that member.
+    const removedPush =
+      deleted.length > 0
+        ? await this.c
+            .get("db")
+            .delete(core_push_subscriptions)
+            .where(
+              and(
+                inArray(
+                  core_push_subscriptions.userId,
+                  deleted.map(({ userId }) => userId),
+                ),
+                eq(core_push_subscriptions.deviceId, device.id),
+              ),
+            )
+            .returning({
+              id: core_push_subscriptions.id,
+              userId: core_push_subscriptions.userId,
+            })
+        : [];
+    for (const { id, userId } of removedPush) {
+      await this.c.get("events").emit(notificationsPushUnsubscribedEvent, {
+        subscriptionId: id,
+        userId,
+      });
     }
 
     // Only this session goes offline; the member's other devices stay online.

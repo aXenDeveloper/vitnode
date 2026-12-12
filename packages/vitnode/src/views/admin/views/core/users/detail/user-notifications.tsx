@@ -27,6 +27,7 @@ import { updateAdminUserNotificationPreferences } from "./user-account-mutations
 import {
   adminUserNotificationsQueryKey,
   adminUserNotificationsQueryOptions,
+  adminUserPushQueryOptions,
 } from "./user-account-query";
 
 interface NotificationGroup {
@@ -68,6 +69,7 @@ export const UserNotificationsPanel = ({
   const { data, isError, isFetching, isPending, refetch } = useQuery(
     adminUserNotificationsQueryOptions(key),
   );
+  const { data: push } = useQuery(adminUserPushQueryOptions(key));
   const [openId, setOpenId] = React.useState<null | string>(null);
 
   const save = async (typeId: string, patch: AdminUserNotificationPatch) => {
@@ -142,6 +144,9 @@ export const UserNotificationsPanel = ({
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
         {t("desc", { name: user.name })}
+        {push?.enabled ? (
+          <> {t("push_devices", { count: push.devices })}</>
+        ) : null}
       </p>
       {groups.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("empty")}</p>

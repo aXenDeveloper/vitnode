@@ -25,6 +25,7 @@
   "@vitnode/core:system": "System",
   "@vitnode/core:system:can_view": "View integrations",
   "@vitnode/core:system:can_send_test_email": "Send test email",
+  "@vitnode/core:system:can_test_push": "Send test push notification",
   "@vitnode/core:system:can_test_storage": "Test storage",
   "@vitnode/core:system:can_test_ai": "Test AI",
   "@vitnode/core:system:can_manage_search": "Rebuild and clear the search index",
@@ -1737,6 +1738,37 @@
             "immediate": "Right away",
             "daily": "Daily digest",
             "weekly": "Weekly digest"
+          },
+          "push_device": {
+            "title": "Push notifications",
+            "desc": "Get notifications as system alerts on this device, even when the site isn't open. Turn it on separately in each browser.",
+            "this_browser": "This browser",
+            "checking": "Checking this browser…",
+            "off_desc": "Off - turn it on to get push here.",
+            "on_desc": "On - your notifications arrive here as push.",
+            "ios_install": "On iPhone and iPad, add this site to your Home Screen first: tap Share, then Add to Home Screen, and open it from there.",
+            "send_test": "Send test",
+            "turn_off": "Turn off",
+            "off_toast": "Push is off",
+            "off_toast_desc": "This browser won't get push notifications any more.",
+            "test_toast": "Test sent",
+            "test_toast_desc": "It should show up on this device in a few seconds.",
+            "test_failed": "The test didn't go through",
+            "test_failed_desc": "This browser's push subscription no longer works. Turn push on again.",
+            "previews": "Show content in push",
+            "previews_on": "Push shows who did what and a preview of the text.",
+            "previews_off": "Push only says there's a new notification - nothing shows on a lock screen.",
+            "previews_on_toast": "Push notifications show their content again.",
+            "previews_off_toast": "Push notifications no longer show their content.",
+            "device": "{browser} on {os}",
+            "added": "Push on since",
+            "remove": "Remove",
+            "removed_toast": "Device removed",
+            "removed_toast_desc": "That browser won't get push notifications any more.",
+            "load_error": {
+              "title": "Push settings didn't load",
+              "desc": "Check your connection and try again."
+            }
           },
           "follow": {
             "title": "Following",
@@ -4992,6 +5024,7 @@
           "empty": "No notification types are turned on for this site.",
           "saved": "Notification preference saved",
           "savedDesc": "Applies to {name} only.",
+          "push_devices": "Push is on in {count, plural, =0 {none of their browsers} one {# browser} other {# browsers}}.",
           "loadError": {
             "title": "Notification preferences didn't load",
             "desc": "Something went wrong while fetching this member's preferences. Give it another go."
@@ -5840,6 +5873,17 @@
             "success": "Test email sent. Check the recipient's inbox to confirm your configuration."
           }
         },
+        "push": {
+          "test": {
+            "label": "Send test push",
+            "sent": "Test push sent",
+            "sent_desc": "It should show up in this browser in a few seconds.",
+            "not_on": "Push isn't on in this browser",
+            "not_on_desc": "Turn it on under Settings → Notifications on the site, then send the test again.",
+            "expired": "The test didn't go through",
+            "expired_desc": "This browser's push subscription no longer works. Turn push on again under Settings → Notifications."
+          }
+        },
         "storage": {
           "test": {
             "label": "Test storage",
@@ -6645,6 +6689,7 @@
             "ai": "Text generation, structured output, and embeddings via the Vercel AI SDK.",
             "captcha": "Bot protection on public forms like sign-up and password reset.",
             "email": "Transactional emails such as sign-up confirmations and password resets.",
+            "push": "Web push notifications to members' browsers and installed apps.",
             "storage": "File uploads such as avatars and attachments, stored via your storage adapter.",
             "websocket": "Live updates and notifications pushed to connected clients in real time."
           }
@@ -6701,6 +6746,7 @@
         "services": {
           "subtitle": "{active} of {total} configured",
           "email": "Email",
+          "push": "Web push",
           "storage": "File storage",
           "ai": "AI models",
           "captcha": "Captcha",

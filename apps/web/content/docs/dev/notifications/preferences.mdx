@@ -13,7 +13,7 @@ Members choose, per notification type, whether it shows in their notification li
 
 `/settings/notifications` has two parts:
 
-- **Where notifications reach you** turns push and email on or off for the whole account. The **Email** switch turns notification email off for every type the member can change, after a confirmation.
+- **Where notifications reach you** turns email on or off for the whole account. The **Email** switch turns notification email off for every type the member can change, after a confirmation.
 - **What you get notified about** lists one row per type, with the type's own icon in front of its name. The bell, phone and mail icons on the right show what is on. Opening a row shows a switch per channel and, when email is on, a choice between **Right away**, **Daily digest** and **Weekly digest**.
 
 <ImgDocs
@@ -24,11 +24,7 @@ Members choose, per notification type, whether it shows in their notification li
 
 Every change saves at once and confirms with a toast.
 
-<Callout title="Push is not delivered yet">
-  Members can turn push on, and core stores and respects those choices, but
-  VitNode does not send push notifications yet. Nothing changes for members when
-  delivery arrives.
-</Callout>
+Push appears only when the site sends [web push](/docs/dev/notifications/web-push). The **Push notifications** card then turns push on per browser, and the per-type **Push** switches show once push is on in at least one browser. Without `notifications.push` in the API config, push is unavailable everywhere and the API refuses `push: true` with `400`; stored push choices are kept and apply once push is turned on.
 
 ## How core decides what a member receives
 
@@ -40,7 +36,7 @@ Core resolves the notification list, push and email separately, so a member can 
 4. **The installation default** set in the AdminCP.
 5. **The type's own `defaults`.**
 
-A channel the AdminCP set to **Disabled** is off for everyone and disappears from members' settings. Locked types show "Set by the admin", and the API refuses changes to them with `400`. Push is on by default wherever the installation allows it.
+A channel the AdminCP set to **Disabled** is off for everyone and disappears from members' settings. Locked types show "Set by the admin", and the API refuses changes to them with `400`. Push is on by default wherever the installation sends push and allows it for the type.
 
 A type offers email only when it declares `email`, an [email adapter](/docs/dev/email) is configured, and the AdminCP has not set its email to **Disabled**. There is no installation-wide email switch: to stop one kind of email, disable email on that type.
 

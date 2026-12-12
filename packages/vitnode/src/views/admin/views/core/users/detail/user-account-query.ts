@@ -161,6 +161,31 @@ export const adminUserSsoQueryOptions = (key: AdminUserAccountKey) =>
     staleTime: RECORD_STALE_TIME,
   });
 
+/** Whether the site sends push, and how many browsers the member has it on. */
+export const adminUserPushQueryOptions = (key: AdminUserAccountKey) =>
+  queryOptions({
+    queryFn: async () => {
+      const response = await fetcher({
+        plugin: manifest.id,
+        args: { params: params(key.userId) },
+        method: "get",
+        module: "admin/users",
+        path: "/{id}/notification-preferences",
+      });
+      if (!response.ok) {
+        throw new AdminRequestError(
+          response.status,
+          "a user's push devices",
+          `id=${key.userId}`,
+        );
+      }
+
+      return (await response.json()).push;
+    },
+    queryKey: accountKey(key, "push"),
+    staleTime: RECORD_STALE_TIME,
+  });
+
 export const adminUserNotificationsQueryOptions = (key: AdminUserAccountKey) =>
   queryOptions({
     queryFn: async () =>

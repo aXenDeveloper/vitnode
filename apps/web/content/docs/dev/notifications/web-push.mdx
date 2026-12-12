@@ -1,0 +1,132 @@
+---
+title: Web push
+description: Send VitNode notifications as system notifications on desktop, Android and installed iOS web apps, with VAPID keys, a push-only service worker and per-browser opt-in.
+icon: BellRing
+---
+
+Web push delivers a member's notifications as system notifications, even when no tab of your site is open. You turn it on once in the API config, and each member turns it on in each browser from `/settings/notifications`. Core encrypts and sends every message itself, on Bun and on Cloudflare Workers, with no push provider account.
+
+## Before you begin
+
+- A [cron adapter](/docs/dev/cron) that runs the queue worker. Push is sent by the `notifications-push` queue task.
+- HTTPS in production. Browsers only allow service workers and push on secure origins (`http://localhost` works for development).
+- The server entry wrapped with `withSiteManifest`, see [Serve the manifest](/docs/dev/site-settings/custom-hosts#serve-the-manifest). It serves the service worker at `/sw.js`.
+
+<Steps>
+
+<Step>
+
+### Turn on push in the API config
+
+Add `push` to `notifications` in your API config:
+
+```ts title="src/vitnode.api.config.ts"
+export const vitNodeApiConfig = buildApiConfig({
+  // other options unchanged
+  notifications: {
+    // [!code ++:4]
+    push: {
+      enabled: true,
+      subject: "mailto:admin@example.com",
+    },
+  },
+});
+```
+
+| Name      | Type      | Required | Default | Description                                                                                           |
+| --------- | --------- | -------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `enabled` | `boolean` | Yes      | -       | Turns web push on                                                                                     |
+| `subject` | `string`  | Yes      | -       | A `mailto:` address or `https:` URL push services can contact you at. Any other value stops the start |
+
+</Step>
+
+<Step>
+
+### Set the VAPID keys (optional)
+
+Push services identify your server by a VAPID key pair (P-256). Without configuration, VitNode generates one on first use and stores it in the `core_secrets` table, so every instance that shares the database uses the same keys.
+
+To manage the keys yourself, for example to keep them across a database reset, set both variables. They use the format every web push tool prints: the uncompressed public key and the private key, base64url.
+
+```bash title=".env"
+VAPID_PUBLIC_KEY=BNc...
+VAPID_PRIVATE_KEY=Tq9...
+```
+
+Setting only one of them fails on the first push request. VitNode checks that the two halves belong together.
+
+<Callout type="warn" title="Keep the keys stable">
+  Every browser subscribes with your public key. New keys make every existing
+  subscription stop working, and members must turn push on again. VitNode
+  never rotates the keys on its own.
+</Callout>
+
+</Step>
+
+<Step>
+
+### Turn on push in a browser
+
+Restart the API, sign in and open `/settings/notifications`. The **Push notifications** card shows **This browser** with a **Turn on** button. The browser asks for permission only after that click, never on page load.
+
+Once push is on in at least one browser, each notification type shows a **Push** switch, on by default. Administrators can disable push per type in [AdminCP → Users → Notifications](/docs/dev/notifications/admincp#set-what-members-get-by-default).
+
+</Step>
+
+</Steps>
+
+## What members can do
+
+The **Push notifications** card on `/settings/notifications` covers each browser separately. Turning push on in one browser does not send push to the others.
+
+| Control                   | What it does                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Turn on** / **Turn off** | Subscribes or unsubscribes this browser                                                                 |
+| **Send test**             | Sends "Push works on this device" to this browser right away                                            |
+| **Show content in push**  | Off sends "New notification on {site}" with no text, for shared screens and lock screens. Applies to every browser |
+| **Remove**                | Stops push to one of the member's other browsers                                                         |
+
+The card explains the cases where push cannot be turned on: a browser without the Push API, notifications blocked in the browser's site settings, and iPhone or iPad Safari before the site is added to the Home Screen.
+
+A member keeps push in at most 10 browsers; subscribing an 11th drops the oldest. Signing out of a browser, or revoking it under **Devices**, removes its subscription. Push also goes only to browsers that still have a signed-in session of the member.
+
+## iPhone and iPad
+
+iOS and iPadOS 16.4 and later support web push only for sites added to the Home Screen. The member opens the site in Safari, taps **Share → Add to Home Screen**, opens the site from that icon and then turns push on there. The [web app manifest](/docs/dev/site-settings/custom-hosts) must have `display: "standalone"` (the default).
+
+## What is sent
+
+Each push carries the same title, text and link as the notification in the list, rendered in the member's language by the type's `present` function. No plugin code is needed: every notification type can be sent as push.
+
+- **Grouping.** Grouped notifications share a tag, so "Anna and 3 others reacted" replaces the older push on the device instead of stacking. The same key goes in the `Topic` header, so a push service holding a message for an offline device replaces it too.
+- **Urgency.** Mandatory types are sent with `Urgency: high`, all others with `normal`. Undelivered messages expire after 24 hours.
+- **Already read.** A member who read or archived the notification before the push went out does not get it.
+- **Opening.** Clicking a push focuses an open tab of your site or opens a new one at the notification's link, and marks the notification read.
+- **Size.** Text is shortened to fit the 4 KB limit of push services.
+
+The service worker at `/sw.js` only shows and opens notifications. It caches nothing, so it never serves a stale page. Its icon is the first non-maskable icon of your web app manifest.
+
+## Failed sends
+
+The push service's answer decides what happens to a subscription:
+
+| Answer                      | Result                                                                    |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `2xx`                       | Delivered. The failure count resets                                       |
+| `404` or `410`              | The browser unsubscribed or the subscription expired. It is deleted       |
+| `429`, `5xx` or no answer   | Tried again up to 2 more times with backoff                               |
+| Anything else, such as `403` | Counted as a failure                                                      |
+
+A subscription that fails 20 times in a row is deleted. Subscriptions are only stored for the push services browsers use (Google FCM, Mozilla, Apple and Microsoft WNS), so the API never sends requests to other hosts.
+
+## Check the result
+
+1. Open **Debug Panel → Services** in the AdminCP. **Web push** shows **Active** when `notifications.push` is enabled.
+2. Turn on push in your browser on `/settings/notifications`, then use **Send test push** in the Debug Panel or **Send test** on the settings page. The notification appears within a few seconds.
+3. Have another member reply to one of your topics. The push arrives within about a minute, once the queue worker runs.
+
+## Related
+
+- [Preferences](/docs/dev/notifications/preferences)
+- [Notification events](/docs/dev/events/built-in-events#notification-events)
+- [Member endpoints](/docs/dev/notifications/reference#member-endpoints)
