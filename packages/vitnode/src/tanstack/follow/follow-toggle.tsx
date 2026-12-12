@@ -13,6 +13,8 @@ import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
 import { toGraphemes } from "@/lib/graphemes";
 
+import type { FollowMessages } from "./query";
+
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 const SPRING_SWAP: Transition = {
   type: "spring",
@@ -410,6 +412,7 @@ export const FollowToggle = ({
   disabled,
   following,
   iconOnly,
+  messages = "core.follow",
   onToggle,
   pending,
   variant,
@@ -420,12 +423,14 @@ export const FollowToggle = ({
   disabled: boolean;
   following: boolean;
   iconOnly?: boolean;
+  /** The namespace with `follow`, `following` and `unfollow`. */
+  messages?: FollowMessages;
   onToggle: () => void;
   /** The toggle's own request in flight, if any. */
   pending: "follow" | "unfollow" | null;
   variant: "default" | "outline";
 }) => {
-  const t = useTranslations("core.follow");
+  const t = useTranslations(messages);
   const [hovered, setHovered] = React.useState(false);
   // Off after a follow, until the pointer leaves: the cursor that just
   // followed shouldn't land on Unfollow.

@@ -7,6 +7,11 @@
         "comment": "{actor} commented on an article",
         "reply": "{actor} replied to your comment",
         "followed": "{actor} commented on an article you follow"
+      },
+      "member_article": {
+        "label": "New articles by members you follow",
+        "description": "A member you follow publishes an article.",
+        "published": "{actor} published a new article"
       }
     }
   }

@@ -2,6 +2,7 @@ import { camelCase, index } from "drizzle-orm/pg-core";
 
 import type { EditorUploadKind } from "@/lib/shared/editor-uploads";
 
+import { ROLE_DEFAULT_MAX_FOLLOWING } from "@/lib/member-follows/limits";
 import { ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM } from "@/lib/mentions/limits";
 
 export const core_roles = camelCase.table.withRLS(
@@ -56,6 +57,8 @@ export const core_roles = camelCase.table.withRLS(
     allowMentions: t.boolean().notNull().default(true),
     // Members one post of theirs notifies by mentions; null = unlimited.
     maxMentionsPerItem: t.integer().default(ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM),
+    // Members one member of this role may follow; null = unlimited.
+    maxFollowing: t.integer().default(ROLE_DEFAULT_MAX_FOLLOWING),
   }),
   t => [index("core_roles_updated_at_id_idx").on(t.updatedAt, t.id)],
 );

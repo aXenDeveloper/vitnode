@@ -16,6 +16,7 @@ import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import { useSessionQuery } from "@/tanstack/auth/session-query";
+import { MemberFollowButton } from "@/tanstack/follow/member";
 import { RouteMessages } from "@/tanstack/i18n/route-messages";
 import { ModcpRequestError } from "@/views/moderation/modcp/modcp-query";
 import { memberStandingQueryOptions } from "@/views/moderation/warnings/warnings-api";
@@ -339,14 +340,19 @@ const PreviewProfile = ({
         <ModeratorWarnings userId={user.id} />
       ) : null}
 
-      <div className="border-t p-4">
+      <div className="flex gap-2 border-t p-4">
         <Link
-          className={cn(buttonVariants({ size: "sm" }), "w-full")}
+          className={cn(buttonVariants({ size: "sm" }), "min-w-0 flex-1")}
           to={href}
         >
           {t("view_profile")}
           <ArrowRightIcon aria-hidden="true" />
         </Link>
+        {session?.user &&
+        session.user.id !== user.id &&
+        user.allowFollowers !== false ? (
+          <MemberFollowButton className="size-8" iconOnly userId={user.id} />
+        ) : null}
       </div>
     </div>
   );

@@ -87,6 +87,8 @@ export interface ProfileContentProps {
    * The name, avatar and `action` stay.
    */
   restricted?: React.ReactNode;
+  /** Extra items at the end of the meta line, such as follower counts. */
+  stats?: React.ReactNode;
   user: UserProfile;
 }
 
@@ -97,6 +99,7 @@ export const ProfileContent = ({
   editor,
   presence,
   restricted,
+  stats,
   user,
 }: ProfileContentProps) => {
   const t = useTranslations("core.profile");
@@ -182,6 +185,8 @@ export const ProfileContent = ({
                   <Reputation value={user.reputation} />
                 </li>
               ) : null}
+
+              {stats}
             </ul>
           </div>
 

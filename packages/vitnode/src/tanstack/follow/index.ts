@@ -3,11 +3,19 @@ export {
   ContentFollowButton,
   useContentFollow,
 } from "./follow-button";
+export {
+  MEMBER_FOLLOW_MESSAGES,
+  MemberFollowButton,
+  memberFollowConfig,
+  memberFollowingListConfig,
+} from "./member";
 export type {
   ContentFollowApiResponse,
   ContentFollowConfig,
   ContentFollowersPage,
   ContentFollowState,
+  FollowListMessages,
+  FollowMessages,
 } from "./query";
 export {
   CONTENT_FOLLOW_QUERY_ROOT,

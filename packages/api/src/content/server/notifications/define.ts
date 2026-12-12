@@ -16,6 +16,7 @@ import type {
   ContentSelect,
 } from "../../types";
 
+import { MEMBER_FOLLOW_CONTEXT_TYPE } from "../../../lib/member-follows/limits";
 import { buildNotificationType } from "../../../lib/notifications/registry";
 import { contentContainerFieldOf } from "../../containers/association";
 import { ContentEngineError } from "../../errors";
@@ -53,6 +54,20 @@ export type ContentModerationDecisionStatus = "approved" | "rejected";
 /** A to-one, shared `field.user()` field of `TDefinition`. */
 export type ContentNotificationUserField<TDefinition> =
   ContentPublicOwnershipField<ContentFieldsOf<TDefinition>>;
+
+/** A shared `field.user()` field of `TDefinition`, to-one or to-many. */
+export type ContentNotificationPeopleField<TDefinition> = string &
+  {
+    [
+      K in keyof ContentFieldsOf<TDefinition>
+    ]: ContentFieldsOf<TDefinition>[K] extends {
+      kind: "user";
+    }
+      ? ContentFieldsOf<TDefinition>[K] extends { localized: true }
+        ? never
+        : K
+      : never;
+  }[keyof ContentFieldsOf<TDefinition>];
 
 /** The records a rule sees, loaded fresh when the intent is processed. */
 export interface ContentNotificationRecords<TContent, TRoot> {
@@ -319,6 +334,51 @@ export interface ContentContainerPublicationPreset<
 }
 
 /**
+ * Tells members who follow the record's author (a member follow, from their
+ * profile) that the author first published something. Each author's
+ * followers get their saved follow delivery; a follower of several authors
+ * hears once, about the first of them they follow. A member who follows the
+ * record's container too, with a follow that notifies, gets only the
+ * `containerPublication` notification. The author and whoever published it
+ * are never told. Like the other presets, the record must still be public
+ * and readable by the recipient when it is delivered and whenever the inbox
+ * loads.
+ *
+ * Followers are walked a page at a time, so a popular author never loads
+ * their whole audience at once.
+ */
+export interface ContentAuthorPublicationPreset<
+  TContent,
+> extends ContentNotificationPresetBase {
+  /**
+   * Preferences group. Defaults to `"follows"`, beside "New followers", so
+   * members find what people they follow publish in one place.
+   */
+  category?: string;
+  /**
+   * API message keys. `published` receives `{actor}` (the followed author,
+   * or a fallback name) and `{title}`.
+   */
+  messages: {
+    description?: string;
+    label: string;
+    published: string;
+  };
+  preset: "authorPublication";
+  recipients: {
+    /**
+     * The content type's author field: a shared `field.user()`, to-one or
+     * to-many (several authors, in their stored order).
+     */
+    authorField: ContentNotificationPeopleField<TContent>;
+  };
+  /** The same-site path the notification opens, such as the record's page. */
+  target: (records: { content: ContentSelect<TContent> }) => string;
+  /** The `{title}` the message receives. Defaults to `admin.titleField`. */
+  title?: (records: { content: ContentSelect<TContent> }) => string;
+}
+
+/**
  * The escape hatch: an existing notification type, published on a supported
  * trigger with your own recipients and data. Callbacks may run more than once
  * for one operation (the worker retries), so keep them side-effect free.
@@ -352,6 +412,7 @@ export interface ContentCustomNotificationRule<TContent, TRoot, TData> {
 
 export type ContentNotificationRuleInput<TContent, TRoot, TData = unknown> =
   | ContentApprovalPendingPreset
+  | ContentAuthorPublicationPreset<TContent>
   | ContentContainerPublicationPreset<TContent>
   | ContentCustomNotificationRule<TContent, TRoot, TData>
   | ContentModerationDecisionPreset<TContent, TRoot>
@@ -395,6 +456,17 @@ export type ResolvedContentNotificationRule =
         | Promise<readonly (null | number | undefined)[]>
         | readonly (null | number | undefined)[];
       type: AnyNotificationTypeDefinition;
+    }
+  | {
+      authorField: string;
+      /** `true` for a to-many author field, read from its junction table. */
+      authorsMultiple: boolean;
+      key: string;
+      kind: "authorPublication";
+      on: "firstPublication";
+      target: (records: { content: ContentNotificationRow }) => string;
+      title?: (records: { content: ContentNotificationRow }) => string;
+      type: NotificationTypeDefinition<ContentAuthorPublicationNotificationData>;
     }
   | {
       authorField: string;
@@ -528,6 +600,20 @@ export interface ContentContainerPublicationNotificationData {
   title: string;
 }
 
+/** Stored data of an `authorPublication` notification. */
+export interface ContentAuthorPublicationNotificationData {
+  /** The followed author the recipients heard about it through. */
+  authorId: number;
+  contentId: string;
+  contentTypeId: string;
+  /** When the record first became public: only follows started before it count. */
+  followSince: string;
+  /** Always `null`: the record is not a reply. Read by the access policy. */
+  rootId: null;
+  target: string;
+  title: string;
+}
+
 /** Where an `approvalPending` notification leads: the submission in the Moderator CP. */
 export const contentApprovalPendingTarget = (submissionId: number): string =>
   `/modcp/approvals/${submissionId}`;
@@ -570,6 +656,17 @@ const containerPublicationDataSchema: z.ZodType<ContentContainerPublicationNotif
   z.object({
     container: z.string().max(MAX_TEXT),
     containerId: z.string().min(1).max(64),
+    contentId: z.string().min(1).max(64),
+    contentTypeId: z.string().min(1).max(100),
+    followSince: z.iso.datetime(),
+    rootId: z.null(),
+    target: z.string().min(1).max(2048),
+    title: z.string().max(MAX_TEXT),
+  });
+
+const authorPublicationDataSchema: z.ZodType<ContentAuthorPublicationNotificationData> =
+  z.object({
+    authorId: z.number().int().positive(),
     contentId: z.string().min(1).max(64),
     contentTypeId: z.string().min(1).max(100),
     followSince: z.iso.datetime(),
@@ -631,6 +728,7 @@ function fail(contentTypeId: string, message: string): never {
  *
  * Presets cover the standard cases: `threadReply` for comments and replies,
  * `containerPublication` for followers of the container a record is filed in,
+ * `authorPublication` for members who follow the record's author,
  * `moderationDecision` for approval and rejection, `approvalPending` for the
  * moderators who may approve a waiting submission. A rule with `type` is the
  * custom escape hatch.
@@ -640,7 +738,8 @@ function fail(contentTypeId: string, message: string): never {
  * without `root`, `rootFollowers` on a root that is not the thread's root or
  * has no `follow`, or without `messages.followed`, a `containerPublication`
  * rule on a content type without a `field.container()` whose collection has
- * `follow`, duplicate ids, or an empty `rules`.
+ * `follow`, an `authorPublication` author field that is not a shared
+ * `field.user()`, duplicate ids, or an empty `rules`.
  * @throws {NotificationRegistryError} For an invalid `id` or `category`.
  *
  * @example
@@ -772,6 +871,65 @@ export function buildContentNotifications<
         key,
         kind: "approvalPending",
         on: "approvalSubmitted",
+        type,
+      });
+      continue;
+    }
+
+    if (rule.preset === "authorPublication") {
+      const field = (content.fields as Record<string, unknown>)[
+        rule.recipients.authorField
+      ] as
+        | undefined
+        | { kind?: string; localized?: boolean; multiple?: boolean };
+      if (field?.kind !== "user" || field.localized) {
+        fail(
+          content.id,
+          `rule "${key}": "${content.id}.${rule.recipients.authorField}" must be a shared \`field.user()\`.`,
+        );
+      }
+
+      const { messages } = rule;
+      const type =
+        buildNotificationType<ContentAuthorPublicationNotificationData>({
+          access: contentNotificationAccess({
+            content,
+            filter: config.access,
+            policy: "content",
+          }),
+          category: rule.category ?? "follows",
+          defaults,
+          description: messages.description,
+          email,
+          follow: ({ data }) => ({
+            contentTypeId: MEMBER_FOLLOW_CONTEXT_TYPE,
+            itemId: String(data.authorId),
+            only: true,
+            since: new Date(data.followSince),
+          }),
+          icon: rule.icon ?? "user-pen",
+          id: rule.id,
+          label: messages.label,
+          present: ({ actors, data, t }) => ({
+            target: data.target,
+            title: t(messages.published, {
+              actor: actors[0]?.name ?? t("core.notifications.someone"),
+              title: data.title,
+            }),
+          }),
+          schema: authorPublicationDataSchema,
+          subjectType: content.id,
+          version: 1,
+        });
+      register(key, type);
+      rules.push({
+        authorField: rule.recipients.authorField,
+        authorsMultiple: field.multiple === true,
+        key,
+        kind: "authorPublication",
+        on: "firstPublication",
+        target: rule.target as ResolvedRule<"authorPublication">["target"],
+        title: rule.title as ResolvedRule<"authorPublication">["title"],
         type,
       });
       continue;

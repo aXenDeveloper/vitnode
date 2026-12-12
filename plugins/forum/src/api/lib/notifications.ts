@@ -61,8 +61,8 @@ export const commentNotifications = buildContentNotifications({
 });
 
 /**
- * New topics in a forum a member follows, topics awaiting approval and
- * moderation decisions on topics. Server-only.
+ * New topics in a forum a member follows or by a member they follow, topics
+ * awaiting approval and moderation decisions on topics. Server-only.
  */
 export const topicNotifications = buildContentNotifications({
   content: topicContentType,
@@ -75,6 +75,18 @@ export const topicNotifications = buildContentNotifications({
         label: "@vitnode/forum.notifications.forum_topic.label",
         description: "@vitnode/forum.notifications.forum_topic.description",
         published: "@vitnode/forum.notifications.forum_topic.published",
+      },
+      target: ({ content }) => topicHref(content.slug),
+      email: true,
+    },
+    memberTopics: {
+      id: "forum.member_topic",
+      preset: "authorPublication",
+      recipients: { authorField: "author" },
+      messages: {
+        label: "@vitnode/forum.notifications.member_topic.label",
+        description: "@vitnode/forum.notifications.member_topic.description",
+        published: "@vitnode/forum.notifications.member_topic.published",
       },
       target: ({ content }) => topicHref(content.slug),
       email: true,

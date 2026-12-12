@@ -68,7 +68,8 @@
         "content": "Content",
         "moderation": "Moderation",
         "social": "Social",
-        "system": "System"
+        "system": "System",
+        "follows": "People you follow"
       },
       "types": {
         "admin_message": {
@@ -111,6 +112,11 @@
           "description": "When someone mentions you with @.",
           "title": "{count, plural, offset:1 =1 {{name} mentioned you} =2 {{name} and 1 other person mentioned you} other {{name} and # others mentioned you}}",
           "title_in": "{count, plural, offset:1 =1 {{name} mentioned you in \"{title}\"} =2 {{name} and 1 other person mentioned you in \"{title}\"} other {{name} and # others mentioned you in \"{title}\"}}"
+        },
+        "new_follower": {
+          "label": "New followers",
+          "description": "When someone starts following you.",
+          "title": "{count, plural, offset:1 =1 {{name} followed you} =2 {{name} and 1 other person followed you} other {{name} and # others followed you}}"
         }
       },
       "email": {
