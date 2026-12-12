@@ -1,0 +1,162 @@
+---
+title: Bulk mail
+description: Send newsletters and account notices to members from the AdminCP, in batches, with one-click unsubscribe.
+icon: Send
+---
+
+Bulk mail sends one message to many members: a **newsletter** to members who opted in, or an **account notice** that every matching member must read, such as a change to the terms. Admins write it in **AdminCP → Users → Bulk mail**, preview it, send a test to themselves, then send it now or schedule it. VitNode sends it in batches at a rate your provider accepts, and the send survives restarts.
+
+## Before you begin
+
+- An [email adapter](/docs/dev/email#configuring-email-adapters) in `vitnode.api.config.ts`. Without one, preview, test and send answer `email_not_configured`.
+- A running cron: the [queue](/docs/dev/cron) delivers the batches and starts scheduled mails, both once a minute.
+- The staff permissions below, given in **AdminCP → Staff → Administrators**.
+
+| Permission (**Bulk mail →**)                                              | Allows                                                     |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| View bulk mails, their audience counts and failures                       | The list, the audience count, the preview and the failures |
+| Write bulk mail drafts and send tests to yourself                         | Create, edit and delete drafts, send a test to yourself    |
+| Send, schedule, pause and cancel newsletters                              | Send or schedule newsletters, pause, resume and cancel     |
+| Send account notices to members who didn't opt in to the newsletter       | Send or schedule account notices                           |
+
+Each permission needs the one above it.
+
+## Send a newsletter
+
+<Steps>
+
+<Step>
+
+### Write the message
+
+Go to **AdminCP → Users → Bulk mail** and choose **New bulk mail**. Keep **Kind** on **Newsletter**, then write a **Subject** and a **Message** for each language. A member reads the language they use, or the default language when the mail has none in theirs.
+
+The message can use four placeholders. They are replaced with plain text for each member after the message is rendered, so a member called `<b>Anna</b>` stays text:
+
+| Placeholder        | Becomes                                                                         |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `{name}`           | The member's display name                                                       |
+| `{nameCode}`       | The member's `@handle`                                                          |
+| `{siteName}`       | The site name in the member's language                                          |
+| `{unsubscribeUrl}` | The member's unsubscribe link. Every newsletter also has one in its footer.     |
+
+</Step>
+
+<Step>
+
+### Choose the audience
+
+Every filter in **Audience** is optional, and a member must match all of them: roles (primary or secondary), languages, joined before or after a date, active before or after a date, and **Only verified email addresses** (on by default). The panel beside the form shows how many members the mail reaches, live.
+
+Some members are always left out: suspended members, accounts pending deletion, and for a newsletter, members who didn't opt in.
+
+</Step>
+
+<Step>
+
+### Save, preview and test
+
+**Save draft** stores the mail. The **Preview** panel renders the real email template in the language you pick, addressed to you. **Send test to me** delivers the saved mail to your own address with `[Test]` before the subject.
+
+</Step>
+
+<Step>
+
+### Send or schedule
+
+**Send now** asks you to confirm, repeating the number of recipients, and starts sending. **Schedule** starts it at a time you pick; the recipients are counted then, so members who opt out before it are not sent to.
+
+While a mail is sending, its page shows the progress. **Pause** stops after the batch in flight, **Resume** continues with the next member, and **Cancel sending** stops it for good. Recipients the provider refused are listed under **Failed recipients** with the provider's answer.
+
+</Step>
+
+</Steps>
+
+## Send an account notice
+
+Choose **Account notice** as the **Kind**. A notice goes to every matching member, whatever their newsletter choice, so it needs two things a newsletter doesn't:
+
+- A **reason** of at least 10 characters. It is stored in the activity log with every save and send, and members never see it.
+- The **Send account notices** permission to send or schedule it. Without it the API answers `403`.
+
+A notice has no unsubscribe link. Its footer tells the member it concerns their account. Keep marketing out of notices.
+
+## How unsubscribing works
+
+Every newsletter carries a signed link to `/newsletter/unsubscribe` and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058)), so Gmail and Outlook show their own unsubscribe button.
+
+- The provider's button posts to `POST /api/@vitnode/core/users/newsletter/unsubscribe?token=…`. It needs no session, no captcha and no body.
+- The page unsubscribes the member when it opens in the browser, not on the server, so link scanners that fetch the page don't unsubscribe anyone. It offers **Undo** for 7 days.
+- Members can also turn the newsletter off or on in **Settings → Notifications**. Turning it on, at sign-up, in settings or with **Undo**, records the time in `core_users.newsletterConsentAt`.
+
+Each change emits [`user.updated`](/docs/dev/events/built-in-events), so you can keep an external mailing list in sync.
+
+## Set the sending rate
+
+Sending goes in batches of up to 200 members. Set how many emails per minute your provider accepts in the API config. The default is 300.
+
+```ts title="apps/api/src/vitnode.api.config.ts"
+export const vitNodeApiConfig = buildApiConfig({
+  email: {
+    adapter: ResendEmailAdapter({
+      apiKey: process.env.RESEND_API_KEY,
+      from: process.env.RESEND_FROM_EMAIL,
+    }),
+    // [!code ++:3]
+    bulkMail: {
+      perMinute: 100,
+    },
+  },
+});
+```
+
+The next batch waits long enough to stay under the rate, so the real speed is at most `perMinute`. Because the queue runs once a minute, it may be lower.
+
+Each copy is sent with the idempotency key `bulk:<mailId>:<userId>`, and the cursor moves only after a whole batch. A batch that crashed half way runs again from the same member, and a provider that deduplicates on the key, like Resend, drops the copies it already accepted. SMTP can't deduplicate, so after a crash a few members may get a second copy.
+
+## Send from code
+
+The AdminCP calls the same admin API you can call with the [fetcher](/docs/dev/fetcher). It needs an AdminCP session. This schedules mail `12`:
+
+```ts
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+const response = await fetcher({
+  plugin: "@vitnode/core",
+  method: "post",
+  module: "admin/bulk-mail",
+  path: "/{id}/send",
+  args: {
+    params: { id: 12 },
+    body: { scheduledAt: "2026-12-15T09:00:00.000Z" },
+  },
+});
+// 200 { status: "scheduled", totalRecipients: null }
+```
+
+Leave out `scheduledAt` to send now; the answer then holds `status: "sending"` and the frozen `totalRecipients`. A refused request answers an `error` code such as `content_required`, `no_recipients`, `schedule_in_past` or `invalid_status`.
+
+Sending emits [`bulk_mail.started`](/docs/dev/events/built-in-events#bulk-mail-events) and, after the last batch, `bulk_mail.completed` with the sent and failed counts.
+
+## Signed links in your own plugin
+
+The unsubscribe link is built with `signToken` and `verifyToken` from `@vitnode/api/lib/crypto/signed-token`. Use them for any link that must work without signing in. A token only verifies for the `purpose` it was signed with:
+
+```ts
+import { signToken, verifyToken } from "@vitnode/api/lib/crypto/signed-token";
+
+const token = await signToken(c, {
+  purpose: "site_notes_confirm",
+  sub: user.id,
+  expiresInSeconds: 24 * 60 * 60, // omit for a link that never expires
+});
+
+const result = await verifyToken(c, token, { purpose: "site_notes_confirm" });
+// { sub: 42 }, or null when the token is wrong, edited or expired
+```
+
+## Related
+
+- [Email](/docs/dev/email)
+- [Custom adapter](/docs/dev/email/custom-adapter)
+- [Built-in events](/docs/dev/events/built-in-events#bulk-mail-events)

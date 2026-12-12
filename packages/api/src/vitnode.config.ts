@@ -135,6 +135,16 @@ export interface VitNodeApiConfig {
   email?: {
     /** The email provider, e.g. `@vitnode/nodemailer` or `@vitnode/resend`. */
     adapter?: EmailApiPlugin;
+    /** Bulk email from AdminCP → Users → Bulk mail. */
+    bulkMail?: {
+      /**
+       * Most emails handed to the adapter per minute. Sending goes in batches
+       * of up to 200, spaced to stay under this rate; set it to what your
+       * provider accepts. A positive whole number, at most `10000`; anything
+       * else falls back to the default. Defaults to `300`.
+       */
+      perMinute?: number;
+    };
     /** The logo in the default email template. */
     logo?: DefaultTemplateEmailProps["templateProps"]["logo"];
     /** Tailwind theme overrides for the default email template. */

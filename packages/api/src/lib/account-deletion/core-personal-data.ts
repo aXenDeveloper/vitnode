@@ -63,6 +63,7 @@ export const corePersonalData = definePersonalData({
           language: core_users.language,
           timeZone: core_users.timeZone,
           newsletter: core_users.newsletter,
+          newsletterConsentAt: core_users.newsletterConsentAt,
           hideOnlineStatus: core_users.hideOnlineStatus,
           ipAddress: core_users.ipAddress,
           createdAt: core_users.createdAt,

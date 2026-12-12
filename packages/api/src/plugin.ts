@@ -6,6 +6,7 @@ import { manifest } from "@/manifest";
 import { settingsPage } from "@/modules/pages/settings-page";
 
 import { aiEventDefinitions } from "./events/ai";
+import { bulkMailEventDefinitions } from "./events/bulk-mail";
 import { contentAccessEventDefinitions } from "./events/content-access";
 import { contentApprovalEventDefinitions } from "./events/content-approvals";
 import { contentContainerEventDefinitions } from "./events/content-containers";
@@ -34,6 +35,7 @@ import { contentTranslateAiAction } from "./lib/content-translation/action";
 import { buildApiPlugin } from "./lib/plugin";
 import { adminModule } from "./modules/admin/admin.module";
 import { aiModule } from "./modules/ai/ai.module";
+import { bulkMailModule } from "./modules/bulk-mail/bulk-mail.module";
 import { contentModule } from "./modules/content/content.module";
 import { cronModule } from "./modules/cron/cron.module";
 import { middlewareModule } from "./modules/middleware/middleware.module";
@@ -61,6 +63,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
   editablePages: [settingsPage],
   eventDefinitions: [
     ...aiEventDefinitions,
+    ...bulkMailEventDefinitions,
     ...contentAccessEventDefinitions,
     ...contentApprovalEventDefinitions,
     ...contentContainerEventDefinitions,
@@ -93,6 +96,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     reactionsModule,
     searchModule,
     siteModule,
+    bulkMailModule,
   ],
   permissionStaff: coreStaffPermissions,
   personalData: corePersonalData,

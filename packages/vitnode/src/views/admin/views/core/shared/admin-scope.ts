@@ -24,3 +24,4 @@ export const ADMIN_REPORT_REASONS_SCREEN = "report-reasons";
 export const ADMIN_REACTIONS_SCREEN = "reactions";
 export const ADMIN_WARNING_REASONS_SCREEN = "warning-reasons";
 export const ADMIN_WARNING_THRESHOLDS_SCREEN = "warning-thresholds";
+export const ADMIN_BULK_MAIL_SCREEN = "bulk-mail";

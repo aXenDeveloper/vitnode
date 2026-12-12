@@ -6,6 +6,7 @@
     "index",
     "templates",
     "components",
+    "bulk-mail",
     "---Adapters---",
     "resend",
     "nodemailer",

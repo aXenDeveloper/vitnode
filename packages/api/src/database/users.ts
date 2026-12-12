@@ -46,6 +46,8 @@ export const core_users = camelCase.table.withRLS(
     password: t.varchar(),
     createdAt: t.timestamp().notNull().defaultNow(),
     newsletter: t.boolean().notNull().default(false),
+    /** When the member last opted in to the newsletter, for consent records. */
+    newsletterConsentAt: t.timestamp(),
     avatarColor: t.varchar({ length: 6 }).notNull(),
     emailVerified: t.boolean().notNull().default(false),
     roleId: t

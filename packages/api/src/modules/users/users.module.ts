@@ -14,6 +14,11 @@ import { listDevicesRoute } from "./routes/devices.route";
 import { mePolicyRoute } from "./routes/me-policy.route";
 import { mentionedUsersRoute } from "./routes/mentioned.route";
 import { mentionSuggestionsRoute } from "./routes/mentions.route";
+import {
+  newsletterResubscribeRoute,
+  newsletterUnsubscribeRoute,
+  updateMyNewsletterRoute,
+} from "./routes/newsletter.routes";
 import { permissionsRoute } from "./routes/permissions.route";
 import { personalDataExportRoute } from "./routes/personal-data.route";
 import { presenceBatchRoute } from "./routes/presence-batch.route";
@@ -64,6 +69,9 @@ export const usersModule = buildModule({
     userTimelineRoute,
     mentionSuggestionsRoute,
     mentionedUsersRoute,
+    newsletterUnsubscribeRoute,
+    newsletterResubscribeRoute,
+    updateMyNewsletterRoute,
   ],
   modules: [
     ssoUserModule,

@@ -114,5 +114,11 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       { permission: "can_edit", dependsOn: ["can_view"] },
       { permission: "can_delete", dependsOn: ["can_view"] },
     ],
+    bulk_mail: [
+      "can_view",
+      { permission: "can_create", dependsOn: ["can_view"] },
+      { permission: "can_send", dependsOn: ["can_create"] },
+      { permission: "can_send_notice", dependsOn: ["can_send"] },
+    ],
   },
 });

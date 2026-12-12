@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { buildQueueTask } from "@/builders";
+import { zodEmailHeaders } from "@/lib/email-headers";
 
 export const sendEmailPayloadSchema = z.object({
   to: z.string(),
@@ -8,6 +9,7 @@ export const sendEmailPayloadSchema = z.object({
   html: z.string(),
   text: z.string(),
   replyTo: z.string().optional(),
+  headers: zodEmailHeaders.optional(),
 });
 
 export const sendEmailQueueTask = buildQueueTask({

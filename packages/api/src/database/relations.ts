@@ -3,6 +3,7 @@ import { defineRelations } from "drizzle-orm";
 import * as admins from "./admins";
 import * as ai from "./ai";
 import * as audit from "./audit";
+import * as bulkMail from "./bulk-mail";
 import * as content from "./content";
 import * as contentAccess from "./content-access";
 import * as contentContainers from "./content-containers";
@@ -29,6 +30,7 @@ export const coreSchema = {
   ...admins,
   ...ai,
   ...audit,
+  ...bulkMail,
   ...content,
   ...contentAccess,
   ...contentContainers,
