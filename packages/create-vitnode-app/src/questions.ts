@@ -2,8 +2,14 @@ import type { Command } from "commander";
 
 import color from "picocolors";
 
+import type { OfficialPluginId } from "./create/official-plugins.js";
+
+import {
+  OFFICIAL_PLUGIN_IDS,
+  OFFICIAL_PLUGINS,
+} from "./create/official-plugins.js";
 import { getAvailablePackageManagers } from "./helpers/get-available-package-managers.js";
-import { askConfirm, askSelect } from "./helpers/prompts.js";
+import { askConfirm, askMultiselect, askSelect } from "./helpers/prompts.js";
 
 /** What the app runs on in production. */
 export type DeployTarget = "bun" | "cloudflare" | "node";
@@ -23,12 +29,18 @@ export interface CreateCliReturn {
   monorepo?: boolean;
   oxlint: boolean;
   packageManager: string;
+  /** First-party plugins installed and registered in the new app. */
+  plugins: OfficialPluginId[];
 }
 
 export const createQuestionsCli = async (
   program: Command,
 ): Promise<CreateCliReturn> => {
   const optionsFromProgram = program.opts();
+  // `--plugins blog forum` (Commander checks the choices), `--no-plugins` →
+  // `false`, neither → ask.
+  const pluginsOption: false | OfficialPluginId[] | undefined =
+    optionsFromProgram.plugins;
   const options: CreateCliReturn = {
     packageManager: optionsFromProgram.packageManager,
     oxlint: optionsFromProgram.oxlint,
@@ -38,6 +50,7 @@ export const createQuestionsCli = async (
     mode: optionsFromProgram.mode,
     monorepo: optionsFromProgram.monorepo,
     deploy: optionsFromProgram.deploy,
+    plugins: Array.isArray(pluginsOption) ? pluginsOption : [],
   };
 
   if (!optionsFromProgram.packageManager) {
@@ -132,6 +145,18 @@ export const createQuestionsCli = async (
           : []),
       ],
       initialValue: options.packageManager === "bun" && bun ? "bun" : "node",
+    });
+  }
+
+  if (pluginsOption === undefined) {
+    options.plugins = await askMultiselect<OfficialPluginId>({
+      message: `Which additional ${color.blue("plugins")} do you want to install?`,
+      options: OFFICIAL_PLUGIN_IDS.map(id => ({
+        label: OFFICIAL_PLUGINS[id].label,
+        hint: OFFICIAL_PLUGINS[id].hint,
+        value: id,
+      })),
+      required: false,
     });
   }
 

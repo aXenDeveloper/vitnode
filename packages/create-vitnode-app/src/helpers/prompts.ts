@@ -1,11 +1,19 @@
 import type {
   CANCEL_SYMBOL,
   ConfirmOptions,
+  MultiSelectOptions,
   SelectOptions,
   TextOptions,
 } from "@clack/prompts";
 
-import { cancel, confirm, isCancel, select, text } from "@clack/prompts";
+import {
+  cancel,
+  confirm,
+  isCancel,
+  multiselect,
+  select,
+  text,
+} from "@clack/prompts";
 
 /**
  * Runs one clack prompt and returns its answer.
@@ -53,3 +61,8 @@ export const askSelect = async <Value>(
   options: SelectOptions<Value>,
 ): Promise<Value> =>
   await ask(async signal => await select({ ...options, signal }));
+
+export const askMultiselect = async <Value>(
+  options: MultiSelectOptions<Value>,
+): Promise<Value[]> =>
+  await ask(async signal => await multiselect({ ...options, signal }));

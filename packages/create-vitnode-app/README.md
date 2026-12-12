@@ -33,6 +33,10 @@ pnpm create vitnode-app@latest
 npm create vitnode-app@latest
 ```
 
+Setup asks which first-party plugins to start with (Blog, Forum); each is
+installed from npm, registered in the app's `vitnode.config.ts` and
+`vitnode.api.config.ts`, and linked in the site header.
+
 Choose Turborepo during setup if you will build plugins. It gives your project a
 workspace root and a `plugins/*` home.
 
@@ -70,17 +74,19 @@ plugins: [myPlugin()];
 
 ## Options
 
-| Option              | Description                                                           |
-| ------------------- | --------------------------------------------------------------------- |
-| `--package-manager` | Choose `npm` or `pnpm` for the generated project.                     |
-| `--oxlint`          | Include Oxlint and Oxfmt configuration.                               |
-| `--skip-install`    | Skip dependency installation after scaffolding.                       |
-| `--skip-git`        | Skip initializing a git repository (created on `main` after install). |
-| `--mode`            | Choose `singleApp`, `apiMonorepo`, or `onlyApi`.                      |
-| `--deploy`          | `node` (default), `bun`, or `cloudflare` (Single App only).           |
-| `--monorepo`        | Create a workspace layout for plugins and multiple applications.      |
-| `--docker`          | Include local Docker services and a production image.                 |
-| `--plugin`          | Create a VitNode plugin package.                                      |
+| Option              | Description                                                                 |
+| ------------------- | --------------------------------------------------------------------------- |
+| `--package-manager` | Choose `npm` or `pnpm` for the generated project.                           |
+| `--oxlint`          | Include Oxlint and Oxfmt configuration.                                     |
+| `--skip-install`    | Skip dependency installation after scaffolding.                             |
+| `--skip-git`        | Skip initializing a git repository (created on `main` after install).       |
+| `--mode`            | Choose `singleApp`, `apiMonorepo`, or `onlyApi`.                            |
+| `--deploy`          | `node` (default), `bun`, or `cloudflare` (Single App only).                 |
+| `--plugins`         | Install first-party plugins: `blog`, `forum` (e.g. `--plugins blog forum`). |
+| `--no-plugins`      | Skip the plugins prompt and install none.                                   |
+| `--monorepo`        | Create a workspace layout for plugins and multiple applications.            |
+| `--docker`          | Include local Docker services and a production image.                       |
+| `--plugin`          | Create a VitNode plugin package.                                            |
 
 ## Linting
 

@@ -21,6 +21,7 @@ import { installDependencies } from "../helpers/install-dependencies.js";
 import { isFolderEmpty } from "../helpers/is-folder-empty.js";
 import { createDockerFiles } from "./create-docker.js";
 import { createPackageJSON } from "./create-package-json.js";
+import { addOfficialPlugins } from "./official-plugins.js";
 import { gateDevOnDatabase } from "./turbo-config.js";
 
 const GIT_WARNINGS: Record<Exclude<InitGitResult, "created">, string> = {
@@ -72,6 +73,7 @@ export const createVitNode = async ({
   docker,
   mode,
   monorepo,
+  plugins,
 }: CreateCliReturn & {
   appName: string;
   root: string;
@@ -290,6 +292,11 @@ export const createVitNode = async ({
     }
   }
 
+  if (plugins.length > 0) {
+    spinner.message("Registering plugins...");
+    await addOfficialPlugins({ mode, monorepo, plugins, root });
+  }
+
   spinner.message("Creating package.json...");
   await createPackageJSON({
     root,
@@ -300,6 +307,7 @@ export const createVitNode = async ({
     docker,
     mode,
     monorepo,
+    plugins,
   });
 
   if ((mode === "apiMonorepo" || monorepo) && packageManager === "pnpm") {

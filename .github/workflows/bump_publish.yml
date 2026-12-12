@@ -35,7 +35,7 @@ on:
 env:
   # Every package this workflow publishes. The publish steps and the update
   # manifest both read it, so the manifest never names a package npm did not get.
-  PUBLISHED_PACKAGES: "create-vitnode-app @vitnode/api @vitnode/core @vitnode/config @vitnode/blog @vitnode/nodemailer @vitnode/resend @vitnode/node-cron"
+  PUBLISHED_PACKAGES: "create-vitnode-app @vitnode/api @vitnode/core @vitnode/config @vitnode/blog @vitnode/forum @vitnode/nodemailer @vitnode/resend @vitnode/node-cron"
   # Published last, and only once everything else is on npm: a new app depends
   # on `@vitnode/api` and `@vitnode/core` at exactly this version.
   SCAFFOLD_PACKAGE: "create-vitnode-app"
