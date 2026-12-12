@@ -30,7 +30,7 @@ export const Route = createFileRoute('/_docs/docs/$')({
       import('@/docs/source'),
     ])
 
-    await docs.getPage(page.path)?.preload()
+    await docs.client().getPage(page.path)?.preload()
 
     return page
   },

@@ -1,8 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { intlQueryOptions } from '@vitnode/core/tanstack/i18n'
 
+import { withoutHmrTimestamp } from '@/lib/without-hmr-timestamp'
 import { HomeRouteContent } from '@/site/home/home-content'
 import { HOME_NAMESPACES } from '@/site/home/namespaces'
+import css from '@/site/home/styles/home.css?url'
 import {
   loadMarketingPageText,
   MARKETING_PAGES,
@@ -24,7 +26,16 @@ export const Route = createFileRoute('/_main/')({
 
     return { text }
   },
-  head: ({ loaderData }) =>
-    marketingHead(MARKETING_PAGES.home, loaderData?.text),
+  head: ({ loaderData }) => {
+    const head = marketingHead(MARKETING_PAGES.home, loaderData?.text)
+
+    return {
+      ...head,
+      links: [
+        ...head.links,
+        { href: withoutHmrTimestamp(css), rel: 'stylesheet' },
+      ],
+    }
+  },
   component: HomeRouteContent,
 })

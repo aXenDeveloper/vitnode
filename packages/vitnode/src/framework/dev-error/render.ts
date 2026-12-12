@@ -1,3 +1,8 @@
+import {
+  unstableChannelLabel,
+  unstableChannelOf,
+} from "@/views/admin/views/core/shared/unstable-channel";
+
 import type { DevErrorHint } from "./hints";
 import type { DevErrorFrame } from "./stack";
 
@@ -61,6 +66,8 @@ const ICON_PATHS = {
   chevronsUpDown: '<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  flask:
+    '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/>',
   external:
     '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
@@ -76,6 +83,16 @@ const icon = (name: IconName, className = "") =>
 
 const copyIcons = () =>
   `${icon("copy", "icon-copy")}${icon("check", "icon-check")}`;
+
+const channelBadge = (version: string) => {
+  const channel = unstableChannelOf(version);
+  if (channel === null) return "";
+
+  const label = unstableChannelLabel(channel);
+  const tone = channel === "rc" ? "" : " is-warning";
+
+  return `<span class="channel${tone}" title="${escapeHtml(`${label} is a pre-release channel and may change before a stable release.`)}">${icon("flask")}${escapeHtml(label)}</span>`;
+};
 
 const location = (frame: DevErrorPageFrame) =>
   `${frame.displayFile}:${String(frame.line)}:${String(frame.column)}`;
@@ -184,7 +201,7 @@ export const renderDevErrorPage = (input: DevErrorPageInput): string => {
   <div class="shell">
     <div class="bar">
       <p class="bar-count">1 error <span>${RUNTIME_WHERE[input.runtime]}</span></p>
-      <p class="status-pill">VitNode ${escapeHtml(input.version)}</p>
+      <p class="status-pill">VitNode ${escapeHtml(input.version)}${channelBadge(input.version)}</p>
     </div>
     <article class="card" aria-labelledby="dev-error-title">
       <div class="top">

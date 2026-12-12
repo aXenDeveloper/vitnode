@@ -54,6 +54,7 @@ The type requires `aria-label`. Also wrap the button in `TooltipWithContent` wit
 
 ## State and links
 
+- A button that stays on screen and switches state (Follow → Following, Pin → Unpin, Show → Hide) wraps its icon in `ActionSwapIcon` and its label in `ActionSwapText`, both keyed by a `value` that names the state. A bare `{on ? <A /> : <B />}` makes the button jump. `ActionSwapButton` is for local toggles that cycle through `items`. Skip it for buttons that close or leave the screen, for a chevron that only rotates (swap just the label), and for `CopyButton`, which swaps on its own. See [action-swap](../../apps/web/content/docs/ui/action-swap.mdx).
 - `isLoading` disables the button and shows a spinner. Never put a `<Spinner>` inside a Button yourself. AutoForm and ConfirmAction set it already.
 - Give a disabled button whose condition the user can fix a `disabledTooltip` that says why.
 - To make a link look like a button, use `<Button nativeButton={false} render={<Link to="…" />}>`. Use `buttonVariants()` only when `render` isn't possible.

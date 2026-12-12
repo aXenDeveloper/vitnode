@@ -36,6 +36,7 @@ import type { ContentRowData } from "@/views/admin/views/content/table/cells";
 import type { ContentRowMutationResult } from "@/views/admin/views/content/table/list-mutations";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { ActionSwapIcon } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -208,7 +209,9 @@ const PublishRowAction = ({
         content={label}
         render={
           <Button aria-label={label} size="icon" variant="ghost">
-            <Icon className="size-4" />
+            <ActionSwapIcon value={action}>
+              <Icon className="size-4" />
+            </ActionSwapIcon>
           </Button>
         }
       />

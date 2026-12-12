@@ -23,7 +23,6 @@ import { AutoFormLabel } from "../common/label";
 import { AutoFormFileDisplayContext } from "./file-display";
 import {
   FileCard,
-  FileConstraintsLine,
   FileDropzone,
   FileError,
   isImageFile,
@@ -257,14 +256,6 @@ export const AutoFormFile = ({
         </AutoFormLabel>
       )}
 
-      {cover ? null : (
-        <FileConstraintsLine
-          allowedExtensions={allowedExtensions}
-          allowedMimeTypes={allowedMimeTypes}
-          maxBytes={maxBytes}
-        />
-      )}
-
       <FormControl>
         <div className="flex flex-col gap-2">
           {cover ? (
@@ -300,6 +291,7 @@ export const AutoFormFile = ({
             <FileDropzone
               accept={accept}
               compact={display === "cover"}
+              constraints={constraints}
               onCancel={cancel}
               onPick={files => pick(files[0])}
               pending={upload.isPending}

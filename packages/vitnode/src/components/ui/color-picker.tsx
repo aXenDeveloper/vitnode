@@ -1,27 +1,24 @@
-import { colorToHslString } from "@vitnode/api/lib/colors";
+import type React from "react";
+
+import { colorToHex } from "@vitnode/api/lib/colors";
 import { cn } from "cn";
-import { XIcon } from "lucide-react";
-import React from "react";
 import { useTranslations } from "use-intl";
 
-import { Button } from "./button";
-import { ColorPresetPicker } from "./color-preset-picker";
-import { Input } from "./input";
+import { ColorPickerPanel } from "./color-picker-panel";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
-import { Spinner } from "./spinner";
-
-// react-colorful only ships in the bundle once the picker is actually opened.
-const HslStringColorPicker = React.lazy(async () => ({
-  default: (await import("react-colorful")).HslStringColorPicker,
-}));
-
-const FALLBACK_PICKER_COLOR = "hsl(0, 0%, 0%)";
 
 /**
- * An outline button that opens a color popover: preset swatches, a free HSL
- * picker (loaded lazily) and a text input for any CSS color. Calls `onChange`
- * with the new color string; `allowRemoveColor` adds a button that clears it to
- * `""`. Shows `placeholder`, else the translated "Pick a color", while empty.
+ * A pill button showing the current color that opens a color popover: a
+ * saturation/brightness area, a hue slider, an eyedropper (where the browser
+ * has one), hex/RGB/HSL fields and the preset swatches. The picker and fields
+ * call `onChange` with `#rrggbb`; presets with their `hsl(...)` value.
+ * `allowRemoveColor` adds a button that clears the value to `""`. Shows
+ * `placeholder`, else the translated "Pick a color", while empty.
+ *
+ * @example
+ * const [color, setColor] = React.useState("#2275e8");
+ *
+ * <ColorPicker onChange={setColor} value={color} />
  */
 export const ColorPicker = ({
   value = "",
@@ -37,66 +34,48 @@ export const ColorPicker = ({
   value?: string;
 }) => {
   const t = useTranslations("core.global");
+  const hex = value ? colorToHex(value) : undefined;
 
   return (
     <Popover>
       <PopoverTrigger
         render={
-          <Button
-            className={cn("w-full justify-start font-normal", className)}
-            variant="outline"
+          <button
+            className={cn(
+              "border-input bg-card hover:bg-muted aria-expanded:bg-muted dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring/50 flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-full border ps-1.5 pe-4 text-sm shadow-xs transition-[color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50",
+              className,
+            )}
+            type="button"
             {...props}
           />
         }
       >
         <span
-          className="border-input size-4 shrink-0 rounded-sm border"
+          className={cn(
+            "size-6 shrink-0 rounded-full",
+            value
+              ? "shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)]"
+              : "border-foreground/25 border border-dashed",
+          )}
           style={value ? { backgroundColor: value } : undefined}
         />
-        <span className={cn(!value && "text-muted-foreground")}>
-          {value || (placeholder ?? t("pick_color"))}
+        <span
+          className={cn(
+            "truncate",
+            !value && "text-muted-foreground",
+            hex && "font-mono tabular-nums",
+          )}
+        >
+          {hex ? hex.toUpperCase() : value || (placeholder ?? t("pick_color"))}
         </span>
       </PopoverTrigger>
 
-      <PopoverContent className="w-auto gap-3">
-        <ColorPresetPicker onChange={onChange} value={value} />
-
-        <React.Suspense
-          fallback={
-            <div className="flex size-50 items-center justify-center">
-              <div className="flex items-center justify-center">
-                <Spinner size="xl" />
-              </div>
-            </div>
-          }
-        >
-          <HslStringColorPicker
-            className="[&_.react-colorful\_\_last-control]:rounded-b-md! [&_.react-colorful\_\_saturation]:rounded-t-md!"
-            color={colorToHslString(value) ?? FALLBACK_PICKER_COLOR}
-            onChange={onChange}
-          />
-        </React.Suspense>
-
-        <Input
-          aria-label={t("color_value")}
-          className="w-full"
-          onChange={event => onChange?.(event.target.value)}
-          placeholder={placeholder ?? "hsl(215, 81%, 52%)"}
+      <PopoverContent align="start" className="w-72 gap-3 rounded-2xl p-3">
+        <ColorPickerPanel
+          allowRemoveColor={allowRemoveColor}
+          onChange={onChange}
           value={value}
         />
-
-        {allowRemoveColor && value && (
-          <Button
-            className="w-full"
-            onClick={() => onChange?.("")}
-            size="sm"
-            type="button"
-            variant="ghost"
-          >
-            <XIcon />
-            {t("remove")}
-          </Button>
-        )}
       </PopoverContent>
     </Popover>
   );

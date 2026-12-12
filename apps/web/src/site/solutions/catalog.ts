@@ -3,7 +3,7 @@ import type { MarketingPageMeta } from '@/site/marketing/metadata'
 export interface SolutionEntry {
   metaDescription: string
   name: string
-  slug: string
+  slug: SolutionSlug
 }
 
 const SOLUTION_CATALOG = {

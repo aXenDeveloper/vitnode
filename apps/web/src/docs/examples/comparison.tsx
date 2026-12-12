@@ -2,6 +2,7 @@ import {
   Comparison,
   ComparisonHandle,
   ComparisonItem,
+  ComparisonLabel,
 } from '@vitnode/core/components/ui/comparison'
 
 import adminDashboardDark from '@/site/home/assets/admin-dashboard-dark-800.webp'
@@ -36,11 +37,13 @@ export default function ComparisonExample() {
             width={800}
           />
         </ComparisonItem>
+        <ComparisonLabel position="left">Light</ComparisonLabel>
+        <ComparisonLabel position="right">Dark</ComparisonLabel>
         <ComparisonHandle />
       </Comparison>
       <figcaption className="text-muted-foreground text-center text-sm leading-relaxed">
-        Drag the handle - or focus it and use the arrow keys - to compare the
-        light and dark themes.
+        Drag the handle, tap anywhere, or focus it and use the arrow keys to
+        compare the light and dark themes.
       </figcaption>
     </figure>
   )

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { animate } from "motion/react";
 import React from "react";
 import { createPortal } from "react-dom";
@@ -12,7 +13,13 @@ export interface ReactionFlightPlan {
   id: number;
 }
 
-const FLIGHT = { duration: 0.32, ease: [0.32, 0.72, 0, 1] } as const;
+const FLIGHT = { duration: 0.46, ease: [0.45, 0, 0.2, 1] } as const;
+/** How far above the straight line the icon arcs, in px. */
+const ARC = 24;
+/** The tilt and growth at the top of the arc. */
+const TILT_DEG = -12;
+const BULGE = 0.3;
+const SPARKS = 8;
 const TARGET_TIMEOUT_MS = 800;
 
 export const REACTION_ICON_ATTRIBUTE = "data-reaction-icon";
@@ -20,16 +27,64 @@ export const REACTION_ICON_ATTRIBUTE = "data-reaction-icon";
 export const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** Squashes the icon as if it caught something, then lets it wobble back. */
 export const popReactionIcon = (element: HTMLElement | null) => {
   if (prefersReducedMotion()) return;
   element?.animate(
     [
-      { transform: "scale(1)" },
-      { offset: 0.35, transform: "scale(1.35)" },
+      { transform: "scale(1.5, 0.9)" },
+      { offset: 0.3, transform: "scale(0.9, 1.12)" },
+      { offset: 0.55, transform: "scale(1.06, 0.96)" },
+      { offset: 0.8, transform: "scale(0.98, 1.02)" },
       { transform: "scale(1)" },
     ],
-    { duration: 380, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+    { duration: 460, easing: "ease-out" },
   );
+};
+
+/** Eight dots bursting out of the centre of `rect`, then gone. */
+const burstSparks = (rect: DOMRect) => {
+  const burst = document.createElement("span");
+  burst.setAttribute("aria-hidden", "true");
+  burst.className = "pointer-events-none fixed z-60 size-0";
+  burst.style.left = `${rect.left + rect.width / 2}px`;
+  burst.style.top = `${rect.top + rect.height / 2}px`;
+  document.body.append(burst);
+
+  const animations = Array.from({ length: SPARKS }, (_, index) => {
+    const far = index % 2 === 0;
+    const angle = (index / SPARKS) * Math.PI * 2;
+    const radius = far ? 18 : 13;
+    const dot = document.createElement("span");
+    dot.className = cn(
+      "bg-primary absolute -translate-1/2 rounded-full",
+      far ? "size-1" : "size-0.75",
+    );
+    burst.append(dot);
+
+    return dot.animate(
+      [
+        { opacity: 0, transform: "translate(0, 0)" },
+        { offset: 0.4, opacity: 1 },
+        {
+          opacity: 0,
+          transform: `translate(${Math.cos(angle) * radius}px, ${Math.sin(angle) * radius}px)`,
+        },
+      ],
+      {
+        delay: far ? 0 : 40,
+        duration: 500,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "both",
+      },
+    );
+  });
+
+  void Promise.allSettled(
+    animations.map(async ({ finished }) => finished),
+  ).then(() => {
+    burst.remove();
+  });
 };
 
 const lerp = (from: number, to: number, progress: number) =>
@@ -58,8 +113,18 @@ export const ReactionFlight = ({
     const findTarget = () =>
       list.current?.querySelector<HTMLElement>(selector) ?? null;
     const place = (progress: number, to: DOMRect) => {
-      const scale = lerp(from.width / size, to.width / size, progress);
-      ghost.style.transform = `translate3d(${lerp(from.left, to.left, progress)}px, ${lerp(from.top, to.top, progress)}px, 0) scale(${scale})`;
+      const peak = Math.sin(Math.PI * progress);
+      const scale =
+        lerp(from.width / size, to.width / size, progress) * (1 + BULGE * peak);
+      const x = lerp(
+        from.left + from.width / 2,
+        to.left + to.width / 2,
+        progress,
+      );
+      const y =
+        lerp(from.top + from.height / 2, to.top + to.height / 2, progress) -
+        ARC * peak;
+      ghost.style.transform = `translate3d(${x - size / 2}px, ${y - size / 2}px, 0) rotate(${TILT_DEG * peak}deg) scale(${scale})`;
     };
 
     place(0, from);
@@ -72,7 +137,13 @@ export const ReactionFlight = ({
     const fly = (target: HTMLElement) => {
       flying = animate(0, 1, {
         ...FLIGHT,
-        onComplete: land,
+        onComplete: () => {
+          if (target.isConnected) {
+            popReactionIcon(target);
+            burstSparks(target.getBoundingClientRect());
+          }
+          land();
+        },
         onUpdate: progress => {
           if (!target.isConnected) {
             flying?.stop();
@@ -110,7 +181,7 @@ export const ReactionFlight = ({
   return createPortal(
     <span
       aria-hidden="true"
-      className="pointer-events-none invisible fixed top-0 left-0 z-60 inline-flex origin-top-left will-change-transform"
+      className="pointer-events-none invisible fixed top-0 left-0 z-60 inline-flex will-change-transform"
       ref={ghostRef}
     >
       <ReactionIcon reaction={reaction} />

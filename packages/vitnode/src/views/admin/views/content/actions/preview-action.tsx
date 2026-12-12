@@ -73,7 +73,7 @@ const PreviewLink = ({
           readOnly
           value={preview.url}
         />
-        <CopyButton aria-label={t("copy")} content={preview.url} />
+        <CopyButton aria-label={t("copy")} content={preview.url} size="icon" />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -29,14 +29,14 @@
     "lint:fix": "oxlint --type-aware --fix"
   },
   "dependencies": {
-    "resend": "^6.42.0"
+    "resend": "^6.43.1"
   },
   "devDependencies": {
     "@vitnode/api": "workspace:*",
     "@vitnode/config": "workspace:*",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "tsdown": "^0.23.9",
-    "typescript": "7.1.0-beta"
+    "tsdown": "^0.23.10",
+    "typescript": "7.1.1-rc"
   }
 }

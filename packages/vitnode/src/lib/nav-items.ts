@@ -23,7 +23,10 @@ export interface NavItemPanelProps {
 
 /** What an action item shows right now. */
 export interface NavItemActionStatus {
-  /** A number badge on the icon, such as unread notifications. `0` hides it. */
+  /**
+   * A number badge on the icon, such as unread notifications. `0` hides it.
+   * The icon rings like a bell each time the count grows.
+   */
   count?: number;
   /**
    * The button's accessible name, such as "Notifications, 3 unread".

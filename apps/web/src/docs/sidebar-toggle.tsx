@@ -1,3 +1,4 @@
+import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
 import { Button } from '@vitnode/core/components/ui/button'
 import { useSidebar } from 'fumadocs-ui/components/sidebar/base'
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
@@ -15,7 +16,9 @@ export const DocsSidebarToggle = () => {
       size="icon"
       variant="ghost"
     >
-      {collapsed ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
+      <ActionSwapIcon value={collapsed ? 'open' : 'close'}>
+        {collapsed ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
+      </ActionSwapIcon>
     </Button>
   )
 }

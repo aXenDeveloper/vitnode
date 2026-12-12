@@ -33,7 +33,11 @@ export default function PopoverDemo() {
         </PopoverHeader>
         <div className="flex items-center gap-2">
           <Input aria-label="Invite link" readOnly value={inviteLink} />
-          <CopyButton aria-label="Copy invite link" content={inviteLink} />
+          <CopyButton
+            aria-label="Copy invite link"
+            content={inviteLink}
+            size="icon"
+          />
         </div>
       </PopoverContent>
     </Popover>

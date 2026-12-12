@@ -30,6 +30,7 @@ description: A skill that helps users upgrade their npm packages to the latest v
 7. Run `bun install` to ensure all dependencies are correctly installed. Bun refuses versions published less than a day ago (`minimumReleaseAge` in `bunfig.toml`); wait instead of lowering it.
 8. If you upgraded Bun, update `packageManager` in the root `package.json`: GitHub Actions read the Bun version from it.
 9. Check new versions of Github Actions workflows and update them if needed. For example, if you upgraded `actions/checkout` to a new version, make sure to update the workflow files accordingly.
+10. Keep updating also /app apps.
 
 ## Examples
 

@@ -17,16 +17,9 @@ import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
+import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 
 import type {
@@ -52,12 +45,12 @@ import {
 } from "./query";
 import {
   popReactionIcon,
-  REACTION_ICON_ATTRIBUTE,
   ReactionFlight,
   type ReactionFlightPlan,
 } from "./reaction-flight";
 import { ReactionIcon } from "./reaction-icon";
 import { ReactionPeek } from "./reaction-peek";
+import { ReactionPicker } from "./reaction-picker";
 
 const WhoReactedSheet = React.lazy(async () => await import("./who-reacted"));
 
@@ -194,133 +187,6 @@ const useToggle = (
       );
     },
   });
-};
-
-const Picker = ({
-  catalog,
-  disabled,
-  onPick,
-  summary,
-}: {
-  catalog: {
-    items: ReactionCatalogItem[];
-    maxPerItem: null | number;
-  };
-  disabled: boolean;
-  onPick: (code: string, origin: DOMRect | null) => void;
-  summary: ReactionSummary;
-}) => {
-  const t = useTranslations("core.reactions");
-  const locale = useLocale();
-  const [open, setOpen] = React.useState(false);
-  const [picked, setPicked] = React.useState<null | string>(null);
-  const usable = catalog.items.filter(item => item.usable);
-  const chosen = new Set(summary.viewer);
-  const atCap =
-    catalog.maxPerItem !== null &&
-    catalog.maxPerItem > 1 &&
-    summary.viewer.length >= catalog.maxPerItem;
-
-  if (usable.length === 0) return null;
-
-  return (
-    <Popover
-      onOpenChange={next => {
-        if (next) setPicked(null);
-        setOpen(next);
-      }}
-      open={open}
-    >
-      <TooltipWithContent text={t("add")}>
-        <PopoverTrigger
-          render={
-            <Button
-              aria-label={t("add")}
-              className="text-muted-foreground size-7 rounded-full"
-              disabled={disabled}
-              size="icon-xs"
-              variant="ghost"
-            />
-          }
-        >
-          <SmilePlusIcon aria-hidden="true" className="size-4.5" />
-        </PopoverTrigger>
-      </TooltipWithContent>
-      <PopoverContent
-        align="start"
-        className="w-auto max-w-[min(20rem,calc(100vw-2rem))] p-2"
-      >
-        <PopoverHeader className="sr-only">
-          <PopoverTitle>{t("picker_title")}</PopoverTitle>
-        </PopoverHeader>
-        <TooltipGroup>
-          <ul aria-label={t("picker_title")} className="flex flex-wrap gap-1">
-            {usable.map((item, index) => {
-              const title = reactionTitle(item, locale);
-              const mine = chosen.has(item.code);
-              const usedUp = !mine && item.remainingToday === 0;
-              const blocked = !mine && atCap;
-              const hint = usedUp
-                ? t("used_up")
-                : blocked
-                  ? t("remove_one_first")
-                  : item.remainingToday !== null && !mine
-                    ? t("left_today", { count: item.remainingToday })
-                    : null;
-
-              return (
-                <li
-                  className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:fill-mode-both motion-safe:ease-fluid motion-safe:duration-200"
-                  key={item.code}
-                  style={{ animationDelay: `${index * 18}ms` }}
-                >
-                  <TooltipWithContent
-                    text={hint ? `${title} · ${hint}` : title}
-                  >
-                    <Button
-                      aria-label={hint ? `${title}, ${hint}` : title}
-                      aria-pressed={mine}
-                      className={cn(
-                        "size-10 rounded-xl",
-                        mine && "bg-primary/10 ring-primary/40 ring-1",
-                      )}
-                      disabled={usedUp || blocked}
-                      onClick={event => {
-                        const icon = event.currentTarget.querySelector(
-                          `[${REACTION_ICON_ATTRIBUTE}]`,
-                        );
-                        setPicked(item.code);
-                        setOpen(false);
-                        onPick(
-                          item.code,
-                          icon?.getBoundingClientRect() ?? null,
-                        );
-                      }}
-                      size="icon"
-                      variant="ghost"
-                    >
-                      <span
-                        className={cn(
-                          "ease-fluid inline-flex duration-150 motion-safe:transition-transform motion-safe:group-hover/button:scale-120",
-                          picked === item.code && "invisible",
-                        )}
-                        data-reaction-icon={item.code}
-                      >
-                        <ReactionIcon
-                          className="size-6 text-2xl"
-                          reaction={item}
-                        />
-                      </span>
-                    </Button>
-                  </TooltipWithContent>
-                </li>
-              );
-            })}
-          </ul>
-        </TooltipGroup>
-      </PopoverContent>
-    </Popover>
-  );
 };
 
 const peekHintKey = ({
@@ -617,7 +483,7 @@ const ReactionBarItems = ({
         />
       ) : null}
       {canAct ? (
-        <Picker
+        <ReactionPicker
           catalog={catalog}
           disabled={busy}
           onPick={onPick}

@@ -1,46 +1,7 @@
 {
   "site": {
     "home": {
-      "content_engine": {
-        "eyebrow": "Content Engine",
-        "title": "Define it in one file. <mark>VitNode builds the rest.</mark>",
-        "description": "Flip a switch or add a field below. One TypeScript definition generates your PostgreSQL tables, typed API routes, AdminCP editor, site search and SEO automatically.",
-        "docs_link": "How Content Engine works"
-      },
       "bento": {
-        "eyebrow": "Built in",
-        "title": "From your first member to your <mark>first sale</mark>.",
-        "account": {
-          "title": "One account for everything your community does.",
-          "desc": "Add a blog, a forum or paid access later. Members keep one login and one profile.",
-          "email": "Email",
-          "password": "Password",
-          "login": "Login",
-          "signed_in_as": "Signed in as",
-          "menu": {
-            "profile": "My Profile",
-            "files": "My Files",
-            "settings": "Settings",
-            "logout": "Log out"
-          },
-          "members": {
-            "marta": "Marta"
-          },
-          "pages": {
-            "blog": "Blog",
-            "forum": "Forum",
-            "shop": "Shop"
-          },
-          "article_title": "Spring plugin release",
-          "guest_comment": "Sign in to comment",
-          "comment": "Write a comment…",
-          "plugins": "Plugins",
-          "topic_title": "Weekend meetup plans",
-          "product_title": "Supporter pass",
-          "reply": "Write a reply",
-          "points": "points",
-          "buy": "Buy now"
-        },
         "notifications": {
           "title": "Members come back without an ad.",
           "desc": "Replies, mentions and email digests bring people back.",
@@ -109,34 +70,6 @@
           "show_original": "Show original",
           "show_translation": "Show translation"
         },
-        "moderation": {
-          "title": "A safe place, even while you sleep.",
-          "desc": "Reports, escalating warnings and approval for first posts.",
-          "columns": {
-            "new": "New",
-            "progress": "In progress"
-          },
-          "unassigned": "Unassigned",
-          "assignee": "Zofia",
-          "kinds": {
-            "topic": "Topic",
-            "comment": "Comment"
-          },
-          "reports": {
-            "spam": {
-              "reason": "Spam",
-              "title": "Cheap ovens, click here"
-            },
-            "abuse": {
-              "reason": "Abusive content",
-              "title": "Reply in Weekend plans"
-            },
-            "rules": {
-              "reason": "Rule violation",
-              "title": "Selling a used grinder"
-            }
-          }
-        },
         "search": {
           "title": "Old answers stop new questions.",
           "desc": "Members find the answer while they type.",
@@ -198,158 +131,22 @@
           "license": "Open source under the MIT licence"
         }
       },
-      "faq": {
-        "eyebrow": "FAQ",
-        "title": "<mark>Good question.</mark> The cat asked that too.",
-        "desc": "Short answers about what VitNode is, what it needs to run and where it stands today.",
-        "links": {
-          "docs": "Read the docs",
-          "github": "Ask on GitHub",
-          "ai": "Docs for your AI agent"
-        },
-        "items": {
-          "what": {
-            "question": "What is VitNode?",
-            "answer": "An open-source platform for community websites. Members and roles, publishing with the Content Engine, search, moderation and an admin panel (AdminCP) come out of the box, built on TanStack Start, Hono, Drizzle and PostgreSQL."
-          },
-          "ready": {
-            "question": "Can I build with VitNode 2.0 today?",
-            "answer": "Yes — this entire site (forum, blog, search, docs and AdminCP) runs on VitNode 2.0 right now. Because 2.0 is in active canary preview before the stable cut, expect occasional API changes between releases. It is ideal today for building prototypes, custom plugins and early-access communities."
-          },
-          "non_dev": {
-            "question": "I’m not a developer. Can I still build with VitNode?",
-            "answer": "Day-to-day running happens in the AdminCP, no code needed. Installing and extending still need a terminal, and that is where an AI coding agent like Claude Code earns its keep: the docs ship as <code>llms-full.txt</code>, so your agent can read them and do the setup with you."
-          },
-          "hosting": {
-            "question": "What does it need to run?",
-            "answer": "Node.js 22+ or Bun, and PostgreSQL. Redis is optional and speeds up caching. The generator can add a Docker Compose file with both. Start with the <setup>setup guide</setup>."
-          },
-          "plugins": {
-            "question": "How do I add features VitNode does not ship with, like a forum, a blog or paid content for members?",
-            "answer": "With plugins. Official ones add a blog, a forum and one-time payments through Stripe. When you need something of your own, the <code>vitnode</code> CLI generates a plugin with pages, an API, database tables and AdminCP screens in a few minutes. See <create>Create a plugin</create>."
-          },
-          "languages": {
-            "question": "Can my community speak more than one language?",
-            "answer": "Yes. The interface is translated, and content is translated field by field with a fallback language, so a missing translation never leaves a blank page. Sitemaps include hreflang links, so search engines send each reader to their own language."
-          },
-          "ai": {
-            "question": "Which AI models does it work with, and who pays for them?",
-            "answer": "Any model the Vercel AI SDK supports: OpenAI, Anthropic, Google and more. You bring your own keys, set a monthly budget in the AdminCP and choose which roles get AI. Members spend AI points, so nobody burns through the budget in an afternoon."
-          },
-          "catch": {
-            "question": "Is there a catch?",
-            "answer": "2.0 is still in canary preview, so expect fast-moving updates until the stable release. There are no licence fees, no member limits and no revenue cut — now or later."
-          }
-        }
-      },
       "hero": {
-        "agent_hint": "Paste into Claude Code, Cursor or Codex",
-        "agent_tab": "AI agent",
-        "cli_hint": "One command · Postgres + AdminCP ready",
         "copied": "Copied",
-        "copy_agent_prompt": "Copy AI agent setup prompt",
         "copy_command": "Copy install command",
-        "description": "Stop duct-taping Discourse, Ghost, Stripe and four separate logins — or spending three months building auth, roles, search, i18n and an AdminCP from scratch. One open-source stack, behind one login.",
-        "install_with": "Start with",
-        "live_demo": "Try live community",
-        "live_pill": "VitNode 2.0 Preview · Running this site live",
-        "proof": {
-          "database": "Your PostgreSQL",
-          "license": "MIT · 0% revenue cut",
-          "stack": "TanStack Start + Hono + Drizzle"
-        },
-        "scene": {
-          "all": {
-            "off": "Connect them all",
-            "on": "Cut the bridges"
-          },
-          "bridge": "Bridge to {name}",
-          "captions": {
-            "blog": "Articles with comments. Replies and the weekly email bring readers back across, with no ad to pay for.",
-            "booking": "Members book and pay for your time on an island they can already walk to.",
-            "forum": "Members answer each other in public, and every answer is a page that search engines send new people to.",
-            "members": "Charge for the members-only island. The people most likely to join are already one bridge away.",
-            "payments": "Everything your islands earn lands in your own bank account. VitNode takes no cut.",
-            "people": "Your members live here. Every island you add gets a bridge, and they cross it with the account they already have.",
-            "shop": "Everyone crossing the bridge is already signed in, so buying takes no second account."
-          },
-          "clear_skies": "Clear skies",
-          "cut": "The bridges are down and the members' island is still full. Nobody lost their account.",
-          "home": "Members",
-          "lowered": "The bridge comes down and the island sinks. Your members walk home and keep their accounts.",
-          "parts": {
-            "blog": "Blog",
-            "booking": "Bookings",
-            "forum": "Forum",
-            "members": "Memberships",
-            "payments": "Payments",
-            "shop": "Shop"
-          },
-          "react": {
-            "cloud": "A cloud drifts off. Nothing stands between your members and the next island.",
-            "flock": "A flock of members flies to another island. Nobody needs a new account to visit.",
-            "plank": "The planks bounce under their feet. Members cross with the account they already have, no second sign-up.",
-            "walker": "Crossing over with the account they already have."
-          }
-        },
         "start": "Create your app",
-        "title": {
-          "accent": "your community lives in",
-          "lead": "Build the app"
-        },
-        "source": "Go on, steal it (legally).",
-        "docs": "Docs",
-        "canary": "VitNode 2.0 · Canary · very early build"
-      },
-      "gallery": {
-        "eyebrow": "What you can build",
-        "label": "Screens from a VitNode app",
-        "show": "Show the {name} screen",
-        "previous": "Previous screen",
-        "next": "Next screen",
-        "pause": "Pause the strip",
-        "play": "Play the strip",
-        "shots": {
-          "forum": {
-            "label": "Forum",
-            "title": "Answer a question once.",
-            "line": "The forum keeps it, search engines find it, and you stop typing the same reply every Monday."
-          },
-          "topic": {
-            "label": "Topic",
-            "title": "Let members do the talking.",
-            "line": "Replies, reactions and points. The best answer rises to the top, and you never have to referee."
-          },
-          "blog": {
-            "label": "Blog",
-            "title": "Publish while you sleep.",
-            "line": "Write it on Sunday, schedule it for Tuesday, take the credit on Wednesday."
-          },
-          "shop": {
-            "label": "Shop",
-            "title": "Get paid without the awkward invoice.",
-            "line": "A Stripe checkout for members who are already signed in. VitNode takes no cut."
-          },
-          "profile": {
-            "label": "Members",
-            "title": "Know who your regulars are.",
-            "line": "Roles, reputation and a timeline for every member, so you can tell a founding member from someone who joined on Tuesday."
-          },
-          "admin": {
-            "label": "Admin panel",
-            "title": "Run it without calling a developer.",
-            "line": "Articles, members and roles in one admin panel. The developer can stay on holiday."
-          }
-        }
+        "title_line1": "Your business app.",
+        "title_line2": "Fewer tokens.",
+        "description": "Accounts, payments, publishing and moderation come built in. Build custom plugins with your AI agent.",
+        "see_app": "See the app",
+        "play_background": "Play background",
+        "pause_background": "Pause background",
+        "made_by": "Made by <author>{name}</author>",
+        "steal_code": "Steal our code",
+        "fewer_tokens": "Up to {percent}% fewer AI tokens"
       },
       "ai": {
-        "eyebrow": "AI, built in",
-        "title": "<mark>One budget</mark> feeds every AI feature. Pick one to see it.",
-        "description": "You bring the model and the keys. VitNode shares them with the whole site and keeps the bill inside the limit you set, so the invoice is never the surprise.",
         "diagram": "OpenAI, Anthropic, Google Gemini or any other model you connect feeds one monthly budget, and that budget feeds every AI feature below.",
-        "features_label": "AI features",
-        "pause": "Stop the features from changing by themselves",
-        "play": "Let the features change by themselves",
         "features": {
           "write": {
             "label": "Quick Ask",
@@ -387,143 +184,395 @@
           "unit": "a month",
           "using": "Using it now:",
           "waiting": "Waiting:",
-          "notice": "The monthly budget is used up, so new AI work waits until next month or a higher limit."
-        }
-      },
-      "companies": {
-        "eyebrow": "Stop renting your community",
-        "title": "What a stitched-together SaaS stack costs vs <mark>owning it</mark>.",
-        "description": "Pick the pieces you need and slide the member count. SaaS platforms charge more every time your community grows — VitNode stays $0 in licence fees under MIT.",
-        "meter": {
-          "members": "Active members",
-          "stack_label": "Pick what your community runs",
-          "features": {
-            "forum": "Forum",
-            "blog": "Blog & CMS",
-            "memberships": "Paid access",
-            "search": "Site search",
-            "ai": "AI translations"
-          },
-          "saas_label": "Typical stitched SaaS stack",
-          "saas_unit": "/mo",
-          "scratch_label": "Building from scratch",
-          "scratch_weeks": "~{weeks} weeks of boilerplate",
-          "vitnode_label": "VitNode licence",
-          "vitnode_sub": "0% revenue cut · your PostgreSQL",
-          "cost": "Licence cost",
-          "caption": "We tried to make this number go up. It refused.",
-          "note": "Hosting and optional AI API calls are billed directly by your own providers at cost."
+          "notice": "The monthly budget is used up, so new AI work waits until next month or a higher limit.",
+          "demo_spend": "Demo spend: {amount}",
+          "used": "{amount} used"
         },
-        "values": {
-          "account": {
-            "title": "One account for every product",
-            "desc": "Forum, blog and shop share one login, with 15 sign-in providers and passkeys."
-          },
-          "control": {
-            "title": "Roles and audit logs",
-            "desc": "Decide who can do what with roles and staff permissions, then see who did it."
-          },
-          "stack": {
-            "title": "Built on a stack you know",
-            "desc": "TanStack Start, Hono, Drizzle and PostgreSQL, so your team can read every line."
-          },
-          "data": {
-            "title": "Your data stays yours",
-            "desc": "Members, posts and payments live in standard PostgreSQL, in no proprietary format."
-          },
-          "languages": {
-            "title": "Every language you sell in",
-            "desc": "Translate field by field with a fallback language. AI translation stays inside a monthly budget."
-          },
-          "code": {
-            "title": "Your roadmap in your code",
-            "desc": "Internal features are plugins that your team or your agent writes and owns."
-          }
+        "kicker": "AI in your plugins",
+        "title": "Set a budget.",
+        "accent": "Skip the surprise.",
+        "description": "Drag the monthly limit, then try a few jobs. VitNode can stop requests that would push the team over budget. These are sample costs, not provider prices.",
+        "providers_label": "Example AI providers",
+        "jobs": {
+          "translate": "Translate 50 replies",
+          "alt": "Describe 20 photos",
+          "review": "Review 10 drafts"
         },
-        "canary": "VitNode 2.0 is a canary build. Evaluate and prototype now, and plan production for the stable release.",
-        "solutions": "See all solutions"
+        "over_limit": "Over limit",
+        "run": "Run example",
+        "left": "{amount} left this month",
+        "paused": "AI paused · Raise the limit to resume",
+        "reset": "Reset",
+        "explore": "Explore AI actions"
       },
       "pet": {
         "label": "Pet Tabby, the VitNode cat",
         "nudge": "Nudge Tabby off the block",
         "hide": "Make Tabby hide",
         "read": "Let Tabby read the headline"
-      }
-    },
-    "plugins": {
-      "section": {
-        "eyebrow": "Plugins",
-        "title": "<mark>Forum</mark> today, <mark>blog</mark> tomorrow, the rest when you like.",
-        "description": "Each plugin brings its own pages and admin screens. Members keep the account they already have, and nobody has to reset a password.",
-        "views": "Screens of the {name} plugin",
-        "own": "Need something neither of them does? Every feature in VitNode is a plugin, and the next one can be yours. The cat is not a plugin.",
-        "own_link": "How plugins work"
       },
-      "items": {
-        "forum": {
-          "name": "Forum",
-          "promise": "Members answer each other, and every answer becomes a page people find. You get to stop being the help desk.",
-          "link": "See the forum plugin",
-          "heading": "A forum where the best answer rises on its own.",
-          "lead": "Topics, replies, reactions and points, in a tree of forums you arrange yourself. Every answer is a public page that search engines can send new people to.",
-          "views": {
-            "list": {
-              "label": "Topic feed",
-              "text": "Hot, new, active or top. Members choose how they read.",
-              "title": "A feed that puts the good topics first.",
-              "detail": "Members sort by hot, new, active or top, for this week or for all time. The tree of forums stays beside the feed, so nobody gets lost."
-            },
-            "page": {
-              "label": "Topic",
-              "text": "Replies, reactions and points in one thread, with a follow button for people who need to know how it ends.",
-              "title": "One question, one page, every answer.",
-              "detail": "Points lift the useful replies, and a reaction says thanks without a new post. Members who follow a topic hear about every reply."
-            },
-            "admin": {
-              "label": "Admin panel",
-              "text": "Drag forums into a tree, up to four levels deep.",
-              "title": "Arrange your forums by dragging them.",
-              "detail": "Nest forums up to four levels deep, reorder them by hand and decide who publishes straight away. The developer can stay out of it."
-            },
-            "extra": {
-              "label": "Single forum",
-              "text": "Each forum gets a cover, a description and its own follow button.",
-              "title": "Every forum has its own front door.",
-              "detail": "A cover photo, a description, topic and comment counts, and a follow button for members who only came for the espresso."
-            }
+      "agent": {
+        "copy_prompt": "Copy agent prompt",
+        "copied": "Prompt copied",
+        "fallback": "Select and copy the prompt instead:"
+      },
+      "studio": {
+        "kicker": "Plugins & Content Engine",
+        "title": "Pick a plugin.",
+        "accent": "Tabby supervises.",
+        "description": "Content Engine handles forms, storage and permissions. Try the AI writing tools, then copy your choices as a prompt for your coding agent.",
+        "types_label": "Plugin type",
+        "features_label": "Plugin features",
+        "types": {
+          "jobs": {
+            "label": "Job board",
+            "name": "Cardboard box tester",
+            "write": "Get paid to sit in boxes. Test them from home for two cans a day. No résumé, just whiskers.",
+            "shorten": "Test boxes at home for two cans a day.",
+            "review": "Two cans of what? Specify the flavor before Tabby signs.",
+            "field1": "Location",
+            "value1": "Home office",
+            "field2": "Salary",
+            "value2": "2 cans a day"
+          },
+          "courses": {
+            "label": "Courses",
+            "name": "Power napping 101",
+            "write": "In nine minutes, Prof. Tabby teaches you to nap through a meeting with your camera on.",
+            "shorten": "Master the nine-minute meeting nap with Prof. Tabby.",
+            "review": "Add a supply list. Do students need their own warm laptop?",
+            "field1": "Instructor",
+            "value1": "Prof. Tabby",
+            "field2": "Duration",
+            "value2": "9 min"
+          },
+          "catalog": {
+            "label": "Catalog",
+            "name": "Luxury cardboard box",
+            "write": "The Pro Max has four chewable corners and a snug fit. Finally, a box without a toy in it.",
+            "shorten": "Pro Max. Four chewable corners. No toy in the way.",
+            "review": "Add the inside dimensions. Tabby needs to know if he fits.",
+            "field1": "Model",
+            "value1": "Pro Max",
+            "field2": "Price",
+            "value2": "349 PLN"
           }
         },
-        "blog": {
-          "name": "Blog",
-          "promise": "Publish with drafts, scheduling and a translation for every field. The writing is still up to you.",
-          "link": "See the blog plugin",
-          "heading": "A blog that publishes while you sleep.",
-          "lead": "Articles with categories, several authors, cover images and comments. Write the draft on Sunday, schedule it for Tuesday and translate it field by field.",
-          "views": {
-            "list": {
-              "label": "Blog page",
-              "text": "The newest article up front, the others beside it with their categories.",
-              "title": "A front page that leads with your newest article.",
-              "detail": "The latest article gets the big cover and the earlier ones line up next to it. Each category has a page of its own."
-            },
-            "page": {
-              "label": "Article",
-              "text": "A cover, the authors, a table of contents and comments, for readers with opinions.",
-              "title": "An article page built for reading.",
-              "detail": "A cover photo, the authors, the reading time and a table of contents. Members comment below with the account they already have."
-            },
-            "admin": {
-              "label": "Admin panel",
-              "text": "Drafts and published articles in one list, with filters for the drafts you forgot about.",
-              "title": "Every article in one list.",
-              "detail": "Search the list, filter it by status and visibility, and see who wrote what. Drafts sit next to published articles."
-            },
-            "extra": {
-              "label": "Editor",
-              "text": "Each field has a language switch, and a draft has a private preview link.",
-              "title": "Write once, translate field by field.",
-              "detail": "The title, the address and the text each have a language switch. Save a draft, share a private preview link, or schedule the article for later."
-            }
+        "features": {
+          "drafts": "Drafts",
+          "translations": "Translations",
+          "members": "Members only",
+          "assistant": "AI writing tools"
+        },
+        "assistant": {
+          "preview": "AI suggestion · Example",
+          "write": "Write",
+          "shorten": "Shorten",
+          "review": "Review"
+        },
+        "field_title": "Title",
+        "translatable": "Translatable",
+        "one_language": "One language",
+        "members_only": "Members only",
+        "public": "Public access",
+        "save_draft": "Save a draft before publishing",
+        "publish_on_save": "Publish on save",
+        "approved": "Approved with a paw print.",
+        "sample": "Sample editor · Content Engine",
+        "explore": "Explore the Content Engine",
+        "estimate": {
+          "agent": "Agent · TS definition",
+          "scratch_equivalent": "Equivalent from scratch",
+          "example": "Example · tokens",
+          "lines": "~{count} lines",
+          "fewer": "{percent}% fewer",
+          "tokens": "{count} tokens",
+          "from_scratch": "From scratch",
+          "adjust": "Adjust the estimate",
+          "controls": {
+            "plugin": "Plugin definition · TS lines",
+            "manual": "Custom implementation · lines",
+            "density": "Tokens per line",
+            "context": "Shared context · tokens"
+          },
+          "difference": "Difference: {count} tokens ({percent}%).",
+          "note": "Illustration, not a benchmark. Tokens = context + lines × tokens per line. This compares content plumbing only, excluding shared customer pages, retries and tool calls. VitNode provides reusable features, not that many new lines in your project.",
+          "reset": "Reset example"
+        }
+      },
+      "tour": {
+        "kicker": "App tour",
+        "title": "Inside VitNode.",
+        "play": "Play tour",
+        "pause": "Pause tour",
+        "previous": "Previous screen",
+        "next": "Next screen",
+        "screens_label": "App screens",
+        "choose": "Choose a screen",
+        "show": "Show {title}",
+        "shots": {
+          "dashboard": {
+            "title": "Dashboard",
+            "line": "See what’s happening across your app.",
+            "alt": "The AdminCP dashboard with a sidebar listing Core, Blog and Example plugin sections, a private notes widget and a send-notification widget."
+          },
+          "profile": {
+            "title": "Member profile",
+            "line": "Give every member a place of their own.",
+            "alt": "A member profile with a cover photo, avatar, role, join date and reputation, next to a timeline of recent reactions and comments."
+          },
+          "roles": {
+            "title": "Roles",
+            "line": "Choose what each team can do.",
+            "alt": "The Roles screen listing Moderator, Administrator, Member and Guest roles with member counts and update dates."
+          },
+          "integrations": {
+            "title": "Integrations",
+            "line": "Connect the tools you already use.",
+            "alt": "The Integrations screen showing status cards for AI, WebSocket, Redis, email, storage, cron jobs, content preview and queue tasks."
+          },
+          "login": {
+            "title": "Sign-in page",
+            "line": "Welcome members back with one sign-in.",
+            "alt": "The public sign-in page with email and password fields and Discord, Google and Facebook buttons."
+          }
+        }
+      },
+      "features": {
+        "kicker": "Included in VitNode",
+        "title": "Nine features you can skip building.",
+        "cards": {
+          "notifications": {
+            "title": "Notifications",
+            "body": "Let people know when someone replies. They can pick what’s worth a ping."
+          },
+          "websocket": {
+            "title": "Live updates",
+            "body": "See edits and replies as they happen. Your refresh key can finally retire."
+          },
+          "cron": {
+            "title": "Scheduled jobs",
+            "body": "Send a Monday digest on time, even if your team hits snooze."
+          },
+          "moderation": {
+            "title": "Moderation",
+            "body": "Review a report, hide spam or let a post stay. Try it on our very suspicious cat."
+          },
+          "ai": {
+            "title": "AI translation",
+            "body": "Let members read the same conversation in different languages."
+          },
+          "payments": {
+            "title": "Payments",
+            "body": "Take payments in your app and keep track of what’s been paid."
+          },
+          "search": {
+            "title": "Search",
+            "body": "Find that one helpful post from last winter. Even if nobody bookmarked it."
+          },
+          "passkeys": {
+            "title": "Security",
+            "body": "Let members sign in with a fingerprint or a face scan instead of another password."
+          },
+          "email": {
+            "title": "Email",
+            "body": "Send welcome messages and account updates that look like they came from you."
+          }
+        },
+        "schedule": {
+          "title": "Weekly digest",
+          "every_monday": "Every Monday",
+          "days": "MTWTFSS",
+          "scheduled": "Scheduled",
+          "sending": "Sending…",
+          "sent": "Digest sent"
+        },
+        "passkey": {
+          "title": "Passkey",
+          "sign_in": "Sign in",
+          "checking": "Checking…",
+          "welcome": "Welcome back!",
+          "phone": "Your phone",
+          "device": "This device"
+        },
+        "mail": {
+          "inbox": "Inbox",
+          "now": "now",
+          "subject": "Welcome, {name}!",
+          "body": "Confirm your email and join us for the next coffee tasting.",
+          "confirm": "Confirm email",
+          "confirmed": "Email confirmed"
+        },
+        "moderation": {
+          "report": "Report #{id}",
+          "resolved": "Resolved",
+          "possible_spam": "Possible spam",
+          "post": "Free biscuits! Meet me by the fridge.",
+          "approved": "Post approved",
+          "approved_text": "You’re on the guest list. Bring milk.",
+          "hidden": "Post hidden",
+          "hidden_text": "The biscuit black market is closed.",
+          "undo": "Undo decision",
+          "hide": "Hide",
+          "keep": "Keep"
+        }
+      },
+      "company": {
+        "kicker": "For your company",
+        "title": "More time for",
+        "accent": "your customers.",
+        "benefits": {
+          "setup": {
+            "title": "Spend less time on setup.",
+            "text": "Start with accounts, permissions and search in place. Your team can work on the reason people join."
+          },
+          "team": {
+            "title": "Give your team the keys.",
+            "text": "Editors can schedule updates. Moderators can handle reports. Nobody needs to borrow the admin password."
+          },
+          "till": {
+            "title": "Keep VitNode out of the till.",
+            "text": "Sell access or tickets without paying VitNode a share. Your payment provider’s fees still apply."
+          }
+        },
+        "checklist": {
+          "title": "Launch list",
+          "accounts": "Member accounts",
+          "permissions": "Permissions",
+          "search": "Search"
+        },
+        "roles": {
+          "moderator": "Moderator",
+          "editor": "Editor"
+        },
+        "receipt": {
+          "paid": "Payment received",
+          "ticket": "Class ticket",
+          "fee": "VitNode fee"
+        },
+        "more": "See how teams use VitNode"
+      },
+      "business": {
+        "kicker": "For your company",
+        "title": "What’s feeding",
+        "accent": "your SaaS bill?",
+        "lead": "VitNode: $0 license, 0% commission.",
+        "fields": {
+          "sales": "Monthly sales",
+          "rate": "Platform fee",
+          "server": "Hosting and database",
+          "ops": "Maintenance, email and AI",
+          "circle": "Community",
+          "ghost": "Publishing",
+          "weglot": "Translation",
+          "auth": "Sign-in",
+          "seats": "Support agents",
+          "seat": "Price per agent"
+        },
+        "period": {
+          "label": "Comparison period",
+          "month": "Month",
+          "year": "Year",
+          "per_month": "per month",
+          "per_year": "per year"
+        },
+        "outcome": {
+          "same": "Same cost",
+          "less": "less with VitNode",
+          "more": "more with VitNode"
+        },
+        "bill": {
+          "title": "Sample bill",
+          "item": "Item",
+          "helpdesk": "Helpdesk",
+          "fee": "Sales fee",
+          "hosting": "Hosting & upkeep"
+        },
+        "settings": {
+          "summary": "Edit costs and check sources",
+          "intro": "Monthly amounts in USD. On a free plan? Set it to zero. Both options keep the helpdesk.",
+          "support": "support",
+          "month": "month",
+          "reset": "Reset example",
+          "copy": "Copy calculation",
+          "copied": "Copied",
+          "clipboard_error": "Clipboard unavailable",
+          "note": "Example only. VitNode: $0 MIT license, 0% platform fee. Includes hosting, database, upkeep and helpdesk. Excludes setup, migration, tax and payment processing.",
+          "sources": "Starting example: Circle Business, Ghost Publisher and Zendesk Support Team at monthly equivalents, Weglot Pro estimated in USD, Auth0 Essentials for 500 active users and Patreon Standard. Ghost and Zendesk billed annually. These are sample tools, not required purchases or a feature-for-feature comparison."
+        }
+      },
+      "shelf": {
+        "kicker": "Ready-made plugins",
+        "title": "Add what fits.",
+        "browse": "Browse plugins",
+        "plugins": {
+          "forum": {
+            "line": "Give members a place to ask questions and share answers.",
+            "alt": "The forum topic feed sorted by top of the week, with a roasting topic that has photos and 10 points, next to the tree of forums and subforums."
+          },
+          "blog": {
+            "line": "Publish news and guides with your editorial team.",
+            "alt": "The blog index with a large featured article about cold brew, two smaller article cards and category labels on each cover photo."
+          }
+        },
+        "mystery": {
+          "pet": "Pet Tabby",
+          "send_home": "Send the kittens home",
+          "title": "Your plugin here",
+          "unlocked_title": "Purrmissions",
+          "lines": {
+            "0": "What’s missing from your app?",
+            "1": "Purr. That tickles.",
+            "2": "One more for a surprise…",
+            "3": "A secret club for people who pet the cat."
+          },
+          "build": "Build a plugin"
+        }
+      },
+      "faq": {
+        "kicker": "Frequently asked questions",
+        "title": "Before you",
+        "accent": "jump in.",
+        "docs": "Read the docs",
+        "tabby_label": "Ask Tabby for a tip",
+        "tips": {
+          "0": "I read the docs. Mostly by sitting on them.",
+          "1": "My job? Catch bugs. Occasionally a mouse.",
+          "2": "My favorite shortcut is Ctrl + Nap.",
+          "3": "You unlocked the night shift. It starts at 3 am."
+        },
+        "items": {
+          "included": {
+            "question": "What comes with VitNode?",
+            "answer": "Member accounts, roles, search, notifications and an admin panel come built in. Your team can focus on what makes your app different."
+          },
+          "developer": {
+            "question": "Do I need a developer?",
+            "answer": "Yes, for setup and custom features. After that, editors can publish pages and moderators can review reports without writing code."
+          },
+          "open_source": {
+            "question": "Is VitNode open source?",
+            "answer": "Yes, under the MIT license, so your business can use it commercially. VitNode takes no cut of your sales, and your community and its data stay yours."
+          },
+          "getting_started": {
+            "question": "How do I start?",
+            "answer": "Create an app with one command and try it on your computer. When you’re ready to launch, the docs walk your team through the next steps."
+          },
+          "plugins": {
+            "question": "What can a plugin add?",
+            "answer": "A member directory, a resource library or a voting board, for example. Each can use the same accounts and permissions."
+          },
+          "content_engine": {
+            "question": "What does the Content Engine do?",
+            "answer": "Your plugin defines what goes on a page. VitNode builds the editor for those fields, with options for drafts, translations and scheduled publishing."
+          },
+          "ai_build": {
+            "question": "Can AI help me build a plugin?",
+            "answer": "Yes. Copy a prompt from the plugin demos into your coding agent. Ask for a plan first, then have a developer review and test the code."
+          },
+          "ai_provider": {
+            "question": "Do I have to use a specific AI provider?",
+            "answer": "No. Choose a provider for each task, limit who can use it and set a budget. You can also leave AI off."
           }
         }
       }

@@ -44,6 +44,7 @@ export const getDocsPage = createServerFn({ method: 'GET' })
       ],
       description: page.data.description,
       githubUrl: docsGithubUrl(page.path),
+      implementation: page.data.implementation,
       markdownUrl: encodeMarkdownUrl(page.slugs),
       metaTitle: [page.data.title, ...titleTrail].join(' - '),
       path: page.path,

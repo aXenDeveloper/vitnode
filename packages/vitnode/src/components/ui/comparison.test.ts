@@ -18,16 +18,20 @@ describe("positionFromPointer", () => {
 });
 
 describe("positionFromKey", () => {
-  it("moves by 5% with the arrow keys and 10% with shift", () => {
-    expect(positionFromKey("ArrowRight", 50, false)).toBe(55);
-    expect(positionFromKey("ArrowLeft", 50, false)).toBe(45);
-    expect(positionFromKey("ArrowUp", 50, true)).toBe(60);
+  it.each([
+    ["ArrowRight", false, 51],
+    ["ArrowLeft", false, 49],
+    ["ArrowUp", true, 60],
+    ["PageUp", false, 60],
+    ["PageDown", false, 40],
+  ])("moves %s (shift: %s) to %d", (key, shiftKey, expected) => {
+    expect(positionFromKey(key, 50, shiftKey)).toBe(expected);
   });
 
   it("jumps to the ends with Home and End and never overshoots", () => {
     expect(positionFromKey("Home", 50, false)).toBe(0);
     expect(positionFromKey("End", 50, false)).toBe(100);
-    expect(positionFromKey("ArrowRight", 98, false)).toBe(100);
+    expect(positionFromKey("ArrowRight", 99.5, false)).toBe(100);
   });
 
   it("ignores other keys", () => {

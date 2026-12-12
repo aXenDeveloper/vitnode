@@ -1,6 +1,6 @@
 ---
 title: Copy Button
-description: A button that copies text to the clipboard, then swaps its icon for a check mark that draws itself.
+description: A button that copies text to the clipboard, morphs its "Copy" label into "Copied" and draws a check mark.
 icon: Copy
 ---
 
@@ -18,11 +18,15 @@ import { CopyButton } from '@vitnode/core/components/ui/copy-button'
 <CopyButton content="pnpm create vitnode-app@canary" />
 ```
 
-The check stays for `delay` (2000ms). Each new copy restarts the timer.
+On click the "Copy" label morphs into "Copied": the letters both words share
+stay put, the rest rise in or drop out, and the button tints. The copied state
+lasts for `delay` (2000ms). Each new copy restarts the timer.
 
-## With a label
+## With your own label
 
-Children show next to the icon and become the accessible name.
+Children replace the "Copy" / "Copied" label and become the accessible name. A
+string label morphs whenever it changes, so pair it with `copied` to morph your
+own wording.
 
 ```tsx
 <CopyButton content={inviteLink} variant="secondary">
@@ -32,8 +36,9 @@ Children show next to the icon and become the accessible name.
 
 ## Icon only
 
-Without children it's labelled "Copy" / "Copied". With several on a screen,
-give each its own `aria-label`.
+Icon sizes (`icon`, `icon-xs`, `icon-sm`, `icon-lg`) show only the icon, still
+tinting while copied. Screen readers hear "Copy" / "Copied". With several on a
+screen, give each its own `aria-label`.
 
 ```tsx
 <CopyButton
@@ -42,6 +47,17 @@ give each its own `aria-label`.
   size="icon-sm"
   variant="ghost"
 />
+```
+
+## Icon animation
+
+<Preview name="copy-button-icon" />
+
+`animation="icon"` drops the label and the tint and keeps only the icon swap.
+Without children it's an icon button.
+
+```tsx
+<CopyButton animation="icon" content={inviteLink} />
 ```
 
 ## Controlled
@@ -85,7 +101,8 @@ same error toast as a blocked clipboard.
 ## Accessibility
 
 - A polite live region announces "Copied".
-- With reduced motion, icons just fade and the check appears fully drawn.
+- With reduced motion, icons and the morph label just fade, and the check
+  appears fully drawn.
 - A blocked clipboard (say, on plain HTTP) shows an error toast.
 - `event.preventDefault()` in your own `onClick` skips the copy.
 
@@ -100,6 +117,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
         'Text written to the clipboard, or an async function that resolves it on click.',
       type: 'string | (() => Promise<string>)',
       required: true,
+    },
+    animation: {
+      description:
+        '`morph` shows a label that morphs from "Copy" to "Copied" and tints the button while copied. Icon sizes skip the label. `icon` swaps only the icon.',
+      type: "'icon' | 'morph'",
+      default: "'morph'",
     },
     copied: { description: 'Controls the copied state.', type: 'boolean' },
     onCopiedChange: {
@@ -118,11 +141,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
     size: {
       description:
-        'Button size. Default: `icon` without children, `default` with.',
+        'Button size. Default: `default`, or `icon` with `animation="icon"` and no children.',
       type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
     },
     'aria-label': {
-      description: 'Accessible name. Without children: "Copy" / "Copied".',
+      description:
+        'Accessible name. Defaults to the visible label, or "Copy" / "Copied" on icon buttons.',
       type: 'string',
     },
   }}

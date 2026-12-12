@@ -1,0 +1,222 @@
+.vn-plus .vn-section {
+  min-height: auto;
+  padding-block: clamp(4rem, 8vw, 8rem);
+}
+.vn-plus .vn-section > .vn-wrap:not(.vn-split) {
+  gap: 2.5rem;
+}
+.vn-plus .vn-section h2 {
+  max-width: 17ch;
+}
+.vn-plus .vn-copy > h2 span {
+  display: block;
+}
+.vn-plus .vn-section#screens {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding-bottom: clamp(4rem, 8vw, 8rem);
+}
+.vn-tour-controls button {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--card-foreground);
+  cursor: pointer;
+}
+.vn-tour-controls svg {
+  width: 1.25rem;
+  margin-inline: auto;
+}
+.vn-plus .vn-preview {
+  box-shadow: var(--vn-shadow);
+}
+.vn-blue {
+  --wash: var(--color-blue-500);
+}
+.vn-mint {
+  --wash: var(--color-emerald-500);
+}
+.vn-gold {
+  --wash: var(--color-amber-500);
+}
+.vn-rose {
+  --wash: var(--color-rose-500);
+}
+.vn-plus .vn-app-card {
+  --vn-radius: 1.5rem;
+  background:
+    radial-gradient(
+      ellipse at 50% 100%,
+      color-mix(in oklch, var(--wash) 20%, transparent),
+      transparent 78%
+    ),
+    var(--card);
+  padding: 1.25rem 0 0;
+  gap: 0.5rem;
+}
+.vn-app-card > :is(h3, p) {
+  padding-inline: 1.5rem;
+}
+.vn-app-card .vn-arrow {
+  color: var(--wash);
+}
+.vn-plus .vn-app-card::after {
+  background-image: radial-gradient(var(--wash) 1.5px, transparent 1.5px);
+}
+.vn-plus .vn-app-card::before {
+  mask-image: linear-gradient(transparent 8%, black 55%);
+}
+.vn-app-card > p {
+  padding-bottom: 1rem;
+}
+.vn-figure > div {
+  inset-inline: 1.5rem;
+}
+.vn-figure > div.absolute:not(.bottom-0) {
+  top: 0;
+}
+.vn-languages .vn-figure > div {
+  bottom: 1.5rem;
+}
+.vn-languages .vn-figure [role='group'] {
+  margin-inline: auto;
+}
+.vn-languages .vn-figure [role='group'] button {
+  min-height: 2.5rem;
+}
+.vn-languages .opacity-0 {
+  visibility: hidden;
+}
+.vn-languages .vn-figure .truncate:has(button) {
+  white-space: normal;
+  line-height: 1.5;
+}
+.vn-app-card:has(input[type='search']) .vn-figure {
+  height: 20rem;
+}
+@container (width < 19rem) {
+  .vn-figure > div {
+    inset-inline: 0.875rem;
+  }
+}
+.vn-figure:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: -3px;
+  border-radius: 1rem;
+}
+.vn-figure button:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.vn-studio {
+  container-type: inline-size;
+  background: color-mix(in srgb, var(--wash) 16%, var(--card));
+  color: var(--card-foreground);
+}
+.vn-paper {
+  width: min(14rem, 85%);
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.625rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--vn-rule);
+  border-radius: 1rem;
+  box-shadow: var(--vn-shadow);
+}
+.vn-badge {
+  transform-origin: 50% 50%;
+}
+.vn-badge:first-child {
+  transform: translateX(-53%) rotate(9deg);
+}
+.vn-badge:last-child {
+  transform: translateX(53%) rotate(-9deg);
+}
+@container (width < 20rem) {
+  .vn-studio .vn-badges {
+    scale: 0.85;
+  }
+}
+@container (width < 16rem) {
+  .vn-studio .vn-badges {
+    scale: 0.72;
+  }
+  .vn-studio .vn-paper {
+    padding: 0.875rem;
+  }
+}
+.vn-barcode {
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 6px,
+    currentColor 6px 7px,
+    transparent 7px 9px,
+    currentColor 9px 13px,
+    transparent 13px 15px
+  );
+  opacity: 0.5;
+}
+.vn-plus .vn-ai {
+  background: var(--vn-tone);
+  color: var(--foreground);
+}
+.vn-mystery[data-unlocked='true'] {
+  border-color: var(--primary);
+  background: var(--vn-tone);
+  color: var(--foreground);
+}
+.vn-plus :is(button, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (40rem <= width < 64rem) {
+  .vn-mystery {
+    grid-column: span 2;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .vn-tour-controls button:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .vn-plugin:hover h3 {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vn-in {
+    animation: vn-rise 260ms var(--vn-ease);
+  }
+  .vn-tour-controls button {
+    transition:
+      transform 150ms var(--vn-ease),
+      background-color 160ms ease-out;
+  }
+  .vn-tour-controls button:active {
+    transform: scale(0.97);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .vn-paper,
+  .vn-badge,
+  .vn-plugin-shot {
+    transition: transform 350ms var(--vn-ease);
+  }
+  .vn-studio:hover .vn-paper {
+    transform: translateY(-0.375rem) scale(1.05);
+  }
+  .vn-studio:hover .vn-badge:first-child {
+    transform: translateX(-56%) rotate(-2deg);
+  }
+  .vn-studio:hover .vn-badge:last-child {
+    transform: translateX(56%) rotate(2deg);
+  }
+  .vn-plugin:hover .vn-plugin-shot {
+    transform: translateY(-0.25rem) scale(1.04);
+  }
+}

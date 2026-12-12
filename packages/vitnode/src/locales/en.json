@@ -604,7 +604,20 @@
       "select_options": "Select options",
       "select_language": "Select language",
       "pick_color": "Pick a color",
-      "color_value": "Color value",
+      "color_picker": {
+        "copy": "Copy {format} color",
+        "area": "Saturation and brightness",
+        "area_value": "Saturation {saturation}%, brightness {brightness}%",
+        "hue": "Hue",
+        "hex": "Hex color",
+        "format": "Color format: {format}",
+        "eyedropper": "Pick a color from the screen",
+        "red": "Red",
+        "green": "Green",
+        "blue": "Blue",
+        "saturation": "Saturation",
+        "lightness": "Lightness"
+      },
       "color_presets": {
         "label": "Preset colors",
         "default": "Default",
@@ -653,10 +666,8 @@
         "any_format": "Any file type",
         "max_size": "Maximum file size: {size}",
         "count": "{used} of {max} files",
-        "drop": "Drop a file here",
-        "drop_many": "Drop files here",
-        "choose": "Choose file",
-        "choose_many": "Choose files",
+        "drop": "Drag and drop or browse a file",
+        "drop_many": "Drag and drop or browse files",
         "replace": "Replace file",
         "remove": "Remove file",
         "remove_named": "Remove {name}",
@@ -667,7 +678,7 @@
         "reorder_ended": "Dropped {name} in place {position} of {total}.",
         "reorder_cancelled": "Reordering cancelled. {name} is back in place {position} of {total}.",
         "stored": "Stored file",
-        "full": "This field holds at most {max} files. Remove one to add another.",
+        "limit_reached": "File limit reached",
         "uploading": "Uploading…",
         "errors": {
           "too_large": "That file is {size}. The maximum is {max}.",
@@ -1696,6 +1707,14 @@
               "enabled_toast": "Push is on",
               "enabled_toast_desc": "This browser can now get your notifications.",
               "enable_short": "Turn on"
+            },
+            "sound": {
+              "title": "Sound",
+              "desc": "A short chime on this device when a notification arrives while you're browsing.",
+              "on_toast": "Sound is on",
+              "on_toast_desc": "This device chimes for new notifications.",
+              "off_toast": "Sound is off",
+              "off_toast_desc": "New notifications arrive quietly on this device."
             },
             "email": {
               "title": "Email",
@@ -4134,6 +4153,7 @@
     "follow": {
       "follow": "Follow",
       "following": "Following",
+      "unfollow": "Unfollow",
       "undo": "Undo",
       "retry": "Try again",
       "group_label": "Follow",

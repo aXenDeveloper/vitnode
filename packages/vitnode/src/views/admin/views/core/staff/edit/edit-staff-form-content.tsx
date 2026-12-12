@@ -28,6 +28,7 @@ import type {
   StaffScopeIssue,
 } from "@/views/admin/views/core/staff/staff-model";
 
+import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -159,7 +160,9 @@ const ScopeSummary = ({
           </span>
         ) : null}
         <Button onClick={onEdit} size="xs" variant="outline">
-          {scope ? t("scope.change") : t("scope.choose")}
+          <ActionSwapText value={scope ? "change" : "choose"}>
+            {scope ? t("scope.change") : t("scope.choose")}
+          </ActionSwapText>
         </Button>
       </div>
       {issues.map(issue => (

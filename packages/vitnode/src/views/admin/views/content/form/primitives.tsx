@@ -7,6 +7,7 @@ import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { AutoFormSubmitButton } from "@/components/form/auto-form";
+import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 
 import { useContentForm } from "./context";
@@ -141,8 +142,12 @@ const ContentFormPublicationToggle = () => {
       title={tContent(`${action}.title`, { name: singular })}
     >
       <Button type="button" variant="outline">
-        <Icon />
-        {tContent(published ? "edit.unpublish" : "edit.publish")}
+        <ActionSwapIcon value={action}>
+          <Icon />
+        </ActionSwapIcon>
+        <ActionSwapText value={action}>
+          {tContent(published ? "edit.unpublish" : "edit.publish")}
+        </ActionSwapText>
       </Button>
     </ConfirmActionAlertDialog>
   );

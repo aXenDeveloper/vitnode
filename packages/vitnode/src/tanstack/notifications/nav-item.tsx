@@ -1,8 +1,8 @@
-import { BellIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { defineNavItem } from "@/lib/nav-items";
 import { NavActionHeaderButton } from "@/views/layouts/theme/header/nav-action";
+import { RingingBellIcon } from "@/views/layouts/theme/header/ringing-icon";
 
 import { NotificationsNavPanel, useNotificationsNavStatus } from "./bell";
 
@@ -16,7 +16,7 @@ export const notificationsNavItem = defineNavItem({
   description: "core.global.nav_items.notifications_desc",
   id: "notifications",
   title: "core.global.nav_items.notifications",
-  icon: BellIcon,
+  icon: RingingBellIcon,
   action: {
     panel: NotificationsNavPanel,
     useStatus: useNotificationsNavStatus,

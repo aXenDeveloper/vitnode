@@ -1,0 +1,282 @@
+.ce-page .vn-opening {
+  gap: clamp(1.25rem, 3svh, 2rem);
+}
+.ce-page .vn-hero h1 {
+  max-width: 22ch;
+  font-size: clamp(2.125rem, 8.6vw, 5.875rem);
+}
+.ce-page .vn-opening > p {
+  max-width: 63ch;
+}
+.ce-trust,
+.ce-trust > *,
+.ce-types,
+.ce-types button {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ce-trust {
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  color: var(--muted-foreground);
+}
+.ce-trust > * {
+  flex-wrap: nowrap;
+  text-align: left;
+}
+.ce-trust svg,
+.ce-types svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+}
+.ce-trust a {
+  min-height: 2.75rem;
+  color: var(--foreground);
+  text-underline-offset: 0.25rem;
+}
+.ce-section {
+  padding-block: clamp(3rem, 5vw, 5rem);
+  scroll-margin-top: 4rem;
+}
+.ce-section :is(button, summary) {
+  cursor: pointer;
+}
+.ce-section details > summary {
+  list-style: none;
+}
+.ce-section details > summary::-webkit-details-marker {
+  display: none;
+}
+.ce-section details[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.ce-section :is(button, a, input, summary):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.ce-section h2 {
+  font-size: clamp(2.125rem, 4.5vw, 4.125rem);
+  font-weight: 625;
+  line-height: 1.045;
+  letter-spacing: -0.056em;
+  text-wrap: balance;
+}
+.ce-studio p {
+  color: var(--muted-foreground);
+  max-width: 52ch;
+  line-height: 1.625;
+  text-wrap: pretty;
+  font-size: clamp(1rem, 1.4vw, 1.1875rem);
+}
+.ce-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem clamp(1.5rem, 4vw, 4rem);
+}
+.ce-types button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--vn-rule);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+.ce-types button[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+.ce-preview {
+  --ce-wash: #63adff;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1.5rem;
+  padding: clamp(1rem, 4vw, 4rem);
+  min-height: 32rem;
+  border-radius: 2rem;
+  background:
+    radial-gradient(ellipse at 25% 0%, var(--card), transparent 78%),
+    color-mix(in srgb, var(--ce-wash) 56%, var(--card));
+  color: var(--card-foreground);
+}
+.ce-preview[data-kind='1'] {
+  --ce-wash: #63d8b7;
+}
+.ce-preview[data-kind='2'] {
+  --ce-wash: #ffb267;
+}
+.ce-sheet {
+  width: min(100%, 28rem);
+  border: 1px solid var(--vn-rule);
+  border-radius: 1.5rem;
+  box-shadow: 0 1.5rem 3.5rem -1.25rem rgb(18 38 60 / 26%);
+}
+.ce-field {
+  display: flex;
+  align-items: center;
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--vn-rule);
+  border-radius: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  min-height: 2.75rem;
+}
+.ce-writing {
+  container-type: inline-size;
+}
+.ce-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  background: var(--vn-tone);
+  color: var(--muted-foreground);
+}
+.ce-tools button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  border-radius: 0.625rem;
+  font-weight: 500;
+}
+.ce-tools button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--vn-shadow);
+}
+.ce-tools button[aria-pressed='true'] svg {
+  color: var(--primary);
+}
+.ce-suggestion > span {
+  grid-area: 1 / 1;
+}
+@container (width < 24rem) {
+  .ce-suggestion {
+    min-height: 3lh;
+  }
+}
+@container (width < 18rem) {
+  .ce-suggestion {
+    min-height: 4lh;
+  }
+}
+@container (width >= 20rem) {
+  .ce-tools button {
+    flex-direction: row;
+    gap: 0.375rem;
+  }
+}
+.ce-totals,
+.ce-controls {
+  display: grid;
+  gap: 1rem;
+}
+.ce-totals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--vn-rule);
+}
+.ce-totals > div {
+  display: grid;
+  align-content: space-between;
+  gap: 0.25rem;
+}
+.ce-totals span {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.ce-totals strong {
+  font-size: clamp(1.125rem, 2vw, 1.625rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+.ce-estimate {
+  container-type: inline-size;
+  scroll-margin-top: 5rem;
+}
+.ce-bar {
+  transform-origin: left center;
+}
+@container (width >= 26rem) {
+  .ce-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width < 40rem) {
+  .ce-types button {
+    gap: 0.375rem;
+    padding-inline: 0.625rem;
+    font-size: 0.875rem;
+  }
+  .ce-preview {
+    gap: 0.75rem;
+    min-height: auto;
+    padding-block-end: 0.75rem;
+  }
+  .ce-totals > div:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ce-trust {
+    display: grid;
+    gap: 0.625rem;
+  }
+  .ce-page .vn-opening {
+    padding-bottom: 5rem;
+  }
+}
+@media (width >= 40rem) {
+  .ce-totals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ce-totals > div:not(:first-child) {
+    padding-inline-start: clamp(1rem, 4vw, 4rem);
+    border-left: 1px solid var(--vn-rule);
+  }
+}
+@media (width >= 60rem) {
+  .ce-studio {
+    grid-template-columns: 5fr 6fr;
+  }
+  .ce-preview {
+    align-self: stretch;
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+@media (hover: hover) {
+  .ce-tools button:hover {
+    color: var(--foreground);
+  }
+  .ce-trust a:hover {
+    text-decoration: underline;
+  }
+  .ce-types button[aria-pressed='false']:hover {
+    background: var(--vn-tone);
+    color: var(--foreground);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ce-in,
+  .ce-section details[open] > :not(summary) {
+    animation: vn-rise 200ms var(--vn-ease);
+  }
+  .ce-bar,
+  .ce-section summary svg:last-child {
+    transition: transform 165ms var(--vn-ease);
+  }
+  :is(.ce-tools, .ce-types) button:active {
+    transform: scale(0.97);
+  }
+}

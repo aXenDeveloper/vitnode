@@ -1,0 +1,127 @@
+.ps-center {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 1.75rem;
+}
+.ps-center .ps-copy {
+  justify-items: center;
+}
+.ps-center .ps-copy > div {
+  justify-content: center;
+}
+
+.ps-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 36rem);
+  container-type: inline-size;
+  padding-bottom: 1rem;
+}
+.ps-jade {
+  --ink: #064632;
+  --tint: #abffdc;
+  --paper: #32ca98;
+  --shade: #008f64;
+}
+.ps-rose {
+  --ink: #702538;
+  --tint: #ffd6da;
+  --paper: #ff7f97;
+  --shade: #df235b;
+}
+.ps-dock span {
+  display: grid;
+  place-items: center;
+  width: 13.6cqw;
+  aspect-ratio: 1;
+  border-radius: 27%;
+  color: var(--ink, #173649);
+  background: linear-gradient(155deg, var(--tint), var(--paper));
+  box-shadow:
+    inset 0 2px 3px #fff9,
+    0 1px 0 var(--shade),
+    0 0.6cqw 0 var(--shade),
+    0 1.7cqw 2cqw -1cqw var(--shade),
+    0 2cqw 4cqw #12305b1f;
+  transform-origin: 50% 140%;
+}
+.ps-dock svg {
+  width: 50%;
+  height: 50%;
+  stroke-width: 1.75;
+}
+.ps-dock span:first-child {
+  rotate: -20deg;
+  translate: 0 12%;
+  scale: 0.75;
+}
+.ps-dock span:nth-child(2) {
+  rotate: -14deg;
+  scale: 0.87;
+}
+.ps-dock span:nth-child(3) {
+  rotate: -7deg;
+  translate: 0 -10%;
+}
+.ps-dock span:nth-child(5) {
+  rotate: 7deg;
+  translate: 0 -10%;
+}
+.ps-dock span:nth-child(6) {
+  rotate: 14deg;
+  scale: 0.87;
+}
+.ps-dock span:last-child {
+  rotate: 20deg;
+  translate: 0 12%;
+  scale: 0.75;
+}
+.ps-dock .ps-logo {
+  --shade: #a7b6cd;
+  background: linear-gradient(145deg, #fff 40%, #e0e9f4);
+  width: 17cqw;
+  translate: 0 -16%;
+}
+.ps-dock img img {
+  width: 72%;
+}
+.ps-intro:has(.ps-dock) {
+  padding-top: clamp(4rem, 7vw, 7rem);
+  background: radial-gradient(
+    ellipse at 50% 28%,
+    color-mix(in srgb, var(--primary) 11%, transparent),
+    transparent 65%
+  );
+}
+.ps-sheet {
+  border-radius: 1.5rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--ps-hairline);
+  box-shadow:
+    0 2px 6px #1126460a,
+    0 1.5rem 3rem -1.5rem #11264638;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-dock span {
+    animation: ps-deal 0.55s var(--ps-ease) backwards;
+    transition: transform 240ms var(--ps-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ps-dock span:hover {
+      transform: translateY(-0.5rem) scale(1.1);
+    }
+  }
+  .ps-arrive {
+    animation: ps-enter 220ms var(--ps-ease);
+  }
+}
+@keyframes ps-deal {
+  from {
+    opacity: 0;
+    transform: translateY(1.75rem) scale(0.7);
+  }
+}

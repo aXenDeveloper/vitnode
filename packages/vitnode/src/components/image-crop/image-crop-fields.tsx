@@ -252,6 +252,7 @@ export const ImageCropFields = ({
       <div className="flex flex-col gap-3">
         <FileDropzone
           accept={crop.accept}
+          constraints={constraints}
           disabled={disabled}
           disabledLabel={t("drop")}
           onPick={crop.pick}
@@ -259,7 +260,6 @@ export const ImageCropFields = ({
           promptLabel={t("drop")}
           state={crop.error ? "error" : "idle"}
         />
-        <FileConstraintsLine {...constraints} />
         {crop.error ? <FileError>{crop.error}</FileError> : null}
       </div>
     );

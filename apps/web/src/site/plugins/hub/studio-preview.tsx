@@ -2,6 +2,10 @@
 // the design system's own card, badge and button. Every idea has a public page
 // and an admin view; all eight share one grid cell, so the window keeps the
 // height of the tallest and nothing around it moves on a switch.
+import {
+  ActionSwapIcon,
+  ActionSwapText,
+} from '@vitnode/core/components/ui/action-swap'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
@@ -30,31 +34,6 @@ import { IDEAS } from './content'
 export type PreviewView = 'admin' | 'public'
 
 /** Two labels in one cell: the button keeps the width of the longer one. */
-const SwapLabel = ({
-  isOn,
-  off,
-  on,
-}: {
-  isOn: boolean
-  off: string
-  on: string
-}) => (
-  <span className="inline-grid">
-    <span
-      aria-hidden={isOn}
-      className={cn('col-start-1 row-start-1', isOn && 'invisible')}
-    >
-      {off}
-    </span>
-    <span
-      aria-hidden={!isOn}
-      className={cn('col-start-1 row-start-1', !isOn && 'invisible')}
-    >
-      {on}
-    </span>
-  </span>
-)
-
 const Initials = ({ name }: { name: string }) => (
   <span
     aria-hidden
@@ -235,12 +214,16 @@ const EventsPage = ({
               size="sm"
               variant={isGoing ? 'success' : 'default'}
             >
-              {isGoing ? (
-                <CalendarCheck aria-hidden />
-              ) : (
-                <CalendarPlus aria-hidden />
-              )}
-              <SwapLabel isOn={isGoing} off="Going" on="You’re in" />
+              <ActionSwapIcon value={isGoing ? 'in' : 'going'}>
+                {isGoing ? (
+                  <CalendarCheck aria-hidden />
+                ) : (
+                  <CalendarPlus aria-hidden />
+                )}
+              </ActionSwapIcon>
+              <ActionSwapText value={isGoing ? 'in' : 'going'}>
+                {isGoing ? 'You’re in' : 'Going'}
+              </ActionSwapText>
             </Button>
           </div>
         </div>
@@ -378,8 +361,12 @@ const ChangelogPage = ({
             size="sm"
             variant={isFollowing ? 'secondary' : 'outline'}
           >
-            {isFollowing ? <BellRing aria-hidden /> : <Bell aria-hidden />}
-            <SwapLabel isOn={isFollowing} off="Follow" on="Following" />
+            <ActionSwapIcon value={isFollowing ? 'following' : 'follow'}>
+              {isFollowing ? <BellRing aria-hidden /> : <Bell aria-hidden />}
+            </ActionSwapIcon>
+            <ActionSwapText value={isFollowing ? 'following' : 'follow'}>
+              {isFollowing ? 'Following' : 'Follow'}
+            </ActionSwapText>
           </Button>
         </div>
       </article>

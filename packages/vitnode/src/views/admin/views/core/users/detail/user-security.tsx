@@ -19,6 +19,7 @@ import type { SsoConnectionsApi } from "@/views/auth/settings/sso/sso-connection
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DateFormat } from "@/components/date-format";
+import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import {
@@ -256,7 +257,9 @@ const PasswordSection = ({
         {canEdit && sso.data?.signIn.passwordEnabled === true && (
           <Dialog>
             <DialogTrigger render={<Button size="xs" variant="outline" />}>
-              {hasPassword ? t("passwordChange") : t("passwordAdd")}
+              <ActionSwapText value={hasPassword ? "change" : "add"}>
+                {hasPassword ? t("passwordChange") : t("passwordAdd")}
+              </ActionSwapText>
             </DialogTrigger>
             <EditSheetContent
               description={t("passwordDesc", { name: user.name })}

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
 import { useMultiLangSelected } from "@/components/form/fields/multi-lang-language";
+import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -250,7 +251,9 @@ export const AiSuggestionBody = ({
               {t("regenerate")}
             </Button>
             <Button onClick={onAccept} size="sm" type="button">
-              {targetEdited ? t("replace_anyway") : t("accept")}
+              <ActionSwapText value={targetEdited ? "replace" : "accept"}>
+                {targetEdited ? t("replace_anyway") : t("accept")}
+              </ActionSwapText>
             </Button>
           </>
         ) : (

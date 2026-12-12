@@ -5,6 +5,10 @@ import { notificationsStateChannel } from "@vitnode/api/ws/notifications";
 import { toast } from "sonner";
 
 import {
+  playNotificationSound,
+  useUnlockNotificationSound,
+} from "@/views/notifications/notification-sound";
+import {
   NOTIFICATION_TOAST_CLASS_NAME,
   NotificationToastBanner,
 } from "@/views/notifications/notification-toast-banner";
@@ -20,6 +24,7 @@ const NOTIFICATION_TOAST_DURATION_MS = 8000;
 const NewNotificationToastsForUser = ({ userId }: { userId: number }) => {
   const queryClient = useQueryClient();
   const actions = useNotificationActions(userId);
+  useUnlockNotificationSound();
 
   const showToast = async (notificationId: number) => {
     const page = await queryClient
@@ -28,6 +33,7 @@ const NewNotificationToastsForUser = ({ userId }: { userId: number }) => {
     const item = page?.items.find(entry => entry.id === notificationId);
     if (!item?.unread || TYPES_WITH_OWN_LIVE_TOAST.has(item.type)) return;
 
+    playNotificationSound();
     toast.custom(
       id => (
         <NotificationToastBanner

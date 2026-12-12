@@ -1,102 +1,73 @@
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { ArrowDown, Bot } from 'lucide-react'
-import { useEffect } from 'react'
+import {
+  ArrowDown,
+  Bell,
+  Bot,
+  CalendarDays,
+  CreditCard,
+  Languages,
+  Puzzle,
+  Vote,
+} from 'lucide-react'
 
-import { BUTTON, Eyebrow, staggerStyle } from '@/site/marketing/shared'
-
-import { HERO } from './content'
-
-const INTRO_KEY = 'vitnode-plugins-intro'
-/** Longer than the last entrance (the second plugin card), so none is cut short. */
-const INTRO_MS = 2000
-
-// Marks a visit that has already seen the entrance, before the first paint.
-const INTRO_SCRIPT = `try{if(sessionStorage.getItem('${INTRO_KEY}'))document.documentElement.dataset.hubSeen=''}catch{}`
-
-/** The entrance plays once per session, the way the home page's hero does. */
-const useIntroOnce = () => {
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(INTRO_KEY, '1')
-    } catch {
-      return
-    }
-
-    const timer = window.setTimeout(() => {
-      document.documentElement.dataset.hubSeen = ''
-    }, INTRO_MS)
-
-    return () => {
-      window.clearTimeout(timer)
-    }
-  }, [])
-}
-
-/** The headline, rising out of a mask line by line. */
-const HeroTitle = () => (
-  <h1
-    className="max-w-4xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl xl:text-6xl"
-    id="hub-title"
-  >
-    <span className="mk-hub-line">
-      <span style={staggerStyle(0)}>{HERO.title[0]}</span>
-    </span>{' '}
-    <span className="mk-hub-line text-primary">
-      <span style={staggerStyle(1)}>{HERO.title[1]}</span>
-    </span>
-  </h1>
+const Logo = () => (
+  <img alt="" height="80" src="/logo_vitnode_icon.svg" width="80" />
 )
 
-export const HubHero = () => {
-  useIntroOnce()
+const tiles = [
+  ['translations', Languages, 'ps-azure'],
+  ['polls', Vote, 'ps-amber'],
+  ['alerts', Bell, 'ps-rose'],
+  ['vitnode', Logo, 'ps-logo'],
+  ['events', CalendarDays, 'ps-azure'],
+  ['payments', CreditCard, 'ps-jade'],
+  ['plugins', Puzzle, 'ps-amber'],
+] as const
 
-  return (
-    <section
-      aria-labelledby="hub-title"
-      className="relative isolate overflow-hidden"
-    >
-      {/* Constant script that skips the entrance before paint; no user input. */}
-      {/* oxlint-disable-next-line react/no-danger */}
-      <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
-      <div aria-hidden className="mk-grid absolute inset-0 -z-10" />
-      <div className="container mx-auto flex flex-col items-center gap-6 px-4 pt-14 pb-4 text-center sm:px-6 sm:pt-20">
-        <Eyebrow className="mk-hub-rise">{HERO.eyebrow}</Eyebrow>
-        <HeroTitle />
-        <p
-          className="mk-hub-rise text-muted-foreground max-w-2xl text-lg leading-relaxed text-pretty"
-          style={staggerStyle(2)}
-        >
-          {HERO.lead}
+/** The top of /plugins: a dock of feature tiles over the headline and two calls to action. */
+export const HubHero = () => (
+  <section aria-label="Plugin introduction" className="ps-intro" id="hero">
+    <div className="ps-wrap ps-center">
+      <div aria-hidden className="ps-dock">
+        {tiles.map(([name, Icon, tone], index) => (
+          <span
+            className={tone}
+            key={name}
+            style={{ animationDelay: `${Math.abs(3 - index) * 55}ms` }}
+          >
+            <Icon />
+          </span>
+        ))}
+      </div>
+      <div className="ps-copy">
+        <h1>
+          Add a feature. <span className="block">Keep your app.</span>
+        </h1>
+        <p>
+          Give members what they ask for. Start with a ready-made plugin or
+          build your own with an AI agent.
         </p>
-        <div
-          className="mk-hub-rise flex flex-wrap justify-center gap-3"
-          style={staggerStyle(3)}
-        >
+        <div className="flex flex-wrap gap-3">
           <a
-            className={cn(
-              buttonVariants({ size: 'lg' }),
-              BUTTON,
-              'mk-press mk-step',
-            )}
+            className={cn(buttonVariants({ size: 'lg' }), 'ps-action')}
             href="#plugins"
           >
             <ArrowDown aria-hidden />
-            See official plugins
+            Browse plugins
           </a>
           <a
             className={cn(
               buttonVariants({ size: 'lg', variant: 'outline' }),
-              BUTTON,
-              'mk-press mk-step bg-card',
+              'ps-action',
             )}
             href="#build"
           >
             <Bot aria-hidden />
-            Build one with AI
+            Build with AI
           </a>
         </div>
       </div>
-    </section>
-  )
-}
+    </div>
+  </section>
+)

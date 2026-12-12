@@ -1,172 +1,99 @@
-import { Link } from '@tanstack/react-router'
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@vitnode/core/components/ui/accordion'
-import { BookOpen, Bot } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { BookOpen } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
-import { ReaderHeadline } from '@/site/home/illustrations/cat-moments'
-import { REPOSITORY_URL } from '@/site/marketing/links'
-import { GitHubIcon, MarketingSection } from '@/site/marketing/shared'
+import { HomePet } from '@/site/home/home-pet'
+import { More } from '@/site/home/sections/actions'
 
-const FAQ_ITEMS = [
-  'what',
-  'ready',
-  'non_dev',
-  'hosting',
+const questions = [
+  'included',
+  'developer',
+  'open_source',
+  'getting_started',
   'plugins',
-  'languages',
-  'ai',
-  'catch',
+  'content_engine',
+  'ai_build',
+  'ai_provider',
 ] as const
 
-/** Answers open on load. Replaced, never mutated, so one instance is shared. */
-const OPEN_ON_LOAD: ReadonlySet<unknown> = new Set([FAQ_ITEMS[0]])
-
-const LINK = 'text-primary font-medium underline-offset-4 hover:underline'
-
-/** A row under the headline: where to go when the answer is not in the list. */
-const HELP_LINK =
-  'text-muted-foreground hover:text-foreground relative flex w-fit items-center gap-2 text-sm underline-offset-4 transition-[color] duration-150 hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 [&_svg]:size-4.5 [&_svg]:shrink-0'
-
-const plainText = (chunks: string) => chunks
-
-export const FaqSection = () => {
+const Title = () => {
   const t = useTranslations('site.home.faq')
-  // Tabby reads the headline, and cheers each time the visitor opens an answer.
-  const open = useRef(OPEN_ON_LOAD)
-  const [found, setFound] = useState(0)
-
-  const structuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: FAQ_ITEMS.map((key) => ({
-      '@type': 'Question',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: t.markup(`items.${key}.answer`, {
-          code: plainText,
-          create: plainText,
-          setup: plainText,
-        }),
-      },
-      name: t(`items.${key}.question`),
-    })),
-  }
 
   return (
-    <MarketingSection
-      className="lg:grid lg:grid-cols-2 lg:gap-16"
-      id="faq"
-      labelledBy="faq-title"
-    >
-      {/* Stays in view on wide screens while the answers beside it open and close. */}
-      <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start">
-        <ReaderHeadline
-          burst={{ key: found, state: 'celebrate' }}
-          eyebrow={t('eyebrow')}
-          id="faq-title"
-          title={t.markup('title', {
-            mark: (chunks) => `<mark>${chunks}</mark>`,
-          })}
-        />
-        <p className="text-muted-foreground font-book max-w-lg text-lg leading-relaxed text-pretty">
-          {t('desc')}
-        </p>
-        <ul className="flex flex-col gap-3">
-          <li>
-            <Link className={HELP_LINK} params={{ _splat: 'dev' }} to="/docs/$">
-              <BookOpen aria-hidden />
-              {t('links.docs')}
-            </Link>
-          </li>
-          <li>
-            <a
-              className={HELP_LINK}
-              href={`${REPOSITORY_URL}/issues`}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <GitHubIcon />
-              {t('links.github')}
-            </a>
-          </li>
-          <li>
-            <a
-              className={HELP_LINK}
-              href="/llms-full.txt"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <Bot aria-hidden />
-              {t('links.ai')}
-            </a>
-          </li>
-        </ul>
-      </div>
+    <div className="vn-copy">
+      <span className="vn-kicker">{t('kicker')}</span>
+      <h2>
+        {t('title')} <span>{t('accent')}</span>
+      </h2>
+    </div>
+  )
+}
 
-      <Accordion
-        defaultValue={[FAQ_ITEMS[0]]}
-        hiddenUntilFound
-        onValueChange={(value: unknown[]) => {
-          if (value.some((item) => !open.current.has(item))) {
-            setFound((count) => count + 1)
-          }
+const Docs = () => {
+  const t = useTranslations('site.home.faq')
 
-          open.current = new Set(value)
-        }}
+  return (
+    <More href="/docs/dev">
+      <BookOpen aria-hidden className="size-4" />
+      {t('docs')}
+    </More>
+  )
+}
+
+const TIP_COUNT = 4
+
+const Tabby = () => {
+  const t = useTranslations('site.home.faq')
+  const [index, setIndex] = useState(0)
+  return (
+    <div className="flex items-center gap-3">
+      <HomePet
+        burst={{ key: index, state: 'love' }}
+        className="h-24 w-21 shrink-0"
+        label={t('tabby_label')}
+        onPress={() => setIndex((index + 1) % TIP_COUNT)}
+        state={index === 3 ? 'music' : 'thinking'}
+      />
+      <div
+        className="bg-muted text-foreground max-w-60 rounded-2xl rounded-bl-sm px-4 py-3 text-start text-sm leading-relaxed"
+        role="status"
       >
-        {FAQ_ITEMS.map((key) => (
-          <AccordionItem key={key} value={key}>
-            <AccordionTrigger className="cursor-pointer touch-manipulation gap-4 py-5 text-base underline-offset-4 hover:underline **:data-[slot=accordion-trigger-icon]:mt-0.5 **:data-[slot=accordion-trigger-icon]:size-5">
-              <span className="flex-1 text-pretty">
-                {t(`items.${key}.question`)}
-              </span>
+        <span className="vn-in block" key={index}>
+          {t(`tips.${index}`)}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+export const Index = () => {
+  const t = useTranslations('site.home.faq.items')
+
+  return (
+    <div className="vn-wrap vn-split vn-index">
+      <div className="flex flex-col items-start gap-6">
+        <Title />
+        <Tabby />
+        <Docs />
+      </div>
+      <Accordion defaultValue={[questions[0]]}>
+        {questions.map((id) => (
+          <AccordionItem key={id} value={id}>
+            <AccordionTrigger className="min-h-16 cursor-pointer items-center gap-4 text-start text-base leading-relaxed font-medium sm:text-lg">
+              {t(`${id}.question`)}
             </AccordionTrigger>
-            <AccordionContent className="ease-fluid text-muted-foreground max-w-prose pe-9 pb-5 text-base leading-relaxed text-pretty transition-[opacity,translate] delay-75 duration-300 in-data-ending-style:opacity-0 in-data-ending-style:delay-0 in-data-ending-style:duration-150 in-data-starting-style:translate-y-2 in-data-starting-style:opacity-0 motion-reduce:transition-none">
-              <p>
-                {t.rich(`items.${key}.answer`, {
-                  code: (chunks) => (
-                    <code className="bg-muted text-foreground rounded px-1 py-0.5 font-mono text-sm">
-                      {chunks}
-                    </code>
-                  ),
-                  create: (chunks) => (
-                    <Link
-                      className={LINK}
-                      params={{ _splat: 'dev/plugins/create' }}
-                      to="/docs/$"
-                    >
-                      {chunks}
-                    </Link>
-                  ),
-                  setup: (chunks) => (
-                    <Link
-                      className={LINK}
-                      params={{ _splat: 'dev/setup' }}
-                      to="/docs/$"
-                    >
-                      {chunks}
-                    </Link>
-                  ),
-                })}
-              </p>
+            <AccordionContent className="pr-6 pb-3 text-base">
+              <p>{t(`${id}.answer`)}</p>
             </AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>
-
-      <script
-        // oxlint-disable-next-line react/no-danger
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData).replaceAll('<', '\\u003c'),
-        }}
-        type="application/ld+json"
-      />
-    </MarketingSection>
+    </div>
   )
 }

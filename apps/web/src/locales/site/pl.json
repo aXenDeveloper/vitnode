@@ -1,46 +1,7 @@
 {
   "site": {
     "home": {
-      "content_engine": {
-        "eyebrow": "Content Engine",
-        "title": "Zdefiniuj raz w jednym pliku. <mark>VitNode zbuduje resztę.</mark>",
-        "description": "Przełącz opcję albo dodaj pole poniżej. Jedna definicja w TypeScript generuje tabele PostgreSQL, typowane endpointy API, edytor AdminCP, wyszukiwarkę i SEO automatycznie.",
-        "docs_link": "Jak działa Content Engine"
-      },
       "bento": {
-        "eyebrow": "W zestawie",
-        "title": "Od pierwszego powitania do <mark>pierwszej sprzedaży</mark>.",
-        "account": {
-          "title": "Jedno konto do wszystkiego, co robi Twoja społeczność.",
-          "desc": "Dodaj blog, forum albo płatny dostęp później. Każdy ma jeden login i jeden profil.",
-          "email": "E-mail",
-          "password": "Hasło",
-          "login": "Zaloguj",
-          "signed_in_as": "Zalogowano jako",
-          "menu": {
-            "profile": "Mój profil",
-            "files": "Moje pliki",
-            "settings": "Ustawienia",
-            "logout": "Wyloguj"
-          },
-          "members": {
-            "marta": "Marta"
-          },
-          "pages": {
-            "blog": "Blog",
-            "forum": "Forum",
-            "shop": "Sklep"
-          },
-          "article_title": "Wiosenne wydanie wtyczek",
-          "guest_comment": "Zaloguj się, aby komentować",
-          "comment": "Napisz komentarz…",
-          "plugins": "Wtyczki",
-          "topic_title": "Plany na weekendowy meetup",
-          "product_title": "Karnet wspierającego",
-          "reply": "Odpowiedz",
-          "points": "punkty",
-          "buy": "Kup teraz"
-        },
         "notifications": {
           "title": "Ludzie wracają bez reklam.",
           "desc": "Odpowiedzi, wzmianki i podsumowania e-mailem ściągają ich z powrotem.",
@@ -109,34 +70,6 @@
           "show_original": "Pokaż oryginał",
           "show_translation": "Pokaż tłumaczenie"
         },
-        "moderation": {
-          "title": "Bezpieczne miejsce, nawet gdy śpisz.",
-          "desc": "Zgłoszenia, rosnące ostrzeżenia i zatwierdzanie pierwszych wpisów.",
-          "columns": {
-            "new": "Nowe",
-            "progress": "W toku"
-          },
-          "unassigned": "Nieprzypisane",
-          "assignee": "Zofia",
-          "kinds": {
-            "topic": "Temat",
-            "comment": "Komentarz"
-          },
-          "reports": {
-            "spam": {
-              "reason": "Spam",
-              "title": "Tanie piece, kliknij tutaj"
-            },
-            "abuse": {
-              "reason": "Obraźliwe treści",
-              "title": "Odpowiedź w: Plany na weekend"
-            },
-            "rules": {
-              "reason": "Złamanie zasad",
-              "title": "Sprzedam używany młynek"
-            }
-          }
-        },
         "search": {
           "title": "Stare odpowiedzi zatrzymują nowe pytania.",
           "desc": "Użytkownicy znajdują odpowiedź już w trakcie pisania.",
@@ -198,158 +131,22 @@
           "license": "Open source na licencji MIT"
         }
       },
-      "faq": {
-        "eyebrow": "FAQ",
-        "title": "<mark>Dobre pytanie.</mark> Kot też o to pytał.",
-        "desc": "Krótkie odpowiedzi o tym, czym jest VitNode, czego potrzebuje do działania i na jakim jest etapie.",
-        "links": {
-          "docs": "Przeczytaj dokumentację",
-          "github": "Zapytaj na GitHubie",
-          "ai": "Dokumentacja dla agenta AI"
-        },
-        "items": {
-          "what": {
-            "question": "Czym jest VitNode?",
-            "answer": "To platforma open source do stron społeczności. Użytkownicy i role, publikowanie w Content Engine, wyszukiwarka, moderacja i panel administracyjny (AdminCP) działają od razu. Całość zbudowano na TanStack Start, Hono, Drizzle i PostgreSQL."
-          },
-          "ready": {
-            "question": "Czy mogę już dziś budować na VitNode 2.0?",
-            "answer": "Tak — cała ta strona (forum, blog, wyszukiwarka, dokumentacja i AdminCP) działa właśnie na VitNode 2.0. Ponieważ 2.0 jest w aktywnej wersji canary przed stabilnym wydaniem, między wersjami mogą pojawiać się zmiany API. Świetnie sprawdza się już dziś do prototypów, własnych wtyczek i społeczności early-access."
-          },
-          "non_dev": {
-            "question": "Nie jestem programistą. Czy mimo to zbuduję coś z VitNode?",
-            "answer": "Codzienną pracę wykonujesz w AdminCP, bez kodu. Instalacja i rozbudowa wymagają jednak terminala i tu przydaje się agent AI do kodowania, na przykład Claude Code: dokumentacja jest dostępna jako <code>llms-full.txt</code>, więc agent może ją przeczytać i przeprowadzić konfigurację razem z Tobą."
-          },
-          "hosting": {
-            "question": "Czego potrzebuje do działania?",
-            "answer": "Node.js 22+ lub Bun oraz PostgreSQL. Redis jest opcjonalny i przyspiesza cache. Generator może dodać plik Docker Compose z oboma. Zacznij od <setup>przewodnika instalacji</setup>."
-          },
-          "plugins": {
-            "question": "Jak dodać funkcje, których VitNode nie ma, na przykład forum, bloga albo płatne treści dla subskrybentów?",
-            "answer": "Za pomocą wtyczek. Oficjalne dodają bloga, forum i jednorazowe płatności przez Stripe. Gdy potrzebujesz czegoś własnego, CLI <code>vitnode</code> w kilka minut wygeneruje wtyczkę ze stronami, API, tabelami w bazie i ekranami AdminCP. Zobacz <create>Tworzenie wtyczki</create>."
-          },
-          "languages": {
-            "question": "Czy moja społeczność może mówić w kilku językach?",
-            "answer": "Tak. Interfejs jest przetłumaczony, a treści tłumaczysz pole po polu z językiem zapasowym, więc brak tłumaczenia nigdy nie zostawi pustej strony. Mapy witryny zawierają linki hreflang, dzięki czemu wyszukiwarki kierują każdego czytelnika do jego języka."
-          },
-          "ai": {
-            "question": "Z jakimi modelami AI działa i kto za nie płaci?",
-            "answer": "Z każdym modelem obsługiwanym przez Vercel AI SDK: OpenAI, Anthropic, Google i innymi. Używasz własnych kluczy, ustawiasz miesięczny budżet w AdminCP i decydujesz, które role mają dostęp do AI. Użytkownicy wydają punkty AI, więc nikt nie wyczerpie budżetu w jedno popołudnie."
-          },
-          "catch": {
-            "question": "Czy jest w tym jakiś haczyk?",
-            "answer": "2.0 to wciąż wersja canary, więc aktualizacje pojawiają się szybko aż do stabilnego wydania. Nie ma żadnych opłat licencyjnych, limitów użytkowników ani prowizji od przychodów — ani teraz, ani później."
-          }
-        }
-      },
       "hero": {
-        "agent_hint": "Wklej do Claude Code, Cursor albo Codex",
-        "agent_tab": "Agent AI",
-        "cli_hint": "Jedna komenda · Postgres + AdminCP gotowe",
         "copied": "Skopiowano",
-        "copy_agent_prompt": "Skopiuj prompt instalacji dla agenta AI",
         "copy_command": "Skopiuj komendę instalacji",
-        "description": "Koniec ze sklejaniem Discourse, Ghosta, Stripe i czterech osobnych loginów — albo trzema miesiącami pisania auth, ról, wyszukiwarki, tłumaczeń i AdminCP od zera. Jeden otwarty stos za jednym logowaniem.",
-        "install_with": "Zacznij od",
-        "live_demo": "Zobacz społeczność na żywo",
-        "live_pill": "VitNode 2.0 Preview · Ta strona działa na nim na żywo",
-        "proof": {
-          "database": "Twój PostgreSQL",
-          "license": "MIT · 0% prowizji",
-          "stack": "TanStack Start + Hono + Drizzle"
-        },
-        "scene": {
-          "all": {
-            "off": "Połącz wszystkie",
-            "on": "Zerwij mosty"
-          },
-          "bridge": "Most: {name}",
-          "captions": {
-            "blog": "Artykuły z komentarzami. Odpowiedzi i cotygodniowy e-mail sprowadzają czytelników z powrotem, bez płacenia za reklamy.",
-            "booking": "Użytkownicy rezerwują i opłacają Twój czas na wyspie, na którą i tak mogą przejść.",
-            "forum": "Użytkownicy odpowiadają sobie publicznie, a każda odpowiedź to strona, na którą wyszukiwarki kierują nowych ludzi.",
-            "members": "Pobieraj opłaty za wyspę tylko dla subskrybentów. Najchętniej dołączą ci, którzy są już jeden most dalej.",
-            "payments": "Wszystko, co zarobią Twoje wyspy, trafia na Twoje konto bankowe. VitNode nie pobiera prowizji.",
-            "people": "Tu mieszkają Twoi użytkownicy. Każda dodana wyspa dostaje most, a oni przechodzą go z kontem, które już mają.",
-            "shop": "Każdy, kto przechodzi przez most, jest już zalogowany, więc do zakupu nie trzeba drugiego konta."
-          },
-          "clear_skies": "Czyste niebo",
-          "cut": "Mosty opadły, a wyspa użytkowników jest wciąż pełna. Nikt nie stracił konta.",
-          "home": "Użytkownicy",
-          "lowered": "Most opada, wyspa tonie w chmurach. Użytkownicy wracają do siebie i zachowują swoje konta.",
-          "parts": {
-            "blog": "Blog",
-            "booking": "Rezerwacje",
-            "forum": "Forum",
-            "members": "Subskrypcje",
-            "payments": "Płatności",
-            "shop": "Sklep"
-          },
-          "react": {
-            "cloud": "Chmura odpływa. Nic nie stoi między Twoimi użytkownikami a kolejną wyspą.",
-            "flock": "Stado użytkowników leci na inną wyspę. Nikt nie potrzebuje nowego konta, żeby wpaść.",
-            "plank": "Deski uginają się pod stopami. Użytkownicy przechodzą z kontem, które już mają, bez drugiej rejestracji.",
-            "walker": "Przechodzi z kontem, które już ma."
-          }
-        },
         "start": "Stwórz aplikację",
-        "title": {
-          "accent": "w której żyje Twoja społeczność",
-          "lead": "Zbuduj aplikację,"
-        },
-        "source": "No dalej, ukradnij go (legalnie).",
-        "docs": "Dokumentacja",
-        "canary": "VitNode 2.0 · Canary · bardzo wczesna wersja"
-      },
-      "gallery": {
-        "eyebrow": "Co możesz zbudować",
-        "label": "Ekrany z aplikacji VitNode",
-        "show": "Pokaż ekran: {name}",
-        "previous": "Poprzedni ekran",
-        "next": "Następny ekran",
-        "pause": "Zatrzymaj pasek",
-        "play": "Uruchom pasek",
-        "shots": {
-          "forum": {
-            "label": "Forum",
-            "title": "Odpowiedz na pytanie raz.",
-            "line": "Forum je zapamięta, wyszukiwarki je znajdą, a Ty przestaniesz co poniedziałek pisać tę samą odpowiedź."
-          },
-          "topic": {
-            "label": "Temat",
-            "title": "Niech użytkownicy rozmawiają sami.",
-            "line": "Odpowiedzi, reakcje i punkty. Najlepsza odpowiedź wypływa na górę, a Ty nie musisz sędziować."
-          },
-          "blog": {
-            "label": "Blog",
-            "title": "Publikuj, kiedy śpisz.",
-            "line": "Napisz w niedzielę, zaplanuj na wtorek, zbierz pochwały w środę."
-          },
-          "shop": {
-            "label": "Sklep",
-            "title": "Zarabiaj bez niezręcznej faktury.",
-            "line": "Kasa Stripe dla użytkowników, którzy są już zalogowani. VitNode nie pobiera prowizji."
-          },
-          "profile": {
-            "label": "Użytkownicy",
-            "title": "Wiedz, kto jest stałym bywalcem.",
-            "line": "Role, reputacja i oś czasu każdego użytkownika, więc odróżnisz założyciela od kogoś, kto dołączył we wtorek."
-          },
-          "admin": {
-            "label": "Panel administratora",
-            "title": "Prowadź to bez dzwonienia po programistę.",
-            "line": "Artykuły, użytkownicy i role w jednym panelu administratora. Programista może zostać na urlopie."
-          }
-        }
+        "title_line1": "Twoja aplikacja.",
+        "title_line2": "Mniej tokenów.",
+        "description": "Konta, płatności, publikowanie i moderacja są już w VitNode. Własne wtyczki zbudujesz z agentem AI.",
+        "see_app": "Zobacz aplikację",
+        "play_background": "Wznów animację tła",
+        "pause_background": "Wstrzymaj animację tła",
+        "made_by": "Stworzone przez <author>{name}</author>",
+        "steal_code": "Ukradnij nasz kod",
+        "fewer_tokens": "Do {percent}% mniej tokenów AI"
       },
       "ai": {
-        "eyebrow": "AI w standardzie",
-        "title": "<mark>Jeden budżet</mark> zasila każdą funkcję AI. Wybierz jedną i zobacz ją.",
-        "description": "Ty wybierasz model i podajesz klucze. VitNode udostępnia je całej stronie i pilnuje limitu, który ustawisz, więc faktura nigdy nie jest niespodzianką.",
         "diagram": "OpenAI, Anthropic, Google Gemini albo dowolny inny podłączony model zasila jeden miesięczny budżet, a ten budżet zasila każdą funkcję AI poniżej.",
-        "features_label": "Funkcje AI",
-        "pause": "Zatrzymaj automatyczną zmianę funkcji",
-        "play": "Włącz automatyczną zmianę funkcji",
         "features": {
           "write": {
             "label": "Quick Ask",
@@ -387,143 +184,395 @@
           "unit": "miesięcznie",
           "using": "Korzysta teraz:",
           "waiting": "Czeka:",
-          "notice": "Miesięczny budżet został wykorzystany, więc nowe zadania AI czekają do kolejnego miesiąca albo do podniesienia limitu."
-        }
-      },
-      "companies": {
-        "eyebrow": "Przestań wynajmować społeczność",
-        "title": "Ile kosztuje sklejony stack SaaS vs <mark>własna platforma</mark>.",
-        "description": "Zaznacz funkcje, których potrzebujesz, i przesuń liczbę użytkowników. Platformy SaaS podnoszą rachunek za każdym razem, gdy rośniesz — VitNode zostaje przy $0 licencji na MIT.",
-        "meter": {
-          "members": "Aktywni użytkownicy",
-          "stack_label": "Zaznacz, czego potrzebuje społeczność",
-          "features": {
-            "forum": "Forum",
-            "blog": "Blog i CMS",
-            "memberships": "Płatny dostęp",
-            "search": "Wyszukiwarka",
-            "ai": "Tłumaczenia AI"
-          },
-          "saas_label": "Typowy sklejony stack SaaS",
-          "saas_unit": "/mies.",
-          "scratch_label": "Pisanie od zera",
-          "scratch_weeks": "~{weeks} tyg. pisania boilerplate’u",
-          "vitnode_label": "Licencja VitNode",
-          "vitnode_sub": "0% prowizji · Twój PostgreSQL",
-          "cost": "Koszt licencji",
-          "caption": "Próbowaliśmy sprawić, żeby ta liczba rosła. Odmówiła.",
-          "note": "Hosting i opcjonalne zapytania AI rozliczasz bezpośrednio ze swoimi dostawcami po kosztach."
+          "notice": "Miesięczny budżet został wykorzystany, więc nowe zadania AI czekają do kolejnego miesiąca albo do podniesienia limitu.",
+          "demo_spend": "Wydatki w demo: {amount}",
+          "used": "Wykorzystano {amount}"
         },
-        "values": {
-          "account": {
-            "title": "Jedno konto do każdego produktu",
-            "desc": "Forum, blog i sklep mają wspólne logowanie, z 15 dostawcami logowania i kluczami dostępu."
-          },
-          "control": {
-            "title": "Role i dzienniki audytu",
-            "desc": "Ustal rolami i uprawnieniami zespołu, kto co może, a potem sprawdź, kto to zrobił."
-          },
-          "stack": {
-            "title": "Zbudowany na znanym stosie",
-            "desc": "TanStack Start, Hono, Drizzle i PostgreSQL, więc Twój zespół przeczyta każdą linijkę."
-          },
-          "data": {
-            "title": "Twoje dane zostają Twoje",
-            "desc": "Użytkownicy, wpisy i płatności leżą w standardowym PostgreSQL, bez zamkniętego formatu."
-          },
-          "languages": {
-            "title": "Każdy język, w którym sprzedajesz",
-            "desc": "Tłumacz pole po polu z językiem zapasowym. Tłumaczenia AI mieszczą się w miesięcznym budżecie."
-          },
-          "code": {
-            "title": "Twoja roadmapa w Twoim kodzie",
-            "desc": "Wewnętrzne funkcje to wtyczki, które pisze i posiada Twój zespół albo Twój agent."
-          }
+        "kicker": "AI w Twoich wtyczkach",
+        "title": "Ustal budżet.",
+        "accent": "Bez niespodzianek.",
+        "description": "Przesuń miesięczny limit i uruchom kilka zadań. VitNode może zatrzymać zapytania, które przekroczyłyby budżet zespołu. To przykładowe koszty, nie cennik dostawców.",
+        "providers_label": "Przykładowi dostawcy AI",
+        "jobs": {
+          "translate": "Przetłumacz 50 odpowiedzi",
+          "alt": "Opisz 20 zdjęć",
+          "review": "Sprawdź 10 szkiców"
         },
-        "canary": "VitNode 2.0 to wersja canary. Testuj i prototypuj już teraz, a wdrożenie produkcyjne zaplanuj na stabilne wydanie.",
-        "solutions": "Zobacz wszystkie rozwiązania"
+        "over_limit": "Ponad limit",
+        "run": "Uruchom przykład",
+        "left": "Zostało {amount} w tym miesiącu",
+        "paused": "AI wstrzymane · Podnieś limit, aby wznowić",
+        "reset": "Resetuj",
+        "explore": "Poznaj akcje AI"
       },
       "pet": {
         "label": "Pogłaszcz Tabby’ego, kota VitNode",
         "nudge": "Strąć Tabby’ego z bloku",
         "hide": "Niech Tabby się schowa",
         "read": "Niech Tabby przeczyta nagłówek"
-      }
-    },
-    "plugins": {
-      "section": {
-        "eyebrow": "Wtyczki",
-        "title": "<mark>Forum</mark> dziś, <mark>blog</mark> jutro, reszta kiedy zechcesz.",
-        "description": "Każda wtyczka wnosi własne strony i ekrany w panelu administratora. Użytkownicy zostają przy koncie, które już mają, i nikt nie resetuje hasła.",
-        "views": "Ekrany wtyczki {name}",
-        "own": "Potrzebujesz czegoś, czego żadna z nich nie robi? Każda funkcja VitNode to wtyczka, a następna może być Twoja. Kot nie jest wtyczką.",
-        "own_link": "Jak działają wtyczki"
       },
-      "items": {
-        "forum": {
-          "name": "Forum",
-          "promise": "Użytkownicy odpowiadają sobie nawzajem, a każda odpowiedź staje się stroną, którą ludzie znajdują. Ty przestajesz być infolinią.",
-          "link": "Zobacz wtyczkę forum",
-          "heading": "Forum, na którym najlepsza odpowiedź sama wypływa na górę.",
-          "lead": "Tematy, odpowiedzi, reakcje i punkty w drzewie forów, które układasz po swojemu. Każda odpowiedź to publiczna strona, na którą wyszukiwarki mogą przysłać nowych ludzi.",
-          "views": {
-            "list": {
-              "label": "Lista tematów",
-              "text": "Gorące, nowe, aktywne albo najlepsze. Użytkownicy wybierają, jak czytają.",
-              "title": "Lista, która stawia dobre tematy na początku.",
-              "detail": "Użytkownicy sortują tematy: gorące, nowe, aktywne albo najlepsze, z tego tygodnia albo z całej historii. Drzewo forów stoi obok listy, więc nikt się nie gubi."
-            },
-            "page": {
-              "label": "Temat",
-              "text": "Odpowiedzi, reakcje i punkty w jednym wątku, z przyciskiem obserwowania dla tych, którzy muszą wiedzieć, jak to się skończy.",
-              "title": "Jedno pytanie, jedna strona, wszystkie odpowiedzi.",
-              "detail": "Punkty wynoszą przydatne odpowiedzi na górę, a reakcja dziękuje bez nowego wpisu. Kto obserwuje temat, dowiaduje się o każdej odpowiedzi."
-            },
-            "admin": {
-              "label": "Panel administratora",
-              "text": "Przeciągaj fora w drzewo o głębokości do czterech poziomów.",
-              "title": "Układaj fora, przeciągając je.",
-              "detail": "Zagnieżdżaj fora do czterech poziomów, zmieniaj kolejność ręcznie i zdecyduj, kto publikuje od razu. Programista nie jest do tego potrzebny."
-            },
-            "extra": {
-              "label": "Pojedyncze forum",
-              "text": "Każde forum ma okładkę, opis i własny przycisk obserwowania.",
-              "title": "Każde forum ma własne drzwi wejściowe.",
-              "detail": "Okładka, opis, liczba tematów i komentarzy oraz przycisk obserwowania dla tych, którzy przyszli tylko po espresso."
-            }
+      "agent": {
+        "copy_prompt": "Skopiuj prompt dla agenta",
+        "copied": "Skopiowano prompt",
+        "fallback": "Zaznacz i skopiuj prompt ręcznie:"
+      },
+      "studio": {
+        "kicker": "Wtyczki i Content Engine",
+        "title": "Ty wybierasz.",
+        "accent": "Kot nadzoruje.",
+        "description": "Content Engine obsługuje formularze, zapis danych i uprawnienia. Wypróbuj asystenta pisania i skopiuj prompt dla agenta AI z wybranymi funkcjami.",
+        "types_label": "Typ wtyczki",
+        "features_label": "Funkcje wtyczki",
+        "types": {
+          "jobs": {
+            "label": "Oferty pracy",
+            "name": "Tester kartonów",
+            "write": "Zarabiaj na siedzeniu w kartonach. Praca z kanapy za dwie puszki dziennie. Zamiast CV pokaż wąsy.",
+            "shorten": "Testuj kartony z kanapy za dwie puszki dziennie.",
+            "review": "Dwie puszki czego? Tabby chce znać smak, zanim podpisze umowę.",
+            "field1": "Miejsce pracy",
+            "value1": "Na kanapie",
+            "field2": "Wynagrodzenie",
+            "value2": "2 puszki dziennie"
+          },
+          "courses": {
+            "label": "Kursy",
+            "name": "Drzemka na etacie",
+            "write": "W dziewięć minut prof. Tabby nauczy Cię spać na spotkaniu z włączoną kamerą.",
+            "shorten": "Drzemka na spotkaniu w 9 minut z prof. Tabbym.",
+            "review": "Dodaj listę rzeczy na zajęcia. Czy trzeba przynieść własny ciepły laptop?",
+            "field1": "Prowadzi",
+            "value1": "Prof. Tabby",
+            "field2": "Czas",
+            "value2": "9 min"
+          },
+          "catalog": {
+            "label": "Katalog",
+            "name": "Karton premium",
+            "write": "Pro Max ma cztery rogi do gryzienia. Wreszcie karton bez zbędnej zabawki w środku.",
+            "shorten": "Pro Max. Cztery rogi do gryzienia. Zero zbędnych zabawek.",
+            "review": "Dodaj wymiary wewnętrzne. Tabby chce wiedzieć, czy się zmieści.",
+            "field1": "Model",
+            "value1": "Pro Max",
+            "field2": "Cena",
+            "value2": "349 zł"
           }
         },
-        "blog": {
-          "name": "Blog",
-          "promise": "Publikuj ze szkicami, planowaniem i tłumaczeniem każdego pola. Samo pisanie zostaje po Twojej stronie.",
-          "link": "Zobacz wtyczkę bloga",
-          "heading": "Blog, który publikuje, kiedy śpisz.",
-          "lead": "Artykuły z kategoriami, kilkoma autorami, okładkami i komentarzami. Napisz szkic w niedzielę, zaplanuj go na wtorek i przetłumacz pole po polu.",
-          "views": {
-            "list": {
-              "label": "Strona bloga",
-              "text": "Najnowszy artykuł na pierwszym planie, pozostałe obok, z kategoriami.",
-              "title": "Strona główna, którą otwiera najnowszy artykuł.",
-              "detail": "Najnowszy artykuł dostaje dużą okładkę, a wcześniejsze ustawiają się obok. Każda kategoria ma własną stronę."
-            },
-            "page": {
-              "label": "Artykuł",
-              "text": "Okładka, autorzy, spis treści i komentarze, dla czytelników z opinią.",
-              "title": "Strona artykułu zrobiona do czytania.",
-              "detail": "Okładka, autorzy, czas czytania i spis treści. Użytkownicy komentują pod artykułem z kontem, które już mają."
-            },
-            "admin": {
-              "label": "Panel administratora",
-              "text": "Szkice i opublikowane artykuły na jednej liście, z filtrami na zapomniane szkice.",
-              "title": "Wszystkie artykuły na jednej liście.",
-              "detail": "Przeszukuj listę, filtruj ją po statusie i widoczności i sprawdzaj, kto co napisał. Szkice stoją obok opublikowanych artykułów."
-            },
-            "extra": {
-              "label": "Edytor",
-              "text": "Każde pole ma przełącznik języka, a szkic ma prywatny link do podglądu.",
-              "title": "Napisz raz, tłumacz pole po polu.",
-              "detail": "Tytuł, adres i treść mają własny przełącznik języka. Zapisz szkic, wyślij prywatny link do podglądu albo zaplanuj publikację na później."
-            }
+        "features": {
+          "drafts": "Wersje robocze",
+          "translations": "Tłumaczenia",
+          "members": "Tylko dla zalogowanych",
+          "assistant": "Asystent pisania AI"
+        },
+        "assistant": {
+          "preview": "Przykładowa sugestia AI",
+          "write": "Napisz",
+          "shorten": "Skróć",
+          "review": "Sprawdź"
+        },
+        "field_title": "Tytuł",
+        "translatable": "Do tłumaczenia",
+        "one_language": "Jeden język",
+        "members_only": "Tylko dla zalogowanych",
+        "public": "Dostęp publiczny",
+        "save_draft": "Zapisz szkic przed publikacją",
+        "publish_on_save": "Publikuj po zapisaniu",
+        "approved": "Zatwierdzono odciskiem łapy.",
+        "sample": "Przykładowy formularz · Content Engine",
+        "explore": "Poznaj Content Engine",
+        "estimate": {
+          "agent": "Agent · definicja TS",
+          "scratch_equivalent": "Odpowiednik od zera",
+          "example": "Symulacja · tokeny",
+          "lines": "~{count} linii",
+          "fewer": "{percent}% mniej",
+          "tokens": "{count} tokenów",
+          "from_scratch": "Od zera",
+          "adjust": "Zmień założenia symulacji",
+          "controls": {
+            "plugin": "Definicja wtyczki · linie TS",
+            "manual": "Kod od zera · linie",
+            "density": "Tokeny na linię",
+            "context": "Wspólny kontekst · tokeny"
+          },
+          "difference": "Różnica: {count} tokenów ({percent}%).",
+          "note": "To przykład, nie pomiar. Liczymy kontekst + linie × tokeny na linię. Porównujemy kod obsługi treści bez wspólnych ekranów klienta, poprawek i kosztu narzędzi. VitNode udostępnia gotowe funkcje, nie zapisuje tylu linii w projekcie.",
+          "reset": "Przywróć przykład"
+        }
+      },
+      "tour": {
+        "kicker": "Wycieczka po aplikacji",
+        "title": "Zajrzyj do VitNode.",
+        "play": "Wznów pokaz",
+        "pause": "Wstrzymaj pokaz",
+        "previous": "Poprzedni ekran",
+        "next": "Następny ekran",
+        "screens_label": "Ekrany aplikacji",
+        "choose": "Wybierz ekran",
+        "show": "Pokaż: {title}",
+        "shots": {
+          "dashboard": {
+            "title": "Pulpit",
+            "line": "Zobacz, co dzieje się w całej aplikacji.",
+            "alt": "Pulpit AdminCP z paskiem bocznym z sekcjami Core, Blog i Example plugin, widżetem prywatnych notatek i widżetem wysyłania powiadomień."
+          },
+          "profile": {
+            "title": "Profil użytkownika",
+            "line": "Daj każdemu własne miejsce w aplikacji.",
+            "alt": "Profil użytkownika ze zdjęciem w tle, awatarem, rolą, datą dołączenia i reputacją, obok osi czasu z ostatnimi reakcjami i komentarzami."
+          },
+          "roles": {
+            "title": "Role",
+            "line": "Zdecyduj, co może każdy zespół.",
+            "alt": "Ekran Role z rolami Moderator, Administrator, Member i Guest, liczbą użytkowników i datami aktualizacji."
+          },
+          "integrations": {
+            "title": "Integracje",
+            "line": "Podłącz narzędzia, których już używasz.",
+            "alt": "Ekran Integracje z kartami stanu dla AI, WebSocket, Redis, e-maila, przechowywania plików, zadań cron, podglądu treści i kolejki zadań."
+          },
+          "login": {
+            "title": "Strona logowania",
+            "line": "Jedno logowanie i każdy jest z powrotem.",
+            "alt": "Publiczna strona logowania z polami e-mail i hasło oraz przyciskami Discord, Google i Facebook."
+          }
+        }
+      },
+      "features": {
+        "kicker": "W zestawie z VitNode",
+        "title": "Dziewięć funkcji, których nie musisz budować.",
+        "cards": {
+          "notifications": {
+            "title": "Powiadomienia",
+            "body": "Daj znać, gdy ktoś odpowie. Każdy sam wybiera, co jest warte powiadomienia."
+          },
+          "websocket": {
+            "title": "Aktualizacje na żywo",
+            "body": "Zmiany i odpowiedzi widać od razu. Klawisz F5 może wreszcie przejść na emeryturę."
+          },
+          "cron": {
+            "title": "Zaplanowane zadania",
+            "body": "Poniedziałkowe podsumowanie wychodzi na czas, nawet gdy zespół wciska drzemkę."
+          },
+          "moderation": {
+            "title": "Moderacja",
+            "body": "Przejrzyj zgłoszenie, ukryj spam albo zostaw post. Sprawdź to na naszym bardzo podejrzanym kocie."
+          },
+          "ai": {
+            "title": "Tłumaczenie AI",
+            "body": "Każdy czyta tę samą rozmowę w swoim języku."
+          },
+          "payments": {
+            "title": "Płatności",
+            "body": "Przyjmuj płatności w aplikacji i miej pod kontrolą, co zostało opłacone."
+          },
+          "search": {
+            "title": "Wyszukiwanie",
+            "body": "Znajdź ten jeden pomocny post z zeszłej zimy. Nawet jeśli nikt go nie zapisał."
+          },
+          "passkeys": {
+            "title": "Bezpieczeństwo",
+            "body": "Logowanie odciskiem palca albo skanem twarzy zamiast kolejnego hasła."
+          },
+          "email": {
+            "title": "E-mail",
+            "body": "Wysyłaj powitania i informacje o koncie, które wyglądają, jakby pochodziły od Ciebie."
+          }
+        },
+        "schedule": {
+          "title": "Tygodniowe podsumowanie",
+          "every_monday": "Co poniedziałek",
+          "days": "PWŚCPSN",
+          "scheduled": "Zaplanowano",
+          "sending": "Wysyłanie…",
+          "sent": "Wysłano podsumowanie"
+        },
+        "passkey": {
+          "title": "Klucz dostępu",
+          "sign_in": "Zaloguj się",
+          "checking": "Sprawdzanie…",
+          "welcome": "Witaj ponownie!",
+          "phone": "Twój telefon",
+          "device": "To urządzenie"
+        },
+        "mail": {
+          "inbox": "Odebrane",
+          "now": "teraz",
+          "subject": "Witaj, {name}!",
+          "body": "Potwierdź e-mail i dołącz do nas na kolejnej degustacji kawy.",
+          "confirm": "Potwierdź e-mail",
+          "confirmed": "E-mail potwierdzony"
+        },
+        "moderation": {
+          "report": "Zgłoszenie #{id}",
+          "resolved": "Rozwiązano",
+          "possible_spam": "Możliwy spam",
+          "post": "Darmowe ciasteczka! Czekam przy lodówce.",
+          "approved": "Post zatwierdzony",
+          "approved_text": "Jesteś na liście gości. Przynieś mleko.",
+          "hidden": "Post ukryty",
+          "hidden_text": "Czarny rynek ciasteczek zamknięty.",
+          "undo": "Cofnij decyzję",
+          "hide": "Ukryj",
+          "keep": "Zostaw"
+        }
+      },
+      "company": {
+        "kicker": "Dla Twojej firmy",
+        "title": "Więcej czasu",
+        "accent": "dla Twoich klientów.",
+        "benefits": {
+          "setup": {
+            "title": "Mniej czasu na konfigurację.",
+            "text": "Konta, uprawnienia i wyszukiwanie są gotowe od startu. Zespół może zająć się tym, po co ludzie do Was przychodzą."
+          },
+          "team": {
+            "title": "Daj zespołowi klucze.",
+            "text": "Redaktorzy planują publikacje. Moderatorzy zajmują się zgłoszeniami. Nikt nie musi pożyczać hasła administratora."
+          },
+          "till": {
+            "title": "VitNode nie sięga do Twojej kasy.",
+            "text": "Sprzedawaj dostęp lub bilety bez oddawania VitNode prowizji. Opłaty operatora płatności nadal obowiązują."
+          }
+        },
+        "checklist": {
+          "title": "Lista startowa",
+          "accounts": "Konta użytkowników",
+          "permissions": "Uprawnienia",
+          "search": "Wyszukiwanie"
+        },
+        "roles": {
+          "moderator": "Moderator",
+          "editor": "Redaktor"
+        },
+        "receipt": {
+          "paid": "Płatność otrzymana",
+          "ticket": "Bilet na zajęcia",
+          "fee": "Opłata VitNode"
+        },
+        "more": "Zobacz, jak zespoły używają VitNode"
+      },
+      "business": {
+        "kicker": "Dla Twojej firmy",
+        "title": "Ile przepalasz",
+        "accent": "w piecu SaaS?",
+        "lead": "VitNode: licencja $0, prowizja 0%.",
+        "fields": {
+          "sales": "Sprzedaż miesięczna",
+          "rate": "Prowizja platformy",
+          "server": "Hosting i baza danych",
+          "ops": "Utrzymanie, e-mail i AI",
+          "circle": "Społeczność",
+          "ghost": "Publikacje",
+          "weglot": "Tłumaczenia",
+          "auth": "Logowanie",
+          "seats": "Osoby w helpdesku",
+          "seat": "Cena za osobę"
+        },
+        "period": {
+          "label": "Okres porównania",
+          "month": "Miesiąc",
+          "year": "Rok",
+          "per_month": "miesięcznie",
+          "per_year": "rocznie"
+        },
+        "outcome": {
+          "same": "Koszty są równe",
+          "less": "mniej z VitNode",
+          "more": "więcej z VitNode"
+        },
+        "bill": {
+          "title": "Przykładowy rachunek",
+          "item": "Pozycja",
+          "helpdesk": "Helpdesk",
+          "fee": "Prowizja",
+          "hosting": "Hosting i utrzymanie"
+        },
+        "settings": {
+          "summary": "Zmień kwoty i sprawdź źródła",
+          "intro": "Kwoty miesięczne w USD. Masz darmowy plan? Ustaw zero. Helpdesk zostawiamy w obu opcjach.",
+          "support": "pomoc",
+          "month": "miesiąc",
+          "reset": "Przywróć przykład",
+          "copy": "Kopiuj wyliczenie",
+          "copied": "Skopiowano",
+          "clipboard_error": "Brak dostępu do schowka",
+          "note": "Symulacja. VitNode: licencja MIT $0, prowizja 0%. Wliczamy hosting, bazę, utrzymanie i helpdesk. Osobno: wdrożenie, migracja, podatki i opłaty operatora płatności.",
+          "sources": "Punkt wyjścia: Circle Business, Ghost Publisher i Zendesk Support Team w przeliczeniu na miesiąc, Weglot Pro w przybliżeniu w USD, Auth0 Essentials dla 500 aktywnych użytkowników oraz Patreon Standard. Ghost i Zendesk przy płatności rocznej. To przykładowy zestaw, nie lista wymaganych usług ani porównanie wszystkich funkcji."
+        }
+      },
+      "shelf": {
+        "kicker": "Gotowe wtyczki",
+        "title": "Dodaj to, co pasuje.",
+        "browse": "Przeglądaj wtyczki",
+        "plugins": {
+          "forum": {
+            "line": "Miejsce, gdzie ludzie zadają pytania i dzielą się odpowiedziami.",
+            "alt": "Lista tematów forum posortowana według najlepszych w tygodniu, z tematem o paleniu kawy ze zdjęciami i 10 punktami, obok drzewa forów i podforów."
+          },
+          "blog": {
+            "line": "Publikuj aktualności i poradniki razem z redakcją.",
+            "alt": "Strona główna bloga z dużym wyróżnionym artykułem o cold brew, dwiema mniejszymi kartami artykułów i etykietami kategorii na każdym zdjęciu."
+          }
+        },
+        "mystery": {
+          "pet": "Pogłaszcz Tabby’ego",
+          "send_home": "Odeślij kociaki do domu",
+          "title": "Tu Twoja wtyczka",
+          "unlocked_title": "Mruczuprawnienia",
+          "lines": {
+            "0": "Czego brakuje w Twojej aplikacji?",
+            "1": "Mrr. To łaskocze.",
+            "2": "Jeszcze raz, a będzie niespodzianka…",
+            "3": "Tajny klub dla tych, którzy głaszczą kota."
+          },
+          "build": "Zbuduj wtyczkę"
+        }
+      },
+      "faq": {
+        "kicker": "Najczęstsze pytania",
+        "title": "Zanim",
+        "accent": "zaczniesz.",
+        "docs": "Przeczytaj dokumentację",
+        "tabby_label": "Poproś Tabby’ego o radę",
+        "tips": {
+          "0": "Czytam dokumentację. Głównie na niej siedząc.",
+          "1": "Moja praca? Łapać bugi. Czasem mysz.",
+          "2": "Mój ulubiony skrót to Ctrl + Drzemka.",
+          "3": "Odblokowano nocną zmianę. Zaczyna się o 3 w nocy."
+        },
+        "items": {
+          "included": {
+            "question": "Co dostaję z VitNode?",
+            "answer": "Konta użytkowników, role, wyszukiwanie, powiadomienia i panel administratora są wbudowane. Twój zespół może skupić się na tym, co wyróżnia Waszą aplikację."
+          },
+          "developer": {
+            "question": "Czy potrzebuję programisty?",
+            "answer": "Tak, do konfiguracji i własnych funkcji. Potem redaktorzy publikują strony, a moderatorzy przeglądają zgłoszenia bez pisania kodu."
+          },
+          "open_source": {
+            "question": "Czy VitNode jest open source?",
+            "answer": "Tak, na licencji MIT, więc Twoja firma może używać go komercyjnie. VitNode nie bierze prowizji od Twojej sprzedaży, a społeczność i jej dane należą do Ciebie."
+          },
+          "getting_started": {
+            "question": "Jak zacząć?",
+            "answer": "Stwórz aplikację jedną komendą i wypróbuj ją na swoim komputerze. Gdy przyjdzie czas na start, dokumentacja przeprowadzi Twój zespół przez kolejne kroki."
+          },
+          "plugins": {
+            "question": "Co może dodać wtyczka?",
+            "answer": "Na przykład katalog użytkowników, bibliotekę materiałów albo tablicę głosowań. Każda korzysta z tych samych kont i uprawnień."
+          },
+          "content_engine": {
+            "question": "Co robi Content Engine?",
+            "answer": "Twoja wtyczka określa, co trafia na stronę. VitNode buduje edytor dla tych pól, z opcjami szkiców, tłumaczeń i publikacji z harmonogramem."
+          },
+          "ai_build": {
+            "question": "Czy AI pomoże mi zbudować wtyczkę?",
+            "answer": "Tak. Skopiuj prompt z demonstracji wtyczek do swojego agenta AI. Najpierw poproś o plan, a potem niech programista przejrzy i przetestuje kod."
+          },
+          "ai_provider": {
+            "question": "Czy muszę korzystać z konkretnego dostawcy AI?",
+            "answer": "Nie. Wybierz dostawcę do każdego zadania, ogranicz, kto może z niego korzystać, i ustal budżet. Możesz też w ogóle wyłączyć AI."
           }
         }
       }

@@ -1,10 +1,12 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 
+import { withoutHmrTimestamp } from '@/lib/without-hmr-timestamp'
 import { marketingHead } from '@/site/marketing/metadata'
 import { SolutionBreadcrumb } from '@/site/solutions/breadcrumb'
 import { findSolutionEntry, solutionPageMeta } from '@/site/solutions/catalog'
 import { findSolution } from '@/site/solutions/data'
 import { SolutionPage } from '@/site/solutions/solution-page'
+import css from '@/site/solutions/solutions.css?url'
 
 const SolutionRoute = () => {
   const { slug } = Route.useLoaderData()
@@ -12,13 +14,21 @@ const SolutionRoute = () => {
 
   if (!solution) return null
 
-  return <SolutionPage solution={solution} />
+  return <SolutionPage key={slug} solution={solution} />
 }
 
 const headFor = (slug: string, locale: string) => {
   const solution = findSolutionEntry(slug)
 
-  return solution ? marketingHead(solutionPageMeta(solution), { locale }) : {}
+  if (!solution) return {}
+  const head = marketingHead(solutionPageMeta(solution), { locale })
+  return {
+    ...head,
+    links: [
+      ...head.links,
+      { href: withoutHmrTimestamp(css), rel: 'stylesheet' },
+    ],
+  }
 }
 
 export const Route = createFileRoute('/_main/solutions/$slug')({

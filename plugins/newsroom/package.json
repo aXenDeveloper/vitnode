@@ -32,12 +32,12 @@
     "@vitnode/core": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
-    "hono": "^5.0.0",
-    "lucide-react": "^1.89.0",
+    "hono": "^5.0.1",
+    "lucide-react": "^1.90.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
-    "use-intl": "^4.16.0",
+    "use-intl": "^4.16.2",
     "zod": "^4.6.6"
   },
   "devDependencies": {
@@ -47,9 +47,9 @@
     "cn": "^0.5.2",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "postgres": "^4.2.0",
-    "tsdown": "^0.23.9",
-    "typescript": "7.1.0-beta",
+    "postgres": "^4.3.0",
+    "tsdown": "^0.23.10",
+    "typescript": "7.1.1-rc",
     "vitest": "^5.1.2"
   }
 }

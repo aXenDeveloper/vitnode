@@ -8,7 +8,8 @@ icon: Paperclip
 
 <Preview name="attachment-auto-form" />
 
-Pick a file and watch the progress bar. Hit × mid-upload to cancel.
+Drop files on the drop zone or click it to browse. Each upload fills its row
+from left to right with the percentage at the end. Hit × mid-upload to cancel.
 
 ## Usage
 
@@ -107,8 +108,8 @@ import {
 `onUpload(file, { onProgress, signal })` uploads the picked `File` and returns
 the stored file (`{ id, name, size, url, mimeType? }`). The field saves its `id`.
 
-- Call `onProgress(fraction)` with `0` to `1` to show a percentage. Skip it and
-  the card shimmers instead.
+- Call `onProgress(fraction)` with `0` to `1` to fill the row and show a
+  percentage. Skip it and the row shimmers with a spinner instead.
 - Pass `signal` to your request. Cancelling from the card aborts it, and any late
   response is ignored.
 - Throw to fail. The file stays as an error card with a **Try again** button.
@@ -156,7 +157,10 @@ show them.
 ## Limits
 
 Files are checked **before** upload, so nobody waits on a 2 GB video just to
-hear it's too big.
+hear it's too big. The drop zone prints the limits under its prompt, for
+example `PNG, JPG, WEBP · Maximum file size: 5 MB · 2 of 4 files`. Once
+`AutoFormFiles` holds `maxItems` files, the drop zone says **File limit
+reached** and stops accepting files until one is removed.
 
 | Prop                | Field           | Example                        |
 | ------------------- | --------------- | ------------------------------ |
@@ -195,6 +199,8 @@ Set `state` on `Attachment`: `idle`, `uploading`, `processing`, `done`
   report.pdf". Plain "Remove" is a riddle when there are five files.
 - Previews sit next to the file name, so `alt=""` is right.
 - The fields announce reordering and list each rejected file with the reason.
-- The whole drop zone is clickable. It only lights up when the drag carries
-  files.
+- The drop zone is one button: Tab to it and press Enter or Space to browse.
+  It only lights up when the drag carries files.
+- Each upload row exposes its percentage as a `progressbar` named after the
+  file.
 - On touch screens, actions and drag handles grow to a 40px hit area.

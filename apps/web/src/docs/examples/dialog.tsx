@@ -41,7 +41,7 @@ export default function DialogDemo() {
             readOnly
             value={shareLink}
           />
-          <CopyButton aria-label="Copy link" content={shareLink} />
+          <CopyButton aria-label="Copy link" content={shareLink} size="icon" />
         </div>
         <DialogFooter>
           <DialogClose render={<Button>Done</Button>} />

@@ -3,14 +3,16 @@ import type { VariantProps } from "class-variance-authority";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cn } from "cn";
 import { CopyIcon } from "lucide-react";
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
+import { ActionSwapText } from "./action-swap";
 import { buttonVariants } from "./button";
 
 const checkPath = "M4 12l5 5 11-11";
@@ -20,6 +22,17 @@ type CopyButtonProps = Omit<
   "children" | "className" | "content"
 > &
   VariantProps<typeof buttonVariants> & {
+    /**
+     * `morph` shows a label that morphs letter by letter, keeping the letters
+     * "Copy" and "Copied" share, and tints the button while copied. Icon sizes
+     * skip the label. `icon` swaps only the icon. Defaults to `"morph"`.
+     */
+    animation?: "icon" | "morph";
+    /**
+     * Visible label. With `animation="morph"` it defaults to the translated
+     * "Copy" / "Copied" (except on icon sizes), and a string label morphs
+     * whenever it changes.
+     */
     children?: React.ReactNode;
     className?: string;
     /**
@@ -108,12 +121,18 @@ const CopiedCheck = ({
 );
 
 /**
- * A button styled like {@link Button} that copies `content` to the clipboard and swaps its icon
- * for a check while copied. `variant` defaults to `"outline"`, and without
- * children it is an icon button labelled with the translated "Copy" / "Copied",
- * announced to screen readers. A failed copy shows an error toast.
+ * A button styled like {@link Button} that copies `content` to the clipboard,
+ * swaps its icon for a check and morphs its "Copy" label into "Copied" while
+ * tinting itself. `variant` defaults to `"outline"`. Icon sizes show only the
+ * icon, labelled "Copy" / "Copied" for screen readers. `animation="icon"` keeps
+ * the plain icon swap. A failed copy shows an error toast.
+ *
+ * @example
+ * <CopyButton content={inviteLink} />
+ * <CopyButton aria-label="Copy install command" content={command} size="icon-sm" variant="ghost" />
  */
 function CopyButton({
+  animation = "morph",
   "aria-label": ariaLabel,
   children,
   className,
@@ -167,7 +186,10 @@ function CopyButton({
     }
   };
 
-  const hasLabel = children !== undefined && children !== null;
+  const isMorph = animation === "morph";
+  const showsMorphLabel = isMorph && !(size?.startsWith("icon") ?? false);
+  const hasLabel =
+    showsMorphLabel || (children !== undefined && children !== null);
   const stateLabel = isCopied ? t("copied") : t("copy");
 
   return (
@@ -181,6 +203,8 @@ function CopyButton({
             size: size ?? (hasLabel ? "default" : "icon"),
           }),
           "relative",
+          isMorph &&
+            "data-copied:border-primary/30 data-copied:bg-primary/10 data-copied:text-primary data-copied:hover:bg-primary/15 data-copied:hover:text-primary",
           className,
         )}
         data-copied={isCopied ? "" : undefined}
@@ -212,7 +236,16 @@ function CopyButton({
             )}
           </m.span>
         </AnimatePresence>
-        {children}
+        {showsMorphLabel ? (
+          <ActionSwapText
+            animation="morph"
+            value={isCopied ? "copied" : "copy"}
+          >
+            {children ?? stateLabel}
+          </ActionSwapText>
+        ) : (
+          children
+        )}
       </ButtonPrimitive>
       <span aria-live="polite" className="sr-only" role="status">
         {isCopied ? t("copied") : ""}

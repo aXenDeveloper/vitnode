@@ -185,11 +185,12 @@ export const AiBudget = ({
           className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums"
         >
           <span className="truncate">
-            {lastEvent ?? `Demo spend: $${spent.toFixed(3)}`}
+            {lastEvent ??
+              t('budget.demo_spend', { amount: formatter.format(spent) })}
           </span>
           {spent > 0 ? (
             <span className="text-primary shrink-0">
-              ${spent.toFixed(3)} used
+              {t('budget.used', { amount: formatter.format(spent) })}
             </span>
           ) : null}
         </p>

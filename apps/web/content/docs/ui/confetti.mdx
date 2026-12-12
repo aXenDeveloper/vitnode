@@ -1,0 +1,119 @@
+---
+title: Confetti
+description: Fire a burst of confetti from any button with one function call, like a toast. No provider or component to mount.
+icon: PartyPopper
+---
+
+## Preview
+
+<Preview name="confetti" />
+
+## Usage
+
+```ts
+import { confetti } from '@vitnode/core/components/ui/confetti'
+```
+
+```tsx
+<Button onClick={(event) => void confetti({ origin: event.currentTarget })}>
+  <PartyPopperIcon aria-hidden />
+  Celebrate
+</Button>
+```
+
+`confetti()` works like `toast()`: call it from an event handler and it draws
+on a full-screen canvas that appears for the burst and removes itself when the
+last piece falls. Bursts can overlap. Pass the clicked element as `origin` and
+the pieces fly out of it.
+
+Save confetti for real wins: a first post, a finished setup, a goal reached.
+Firing it on every save turns a celebration into noise.
+
+## Direction and power
+
+<Preview name="confetti-options" />
+
+`angle` aims the burst (`90` is up, `0` is right, `180` is left), `spread`
+sets how wide it fans out, and `power` scales the launch speed.
+
+```tsx
+void confetti({ angle: 135, origin: event.currentTarget, spread: 40 })
+
+void confetti({
+  colors: ['var(--primary)', 'var(--chart-2)'],
+  count: 160,
+  origin: event.currentTarget,
+  power: 1.5,
+  spread: 110,
+})
+```
+
+Colors default to the theme's primary, success, warn and destructive colors,
+so confetti matches the app in light and dark mode. `colors` takes any CSS
+color, `var(--…)` included.
+
+## After the burst
+
+`confetti()` returns a promise that resolves once the screen is clear, for
+anything that should wait for the show to end.
+
+```ts
+await confetti({ origin: button })
+await navigate({ to: '/' })
+```
+
+## Accessibility
+
+- The canvas is `aria-hidden` and ignores the pointer, so nothing under it
+  stops working mid-burst.
+- With reduced motion, nothing is drawn and the promise resolves at once.
+  Confetti is decoration: tell the user what happened in text too, for example
+  with a [toast](/docs/ui/toast).
+
+## Options
+
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+<TypeTable
+  type={{
+    origin: {
+      description:
+        'Where the burst starts. An element launches from its centre; a point is in viewport pixels.',
+      type: 'Element | { x: number; y: number }',
+      default: 'viewport centre',
+    },
+    count: {
+      description: 'How many pieces to launch.',
+      type: 'number',
+      default: '80',
+    },
+    angle: {
+      description: 'Launch direction in degrees. `90` is up, `0` is right.',
+      type: 'number',
+      default: '90',
+    },
+    spread: {
+      description: 'Width of the fan around `angle`, in degrees.',
+      type: 'number',
+      default: '70',
+    },
+    power: {
+      description:
+        'Launch speed multiplier: `0.5` for a puff, `1.5` for a big pop.',
+      type: 'number',
+      default: '1',
+    },
+    colors: {
+      description: 'Any CSS colors, `var(--…)` included.',
+      type: 'string[]',
+      default: 'theme colors',
+    },
+  }}
+/>
+
+Returns `Promise<void>`, resolved when every piece on screen has gone.
+
+## Related
+
+- [Toast](/docs/ui/toast)
+- [Motion](/docs/ui/motion)

@@ -18,6 +18,7 @@ import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { SharePopover } from "@/components/share-popover";
+import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
@@ -608,21 +609,12 @@ const Notice = ({
             size="sm"
             variant="ghost"
           >
-            <span aria-hidden="true" className="relative inline-flex size-4">
-              <ChevronsUpDownIcon
-                className={cn(
-                  "absolute inset-0 size-4 transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
-                  expanded ? "scale-75 opacity-0" : "scale-100 opacity-100",
-                )}
-              />
-              <ChevronsDownUpIcon
-                className={cn(
-                  "absolute inset-0 size-4 transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none",
-                  expanded ? "scale-100 opacity-100" : "scale-75 opacity-0",
-                )}
-              />
-            </span>
-            {expanded ? t("hidden.hide") : t("hidden.show")}
+            <ActionSwapIcon value={expanded ? "hide" : "show"}>
+              {expanded ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
+            </ActionSwapIcon>
+            <ActionSwapText value={expanded ? "hide" : "show"}>
+              {expanded ? t("hidden.hide") : t("hidden.show")}
+            </ActionSwapText>
           </Button>
         ) : null}
         {trailing}

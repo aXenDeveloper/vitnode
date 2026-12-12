@@ -1,0 +1,376 @@
+.vn-page .biz {
+  padding-block: clamp(2rem, 4vw, 4rem);
+  font-variant-numeric: tabular-nums;
+}
+.biz-wrap,
+.biz-split,
+.biz-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.biz-wrap {
+  gap: 1.75rem;
+}
+.biz-split {
+  gap: 1.5rem;
+}
+.biz-lead {
+  align-content: center;
+  gap: 0.75rem;
+}
+.vn-page .biz .vn-copy {
+  gap: 0.5rem;
+}
+.vn-page .biz .vn-copy > p {
+  font-size: 1rem;
+}
+.vn-page .biz h2 {
+  max-width: 22ch;
+  font-size: clamp(2.125rem, 4.7vw, 4.125rem);
+}
+.biz :is(button, input, summary) {
+  cursor: pointer;
+}
+.biz :is(button, input, a, summary):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.biz :is(input, summary) {
+  scroll-margin-block: 7rem;
+}
+.biz svg.lucide {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+.biz button:not(.mk-pet),
+.biz-settings summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.biz-amount {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Month / Year: one pill slides between the two buttons. */
+.biz-period {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: fit-content;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.biz-period::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0.25rem auto 0.25rem 0.25rem;
+  width: calc(50% - 0.25rem);
+  border-radius: 0.75rem;
+  background: var(--card);
+  box-shadow: 0 1px 3px var(--vn-rule);
+}
+.biz-period:has(button:last-child[aria-pressed='true'])::before {
+  translate: 100% 0;
+}
+.biz-period button {
+  justify-content: center;
+  min-width: 5.5rem;
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+.biz-period button[aria-pressed='true'] {
+  color: var(--card-foreground);
+}
+
+.biz-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  container-type: inline-size;
+  align-items: center;
+  gap: 0.75rem;
+}
+.biz-big {
+  font-weight: 640;
+  font-size: min(13cqi, 5.25rem);
+  letter-spacing: -0.065em;
+  line-height: 1.04;
+}
+.biz-big[data-saving='true'] {
+  color: var(--primary);
+}
+@container (width < 28rem) {
+  .biz-result .biz-big {
+    font-size: min(11cqi, 3rem);
+  }
+  .biz-result .biz-period button {
+    min-width: 4rem;
+    font-size: 0.875rem;
+  }
+  .biz-result span span {
+    display: none;
+  }
+}
+
+/* The stove: a receipt slip over a grate with a flame. */
+.biz-stove {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(0.75rem, 2.5vw, 2rem) clamp(0.5rem, 1.5vw, 1.5rem);
+  border: 1px solid var(--vn-rule);
+  border-radius: 2rem;
+  background:
+    radial-gradient(
+      ellipse at 50% 88%,
+      color-mix(in oklch, var(--wash) 47%, transparent),
+      transparent 82%
+    ),
+    var(--card);
+  color: var(--card-foreground);
+}
+.biz-slip {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+  width: min(96%, 27rem);
+  container-type: inline-size;
+  padding: 0.75rem clamp(0.75rem, 2vw, 1.5rem) 2.75rem;
+  border: 1px solid var(--vn-rule);
+  border-radius: 0.5rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 0.9375rem;
+  box-shadow:
+    0 1px 2px var(--vn-rule),
+    0 1.5rem 3.5rem -1.25rem var(--vn-rule);
+  transform: rotate(-2deg);
+}
+.biz-grate {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 22rem);
+  margin-top: -3.75rem;
+}
+.biz-grate::after {
+  content: '';
+  display: block;
+  height: 1rem;
+  border-radius: 1rem;
+  background: var(--foreground);
+  box-shadow: 0 0.375rem 0 var(--vn-rule);
+}
+.biz-fire {
+  transform-origin: 50% 100%;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.biz-bill {
+  width: 100%;
+  text-align: end;
+  line-height: 1.5;
+}
+.biz-bill :is(th, td) {
+  padding-block: 0.5rem;
+  font-weight: 500;
+}
+.biz-bill thead :is(th, td) {
+  padding-block: 0 0.625rem;
+}
+.biz-bill tfoot :is(th, td) {
+  padding-block: 0.75rem 0;
+}
+.biz-bill th:first-child {
+  text-align: start;
+}
+.biz-bill :is(td, th:not(:first-child)) {
+  padding-inline-start: 0.75rem;
+  white-space: nowrap;
+}
+.biz-bill thead {
+  border-bottom: 1px dashed var(--vn-rule);
+}
+.biz-bill tbody tr:first-child :is(th, td) {
+  padding-top: 0.75rem;
+}
+.biz-bill tbody tr:last-child :is(th, td) {
+  padding-bottom: 0.75rem;
+}
+.biz-bill thead,
+.biz-bill th span {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.biz-bill tfoot {
+  border-top: 1px dashed var(--vn-rule);
+}
+.biz-bill tfoot td {
+  font-size: clamp(0.875rem, 5cqi, 1.25rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.biz-bill tfoot td:last-child {
+  color: var(--primary);
+}
+@container (width < 23rem) {
+  .biz-bill th span {
+    display: none;
+  }
+  .biz-bill {
+    font-size: 0.875rem;
+  }
+  .biz-bill :is(th, td) {
+    padding-block: 0.375rem;
+  }
+}
+
+.biz-settings {
+  display: grid;
+  border-block: 1px solid var(--vn-rule);
+  padding-block: 0.25rem;
+}
+.biz-settings[open] {
+  padding-bottom: 1rem;
+}
+.biz-settings summary {
+  list-style: none;
+}
+.biz-settings summary::-webkit-details-marker {
+  display: none;
+}
+.biz-settings summary,
+.biz-settings button {
+  font-weight: 550;
+}
+.biz-settings[open] summary svg:last-child {
+  rotate: 180deg;
+}
+
+@media (width >= 48rem) {
+  .biz-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .biz-lead {
+    gap: 1.25rem;
+  }
+  .vn-page .biz .vn-copy {
+    gap: 1rem;
+  }
+}
+@media (width >= 60rem) {
+  .biz-split {
+    gap: clamp(2.5rem, 5vw, 5rem);
+  }
+}
+@media (width < 48rem) {
+  .biz-wrap,
+  .biz-split {
+    gap: 1rem;
+  }
+  .biz-grate {
+    width: min(100%, 16rem);
+  }
+  .biz-slip {
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .biz-period button:not([aria-pressed='true']):hover {
+    color: var(--foreground);
+  }
+  .biz-settings button:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+}
+
+/* Motion. JS arms a block only when it sits below the fold and motion is
+   allowed, so server renders, reduced motion and blocks already on screen
+   show the finished bill. */
+@media (prefers-reduced-motion: no-preference) {
+  .biz button {
+    transition:
+      scale 150ms ease-out,
+      color 150ms ease-out;
+  }
+  .biz button:active {
+    scale: 0.97;
+  }
+  .biz-period::before {
+    transition: translate 260ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .biz-big {
+    transition: color 200ms ease-out;
+  }
+  .biz-settings summary svg:last-child {
+    transition: rotate 200ms var(--vn-ease);
+  }
+  .biz-settings[open] > div {
+    animation: vn-rise 240ms var(--vn-ease);
+  }
+
+  .biz-fire path {
+    transform-origin: 50% 100%;
+    animation: biz-flicker 880ms ease-in-out 4 alternate;
+  }
+  .biz-fire path:nth-child(2) {
+    animation-duration: 660ms;
+    animation-direction: alternate-reverse;
+  }
+  .biz-fire path:nth-child(3) {
+    animation-duration: 440ms;
+  }
+  .biz-grate:hover path {
+    animation-iteration-count: infinite;
+  }
+
+  [data-reveal='armed'] :is(.biz-slip, .biz-fire),
+  [data-reveal='armed'] .biz-bill tbody :is(th, td) {
+    opacity: 0;
+  }
+  [data-reveal='shown'] .biz-fire {
+    animation: biz-ignite 520ms var(--vn-ease) backwards;
+  }
+  [data-reveal='shown'] .biz-slip {
+    animation: biz-print 640ms var(--vn-ease) 120ms backwards;
+  }
+  [data-reveal='shown'] .biz-bill tbody :is(th, td) {
+    animation: vn-rise 360ms var(--vn-ease) backwards;
+    animation-delay: calc(360ms + var(--i) * 55ms);
+  }
+  [data-reveal='shown'] .biz-big {
+    animation: vn-rise 420ms var(--vn-ease) backwards;
+  }
+}
+@keyframes biz-print {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem) rotate(3deg);
+  }
+}
+@keyframes biz-ignite {
+  from {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+}
+@keyframes biz-flicker {
+  to {
+    transform: scaleY(0.82) skewX(4deg);
+  }
+}

@@ -16,13 +16,13 @@ const ENTER_TRANSITION = {
 } as const;
 const EXIT = {
   opacity: 0,
-  scale: 0.6,
+  scale: 0,
   transition: { duration: 0.15, ease: EASE_IN },
 };
 const INSTANT = { duration: 0 };
 
 /**
- * An unread count that pops in when it first becomes non-zero, rolls its
+ * An unread count that pops out of the icon's shoulder when it first becomes non-zero, rolls its
  * digits as it changes, pulses when it grows and shrinks away at zero. Shows
  * `99+` above 99. Static when the user prefers reduced motion.
  */
@@ -61,12 +61,16 @@ export const UnreadCountBadge = ({
           <m.span
             animate={{ opacity: 1, scale: 1 }}
             aria-hidden
-            className={cn("inline-flex items-center justify-center", className)}
+            className={cn(
+              // Grows out of, and shrinks back into, the icon's shoulder.
+              "inline-flex origin-bottom-left items-center justify-center rtl:origin-bottom-right",
+              className,
+            )}
             data-testid={testId}
             exit={
               shouldReduceMotion ? { opacity: 0, transition: INSTANT } : EXIT
             }
-            initial={{ opacity: 0, scale: 0.6 }}
+            initial={{ opacity: 0, scale: 0 }}
             key="badge"
             ref={scope}
             transition={shouldReduceMotion ? INSTANT : ENTER_TRANSITION}

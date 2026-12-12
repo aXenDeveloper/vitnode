@@ -23,6 +23,7 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 
 import { AutoFormDesc } from "@/components/form/common/desc";
 import { AutoFormLabel } from "@/components/form/common/label";
+import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -432,7 +433,9 @@ export const InheritableImageField = ({
               variant="outline"
             >
               <ImagesIcon aria-hidden="true" />
-              {fileId === null ? t("choose") : t("replace")}
+              <ActionSwapText value={fileId === null ? "choose" : "replace"}>
+                {fileId === null ? t("choose") : t("replace")}
+              </ActionSwapText>
             </Button>
             {fileId === null ? null : (
               <Button

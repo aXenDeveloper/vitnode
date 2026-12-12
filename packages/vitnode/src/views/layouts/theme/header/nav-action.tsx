@@ -18,6 +18,7 @@ import { UnreadCountBadge } from "@/views/notifications/unread-count-badge";
 
 import { MobileNavIcon } from "./mobile-nav/mobile-nav-parts";
 import { NavPreviewContext } from "./nav-preview-context";
+import { RingingIcon } from "./ringing-icon";
 
 const BADGE_CLASS_NAME =
   "bg-destructive absolute h-4 min-w-4 rounded-full px-1 text-xs leading-none font-semibold text-white tabular-nums";
@@ -104,7 +105,9 @@ export const NavActionHeaderButton = ({
           />
         }
       >
-        <MobileNavIcon icon={item.icon} label={item.label} />
+        <RingingIcon count={count}>
+          <MobileNavIcon icon={item.icon} label={item.label} />
+        </RingingIcon>
         <UnreadCountBadge
           className={cn(BADGE_CLASS_NAME, "-end-0.5 -top-0.5")}
           count={count}
@@ -188,11 +191,13 @@ export const NavActionTab = ({
         type="button"
       >
         <span className="relative">
-          <MobileNavIcon
-            className="size-6"
-            icon={item.icon}
-            label={item.label}
-          />
+          <RingingIcon count={count}>
+            <MobileNavIcon
+              className="size-6"
+              icon={item.icon}
+              label={item.label}
+            />
+          </RingingIcon>
           <UnreadCountBadge
             className={cn(BADGE_CLASS_NAME, "-end-2 -top-1")}
             count={count}

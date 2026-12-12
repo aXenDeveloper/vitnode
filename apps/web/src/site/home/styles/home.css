@@ -1,0 +1,305 @@
+@import './scenes.css';
+@import './plus.css';
+@import './demos.css';
+@import './studio.css';
+@import './business.css';
+
+.vn-page {
+  --vn-radius: 1.5rem;
+  --vn-muted: var(--muted-foreground);
+  --vn-tone: color-mix(in oklch, var(--primary) 6%, var(--background));
+  --vn-rule: color-mix(in oklch, var(--foreground) 12%, transparent);
+  --vn-shadow: 0 1px 2px var(--vn-rule), 0 1rem 3rem -1.5rem var(--vn-rule);
+  --vn-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.vn-wrap {
+  width: min(77rem, 100% - 2rem);
+  margin-inline: auto;
+}
+
+.vn-page :is(a, button, textarea) {
+  scroll-margin-block: 6rem 9rem;
+}
+.vn-page .mk-pet:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.vn-section {
+  display: grid;
+  align-items: center;
+  padding-block: 4rem;
+  scroll-margin-top: 4rem;
+}
+.vn-page .vn-faq .vn-index {
+  align-items: start;
+}
+.vn-index > * {
+  width: 100%;
+}
+@media (width >= 64rem) {
+  .vn-page .vn-faq .vn-index {
+    grid-template-columns: 2fr 3fr;
+  }
+}
+
+.vn-section > .vn-wrap,
+.vn-split,
+.vn-copy,
+.vn-opening {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2rem;
+}
+
+.vn-opening,
+.vn-copy {
+  gap: 1.5rem;
+}
+.vn-opening {
+  padding-block: 7rem 2rem;
+}
+.vn-hero[data-paused='true'] .mk-anim-wall {
+  animation-play-state: paused;
+}
+.vn-hero .mk-wall-band-frame {
+  height: clamp(12rem, 32svh, 22rem);
+}
+.vn-hero .mk-wall-band {
+  inset-inline: -40%;
+}
+.vn-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--vn-muted);
+  font-weight: 550;
+}
+.vn-kicker svg {
+  width: 1.25rem;
+}
+.vn-page :is(.vn-hero, .vn-section) :is(h1, h2, h3) {
+  font-weight: 580;
+  text-wrap: balance;
+  letter-spacing: -0.05em;
+  line-height: 1.04;
+}
+.vn-page .vn-hero h1 {
+  font-size: clamp(2.5rem, 8vw, 5.75rem);
+  max-width: 19ch;
+}
+.vn-page .vn-section h2 {
+  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  max-width: 20ch;
+}
+.vn-page .vn-section h3 {
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.vn-opening > p,
+.vn-copy p,
+.vn-section p {
+  color: var(--vn-muted);
+  line-height: 1.625;
+  text-wrap: pretty;
+}
+.vn-opening > p,
+.vn-page .vn-copy > p {
+  font-size: clamp(1.0625rem, 1.55vw, 1.25rem);
+  max-width: 47ch;
+}
+.vn-opening > p {
+  text-wrap: balance;
+}
+.vn-page .vn-action {
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  font-size: 1rem;
+  border-radius: 0.875rem;
+}
+.vn-page .vn-actions {
+  justify-content: center;
+}
+.vn-action,
+.vn-pause,
+.vn-more svg,
+.vn-arrow {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 180ms var(--vn-ease);
+}
+.vn-page :is(.vn-action, .vn-pause, .vn-more):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 4px;
+}
+.vn-tiles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.375rem, 1.15vw, 1.25rem);
+}
+.vn-tile {
+  display: grid;
+  place-items: center;
+  width: clamp(2.5rem, 11vw, 4.25rem);
+  aspect-ratio: 1;
+  color: var(--foreground);
+  background: linear-gradient(155deg, var(--card), var(--accent));
+  border-radius: 27%;
+  box-shadow:
+    inset 0 1px 2px color-mix(in oklch, white 30%, transparent),
+    0 1px 0 1px var(--vn-rule),
+    0 5px 5px -2px var(--vn-rule),
+    0 14px 28px -8px var(--vn-rule);
+}
+.vn-tile svg {
+  width: 51%;
+  height: 51%;
+}
+.vn-tile:nth-child(3) {
+  width: clamp(3.5rem, 14vw, 6rem);
+  background: var(--card);
+}
+.vn-tile img {
+  width: 76%;
+}
+.vn-tile:is(:first-child, :last-child) {
+  width: clamp(2.25rem, 9vw, 3.5rem);
+}
+.vn-air {
+  --vn-radius: 2rem;
+}
+.vn-air .vn-hero h1 {
+  font-size: clamp(2.5rem, 10.25vw, 6.375rem);
+  font-weight: 625;
+  line-height: 1;
+  letter-spacing: -0.065em;
+}
+.vn-air :is(h1, h2) span {
+  color: var(--muted-foreground);
+}
+.vn-air .vn-opening {
+  gap: 2rem;
+}
+.vn-air .vn-opening > p {
+  max-width: 43ch;
+}
+.vn-air .vn-action {
+  border-radius: 999px;
+}
+.vn-air .vn-section h2 {
+  font-weight: 625;
+}
+.vn-air .vn-plugins {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+@media (width < 40rem) {
+  .vn-actions,
+  .vn-actions .vn-action {
+    width: 100%;
+  }
+  .vn-opening .vn-actions {
+    max-width: 22rem;
+  }
+  .vn-opening .vn-action {
+    flex-grow: 1;
+  }
+  .vn-pause {
+    bottom: 8.5rem;
+    right: 0.75rem;
+  }
+  .vn-air .vn-opening {
+    gap: 1.5rem;
+  }
+}
+@media (width >= 40rem) {
+  .vn-wrap {
+    width: min(77rem, 100% - 3rem);
+  }
+  .vn-section {
+    padding-block: 6rem;
+  }
+}
+@media (width >= 64rem) {
+  .vn-opening {
+    padding-block: 7rem;
+  }
+  .vn-section {
+    min-height: 100svh;
+    padding-block: 4rem;
+  }
+  .vn-page .vn-split {
+    display: grid;
+    align-items: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(3rem, 7vw, 7.5rem);
+  }
+  .vn-page .vn-ai .vn-split {
+    grid-template-columns: 5fr 6fr;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .vn-pause:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vn-opening > :not(.vn-tiles) {
+    animation: vn-rise 500ms var(--vn-ease) backwards;
+  }
+  .vn-opening > :nth-child(2) {
+    animation-delay: 65ms;
+  }
+  .vn-opening > :nth-child(3) {
+    animation-delay: 115ms;
+  }
+  .vn-opening > :nth-child(n + 4) {
+    animation-delay: 160ms;
+  }
+  .vn-tile {
+    animation: vn-dock 760ms var(--vn-ease) backwards;
+  }
+  .vn-page :is(.vn-action, .vn-pause):active {
+    transform: scale(0.97);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .vn-tile {
+    transition: transform 240ms var(--vn-ease);
+  }
+  .vn-tile:hover {
+    transform: translateY(-0.625rem) scale(1.13);
+  }
+  .vn-tile:has(+ .vn-tile:hover),
+  .vn-tile:hover + .vn-tile {
+    transform: translateY(-0.25rem) scale(1.05);
+  }
+  .vn-action:hover,
+  .vn-pause:hover {
+    transform: translateY(-2px);
+  }
+  .vn-more:hover svg,
+  .vn-card:hover .vn-arrow {
+    transform: translate(2px, -2px);
+  }
+}
+@keyframes vn-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.625rem);
+  }
+}
+@keyframes vn-dock {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem) scale(0.96);
+  }
+  65% {
+    transform: translateY(-0.1875rem);
+  }
+}
