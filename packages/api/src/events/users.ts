@@ -10,6 +10,10 @@ const pluginId = manifest.id;
 export const userCreatedEvent = defineEvent({
   pluginId,
   name: "user.created",
+  webhook: {
+    description: "admin.webhooks.events.user_created",
+    personalFields: ["email"],
+  },
   payload: z.object({
     email: z.string(),
     emailVerified: z.boolean(),
@@ -26,6 +30,10 @@ export const userCreatedEvent = defineEvent({
 export const userDeletedEvent = defineEvent({
   pluginId,
   name: "user.deleted",
+  webhook: {
+    description: "admin.webhooks.events.user_deleted",
+    personalFields: ["email"],
+  },
   payload: z.object({ email: z.string(), userId: z.number().int() }),
 });
 
@@ -50,6 +58,10 @@ export const userDeletionCancelledEvent = defineEvent({
 export const userUpdatedEvent = defineEvent({
   pluginId,
   name: "user.updated",
+  webhook: {
+    description: "admin.webhooks.events.user_updated",
+    personalFields: ["email"],
+  },
   payload: z.object({
     email: z.string(),
     name: z.string(),

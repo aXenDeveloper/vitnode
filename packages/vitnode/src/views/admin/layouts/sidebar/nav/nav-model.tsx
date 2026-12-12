@@ -191,6 +191,11 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           href: "/admin/core/system/files",
           permission: staffPermissionArgs(admin.files.canView),
         },
+        {
+          title: key("admin.global.nav.system.webhooks"),
+          href: "/admin/core/system/webhooks",
+          permission: staffPermissionArgs(admin.webhooks.canView),
+        },
       ],
     },
     {

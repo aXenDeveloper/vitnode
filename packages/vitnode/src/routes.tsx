@@ -48,6 +48,7 @@ import { ADMIN_USER_NAMESPACES } from "./tanstack/admin/users/detail-route";
 import { ADMIN_USERS_NAMESPACES } from "./tanstack/admin/users/route";
 import { normalizeUsersRouteSearch } from "./tanstack/admin/users/route-search";
 import { ADMIN_WARNINGS_NAMESPACES } from "./tanstack/admin/warnings/route";
+import { ADMIN_WEBHOOKS_NAMESPACES } from "./tanstack/admin/webhooks/route";
 import { LOGIN_NAMESPACES } from "./tanstack/auth/login-route";
 import {
   LoginPendingSkeleton,
@@ -386,6 +387,20 @@ export const routes = defineRoutes([
     area: "admin",
     component: lazy(() => import("./pages/admin/system/plugins")),
     messages: ADMIN_PLUGINS_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+  }),
+
+  page("/admin/core/system/webhooks", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/webhooks")),
+    messages: ADMIN_WEBHOOKS_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+  }),
+
+  page("/admin/core/system/webhooks/:id", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/webhook")),
+    messages: ADMIN_WEBHOOKS_NAMESPACES,
     pendingComponent: TablePendingSkeleton,
   }),
 

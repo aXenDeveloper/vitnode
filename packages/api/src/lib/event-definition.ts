@@ -3,6 +3,27 @@ import type { z } from "zod";
 import type { JsonWireObjectCheck } from "./json-wire";
 
 /**
+ * Offers an event to outgoing webhooks: admins can pick it for an endpoint in
+ * AdminCP -> System -> Webhooks, and every emit is POSTed to the endpoints
+ * that picked it. Leave it out for internal events (cache invalidation,
+ * presence) and for events whose payload must not leave the site.
+ */
+export interface EventWebhookOptions {
+  /**
+   * Translation key of the line shown in the AdminCP event picker, e.g.
+   * `"@vitnode/blog.webhooks.events.post_pinned"`. The screen loads each
+   * plugin's `webhooks` messages, so keep the key under that subtree.
+   */
+  readonly description: string;
+  /**
+   * Top-level payload fields with personal data (an email address, an IP).
+   * Removed from the request body unless the endpoint has "Include personal
+   * data" on.
+   */
+  readonly personalFields?: readonly string[];
+}
+
+/**
  * A schema-defined event: its name, owning plugin and payload schema, as
  * `defineEvent` returns it. Emit it with `c.get("events").emit(event, payload)`
  * and listen with `buildEventListener({ event, name, handler })`.
@@ -15,6 +36,8 @@ export interface EventDefinition<
   readonly name: Name;
   readonly payload: Schema;
   readonly pluginId: Plugin;
+  /** Set when the event can be sent to outgoing webhooks. */
+  readonly webhook?: EventWebhookOptions;
 }
 
 /** What `emit(event, payload)` accepts: the schema's input. */
@@ -41,6 +64,8 @@ export interface EventDefinitionOptions<
   payload: JsonWireObjectCheck<Schema> & Schema;
   /** The owning plugin's id. `bindApiPlugin(manifest).defineEvent` fills it in. */
   pluginId: Plugin;
+  /** Offers the event to outgoing webhooks. Off by default. */
+  webhook?: EventWebhookOptions;
 }
 
 const EVENT_NAME = /^[A-Za-z0-9][\w.:/@-]{0,199}$/;
@@ -113,6 +138,7 @@ export const defineEvent = <
   name,
   payload,
   pluginId,
+  webhook,
 }: EventDefinitionOptions<Plugin, Name, Schema>): EventDefinition<
   Plugin,
   Name,
@@ -124,7 +150,19 @@ export const defineEvent = <
     );
   }
 
-  return Object.freeze({ name, payload, pluginId });
+  return Object.freeze(
+    webhook
+      ? {
+          name,
+          payload,
+          pluginId,
+          webhook: Object.freeze({
+            ...webhook,
+            personalFields: Object.freeze([...(webhook.personalFields ?? [])]),
+          }),
+        }
+      : { name, payload, pluginId },
+  );
 };
 
 /**

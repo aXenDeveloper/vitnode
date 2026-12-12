@@ -19,6 +19,7 @@ const submission = {
 export const contentApprovalSubmittedEvent = defineEvent({
   pluginId,
   name: "content.approval.submitted",
+  webhook: { description: "admin.webhooks.events.content_approval_submitted" },
   payload: z.object({
     ...submission,
     /** Id of the pending proposal this one replaced, if any. */
@@ -29,12 +30,14 @@ export const contentApprovalSubmittedEvent = defineEvent({
 export const contentApprovalApprovedEvent = defineEvent({
   pluginId,
   name: "content.approval.approved",
+  webhook: { description: "admin.webhooks.events.content_approval_approved" },
   payload: z.object({ ...submission, reviewerId: z.number().int() }),
 });
 
 export const contentApprovalRejectedEvent = defineEvent({
   pluginId,
   name: "content.approval.rejected",
+  webhook: { description: "admin.webhooks.events.content_approval_rejected" },
   payload: z.object({
     ...submission,
     reason: z.string().nullable(),
