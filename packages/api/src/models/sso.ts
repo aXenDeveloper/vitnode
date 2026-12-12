@@ -12,6 +12,7 @@ import { userSsoLinkedEvent } from "@/events/users";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { CONFIG } from "@/lib/config";
 import { isUniqueViolation } from "@/lib/db-errors";
+import { assertNotBanned } from "@/lib/moderation/ban-list.server";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { ensureServerSecret } from "@/lib/server-secret";
 import { removeSpecialCharacters } from "@/lib/special-characters";
@@ -425,7 +426,8 @@ export class SSOModel {
 
   /**
    * Creates a member whose email is already proven - by the provider, or by
-   * the emailed link. `409` when the name or the address is taken.
+   * the emailed link. `409` when the name or the address is taken, `403`
+   * when the address, its domain or the client IP is banned.
    */
   async createAccount({
     email,
@@ -434,6 +436,7 @@ export class SSOModel {
     email: string;
     name: string;
   }): Promise<number> {
+    await assertNotBanned(this.c, { email, stage: "sign_up" });
     const user = await new UserModel().signUp(
       {
         email,

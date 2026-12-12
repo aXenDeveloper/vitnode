@@ -1238,7 +1238,8 @@
         "unavailable": {
           "title": "Registration is unavailable",
           "desc": "This site isn't accepting new accounts right now. Please check back later."
-        }
+        },
+        "banned": "You can't create an account from here. Contact the site's administrators if you think this is a mistake."
       },
       "sign_in": {
         "desc": "Welcome back! Sign in to your account.",
@@ -3396,7 +3397,9 @@
           "report_closed": "The report is already closed. Warn without closing it.",
           "report_mismatch": "The report is about different content.",
           "self": "You can't warn yourself.",
-          "user_not_found": "That member no longer exists."
+          "user_not_found": "That member no longer exists.",
+          "invalid_duration": "Pick an end date in the future, at most five years away.",
+          "unknown_ip": "One of the IP addresses is no longer known for this member."
         },
         "duration": {
           "days": "{count, plural, one {# day} other {# days}}",
@@ -3599,6 +3602,70 @@
           "reason_max": "Keep it under {count} characters.",
           "revoke_failed": "Could not revoke the warning",
           "lift_failed": "Could not lift the suspension"
+        }
+      },
+      "suspend": {
+        "button": "Suspend",
+        "title": "Suspend {name}",
+        "desc": "While suspended, the member can browse like a visitor but can't post, comment or change anything on their account.",
+        "duration": "Duration",
+        "durations": {
+          "1d": "1 day",
+          "3d": "3 days",
+          "7d": "7 days",
+          "30d": "30 days",
+          "custom": "Until a date",
+          "indefinite": "Until a moderator lifts it"
+        },
+        "ends_at": "Ends at",
+        "ends_at_required": "Pick when the suspension ends.",
+        "message": "Message to the member",
+        "message_desc": "Shown on their account status page and in the notification. Add it in every language the member might use.",
+        "message_placeholder": "Explain why the account is suspended",
+        "message_required": "Write a message for the member.",
+        "message_length": "Each message must be between {min} and {max} characters.",
+        "staff_note": "Staff note",
+        "staff_note_desc": "Only moderators who can read staff notes see it. The member never does.",
+        "staff_note_placeholder": "Context for other moderators",
+        "staff_note_length": "Keep the staff note under {max} characters.",
+        "revoke_sessions": "Sign out everywhere",
+        "revoke_sessions_desc": "Ends every session of the member right away, on every device.",
+        "ban": {
+          "title": "Also ban",
+          "desc": "Add the member's email and IP addresses to the ban list, so a new account can't take this one's place.",
+          "selected": "{count, plural, one {# selected} other {# selected}}",
+          "email": "Email address",
+          "registration": "Used to sign up",
+          "last_seen": "Last seen {date}",
+          "other_accounts": "{count, plural, =0 {No other accounts} one {# other account} other {# other accounts}}",
+          "ips_empty": "No IP addresses are known for this member.",
+          "scope": "The bans block",
+          "scopes": {
+            "all": "Signing up, signing in and posting",
+            "registration": "Signing up only"
+          },
+          "loading": "Loading the member's email and IP addresses",
+          "load_error": "The member's email and IP addresses didn't load.",
+          "retry": "Try again"
+        },
+        "cancel": "Cancel",
+        "submit": "Suspend",
+        "manual": "Suspended by a moderator",
+        "done": {
+          "title": "Member suspended",
+          "until": "{name} is suspended until {endsAt}.",
+          "indefinite": "{name} is suspended until a moderator lifts it.",
+          "bans": "{count, plural, one {# entry was} other {# entries were}} added to the ban list."
+        },
+        "errors": {
+          "title": "The member wasn't suspended",
+          "forbidden": "You don't have permission to suspend members.",
+          "invalid_duration": "Pick an end date in the future, at most five years away.",
+          "protected": "Staff accounts can't be suspended here.",
+          "self": "You can't suspend yourself.",
+          "unknown_ip": "One of the IP addresses is no longer known for this member. Close the dialog and try again.",
+          "user_not_found": "This member no longer exists.",
+          "unknown": "Something went wrong. Try again."
         }
       }
     },
@@ -3826,6 +3893,10 @@
           "created": "Created warning action",
           "updated": "Updated warning action",
           "deleted": "Deleted warning action"
+        },
+        "ban": {
+          "created": "Added a ban",
+          "deleted": "Removed a ban"
         }
       },
       "fields": {
@@ -4451,7 +4522,8 @@
           "list": "User List",
           "roles": "Roles",
           "reactions": "Reactions",
-          "notifications": "Notifications"
+          "notifications": "Notifications",
+          "bans": "Bans"
         },
         "staff": {
           "title": "Staff",
@@ -5050,6 +5122,14 @@
             "desc": "{name}'s account and personal data are erased right away if the cause is fixed. This can't be undone.",
             "confirm": "Retry erasure"
           }
+        },
+        "ban_notice": {
+          "title": "{count, plural, one {This member matches a ban} other {This member matches # bans}}",
+          "scopes": {
+            "all": "blocks signing up, signing in and posting",
+            "registration": "blocks signing up"
+          },
+          "manage": "Manage the ban list"
         }
       },
       "verify_email": {
@@ -7267,6 +7347,105 @@
         "code_taken": "Another reaction already uses this code.",
         "limit_reached": "You can have up to {max} reactions."
       }
+    },
+    "bans": {
+      "title": "Bans",
+      "desc": "IP addresses, email addresses and email domains that can't sign up, or with a full ban also can't sign in or post.",
+      "create": "Add ban",
+      "kinds": {
+        "ip": "IP address or range",
+        "email": "Email address",
+        "email_domain": "Email domain"
+      },
+      "scopes": {
+        "all": "Full ban",
+        "registration": "Sign-up only"
+      },
+      "columns": {
+        "value": "Banned",
+        "scope": "Blocks",
+        "reason": "Reason",
+        "hits": "Hits",
+        "expires": "Expires",
+        "created_by": "Added by"
+      },
+      "never": "Never",
+      "expired": "Expired",
+      "empty_title": "Nobody is banned",
+      "empty_desc": "Add an IP address, an email address or a domain, or suspend a member with \"Also ban\" in the ModCP.",
+      "delete": {
+        "button": "Remove",
+        "button_for": "Remove the ban on {value}",
+        "title": "Remove the ban on {value}?",
+        "desc": "Anyone it blocked can sign up, sign in and post again. A suspension created with it stays.",
+        "success": "Ban removed",
+        "success_desc": "{value} is no longer banned.",
+        "error": "The ban wasn't removed",
+        "error_desc": "It may already be gone. Reload the list and try again."
+      },
+      "bulk_delete": {
+        "title": "{count, plural, one {Remove # ban?} other {Remove # bans?}}",
+        "desc": "{count, plural, one {Whoever it blocked can sign up, sign in and post again.} other {Whoever they blocked can sign up, sign in and post again.}}",
+        "confirm": "Remove",
+        "success": "{count, plural, one {# ban removed} other {# bans removed}}",
+        "success_desc": "The list is up to date.",
+        "failed": "{count, plural, one {# ban couldn't be removed.} other {# bans couldn't be removed.}}"
+      },
+      "check": {
+        "title": "Test an address",
+        "desc": "See whether an email address or an IP would be blocked, and by which entry. Testing doesn't count as a hit.",
+        "label": "Email address or IP",
+        "placeholder": "name@example.com or 203.0.113.7",
+        "submit": "Test",
+        "stages": {
+          "signUp": "Signing up",
+          "signIn": "Signing in",
+          "write": "Posting"
+        },
+        "blocked": "Blocked",
+        "allowed": "Allowed",
+        "error": "The test didn't run",
+        "error_desc": "Check the address and try again."
+      },
+      "form": {
+        "create_title": "Add a ban",
+        "sheet_desc": "The value is normalized when it's saved, so variants of the same address count as one entry.",
+        "kind": "Type",
+        "kinds": {
+          "ip": "IP address or range",
+          "email": "Email address",
+          "email_domain": "Email domain"
+        },
+        "value": "Value",
+        "value_desc": {
+          "ip": "An address or a CIDR range. A single IPv6 address bans its whole /64, because one connection usually owns all of it.",
+          "email": "Dots and +tags in Gmail-style addresses are ignored, so variants of the address are banned too.",
+          "email_domain": "Also bans every subdomain."
+        },
+        "value_placeholder": {
+          "ip": "203.0.113.7 or 203.0.113.0/24",
+          "email": "name@example.com",
+          "email_domain": "example.com"
+        },
+        "scope": "Blocks",
+        "scope_desc": "A full ban also signs nobody in and, for IPs, stops signed-in members from posting. Admins are never blocked by IP bans.",
+        "scopes": {
+          "all": "Signing up, signing in and posting",
+          "registration": "Signing up only"
+        },
+        "reason": "Reason",
+        "reason_desc": "Only staff see it. The banned visitor gets a generic message.",
+        "expires_at": "Expires",
+        "expires_at_desc": "Leave it empty to ban until someone removes it.",
+        "submit": "Add ban",
+        "created": "Ban added",
+        "created_desc": "{value} is now on the ban list.",
+        "invalid_value": "This isn't a valid value for the type you picked.",
+        "invalid_expiration": "Pick a date in the future.",
+        "duplicate": "This value is already on the ban list.",
+        "error": "The ban wasn't added",
+        "error_desc": "Something went wrong. Try again."
+      }
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edit image ALT text",
@@ -7302,9 +7481,12 @@
   "@vitnode/core:warnings:can_view_notes": "Read staff notes on warnings",
   "@vitnode/core:warnings:can_revoke": "Revoke warnings",
   "@vitnode/core:warnings:can_view_sanctions": "View suspensions",
-  "@vitnode/core:warnings:can_manage_sanctions": "Lift suspensions",
+  "@vitnode/core:warnings:can_manage_sanctions": "Suspend members and lift suspensions",
   "@vitnode/core:warning_settings": "Warning settings",
   "@vitnode/core:warning_settings:can_view": "View warning reasons and actions",
   "@vitnode/core:warning_settings:can_manage": "Manage warning reasons and actions",
+  "@vitnode/core:bans": "Ban list",
+  "@vitnode/core:bans:can_view": "View the ban list and test addresses against it",
+  "@vitnode/core:bans:can_manage": "Add and remove bans",
   "@vitnode/core:moderation:can_warn": "Warn authors of this content"
 }

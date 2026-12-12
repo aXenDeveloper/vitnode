@@ -63,7 +63,10 @@ export const useSignUpForm = ({ onSignUp }: { onSignUp: SignUpSubmit }) => {
     }
 
     toast.error(tErrors("title"), {
-      description: tErrors("internal_server_error"),
+      description:
+        outcome.kind === "banned"
+          ? t("banned")
+          : tErrors("internal_server_error"),
     });
   };
 

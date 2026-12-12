@@ -26,6 +26,8 @@ import { UserRolesCardContent } from "./user-roles-content";
 
 export interface UserDetailProps {
   aiAccess?: React.ReactNode;
+  /** A banner when the member matches the ban list. */
+  banNotice?: React.ReactNode;
   canEdit: boolean;
   connectedAccounts: React.ReactNode;
   /** The GDPR erasure card; omitted without `users:can_delete`. */
@@ -47,6 +49,7 @@ export interface UserDetailProps {
 
 export const UserDetailContent = ({
   aiAccess,
+  banNotice,
   canEdit,
   connectedAccounts,
   deleteAccount,
@@ -68,8 +71,11 @@ export const UserDetailContent = ({
 
   return (
     <div className="mx-auto grid w-full max-w-7xl items-start gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-      {deletionNotice ? (
-        <div className="min-w-0 lg:col-start-2">{deletionNotice}</div>
+      {(deletionNotice ?? banNotice) ? (
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2">
+          {deletionNotice}
+          {banNotice}
+        </div>
       ) : null}
       <aside
         aria-label={t("profileLabel")}

@@ -84,6 +84,10 @@ export const sanctionSchema = z.object({
   revokedAt: z.date().nullable(),
   revokedBy: reportPersonSchema.nullable(),
   revokeReason: z.string().nullable(),
+  /** What the member reads; set on manual sanctions. */
+  message: warningMessageSchema.nullable(),
+  /** `null` without `can_view_notes`, unless this moderator created it. */
+  staffNote: zodRichTextDocument.nullable(),
 });
 
 export type WarningRow = typeof core_moderation_warnings.$inferSelect;
@@ -175,6 +179,7 @@ export const serializeStaffWarnings = async (
 
 export const serializeSanctions = async (
   c: Context,
+  moderator: ModeratorContext,
   rows: SanctionRow[],
   now: Date = new Date(),
 ) => {
@@ -198,6 +203,10 @@ export const serializeSanctions = async (
     revokedAt: row.revokedAt,
     revokedBy: person(row.revokedById),
     revokeReason: row.revokeReason,
+    message: row.message,
+    staffNote: canSeeWarningNotes(moderator, { issuedById: row.createdById })
+      ? row.staffNote
+      : null,
   }));
 };
 

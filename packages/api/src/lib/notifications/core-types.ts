@@ -108,13 +108,22 @@ export const warningRevokedNotification = buildNotificationType({
   }),
 });
 
-/** Sent to a member whose account a threshold suspended. */
+/**
+ * Sent to a member whose account was suspended, by a warning threshold or
+ * directly by a moderator. A manual suspension carries the moderator's
+ * message; staff notes never leave the server.
+ */
 export const accountSuspendedNotification = buildNotificationType({
   id: "core.account_suspended",
   icon: "ban",
   version: 1,
   schema: z.object({
     endsAt: z.string().nullable(),
+    message: z
+      .array(
+        z.object({ languageCode: z.string(), value: z.string().max(2000) }),
+      )
+      .optional(),
     sanctionId: z.number().int(),
   }),
   category: "account",
@@ -123,15 +132,22 @@ export const accountSuspendedNotification = buildNotificationType({
   defaults: { email: "immediate", inApp: true },
   email: true,
   mandatory: true,
-  present: ({ data, locale, t }) => ({
-    body: data.endsAt
+  present: ({ data, locale, t }) => {
+    const until = data.endsAt
       ? t("core.notifications.types.account_suspended.body_until", {
           endsAt: utcDateTimeFormat(locale).format(new Date(data.endsAt)),
         })
-      : t("core.notifications.types.account_suspended.body_indefinite"),
-    target: ACCOUNT_STATUS_PATH,
-    title: t("core.notifications.types.account_suspended.title"),
-  }),
+      : t("core.notifications.types.account_suspended.body_indefinite");
+    const message = data.message?.length
+      ? resolveLangValue(data.message, { locale })
+      : "";
+
+    return {
+      body: message ? `${message}\n\n${until}` : until,
+      target: ACCOUNT_STATUS_PATH,
+      title: t("core.notifications.types.account_suspended.title"),
+    };
+  },
 });
 
 /** Sent to a member when staff lift one of their suspensions. */

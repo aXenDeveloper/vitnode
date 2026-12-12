@@ -44,6 +44,8 @@ export const memberStandingRoute = buildRoute({
             revoke: z.boolean(),
             viewSanctions: z.boolean(),
             manageSanctions: z.boolean(),
+            /** `can_manage_sanctions`, and the member is not the moderator. */
+            suspend: z.boolean(),
             viewLog: z.boolean(),
           }),
         }),
@@ -83,13 +85,16 @@ export const memberStandingRoute = buildRoute({
         hiddenWarnings: rows.length - warnings.length,
         warnings,
         sanctions: sanctionRows
-          ? await serializeSanctions(c, sanctionRows, now)
+          ? await serializeSanctions(c, moderator, sanctionRows, now)
           : null,
         permissions: {
           warn: has(WARNING_PERMISSIONS.warn) && id !== moderator.user.id,
           revoke: has(WARNING_PERMISSIONS.revoke),
           viewSanctions,
           manageSanctions: has(WARNING_PERMISSIONS.manageSanctions),
+          suspend:
+            has(WARNING_PERMISSIONS.manageSanctions) &&
+            id !== moderator.user.id,
           viewLog: has(WARNING_PERMISSIONS.view),
         },
       },

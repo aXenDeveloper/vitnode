@@ -89,7 +89,7 @@
         },
         "account_suspended": {
           "label": "Account suspensions",
-          "description": "When your account is suspended after reaching a warning limit.",
+          "description": "When a moderator suspends your account, or a warning limit does.",
           "title": "Your account is suspended",
           "body_until": "You can use your account again after {endsAt} (UTC).",
           "body_indefinite": "Your account is suspended until a moderator lifts it."

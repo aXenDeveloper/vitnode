@@ -4,6 +4,8 @@ import {
   normalizeAiHistoryRouteSearch,
   normalizeAiOverviewSearch,
 } from "./tanstack/admin/ai/route-search";
+import { ADMIN_BANS_NAMESPACES } from "./tanstack/admin/bans/route";
+import { normalizeAdminBansRouteSearch } from "./tanstack/admin/bans/route-search";
 import { contentListRouteSearch } from "./tanstack/admin/content/route-search";
 import { normalizeCronRouteSearch } from "./tanstack/admin/cron/route-search";
 import {
@@ -422,6 +424,14 @@ export const routes = defineRoutes([
     messages: ADMIN_USERS_NAMESPACES,
     pendingComponent: TablePendingSkeleton,
     search: normalizeUsersRouteSearch,
+  }),
+
+  page("/admin/core/users/bans", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/users/bans")),
+    messages: ADMIN_BANS_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+    search: normalizeAdminBansRouteSearch,
   }),
 
   page("/admin/core/users/reactions", {
