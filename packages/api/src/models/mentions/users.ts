@@ -17,6 +17,7 @@ import { core_files } from "@/database/files";
 import { core_users } from "@/database/users";
 import { OPEN_ACCOUNT_DELETION_STATUSES } from "@/lib/account-deletion/requests";
 import { storageUrlOf } from "@/lib/storage-url";
+import { notBlockedByCondition } from "@/lib/user-blocks/server";
 
 /** Most members one `GET /users/mentioned` call resolves. */
 export const MENTIONED_USERS_MAX_IDS = 50;
@@ -50,7 +51,8 @@ const notBeingDeleted = notExists(
 
 /**
  * Members whose URL name or name starts with `term`, then whose name contains
- * it - for the editor's `@` popup, without the member typing. Server-only.
+ * it - for the editor's `@` popup, without the member typing and without
+ * members who blocked them. Server-only.
  */
 export const searchMentionCandidates = async (
   c: Context,
@@ -88,6 +90,9 @@ export const searchMentionCandidates = async (
         excludeUserId === undefined
           ? undefined
           : ne(core_users.id, excludeUserId),
+        excludeUserId === undefined
+          ? undefined
+          : notBlockedByCondition(core_users.id, excludeUserId),
       ),
     )
     .orderBy(rank, asc(sql`length(${core_users.name})`), asc(core_users.name))

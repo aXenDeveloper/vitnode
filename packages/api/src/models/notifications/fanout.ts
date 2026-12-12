@@ -16,6 +16,7 @@ import { core_users } from "@/database/users";
 import { resolveFollowPreferences } from "@/lib/notifications/follow";
 import { resolveRecipientNotificationChannels } from "@/lib/notifications/preferences";
 import { parseStoredNotificationData } from "@/lib/notifications/registry";
+import { filterRecipientsForActor } from "@/lib/user-blocks/server";
 
 import type { NotificationEventRow } from "./render";
 import type {
@@ -167,7 +168,16 @@ const filterRecipients = async ({
     .select({ id: core_users.id })
     .from(core_users)
     .where(inArray(core_users.id, notSelf));
-  const eligible = existing.map(row => row.id);
+  const present = existing.map(row => row.id);
+  // Members who ignore or block the actor get nothing they caused, except
+  // mandatory notices (warnings, suspensions), which always arrive.
+  const eligible =
+    event.actorId === null || registered.definition.mandatory
+      ? present
+      : await filterRecipientsForActor(c, {
+          actorId: event.actorId,
+          recipients: present,
+        });
   if (eligible.length === 0) return [];
 
   const allowed = await checkNotificationAccess({
