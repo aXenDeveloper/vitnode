@@ -8,7 +8,19 @@
     "url": "https://vitnode.com"
   },
   "license": "MIT",
-  "private": true,
+  "homepage": "https://vitnode.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aXenDeveloper/vitnode.git",
+    "directory": "plugins/forum"
+  },
+  "keywords": [
+    "vitnode",
+    "react",
+    "hono.js",
+    "typescript",
+    "forum"
+  ],
   "type": "module",
   "exports": {
     "./locales/*.json": "./src/locales/*.json",

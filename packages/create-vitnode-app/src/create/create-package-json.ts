@@ -3,11 +3,13 @@ import { join } from "path";
 
 import type { PackageJSON } from "../helpers/packages-json.js";
 import type { CreateCliReturn, DeployTarget } from "../questions.js";
+import type { OfficialPluginId } from "./official-plugins.js";
 
 import { getAvailablePackageManagers } from "../helpers/get-available-package-managers.js";
 import { getVitnodePackageVersion } from "../helpers/get-vitnode-package-version.js";
 import { supportedNodeRange } from "../helpers/node-version.js";
 import { withIf } from "../helpers/with-If.js";
+import { OFFICIAL_PLUGINS } from "./official-plugins.js";
 import { versionsPackageJson } from "./package-versions.js";
 
 type Mode = CreateCliReturn["mode"];
@@ -355,6 +357,7 @@ export const createPackageJSON = async ({
   docker,
   mode,
   monorepo,
+  plugins,
 }: {
   appName: string;
   deploy?: DeployTarget;
@@ -363,9 +366,15 @@ export const createPackageJSON = async ({
   monorepo?: boolean;
   oxlint: boolean;
   packageManager: string;
+  plugins: readonly OfficialPluginId[];
   root: string;
 }) => {
   const vitnodeVersionRange = await getVitnodePackageVersion();
+  // Every package that holds a VitNode config registers the plugins, so each
+  // one depends on them.
+  const pluginDeps = Object.fromEntries(
+    plugins.map(id => [OFFICIAL_PLUGINS[id].packageName, vitnodeVersionRange]),
+  );
   const pmVersions = await getAvailablePackageManagers();
   const pmSpec = `${packageManager}@${pmVersions[packageManager]}`;
   const p = paths(root);
@@ -417,6 +426,7 @@ export const createPackageJSON = async ({
     dependencies: {
       ...apiDeps(runtime),
       "@vitnode/api": vitnodeVersionRange,
+      ...pluginDeps,
     },
     devDependencies: {
       ...apiDevDeps(oxlint, runtime),
@@ -438,6 +448,7 @@ export const createPackageJSON = async ({
         ...singleAppDeps,
         "@vitnode/api": vitnodeVersionRange,
         "@vitnode/core": vitnodeVersionRange,
+        ...pluginDeps,
       },
       devDependencies: {
         ...singleAppDevDeps(oxlint, deploy),
@@ -465,6 +476,7 @@ export const createPackageJSON = async ({
         ...webDeps,
         "@vitnode/api": vitnodeVersionRange,
         "@vitnode/core": vitnodeVersionRange,
+        ...pluginDeps,
       },
       devDependencies: {
         ...webDevDeps(oxlint),

@@ -4,6 +4,7 @@ import { basename, resolve } from "node:path";
 import color from "picocolors";
 
 import { createVitNode } from "./create/create-vitnode.js";
+import { OFFICIAL_PLUGIN_IDS } from "./create/official-plugins.js";
 import { packageJson } from "./helpers/get-package-json.js";
 import {
   isSupportedNodeVersion,
@@ -70,6 +71,13 @@ const init = async () => {
       "What the app runs on: node, bun, or cloudflare (Single App only).",
     ).choices(["node", "bun", "cloudflare"]),
   );
+  program.addOption(
+    new Option(
+      "--plugins <plugins...>",
+      "Install first-party plugins in the new app.",
+    ).choices(OFFICIAL_PLUGIN_IDS),
+  );
+  program.option("--no-plugins", "Create the app without additional plugins.");
   program.option("--monorepo", "Create project with monorepo structure.");
   program.option("--docker", "Initialize with Docker support.");
   program.option("--plugin", "Create a plugin.");
