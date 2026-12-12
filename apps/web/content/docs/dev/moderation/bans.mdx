@@ -1,0 +1,157 @@
+---
+title: Suspensions and bans
+description: Suspend a VitNode member directly from the Moderator CP, ban their email and IPs in the same step, and manage IP, email and email-domain bans in the AdminCP.
+icon: ShieldBan
+---
+
+A moderator can suspend a member without a warning, and an admin can keep IP addresses, email addresses and email domains from signing up, signing in or posting. This guide suspends a member, bans their email and IP with the same action, then tests and removes a ban in the AdminCP.
+
+## Before you begin
+
+Grant the permissions in **AdminCP → Staff**:
+
+| Permission | Where | Lets the staff member |
+| --- | --- | --- |
+| **Suspend members and lift suspensions** (`can_manage_sanctions`) | Moderators → Core → **Warnings** | Suspend a member from the ModCP, ban their email and known IPs, and lift suspensions. Needs **View suspensions** |
+| **View the ban list** (`bans` `can_view`) | Admins → Core → **Ban list** | Open **AdminCP → Users → Bans**, test addresses, and see the ban banner on a user's page |
+| **Add and remove bans** (`bans` `can_manage`) | Admins → Core → **Ban list** | Add and remove bans |
+
+Moderators never suspend themselves or a root-role holder. Other staff can be suspended only by a moderator who holds a root role, the same rule as for warnings.
+
+<Steps>
+
+<Step>
+
+### Suspend a member
+
+Open **Moderator CP → Warnings**, pick the member in the member filter, and choose **Suspend** in the member band. Fill in the dialog:
+
+- **Duration**: 1, 3, 7 or 30 days, until a date you pick, or until a moderator lifts it.
+- **Message to the member**: rich text, one version per language. The member reads it on **Settings → Account status** and in the suspension notification.
+- **Staff note**: private. Only moderators who can read staff notes see it.
+- **Sign out everywhere**: on by default. It ends every session of the member right away.
+
+Choose **Suspend**. The member is treated as a guest on their next request, and their open WebSocket connections close. The suspension shows in their history next to suspensions from [warning thresholds](/docs/dev/moderation/warnings), with `source: "manual"`.
+
+</Step>
+
+<Step>
+
+### Ban the member's email and IPs with it
+
+Before you submit, open **Also ban**. It lists the member's email and the IP addresses they were last seen on, newest first. Each IP says how many other accounts used it and names the first few, so you can check whether it is a shared network before you tick it.
+
+Pick what to ban and what the bans block:
+
+| Blocks | Effect |
+| --- | --- |
+| **Signing up, signing in and posting** (`all`) | No new account from this email or IP, no sign-in, and no writes from a banned IP by members already signed in |
+| **Signing up only** (`registration`) | No new account. Existing members can still sign in |
+
+The suspension and the bans are written in one transaction: if one fails, neither is saved. A moderator can ban only IPs the server knows for this member; banning any other range is an admin's job.
+
+</Step>
+
+<Step>
+
+### Manage the ban list
+
+Open **AdminCP → Users → Bans**. The table shows each entry's value, what it blocks, the reason, how many requests it stopped and when it expires. Search by value, sort by date, hits or expiry, and select rows to remove several at once.
+
+Choose **Add ban** to add one:
+
+| Type | Value | Matches |
+| --- | --- | --- |
+| IP address or range | `203.0.113.7`, `203.0.113.0/24`, `2001:db8::/48` | Addresses in the range. A single IPv6 address bans its whole `/64`, because one connection usually owns all of it |
+| Email address | `name@example.com` | The canonical address, so `a.b+promo@gmail.com` and `ab@gmail.com` are one entry |
+| Email domain | `example.com` | The domain and every subdomain, like `mail.example.com` |
+
+The server normalizes the value before saving it and answers `409` when the same value is already listed. An optional expiry date ends the ban without anyone removing it.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Type the member's email or IP into **Test an address** above the table. It shows, for signing up, signing in and posting, whether the address is blocked and by which entry. Testing does not count as a hit.
+
+On the member's page in **AdminCP → Users**, a banner lists the bans that match their email or registration IP.
+
+## Where bans are enforced
+
+| Stage | Where | Checks |
+| --- | --- | --- |
+| Sign-up | `POST /users/sign_up` and SSO account creation | Any ban on the IP, the email or its domain |
+| Sign-in | Every member session the server starts: password, passkey, SSO, account linking | IP, email and domain bans with `scope: "all"` |
+| Writes | Every route but `GET`, `HEAD` and `OPTIONS` for a signed-in member, except under `/admin/` | IP bans with `scope: "all"` |
+
+A ban hit answers `403 { error: "banned" }` and never says which entry matched, so evaders learn nothing about what to change. Staff with admin permissions are never blocked by IP bans, so an admin who bans their own office network can still sign in and undo it. Email bans still apply to them. Sign-out stays available to a banned member: its route sets `allowWhenBanned`.
+
+The active list is cached and matched in memory. Every add, delete and "Suspend and ban" drops the cache, and a hit is counted after the response, never in the request path. When the list fails to load, the check lets the request through, like the [offline-site guard](/docs/dev/site-offline-mode), so one broken lookup never blocks every sign-in.
+
+A route of your own that must stay writable for a banned member, such as a "request my data" form, opts out the same way:
+
+```ts title="src/api/modules/support/routes/contact.route.ts"
+export const contactRoute = buildRoute({
+  allowWhenBanned: true,
+  route: {
+    method: "post",
+    path: "/contact",
+    // ...
+  },
+  handler: async c => c.json({ ok: true }, 200),
+});
+```
+
+## Suspend from your own code
+
+The ModCP dialog calls the moderation module. Call it with `fetcher` from a moderator's session:
+
+```ts
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+const response = await fetcher({
+  plugin: "@vitnode/core",
+  method: "post",
+  module: "moderation",
+  path: "/members/{id}/sanctions",
+  args: {
+    params: { id: 42 },
+    body: {
+      type: "suspension",
+      endsAt: null,
+      message: [{ languageCode: "en", value: messageDocument }],
+      staffNote: null,
+      revokeSessions: true,
+      ban: { email: true, ips: ["203.0.113.7"], scope: "all" },
+    },
+  },
+});
+// 201 { sanctionId: 118, endsAt: null, banIds: [31, 32] }
+```
+
+`message` is one rich-text document per language, each 3 to 2000 characters as plain text, like a warning's message. `endsAt` is an ISO date at most five years ahead, or `null` for an indefinite suspension. `ips` must come from `GET /members/{id}/ips`, which answers the member's `email` and up to 20 `ips` with `lastSeen`, `registration`, `otherAccounts` and `others`. Values already on the ban list are skipped, so `banIds` lists only new entries.
+
+Refusals answer `{ error }`: `forbidden`, `self` and `protected` (`403`), `invalid_duration` and `unknown_ip` (`400`), `user_not_found` (`404`).
+
+The AdminCP routes are under `/api/@vitnode/core/admin/bans`:
+
+| Method and path | Permission | Body or query |
+| --- | --- | --- |
+| `GET /` | `bans` `can_view` | Paginated. Query `search` (value), `kind` (`ip`, `email`, `email_domain`, comma-separated), `orderBy` (`createdAt`, `hits`, `expiresAt`), `order` |
+| `POST /` | `bans` `can_manage` | `{ kind, value, scope, reason, expiresAt }`. Answers `{ id, value }` with the stored value. `400 invalid_value` or `invalid_expiration`, `409 duplicate` |
+| `DELETE /{id}` | `bans` `can_manage` | Removes the entry. A suspension created with it stays |
+| `POST /check` | `bans` `can_view` | `{ email?, ip? }`. Answers the entry blocking `signUp`, `signIn` and `write`, or `null` for each |
+
+## Events and activity logs
+
+Adding and removing bans emits `moderation.ban.created` and `moderation.ban.deleted` with `{ banId, kind, scope }`, never the banned value, because it is personal data. A manual suspension emits `moderation.sanction.applied` with `source: "manual"` and sends the member the `core.account_suspended` notification with the message. See [Built-in events](/docs/dev/events/built-in-events).
+
+The activity log records `sanction.applied` (with `banIds` and `sessionsRevoked`) on the member, and `ban.created` / `ban.deleted` on the ban, labelled with its kind only.
+
+## Related
+
+- [Issue warnings](/docs/dev/moderation/issue-warnings)
+- [Configure warnings](/docs/dev/moderation/configure-warnings)
+- [Moderation reference](/docs/dev/moderation/reference)

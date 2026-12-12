@@ -12,6 +12,7 @@ import type {
   StaffPermissionRef,
 } from "./staff-permissions";
 
+import { banWriteGuard } from "../middlewares/ban.middleware";
 import { captchaMiddleware } from "../middlewares/captcha.middleware";
 import { pluginMiddleware } from "../middlewares/plugin.middleware";
 import { siteOfflineGuard } from "../middlewares/site-offline.middleware";
@@ -115,6 +116,13 @@ export interface BuildRouteOptions<
    */
   adminStaffPermission?: AdminStaffPermissionRef;
   /**
+   * Keeps the route writable for a signed-in member whose IP is banned with
+   * `scope: "all"`. Without it, such a member gets `403 { error: "banned" }`
+   * on every method but `GET`, `HEAD` and `OPTIONS`. Set it on what a banned
+   * member must still do, like signing out. Defaults to `false`.
+   */
+  allowWhenBanned?: boolean;
+  /**
    * Keeps the route working for everyone while the site is offline. Without
    * it, a visitor who is not staff gets `503 { error: "site_offline" }`. Set
    * it on what an offline site still needs: signing in, webhooks, cron, and
@@ -145,7 +153,8 @@ export interface BuildRouteOptions<
  *
  * The route is tagged with its plugin for OpenAPI and runs behind middleware
  * that sets `c.get("plugin")`, then the offline-site guard (see
- * `allowWhenOffline`), then the admin and moderator staff-permission
+ * `allowWhenOffline`), then the ban guard for writes (see `allowWhenBanned`),
+ * then the admin and moderator staff-permission
  * guards and the captcha check when requested, then the route's own
  * `middleware`.
  *
@@ -184,6 +193,7 @@ export const buildRoute = <
   pluginId,
   adminStaffPermission,
   allowWhenOffline = false,
+  allowWhenBanned = false,
   moderatorStaffPermission,
 }: BuildRouteOptions<P, R> & {
   pluginId: Plugin;
@@ -194,6 +204,10 @@ export const buildRoute = <
 
   if (!allowWhenOffline && !adminStaffPermission) {
     middleware.push(siteOfflineGuard);
+  }
+
+  if (!allowWhenBanned && !adminStaffPermission) {
+    middleware.push(banWriteGuard);
   }
 
   if (adminStaffPermission) {

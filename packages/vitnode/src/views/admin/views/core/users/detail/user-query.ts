@@ -1,3 +1,4 @@
+import type { BanKind, BanScope } from "@vitnode/api/lib/moderation/bans";
 import type { StaffPermissionSet } from "@vitnode/api/lib/permission-staff";
 import type { UserImagePolicy } from "@vitnode/api/lib/shared/user-images";
 
@@ -33,6 +34,15 @@ export const normalizeAdminUserId = (
 export interface AdminUserDetail {
   avatarColor: string;
   avatarUrl: null | string;
+  /** Active ban entries matching the email or registration IP; `null` without `bans` `can_view`. */
+  bans?:
+    | null
+    | {
+        id: number;
+        kind: BanKind;
+        scope: BanScope;
+        value: string;
+      }[];
   birthday: Date | null | string;
   coverUrl: null | string;
   createdAt: Date | string;

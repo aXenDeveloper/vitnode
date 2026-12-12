@@ -25,6 +25,7 @@ import {
   retryAccountDeletion,
 } from "@/views/admin/views/core/users/deletions/deletions-mutations";
 import { ACCOUNT_DELETIONS_QUERY_ROOT } from "@/views/admin/views/core/users/deletions/deletions-query";
+import { UserBanNotice } from "@/views/admin/views/core/users/detail/user-ban-notice";
 import { UserConnectedAccountsCard } from "@/views/admin/views/core/users/detail/user-connected-accounts";
 import {
   UserDeleteCard,
@@ -134,6 +135,11 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
             <React.Suspense fallback={null}>
               <UserAiAccess adminUserId={adminUserId} userId={user.id} />
             </React.Suspense>
+          ) : null
+        }
+        banNotice={
+          user.bans && user.bans.length > 0 ? (
+            <UserBanNotice bans={user.bans} />
           ) : null
         }
         canEdit={canEdit}

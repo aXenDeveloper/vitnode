@@ -5,6 +5,7 @@ import { HTTPException } from "hono/http-exception";
 import { describe, expect, it, vi } from "vitest";
 
 import { core_content_containers } from "@/database/content-containers";
+import { banWriteGuard } from "@/middlewares/ban.middleware";
 import { siteOfflineGuard } from "@/middlewares/site-offline.middleware";
 import {
   testCategoryContentType,
@@ -450,7 +451,9 @@ describe("generated surface", () => {
       const { middleware } = route as unknown as { middleware: unknown[] };
 
       expect(
-        middleware.filter(handler => handler !== siteOfflineGuard),
+        middleware.filter(
+          handler => handler !== siteOfflineGuard && handler !== banWriteGuard,
+        ),
       ).toHaveLength(1);
     }
   });
