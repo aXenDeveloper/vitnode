@@ -130,14 +130,16 @@ export const signUp = async (
           .where(eq(core_languages.code, language))
           .limit(1)
       : [];
+    // Without an email adapter there is nothing to send a newsletter with.
+    const optedIn = Boolean(c.get("core").email?.adapter && newsletter);
     const [inserted] = await tx
       .insert(core_users)
       .values({
         email,
         name,
         nameCode: convertToNameSEO,
-        // Without an email adapter there is nothing to send a newsletter with.
-        newsletter: c.get("core").email?.adapter ? newsletter : false,
+        newsletter: optedIn,
+        ...(optedIn ? { newsletterConsentAt: new Date() } : {}),
         password: hashedPassword,
         avatarColor: generateAvatarColor(name),
         roleId: defaults.roleId,

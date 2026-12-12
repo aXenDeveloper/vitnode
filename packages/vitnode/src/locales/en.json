@@ -76,6 +76,11 @@
   "@vitnode/core:staff_admins:can_create": "Create administrators",
   "@vitnode/core:staff_admins:can_edit": "Edit administrator permissions",
   "@vitnode/core:staff_admins:can_delete": "Remove administrators",
+  "@vitnode/core:bulk_mail": "Bulk mail",
+  "@vitnode/core:bulk_mail:can_view": "View bulk mails, their audience counts and failures",
+  "@vitnode/core:bulk_mail:can_create": "Write bulk mail drafts and send tests to yourself",
+  "@vitnode/core:bulk_mail:can_send": "Send, schedule, pause and cancel newsletters",
+  "@vitnode/core:bulk_mail:can_send_notice": "Send account notices to members who didn't opt in to the newsletter",
   "@vitnode/core:widgets": "Widgets",
   "@vitnode/core:widgets:can_edit": "Rearrange widgets on core's pages",
   "@vitnode/core:moderation:can_view_reports": "View reports",
@@ -1875,6 +1880,15 @@
             "desc": "Check your connection and try again."
           },
           "retry": "Try again"
+        },
+        "newsletter": {
+          "title": "Newsletter",
+          "label": "Send me the newsletter",
+          "desc": "News and updates from the team, now and then. You can unsubscribe here or from any newsletter. Account notices, such as a change to the terms, still reach you.",
+          "on_toast": "Subscribed",
+          "on_toast_desc": "You'll get the next newsletter.",
+          "off_toast": "Unsubscribed",
+          "off_toast_desc": "You won't get newsletters any more."
         }
       },
       "verify_email": {
@@ -3826,6 +3840,17 @@
           "created": "Created warning action",
           "updated": "Updated warning action",
           "deleted": "Deleted warning action"
+        },
+        "bulk_mail": {
+          "created": "Created a bulk mail",
+          "updated": "Edited a bulk mail",
+          "deleted": "Deleted a bulk mail draft",
+          "test_sent": "Sent a bulk mail test to themselves",
+          "scheduled": "Scheduled a bulk mail",
+          "sent": "Started sending a bulk mail",
+          "paused": "Paused a bulk mail",
+          "resumed": "Resumed a bulk mail",
+          "cancelled": "Cancelled a bulk mail"
         }
       },
       "fields": {
@@ -4182,6 +4207,22 @@
     "views": {
       "count": "{count, plural, one {view} other {views}}",
       "label": "{count, plural, one {# view} other {# views}}"
+    },
+    "newsletter": {
+      "unsubscribe": {
+        "page_title": "Unsubscribe",
+        "title": "You're unsubscribed",
+        "desc": "You won't get newsletters from {site} any more.",
+        "notices": "Account notices, such as a change to the terms, still reach you.",
+        "undo": "Undo, keep me subscribed",
+        "undo_error": "That didn't work. The undo link may have expired - turn the newsletter back on in your notification settings.",
+        "resubscribed_title": "You're subscribed again",
+        "resubscribed_desc": "You'll keep getting newsletters from {site}.",
+        "invalid_title": "This link doesn't work",
+        "invalid_desc": "The unsubscribe link is incomplete or wrong. Open it again from the newsletter, or turn the newsletter off in your notification settings.",
+        "error_title": "Something went wrong",
+        "error_desc": "We couldn't unsubscribe you right now. Try the link again in a moment."
+      }
     }
   },
   "admin": {
@@ -4451,7 +4492,8 @@
           "list": "User List",
           "roles": "Roles",
           "reactions": "Reactions",
-          "notifications": "Notifications"
+          "notifications": "Notifications",
+          "bulk_mail": "Bulk mail"
         },
         "staff": {
           "title": "Staff",
@@ -4634,6 +4676,10 @@
             "title": "Moderator activity log",
             "desc": "What moderators did, and when.",
             "keywords": "audit, history, moderation actions"
+          },
+          "bulk_mail": {
+            "desc": "Write newsletters and account notices, send them to members in batches and follow the progress.",
+            "keywords": "newsletter, email, mailing, announcement, notice, campaign"
           }
         }
       },
@@ -7266,6 +7312,205 @@
         "error_desc": "Nothing was changed. Check your connection and try again.",
         "code_taken": "Another reaction already uses this code.",
         "limit_reached": "You can have up to {max} reactions."
+      }
+    },
+    "bulk_mail": {
+      "title": "Bulk mail",
+      "desc": "Newsletters for members who opted in, and account notices for everyone they concern.",
+      "status": {
+        "draft": "Draft",
+        "scheduled": "Scheduled",
+        "sending": "Sending",
+        "paused": "Paused",
+        "sent": "Sent",
+        "cancelled": "Cancelled"
+      },
+      "kind": {
+        "newsletter": "Newsletter",
+        "notice": "Account notice"
+      },
+      "progress": {
+        "label": "Sending progress",
+        "count": "{sent, number} of {total, number} sent",
+        "failed": "{count, plural, one {# failed} other {# failed}}"
+      },
+      "load_error": {
+        "title": "Bulk mails didn't load",
+        "desc": "Check your connection and try again."
+      },
+      "list": {
+        "create": "New bulk mail",
+        "columns": {
+          "subject": "Subject",
+          "status": "Status",
+          "progress": "Progress",
+          "date": "Date"
+        },
+        "date": {
+          "created": "Created",
+          "scheduled": "Scheduled for",
+          "started": "Started",
+          "completed": "Finished"
+        },
+        "empty": {
+          "title": "No bulk mails yet",
+          "desc": "Write a newsletter or an account notice, preview it, send a test to yourself, then send it now or schedule it."
+        },
+        "no_subject": "(no subject)",
+        "page": "Page {page} of {pages}",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "audience": {
+        "count": "{count, plural, =0 {No members will receive this} one {# member will receive this} other {# members will receive this}}",
+        "count_error": "The number of recipients couldn't be counted.",
+        "rules_newsletter": "Only members who opted in to the newsletter. Suspended members and accounts pending deletion are always left out.",
+        "rules_notice": "Every matching member, whatever their newsletter choice. Suspended members and accounts pending deletion are always left out."
+      },
+      "preview": {
+        "title": "Preview",
+        "language": "Preview language",
+        "empty": "Write a subject or a message to see the email.",
+        "error": "The preview couldn't be rendered. Check that an email provider is configured.",
+        "subject": "Subject:",
+        "frame_title": "Email preview"
+      },
+      "errors": {
+        "not_found": "This bulk mail no longer exists.",
+        "not_editable": "This bulk mail is already sending or done, so it can't be changed.",
+        "notice_reason_required": "An account notice needs a reason of at least 10 characters.",
+        "content_required": "Add a subject and a message in at least one language first.",
+        "invalid_status": "This bulk mail can't do that in its current status. Reload the page.",
+        "schedule_in_past": "Pick a time in the future.",
+        "no_recipients": "No members match this audience, so there's nobody to send it to.",
+        "email_not_configured": "No email provider is configured. Set one in the API config first.",
+        "delivery_failed": "The email provider refused the test email. Check its settings and the server log."
+      },
+      "placeholders": {
+        "title": "Placeholders",
+        "name": "the member's display name",
+        "nameCode": "the member's @handle",
+        "siteName": "the site name in their language",
+        "unsubscribeUrl": "their unsubscribe link (newsletters also get one in the footer)"
+      },
+      "actions": {
+        "save_first": "Save your changes before testing or sending.",
+        "test": {
+          "button": "Send test to me",
+          "success": "Test sent",
+          "success_desc": "Check {email}. The subject starts with [Test]."
+        },
+        "schedule": {
+          "button": "Schedule",
+          "reschedule": "Reschedule",
+          "title": "Schedule this mail",
+          "desc": "Sending starts at this time. The recipients are counted then, so members who join or opt out before it are taken into account.",
+          "label": "Send at",
+          "submit": "Schedule",
+          "past": "Pick a time in the future.",
+          "success": "Scheduled",
+          "success_desc": "Sending starts {date}."
+        },
+        "send": {
+          "button": "Send now",
+          "title": "Send this mail now?",
+          "desc": "{count, plural, =0 {No members match the audience right now.} one {It goes to # member, in batches, starting now.} other {It goes to # members, in batches, starting now.}} You can pause or cancel it while it's sending.",
+          "submit": "Send now",
+          "success": "Sending started",
+          "success_desc": "{count, plural, one {Going out to # member.} other {Going out to # members.}}"
+        },
+        "unschedule": {
+          "button": "Cancel schedule",
+          "title": "Cancel this scheduled mail?",
+          "desc": "It won't be sent. The mail stays in the list as cancelled.",
+          "submit": "Cancel the mail",
+          "success": "Schedule cancelled",
+          "success_desc": "The mail won't be sent."
+        },
+        "delete": {
+          "button": "Delete draft",
+          "desc": "The draft is deleted for good.",
+          "submit": "Delete",
+          "success": "Draft deleted",
+          "success_desc": "It's gone from the list."
+        }
+      },
+      "sending": {
+        "pause": "Pause",
+        "resume": "Resume",
+        "paused": "Paused",
+        "paused_desc": "Sending stops after the batch in flight.",
+        "resumed": "Resumed",
+        "resumed_desc": "Sending continues with the next member.",
+        "cancel": "Cancel sending",
+        "cancel_title": "Cancel this mail for good?",
+        "cancel_desc": "Nobody else receives it. Emails already handed to the provider stay sent. This can't be undone.",
+        "cancel_submit": "Cancel the mail",
+        "cancelled": "Cancelled",
+        "cancelled_desc": "The rest of the members won't receive it.",
+        "refresh_error": "The progress couldn't be refreshed. It's shown as it was last read.",
+        "started": "Started",
+        "finished": "finished",
+        "cancelled_at": "cancelled",
+        "sending_note": "Emails go out in batches at the rate your provider allows. You can leave this page; sending continues in the background.",
+        "notice_reason": "Reason for the notice:"
+      },
+      "failures": {
+        "title": "Failed recipients",
+        "desc": "Members the email provider refused, with its answer.",
+        "error": "The failed recipients couldn't be loaded.",
+        "member": "Member",
+        "error_column": "Error",
+        "when": "When",
+        "deleted_member": "Deleted member #{id}",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "editor": {
+        "create_title": "New bulk mail",
+        "edit_title": "Bulk mail",
+        "create_desc": "Write the message, choose who receives it, then save it as a draft to test and send.",
+        "edit_desc": "Edit the draft, check the preview, send a test to yourself, then send or schedule it.",
+        "sending_desc": "Follow the progress, pause or cancel the sending, and see who it failed for.",
+        "back": "Back to bulk mail",
+        "message_title": "Message",
+        "message_desc": "Write a subject and a message for each language. Members read the one in their language, or the default language.",
+        "audience_title": "Audience",
+        "audience_desc": "Leave a filter empty to include everyone. Filters are combined: a member must match all of them.",
+        "actions_title": "Send",
+        "save_to_send": "Save the draft to send a test, schedule it or send it.",
+        "kind": {
+          "label": "Kind",
+          "newsletter": "Newsletter",
+          "newsletter_desc": "News and updates. Only members who opted in receive it, with an unsubscribe link.",
+          "notice": "Account notice",
+          "notice_desc": "Something every member must know, such as a change to the terms. Ignores the newsletter choice; no marketing."
+        },
+        "notice_reason": {
+          "label": "Why members must receive this",
+          "desc": "Recorded in the activity log, not shown to members. At least 10 characters.",
+          "required": "Explain why this notice can't wait for the newsletter, in at least 10 characters."
+        },
+        "subject": "Subject",
+        "body": "Message",
+        "audience": {
+          "roles": "Roles",
+          "roles_desc": "Members with one of these roles, primary or secondary.",
+          "languages": "Languages",
+          "languages_desc": "Members using one of these languages.",
+          "joinedAfter": "Joined on or after",
+          "joinedBefore": "Joined before",
+          "lastSeenAfter": "Active on or after",
+          "lastSeenBefore": "Not active since",
+          "verified": "Only verified email addresses",
+          "verified_desc": "Recommended: unverified addresses bounce more and hurt delivery."
+        },
+        "save": "Save draft",
+        "create": "Save draft",
+        "saved": "Draft saved",
+        "saved_desc": "Your changes are saved.",
+        "created": "Draft created",
+        "created_desc": "Now preview it, send a test to yourself, then send or schedule it."
       }
     }
   },

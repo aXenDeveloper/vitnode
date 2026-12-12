@@ -11,6 +11,7 @@ export const ResendEmailAdapter = ({
 }): EmailApiPlugin => {
   return {
     sendEmail: async ({
+      headers,
       to,
       subject,
       replyTo,
@@ -30,6 +31,7 @@ export const ResendEmailAdapter = ({
           subject,
           replyTo,
           html,
+          ...(headers ? { headers } : {}),
         },
         idempotencyKey ? { idempotencyKey } : undefined,
       );
