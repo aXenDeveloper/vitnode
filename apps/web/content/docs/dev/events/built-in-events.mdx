@@ -705,6 +705,28 @@ visibility service as the AdminCP.
 **A listener would** notify a staff channel when a report arrives, or keep a
 per-moderator count of resolved reports.
 
+## Word filter and anti-spam events
+
+Seven names, exported from `@vitnode/api/events/spam`: `filterMatchedEvent`,
+`spamDetectedEvent`, `spammerMarkedEvent`, `wordFilterCreatedEvent`,
+`wordFilterUpdatedEvent`, `wordFilterDeletedEvent` and
+`spamSettingsUpdatedEvent`. Core emits them with `pluginId: "@vitnode/core"`.
+See [Word filter](/docs/dev/moderation/word-filter) and
+[Spam protection](/docs/dev/moderation/spam).
+
+| Event                              | Payload                                                     | Fires when                                                                                                                                                                         |
+| ---------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `moderation.filter.matched`        | `{ action, contentTypeId, userId, filterIds, newMemberLink }` | A public write matched a word filter or a new-member link rule. `action` is `replace`, `moderate` or `reject`; `contentTypeId` is `profile` for a name or headline. Before the save |
+| `moderation.spam.detected`         | `{ kind, service, userId, verdict }`                        | The spam service called a sign-up, post or profile spam. `userId` is `null` for a sign-up                                                                                           |
+| `moderation.spammer.marked`        | `{ userId, sanctionId, markedById, hiddenCount }`           | A moderator marked a member as a spammer. `moderation.sanction.applied` (`source: "manual"`) fires too; `hiddenCount` posts are hidden by a background task afterwards             |
+| `moderation.word_filter.created`   | `{ filterId }`                                              | An admin adds a word filter                                                                                                                                                        |
+| `moderation.word_filter.updated`   | `{ filterId }`                                              | An admin edits a word filter                                                                                                                                                       |
+| `moderation.word_filter.deleted`   | `{ filterId }`                                              | An admin deletes a word filter                                                                                                                                                     |
+| `moderation.spam_settings.updated` | `{ updatedById }`                                           | An admin saves AdminCP → Moderation → Spam                                                                                                                                         |
+
+**A listener would** alert a staff channel when the spam service catches a
+wave of sign-ups, or count filtered posts per content type.
+
 ## AI events
 
 `aiRunCompletedEvent` and `aiRunFailedEvent` are exported from

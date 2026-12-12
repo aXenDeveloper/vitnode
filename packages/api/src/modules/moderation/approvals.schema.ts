@@ -6,6 +6,7 @@ import {
   CONTENT_SUBMISSION_LIMITS,
   CONTENT_SUBMISSION_STATUSES,
 } from "@/content/approvals/const";
+import { zodFilterReason } from "@/lib/moderation/spam/const";
 import { zodPublicPerson } from "@/lib/public-people";
 
 import { json } from "./moderation.schema";
@@ -23,6 +24,7 @@ export const itemSchema = z.object({
   contentTypeId: z.string(),
   createdAt: z.date(),
   decidedAt: z.date().nullable(),
+  filterReasons: z.array(zodFilterReason),
   id: z.number(),
   itemId: z.string(),
   kind: z.enum(CONTENT_SUBMISSION_KINDS),

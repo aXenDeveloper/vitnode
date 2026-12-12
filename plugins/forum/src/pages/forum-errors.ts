@@ -9,8 +9,11 @@ type FormApi = Parameters<typeof setFormFieldError>[0];
 
 const ISSUE_MESSAGE_KEYS = {
   edit_window_closed: "issues.edit_window_closed",
+  filtered_word: "issues.filtered_word",
   moderators_only: "issues.moderators_only",
+  new_member_link: "issues.new_member_link",
   not_writable: "issues.not_writable",
+  spam: "issues.spam",
   unavailable: "issues.unavailable",
 } as const;
 
@@ -21,6 +24,7 @@ const FIELD_ISSUE_MESSAGE_KEYS = {
 } as const;
 
 const REJECTION_MESSAGE_KEYS = {
+  CONTENT_FILTERED: "filtered",
   CONTENT_FORBIDDEN: "forbidden",
   CONTENT_INVALID_INPUT: "invalid",
   CONTENT_NOT_FOUND: "not_found",
@@ -44,9 +48,10 @@ const isPlacementField = (
 export const useForumRejection = (formFields: readonly string[]) => {
   const t = useTranslations("@vitnode/forum.forums.errors");
 
-  const messageOf = (code: string, field: null | string) => {
+  const messageOf = (code: string, field: null | string, message = "") => {
     if (isKnownIssueCode(code) && code !== "unavailable") {
-      return t(ISSUE_MESSAGE_KEYS[code]);
+      // A filtered word's `message` is the words to remove.
+      return t(ISSUE_MESSAGE_KEYS[code], { words: message });
     }
     if (isPlacementField(field)) return t(FIELD_ISSUE_MESSAGE_KEYS[field]);
 
@@ -62,12 +67,20 @@ export const useForumRejection = (formFields: readonly string[]) => {
       if (!form || issue.field === null || !formFields.includes(issue.field)) {
         return true;
       }
-      setFormFieldError(form, issue.field, messageOf(issue.code, issue.field));
+      setFormFieldError(
+        form,
+        issue.field,
+        messageOf(issue.code, issue.field, issue.message),
+      );
 
       return false;
     });
 
-    if (rejection?.code === "CONTENT_INVALID_INPUT" && unmatched.length === 0) {
+    if (
+      (rejection?.code === "CONTENT_INVALID_INPUT" ||
+        rejection?.code === "CONTENT_FILTERED") &&
+      unmatched.length === 0
+    ) {
       return;
     }
 
@@ -78,7 +91,7 @@ export const useForumRejection = (formFields: readonly string[]) => {
         ? first &&
           (rejection.code === "CONTENT_INVALID_INPUT" ||
             isKnownIssueCode(first.code))
-          ? messageOf(first.code, first.field)
+          ? messageOf(first.code, first.field, first.message)
           : t(REJECTION_MESSAGE_KEYS[rejection.code])
         : t("unknown"),
     });

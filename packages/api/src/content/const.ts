@@ -285,19 +285,27 @@ export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
   /** The record the thread hangs off is closed to new comments and replies. */
   closed: "closed",
   editWindowClosed: "edit_window_closed",
+  /** A word filter refused the text; `message` lists the words to remove. */
+  filteredWord: "filtered_word",
   invalidJson: "invalid_json",
   moderatorsOnly: "moderators_only",
+  /** Members below the trust threshold may not post links here yet. */
+  newMemberLink: "new_member_link",
   notWritable: "not_writable",
+  /** The spam service called the write spam. */
+  spam: "spam",
   unavailable: "unavailable",
 } as const;
 
 /**
  * The `code` of a refused public write: `CONTENT_INVALID_INPUT` (`400`),
- * `CONTENT_UNAUTHENTICATED` (`401`), `CONTENT_FORBIDDEN` (`403`) and
- * `CONTENT_NOT_FOUND` (`404`). Read the body with
+ * `CONTENT_UNAUTHENTICATED` (`401`), `CONTENT_FORBIDDEN` (`403`),
+ * `CONTENT_NOT_FOUND` (`404`) and `CONTENT_FILTERED` (`422`, the word filter,
+ * new-member link rules or the spam service). Read the body with
  * `parseContentPublicWriteRejection`.
  */
 export const CONTENT_PUBLIC_WRITE_CODES = {
+  filtered: "CONTENT_FILTERED",
   forbidden: "CONTENT_FORBIDDEN",
   invalidInput: "CONTENT_INVALID_INPUT",
   notFound: "CONTENT_NOT_FOUND",

@@ -18,6 +18,7 @@ import type { AIConfig } from "./models/ai";
 import type { EmailApiPlugin } from "./models/email";
 import type { EventsApiPlugin } from "./models/events";
 import type { SearchProviderApiPlugin } from "./models/search";
+import type { SpamApiPlugin } from "./models/spam";
 import type { SSOApiPlugin } from "./models/sso";
 import type { StorageApiPlugin } from "./models/storage";
 
@@ -243,6 +244,16 @@ export interface VitNodeApiConfig {
   search?: {
     /** The search provider. Defaults to PostgreSQL full-text search. */
     adapter?: SearchProviderApiPlugin;
+  };
+
+  /**
+   * A spam service that checks sign-ups and posts of members below the trust
+   * threshold (AdminCP → Moderation → Spam). Without it only the word filter
+   * and the new-member link rules run.
+   */
+  spam?: {
+    /** The spam service, e.g. `@vitnode/akismet` or `@vitnode/stopforumspam`. */
+    adapter?: SpamApiPlugin;
   };
 
   /** File uploads, served through `c.get("storage")`. */

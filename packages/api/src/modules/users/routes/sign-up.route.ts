@@ -2,6 +2,14 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { describeError } from "@/lib/error-details";
+import {
+  CONTENT_FILTERED_ERROR,
+  SPAM_SIGN_UP_ERROR,
+} from "@/lib/moderation/spam/const";
+import {
+  isSpamSignUp,
+  profileTextRefusal,
+} from "@/lib/moderation/spam/profile";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { EmailVerificationModel } from "@/models/email-verification";
 import { PasswordModel } from "@/models/password";
@@ -72,10 +80,35 @@ export const signUpRoute = buildRoute({
       409: {
         description: "Email or name already exists",
       },
+      422: {
+        content: {
+          "application/json": {
+            schema: z.union([
+              z.object({
+                error: z.literal(CONTENT_FILTERED_ERROR),
+                field: z.string(),
+                words: z.array(z.string()),
+              }),
+              z.object({ error: z.literal(SPAM_SIGN_UP_ERROR) }),
+            ]),
+          },
+        },
+        description:
+          "A word filter refused the name, or the spam service called the sign-up spam",
+      },
     },
   },
   handler: async c => {
     assertPasswordSignInEnabled(c);
+    const { email, name } = c.req.valid("json");
+    const refusal = await profileTextRefusal(c, { name }, { userId: null });
+    if (refusal) {
+      return c.json({ error: CONTENT_FILTERED_ERROR, ...refusal }, 422);
+    }
+    if (await isSpamSignUp(c, { email, name })) {
+      return c.json({ error: SPAM_SIGN_UP_ERROR }, 422);
+    }
+
     const hashedPassword = await new PasswordModel().encryptPassword(
       c.req.valid("json").password,
     );

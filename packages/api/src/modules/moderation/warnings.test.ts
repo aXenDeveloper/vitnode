@@ -1050,3 +1050,41 @@ describe("staff notes", () => {
     expect(leaked).not.toContain(OVERRIDE_NOTE);
   });
 });
+
+describe("marking a spammer", () => {
+  const mark = async (
+    h: Awaited<ReturnType<typeof harness>>,
+    moderatorId: number,
+    userId: number,
+  ) =>
+    await h.call(moderatorId, "POST", `/members/${userId}/spammer`, {
+      hideContent: true,
+      reportToService: true,
+    });
+
+  it.each([
+    ["without can_manage_sanctions", BASIC, MEMBER, "forbidden"],
+    ["a moderator's own account", SENIOR, SENIOR, "self"],
+    ["another staff member", SENIOR, BASIC, "protected"],
+  ])("refuses %s with 403", async (_label, moderatorId, userId, error) => {
+    const h = await harness();
+    const res = await mark(h, moderatorId, userId);
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error });
+    expect(h.sanctionRows()).toEqual([]);
+  });
+
+  it("suspends the member indefinitely with a manual sanction", async () => {
+    const h = await harness();
+    const res = await mark(h, SENIOR, MEMBER);
+
+    expect(res.status).toBe(202);
+    expect(h.sanctionRows()).toMatchObject([
+      { endsAt: null, source: "manual", type: "suspension", userId: MEMBER },
+    ]);
+    expect(h.emit.mock.calls.map(([event]) => event.name)).toContain(
+      "moderation.spammer.marked",
+    );
+  });
+});

@@ -1,0 +1,132 @@
+---
+title: Spam protection
+description: Check sign-ups and new members' posts with Akismet or StopForumSpam, set the trust threshold, review what was caught, and mark a member as a spammer in one click.
+icon: ShieldBan
+---
+
+A spam service checks sign-ups and the posts of members below the trust threshold. VitNode ships two adapters: `@vitnode/akismet` judges posts and sign-ups and learns from your moderators, and `@vitnode/stopforumspam` checks sign-ups against a free database of known spammers. The [word filter](/docs/dev/moderation/word-filter) works without either.
+
+## Set up a spam service
+
+<Steps>
+
+<Step>
+
+### Install an adapter
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install the Akismet adapter">
+
+```bash tab="bun"
+bun i @vitnode/akismet
+```
+
+```bash tab="pnpm"
+pnpm i @vitnode/akismet
+```
+
+```bash tab="npm"
+npm i @vitnode/akismet
+```
+
+</Tabs>
+
+</Step>
+
+<Step>
+
+### Add it to the API config
+
+```ts title="src/vitnode.api.config.ts"
+import { akismet } from "@vitnode/akismet";
+import { buildApiConfig } from "@vitnode/api/vitnode.config";
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  spam: {
+    adapter: akismet({
+      apiKey: process.env.AKISMET_API_KEY,
+      site: "https://example.com",
+    }),
+  },
+});
+```
+
+For StopForumSpam use `stopForumSpam()` from `@vitnode/stopforumspam`. Checks need no key; pass `apiKey` to report spammers back. It only judges sign-ups, so posts are left to the word filter and the link rules.
+
+| Adapter                  | Option          | Default | Description                                                    |
+| ------------------------ | --------------- | ------- | -------------------------------------------------------------- |
+| `akismet()`              | `apiKey`        | -       | Your Akismet key. Without it every check fails and lets the write through. |
+| `akismet()`              | `site`          | -       | The front page registered with Akismet.                        |
+| `akismet()`              | `test`          | `false` | Marks requests as tests, for staging.                          |
+| `stopForumSpam()`        | `apiKey`        | -       | Only for reporting spammers.                                   |
+| `stopForumSpam()`        | `minConfidence` | `50`    | How sure StopForumSpam must be (0-100) to call it spam.        |
+| `stopForumSpam()`        | `checkUsername` | `false` | Also look up the name; names are often reused by real people.  |
+
+</Step>
+
+<Step>
+
+### Update your privacy policy
+
+The service receives the text, the member's name and email, and their IP address. Say so in your privacy policy, for example:
+
+> To protect the forum from spam, the text of new members' posts, their name, email address and IP address are sent to Akismet (Automattic Inc.) when they sign up or post. Akismet keeps this data according to its own privacy policy.
+
+The AdminCP Spam screen repeats this reminder while a service is set.
+
+</Step>
+
+</Steps>
+
+## Set the trust threshold
+
+**AdminCP → Moderation → Spam** (permission `spam_settings.can_manage`) holds:
+
+- **Published posts** and **Account age in hours**: a member meeting both is trusted. Trusted members and staff skip the spam check and the [new-member link rules](/docs/dev/moderation/word-filter#limit-links-from-new-members).
+- **Check sign-ups** and **Check posts**: which checks run.
+- **When a post looks like spam**: **Send to approval** (the default) or **Reject**.
+
+The screen also shows whether a service is configured, the last error it returned, and what it caught in the last 30 days: how many posts, how many moderators approved after all, how many they rejected.
+
+A check that fails or takes longer than 3 seconds lets the write through and is shown as the last error. A spam verdict on a sign-up refuses it with `422 { error: "core.errors.spam_sign_up" }`. A post waits in the approval queue with **Suspected spam (akismet)**, or is refused with `422 CONTENT_FILTERED` and the issue `spam`.
+
+## Review caught posts
+
+Posts held by the filters wait in **Moderator CP → Approvals** with chips that say why: **Filtered word**, **New member link** or **Suspected spam**. They use the queue even when their content type has no container policies; any moderator with `can_approve` for the content type decides them.
+
+- **Approve** on a post the service flagged is reported back as not spam.
+- **Reject** has a **Reject as spam** option that reports it as spam.
+- **Mark author as spammer** is in the sidebar of every submission.
+
+Reports run in the `spam-report` background task, and only for a service that learns (Akismet does). What the service was asked is kept with the submission for 30 days so the report sends the same data; the daily `spam-check-retention` job deletes it after.
+
+## Mark a member as a spammer
+
+In **Moderator CP → Warnings**, pick the member and choose **Mark as spammer**, or use the button on a submission. It needs `warnings.can_manage_sanctions`, and staff cannot be marked. One action:
+
+1. Suspends the account indefinitely (a manual sanction, lifted like any other).
+2. Rejects their pending submissions you may review.
+3. Hides every published post of theirs in the `spam-hide-content` background task, through the normal hide, so each one can be unhidden.
+4. Reports them to the spam service.
+
+```ts
+await fetcher({
+  plugin: "@vitnode/core",
+  method: "post",
+  module: "moderation",
+  path: "/members/{userId}/spammer",
+  args: {
+    params: { userId: 512 },
+    body: { hideContent: true, reportToService: true },
+  },
+});
+// 202 { sanctionId: 140, hiddenCount: 37, rejectedCount: 2 }
+```
+
+## Related
+
+- [Word filter](/docs/dev/moderation/word-filter)
+- [Write a spam adapter](/docs/dev/moderation/spam-adapter)
+- [Review approvals](/docs/dev/moderation/review-approvals)

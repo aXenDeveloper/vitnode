@@ -1,5 +1,6 @@
 import { buildModule } from "@/builders";
 
+import { spamCheckRetentionCron } from "./cron/spam-check-retention.cron";
 import { approveApprovalRoute } from "./routes/approve-approval.route";
 import { assignReportRoute } from "./routes/assign-report.route";
 import { claimReportRoute } from "./routes/claim-report.route";
@@ -16,6 +17,7 @@ import { listReportReasonsRoute } from "./routes/list-report-reasons.route";
 import { listReportsRoute } from "./routes/list-reports.route";
 import { listWarningReasonsRoute } from "./routes/list-warning-reasons.route";
 import { listWarningsRoute } from "./routes/list-warnings.route";
+import { markSpammerRoute } from "./routes/mark-spammer.route";
 import { previewWarningRoute } from "./routes/preview-warning.route";
 import { rejectApprovalRoute } from "./routes/reject-approval.route";
 import { reopenReportRoute } from "./routes/reopen-report.route";
@@ -30,6 +32,8 @@ import { showApprovalRoute } from "./routes/show-approval.route";
 import { memberStandingRoute } from "./routes/show-member-standing.route";
 import { showReportRoute } from "./routes/show-report.route";
 import { editReportNoteRoute } from "./routes/update-report-note.route";
+import { spamHideContentQueueTask } from "./tasks/spam-hide-content.task";
+import { spamReportQueueTask } from "./tasks/spam-report.task";
 
 export const moderationModule = buildModule({
   name: "moderation",
@@ -64,5 +68,8 @@ export const moderationModule = buildModule({
     memberLogRoute,
     accountStatusRoute,
     accountStatusHistoryRoute,
+    markSpammerRoute,
   ],
+  cronJobs: [spamCheckRetentionCron],
+  queueTasks: [spamReportQueueTask, spamHideContentQueueTask],
 });

@@ -40,7 +40,14 @@ export const myApprovalsRoute = buildRoute({
     );
 
     return c.json(
-      { items, page: query.page, pageSize: query.pageSize, total },
+      {
+        // Why the filters held a post is for moderators: telling a spammer
+        // which check caught them helps them get past it.
+        items: items.map(item => ({ ...item, filterReasons: [] })),
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+      },
       200,
       { "Cache-Control": "private, no-store" },
     );

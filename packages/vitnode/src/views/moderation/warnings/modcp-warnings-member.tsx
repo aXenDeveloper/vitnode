@@ -54,6 +54,7 @@ import type { ReportPerson } from "../modcp/report-tone";
 import type { ModcpMemberStanding } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
+import { MarkSpammerButton } from "../spam/mark-spammer-button";
 import { LiftSanctionButton } from "./warning-list";
 import { SanctionSummary } from "./warning-sanction";
 import {
@@ -441,6 +442,9 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             {t("member.profile")}
           </Link>
           <WarnThisMember standing={data} />
+          {data.permissions.manageSanctions ? (
+            <MarkSpammerButton name={data.user.name} userId={data.user.id} />
+          ) : null}
           <ClearMemberButton />
         </div>
       </m.div>

@@ -449,8 +449,10 @@ export type SignUpResult =
         | "email_exists"
         | "invalid"
         | "name_exists"
+        | "name_filtered"
         | "rate_limited"
-        | "server_error";
+        | "server_error"
+        | "spam";
     };
 
 export type PasswordResetRequestResult =
@@ -478,6 +480,15 @@ export const signUpResultFromStatus = (
   }
 
   if (status === 400) return { ok: false, reason: "invalid" };
+  // The spam service refused the sign-up, or a word filter refused the name.
+  if (status === 422) {
+    const error = (body as null | undefined | { error?: unknown })?.error;
+
+    return {
+      ok: false,
+      reason: error === "core.errors.spam_sign_up" ? "spam" : "name_filtered",
+    };
+  }
   if (status === 409) {
     const reason = signUpConflictReason(conflict ?? "");
 

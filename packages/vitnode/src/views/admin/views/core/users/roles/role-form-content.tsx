@@ -6,6 +6,10 @@ import {
   ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM,
   ROLE_MAX_MENTIONS_PER_ITEM,
 } from "@vitnode/api/lib/mentions/limits";
+import {
+  NEW_MEMBER_LINK_POLICIES,
+  type NewMemberLinkPolicy,
+} from "@vitnode/api/lib/moderation/spam/const";
 import { ROLE_EDIT_OWN_CONTENT_MAX_MINUTES } from "@vitnode/api/lib/own-content";
 import {
   EDITOR_DEFAULT_UPLOAD_KINDS,
@@ -35,6 +39,7 @@ import { AutoFormEmojiIcon } from "@/components/form/fields/emoji-icon";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormNullableNumber } from "@/components/form/fields/nullable-number";
 import { AutoFormNumber } from "@/components/form/fields/number";
+import { AutoFormSelect } from "@/components/form/fields/select";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { useDialog } from "@/components/ui/dialog";
 import {
@@ -97,6 +102,8 @@ export interface AdminRoleFormValues {
   maxMentionsPerItem: null | number;
   maxStorageForSubmit: null | number;
   name: { languageCode: string; value: string }[];
+  /** Links from members below the trust threshold: allow, moderate or reject. */
+  newMemberLinks: NewMemberLinkPolicy;
   prefix: string;
   /** The Reactions tab, saved with `PUT /admin/reactions/roles/{roleId}`. */
   reactions?: AdminRoleReactionsInput;
@@ -126,6 +133,7 @@ export interface AdminRoleFormData {
   maxMentionsPerItem: null | number;
   maxStorageForSubmit: null | number;
   name: { languageCode: string; name: string }[];
+  newMemberLinks?: NewMemberLinkPolicy;
   prefix: null | string;
   totalMaxStorage: null | number;
 }
@@ -352,6 +360,9 @@ export const AdminRoleFormContent = ({
         data ? data.maxMentionsPerItem : ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM,
       )
       .describe(t("form.mentions.max_per_item_desc")),
+    newMemberLinks: z
+      .enum(NEW_MEMBER_LINK_POLICIES)
+      .default(data?.newMemberLinks ?? "moderate"),
     allowEditPersonalInfo: z
       .boolean()
       .default(data?.allowEditPersonalInfo ?? true),
@@ -602,6 +613,21 @@ export const AdminRoleFormContent = ({
             />
           ),
           id: "allowMentions",
+          tab: "content",
+        },
+        {
+          component: props => (
+            <AutoFormSelect
+              {...props}
+              description={t("form.new_member_links.desc")}
+              label={t("form.new_member_links.label")}
+              labels={NEW_MEMBER_LINK_POLICIES.map(value => ({
+                label: t(`form.new_member_links.${value}`),
+                value,
+              }))}
+            />
+          ),
+          id: "newMemberLinks",
           tab: "content",
         },
         {

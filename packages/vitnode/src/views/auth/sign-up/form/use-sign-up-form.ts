@@ -52,6 +52,18 @@ export const useSignUpForm = ({ onSignUp }: { onSignUp: SignUpSubmit }) => {
       return;
     }
 
+    if (outcome.kind === "filtered") {
+      setFormFieldError(form, outcome.field, t("username.filtered"));
+
+      return;
+    }
+
+    if (outcome.kind === "spam") {
+      toast.error(tErrors("title"), { description: t("spam") });
+
+      return;
+    }
+
     if (outcome.kind === "field") {
       setFormFieldError(
         form,

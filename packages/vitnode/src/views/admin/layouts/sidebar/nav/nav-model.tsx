@@ -252,6 +252,16 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           href: "/admin/core/moderation/warnings",
           permission: staffPermissionArgs(admin.warning_settings.canView),
         },
+        {
+          title: key("admin.global.nav.moderation.word_filter"),
+          href: "/admin/core/moderation/word-filter",
+          permission: staffPermissionArgs(admin.word_filters.canView),
+        },
+        {
+          title: key("admin.global.nav.moderation.spam"),
+          href: "/admin/core/moderation/spam",
+          permission: staffPermissionArgs(admin.spam_settings.canView),
+        },
       ],
     },
     {

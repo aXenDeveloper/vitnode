@@ -5,6 +5,8 @@ import type {
   ContentSubmissionKind,
   ContentSubmissionStatus,
 } from "../content/approvals/const";
+import type { FilterReason } from "../lib/moderation/spam/const";
+import type { SpamCheckInput } from "../models/spam";
 
 import {
   CONTENT_SUBMISSION_KINDS,
@@ -42,6 +44,10 @@ export const core_content_submissions = camelCase.table.withRLS(
     }),
     reason: t.text(),
     revisionId: t.integer(),
+    /** Why the content filters sent it here; `null` when its container asked for review. */
+    filterReasons: t.jsonb().$type<FilterReason[]>(),
+    /** What the spam service was asked, kept for feedback until the retention job clears it. */
+    spamCheck: t.jsonb().$type<SpamCheckInput>(),
     decidedAt: t.timestamp(),
     createdAt: t.timestamp().notNull().defaultNow(),
     updatedAt: t

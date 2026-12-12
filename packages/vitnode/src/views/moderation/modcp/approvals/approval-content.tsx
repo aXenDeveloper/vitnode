@@ -1,4 +1,8 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { CheckIcon, ExternalLinkIcon, FolderIcon, XIcon } from "lucide-react";
@@ -22,13 +26,19 @@ import type { ApprovalResult } from "../../approval-mutations";
 import type { ModcpApprovalDetail, ModcpApprovalStatus } from "../modcp-query";
 
 import { approveSubmission } from "../../approval-mutations";
+import { MarkSpammerButton } from "../../spam/mark-spammer-button";
+import { memberStandingQueryOptions } from "../../warnings/warnings-api";
 import { invalidateModcp, modcpApprovalQueryOptions } from "../modcp-query";
 import { ModcpPluginMessages } from "../plugin-messages";
 import { Person, PersonAvatar, PersonName } from "../report-tone";
 import { useApprovalFailure } from "./approval-failure";
 import { ComparedFields, isStaleEdit, ProposedFields } from "./approval-fields";
 import { approvalTypeLabelKey, useApprovalLabels } from "./approval-labels";
-import { ApprovalKindChip, ApprovalStatusChip } from "./approval-tone";
+import {
+  ApprovalFilterReasonChips,
+  ApprovalKindChip,
+  ApprovalStatusChip,
+} from "./approval-tone";
 
 const ApprovalRejectForm = React.lazy(
   async () => await import("./approval-reject-form"),
@@ -260,7 +270,9 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         }}
       >
         <CheckIcon aria-hidden />
-        {t("approve.button")}
+        {data.filterReasons.some(reason => reason.code === "spam_suspected")
+          ? t("approve.button_not_spam")
+          : t("approve.button")}
       </Button>
       <Button
         className="w-full"
@@ -305,6 +317,29 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         </DialogContent>
       </Dialog>
     </div>
+  );
+};
+
+/**
+ * Shown only to moderators who may suspend - read from the author's standing,
+ * which also answers whether they are a member the moderator may act on.
+ */
+const MarkAuthorAsSpammer = ({
+  author,
+}: {
+  author: NonNullable<ModcpApprovalDetail["author"]>;
+}) => {
+  const t = useTranslations("core.moderation.spammer");
+  const standing = useQuery(memberStandingQueryOptions(author.id));
+  if (!standing.data?.permissions.manageSanctions) return null;
+
+  return (
+    <MarkSpammerButton
+      label={t("button_author")}
+      name={author.name}
+      size="default"
+      userId={author.id}
+    />
   );
 };
 
@@ -395,6 +430,8 @@ const Sidebar = ({
           <span className="sr-only">{t("new_tab")}</span>
         </a>
       ) : null}
+      {/* Last, so nothing moves when it appears after the standing loads. */}
+      {data.author ? <MarkAuthorAsSpammer author={data.author} /> : null}
     </div>
   );
 };
@@ -412,6 +449,7 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
         <div className="flex flex-wrap items-center gap-2">
           <ApprovalKindChip kind={data.kind} />
           <ApprovalStatusChip status={data.status} />
+          <ApprovalFilterReasonChips reasons={data.filterReasons} />
         </div>
         <h1
           className={cn(

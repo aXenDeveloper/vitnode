@@ -72,15 +72,18 @@ export const approveSubmission = async ({ id }: { id: number }) =>
 export const rejectSubmission = async ({
   id,
   reason,
+  spam = false,
 }: {
   id: number;
   reason: null | string;
+  /** Reject as spam: the decision is reported to the spam service. */
+  spam?: boolean;
 }) =>
   await settle(
     async () =>
       await fetcherClient({
         plugin: manifest.id,
-        args: { body: { reason }, params: { id } },
+        args: { body: { reason, spam }, params: { id } },
         method: "post",
         module: "moderation",
         options,

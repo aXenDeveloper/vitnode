@@ -23,6 +23,7 @@ import {
   ContentPublicWriteDenied,
   ContentPublicWriteInputError,
 } from "../errors";
+import { ContentFilteredError } from "./filters";
 import { rethrowAsHttpError } from "./http-errors";
 import { resolveContentPublicWriteActor } from "./public-write-authorization";
 import { createContentPublicWriteService } from "./public-write-service";
@@ -44,7 +45,7 @@ const CODE_OF: Record<
 };
 
 const reject = (
-  status: 400 | 401 | 403 | 404,
+  status: 400 | 401 | 403 | 404 | 422,
   body: ContentPublicWriteRejection,
 ): HTTPException =>
   new HTTPException(status, { res: Response.json(body, { status }) });
@@ -96,6 +97,14 @@ const toHttpError = (
       issues: error.issue
         ? [{ code: error.issue, field: null, message: error.message }]
         : [],
+    });
+  }
+
+  if (error instanceof ContentFilteredError) {
+    throw reject(422, {
+      code: CONTENT_PUBLIC_WRITE_CODES.filtered,
+      contentTypeId,
+      issues: error.issues,
     });
   }
 
@@ -247,6 +256,9 @@ export const buildContentPublicWriteRoutes = <
         ),
         401: rejection("Not signed in"),
         409: conflict,
+        422: rejection(
+          "Refused by the word filter, the new-member link rules or the spam service",
+        ),
       },
     },
     handler: async c => {
@@ -326,6 +338,9 @@ export const buildContentPublicWriteRoutes = <
         403: rejection("Not the owner, and not a moderator"),
         404: rejection(`${name} not found, or not visible to you`),
         409: conflict,
+        422: rejection(
+          "Refused by the word filter, the new-member link rules or the spam service",
+        ),
       },
     },
     handler: async c => {

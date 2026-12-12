@@ -8,6 +8,7 @@ import { multiLangAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
+import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { saveLanguageWords } from "@/lib/save-language-words";
 
 import {
@@ -40,6 +41,7 @@ export const zodCreateRoleAdminSchema = z.object({
   allowCloseOwnContent: z.boolean().optional(),
   allowMentions: z.boolean().optional(),
   maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema.optional(),
+  newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES).optional(),
   maxAvatarSize: zodRoleImageSizeSchema.optional(),
   allowUploadCover: z.boolean().optional(),
   maxCoverSize: zodRoleImageSizeSchema.optional(),
@@ -96,6 +98,7 @@ export const createRoleAdminRoute = buildRoute({
       allowCloseOwnContent,
       allowMentions,
       maxMentionsPerItem,
+      newMemberLinks,
       maxAvatarSize,
       allowUploadCover,
       maxCoverSize,
@@ -129,6 +132,7 @@ export const createRoleAdminRoute = buildRoute({
           allowCloseOwnContent: allowCloseOwnContent ?? false,
           ...(allowMentions === undefined ? {} : { allowMentions }),
           ...(maxMentionsPerItem === undefined ? {} : { maxMentionsPerItem }),
+          ...(newMemberLinks === undefined ? {} : { newMemberLinks }),
           ...(maxAvatarSize === undefined ? {} : { maxAvatarSize }),
           ...(allowUploadCover === undefined ? {} : { allowUploadCover }),
           ...(maxCoverSize === undefined ? {} : { maxCoverSize }),
