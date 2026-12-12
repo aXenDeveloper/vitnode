@@ -40,6 +40,8 @@ const DeleteAccountForm = React.lazy(async () =>
 );
 
 export interface PrivacySettingsContentProps {
+  /** The ignored and blocked members list. Rendered below `visibility`. */
+  blocks?: React.ReactNode;
   onCancelDeletion: () => Promise<boolean>;
   onDeletionScheduled: () => Promise<void>;
   onDownload: () => Promise<boolean>;
@@ -354,6 +356,7 @@ const DeleteAccountGroup = ({
 };
 
 export const PrivacySettingsContent = ({
+  blocks,
   onCancelDeletion,
   onDeletionScheduled,
   onDownload,
@@ -365,6 +368,7 @@ export const PrivacySettingsContent = ({
   <>
     <PrivacySettingsHeading />
     {visibility}
+    {blocks}
     <DownloadDataGroup onDownload={onDownload} />
     <DeleteAccountGroup
       onCancelDeletion={onCancelDeletion}

@@ -13,6 +13,7 @@
     "staff-permission-refs",
     "presence",
     "presence-in-plugins",
+    "blocks",
     "account-deletion",
     "personal-data",
     "..."

@@ -16,6 +16,7 @@ import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
+import { IgnoredContent } from "@/components/ignored-content";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { SharePopover } from "@/components/share-popover";
 import { Badge } from "@/components/ui/badge";
@@ -440,17 +441,19 @@ const CommentBody = ({ entry }: { entry: Entry }) => {
   return (
     <>
       <div data-comment-body={entry.anchorId ?? undefined}>
-        {custom ? (
-          custom(record)
-        ) : entry.body ? (
-          <RichTextContent
-            className={cn(
-              "text-base leading-relaxed text-pretty",
-              entry.node.hidden ? "text-muted-foreground" : "text-foreground",
-            )}
-            content={entry.body}
-          />
-        ) : null}
+        <IgnoredContent authorId={entry.author?.id}>
+          {custom ? (
+            custom(record)
+          ) : entry.body ? (
+            <RichTextContent
+              className={cn(
+                "text-base leading-relaxed text-pretty",
+                entry.node.hidden ? "text-muted-foreground" : "text-foreground",
+              )}
+              content={entry.body}
+            />
+          ) : null}
+        </IgnoredContent>
       </div>
       {entry.node.hidden && entry.node.hiddenReason ? (
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">

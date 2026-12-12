@@ -1,5 +1,6 @@
 import { buildModule } from "@/builders";
 
+import { userBlocksModule } from "./blocks/blocks.module";
 import { userFilesModule } from "./files/files.module";
 import { userImagesModule } from "./images/images.module";
 import { passkeysUserModule } from "./passkeys/passkeys.module";
@@ -70,5 +71,6 @@ export const usersModule = buildModule({
     passkeysUserModule,
     userFilesModule,
     userImagesModule,
+    userBlocksModule,
   ],
 });
