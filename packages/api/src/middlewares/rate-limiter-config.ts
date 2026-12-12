@@ -25,8 +25,8 @@ export type RateLimiterCategoryOptions = Partial<
  */
 export interface RateLimiterConfig {
   /**
-   * POSTs to core's sign-in, sign-up, password, email verification and passkey
-   * sign-in routes. Always counted per IP. Defaults to 10 per 60 s.
+   * POSTs to core's sign-in, sign-up, password, email verification, passkey
+   * sign-in and two-factor routes. Always counted per IP. Defaults to 10 per 60 s.
    */
   auth?: RateLimiterCategoryOptions;
   /** @deprecated Moved to `rateLimiter.safety.blockDuration`. */

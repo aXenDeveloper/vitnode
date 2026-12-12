@@ -214,6 +214,73 @@ export const reactionReceivedNotification = buildNotificationType({
   }),
 });
 
+const SECURITY_SETTINGS_PATH = "/settings/security";
+
+/** Sent to a member when two-factor sign-in is turned on for their account. */
+export const mfaEnabledNotification = buildNotificationType({
+  id: "core.mfa_enabled",
+  icon: "shield-check",
+  version: 1,
+  schema: z.object({}),
+  category: "account",
+  label: "core.notifications.types.mfa_enabled.label",
+  description: "core.notifications.types.mfa_enabled.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ t }) => ({
+    body: t("core.notifications.types.mfa_enabled.body"),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.mfa_enabled.title"),
+  }),
+});
+
+/**
+ * Sent to a member when two-factor sign-in is turned off, by them or reset by
+ * staff.
+ */
+export const mfaDisabledNotification = buildNotificationType({
+  id: "core.mfa_disabled",
+  icon: "shield-off",
+  version: 1,
+  schema: z.object({ source: z.enum(["user", "admin"]) }),
+  category: "account",
+  label: "core.notifications.types.mfa_disabled.label",
+  description: "core.notifications.types.mfa_disabled.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body:
+      data.source === "admin"
+        ? t("core.notifications.types.mfa_disabled.body_admin")
+        : t("core.notifications.types.mfa_disabled.body"),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.mfa_disabled.title"),
+  }),
+});
+
+/** Sent to a member each time one of their recovery codes is used. */
+export const mfaRecoveryCodeUsedNotification = buildNotificationType({
+  id: "core.mfa_recovery_code_used",
+  icon: "key-round",
+  version: 1,
+  schema: z.object({ remaining: z.number().int().min(0) }),
+  category: "account",
+  label: "core.notifications.types.mfa_recovery_code_used.label",
+  description: "core.notifications.types.mfa_recovery_code_used.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body: t("core.notifications.types.mfa_recovery_code_used.body", {
+      count: data.remaining,
+    }),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.mfa_recovery_code_used.title"),
+  }),
+});
+
 export const coreNotificationTypes = [
   adminMessageNotification,
   warningIssuedNotification,
@@ -222,4 +289,7 @@ export const coreNotificationTypes = [
   suspensionRevokedNotification,
   reactionReceivedNotification,
   mentionNotification,
+  mfaEnabledNotification,
+  mfaDisabledNotification,
+  mfaRecoveryCodeUsedNotification,
 ];

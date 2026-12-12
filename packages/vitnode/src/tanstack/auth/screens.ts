@@ -34,7 +34,8 @@ export const signInFormResult = (
 
   return {
     message:
-      result.reason === "account_deletion_pending"
+      result.reason === "account_deletion_pending" ||
+      result.reason === "mfa_required"
         ? "access_denied"
         : result.reason,
   };
@@ -50,6 +51,9 @@ export const ssoCallbackResult = (
 
   if (result.reason === "account_deletion_pending") {
     return { failure: "deletion_pending", hold: result.hold };
+  }
+  if (result.reason === "mfa_required") {
+    return { failure: "mfa_required", mfa: result.challenge };
   }
   if (result.reason === "email_required") {
     return { emailSuggestion: result.email, failure: "email_required" };
@@ -71,7 +75,8 @@ export const ssoLinkFormResult = (
 
   if (
     result.reason === "access_denied" ||
-    result.reason === "account_deletion_pending"
+    result.reason === "account_deletion_pending" ||
+    result.reason === "mfa_required"
   ) {
     return { message: "access_denied" };
   }

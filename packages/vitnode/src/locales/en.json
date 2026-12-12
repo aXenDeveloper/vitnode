@@ -12,6 +12,7 @@
   "@vitnode/core:users:can_edit_admin": "Edit users with administrator permission",
   "@vitnode/core:users:can_view_hidden_presence": "See the online status and last activity of members who browse anonymously",
   "@vitnode/core:users:can_delete": "Delete user accounts",
+  "@vitnode/core:users:can_reset_mfa": "Reset two-factor sign-in",
   "@vitnode/core:roles": "Roles",
   "@vitnode/core:roles:can_view": "View roles list",
   "@vitnode/core:roles:can_create": "Create roles",
@@ -1323,6 +1324,37 @@
             "title": "Welcome back",
             "desc": "Your account is no longer scheduled for deletion."
           }
+        },
+        "mfa": {
+          "title": "Two-factor sign-in",
+          "desc": "Enter the 6-digit code from your authenticator app.",
+          "code": {
+            "label": "Authentication code",
+            "invalid": "Enter the 6 digits from your app."
+          },
+          "recovery": {
+            "label": "Recovery code",
+            "desc": "Enter one of the recovery codes you saved when you turned on two-factor sign-in. Each code works once.",
+            "invalid": "Enter a recovery code like abcde-23456."
+          },
+          "submit": "Verify",
+          "back": "Back",
+          "use_recovery": "Use a recovery code instead",
+          "use_totp": "Use your authenticator app",
+          "errors": {
+            "invalid": {
+              "title": "That code didn't work",
+              "desc": "Check the code and try again. After several wrong codes, or after 5 minutes, go back and sign in again."
+            },
+            "rate_limited": {
+              "title": "Too many attempts",
+              "desc": "Wait a minute, then try again."
+            }
+          },
+          "recovery_used": {
+            "title": "Recovery code used",
+            "desc": "{count, plural, =0 {You have no recovery codes left. Create new ones in your security settings.} one {You have # recovery code left.} other {You have # recovery codes left.}}"
+          }
         }
       },
       "reset_password": {
@@ -1875,6 +1907,82 @@
             "desc": "Check your connection and try again."
           },
           "retry": "Try again"
+        },
+        "two_factor": {
+          "title": "Two-factor sign-in",
+          "desc": "Ask for a code from an authenticator app when you sign in with your password or another site. Passkeys don't need it.",
+          "app": "Authenticator app",
+          "on": "On",
+          "off": "Off",
+          "on_since": "On since {date} · {count, plural, =0 {no recovery codes left} one {# recovery code left} other {# recovery codes left}}",
+          "off_desc": "Use an app such as Google Authenticator, 1Password, Authy or Bitwarden.",
+          "setup": {
+            "button": "Set up",
+            "title": "Set up an authenticator app",
+            "codes_title": "Save your recovery codes",
+            "codes_desc": "Two-factor sign-in is on. If you lose your phone, a recovery code is the only way back in.",
+            "verify": {
+              "desc": "First, confirm it's you.",
+              "desc_password": "First, enter your current password."
+            },
+            "password": "Current password",
+            "password_required": "Enter your password.",
+            "password_invalid": "That password isn't right.",
+            "continue": "Continue",
+            "already_enabled": "Two-factor sign-in is already on. Reload the page.",
+            "reauthentication": {
+              "title": "Sign in again",
+              "desc": "For your security, sign out and sign back in, then set up the app within 10 minutes."
+            },
+            "scan": {
+              "desc": "Scan the code with your app, then enter the code it shows.",
+              "step_app": "Open your authenticator app.",
+              "step_scan": "Scan this QR code, or enter the key by hand.",
+              "step_code": "Enter the 6-digit code the app shows.",
+              "qr_label": "QR code for your authenticator app",
+              "manual": "Can't scan? Enter this key",
+              "code": "Code from the app",
+              "code_invalid": "Enter the 6 digits from your app.",
+              "code_wrong": "That code didn't work. Check your phone's clock and try the newest code.",
+              "submit": "Turn on"
+            },
+            "success": {
+              "title": "Two-factor sign-in is on",
+              "desc": "You'll be asked for a code when you sign in. Your other devices were signed out."
+            }
+          },
+          "recovery_codes": {
+            "desc": "Each code works once, in place of a code from your app. Keep them somewhere safe, like a password manager. You won't see them again.",
+            "list_label": "Recovery codes",
+            "copy": "Copy",
+            "download": "Download .txt",
+            "saved": "I saved my recovery codes",
+            "done": "Done"
+          },
+          "disable": {
+            "button": "Turn off",
+            "title": "Turn off two-factor sign-in",
+            "desc": "Your account will only ask for your password or provider when you sign in.",
+            "code": "Authentication or recovery code",
+            "code_desc": "A 6-digit code from your app, or one of your recovery codes.",
+            "code_invalid": "Enter a 6-digit code or a recovery code.",
+            "code_wrong": "That code didn't work.",
+            "submit": "Turn off",
+            "success": {
+              "title": "Two-factor sign-in is off",
+              "desc": "Your authenticator app and recovery codes no longer work for this account."
+            }
+          },
+          "regenerate": {
+            "button": "New recovery codes",
+            "title": "New recovery codes",
+            "desc": "Your current recovery codes will stop working. Enter a code from your authenticator app to continue.",
+            "done_desc": "Your old recovery codes no longer work.",
+            "code": "Code from the app",
+            "code_invalid": "Enter the 6 digits from your app.",
+            "code_wrong": "That code didn't work.",
+            "submit": "Create new codes"
+          }
         }
       },
       "verify_email": {
@@ -3749,7 +3857,8 @@
           "devices_revoked": "Signed out all devices",
           "deleted": "Deleted an account",
           "deletion_scheduled": "Scheduled an account for deletion",
-          "deletion_cancelled": "Cancelled an account deletion"
+          "deletion_cancelled": "Cancelled an account deletion",
+          "mfa_reset": "Reset two-factor sign-in"
         },
         "settings": {
           "updated": "Updated settings"
@@ -4985,7 +5094,19 @@
           "passkeyDeleted": "Passkey deleted",
           "passkeyDeletedDesc": "“{passkey}” no longer signs in to this account.",
           "lastMethod": "Can't remove the last way to sign in",
-          "lastMethodDesc": "Set a password or connect another sign-in method first."
+          "lastMethodDesc": "Set a password or connect another sign-in method first.",
+          "two_factor": {
+            "title": "Two-factor sign-in",
+            "load_error": "Couldn't load two-factor sign-in.",
+            "on_since": "On since {date} · {count, plural, =0 {no recovery codes left} one {# recovery code left} other {# recovery codes left}}",
+            "off": "Off",
+            "reset": "Reset 2FA",
+            "reset_title": "Reset two-factor sign-in?",
+            "reset_desc": "{name} will sign in with their password or provider only, until they set up an authenticator app again. Do this only after confirming who is asking. They'll be notified and the reset is logged.",
+            "reset_submit": "Reset",
+            "reset_done": "Two-factor sign-in reset",
+            "reset_done_desc": "{name} can sign in without a code now."
+          }
         },
         "notifications": {
           "desc": "Each type follows the site's notification settings until you change it here. Changes apply to {name} only.",

@@ -1,0 +1,670 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e1e67f4a-b0a4-4050-9409-25a2055f4174",
+  "prevIds": [
+    "bcf6b78b-c98c-4517-aea3-0cfdd8df1e17",
+    "443316e8-1fea-4ee1-85fe-ca24fd19b437"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_mfa_challenges"
+      ],
+      "writes": [
+        "s|tbl|public.core_mfa_challenges",
+        "n|tbl|public.core_mfa_challenges",
+        "e|tbl|public.core_mfa_challenges",
+        "n|rel|public.core_mfa_challenges",
+        "n|type|public.core_mfa_challenges",
+        "n|rel|public.core_mfa_challenges_pkey",
+        "n|rel|public.core_mfa_challenges_tokenHash_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_mfa"
+      ],
+      "writes": [
+        "s|tbl|public.core_users_mfa",
+        "n|tbl|public.core_users_mfa",
+        "e|tbl|public.core_users_mfa",
+        "n|rel|public.core_users_mfa",
+        "n|type|public.core_users_mfa",
+        "n|rel|public.core_users_mfa_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_mfa_recovery_codes"
+      ],
+      "writes": [
+        "s|tbl|public.core_users_mfa_recovery_codes",
+        "n|tbl|public.core_users_mfa_recovery_codes",
+        "e|tbl|public.core_users_mfa_recovery_codes",
+        "n|rel|public.core_users_mfa_recovery_codes",
+        "n|type|public.core_users_mfa_recovery_codes",
+        "n|rel|public.core_users_mfa_recovery_codes_pkey",
+        "n|rel|public.core_users_mfa_recovery_codes_codeHash_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_mfa_challenges",
+        "core_mfa_challenges_expires_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_mfa_challenges_expires_at_idx",
+        "n|idx|public.core_mfa_challenges_expires_at_idx",
+        "e|idx|public.core_mfa_challenges_expires_at_idx",
+        "n|rel|public.core_mfa_challenges_expires_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_mfa_challenges",
+        "n|sch|public",
+        "n|col|public.core_mfa_challenges.expiresAt"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_users_mfa_recovery_codes",
+        "core_users_mfa_recovery_codes_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_users_mfa_recovery_codes_user_id_idx",
+        "n|idx|public.core_users_mfa_recovery_codes_user_id_idx",
+        "e|idx|public.core_users_mfa_recovery_codes_user_id_idx",
+        "n|rel|public.core_users_mfa_recovery_codes_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_mfa_recovery_codes",
+        "n|sch|public",
+        "n|col|public.core_users_mfa_recovery_codes.userId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_mfa_challenges"
+      ],
+      "writes": [
+        "s|fk|public.core_mfa_challenges.core_mfa_challenges_userId_core_users_id_fkey",
+        "n|fk|public.core_mfa_challenges.core_mfa_challenges_userId_core_users_id_fkey",
+        "e|fk|public.core_mfa_challenges.core_mfa_challenges_userId_core_users_id_fkey",
+        "n|con|public.core_mfa_challenges.core_mfa_challenges_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_mfa_challenges",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_mfa_challenges.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_mfa"
+      ],
+      "writes": [
+        "s|fk|public.core_users_mfa.core_users_mfa_userId_core_users_id_fkey",
+        "n|fk|public.core_users_mfa.core_users_mfa_userId_core_users_id_fkey",
+        "e|fk|public.core_users_mfa.core_users_mfa_userId_core_users_id_fkey",
+        "n|con|public.core_users_mfa.core_users_mfa_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_mfa",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_users_mfa.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_mfa_recovery_codes"
+      ],
+      "writes": [
+        "s|fk|public.core_users_mfa_recovery_codes.core_users_mfa_recovery_codes_userId_core_users_id_fkey",
+        "n|fk|public.core_users_mfa_recovery_codes.core_users_mfa_recovery_codes_userId_core_users_id_fkey",
+        "e|fk|public.core_users_mfa_recovery_codes.core_users_mfa_recovery_codes_userId_core_users_id_fkey",
+        "n|con|public.core_users_mfa_recovery_codes.core_users_mfa_recovery_codes_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_mfa_recovery_codes",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.core_users_mfa_recovery_codes.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_mfa_challenges",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_users_mfa",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_users_mfa_recovery_codes",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "tokenHash",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "admin",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "method",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "deviceBindingHash",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "expiresAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa",
+        "name": "totpSecret",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa",
+        "name": "enabledAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa",
+        "name": "lastUsedStep",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa",
+        "name": "createdAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa_recovery_codes",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa_recovery_codes",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa_recovery_codes",
+        "name": "codeHash",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa_recovery_codes",
+        "name": "usedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "core_mfa_challenges_expires_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expiresAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa_recovery_codes",
+        "name": "core_users_mfa_recovery_codes_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "userId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "core_mfa_challenges_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa",
+        "name": "core_users_mfa_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa_recovery_codes",
+        "name": "core_users_mfa_recovery_codes_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "core_mfa_challenges_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa",
+        "name": "core_users_mfa_pkey",
+        "columns": [
+          "userId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa_recovery_codes",
+        "name": "core_users_mfa_recovery_codes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_mfa_challenges",
+        "name": "core_mfa_challenges_tokenHash_key",
+        "nameExplicit": false,
+        "columns": [
+          "tokenHash"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_mfa_recovery_codes",
+        "name": "core_users_mfa_recovery_codes_codeHash_key",
+        "nameExplicit": false,
+        "columns": [
+          "codeHash"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

@@ -57,17 +57,20 @@ export const groupSettingsNavItems = (
 export const visibleSettingsNavItems = ({
   ai,
   aiFeatures = true,
+  mfa = false,
   passkeys,
   sso = [],
 }: {
   ai?: { models: readonly unknown[] };
   aiFeatures?: boolean;
+  /** Whether members can turn on two-factor sign-in, which Security also hosts. */
+  mfa?: boolean;
   passkeys: boolean;
   sso?: readonly unknown[];
 }): readonly SettingsNavItem[] =>
   SETTINGS_NAV_ITEMS.filter(
     item =>
-      (item.key !== "security" || passkeys) &&
+      (item.key !== "security" || passkeys || mfa) &&
       (item.key !== "sso" || sso.length > 0) &&
       (item.key !== "ai" || ((ai?.models.length ?? 0) > 0 && aiFeatures)),
   );

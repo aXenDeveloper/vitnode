@@ -1,0 +1,116 @@
+---
+title: Two-factor sign-in
+description: How VitNode asks members for a code from an authenticator app (TOTP) after their password or SSO provider, the recovery codes, the AdminCP reset and the API routes behind it.
+icon: ShieldCheck
+---
+
+Two-factor sign-in makes a stolen password useless on its own. A member who turns it on is asked for a 6-digit code from an authenticator app (Google Authenticator, 1Password, Authy, Bitwarden and any other RFC 6238 app) every time they sign in with a password or an SSO provider. It is built into core and needs no configuration.
+
+## What a member sees
+
+1. In **Settings → Security → Two-factor sign-in** they click **Set up** and enter their current password.
+2. They scan the QR code with their app, or type in the key shown under **Can't scan? Enter this key**, then enter the code the app shows.
+3. They get ten **recovery codes** with **Copy** and **Download .txt**, and must tick **I saved my recovery codes** before closing. The codes are never shown again.
+
+From then on the sign-in form swaps to a code step after the password, on `/login` and on the AdminCP login at `/admin`. **Use a recovery code instead** accepts one of the saved codes. An SSO sign-in shows the same step in a dialog when the member comes back from the provider.
+
+Turning it on signs the member out of every other device. In the same card they can create **New recovery codes** (with a code from the app) or **Turn off** two-factor sign-in (with their password and a code or recovery code).
+
+## The rules
+
+- **Password and SSO** sign-ins ask for the code. No session exists until the code is accepted.
+- **Passkey** sign-ins don't: a passkey with user verification already is two factors.
+- **New accounts** have nothing to ask for, so sign-up signs in directly.
+- A code is accepted for its 30-second step and one step on each side (clock drift), and **never twice**: the last accepted step is stored per member.
+- The sign-in challenge works **once**, for **5 minutes** and **5 wrong codes**, and only in the browser that started it (it is bound to the device cookie). A wrong code, an expired challenge and an unknown one all get the same `400 { "error": "mfa_invalid" }`.
+- An account [scheduled for deletion](/docs/dev/working-with-users/account-deletion) is asked for the code first, then offered to cancel the deletion.
+- Setting up an authenticator app needs the current password. An account without a password must have signed in within the last 10 minutes.
+- Each recovery code works once. Using one notifies the member and says how many are left.
+
+<Callout type="info" title="Locked out">
+  A member who lost both the app and the recovery codes can ask staff. On the
+  AdminCP user page, **Security → Two-factor sign-in → Reset 2FA** turns it off.
+  It needs the `admin.users.can_reset_mfa` staff permission (plus
+  `can_edit_admin` for a staff account), is written to the [activity
+  log](/docs/dev/audit-logs) and notifies the member.
+</Callout>
+
+## Sign in with a second factor
+
+Every route that signs a member in with a password or provider answers `401` when the member has two-factor sign-in on:
+
+```json
+{ "error": "mfa_required", "challengeToken": "q9Vb...", "methods": ["totp", "recovery"] }
+```
+
+That covers `POST /users/sign_in` (public and AdminCP), the SSO callback, `POST /users/sso/{providerId}/link` and `POST /users/sso/pending/{providerId}/confirm`. Finish the sign-in with the token and a code:
+
+```ts title="src/lib/finish-sign-in.ts"
+import { fetcher } from "@vitnode/core/tanstack/fetcher"
+
+const response = await fetcher({
+  plugin: "@vitnode/core",
+  method: "post",
+  module: "users",
+  path: "/sign_in/mfa",
+  args: { body: { challengeToken, code: "492 039" } },
+})
+// 201 { id, recoveryCodesLeft } - the session cookie is set
+```
+
+The session is the one the first step would have started: an AdminCP session for an AdminCP sign-in, a normal one otherwise. `recoveryCodesLeft` is a number when a recovery code was used, `null` for an app code. In the built-in screens, `useMfaSignInAction` from `@vitnode/core/tanstack/auth` does this call and the session refresh for you.
+
+<Callout type="warn" title="Add new sign-in routes through completeSignIn">
+  Core routes never create a session directly. They call `completeSignIn` from
+  `@vitnode/api/models/user/complete-sign-in`, which runs the second-factor
+  check, the account deletion hold and then creates the session. A route that
+  created a session itself would let members skip their second factor.
+</Callout>
+
+## API routes
+
+The member routes live under `/api/@vitnode/core/users/mfa` and need a signed-in member. Setup, enable, disable and recovery codes count against the `auth` [rate limit](/docs/dev/advanced/rate-limiter), like `/users/sign_in/mfa`.
+
+| Method   | Path              | Body                    | Answers                                                                                                     |
+| :------- | :---------------- | :---------------------- | :---------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/`               | -                       | `200 { enabledAt, hasPassword, recoveryCodesLeft }`                                                         |
+| `POST`   | `/totp/setup`     | `{ password? }`         | `200 { secret, uri }` for a pending secret; `400`/`403` when the password or recent sign-in check fails     |
+| `POST`   | `/totp/enable`    | `{ code }`              | `201 { recoveryCodes }`; `400 mfa_invalid` for a wrong code                                                 |
+| `POST`   | `/totp/disable`   | `{ code, password? }`   | `200 { ok: true }`; `code` may be a recovery code                                                           |
+| `POST`   | `/recovery-codes` | `{ code }`              | `201 { recoveryCodes }`; the old codes stop working                                                         |
+
+Staff routes live under `/api/@vitnode/core/admin/users` and need an AdminCP session:
+
+| Method   | Path        | Staff permission            | Answers                                    |
+| :------- | :---------- | :-------------------------- | :----------------------------------------- |
+| `GET`    | `/{id}/mfa` | `admin.users.can_view`      | `200 { enabledAt, recoveryCodesLeft }`     |
+| `DELETE` | `/{id}/mfa` | `admin.users.can_reset_mfa` | `200 { ok: true }`; `409` when it's not on |
+
+No route ever returns the stored secret. The `uri` from setup is the `otpauth://totp/...` link the QR code encodes; the browser draws the QR code itself, so the secret never goes through an image service.
+
+## How it is stored
+
+| Table                           | What's in it                                                                                                                                    |
+| :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core_users_mfa`                | One row per member: the TOTP secret sealed with AES-256-GCM (`sealSecret` from `@vitnode/api/lib/crypto/secret-box`), `enabledAt`, the last accepted step |
+| `core_users_mfa_recovery_codes` | SHA-256 digests of the recovery codes and when each was used                                                                                    |
+| `core_mfa_challenges`           | Pending sign-ins: a SHA-256 digest of the token, the member, AdminCP or not, the device binding, wrong attempts and `expiresAt`                   |
+
+The secret is sealed for the purpose `mfa:<userId>`, so a value copied into another member's row does not open. A [personal data export](/docs/dev/working-with-users/personal-data) lists only `twoFactor.enabledAt`.
+
+## Events and notifications
+
+| Event                                 | Payload                 | Fires when                                                 |
+| :------------------------------------ | :---------------------- | :--------------------------------------------------------- |
+| `user.mfa.enabled`                    | `{ userId }`            | A member turns it on                                       |
+| `user.mfa.disabled`                   | `{ userId, source }`    | The member (`user`) turns it off, or staff reset it (`admin`) |
+| `user.mfa.recovery_codes.regenerated` | `{ userId }`            | A member creates new recovery codes                        |
+| `user.mfa.recovery_code.used`         | `{ userId, remaining }` | A recovery code is spent                                   |
+
+The member also gets the mandatory `core.mfa_enabled`, `core.mfa_disabled` and `core.mfa_recovery_code_used` [notifications](/docs/dev/notifications), emailed right away when an email adapter is configured. See [built-in events](/docs/dev/events/built-in-events) for listening to the events.
+
+## Related
+
+- [Passkeys](/docs/dev/passkeys)
+- [Account deletion](/docs/dev/working-with-users/account-deletion)
+- [Built-in events](/docs/dev/events/built-in-events)

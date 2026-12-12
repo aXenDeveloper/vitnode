@@ -111,6 +111,25 @@
           "description": "When someone mentions you with @.",
           "title": "{count, plural, offset:1 =1 {{name} mentioned you} =2 {{name} and 1 other person mentioned you} other {{name} and # others mentioned you}}",
           "title_in": "{count, plural, offset:1 =1 {{name} mentioned you in \"{title}\"} =2 {{name} and 1 other person mentioned you in \"{title}\"} other {{name} and # others mentioned you in \"{title}\"}}"
+        },
+        "mfa_enabled": {
+          "label": "Two-factor sign-in turned on",
+          "description": "When an authenticator app is added to your account.",
+          "title": "Two-factor sign-in is on",
+          "body": "Signing in now asks for a code from your authenticator app. If this wasn't you, reset your password and contact the site's staff."
+        },
+        "mfa_disabled": {
+          "label": "Two-factor sign-in turned off",
+          "description": "When the authenticator app is removed from your account.",
+          "title": "Two-factor sign-in is off",
+          "body": "Your account no longer asks for an authenticator code when you sign in. If this wasn't you, reset your password right away.",
+          "body_admin": "A staff member turned off two-factor sign-in for your account. You can set up an authenticator app again in your security settings."
+        },
+        "mfa_recovery_code_used": {
+          "label": "Recovery code used",
+          "description": "When one of your recovery codes is used instead of an authenticator code.",
+          "title": "A recovery code was used",
+          "body": "{count, plural, =0 {You have no recovery codes left. Create new ones in your security settings.} one {You have # recovery code left.} other {You have # recovery codes left.}}"
         }
       },
       "email": {

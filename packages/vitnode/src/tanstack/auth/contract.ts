@@ -12,6 +12,10 @@ import { RATE_LIMIT_STATUS } from "@/lib/fetcher/rate-limit";
 import { accountDeletionHoldOf } from "@/views/auth/sign-in/deletion-hold/schema";
 import { signUpConflictReason } from "@/views/auth/sign-up/form/schema";
 
+import type { MfaRequired } from "./mfa-contract";
+
+import { mfaRequiredOf } from "./mfa-contract";
+
 export const providerIdSchema = z
   .string()
   .min(1)
@@ -58,6 +62,7 @@ export interface AccountDeletionHeld {
 
 export type SignInResult =
   | AccountDeletionHeld
+  | MfaRequired
   | {
       ok: false;
       reason: "access_denied" | "email_not_verified" | "server_error";
@@ -144,6 +149,7 @@ export type SsoLinkOffer = z.infer<typeof ssoLinkOfferSchema>;
 
 export type CompleteSsoResult =
   | AccountDeletionHeld
+  | MfaRequired
   | { email: null | string; ok: false; reason: "email_required" }
   | { offer?: SsoLinkOffer; ok: false; reason: "email_exists" }
   | {
@@ -171,6 +177,7 @@ export type SsoLinkInput = z.infer<typeof ssoLinkInputSchema>;
 
 export type SsoLinkResult =
   | AccountDeletionHeld
+  | MfaRequired
   | {
       ok: false;
       reason:
@@ -201,6 +208,8 @@ export const signInResultFromStatus = (
   body?: unknown,
 ): SignInResult => {
   if (status === 201) return { ok: true };
+  const mfa = mfaRequiredOf(status, body);
+  if (mfa) return mfa;
   if (status === 403) {
     const held = accountDeletionHeldOf(body);
     if (held) return held;
@@ -303,6 +312,8 @@ export const completeSsoResultFromStatus = (
   body?: unknown,
 ): CompleteSsoResult => {
   if (status === 200) return { ok: true };
+  const mfa = mfaRequiredOf(status, body);
+  if (mfa) return mfa;
   if (status === 202) {
     const parsed = emailRequiredSchema.safeParse(body);
 
@@ -334,6 +345,8 @@ export const ssoLinkResultFromStatus = (
   body?: unknown,
 ): SsoLinkResult => {
   if (status === 201) return { ok: true };
+  const mfa = mfaRequiredOf(status, body);
+  if (mfa) return mfa;
   if (status === 400) return { ok: false, reason: "invalid_token" };
   if (status === 403) {
     return (

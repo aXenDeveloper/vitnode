@@ -9,6 +9,7 @@ export const ADMIN_USER_PERMISSIONS = {
   delete: admin.users.canDelete,
   edit: admin.users.canEdit,
   editAdmin: admin.users.canEditAdmin,
+  resetMfa: admin.users.canResetMfa,
   view: admin.users.canView,
   viewHiddenPresence: admin.users.canViewHiddenPresence,
 } as const;

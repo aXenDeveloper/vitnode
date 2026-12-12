@@ -2,6 +2,7 @@ import { buildModule } from "@/builders";
 
 import { userFilesModule } from "./files/files.module";
 import { userImagesModule } from "./images/images.module";
+import { mfaUserModule } from "./mfa/mfa.module";
 import { passkeysUserModule } from "./passkeys/passkeys.module";
 import {
   accountDeletionStatusRoute,
@@ -24,6 +25,7 @@ import { resendVerificationRoute } from "./routes/resend-verification.route";
 import { resetPasswordRoute } from "./routes/reset-password.route";
 import { revokeDeviceRoute } from "./routes/revoke-device.route";
 import { sessionRoute } from "./routes/session.route";
+import { signInMfaRoute } from "./routes/sign-in-mfa.route";
 import { signInRoute } from "./routes/sign-in.route";
 import { signOutRoute } from "./routes/sign-out.route";
 import { signUpRoute } from "./routes/sign-up.route";
@@ -40,6 +42,7 @@ export const usersModule = buildModule({
     sessionRoute,
     signInRoute,
     cancelDeletionSignInRoute,
+    signInMfaRoute,
     signOutRoute,
     signUpRoute,
     resetPasswordRoute,
@@ -68,6 +71,7 @@ export const usersModule = buildModule({
   modules: [
     ssoUserModule,
     passkeysUserModule,
+    mfaUserModule,
     userFilesModule,
     userImagesModule,
   ],
