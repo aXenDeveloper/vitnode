@@ -27,12 +27,28 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
 
-import type { ContentFollowConfig, ContentFollowersPage } from "./query";
+import type {
+  ContentFollowConfig,
+  ContentFollowersPage,
+  FollowListMessages,
+  FollowMessages,
+} from "./query";
 
 import {
   contentFollowersQueryOptions,
   ContentFollowRequestError,
 } from "./query";
+
+/** A content follow has only a followers list; a member also has whom they follow. */
+const followListMessages = (
+  messages: FollowMessages,
+  list: "followers" | "following" = "followers",
+): FollowListMessages =>
+  messages === "core.follow"
+    ? "core.follow.followers"
+    : list === "following"
+      ? "core.follow.member.following_list"
+      : "core.follow.member.followers";
 
 /** Every row is one line of name and one of date, so rows never re-measure. */
 const ROW_PX = 56;
@@ -53,8 +69,14 @@ const RowSkeleton = () => (
   </div>
 );
 
-const FollowerRow = ({ edge }: { edge: Edge }) => {
-  const t = useTranslations("core.follow.followers");
+const FollowerRow = ({
+  edge,
+  messages,
+}: {
+  edge: Edge;
+  messages: FollowListMessages;
+}) => {
+  const t = useTranslations(messages);
 
   return (
     <div className="flex h-14 items-center gap-3">
@@ -70,17 +92,16 @@ const FollowerRow = ({ edge }: { edge: Edge }) => {
           <DateFormat date={edge.followedAt} />
         </span>
       </div>
-      {edge.viewer ? (
-        edge.anonymous ? (
-          <TooltipWithContent text={t("anonymous_hint")}>
-            <Badge tabIndex={0} variant="outline">
-              <EyeOffIcon aria-hidden="true" />
-              {t("anonymous")}
-            </Badge>
-          </TooltipWithContent>
-        ) : (
-          <Badge variant="secondary">{t("you")}</Badge>
-        )
+      {/* The API marks a row anonymous only for the member who made it. */}
+      {edge.anonymous ? (
+        <TooltipWithContent text={t("anonymous_hint")}>
+          <Badge tabIndex={0} variant="outline">
+            <EyeOffIcon aria-hidden="true" />
+            {t("anonymous")}
+          </Badge>
+        </TooltipWithContent>
+      ) : edge.viewer ? (
+        <Badge variant="secondary">{t("you")}</Badge>
       ) : null}
     </div>
   );
@@ -91,15 +112,17 @@ const FollowersList = ({
   fetchNextPage,
   hasNextPage,
   isFetchingNextPage,
+  messages,
   total,
 }: {
   edges: Edge[];
   fetchNextPage: () => unknown;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
+  messages: FollowListMessages;
   total: number;
 }) => {
-  const t = useTranslations("core.follow.followers");
+  const t = useTranslations(messages);
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const rowCount = edges.length + (hasNextPage ? SKELETON_ROWS : 0);
   // React Compiler skips this component; nothing memoized reads the virtualizer.
@@ -150,7 +173,11 @@ const FollowersList = ({
               key={item.key}
               style={{ top: item.start }}
             >
-              {edge ? <FollowerRow edge={edge} /> : <RowSkeleton />}
+              {edge ? (
+                <FollowerRow edge={edge} messages={messages} />
+              ) : (
+                <RowSkeleton />
+              )}
             </li>
           );
         })}
@@ -162,6 +189,13 @@ const FollowersList = ({
 interface FollowersDialogProps {
   config: Pick<ContentFollowConfig, "contentTypeId" | "followers" | "id">;
   followerCount: number;
+  /**
+   * Which list of `messages` words the dialog: `followers` (default), or
+   * `following` for the members someone follows.
+   */
+  list?: "followers" | "following";
+  /** The follow control's message namespace. Defaults to `core.follow`. */
+  messages?: FollowMessages;
   onOpenChange: (open: boolean) => void;
   open: boolean;
   userId: number;
@@ -170,11 +204,14 @@ interface FollowersDialogProps {
 const FollowersBody = ({
   config,
   followerCount,
+  list = "followers",
+  messages = "core.follow",
   open,
   userId,
 }: Omit<FollowersDialogProps, "onOpenChange">) => {
-  const t = useTranslations("core.follow.followers");
-  const tFollow = useTranslations("core.follow");
+  const listMessages = followListMessages(messages, list);
+  const t = useTranslations(listMessages);
+  const tFollow = useTranslations(messages);
   const query = useInfiniteQuery({
     ...contentFollowersQueryOptions({ config, userId }),
     enabled: open,
@@ -245,6 +282,7 @@ const FollowersBody = ({
           fetchNextPage={query.fetchNextPage}
           hasNextPage={query.hasNextPage}
           isFetchingNextPage={query.isFetchingNextPage}
+          messages={listMessages}
           total={followerCount - anonymousCount}
         />
       ) : null}
@@ -259,11 +297,14 @@ const FollowersBody = ({
 };
 
 /**
- * Who follows one record: a virtualized list that pages in as it scrolls.
- * Lazy-loaded by `ContentFollowButton`, and only queries while open.
+ * Who follows one record or member (or whom a member follows): a virtualized
+ * list that pages in as it scrolls. Lazy-loaded by `ContentFollowButton` and
+ * the profile, and only queries while open.
  */
 const FollowersDialog = ({ onOpenChange, ...props }: FollowersDialogProps) => {
-  const t = useTranslations("core.follow.followers");
+  const t = useTranslations(
+    followListMessages(props.messages ?? "core.follow", props.list),
+  );
 
   return (
     <Dialog onOpenChange={onOpenChange} open={props.open}>

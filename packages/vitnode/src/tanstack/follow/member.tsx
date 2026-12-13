@@ -1,0 +1,112 @@
+import { MEMBER_FOLLOW_CONTEXT_TYPE } from "@vitnode/api/lib/member-follows/limits";
+
+import type { ContentFollowConfig, FollowMessages } from "./query";
+
+import { fetcher } from "../fetcher";
+import { ContentFollowButton } from "./follow-button";
+
+/** The follow control's texts for a member. */
+export const MEMBER_FOLLOW_MESSAGES =
+  "core.follow.member" satisfies FollowMessages;
+
+/** The query-key type of the members a member follows. */
+const MEMBER_FOLLOWING_LIST_TYPE = `${MEMBER_FOLLOW_CONTEXT_TYPE}.following`;
+
+/**
+ * The follow routes of one member, in the shape `ContentFollowButton` takes:
+ * `GET`, `PUT` and `DELETE /users/{userId}/follow` and
+ * `GET /users/{userId}/followers` of `@vitnode/core`. Universal.
+ */
+export const memberFollowConfig = (userId: number): ContentFollowConfig => ({
+  contentTypeId: MEMBER_FOLLOW_CONTEXT_TYPE,
+  followers: async ({ cursor }) =>
+    await fetcher({
+      plugin: "@vitnode/core",
+      method: "get",
+      module: "users",
+      path: "/{userId}/followers",
+      args: { params: { userId }, query: { cursor } },
+    }),
+  id: userId,
+  read: async () =>
+    await fetcher({
+      plugin: "@vitnode/core",
+      method: "get",
+      module: "users",
+      path: "/{userId}/follow",
+      args: { params: { userId } },
+    }),
+  save: async body =>
+    await fetcher({
+      plugin: "@vitnode/core",
+      method: "put",
+      module: "users",
+      path: "/{userId}/follow",
+      args: { params: { userId }, body },
+    }),
+  unfollow: async () =>
+    await fetcher({
+      plugin: "@vitnode/core",
+      method: "delete",
+      module: "users",
+      path: "/{userId}/follow",
+      args: { params: { userId } },
+    }),
+});
+
+/**
+ * The members one member follows, as the followers dialog lists them:
+ * `GET /users/{userId}/following`. Universal.
+ */
+export const memberFollowingListConfig = (
+  userId: number,
+): Pick<ContentFollowConfig, "contentTypeId" | "followers" | "id"> => ({
+  contentTypeId: MEMBER_FOLLOWING_LIST_TYPE,
+  followers: async ({ cursor }) =>
+    await fetcher({
+      plugin: "@vitnode/core",
+      method: "get",
+      module: "users",
+      path: "/{userId}/following",
+      args: { params: { userId }, query: { cursor } },
+    }),
+  id: userId,
+});
+
+/**
+ * The split Follow control of `ContentFollowButton` for a member - on their
+ * profile header or preview card: `[Follow][count][v]`, the chevron picking
+ * in-app and email delivery for what they publish, and whether to follow
+ * anonymously. Guests get a sign-in link. Render it only for someone other
+ * than the viewer whose profile says they accept followers; the API answers
+ * `403` otherwise, which the control shows as an error toast. Universal.
+ *
+ * @example
+ * ```tsx
+ * import { MemberFollowButton } from "@vitnode/core/tanstack/follow";
+ *
+ * <MemberFollowButton userId={profile.id} />;
+ * ```
+ */
+export const MemberFollowButton = ({
+  className,
+  iconOnly,
+  onChange,
+  userId,
+}: {
+  className?: string;
+  /** Only the bell, as a 36px icon button; see `ContentFollowButton`. */
+  iconOnly?: boolean;
+  /** Called after each saved change - to refresh a profile that shows counts. */
+  onChange?: () => void;
+  /** The member to follow. */
+  userId: number;
+}) => (
+  <ContentFollowButton
+    className={className}
+    iconOnly={iconOnly}
+    messages={MEMBER_FOLLOW_MESSAGES}
+    onChange={onChange}
+    {...memberFollowConfig(userId)}
+  />
+);

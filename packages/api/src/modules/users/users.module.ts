@@ -2,6 +2,20 @@ import { buildModule } from "@/builders";
 
 import { userBlocksModule } from "./blocks/blocks.module";
 import { userFilesModule } from "./files/files.module";
+import {
+  readMemberFollowRoute,
+  saveMemberFollowRoute,
+  unfollowMemberRoute,
+} from "./follows/follow.routes";
+import {
+  memberFollowersRoute,
+  memberFollowingRoute,
+  ownMemberFollowsRoute,
+} from "./follows/lists.routes";
+import {
+  memberFollowSettingsRoute,
+  updateMemberFollowSettingsRoute,
+} from "./follows/settings.routes";
 import { userImagesModule } from "./images/images.module";
 import { passkeysUserModule } from "./passkeys/passkeys.module";
 import {
@@ -65,6 +79,15 @@ export const usersModule = buildModule({
     userTimelineRoute,
     mentionSuggestionsRoute,
     mentionedUsersRoute,
+    // After every fixed path: `/{userId}/...` matches any first segment.
+    ownMemberFollowsRoute,
+    memberFollowSettingsRoute,
+    updateMemberFollowSettingsRoute,
+    readMemberFollowRoute,
+    saveMemberFollowRoute,
+    unfollowMemberRoute,
+    memberFollowersRoute,
+    memberFollowingRoute,
   ],
   modules: [
     ssoUserModule,

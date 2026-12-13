@@ -235,6 +235,8 @@ export { buildContentNotifications } from "./notifications/define";
 export type {
   ContentApprovalPendingNotificationData,
   ContentApprovalPendingPreset,
+  ContentAuthorPublicationNotificationData,
+  ContentAuthorPublicationPreset,
   ContentCustomNotificationRule,
   ContentCustomNotificationTrigger,
   ContentModerationDecision,
@@ -244,6 +246,7 @@ export type {
   ContentNotificationAccessFilter,
   ContentNotificationContext,
   ContentNotificationDefaults,
+  ContentNotificationPeopleField,
   ContentNotificationRecords,
   ContentNotificationRuleInput,
   ContentNotificationsConfig,

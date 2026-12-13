@@ -16,6 +16,8 @@ const all = [manifest.id] as const;
  */
 export const blogQueryKeys = {
   all,
+  articleLink: (request: { id: number; locale: string }) =>
+    [...all, "article-link", request] as const,
   categories: (locale: string) => [...all, "categories", locale] as const,
   commentLink: (request: { locale: string; slug: string }) =>
     [...all, "comment-link", request] as const,

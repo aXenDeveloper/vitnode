@@ -39,6 +39,7 @@ import {
 import { USER_HEADER_HREF } from "@/views/layouts/theme/header/user/user-header-model";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
 import { ProfileContent } from "@/views/profile/profile-content";
+import { ProfileFollowStats } from "@/views/profile/profile-follows";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 import { profileTimelineQueryOptions } from "@/views/profile/profile-timeline-query";
 import {
@@ -49,6 +50,7 @@ import { SearchFeedList } from "@/views/search/search-feed-content";
 import { SearchTimelineSkeleton } from "@/views/search/search-timeline-skeleton";
 
 import { useSessionQuery } from "../auth/session-query";
+import { MemberFollowButton } from "../follow/member";
 import { useLocale } from "../i18n/locale";
 import { RouteMessages } from "../i18n/route-messages";
 import { REPORT_NAMESPACES } from "../moderation/report-button";
@@ -259,21 +261,35 @@ const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
     userBlockStatusQueryOptions({ userId: user.id, viewerId }),
   );
 
+  const followButton =
+    user.allowFollowers === false || blocksViewer ? null : (
+      <MemberFollowButton
+        onChange={() => {
+          void refresh();
+        }}
+        userId={user.id}
+      />
+    );
+  const action = isOwner ? (
+    <EditProfileAction />
+  ) : followButton || viewerId !== null ? (
+    <div className="flex items-center gap-2 self-center sm:self-auto">
+      {followButton}
+      {viewerId === null ? null : (
+        <>
+          <ProfileBlockBadge userId={user.id} />
+          <ProfileMenu
+            user={{ id: user.id, name: user.name, nameCode: user.nameCode }}
+            viewerId={viewerId}
+          />
+        </>
+      )}
+    </div>
+  ) : null;
+
   return (
     <ProfileContent
-      action={
-        isOwner ? (
-          <EditProfileAction />
-        ) : viewerId === null ? null : (
-          <div className="flex items-center gap-2 self-center sm:self-auto">
-            <ProfileBlockBadge userId={user.id} />
-            <ProfileMenu
-              user={{ id: user.id, name: user.name, nameCode: user.nameCode }}
-              viewerId={viewerId}
-            />
-          </div>
-        )
-      }
+      action={action}
       aside={
         (isOwner || session?.user?.isModerator) && !blocksViewer ? (
           <ProfileWarningsSlot isOwner={isOwner} userId={user.id} />
@@ -289,6 +305,22 @@ const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
       }
       restricted={
         blocksViewer ? <BlockedByNotice name={user.name} /> : undefined
+      }
+      stats={
+        typeof user.followersCount === "number" && !blocksViewer ? (
+          <ProfileFollowStats
+            canOpen={
+              user.showFollows !== false ||
+              isOwner ||
+              !!session?.user?.isModerator ||
+              !!session?.user?.isAdmin
+            }
+            followersCount={user.followersCount}
+            followingCount={user.followingCount ?? 0}
+            userId={user.id}
+            viewerId={viewerId}
+          />
+        ) : null
       }
       user={user}
     >

@@ -30,6 +30,7 @@ import {
   emailSnapshot,
 } from "@/views/notifications/settings/email-channel";
 import { FollowPreferencesCard } from "@/views/notifications/settings/follow-card";
+import { MemberFollowsCard } from "@/views/notifications/settings/member-follows-card";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
 
 import { sessionQueryOptions } from "../auth/session-query";
@@ -154,6 +155,8 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
         followEmailEnabled={data.followEmailEnabled}
         userId={userId}
       />
+
+      <MemberFollowsCard userId={userId} />
 
       <Frame>
         <FrameHeader>

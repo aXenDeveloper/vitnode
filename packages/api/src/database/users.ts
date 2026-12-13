@@ -74,6 +74,13 @@ export const core_users = camelCase.table.withRLS(
     autoTranslateContent: t.boolean(),
     // Sum of the points of reactions this user's content received.
     reputation: t.integer().notNull().default(0),
+    /** Other members may follow this member. */
+    allowFollowers: t.boolean().notNull().default(true),
+    /** Everyone may see who follows this member and whom they follow. */
+    showFollows: t.boolean().notNull().default(true),
+    // Active rows of `core_user_follows`, kept in the follow's transaction.
+    followersCount: t.integer().notNull().default(0),
+    followingCount: t.integer().notNull().default(0),
   }),
   t => [
     index("core_users_avatar_id_idx").on(t.avatarId),

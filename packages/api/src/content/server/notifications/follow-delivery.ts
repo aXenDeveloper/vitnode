@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import type { NotificationEmailMode } from "../../../lib/notifications/types";
 import type { EnvVitNode } from "../../../middlewares/global.middleware";
 
+import { MEMBER_FOLLOW_CONTEXT_TYPE } from "../../../lib/member-follows/limits";
 import {
   isNotificationEmailAvailable,
   isNotificationInAppAvailable,
@@ -24,7 +25,8 @@ export interface ContentFollowAvailability {
  * What a follow of `contentTypeId` - a content type or a container collection
  * - can deliver right now: in-app and email when a rule that notifies its
  * followers allows them (`threadReply` with `rootFollowers` for a root type,
- * `containerPublication` for a container collection), as the AdminCP and the
+ * `containerPublication` for a container collection, `authorPublication` for
+ * `MEMBER_FOLLOW_CONTEXT_TYPE`, a follow of a member), as the AdminCP and the
  * email adapter decide. A saved choice outside this stays saved - it is shown
  * as unavailable, not rewritten. Server-only.
  */
@@ -38,7 +40,9 @@ export const contentFollowAvailability = async (
         rule.rootFollowers &&
         config.root?.id === contentTypeId) ||
       (rule.kind === "containerPublication" &&
-        rule.containerDefinitionId === contentTypeId)
+        rule.containerDefinitionId === contentTypeId) ||
+      (rule.kind === "authorPublication" &&
+        contentTypeId === MEMBER_FOLLOW_CONTEXT_TYPE)
         ? [rule.type]
         : [],
   );

@@ -34,6 +34,11 @@
         "label": "Topics awaiting approval",
         "description": "A new topic or a topic edit waits for your approval in a section you moderate.",
         "pending": "{kind, select, edit {An edit to a topic is waiting for approval in {container}} other {A new topic is waiting for approval in {container}}}"
+      },
+      "member_topic": {
+        "label": "New topics by members you follow",
+        "description": "A member you follow starts a topic.",
+        "published": "{actor} started “{title}”"
       }
     }
   }
