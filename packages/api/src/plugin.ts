@@ -20,6 +20,7 @@ import { queueEventDefinitions } from "./events/queue";
 import { reactionEventDefinitions } from "./events/reactions";
 import { roleEventDefinitions } from "./events/roles";
 import { siteEventDefinitions } from "./events/site";
+import { userBlockEventDefinitions } from "./events/user-blocks";
 import { userEventDefinitions } from "./events/users";
 import { corePersonalData } from "./lib/account-deletion/core-personal-data";
 import {
@@ -75,6 +76,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     ...reactionEventDefinitions,
     ...roleEventDefinitions,
     ...siteEventDefinitions,
+    ...userBlockEventDefinitions,
     ...userEventDefinitions,
   ],
   modules: [

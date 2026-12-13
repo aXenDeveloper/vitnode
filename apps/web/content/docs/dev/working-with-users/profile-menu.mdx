@@ -1,0 +1,168 @@
+---
+title: Profile menu items
+description: Add your plugin's own items to the "⋯" menu on member profiles, next to Ignore and Block, as a link, an action or a dialog.
+icon: Ellipsis
+---
+
+A plugin can add items to the **⋯** menu beside a member's name on their profile. Your items appear above **Ignore** and **Block**, separated by a line. The menu shows only to a signed-in member looking at someone else's profile.
+
+This guide adds a **Report** item for a plugin called `@acme/reports`. It opens a dialog that asks for a reason.
+
+## Add a Report item
+
+<Steps>
+<Step>
+
+### Add the labels
+
+Add the item's label and the dialog's strings to the plugin's locale file:
+
+```json title="src/locales/en.json"
+{
+  "@acme/reports": {
+    "profile_menu": {
+      "report": "Report"
+    },
+    "report_dialog": {
+      "title": "Report {name}?",
+      "desc": "Moderators will review this member's recent activity.",
+      "submit": "Send report"
+    }
+  }
+}
+```
+
+</Step>
+<Step>
+
+### Write the dialog
+
+Core gives the dialog `open`, `onOpenChange`, the profile's `user` and the `viewerId`:
+
+```tsx title="src/profile/report-dialog.tsx"
+import type { ProfileMenuDialogProps } from '@vitnode/core/lib/plugin'
+
+import { ContentConfirmAction } from '@vitnode/core/components/confirm-action/content'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@vitnode/core/components/ui/alert-dialog'
+import { FlagIcon } from 'lucide-react'
+import { toast } from 'sonner'
+import { useTranslations } from 'use-intl'
+
+export const ReportDialog = ({
+  onOpenChange,
+  open,
+  user,
+}: ProfileMenuDialogProps) => {
+  const t = useTranslations('@acme/reports.report_dialog')
+
+  return (
+    <AlertDialog onOpenChange={onOpenChange} open={open}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('title', { name: user.name })}</AlertDialogTitle>
+          <AlertDialogDescription>{t('desc')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <ContentConfirmAction
+          onSubmit={async ({ onClose }) => {
+            // Call your plugin's API with `fetcher` here.
+            onClose()
+            toast.success(t('submit'))
+          }}
+          textSubmit={
+            <>
+              <FlagIcon aria-hidden="true" />
+              {t('submit')}
+            </>
+          }
+        />
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+```
+
+Core mounts the dialog the first time someone picks the item and keeps it mounted afterwards, so it can animate out.
+
+</Step>
+<Step>
+
+### Declare the item
+
+```tsx title="src/profile/report-item.ts"
+import { defineProfileMenuItem } from '@vitnode/core/lib/plugin'
+import { FlagIcon } from 'lucide-react'
+
+import { ReportDialog } from './report-dialog'
+
+export const reportItem = defineProfileMenuItem({
+  dialog: ReportDialog,
+  icon: FlagIcon,
+  id: 'report',
+  messages: ['@acme/reports.report_dialog'],
+  title: '@acme/reports.profile_menu.report',
+})
+```
+
+`title` is a full message key. `messages` lists the namespaces the dialog reads; core loads them together with the title's namespace and `core.global`.
+
+</Step>
+<Step>
+
+### Register it
+
+Pass the item to `buildPlugin` in the plugin's frontend config:
+
+```tsx title="src/config.tsx"
+import { buildPlugin } from '@vitnode/core/lib/plugin'
+
+import messages from './locales'
+import { manifest } from './manifest.gen'
+import { reportItem } from './profile/report-item'
+
+export const reportsPlugin = () =>
+  buildPlugin({
+    manifest,
+    localeFiles: { en: '@acme/reports/locales/en.json' },
+    messages,
+    profile: { menuItems: [reportItem] },
+  })
+```
+
+Items from several plugins appear in the order of `buildConfig({ plugins })`.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Sign in, open another member's profile at `/users/{nameCode}` and press **⋯**. **Report** sits above **Ignore** and **Block**. Pick it and the dialog opens with the member's name in the title. On your own profile the menu isn't there.
+
+## Item options
+
+Give each item exactly one of `href`, `onSelect` or `dialog`.
+
+| Name       | Type                                    | Required | Default     | Description                                                                                       |
+| ---------- | --------------------------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| `id`       | `string`                                | Yes      |             | Unique within the plugin. `buildPlugin` throws when an id repeats.                                |
+| `title`    | `string`                                | Yes      |             | Message key (`namespace.name`) for the label.                                                     |
+| `icon`     | `ComponentType<{ className?: string }>` | Yes      |             | Shown before the label, usually a `lucide-react` icon.                                            |
+| `href`     | `(context) => string`                   | One of   |             | Opens a page, such as `` ({ user }) => `/messages/new?to=${user.nameCode}` ``.                    |
+| `onSelect` | `(context) => void \| Promise<void>`    | One of   |             | Runs straight away, for an action that needs no confirmation.                                     |
+| `dialog`   | `ComponentType<ProfileMenuDialogProps>` | One of   |             | Opens your dialog.                                                                                |
+| `messages` | `string[]`                              | No       | `[]`        | Extra namespaces the dialog renders with.                                                         |
+| `variant`  | `"default" \| "destructive"`            | No       | `"default"` | `destructive` paints the item red, like **Block**.                                                |
+| `visible`  | `(context) => boolean`                  | No       | Always      | Return `false` to hide the item on a profile. Called while the menu renders: keep it synchronous. |
+
+`context` is a `ProfileMenuContext`: `user` (`id`, `name`, `nameCode`) is the profile's member and `viewerId` is the signed-in member.
+
+## Related
+
+- [Ignore and block members](/docs/dev/working-with-users/blocks)
+- [Header buttons](/docs/dev/header-buttons)
+- [Translations](/docs/dev/i18n)

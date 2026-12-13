@@ -15,6 +15,7 @@ import {
 } from "@/views/auth/settings/privacy/privacy-query";
 import { PrivacySettings } from "@/views/auth/settings/privacy/privacy-settings";
 import { updatePrivacyInBrowser } from "@/views/auth/settings/privacy/privacy-update";
+import { BlockedMembersSettings } from "@/views/blocks/blocked-members-settings";
 import { PRESENCE_QUERY_ROOT } from "@/views/presence/presence-query";
 
 import { useSignOutAction } from "../auth/actions";
@@ -57,6 +58,7 @@ export const PrivacyPanelContent = ({
 
   return (
     <PrivacySettingsContent
+      blocks={<BlockedMembersSettings viewerId={userId} />}
       onCancelDeletion={async () => {
         const ok = await cancelAccountDeletion();
         if (ok) {

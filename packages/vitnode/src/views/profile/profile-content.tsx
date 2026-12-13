@@ -81,6 +81,12 @@ export interface ProfileContentProps {
   editor?: UserImageEditor;
   /** Shown beside the username - the screen fetches it so the profile itself stays cacheable. */
   presence?: React.ReactNode;
+  /**
+   * Shown instead of the side column and `children`, with the headline and
+   * reputation left out - when the member blocked the viewer, for example.
+   * The name, avatar and `action` stay.
+   */
+  restricted?: React.ReactNode;
   user: UserProfile;
 }
 
@@ -90,6 +96,7 @@ export const ProfileContent = ({
   children,
   editor,
   presence,
+  restricted,
   user,
 }: ProfileContentProps) => {
   const t = useTranslations("core.profile");
@@ -160,7 +167,7 @@ export const ProfileContent = ({
                 <RoleFormat role={user.role} />
               </MetaItem>
 
-              {user.headline ? (
+              {user.headline && !restricted ? (
                 <MetaItem Icon={BriefcaseBusinessIcon} label={t("headline")}>
                   <span className="truncate">{user.headline}</span>
                 </MetaItem>
@@ -170,7 +177,7 @@ export const ProfileContent = ({
                 <time dateTime={joinedIso}>{joinedLabel}</time>
               </MetaItem>
 
-              {typeof user.reputation === "number" ? (
+              {typeof user.reputation === "number" && !restricted ? (
                 <li className="flex min-w-0 items-center">
                   <Reputation value={user.reputation} />
                 </li>
@@ -186,32 +193,33 @@ export const ProfileContent = ({
         </CardContent>
       </Card>
 
-      {hasAside || children ? (
-        <div
-          className={cn(
-            "grid gap-4 sm:gap-6",
-            hasAside && children ? "lg:grid-cols-3" : null,
-          )}
-        >
-          {hasAside ? (
-            <div className="flex min-w-0 flex-col gap-4 sm:gap-6 lg:col-span-1">
-              {aside}
-              <SecondaryRoles roles={user.secondaryRoles} />
-            </div>
-          ) : null}
+      {restricted ??
+        (hasAside || children ? (
+          <div
+            className={cn(
+              "grid gap-4 sm:gap-6",
+              hasAside && children ? "lg:grid-cols-3" : null,
+            )}
+          >
+            {hasAside ? (
+              <div className="flex min-w-0 flex-col gap-4 sm:gap-6 lg:col-span-1">
+                {aside}
+                <SecondaryRoles roles={user.secondaryRoles} />
+              </div>
+            ) : null}
 
-          {children ? (
-            <div
-              className={cn(
-                "flex min-w-0 flex-col gap-4 sm:gap-6",
-                hasAside ? "lg:col-span-2" : null,
-              )}
-            >
-              {children}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+            {children ? (
+              <div
+                className={cn(
+                  "flex min-w-0 flex-col gap-4 sm:gap-6",
+                  hasAside ? "lg:col-span-2" : null,
+                )}
+              >
+                {children}
+              </div>
+            ) : null}
+          </div>
+        ) : null)}
     </div>
   );
 };

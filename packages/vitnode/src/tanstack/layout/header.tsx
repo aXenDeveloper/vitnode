@@ -18,6 +18,7 @@ import {
   navigationMessageNamespaces,
 } from "@/lib/navigation";
 import { fitNamespaceList } from "@/routing/namespaces";
+import { loadUserBlockIds } from "@/views/blocks/blocks-query";
 import { HeaderLayoutContent } from "@/views/layouts/theme/header/header-content";
 import { isHeaderNavAction } from "@/views/layouts/theme/header/header-nav";
 import { MobileNavBar } from "@/views/layouts/theme/header/mobile-nav/mobile-nav-bar";
@@ -297,6 +298,9 @@ export const loadMainShell = async (
     }),
     loadSession(context.queryClient),
   ]);
+  // With the session known: who the member ignores or blocks, so their
+  // content renders collapsed and labelled in the HTML.
+  await loadUserBlockIds(context.queryClient);
   if (location) {
     redirectSuspendedSession(context.queryClient, location.pathname);
     await loadSiteStatusGate(context, location.pathname);

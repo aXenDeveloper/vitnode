@@ -22,6 +22,7 @@ import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
+import { IgnoredContent } from "@/components/ignored-content";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { Button } from "@/components/ui/button";
 import {
@@ -213,146 +214,151 @@ export const ContentCommentItem = <TRecord,>({
   }
 
   return (
-    <div className="flex min-w-0 flex-1 gap-3">
-      {person ? (
-        <UserPreview
-          className="shrink-0 rounded-full"
-          decorative
-          nameCode={person.nameCode}
-        >
-          <Avatar alt="" className="size-8" size={32} user={person} />
-        </UserPreview>
-      ) : (
-        <span
-          aria-hidden="true"
-          className="bg-muted size-8 shrink-0 rounded-full"
-        />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <article
-          aria-labelledby={authorId}
-          className={cn(
-            "flex w-fit max-w-full min-w-0 flex-col gap-0.5 rounded-2xl rounded-ss-sm px-4 py-2.5",
-            node.hidden
-              ? "bg-muted/40 border border-dashed"
-              : "bg-card text-card-foreground border",
-            highlighted && "ring-primary/50 ring-2",
-          )}
-        >
-          <header className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm leading-relaxed">
-            <span className="min-w-0 truncate" id={authorId}>
-              {options.render?.author ? (
-                options.render.author(record)
-              ) : person ? (
-                <UserFormat
-                  className="text-foreground min-w-0 truncate"
-                  format
-                  link
-                  user={person}
-                />
-              ) : (
-                <span className="text-muted-foreground font-medium">
-                  {t("deleted_user")}
-                </span>
-              )}
-            </span>
-            <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
-              {date ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <a
-                    className="hover:text-foreground rounded-sm tabular-nums hover:underline"
-                    href={
-                      options.permalink
-                        ? options.permalink(anchorId)
-                        : `#${anchorId}`
-                    }
-                  >
-                    <time dateTime={new Date(date).toISOString()}>
-                      <DateFormat date={date} />
-                    </time>
-                    <span className="sr-only"> {t("permalink")}</span>
-                  </a>
-                </>
-              ) : null}
-              {isEdited ? <span>· {t("edited_label")}</span> : null}
-              {node.hidden ? (
-                <span className="inline-flex items-center gap-1 font-medium">
-                  · <EyeOffIcon aria-hidden="true" className="size-3.5" />
-                  {t("visibility.hidden_label")}
-                </span>
-              ) : null}
-            </span>
-            {options.render?.meta?.(record)}
-          </header>
-          <div className={cn(node.hidden && "opacity-70")}>
-            {options.render?.body ? (
-              options.render.body(record)
-            ) : (
-              <CommentBody record={record} />
+    <IgnoredContent
+      authorId={highlighted ? null : person?.id}
+      className="min-w-0 flex-1 rounded-2xl border border-dashed px-4"
+    >
+      <div className="flex min-w-0 flex-1 gap-3">
+        {person ? (
+          <UserPreview
+            className="shrink-0 rounded-full"
+            decorative
+            nameCode={person.nameCode}
+          >
+            <Avatar alt="" className="size-8" size={32} user={person} />
+          </UserPreview>
+        ) : (
+          <span
+            aria-hidden="true"
+            className="bg-muted size-8 shrink-0 rounded-full"
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <article
+            aria-labelledby={authorId}
+            className={cn(
+              "flex w-fit max-w-full min-w-0 flex-col gap-0.5 rounded-2xl rounded-ss-sm px-4 py-2.5",
+              node.hidden
+                ? "bg-muted/40 border border-dashed"
+                : "bg-card text-card-foreground border",
+              highlighted && "ring-primary/50 ring-2",
             )}
+          >
+            <header className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm leading-relaxed">
+              <span className="min-w-0 truncate" id={authorId}>
+                {options.render?.author ? (
+                  options.render.author(record)
+                ) : person ? (
+                  <UserFormat
+                    className="text-foreground min-w-0 truncate"
+                    format
+                    link
+                    user={person}
+                  />
+                ) : (
+                  <span className="text-muted-foreground font-medium">
+                    {t("deleted_user")}
+                  </span>
+                )}
+              </span>
+              <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">
+                {date ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <a
+                      className="hover:text-foreground rounded-sm tabular-nums hover:underline"
+                      href={
+                        options.permalink
+                          ? options.permalink(anchorId)
+                          : `#${anchorId}`
+                      }
+                    >
+                      <time dateTime={new Date(date).toISOString()}>
+                        <DateFormat date={date} />
+                      </time>
+                      <span className="sr-only"> {t("permalink")}</span>
+                    </a>
+                  </>
+                ) : null}
+                {isEdited ? <span>· {t("edited_label")}</span> : null}
+                {node.hidden ? (
+                  <span className="inline-flex items-center gap-1 font-medium">
+                    · <EyeOffIcon aria-hidden="true" className="size-3.5" />
+                    {t("visibility.hidden_label")}
+                  </span>
+                ) : null}
+              </span>
+              {options.render?.meta?.(record)}
+            </header>
+            <div className={cn(node.hidden && "opacity-70")}>
+              {options.render?.body ? (
+                options.render.body(record)
+              ) : (
+                <CommentBody record={record} />
+              )}
+            </div>
+            {node.hidden && node.hiddenReason ? (
+              <p className="text-muted-foreground border-t border-dashed pt-1.5 text-sm leading-relaxed text-pretty">
+                {t("visibility.hidden_reason", { reason: node.hiddenReason })}
+              </p>
+            ) : null}
+          </article>
+
+          <div className="flex flex-wrap items-center gap-1 ps-2">
+            {item.reactionTarget && !node.hidden ? (
+              <ReactionBar className="me-1" target={item.reactionTarget} />
+            ) : null}
+            {item.canReply ? (
+              <Button
+                aria-expanded={item.isReplying}
+                className="text-muted-foreground font-semibold"
+                onClick={() => {
+                  if (item.isReplying) {
+                    item.setIsReplying(false);
+                  } else {
+                    void openContentCommentComposer(() => {
+                      item.setIsReplying(true);
+                    });
+                  }
+                }}
+                onFocus={preloadContentCommentComposer}
+                onPointerEnter={preloadContentCommentComposer}
+                size="sm"
+                variant="ghost"
+              >
+                <ReplyIcon aria-hidden="true" />
+                {t("reply")}
+              </Button>
+            ) : null}
+            {options.render?.actions?.(record)}
+            <ContentCommentActions item={item} node={node} />
           </div>
-          {node.hidden && node.hiddenReason ? (
-            <p className="text-muted-foreground border-t border-dashed pt-1.5 text-sm leading-relaxed text-pretty">
-              {t("visibility.hidden_reason", { reason: node.hiddenReason })}
-            </p>
-          ) : null}
-        </article>
 
-        <div className="flex flex-wrap items-center gap-1 ps-2">
-          {item.reactionTarget && !node.hidden ? (
-            <ReactionBar className="me-1" target={item.reactionTarget} />
-          ) : null}
-          {item.canReply ? (
-            <Button
-              aria-expanded={item.isReplying}
-              className="text-muted-foreground font-semibold"
-              onClick={() => {
-                if (item.isReplying) {
-                  item.setIsReplying(false);
-                } else {
-                  void openContentCommentComposer(() => {
-                    item.setIsReplying(true);
-                  });
-                }
-              }}
-              onFocus={preloadContentCommentComposer}
-              onPointerEnter={preloadContentCommentComposer}
-              size="sm"
-              variant="ghost"
-            >
-              <ReplyIcon aria-hidden="true" />
-              {t("reply")}
-            </Button>
-          ) : null}
-          {options.render?.actions?.(record)}
-          <ContentCommentActions item={item} node={node} />
+          <CommentReveal className="-mt-2">
+            {item.isReplying ? (
+              <CommentRevealPanel className="pt-4" key="reply">
+                <ContentCommentComposer
+                  autoFocus
+                  hideLabel
+                  label={t("form.answer_label", { name: name ?? t("someone") })}
+                  mode="create"
+                  onCancel={() => {
+                    item.setIsReplying(false);
+                  }}
+                  onDone={() => {
+                    item.setIsReplying(false);
+                  }}
+                  parentId={node.id}
+                  unavailable={
+                    item.isRemoved ? t("live.reply_removed") : undefined
+                  }
+                />
+              </CommentRevealPanel>
+            ) : null}
+          </CommentReveal>
         </div>
-
-        <CommentReveal className="-mt-2">
-          {item.isReplying ? (
-            <CommentRevealPanel className="pt-4" key="reply">
-              <ContentCommentComposer
-                autoFocus
-                hideLabel
-                label={t("form.answer_label", { name: name ?? t("someone") })}
-                mode="create"
-                onCancel={() => {
-                  item.setIsReplying(false);
-                }}
-                onDone={() => {
-                  item.setIsReplying(false);
-                }}
-                parentId={node.id}
-                unavailable={
-                  item.isRemoved ? t("live.reply_removed") : undefined
-                }
-              />
-            </CommentRevealPanel>
-          ) : null}
-        </CommentReveal>
       </div>
-    </div>
+    </IgnoredContent>
   );
 };
 

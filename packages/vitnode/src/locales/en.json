@@ -986,7 +986,15 @@
         "notifications": "Notifications",
         "notifications_desc": "Replies, mentions and reactions, with a badge for unread ones."
       },
-      "choose_branch": "Choose {label}"
+      "choose_branch": "Choose {label}",
+      "blocks": {
+        "collapsed": {
+          "ignore": "Content from a member you ignore.",
+          "block": "Content from a member you blocked."
+        },
+        "show": "Show",
+        "hide": "Hide"
+      }
     },
     "profile": {
       "title": "{name} (@{nameCode})",
@@ -1063,7 +1071,43 @@
       },
       "presence": "Online status",
       "warn": "Warn",
-      "view_warnings": "Warnings ({points, plural, one {# point} other {# points}})"
+      "view_warnings": "Warnings ({points, plural, one {# point} other {# points}})",
+      "blocks": {
+        "menu": "More actions for {name}",
+        "action": {
+          "ignore": "Ignore",
+          "block": "Block"
+        },
+        "stop_ignoring": "Stop ignoring",
+        "unblock": "Unblock",
+        "badge": {
+          "ignore": "Ignored",
+          "block": "Blocked"
+        },
+        "blocked_by": {
+          "title": "{name} blocked you",
+          "desc": "You can't see their profile or activity. You can still ignore or block them from the ⋯ menu."
+        },
+        "undo": "Undo",
+        "dialog": {
+          "title": "Block {name}?",
+          "desc": "They will no longer be able to see your profile or mention you, though your public posts stay visible to them elsewhere. {name} will also not find you in mention suggestions, and you will not see notifications from them. Their posts and comments are collapsed for you."
+        },
+        "success": {
+          "ignore": "You ignore {name}",
+          "ignore_desc": "Their content is collapsed and their notifications are muted. Change it any time in Settings → Privacy.",
+          "block": "You blocked {name}",
+          "block_desc": "They can't open your profile or mention you, and their content is collapsed. Change it any time in Settings → Privacy."
+        },
+        "removed": "{name} is no longer ignored or blocked",
+        "removed_desc": "Their content shows again and their notifications reach you.",
+        "errors": {
+          "cannot_block_self": "You can't ignore or block yourself.",
+          "cannot_block_staff": "Staff members can't be ignored or blocked, so moderators can always reach you.",
+          "limit_reached": "You already ignore or block 1,000 members. Remove some in Settings → Privacy first.",
+          "not_found": "This member no longer exists."
+        }
+      }
     },
     "files": {
       "title": "My Files",
@@ -1894,6 +1938,36 @@
             "desc": "Check your connection and try again."
           },
           "retry": "Try again"
+        },
+        "blocks": {
+          "title": "Ignored and blocked members",
+          "desc": "Ignored members' content is collapsed and their notifications are muted. Blocked members also can't mention you or open your profile, where they see that you blocked them. Ignoring stays private.",
+          "empty": "You don't ignore or block anyone.",
+          "level": {
+            "ignore": "Ignored",
+            "block": "Blocked"
+          },
+          "level_label": "Level for {name}",
+          "level_saved": "Level saved",
+          "level_saved_desc": {
+            "ignore": "{name} is now ignored.",
+            "block": "{name} is now blocked."
+          },
+          "remove": "Remove",
+          "removed": "Member removed",
+          "removed_desc": "{name} is no longer ignored or blocked.",
+          "load_more": "Show more",
+          "refetch_error": "The list couldn't be refreshed. It may be out of date.",
+          "load_error": {
+            "title": "Couldn't load your ignored members",
+            "desc": "Something went wrong while loading the list. Try again in a moment."
+          },
+          "errors": {
+            "cannot_block_self": "You can't ignore or block yourself.",
+            "cannot_block_staff": "This member is now staff, so they can't be ignored or blocked.",
+            "limit_reached": "You already ignore or block 1,000 members.",
+            "not_found": "This member no longer exists."
+          }
         }
       },
       "verify_email": {
