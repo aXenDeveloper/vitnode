@@ -24,8 +24,10 @@ import type { PluginRoutes } from "../routing/tree";
 import type { AdminNavItem as ResolvedAdminNavItem } from "../views/admin/layouts/sidebar/nav/nav-model";
 import type { ContentFormSkeletonControl } from "../views/admin/views/content/form/skeleton";
 import type { PluginNavigation } from "./nav-items";
+import type { PluginProfile } from "./profile-menu";
 
 import { assertPluginNavigation } from "./nav-items";
+import { assertPluginProfile } from "./profile-menu";
 
 export type {
   NavActionItemDefinition,
@@ -37,6 +39,16 @@ export type {
   PluginNavigation,
 } from "./nav-items";
 export { defineNavItem } from "./nav-items";
+export type {
+  PluginProfile,
+  ProfileMenuActionItem,
+  ProfileMenuContext,
+  ProfileMenuDialogItem,
+  ProfileMenuDialogProps,
+  ProfileMenuItemDefinition,
+  ProfileMenuLinkItem,
+} from "./profile-menu";
+export { defineProfileMenuItem } from "./profile-menu";
 
 interface AdminNavItem extends Pick<
   ResolvedAdminNavItem,
@@ -404,6 +416,16 @@ export interface BuildPluginReturn<P extends string = string> {
   navigation?: PluginNavigation;
   /** The plugin's npm package name, taken from `manifest.id`. */
   pluginId: P;
+  /**
+   * What the plugin adds to member profiles: items in the "…" menu beside
+   * another member's name. Declare each with `defineProfileMenuItem`.
+   *
+   * @example
+   * ```ts
+   * profile: { menuItems: [sendMessageItem, reportMemberItem] },
+   * ```
+   */
+  profile?: PluginProfile;
 
   /** The plugin's pages, mounted into the app's router. */
   routes?: PluginRoutes;
@@ -426,8 +448,8 @@ export type BuildPluginOptions<P extends string> = Omit<
  * code out of everything it references.
  *
  * @throws When `manifest` is malformed (an invalid icon name or update source
- * URL), or `navigation` lists an item twice or a header action that is not
- * one of its action items.
+ * URL), `navigation` lists an item twice or a header action that is not
+ * one of its action items, or `profile.menuItems` lists an id twice.
  *
  * @example
  * ```ts
@@ -453,6 +475,7 @@ export function buildPlugin<const P extends string>({
 }: BuildPluginOptions<P>): BuildPluginReturn<P> {
   assertPluginManifest(manifest.id, manifest, "buildPlugin()");
   assertPluginNavigation(manifest.id, props.navigation);
+  assertPluginProfile(manifest.id, props.profile);
 
   return { ...props, manifest, pluginId: manifest.id };
 }

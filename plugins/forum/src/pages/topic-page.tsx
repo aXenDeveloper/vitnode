@@ -1,5 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { IgnoredContent } from "@vitnode/core/components/ignored-content";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -209,21 +210,28 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
             className="flex min-w-0 flex-col gap-6"
             ref={elementRef}
           >
-            <RichTextContent
-              className="text-foreground leading-relaxed text-pretty"
-              content={translation.values.body}
-            />
-            <AutoTranslateNote translation={translation} />
-
-            {/* The `#reactions` target of the points; clears the sticky site
-              header and takes focus after the jump, like `#comments`. */}
-            <footer
-              className="border-border flex scroll-mt-24 flex-wrap items-center gap-3 border-t pt-4 outline-none"
-              id="reactions"
-              tabIndex={-1}
+            {/* An ignored or blocked starter's post folds to one line, its
+              reactions with it; the title above stays. */}
+            <IgnoredContent
+              authorId={topic.author?.id}
+              className="rounded-lg border border-dashed px-4"
             >
-              <ReactionBar target={topicTarget(topic.id)} />
-            </footer>
+              <RichTextContent
+                className="text-foreground leading-relaxed text-pretty"
+                content={translation.values.body}
+              />
+              <AutoTranslateNote translation={translation} />
+
+              {/* The `#reactions` target of the points; clears the sticky site
+                header and takes focus after the jump, like `#comments`. */}
+              <footer
+                className="border-border flex scroll-mt-24 flex-wrap items-center gap-3 border-t pt-4 outline-none"
+                id="reactions"
+                tabIndex={-1}
+              >
+                <ReactionBar target={topicTarget(topic.id)} />
+              </footer>
+            </IgnoredContent>
           </article>
 
           <PageWidgetsZone id={FORUM_TOPIC_ZONE_IDS.afterPost} />

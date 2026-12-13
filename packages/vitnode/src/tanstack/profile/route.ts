@@ -5,6 +5,7 @@ import { notFound } from "@tanstack/react-router";
 import type { PluginRouteOpenGraph, PluginRouteTranslator } from "@/routing";
 import type { UserProfile } from "@/views/profile/profile-query";
 
+import { userBlockStatusQueryOptions } from "@/views/blocks/blocks-query";
 import {
   isProfileNotFound,
   normalizeProfileNameCode,
@@ -69,12 +70,24 @@ const startProfileTimeline = async ({
   const session =
     queryClient.getQueryData(sessionQueryOptions().queryKey) ??
     (await queryClient.query(sessionQueryOptions()));
+  const viewerId = session.user?.id ?? null;
+  // The screen suspends on it to know whether the member blocked this
+  // viewer; streamed with the page like the timeline. A guest's answer needs
+  // no request, so it is left to the screen.
+  if (viewerId !== null) {
+    void queryClient
+      .query({
+        ...userBlockStatusQueryOptions({ userId, viewerId }),
+        staleTime: "static",
+      })
+      .catch(() => undefined);
+  }
 
   await queryClient.infiniteQuery({
     ...profileTimelineQueryOptions({
       locale,
       userId,
-      viewerId: session.user?.id ?? null,
+      viewerId,
     }),
     staleTime: "static",
   });

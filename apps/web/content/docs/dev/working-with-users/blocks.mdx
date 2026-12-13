@@ -4,19 +4,35 @@ description: How VitNode members ignore or block each other, what core enforces 
 icon: Ban
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import blockDialog from './blocks-dialog.webp'
+import blockedProfile from './blocks-blocked-profile.webp'
+import collapsedComment from './blocks-collapsed-comment.webp'
+
 Members can shut another member out at two levels. Core stores the choice, drops the notifications that member causes, and keeps them out of mentions. Content stays public: ignoring is a reading preference, not moderation, so a plugin only collapses what the member already chose not to see.
 
-| Level      | What the member who acts gets                                                                                           |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Ignore** | Posts and comments by that member are collapsed, and no notification they cause arrives (mentions, replies, reactions). |
-| **Block**  | Everything Ignore does, and that member can't mention them: no notification, and they are left out of the `@` popup.    |
+| Level      | What the member who acts gets                                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ignore** | Posts and comments by that member are collapsed, actions included, and no notification they cause arrives (mentions, replies, reactions). |
+| **Block**  | Everything Ignore does. That member also can't mention them or open their profile, and is left out of the `@` popup.                      |
 
-Blocking is private. The blocked member is never told, and nothing in the API tells them who blocked them.
+Ignoring is private: the ignored member never finds out. Blocking shows only on the blocker's profile. When the blocked member opens it, they see the name, the avatar and the **⋯** menu, and **{name} blocked you** in place of everything else. Their public posts stay visible to them elsewhere.
+
+<ImgDocs
+  src={blockedProfile}
+  alt="aXen's profile as seen by a member aXen blocked: name and avatar, then 'aXen blocked you' instead of the activity"
+/>
 
 ## Where members manage it
 
-- **Profile → ⋯ menu**: **Ignore** or **Block** opens a dialog that explains both levels. On a member already in the list, the menu offers **Stop ignoring** or **Unblock** instead.
+- **Profile → ⋯ menu**: **Ignore** applies at once, and its toast offers **Undo**. **Block** first asks for confirmation in a dialog that says what the member can still do: see public posts, but no longer mention the member who blocked them. On a member already in the list, an **Ignored** or **Blocked** label sits beside the menu, which offers **Stop ignoring** or **Unblock** instead. Plugins can add their own items to this menu, see [Profile menu items](/docs/dev/working-with-users/profile-menu).
 - **Settings → Privacy → Ignored and blocked members**: the full list, with the level of each member and **Remove**. One member can ignore or block up to 1,000 members.
+
+<ImgDocs
+  src={blockDialog}
+  alt="The Block Priya Raman? dialog: they can still see public posts but can no longer mention you, with Cancel and Block buttons"
+/>
 
 Staff (anyone with an admin or moderator entry) can't be ignored or blocked, so moderators can always reach a member. Mandatory notifications, such as warnings and suspensions, are always delivered.
 
@@ -30,24 +46,43 @@ You don't need to filter anything for notifications. Core checks blocks when it 
 
 `syncMentions` also skips members who ignore or block the author, so they don't count towards the role's per-item cap and `mention.created` reports them with `notified: false`. The editor's `@` suggestions leave out members who blocked the person typing.
 
-Lists of content are not filtered on the server. Filtering every query of every plugin would be costly and would break page counts, so the browser collapses instead.
+The profile timeline (`GET /users/{userId}/timeline`) answers `403 { error: "blocked_by_member" }` to a signed-in member the owner blocked. Profile details stay public, as they are for guests: the profile page hides them, the API doesn't.
+
+Lists of content are not filtered on the server. Filtering every query of every plugin would be costly and would break page counts, so pages collapse their content instead (see below).
 
 ## Collapse content in a plugin
 
-Wrap a post or comment body in `IgnoredContent` with its author's id:
+Wrap a post or comment in `IgnoredContent` with its author's id. Put the actions (reactions, reply, share) inside too, so they fold with the text:
 
 ```tsx title="plugins/blog/src/views/comment-body.tsx"
+import type { ReactionBarProps } from '@vitnode/core/tanstack/reactions'
+
 import { IgnoredContent } from '@vitnode/core/components/ignored-content'
 import { RichTextContent } from '@vitnode/core/components/rich-text'
+import { ReactionBar } from '@vitnode/core/tanstack/reactions'
 
-export const CommentBody = ({ comment }: { comment: BlogComment }) => (
+export const CommentBody = ({
+  comment,
+  target,
+}: {
+  comment: BlogComment
+  target: ReactionBarProps['target']
+}) => (
   <IgnoredContent authorId={comment.author?.id}>
     <RichTextContent content={comment.body} />
+    <ReactionBar target={target} />
   </IgnoredContent>
 )
 ```
 
-For an ignored author it renders one line, "Content from a member you ignore. **Show**", at the height of a one-line post. It renders the body unchanged for guests, for a `null` author and until the member's list has loaded in the browser, so the server render and the page cache never depend on who is reading. The shared comments section (`ContentComments`) already wraps every comment, which covers forum, blog and newsroom comments.
+For an ignored or blocked author it renders one notice instead, "Content from a member you ignore." or "Content from a member you blocked.", with **Show**. **Show** brings everything back and turns into **Hide**. Pass `className` to style the notice, for example a dashed border where the content had a card.
+
+<ImgDocs
+  src={collapsedComment}
+  alt="Two collapsed comments: one from an ignored member with an eye-off icon, one from a blocked member with a ban icon, each with Show comment"
+/>
+
+For a signed-in member the page arrives collapsed from the server: `loadMainShell` loads their lists together with the session. A shared render (a prerendered or page-cached page) has no session, so it renders the content and collapses it once the browser has the lists. Guests and a `null` author never collapse. Core already uses `IgnoredContent` for every comment in `ContentComments` (forum, blog and newsroom comments, where a collapsed conversation also hides its reply field until shown), for the forum topic's post and for the profile timeline.
 
 ## Filter your own recipients
 
@@ -66,12 +101,13 @@ const recipients = await filterRecipientsForActor(c, {
 
 The routes live in core's `users/blocks` module and need a signed-in member:
 
-| Method   | Path                     | Answers                                                           |
-| -------- | ------------------------ | ----------------------------------------------------------------- |
-| `GET`    | `/users/blocks`          | The member's list, newest first, paged with `first` and `cursor`  |
-| `GET`    | `/users/blocks/ids`      | `{ ignored: number[], blocked: number[] }`; `blocked` is a subset |
-| `PUT`    | `/users/blocks/{userId}` | `{ level }` - ignores, blocks or changes the level                |
-| `DELETE` | `/users/blocks/{userId}` | Removes the member from the list; idempotent                      |
+| Method   | Path                            | Answers                                                           |
+| -------- | ------------------------------- | ----------------------------------------------------------------- |
+| `GET`    | `/users/blocks`                 | The member's list, newest first, paged with `first` and `cursor`  |
+| `GET`    | `/users/blocks/ids`             | `{ ignored: number[], blocked: number[] }`; `blocked` is a subset |
+| `GET`    | `/users/blocks/{userId}/status` | `{ blocksYou: boolean }`: whether that member blocked you         |
+| `PUT`    | `/users/blocks/{userId}`        | `{ level }` - ignores, blocks or changes the level                |
+| `DELETE` | `/users/blocks/{userId}`        | Removes the member from the list; idempotent                      |
 
 ```ts
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -96,3 +132,4 @@ Each change emits `user.blocked` or `user.unblocked` with `{ userId, blockedUser
 
 - [Built-in events](/docs/dev/events/built-in-events#member-block-events)
 - [Mentions](/docs/dev/mentions)
+- [Profile menu items](/docs/dev/working-with-users/profile-menu)

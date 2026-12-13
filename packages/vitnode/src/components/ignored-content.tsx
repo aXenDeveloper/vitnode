@@ -1,17 +1,87 @@
-import { useQuery } from "@tanstack/react-query";
-import { EyeOffIcon } from "lucide-react";
+import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
+
+import { cn } from "cn";
+import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { useSessionQuery } from "@/tanstack/auth/session-query";
-import { userBlockIdsQueryOptions } from "@/views/blocks/blocks-query";
+import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
+import { Button } from "@/components/ui/button";
+import {
+  USER_BLOCK_LEVEL_ICON,
+  useUserBlockLevel,
+} from "@/views/blocks/use-user-block-level";
+
+/** The level's icon and "Content from a member you ignore/blocked." */
+export const UserBlockLevelLabel = ({
+  className,
+  level,
+}: {
+  className?: string;
+  level: UserBlockLevel;
+}) => {
+  const t = useTranslations("core.global.blocks");
+  const Icon = USER_BLOCK_LEVEL_ICON[level];
+
+  return (
+    <span className={cn("flex min-w-0 items-center gap-2", className)}>
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      <span className="text-pretty">{t(`collapsed.${level}`)}</span>
+    </span>
+  );
+};
+
+const IgnoredNotice = ({
+  className,
+  expanded,
+  level,
+  onToggle,
+}: {
+  className?: string;
+  expanded: boolean;
+  level: UserBlockLevel;
+  onToggle: () => void;
+}) => {
+  const t = useTranslations("core.global.blocks");
+
+  return (
+    <div
+      className={cn(
+        "text-muted-foreground flex min-h-10 items-center justify-between gap-3 text-sm leading-relaxed",
+        className,
+      )}
+      data-slot="ignored-notice"
+    >
+      <p className="min-w-0">
+        <UserBlockLevelLabel level={level} />
+      </p>
+      <Button
+        aria-expanded={expanded}
+        className="text-muted-foreground shrink-0"
+        onClick={onToggle}
+        size="sm"
+        variant="ghost"
+      >
+        <ActionSwapIcon value={expanded ? "hide" : "show"}>
+          {expanded ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
+        </ActionSwapIcon>
+        <ActionSwapText value={expanded ? "hide" : "show"}>
+          {expanded ? t("hide") : t("show")}
+        </ActionSwapText>
+      </Button>
+    </div>
+  );
+};
 
 /**
- * Collapses a post or comment body to one "Show" line when the signed-in
- * member ignores or blocks its author. Renders `children` unchanged for
- * guests and until the block list has loaded in the browser, so the server
- * render and the page cache never depend on the viewer. Needs the
- * `core.global` messages, which every page loads.
+ * Collapses a post or comment - its text and its actions, whatever is
+ * passed as `children` - to one notice with **Show** when the signed-in
+ * member ignores or blocks its author. **Hide** folds it again. A signed-in
+ * render collapses on the server: `loadMainShell` loads the member's lists
+ * with the session. A shared render (prerender, page cache) has no session,
+ * so it renders `children` and collapses once the browser has the lists.
+ * Guests and a missing author never collapse. Needs the `core.global`
+ * messages, which every page loads.
  *
  * @example
  * ```tsx
@@ -19,48 +89,37 @@ import { userBlockIdsQueryOptions } from "@/views/blocks/blocks-query";
  *
  * <IgnoredContent authorId={comment.author?.id}>
  *   <RichTextContent content={comment.body} />
+ *   <ReactionBar target={target} />
  * </IgnoredContent>;
  * ```
  */
 export const IgnoredContent = ({
   authorId,
   children,
+  className,
 }: {
   /** The author's user id; `null` or `undefined` (a deleted account, a guest) never collapses. */
   authorId: null | number | undefined;
   children: React.ReactNode;
+  /** Classes for the notice. */
+  className?: string;
 }) => {
-  const t = useTranslations("core.global.blocks");
-  const { data: session } = useSessionQuery();
-  const viewerId = session?.user?.id ?? null;
-  const { data } = useQuery(userBlockIdsQueryOptions({ viewerId }));
+  const level = useUserBlockLevel(authorId);
   const [revealed, setRevealed] = React.useState(false);
 
-  if (
-    revealed ||
-    authorId === null ||
-    authorId === undefined ||
-    !data?.ignored.has(authorId)
-  ) {
-    return <>{children}</>;
-  }
+  if (!level) return <>{children}</>;
 
   return (
-    <p
-      className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-base leading-relaxed"
-      data-slot="ignored-content"
-    >
-      <EyeOffIcon aria-hidden="true" className="size-4 shrink-0" />
-      <span>{t("collapsed")}</span>
-      <button
-        className="text-foreground focus-visible:ring-ring/50 rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3"
-        onClick={() => {
-          setRevealed(true);
+    <>
+      <IgnoredNotice
+        className={className}
+        expanded={revealed}
+        level={level}
+        onToggle={() => {
+          setRevealed(!revealed);
         }}
-        type="button"
-      >
-        {t("show")}
-      </button>
-    </p>
+      />
+      {revealed ? children : null}
+    </>
   );
 };

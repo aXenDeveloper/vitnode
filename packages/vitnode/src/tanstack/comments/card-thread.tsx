@@ -16,7 +16,7 @@ import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
-import { IgnoredContent } from "@/components/ignored-content";
+import { UserBlockLevelLabel } from "@/components/ignored-content";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
 import { SharePopover } from "@/components/share-popover";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
@@ -29,6 +29,7 @@ import { UserFormat } from "@/components/user-format";
 import { UserPreview } from "@/components/user-preview";
 import { ReactionBar } from "@/tanstack/reactions/reaction-bar";
 import { ReactionPoints } from "@/tanstack/reactions/reaction-points";
+import { useUserBlockLevel } from "@/views/blocks/use-user-block-level";
 
 import type { ContentCommentNode, ContentCommentTreeNode } from "./thread";
 
@@ -442,19 +443,17 @@ const CommentBody = ({ entry }: { entry: Entry }) => {
   return (
     <>
       <div data-comment-body={entry.anchorId ?? undefined}>
-        <IgnoredContent authorId={entry.author?.id}>
-          {custom ? (
-            custom(record)
-          ) : entry.body ? (
-            <RichTextContent
-              className={cn(
-                "text-base leading-relaxed text-pretty",
-                entry.node.hidden ? "text-muted-foreground" : "text-foreground",
-              )}
-              content={entry.body}
-            />
-          ) : null}
-        </IgnoredContent>
+        {custom ? (
+          custom(record)
+        ) : entry.body ? (
+          <RichTextContent
+            className={cn(
+              "text-base leading-relaxed text-pretty",
+              entry.node.hidden ? "text-muted-foreground" : "text-foreground",
+            )}
+            content={entry.body}
+          />
+        ) : null}
       </div>
       {entry.node.hidden && entry.node.hiddenReason ? (
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
@@ -629,11 +628,15 @@ const Notice = ({
 const HiddenGate = ({
   children,
   entry,
+  onShownChange,
 }: {
   children: React.ReactNode;
   entry: Entry;
+  /** Told each time the reader shows or hides the comment. */
+  onShownChange?: (shown: boolean) => void;
 }) => {
   const t = useTranslations("core.comments");
+  const blockLevel = useUserBlockLevel(entry.author?.id);
   const [shown, setShown] = React.useState(false);
   const [wasHighlighted, setWasHighlighted] = React.useState(false);
   if (entry.isHighlighted !== wasHighlighted) {
@@ -642,18 +645,26 @@ const HiddenGate = ({
   }
   const open = shown || !!entry.item.editing;
 
-  if (!entry.node.hidden) return <>{children}</>;
+  if (!entry.node.hidden && !blockLevel) return <>{children}</>;
+  const toggle = (next: boolean) => {
+    setShown(next);
+    onShownChange?.(next);
+  };
 
   return (
-    <Collapsible onOpenChange={setShown} open={open}>
+    <Collapsible onOpenChange={toggle} open={open}>
       <Notice
         expanded={open}
         onToggle={() => {
-          setShown(!open);
+          toggle(!open);
         }}
         trailing={<SelectCheckbox entry={entry} onNotice />}
       >
-        {t("hidden.notice")}
+        {blockLevel && !entry.node.hidden ? (
+          <UserBlockLevelLabel className="not-italic" level={blockLevel} />
+        ) : (
+          t("hidden.notice")
+        )}
       </Notice>
       <CollapsibleContent className={COLLAPSIBLE_PANEL_CLASS}>
         {children}
@@ -949,6 +960,11 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
     [node],
   );
   const replyCount = replies.length;
+  // An ignored or blocked author's conversation offers no reply field until
+  // the reader shows its first comment.
+  const headBlocked = useUserBlockLevel(entry.author?.id) !== null;
+  const [headShown, setHeadShown] = React.useState(false);
+  const canReplyHere = !headBlocked || headShown || entry.isHighlighted;
 
   return (
     <div
@@ -958,7 +974,7 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
       )}
     >
       {entry.record ? (
-        <HiddenGate entry={entry}>
+        <HiddenGate entry={entry} onShownChange={setHeadShown}>
           {entry.item.editing ? (
             <div className="p-4">
               <EditComposer entry={entry} />
@@ -974,7 +990,7 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
       ) : (
         <RemovedHeader node={node} />
       )}
-      {replies.length > 0 || entry.record ? (
+      {replies.length > 0 || (entry.record && canReplyHere) ? (
         <div className="bg-muted/40 dark:bg-background border-t">
           {replies.length > 0 ? (
             <ol>
@@ -989,13 +1005,15 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
               ))}
             </ol>
           ) : null}
-          <div className={cn(replies.length > 0 && "border-t")}>
-            <ThreadReplyField
-              entry={entry}
-              onClose={clearQuote}
-              quote={quote}
-            />
-          </div>
+          {canReplyHere ? (
+            <div className={cn(replies.length > 0 && "border-t")}>
+              <ThreadReplyField
+                entry={entry}
+                onClose={clearQuote}
+                quote={quote}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

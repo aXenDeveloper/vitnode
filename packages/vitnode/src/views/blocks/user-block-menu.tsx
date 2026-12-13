@@ -1,15 +1,7 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { USER_BLOCK_LEVELS } from "@vitnode/api/lib/user-blocks/const";
-import {
-  BanIcon,
-  EyeIcon,
-  EyeOffIcon,
-  MoreHorizontalIcon,
-  UserRoundCheckIcon,
-} from "lucide-react";
-import React from "react";
+import { BanIcon, EyeIcon, EyeOffIcon, UserRoundCheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -22,25 +14,17 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+
+import type { UserBlockFailure } from "./blocks-query";
 
 import {
   invalidateUserBlocks,
-  isUserBlockLevel,
   removeUserBlock,
   saveUserBlock,
   userBlockIdsQueryOptions,
+  userBlockLevelOf,
 } from "./blocks-query";
-
-const LEVEL_ICON = { block: BanIcon, ignore: EyeOffIcon } as const;
 
 /** The member the menu acts on. */
 export interface UserBlockMenuUser {
@@ -48,89 +32,43 @@ export interface UserBlockMenuUser {
   name: string;
 }
 
-const BlockDialog = ({
-  level,
-  onLevelChange,
+/** Asks before blocking `user`; `onBlock` resolves `true` once it worked. */
+export const BlockDialog = ({
+  onBlock,
   onOpenChange,
   open,
   user,
 }: {
-  level: UserBlockLevel;
-  onLevelChange: (level: UserBlockLevel) => void;
+  onBlock: () => Promise<boolean>;
   onOpenChange: (open: boolean) => void;
   open: boolean;
   user: UserBlockMenuUser;
 }) => {
   const t = useTranslations("core.profile.blocks");
-  const tErrors = useTranslations("core.global.errors");
-  const queryClient = useQueryClient();
-  const Icon = LEVEL_ICON[level];
 
   return (
     <AlertDialog onOpenChange={onOpenChange} open={open}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-muted text-foreground">
-            <Icon aria-hidden="true" />
+          <AlertDialogMedia className="bg-destructive/10 text-destructive">
+            <BanIcon aria-hidden="true" />
           </AlertDialogMedia>
-          <AlertDialogTitle>
+          <AlertDialogTitle className="text-balance">
             {t("dialog.title", { name: user.name })}
           </AlertDialogTitle>
           <AlertDialogDescription className="leading-relaxed text-pretty">
-            {t("dialog.desc")}
+            {t("dialog.desc", { name: user.name })}
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <RadioGroup
-          aria-label={t("dialog.level_label")}
-          onValueChange={next => {
-            if (isUserBlockLevel(next)) onLevelChange(next);
-          }}
-          value={level}
-        >
-          {USER_BLOCK_LEVELS.map(option => (
-            <Label
-              className="flex items-start gap-3 rounded-lg border p-3"
-              key={option}
-            >
-              <RadioGroupItem className="mt-0.5" value={option} />
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-sm font-medium">
-                  {t(`level.${option}.title`)}
-                </span>
-                <span className="text-muted-foreground text-sm leading-relaxed font-normal text-pretty">
-                  {t(`level.${option}.desc`)}
-                </span>
-              </span>
-            </Label>
-          ))}
-        </RadioGroup>
-
         <ContentConfirmAction
           onSubmit={async ({ onClose }) => {
-            const result = await saveUserBlock({ level, userId: user.id });
-            if (!result.ok) {
-              toast.error(tErrors("title"), {
-                description:
-                  result.failure === "server_error"
-                    ? tErrors("internal_server_error")
-                    : t(`errors.${result.failure}`),
-              });
-
-              return;
-            }
-
-            await invalidateUserBlocks(queryClient);
-            onClose();
-            toast.success(t(`success.${level}`, { name: user.name }), {
-              description: t(`success.${level}_desc`),
-            });
+            if (await onBlock()) onClose();
           }}
-          submitVariant={level === "block" ? "destructive" : "default"}
           textSubmit={
             <>
-              <Icon aria-hidden="true" />
-              {t(`action.${level}`)}
+              <BanIcon aria-hidden="true" />
+              {t("action.block")}
             </>
           }
         />
@@ -139,113 +77,149 @@ const BlockDialog = ({
   );
 };
 
+/** What {@link useUserBlockActions} returns. */
+export interface UserBlockActions {
+  /** Blocks the member; `true` once it worked. Toasts either way. */
+  block: () => Promise<boolean>;
+  /** `null` when the viewer neither ignores nor blocks the member. */
+  current: null | UserBlockLevel;
+  /** Ignores the member at once; the toast offers Undo. */
+  ignore: () => Promise<void>;
+  /** The viewer's lists are still loading. */
+  isPending: boolean;
+  /** Stops ignoring or blocking the member. */
+  unset: () => Promise<void>;
+}
+
 /**
- * The "…" menu beside a member's name for another signed-in member: Ignore
- * and Block (a dialog explains the difference), or Stop ignoring / Unblock.
- * Staff can't be ignored or blocked; the API refuses and a toast says why.
- * Needs the `core.profile` messages. Render it only for a signed-in viewer
- * who isn't `user`.
+ * Ignore, block and undo for one member, with their toasts. Staff can't be
+ * ignored or blocked; the API refuses and a toast says why.
  */
-export const UserBlockMenu = ({
-  className,
+export const useUserBlockActions = ({
   user,
   viewerId,
 }: {
-  className?: string;
   user: UserBlockMenuUser;
   viewerId: number;
-}) => {
+}): UserBlockActions => {
   const t = useTranslations("core.profile.blocks");
   const tErrors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
   const { data, isPending } = useQuery(userBlockIdsQueryOptions({ viewerId }));
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [level, setLevel] = React.useState<UserBlockLevel>("ignore");
-  const current: null | UserBlockLevel = data?.blocked.has(user.id)
-    ? "block"
-    : data?.ignored.has(user.id)
-      ? "ignore"
-      : null;
+  const current = userBlockLevelOf(data, user.id);
 
-  const openDialog = (next: UserBlockLevel) => {
-    setLevel(next);
-    setDialogOpen(true);
-  };
-
-  const remove = async () => {
-    const ok = await removeUserBlock(user.id);
-    if (!ok) {
-      toast.error(tErrors("title"), {
-        description: tErrors("internal_server_error"),
-      });
-
-      return;
-    }
-
-    await invalidateUserBlocks(queryClient);
-    toast.success(t("removed", { name: user.name }), {
-      description: t("removed_desc"),
+  const showFailure = (failure: UserBlockFailure) => {
+    toast.error(tErrors("title"), {
+      description:
+        failure === "server_error"
+          ? tErrors("internal_server_error")
+          : t(`errors.${failure}`),
     });
   };
 
+  const save = async (level: UserBlockLevel): Promise<boolean> => {
+    const result = await saveUserBlock({ level, userId: user.id });
+    if (!result.ok) {
+      showFailure(result.failure);
+
+      return false;
+    }
+
+    await invalidateUserBlocks(queryClient);
+
+    return true;
+  };
+
+  const remove = async (): Promise<boolean> => {
+    if (!(await removeUserBlock(user.id))) {
+      showFailure("server_error");
+
+      return false;
+    }
+
+    await invalidateUserBlocks(queryClient);
+
+    return true;
+  };
+
+  return {
+    block: async () => {
+      if (!(await save("block"))) return false;
+
+      toast.success(t("success.block", { name: user.name }), {
+        description: t("success.block_desc"),
+      });
+
+      return true;
+    },
+    current,
+    ignore: async () => {
+      const previous = current;
+      if (!(await save("ignore"))) return;
+
+      toast.success(t("success.ignore", { name: user.name }), {
+        action: {
+          label: t("undo"),
+          onClick: () => {
+            void (previous === "block" ? save("block") : remove());
+          },
+        },
+        description: t("success.ignore_desc"),
+      });
+    },
+    isPending,
+    unset: async () => {
+      if (!(await remove())) return;
+
+      toast.success(t("removed", { name: user.name }), {
+        description: t("removed_desc"),
+      });
+    },
+  };
+};
+
+/**
+ * Ignore (applied at once) and Block (asks first through `onBlock`), or Stop
+ * ignoring / Unblock. Render inside a `DropdownMenuContent`; keep
+ * {@link BlockDialog} outside it so it survives the menu closing.
+ */
+export const UserBlockMenuItems = ({
+  actions: { current, ignore, isPending, unset },
+  onBlock,
+}: {
+  actions: UserBlockActions;
+  onBlock: () => void;
+}) => {
+  const t = useTranslations("core.profile.blocks");
+
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              aria-label={t("menu", { name: user.name })}
-              className={className}
-              size="icon"
-              variant="outline"
-            />
-          }
+      {current === "ignore" ? (
+        <DropdownMenuItem onClick={() => void unset()}>
+          <EyeIcon aria-hidden="true" />
+          {t("stop_ignoring")}
+        </DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem disabled={isPending} onClick={() => void ignore()}>
+          <EyeOffIcon aria-hidden="true" />
+          {t("action.ignore")}
+        </DropdownMenuItem>
+      )}
+      {current === "block" ? (
+        <DropdownMenuItem onClick={() => void unset()}>
+          <UserRoundCheckIcon aria-hidden="true" />
+          {t("unblock")}
+        </DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem
+          disabled={isPending}
+          onClick={onBlock}
+          variant="destructive"
         >
-          <MoreHorizontalIcon aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          {current === "ignore" ? (
-            <DropdownMenuItem onClick={() => void remove()}>
-              <EyeIcon aria-hidden="true" />
-              {t("stop_ignoring")}
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem
-              disabled={isPending}
-              onClick={() => {
-                openDialog("ignore");
-              }}
-            >
-              <EyeOffIcon aria-hidden="true" />
-              {t("action.ignore")}
-            </DropdownMenuItem>
-          )}
-          {current === "block" ? (
-            <DropdownMenuItem onClick={() => void remove()}>
-              <UserRoundCheckIcon aria-hidden="true" />
-              {t("unblock")}
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem
-              disabled={isPending}
-              onClick={() => {
-                openDialog("block");
-              }}
-              variant="destructive"
-            >
-              <BanIcon aria-hidden="true" />
-              {t("action.block")}
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <BlockDialog
-        level={level}
-        onLevelChange={setLevel}
-        onOpenChange={setDialogOpen}
-        open={dialogOpen}
-        user={user}
-      />
+          <BanIcon aria-hidden="true" />
+          {t("action.block")}
+        </DropdownMenuItem>
+      )}
     </>
   );
 };

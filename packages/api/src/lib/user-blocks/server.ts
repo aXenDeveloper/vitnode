@@ -127,3 +127,19 @@ export const notBlockedByCondition = (memberId: SQLWrapper, viewerId: number) =>
   notExists(
     sql`(select 1 from ${core_user_blocks} where ${core_user_blocks.userId} = ${memberId} and ${core_user_blocks.blockedUserId} = ${viewerId} and ${core_user_blocks.level} = 'block')`,
   );
+
+/**
+ * Whether `memberId` has blocked `viewerId` (level `block`), so the viewer
+ * can't open the member's profile. Staff viewers are never shut out. Reads
+ * the member's cached lists. Server-only.
+ */
+export const isBlockedByMember = async (
+  c: Context,
+  { memberId, viewerId }: { memberId: number; viewerId: number },
+): Promise<boolean> => {
+  if (memberId === viewerId) return false;
+  const { blocked } = await loadUserBlockIds(c, memberId);
+  if (!blocked.includes(viewerId)) return false;
+
+  return !(await isStaffMember(c, viewerId));
+};

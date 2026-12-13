@@ -988,8 +988,12 @@
       },
       "choose_branch": "Choose {label}",
       "blocks": {
-        "collapsed": "Content from a member you ignore.",
-        "show": "Show"
+        "collapsed": {
+          "ignore": "Content from a member you ignore.",
+          "block": "Content from a member you blocked."
+        },
+        "show": "Show",
+        "hide": "Hide"
       }
     },
     "profile": {
@@ -1076,26 +1080,24 @@
         },
         "stop_ignoring": "Stop ignoring",
         "unblock": "Unblock",
-        "level": {
-          "ignore": {
-            "title": "Ignore",
-            "desc": "Their posts and comments are collapsed for you, and you get no notifications they cause. They notice nothing."
-          },
-          "block": {
-            "title": "Block",
-            "desc": "Everything Ignore does, and they can no longer mention you or find you in the mention list. They are never told."
-          }
+        "badge": {
+          "ignore": "Ignored",
+          "block": "Blocked"
         },
+        "blocked_by": {
+          "title": "{name} blocked you",
+          "desc": "You can't see their profile or activity. You can still ignore or block them from the ⋯ menu."
+        },
+        "undo": "Undo",
         "dialog": {
-          "title": "Ignore or block {name}?",
-          "desc": "This only changes what you see. Their content stays public - if they break the rules, report them instead.",
-          "level_label": "How far to shut them out"
+          "title": "Block {name}?",
+          "desc": "They will no longer be able to see your profile or mention you, though your public posts stay visible to them elsewhere. {name} will also not find you in mention suggestions, and you will not see notifications from them. Their posts and comments are collapsed for you."
         },
         "success": {
           "ignore": "You ignore {name}",
           "ignore_desc": "Their content is collapsed and their notifications are muted. Change it any time in Settings → Privacy.",
           "block": "You blocked {name}",
-          "block_desc": "They can't mention you, and their content is collapsed. Change it any time in Settings → Privacy."
+          "block_desc": "They can't open your profile or mention you, and their content is collapsed. Change it any time in Settings → Privacy."
         },
         "removed": "{name} is no longer ignored or blocked",
         "removed_desc": "Their content shows again and their notifications reach you.",
@@ -1939,7 +1941,7 @@
         },
         "blocks": {
           "title": "Ignored and blocked members",
-          "desc": "Ignored members' content is collapsed and their notifications are muted. Blocked members also can't mention you. Nobody is told.",
+          "desc": "Ignored members' content is collapsed and their notifications are muted. Blocked members also can't mention you or open your profile, where they see that you blocked them. Ignoring stays private.",
           "empty": "You don't ignore or block anyone.",
           "level": {
             "ignore": "Ignored",

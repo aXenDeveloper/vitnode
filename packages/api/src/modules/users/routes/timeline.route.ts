@@ -5,6 +5,7 @@ import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
 import { reactionImageSchema } from "@/lib/reactions/catalog";
 import { REACTION_KINDS } from "@/lib/reactions/const";
 import { readReactionTimeline } from "@/lib/reactions/timeline";
+import { isBlockedByMember } from "@/lib/user-blocks/server";
 import { searchTimeline } from "@/modules/search/lib/timeline";
 import {
   zodSearchHitSchema,
@@ -77,7 +78,7 @@ export const userTimelineRoute = buildRoute({
   route: {
     method: "get",
     description:
-      "A member's activity, newest first: the content they wrote and the reactions they gave (unless they hide them). Reactions appear only on targets the visitor can read",
+      "A member's activity, newest first: the content they wrote and the reactions they gave (unless they hide them). Reactions appear only on targets the visitor can read. `403` when the member blocked the signed-in visitor",
     path: "/{userId}/timeline",
     request: {
       params: z.object({ userId: zodSearchTimelineUserId }),
@@ -111,6 +112,14 @@ export const userTimelineRoute = buildRoute({
         },
         description: "Timeline",
       },
+      403: {
+        content: {
+          "application/json": {
+            schema: z.object({ error: z.literal("blocked_by_member") }),
+          },
+        },
+        description: "The member blocked the signed-in visitor",
+      },
     },
   },
   handler: async c => {
@@ -118,6 +127,13 @@ export const userTimelineRoute = buildRoute({
     const query = c.req.valid("query");
     const first = query.first ?? PAGE_DEFAULT;
     const cursor = decodeCursor(query.cursor);
+    const viewer = c.get("user");
+    if (
+      viewer &&
+      (await isBlockedByMember(c, { memberId: userId, viewerId: viewer.id }))
+    ) {
+      return c.json({ error: "blocked_by_member" as const }, 403);
+    }
 
     const [search, reactions] = await Promise.all([
       cursor.sd

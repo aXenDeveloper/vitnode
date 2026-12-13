@@ -7,12 +7,19 @@ import {
 } from "@tanstack/react-query";
 import { CatchBoundary, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { HistoryIcon, RotateCwIcon, UserRoundPenIcon } from "lucide-react";
+import {
+  BanIcon,
+  HistoryIcon,
+  RotateCwIcon,
+  UserRoundPenIcon,
+} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { SearchTimelineOwner } from "@/views/search/types";
 
+import { IgnoredContent } from "@/components/ignored-content";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Empty,
@@ -24,7 +31,11 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserPresenceStatus } from "@/components/user-presence-status";
-import { UserBlockMenu } from "@/views/blocks/user-block-menu";
+import { userBlockStatusQueryOptions } from "@/views/blocks/blocks-query";
+import {
+  USER_BLOCK_LEVEL_ICON,
+  useUserBlockLevel,
+} from "@/views/blocks/use-user-block-level";
 import { USER_HEADER_HREF } from "@/views/layouts/theme/header/user/user-header-model";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
 import { ProfileContent } from "@/views/profile/profile-content";
@@ -41,6 +52,7 @@ import { useSessionQuery } from "../auth/session-query";
 import { useLocale } from "../i18n/locale";
 import { RouteMessages } from "../i18n/route-messages";
 import { REPORT_NAMESPACES } from "../moderation/report-button";
+import { ProfileMenu } from "./menu";
 import { useOwnUserImageEditor } from "./own-image-editor";
 import { userProfileQuery } from "./query";
 import { PROFILE_NAMESPACES } from "./route";
@@ -178,10 +190,50 @@ const ProfileTimeline = ({
         getResetKey={() => `${owner.id}:${viewerId}`}
       >
         <React.Suspense fallback={<SearchTimelineSkeleton />}>
-          <ProfileTimelineList owner={owner} viewerId={viewerId} />
+          <IgnoredContent
+            authorId={owner.id}
+            className="rounded-lg border border-dashed px-4"
+          >
+            <ProfileTimelineList owner={owner} viewerId={viewerId} />
+          </IgnoredContent>
         </React.Suspense>
       </CatchBoundary>
     </section>
+  );
+};
+
+/** "Ignored" or "Blocked" beside the menu, once the viewer's lists load. */
+const ProfileBlockBadge = ({ userId }: { userId: number }) => {
+  const t = useTranslations("core.profile.blocks.badge");
+  const level = useUserBlockLevel(userId);
+  if (!level) return null;
+  const Icon = USER_BLOCK_LEVEL_ICON[level];
+
+  return (
+    <Badge
+      className={level === "block" ? "text-destructive" : undefined}
+      variant="outline"
+    >
+      <Icon aria-hidden="true" />
+      {t(level)}
+    </Badge>
+  );
+};
+
+/** What a member sees on the profile of someone who blocked them. */
+const BlockedByNotice = ({ name }: { name: string }) => {
+  const t = useTranslations("core.profile.blocks.blocked_by");
+
+  return (
+    <Empty className="border">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <BanIcon aria-hidden="true" />
+        </EmptyMedia>
+        <EmptyTitle>{t("title", { name })}</EmptyTitle>
+        <EmptyDescription>{t("desc")}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 };
 
@@ -199,6 +251,13 @@ const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
     [nameCode, queryClient],
   );
   const editor = useOwnUserImageEditor({ enabled: isOwner, refresh });
+  // Suspends with the profile: the server render already knows, so a
+  // blocker's profile never flashes and then disappears.
+  const {
+    data: { blocksYou: blocksViewer },
+  } = useSuspenseQuery(
+    userBlockStatusQueryOptions({ userId: user.id, viewerId }),
+  );
 
   return (
     <ProfileContent
@@ -206,15 +265,17 @@ const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
         isOwner ? (
           <EditProfileAction />
         ) : viewerId === null ? null : (
-          <UserBlockMenu
-            className="self-center sm:self-auto"
-            user={user}
-            viewerId={viewerId}
-          />
+          <div className="flex items-center gap-2 self-center sm:self-auto">
+            <ProfileBlockBadge userId={user.id} />
+            <ProfileMenu
+              user={{ id: user.id, name: user.name, nameCode: user.nameCode }}
+              viewerId={viewerId}
+            />
+          </div>
         )
       }
       aside={
-        isOwner || session?.user?.isModerator ? (
+        (isOwner || session?.user?.isModerator) && !blocksViewer ? (
           <ProfileWarningsSlot isOwner={isOwner} userId={user.id} />
         ) : null
       }
@@ -225,6 +286,9 @@ const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
           viewerId={viewerId}
           viewerKnown={!isSessionPending}
         />
+      }
+      restricted={
+        blocksViewer ? <BlockedByNotice name={user.name} /> : undefined
       }
       user={user}
     >

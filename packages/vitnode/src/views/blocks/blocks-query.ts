@@ -11,6 +11,8 @@ import {
 } from "@vitnode/api/lib/user-blocks/const";
 import { manifest } from "@vitnode/api/manifest";
 
+import { RECORD_STALE_TIME } from "@/lib/query-freshness";
+import { sessionQueryOptions } from "@/tanstack/auth/session-query";
 import { fetcher } from "@/tanstack/fetcher";
 
 /** Everything the signed-in member's block lists are cached under. */
@@ -34,11 +36,45 @@ export class UserBlocksRequestError extends Error {
   readonly status: number;
 }
 
+/** The cached lists, as the API answers them: plain arrays, so they survive the server-to-browser hand-off. */
+interface UserBlockIdLists {
+  blocked: number[];
+  ignored: number[];
+}
+
+/** What {@link userBlockIdsQueryOptions} gives its readers. */
+export interface UserBlockIdSets {
+  /** Members at level `block`; a subset of `ignored`. */
+  blocked: ReadonlySet<number>;
+  /** Every member ignored or blocked. */
+  ignored: ReadonlySet<number>;
+}
+
+/** How far `sets` shut out `userId`: `block`, `ignore`, or `null`. */
+export const userBlockLevelOf = (
+  sets: undefined | UserBlockIdSets,
+  userId: number,
+): null | UserBlockLevel => {
+  if (sets?.blocked.has(userId)) return "block";
+
+  return sets?.ignored.has(userId) ? "ignore" : null;
+};
+
+const toUserBlockIdSets = ({
+  blocked,
+  ignored,
+}: UserBlockIdLists): UserBlockIdSets => ({
+  blocked: new Set(blocked),
+  ignored: new Set(ignored),
+});
+
 /**
  * Who the signed-in member ignores (`ignored`, every level) and blocks
- * (`blocked`), from `GET /users/blocks/ids`. Keyed by viewer and read only in
- * the browser (`enabled` with a viewer), so it never lands in SSR output or a
- * shared page cache. Fresh until a block write invalidates it.
+ * (`blocked`), from `GET /users/blocks/ids`. Keyed by viewer. The main shell
+ * loads it with the session (`loadUserBlockIds`), so a signed-in render
+ * collapses content and shows labels in its HTML; a shared render (prerender,
+ * page cache) has no session and asks for it in the browser. Fresh until a
+ * block write invalidates it.
  */
 export const userBlockIdsQueryOptions = ({
   viewerId,
@@ -47,7 +83,7 @@ export const userBlockIdsQueryOptions = ({
 }) =>
   queryOptions({
     enabled: viewerId !== null,
-    queryFn: async () => {
+    queryFn: async (): Promise<UserBlockIdLists> => {
       const response = await fetcher({
         plugin: manifest.id,
         method: "get",
@@ -58,13 +94,49 @@ export const userBlockIdsQueryOptions = ({
         throw new UserBlocksRequestError(response.status, "the block ids");
       }
 
-      const { blocked, ignored } = await response.json();
-
-      return { blocked: new Set(blocked), ignored: new Set(ignored) };
+      return await response.json();
     },
+    select: toUserBlockIdSets,
     queryKey: [...USER_BLOCKS_QUERY_ROOT, "ids", viewerId] as const,
     retry: false,
-    staleTime: "static",
+    // Not `"static"`: a static query ignores `invalidateQueries`, so a block
+    // write would never reach the menu or the collapsed content.
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+/**
+ * Whether `userId` has blocked the signed-in member, from
+ * `GET /users/blocks/{userId}/status`. Keyed by viewer. Answers `false`
+ * without a request for guests and on the member's own profile, and when
+ * the request fails - the API still refuses what a block shuts out - so it
+ * is safe to read with `useSuspenseQuery`.
+ */
+export const userBlockStatusQueryOptions = ({
+  userId,
+  viewerId,
+}: {
+  userId: number;
+  viewerId: null | number;
+}) =>
+  queryOptions({
+    queryFn: async ({ signal }): Promise<{ blocksYou: boolean }> => {
+      if (viewerId === null || viewerId === userId) return { blocksYou: false };
+
+      const response = await fetcher({
+        plugin: manifest.id,
+        args: { params: { userId: String(userId) } },
+        method: "get",
+        module: "users/blocks",
+        options: { signal },
+        path: "/{userId}/status",
+      }).catch(() => null);
+      if (!response?.ok) return { blocksYou: false };
+
+      return await response.json();
+    },
+    queryKey: [...USER_BLOCKS_QUERY_ROOT, "status", viewerId, userId] as const,
+    retry: false,
+    staleTime: RECORD_STALE_TIME,
   });
 
 /** The signed-in member's ignored and blocked members, newest first, 50 a page. */
@@ -158,4 +230,21 @@ export const removeUserBlock = async (userId: number): Promise<boolean> => {
   } catch {
     return false;
   }
+};
+
+/**
+ * Loads the signed-in member's block lists into the cache, for a loader that
+ * has loaded the session (`loadMainShell` does). Does nothing for guests.
+ * Never throws: without the lists, content simply renders uncollapsed.
+ */
+export const loadUserBlockIds = async (
+  queryClient: QueryClient,
+): Promise<void> => {
+  const viewerId =
+    queryClient.getQueryData(sessionQueryOptions().queryKey)?.user?.id ?? null;
+  if (viewerId === null) return;
+
+  await queryClient
+    .query({ ...userBlockIdsQueryOptions({ viewerId }), staleTime: "static" })
+    .catch(() => undefined);
 };
