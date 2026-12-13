@@ -64,6 +64,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/forum/me/pending' },
   { path: '/forum/topics/:id/edit' },
   { path: '/blog/article/:slug', maxAge: 300, staleWhileRevalidate: 60 },
+  { path: '/blog/articles/:id' },
   { path: '/blog/category/:slug', maxAge: 300, staleWhileRevalidate: 60 },
   { path: '/blog/comments/:slug' },
   { path: '/blog/preview/:token' },
