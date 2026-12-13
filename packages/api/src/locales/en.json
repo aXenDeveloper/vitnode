@@ -111,6 +111,13 @@
           "description": "When someone mentions you with @.",
           "title": "{count, plural, offset:1 =1 {{name} mentioned you} =2 {{name} and 1 other person mentioned you} other {{name} and # others mentioned you}}",
           "title_in": "{count, plural, offset:1 =1 {{name} mentioned you in \"{title}\"} =2 {{name} and 1 other person mentioned you in \"{title}\"} other {{name} and # others mentioned you in \"{title}\"}}"
+        },
+        "webhook_disabled": {
+          "label": "Turned-off webhooks",
+          "description": "When a webhook endpoint you manage is turned off because it stopped answering.",
+          "title": "The webhook \"{name}\" was turned off",
+          "body_failing": "Its deliveries kept failing. Fix the endpoint, then turn it back on in the AdminCP.",
+          "body_gone": "The endpoint answered 410 Gone, so it no longer wants events. Turn it back on in the AdminCP if that was a mistake."
         }
       },
       "email": {

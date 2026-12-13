@@ -4,6 +4,7 @@ import { z } from "zod";
 import { core_reactions_entries } from "@/database/reactions";
 import { resolveLangValue } from "@/lib/helpers/multi-lang";
 import { mentionNotification } from "@/lib/mentions/notification";
+import { webhookDisabledNotification } from "@/lib/webhooks/notification";
 
 import { buildNotificationType } from "./registry";
 
@@ -222,4 +223,5 @@ export const coreNotificationTypes = [
   suspensionRevokedNotification,
   reactionReceivedNotification,
   mentionNotification,
+  webhookDisabledNotification,
 ];

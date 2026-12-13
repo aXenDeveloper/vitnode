@@ -24,6 +24,7 @@ const payload = z.object({
 export const paymentProcessingEvent = defineEvent({
   pluginId,
   name: "payment.processing",
+  webhook: { description: "admin.webhooks.events.payment_processing" },
   payload,
 });
 
@@ -36,6 +37,7 @@ export const paymentProcessingEvent = defineEvent({
 export const paymentSucceededEvent = defineEvent({
   pluginId,
   name: "payment.succeeded",
+  webhook: { description: "admin.webhooks.events.payment_succeeded" },
   payload,
 });
 
@@ -43,6 +45,7 @@ export const paymentSucceededEvent = defineEvent({
 export const paymentFailedEvent = defineEvent({
   pluginId,
   name: "payment.failed",
+  webhook: { description: "admin.webhooks.events.payment_failed" },
   payload,
 });
 
@@ -53,6 +56,7 @@ export const paymentFailedEvent = defineEvent({
 export const paymentExpiredEvent = defineEvent({
   pluginId,
   name: "payment.expired",
+  webhook: { description: "admin.webhooks.events.payment_expired" },
   payload,
 });
 

@@ -9,4 +9,5 @@ export const correctionFiledEvent = defineEvent({
     articleId: z.number().int().positive(),
     correctionId: z.number().int().positive(),
   }),
+  webhook: { description: "newsroom.webhooks.events.correction_filed" },
 });

@@ -1,6 +1,12 @@
 {
   "@vitnode/forum": {
     "title": "Forum",
+    "webhooks": {
+      "events": {
+        "topic_pinned": "A topic was pinned",
+        "topic_unpinned": "A topic was unpinned"
+      }
+    },
     "containers": {
       "forums": {
         "label": "{count, plural, one {Forum} other {Forums}}",
