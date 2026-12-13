@@ -160,6 +160,10 @@ export const core_moderation_sanctions = camelCase.table.withRLS(
         onDelete: "set null",
       }),
     thresholdSnapshot: t.jsonb().$type<SanctionThresholdSnapshot>(),
+    /** What the member reads on the account status page; manual sanctions only. */
+    message: t.jsonb().$type<WarningMessage>(),
+    /** Staff-only, never sent to the member; manual sanctions only. */
+    staffNote: t.jsonb().$type<RichTextDocument>(),
     createdById: t.integer().references(() => core_users.id, {
       onDelete: "set null",
     }),

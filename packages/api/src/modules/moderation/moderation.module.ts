@@ -5,10 +5,12 @@ import { assignReportRoute } from "./routes/assign-report.route";
 import { claimReportRoute } from "./routes/claim-report.route";
 import { noteReportRoute } from "./routes/create-report-note.route";
 import { createReportRoute } from "./routes/create-report.route";
+import { createSanctionRoute } from "./routes/create-sanction.route";
 import { deleteReportNoteRoute } from "./routes/delete-report-note.route";
 import { issueWarningRoute } from "./routes/issue-warning.route";
 import { accountStatusHistoryRoute } from "./routes/list-account-status-history.route";
 import { listApprovalsRoute } from "./routes/list-approvals.route";
+import { listMemberIpsRoute } from "./routes/list-member-ips.route";
 import { memberLogRoute } from "./routes/list-member-log.route";
 import { myApprovalsRoute } from "./routes/list-my-approvals.route";
 import { reportAssigneesRoute } from "./routes/list-report-assignees.route";
@@ -62,6 +64,8 @@ export const moderationModule = buildModule({
     searchMembersRoute,
     memberStandingRoute,
     memberLogRoute,
+    listMemberIpsRoute,
+    createSanctionRoute,
     accountStatusRoute,
     accountStatusHistoryRoute,
   ],

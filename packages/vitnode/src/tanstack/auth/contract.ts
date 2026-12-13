@@ -196,6 +196,12 @@ const emailNotVerifiedBodySchema = z.object({
 export const isEmailNotVerifiedBody = (body: unknown): boolean =>
   emailNotVerifiedBodySchema.safeParse(body).success;
 
+const bannedBodySchema = z.object({ error: z.literal("banned") });
+
+/** The ban list's answer: `403 { error: "banned" }`, saying nothing about the rule. */
+export const isBannedBody = (body: unknown): boolean =>
+  bannedBodySchema.safeParse(body).success;
+
 export const signInResultFromStatus = (
   status: number,
   body?: unknown,
@@ -445,6 +451,7 @@ export type SignUpResult =
   | {
       ok: false;
       reason:
+        | "banned"
         | "conflict"
         | "email_exists"
         | "invalid"
@@ -478,6 +485,9 @@ export const signUpResultFromStatus = (
   }
 
   if (status === 400) return { ok: false, reason: "invalid" };
+  if (status === 403 && isBannedBody(body)) {
+    return { ok: false, reason: "banned" };
+  }
   if (status === 409) {
     const reason = signUpConflictReason(conflict ?? "");
 

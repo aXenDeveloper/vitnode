@@ -2,9 +2,12 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { findOpenAccountDeletion } from "@/lib/account-deletion/requests";
-import { isStaff } from "@/lib/check-staff-permission";
+import { checkStaffPermission, isStaff } from "@/lib/check-staff-permission";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { listBansMatchingUser } from "@/lib/moderation/ban-list.server";
+import { BAN_KINDS, BAN_SCOPES } from "@/lib/moderation/bans";
 import { resolveUserRoles, userRoleSchema } from "@/lib/resolve-user-roles";
+import { staffPermissionArgs } from "@/lib/staff-permissions";
 import { resolveUserImagePolicy, zodUserImagePolicy } from "@/lib/user-images";
 import { UserModel } from "@/models/user";
 
@@ -58,6 +61,20 @@ export const showUserAdminRoute = buildRoute({
                   status: z.enum(["pending", "failed"]),
                 })
                 .nullable(),
+              /**
+               * Active ban entries matching the member's email or registration
+               * IP; `null` without the `bans` `can_view` permission.
+               */
+              bans: z
+                .array(
+                  z.object({
+                    id: z.number(),
+                    kind: z.enum(BAN_KINDS),
+                    scope: z.enum(BAN_SCOPES),
+                    value: z.string(),
+                  }),
+                )
+                .nullable(),
             }),
           },
         },
@@ -94,14 +111,25 @@ export const showUserAdminRoute = buildRoute({
       return c.json({ error: "User not found" }, 404);
     }
 
-    const [roles, adminStaff, moderatorStaff, imagePolicy, pendingDeletion] =
-      await Promise.all([
-        resolveUserRoles(c, user),
-        isStaff(c, { type: "admin", userId: user.id }),
-        isStaff(c, { type: "moderator", userId: user.id }),
-        resolveUserImagePolicy(c, user, { ignoreAllow: true }),
-        findOpenAccountDeletion(c, user.id),
-      ]);
+    const [
+      roles,
+      adminStaff,
+      moderatorStaff,
+      imagePolicy,
+      pendingDeletion,
+      canViewBans,
+    ] = await Promise.all([
+      resolveUserRoles(c, user),
+      isStaff(c, { type: "admin", userId: user.id }),
+      isStaff(c, { type: "moderator", userId: user.id }),
+      resolveUserImagePolicy(c, user, { ignoreAllow: true }),
+      findOpenAccountDeletion(c, user.id),
+      checkStaffPermission(c, {
+        ...staffPermissionArgs(coreStaffPermissions.admin.bans.canView),
+        type: "admin",
+      }),
+    ]);
+    const bans = canViewBans ? await listBansMatchingUser(c, user.id) : null;
 
     return c.json(
       {
@@ -118,6 +146,13 @@ export const showUserAdminRoute = buildRoute({
               status: pendingDeletion.status,
             }
           : null,
+        bans:
+          bans?.map(ban => ({
+            id: ban.id,
+            kind: ban.kind,
+            scope: ban.scope,
+            value: ban.value,
+          })) ?? null,
         ...roles,
       },
       200,

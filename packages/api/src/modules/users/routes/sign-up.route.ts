@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { describeError } from "@/lib/error-details";
+import { assertNotBanned } from "@/lib/moderation/ban-list.server";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { EmailVerificationModel } from "@/models/email-verification";
 import { PasswordModel } from "@/models/password";
@@ -69,6 +70,15 @@ export const signUpRoute = buildRoute({
       400: {
         description: "Bad Request",
       },
+      403: {
+        content: {
+          "application/json": {
+            schema: z.object({ error: z.literal("banned") }),
+          },
+        },
+        description:
+          "Password sign-up is disabled (no body), or the email address, its domain or the client IP is on the ban list",
+      },
       409: {
         description: "Email or name already exists",
       },
@@ -76,6 +86,10 @@ export const signUpRoute = buildRoute({
   },
   handler: async c => {
     assertPasswordSignInEnabled(c);
+    await assertNotBanned(c, {
+      email: c.req.valid("json").email,
+      stage: "sign_up",
+    });
     const hashedPassword = await new PasswordModel().encryptPassword(
       c.req.valid("json").password,
     );
