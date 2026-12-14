@@ -105,7 +105,8 @@ supports it, `AutoFormArray` included.
 }
 ```
 
-Pick the right slot for your text:
+Pick the right slot for your text. With [settings rows](#settings-rows), the
+label, tip and description move to the left of the control.
 
 | Prop          | Shows                                     | Use it for                               |
 | ------------- | ----------------------------------------- | ---------------------------------------- |
@@ -397,6 +398,38 @@ remove. Schema `.min()` and `.max()` limit the rows.
 | `showRemoveButton` | `boolean`                         | `true`                 |
 | `className`        | `string`                          | -                      |
 
+## Settings rows
+
+<Preview name="auto-form-split" className="*:max-w-full" />
+
+Add `fieldLayout="split"` to turn every field into a settings row: label, tip
+and description on the left, the control on the right, and a line between
+rows. It suits long settings pages and wide dialogs. The preview above shows
+every built-in field in this layout.
+
+```tsx
+<AutoForm fieldLayout="split" formSchema={formSchema} fields={fields} />
+```
+
+- Below 42rem of form width, rows stack like the default layout. Switches and
+  checkboxes stay at the end of their label row.
+- The width is the form's, not the screen's, so a split form in a narrow
+  dialog stacks too.
+- [Nested fields](#nested-fields) open under their switch, in the right
+  column, stacked.
+- [Arrays](#arrays) keep their label on the left and their rows on the right.
+- Tabs, conditional fields and a custom [`layout`](#layout) work as usual.
+
+A [custom field](#custom-fields) built from `AutoFormLabel` and `AutoFormDesc`
+lands in the right columns without changes. To render different markup in a
+split row, read the layout:
+
+```tsx
+import { useAutoFormFieldLayout } from '@vitnode/core/components/form/common/field-layout'
+
+const isSplit = useAutoFormFieldLayout() === 'split'
+```
+
 ## Layout
 
 For a simple grid, `className` is enough:
@@ -562,6 +595,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       description: 'When field messages appear.',
       type: '"onTouched" | "onBlur" | "onChange" | "all" | "onSubmit"',
       default: '"onTouched"',
+    },
+    fieldLayout: {
+      description:
+        'How each field is laid out. `split` puts label, tip and description on the left and the control on the right.',
+      type: '"stacked" | "split"',
+      default: '"stacked"',
     },
     tabs: {
       description: 'Splits fields into tabs. Fields pick one with `tab`.',

@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
-  ArrowRightIcon,
   ChevronRightIcon,
   IdCardIcon,
   RotateCwIcon,
   ShieldCheckIcon,
   TriangleAlertIcon,
+  UserRoundIcon,
   UserRoundXIcon,
 } from "lucide-react";
 import React from "react";
@@ -22,11 +22,13 @@ import { ModcpRequestError } from "@/views/moderation/modcp/modcp-query";
 import { memberStandingQueryOptions } from "@/views/moderation/warnings/warnings-api";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
 import { userCoverStyle } from "@/views/profile/images/cover-style";
+import { ProfileContentCount } from "@/views/profile/profile-content-count";
 import {
   isProfileNotFound,
   type UserProfile,
   userProfileQueryOptions,
 } from "@/views/profile/profile-query";
+import { ReputationChip } from "@/views/profile/reputation-chip";
 
 import { Avatar } from "./avatar";
 import { RoleFormat } from "./role-format";
@@ -41,46 +43,20 @@ import {
   EmptyTitle,
 } from "./ui/empty";
 import { FEEDBACK_TONE_TEXT } from "./ui/feedback-tone";
-import { ShortNumber } from "./ui/short-number";
 import { Skeleton } from "./ui/skeleton";
+import { SlidingNumber } from "./ui/sliding-number";
 import { UserCoverImage } from "./user-cover-image";
+import { UserPresenceStatus } from "./user-presence-status";
 import { UserPreviewSkeleton } from "./user-preview-skeleton";
 import { userProfileHref } from "./user-profile-href";
 
 const USER_PREVIEW_NAMESPACES = ["core.global", "core.profile"] as const;
-const AVATAR_SIZE = 56;
+const AVATAR_SIZE = 72;
 const PRESENCE_DOT_SIZE = 12;
 const CIRCLE_EDGE_INSET_AT_45_DEG = (1 - Math.SQRT1_2) / 2;
 
-const EASED_COVER_FADE =
-  "linear-gradient(to bottom, black 0%, rgb(0 0 0 / 0.85) 30%, rgb(0 0 0 / 0.45) 60%, rgb(0 0 0 / 0.12) 85%, transparent 100%)";
-
 /** Where the preview renders: a hover card, or a bottom sheet on touch screens. */
 export type UserPreviewSurface = "card" | "sheet";
-
-const ELAPSED_UNITS = [
-  ["year", 31_536_000],
-  ["month", 2_592_000],
-  ["day", 86_400],
-  ["hour", 3600],
-  ["minute", 60],
-] as const;
-
-const formatElapsed = (date: Date | string, now: Date, locale: string) => {
-  const seconds = Math.max(
-    0,
-    (now.getTime() - new Date(date).getTime()) / 1000,
-  );
-  const [unit, size] = ELAPSED_UNITS.find(
-    ([, length]) => seconds >= length,
-  ) ?? ["minute", 60];
-
-  return new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit,
-    unitDisplay: "short",
-  }).format(Math.max(1, Math.floor(seconds / size)));
-};
 
 const PresenceAvatar = ({
   presence,
@@ -111,7 +87,7 @@ const PresenceAvatar = ({
     <span className="relative inline-flex size-fit shrink-0">
       <Avatar
         alt=""
-        className="ring-popover/60 size-14 ring-4"
+        className="ring-popover size-18 ring-4"
         size={AVATAR_SIZE}
         user={user}
       />
@@ -133,6 +109,7 @@ const PresenceAvatar = ({
   );
 };
 
+/** One inline stat: the number in bold, its label muted after it. */
 const Stat = ({
   children,
   label,
@@ -140,34 +117,26 @@ const Stat = ({
   children: React.ReactNode;
   label: string;
 }) => (
-  <div className="flex min-w-0 flex-col items-center gap-0.5 px-1 py-3">
-    <dd className="text-foreground max-w-full truncate text-base font-semibold tabular-nums">
+  <div className="flex items-center gap-1.5 text-sm">
+    <dt className="text-muted-foreground order-2">{label}</dt>
+    <dd className="text-foreground order-1 font-semibold tabular-nums">
       {children}
     </dd>
-    <dt className="text-muted-foreground text-sm">{label}</dt>
   </div>
 );
 
-const LastVisited = ({ presence }: { presence: undefined | UserPresence }) => {
-  const t = useTranslations("core.profile.preview");
-  const locale = useLocale();
-  const now = useNow({ updateInterval: 60_000 });
+/** Online now / Last seen ..., as a line under the role; holds its line while it loads. */
+const PresenceLine = ({
+  isPending,
+  presence,
+}: {
+  isPending: boolean;
+  presence: undefined | UserPresence;
+}) => {
+  if (isPending) return <Skeleton className="h-5 w-28" />;
+  if (!presence) return null;
 
-  if (!presence) return <>-</>;
-  if (presence.status === "hidden") return <>{t("hidden")}</>;
-  if (presence.status === "online") {
-    return (
-      <span className={FEEDBACK_TONE_TEXT.success}>{t("online_now")}</span>
-    );
-  }
-
-  return (
-    <>
-      {presence.lastSeenAt
-        ? formatElapsed(presence.lastSeenAt, now, locale)
-        : t("never")}
-    </>
-  );
+  return <UserPresenceStatus presence={presence} variant="full" />;
 };
 
 const ModeratorWarnings = ({ userId }: { userId: number }) => {
@@ -176,11 +145,7 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
   const query = useQuery(memberStandingQueryOptions(userId));
 
   if (query.isPending) {
-    return (
-      <div className="border-t px-4 py-3">
-        <Skeleton className="h-14 rounded-lg" />
-      </div>
-    );
+    return <Skeleton className="h-14 rounded-lg" />;
   }
 
   if (query.isError) {
@@ -192,22 +157,20 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
     }
 
     return (
-      <div className="border-t px-4 py-3">
-        <div
-          className="text-muted-foreground flex items-center justify-between gap-3 text-sm"
-          role="alert"
+      <div
+        className="text-muted-foreground flex items-center justify-between gap-3 text-sm"
+        role="alert"
+      >
+        <span>{t("load_error")}</span>
+        <Button
+          isLoading={query.isFetching}
+          onClick={() => void query.refetch()}
+          size="xs"
+          variant="ghost"
         >
-          <span>{t("load_error")}</span>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => void query.refetch()}
-            size="xs"
-            variant="ghost"
-          >
-            <RotateCwIcon aria-hidden="true" />
-            {tPreview("retry")}
-          </Button>
-        </div>
+          <RotateCwIcon aria-hidden="true" />
+          {tPreview("retry")}
+        </Button>
       </div>
     );
   }
@@ -218,7 +181,7 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
   const flagged = activePoints > 0;
 
   return (
-    <section aria-label={t("label")} className="border-t px-4 py-3">
+    <section aria-label={t("label")}>
       <div
         className={cn(
           "flex items-center gap-3 rounded-lg px-3 py-2.5",
@@ -266,10 +229,14 @@ const PreviewProfile = ({
   user: UserProfile;
 }) => {
   const t = useTranslations("core.profile.preview");
+  const tStats = useTranslations("core.profile.stats");
   const locale = useLocale();
-  const now = useNow({ updateInterval: 60_000 });
+  const numberFormat = React.useMemo(
+    () => new Intl.NumberFormat(locale),
+    [locale],
+  );
   const { data: session, isPending: isSessionPending } = useSessionQuery();
-  const { data: presence } = useQuery({
+  const { data: presence, isPending: isPresencePending } = useQuery({
     ...userPresenceQueryOptions({
       userId: user.id,
       viewerId: session?.user?.id ?? null,
@@ -277,7 +244,11 @@ const PreviewProfile = ({
     enabled: !isSessionPending,
   });
   const href = userProfileHref(user.nameCode);
-  const reputation = user.reputation ?? 0;
+
+  const canFollow =
+    !isSessionPending &&
+    session?.user?.id !== user.id &&
+    user.allowFollowers !== false;
 
   return (
     <div
@@ -287,72 +258,81 @@ const PreviewProfile = ({
           "ease-fluid transition-opacity duration-200 motion-reduce:transition-none starting:opacity-0",
       )}
     >
-      <div className="relative isolate flex flex-col gap-3 px-4 pt-14 pb-4">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 opacity-70"
-          data-slot="user-preview-cover"
-          style={{
-            ...userCoverStyle(user.avatarColor),
-            maskImage: EASED_COVER_FADE,
-            WebkitMaskImage: EASED_COVER_FADE,
-          }}
-        >
-          <UserCoverImage url={user.coverUrl} />
+      <div
+        aria-hidden="true"
+        className="relative h-28 shrink-0"
+        data-slot="user-preview-cover"
+        style={userCoverStyle(user.avatarColor)}
+      >
+        <UserCoverImage className="absolute inset-0" url={user.coverUrl} />
+      </div>
+
+      <div className="flex flex-col gap-3 px-4 pb-4">
+        {/* The avatar rises halfway into the cover; Follow sits at the row's end, a little under the cover's edge. */}
+        <div className="-mt-9 flex items-start justify-between gap-3">
+          <PresenceAvatar presence={presence} user={user} />
+          {canFollow ? (
+            <div className="pt-12">
+              <MemberFollowButton hideCount userId={user.id} />
+            </div>
+          ) : null}
         </div>
-        <PresenceAvatar presence={presence} user={user} />
+
         <div className="flex min-w-0 flex-col gap-0.5">
           <Link
-            className="text-foreground focus-visible:ring-ring/50 truncate rounded-sm text-base font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-3"
+            className="text-foreground focus-visible:ring-ring/50 truncate rounded-sm text-lg font-semibold tracking-tight underline-offset-4 outline-none hover:underline focus-visible:ring-3"
             to={href}
           >
             {user.name}
           </Link>
-          <p className="text-muted-foreground truncate text-sm">
-            @{user.nameCode}
+          <p className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
+            <span className="truncate">@{user.nameCode}</span>
+            <span aria-hidden="true">·</span>
+            <RoleFormat role={user.role} />
           </p>
-          <RoleFormat className="text-sm" role={user.role} />
-        </div>
-      </div>
-
-      <dl className="grid grid-cols-3 divide-x border-t">
-        <Stat label={t("reputation")}>
-          <ShortNumber
-            className={cn(
-              reputation > 0 && FEEDBACK_TONE_TEXT.success,
-              reputation < 0 && FEEDBACK_TONE_TEXT.destructive,
-            )}
-            formatOptions={{ signDisplay: "exceptZero" }}
-            value={reputation}
+          <PresenceLine
+            isPending={isSessionPending || isPresencePending}
+            presence={presence}
           />
-        </Stat>
-        <Stat label={t("joined")}>
-          <time dateTime={new Date(user.createdAt).toISOString()}>
-            {formatElapsed(user.createdAt, now, locale)}
-          </time>
-        </Stat>
-        <Stat label={t("last_visited")}>
-          <LastVisited presence={presence} />
-        </Stat>
-      </dl>
+        </div>
 
-      {session?.user?.isModerator ? (
-        <ModeratorWarnings userId={user.id} />
-      ) : null}
+        {user.headline ? (
+          <p className="text-foreground line-clamp-3 text-sm leading-relaxed text-pretty wrap-anywhere">
+            {user.headline}
+          </p>
+        ) : null}
 
-      <div className="flex gap-2 border-t p-4">
+        <dl className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Stat label={tStats("content")}>
+            <ProfileContentCount
+              pendingClassName="my-0.5 h-4 w-6"
+              userId={user.id}
+            />
+          </Stat>
+          <Stat label={tStats("reputation")}>
+            <ReputationChip value={user.reputation ?? 0} />
+          </Stat>
+          {typeof user.followersCount === "number" ? (
+            <Stat label={tStats("followers", { count: user.followersCount })}>
+              <SlidingNumber
+                formatter={numberFormat}
+                value={user.followersCount}
+              />
+            </Stat>
+          ) : null}
+        </dl>
+
+        {session?.user?.isModerator ? (
+          <ModeratorWarnings userId={user.id} />
+        ) : null}
+
         <Link
-          className={cn(buttonVariants({ size: "sm" }), "min-w-0 flex-1")}
+          className={cn(buttonVariants({ variant: "outline" }), "w-full")}
           to={href}
         >
+          <UserRoundIcon aria-hidden="true" />
           {t("view_profile")}
-          <ArrowRightIcon aria-hidden="true" />
         </Link>
-        {session?.user &&
-        session.user.id !== user.id &&
-        user.allowFollowers !== false ? (
-          <MemberFollowButton className="size-8" iconOnly userId={user.id} />
-        ) : null}
       </div>
     </div>
   );

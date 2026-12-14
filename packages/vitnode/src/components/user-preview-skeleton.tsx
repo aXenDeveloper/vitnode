@@ -11,21 +11,19 @@ export const UserPreviewSkeleton = () => {
       <span className="sr-only" role="status">
         {t("loading")}
       </span>
-      <div className="flex flex-col gap-3 px-4 pt-14 pb-4">
-        <Skeleton className="size-14 rounded-full" />
+      <Skeleton className="h-28 rounded-none" />
+      <div className="flex flex-col gap-3 px-4 pb-4">
+        <div className="-mt-9 flex items-start justify-between gap-3">
+          <Skeleton className="ring-popover size-18 rounded-full ring-4" />
+          <Skeleton className="mt-12 h-8 w-28" />
+        </div>
         <div className="flex flex-col gap-2">
-          <Skeleton className="h-5 w-3/5" />
-          <Skeleton className="h-4 w-2/5" />
+          <Skeleton className="h-6 w-3/5" />
+          <Skeleton className="h-4 w-2/3" />
           <Skeleton className="h-4 w-1/3" />
         </div>
-      </div>
-      <div className="grid grid-cols-3 gap-3 border-t px-4 py-3">
-        <Skeleton className="h-11" />
-        <Skeleton className="h-11" />
-        <Skeleton className="h-11" />
-      </div>
-      <div className="border-t p-4">
-        <Skeleton className="h-8" />
+        <Skeleton className="h-5 w-4/5" />
+        <Skeleton className="h-9" />
       </div>
     </div>
   );

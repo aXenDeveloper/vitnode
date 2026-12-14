@@ -7,9 +7,7 @@ import { BlockEyebrow, FeatureMark, FeatureText, Marked } from './parts'
 
 /**
  * One block: the collage on one side, the words and three features on the
- * other. In the markup the collage stands between the words and the
- * features, which is the order a phone shows them in. `isFlipped` puts the
- * collage on the right.
+ * other, using `/plugins` (`ps-wrap`, `ps-copy`, `ps-icon`) typography and tokens.
  */
 export const SplitSection = ({
   block,
@@ -24,20 +22,13 @@ export const SplitSection = ({
   return (
     <section
       aria-labelledby={titleId}
-      className="mk-section-anchor container mx-auto px-4 py-10 sm:px-6 sm:py-14"
+      className="ps-wrap py-14 sm:py-20"
+      id={block.id}
     >
-      <div className="grid gap-x-16 gap-y-8 lg:grid-cols-2">
-        <div
-          className={cn(
-            'flex flex-col gap-5 lg:row-start-1 lg:self-end',
-            words,
-          )}
-        >
+      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-2">
+        <div className={cn('ps-copy lg:row-start-1 lg:self-end', words)}>
           <BlockEyebrow>{block.eyebrow}</BlockEyebrow>
-          <h2
-            className="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
-            id={titleId}
-          >
+          <h2 id={titleId}>
             <Marked mark={block.mark} title={block.title} />
           </h2>
           <div className="flex max-w-2xl flex-col gap-4">

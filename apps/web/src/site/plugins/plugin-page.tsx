@@ -1,4 +1,5 @@
 import { RouteMessages } from '@vitnode/core/tanstack/i18n'
+import { cn } from 'cn'
 
 import { FinalCtaSection } from '@/site/home/sections/final-cta'
 import { MarketingPage } from '@/site/marketing/marketing-page'
@@ -6,7 +7,7 @@ import { MarketingPage } from '@/site/marketing/marketing-page'
 import type { PluginEntry } from './catalog'
 
 import { AddSection } from './page/add-section'
-import { ComparisonSection } from './page/comparison-section'
+import { BlogEditorAiDemo } from './page/blog-ai-demo'
 import { PLUGIN_PAGE_CONTENT } from './page/content'
 import { ForumDuplicateDemo } from './page/duplicate-demo'
 import { IncludedSection } from './page/included'
@@ -25,24 +26,23 @@ export const PLUGIN_PAGE_NAMESPACES = [
   'site.home.pet',
 ] as const
 
-/**
- * One plugin's own page, the same template for every plugin. Load
- * `page/plugin-page.css` in the route's `head`.
- */
 export const PluginPage = ({ plugin }: { plugin: PluginEntry }) => {
   const content = PLUGIN_PAGE_CONTENT[plugin.slug]
   const [first, second] = content.splits
 
   return (
     <RouteMessages namespaces={PLUGIN_PAGE_NAMESPACES}>
-      <MarketingPage>
+      <MarketingPage className={cn('ps-store', `ps-${plugin.slug}`)}>
         <StageHero content={content} plugin={plugin} />
         <SplitSection block={first} />
         <SplitSection block={second} isFlipped />
+        {plugin.slug === 'forum' ? (
+          <ForumDuplicateDemo />
+        ) : (
+          <BlogEditorAiDemo />
+        )}
         <PairSection pair={content.pair} />
-        {plugin.slug === 'forum' ? <ForumDuplicateDemo /> : null}
         <IncludedSection included={content.included} />
-        <ComparisonSection comparison={content.comparison} />
         <AddSection content={content} plugin={plugin} />
         <FinalCtaSection />
       </MarketingPage>

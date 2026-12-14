@@ -131,6 +131,12 @@ export const Collage = ({
           style={
             {
               '--mk-plugin-depth': piece.depth ?? 0,
+              '--mk-plugin-focus-width': percent(
+                Math.min(
+                  94,
+                  ((spec.height.sm - 6) * piece.cut.rect.w) / piece.cut.rect.h,
+                ),
+              ),
               '--mk-plugin-z': piece.z,
               ...placeVars('lg', piece.lg, spec.height.lg),
               ...placeVars('sm', piece.sm, spec.height.sm),

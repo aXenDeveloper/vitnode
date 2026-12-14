@@ -25,11 +25,12 @@ This file and `docs/design/` say **when to use what**. Props, previews and scale
 | [feedback.md](docs/design/feedback.md)       | showing status, an empty, error or loading state, or toast |
 | [overlays.md](docs/design/overlays.md)       | choosing Sheet, Dialog, page, Drawer, Popover or a menu    |
 | [forms.md](docs/design/forms.md)             | building a form or choosing a select control               |
-| [layout.md](docs/design/layout.md)           | laying out a page, or choosing Card, Frame or Item         |
+| [layout.md](docs/design/layout.md)           | laying out a page, choosing Card, Frame or Item, or tabs   |
 
 ## Known drift (do not copy)
 
 - `tanstack/admin/dashboard/screen.tsx`: a Badge with `bg-yellow-500` over `variant="destructive"`. It should be `variant="warning"`.
 - `components/ai/ai-field-assist.tsx` and `tiptap/toolbar/actions/quick-ask-action.tsx`: `text-amber-700`. It should be `text-warn`.
+- `TabsList variant="line"` in `tanstack/admin/warnings/screen.tsx` and `plugins/forum/src/pages/topic-feed.tsx`. It should be the default pill with `TabsPanels`.
 - `space-y-*` in `views/auth/**` and `views/admin/views/core/staff/edit/**`. It should be `flex flex-col gap-*`.
 - `views/admin/views/core/system/files/actions/file-row-actions.tsx` (the delete action): a hand-made `animate-spin` icon instead of `isLoading`, no tooltip, and a toast with no description.

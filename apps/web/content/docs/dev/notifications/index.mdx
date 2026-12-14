@@ -5,7 +5,7 @@ icon: Bell
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
-import bell from "./notifications-bell.png";
+import bell from "./notifications-bell.webp";
 
 VitNode notifications give every member an inbox under the bell in the site header. A plugin calls `c.get("notifications").publish()` from an API route. Core then stores the notification, delivers it to each recipient, updates their unread count live and sends email to members who asked for it.
 

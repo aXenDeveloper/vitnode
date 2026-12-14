@@ -1,3 +1,5 @@
+import type { UserPresence } from "@vitnode/api/lib/user-presence";
+
 import {
   useQuery,
   useQueryClient,
@@ -10,16 +12,19 @@ import { cn } from "cn";
 import {
   BanIcon,
   HistoryIcon,
+  LibraryIcon,
+  LockIcon,
   RotateCwIcon,
+  UserCheckIcon,
   UserRoundPenIcon,
 } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import type { ProfileExtensionProps } from "@/lib/profile-menu";
 import type { SearchTimelineOwner } from "@/views/search/types";
 
 import { IgnoredContent } from "@/components/ignored-content";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Empty,
@@ -30,15 +35,26 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsPanels,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { UserPresenceStatus } from "@/components/user-presence-status";
+import { PROFILE_TIMELINE_TAB } from "@/lib/profile-menu";
 import { userBlockStatusQueryOptions } from "@/views/blocks/blocks-query";
 import {
   USER_BLOCK_LEVEL_ICON,
   useUserBlockLevel,
 } from "@/views/blocks/use-user-block-level";
+import { useUserBlockActions } from "@/views/blocks/user-block-menu";
 import { USER_HEADER_HREF } from "@/views/layouts/theme/header/user/user-header-model";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
-import { ProfileContent } from "@/views/profile/profile-content";
+import { ProfileBrowse } from "@/views/profile/profile-browse";
+import { ProfileBadge, ProfileContent } from "@/views/profile/profile-content";
+import { ProfileContentStat } from "@/views/profile/profile-content-stat";
 import { ProfileFollowStats } from "@/views/profile/profile-follows";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 import { profileTimelineQueryOptions } from "@/views/profile/profile-timeline-query";
@@ -54,6 +70,12 @@ import { MemberFollowButton } from "../follow/member";
 import { useLocale } from "../i18n/locale";
 import { RouteMessages } from "../i18n/route-messages";
 import { REPORT_NAMESPACES } from "../moderation/report-button";
+import {
+  ProfileSlots,
+  ProfileTabPanel,
+  ProfileTabTitle,
+  useProfileTabs,
+} from "./extensions";
 import { ProfileMenu } from "./menu";
 import { useOwnUserImageEditor } from "./own-image-editor";
 import { userProfileQuery } from "./query";
@@ -62,14 +84,26 @@ import { PROFILE_NAMESPACES } from "./route";
 export interface ProfileRouteProps {
   children?: React.ReactNode;
   nameCode: string;
+  /** Called with the tab the viewer opened, to keep it in the URL as `?tab=`. */
+  onTabChange?: (tab: string) => void;
+  /** Called when the viewer opens or leaves **Show all content**, to keep it in the URL as `?view=all`. */
+  onViewChange?: (view: "all" | undefined) => void;
+  /** The open tab's id from `?tab=`; Timeline when missing or unknown. */
+  tab?: string;
+  /** `all` from `?view=all`: browse all of the member's content. Kept in local state when left out. */
+  view?: "all";
 }
 
-const EditProfileAction = () => {
+const EditProfileAction = ({
+  size = "default",
+}: {
+  size?: "default" | "sm";
+}) => {
   const t = useTranslations("core.profile");
 
   return (
     <Link
-      className={cn(buttonVariants({ variant: "outline" }))}
+      className={cn(buttonVariants({ size, variant: "outline" }))}
       to={USER_HEADER_HREF.settings}
     >
       <UserRoundPenIcon aria-hidden="true" />
@@ -79,31 +113,28 @@ const EditProfileAction = () => {
 };
 
 const ProfilePresence = ({
-  userId,
-  viewerId,
-  viewerKnown,
+  data,
+  isPending,
 }: {
-  userId: number;
-  viewerId: null | number;
-  viewerKnown: boolean;
+  data: undefined | UserPresence;
+  isPending: boolean;
 }) => {
   const t = useTranslations("core.profile");
-  // Browser-only, keyed by viewer: it never lands in SSR output or the page
-  // cache, and waits for the session so a guest's answer isn't fetched first.
-  const { data, isPending } = useQuery({
-    ...userPresenceQueryOptions({ userId, viewerId }),
-    enabled: viewerKnown,
-  });
 
-  // Holds the status line's spot: on phones it wraps below the name, so
-  // arriving late would push the whole profile down.
+  // Holds the status line's spot so arriving late never shifts the layout.
   if (isPending) return <Skeleton className="h-5 w-24" />;
   if (!data) return null;
 
   return (
     <p className="flex items-center" data-slot="profile-presence">
       <span className="sr-only">{t("presence")}: </span>
-      <UserPresenceStatus presence={data} variant="full" />
+      <UserPresenceStatus
+        className={cn(
+          data.status === "online" && "text-foreground font-medium",
+        )}
+        presence={data}
+        variant="full"
+      />
     </p>
   );
 };
@@ -169,82 +200,256 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
   );
 };
 
-const ProfileTimeline = ({
+const TimelineFeed = ({
   owner,
   viewerId,
 }: {
   owner: SearchTimelineOwner;
   viewerId: null | number;
-}) => {
+}) => (
+  <CatchBoundary
+    errorComponent={ProfileTimelineError}
+    getResetKey={() => `${owner.id}:${viewerId}`}
+  >
+    <React.Suspense fallback={<SearchTimelineSkeleton />}>
+      <IgnoredContent
+        authorId={owner.id}
+        className="rounded-lg border border-dashed px-4"
+      >
+        <ProfileTimelineList owner={owner} viewerId={viewerId} />
+      </IgnoredContent>
+    </React.Suspense>
+  </CatchBoundary>
+);
+
+/** In the card's action row on desktop and beside Follow on mobile; icon only below lg, where the label stays spoken. */
+const ShowAllContentButton = ({ onBrowse }: { onBrowse: () => void }) => {
   const t = useTranslations("core.profile");
-  const titleId = React.useId();
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <h2
-        className="text-foreground text-lg font-semibold text-balance"
-        id={titleId}
+    <>
+      <Button
+        aria-label={t("show_all_content")}
+        className="lg:hidden"
+        onClick={onBrowse}
+        size="icon"
+        variant="outline"
       >
-        {t("timeline")}
-      </h2>
-      <CatchBoundary
-        errorComponent={ProfileTimelineError}
-        getResetKey={() => `${owner.id}:${viewerId}`}
+        <LibraryIcon aria-hidden="true" />
+      </Button>
+      <Button
+        className="hidden lg:inline-flex"
+        onClick={onBrowse}
+        variant="ghost"
       >
-        <React.Suspense fallback={<SearchTimelineSkeleton />}>
-          <IgnoredContent
-            authorId={owner.id}
-            className="rounded-lg border border-dashed px-4"
-          >
-            <ProfileTimelineList owner={owner} viewerId={viewerId} />
-          </IgnoredContent>
-        </React.Suspense>
-      </CatchBoundary>
-    </section>
+        <LibraryIcon aria-hidden="true" />
+        {t("show_all_content")}
+      </Button>
+    </>
   );
 };
 
-/** "Ignored" or "Blocked" beside the menu, once the viewer's lists load. */
+/**
+ * Timeline first, then the plugins' tabs (`profile.tabs`). Only the open tab
+ * mounts, so a plugin tab's code and data load the first time it opens. With
+ * no plugin tabs, the timeline keeps a plain heading instead of a lone tab.
+ */
+const ProfileTabs = ({
+  extension,
+  onTabChange,
+  owner,
+  tab,
+}: {
+  extension: ProfileExtensionProps;
+  onTabChange?: (tab: string) => void;
+  owner: SearchTimelineOwner;
+  tab?: string;
+}) => {
+  const t = useTranslations("core.profile");
+  const titleId = React.useId();
+  const tabs = useProfileTabs(extension);
+  const [localTab, setLocalTab] = React.useState(PROFILE_TIMELINE_TAB);
+  const requested = tab ?? localTab;
+  const active = tabs.some(({ definition }) => definition.id === requested)
+    ? requested
+    : PROFILE_TIMELINE_TAB;
+  const feed = <TimelineFeed owner={owner} viewerId={extension.viewerId} />;
+
+  if (tabs.length === 0) {
+    return (
+      <section aria-labelledby={titleId}>
+        <h2 className="sr-only" id={titleId}>
+          {t("timeline")}
+        </h2>
+        {feed}
+      </section>
+    );
+  }
+
+  return (
+    <Tabs
+      className="gap-4"
+      onValueChange={value => {
+        const next = String(value);
+        setLocalTab(next);
+        onTabChange?.(next);
+      }}
+      value={active}
+    >
+      {/* Padded so the focus ring isn't clipped when the tabs scroll sideways. */}
+      <div className="-m-1 min-w-0 overflow-x-auto p-1">
+        <TabsList aria-label={t("tabs")} className="shrink-0">
+          <TabsTrigger value={PROFILE_TIMELINE_TAB}>
+            <HistoryIcon aria-hidden="true" />
+            {t("timeline")}
+          </TabsTrigger>
+          {tabs.map(({ definition }) => {
+            const Icon = definition.icon;
+
+            return (
+              <TabsTrigger key={definition.id} value={definition.id}>
+                {Icon ? <Icon aria-hidden /> : null}
+                <ProfileTabTitle title={definition.title} />
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </div>
+      <TabsPanels>
+        <TabsContent value={PROFILE_TIMELINE_TAB}>{feed}</TabsContent>
+        {tabs.map(registered => (
+          <TabsContent
+            key={registered.definition.id}
+            value={registered.definition.id}
+          >
+            <ProfileTabPanel props={extension} tab={registered} />
+          </TabsContent>
+        ))}
+      </TabsPanels>
+    </Tabs>
+  );
+};
+
+/** "Ignored" or "Blocked" on the cover, once the viewer's lists load. */
 const ProfileBlockBadge = ({ userId }: { userId: number }) => {
   const t = useTranslations("core.profile.blocks.badge");
   const level = useUserBlockLevel(userId);
   if (!level) return null;
-  const Icon = USER_BLOCK_LEVEL_ICON[level];
 
   return (
-    <Badge
-      className={level === "block" ? "text-destructive" : undefined}
-      variant="outline"
-    >
-      <Icon aria-hidden="true" />
-      {t(level)}
-    </Badge>
+    <ProfileBadge icon={USER_BLOCK_LEVEL_ICON[level]}>{t(level)}</ProfileBadge>
   );
 };
+
+const NoticeRow = ({
+  children,
+  description,
+  icon: Icon,
+  title,
+  tone,
+}: {
+  children?: React.ReactNode;
+  description: string;
+  icon: typeof BanIcon;
+  title: string;
+  tone: "destructive" | "muted";
+}) => (
+  <div className="flex flex-col gap-4">
+    <div className="flex items-start gap-3">
+      <span
+        className={cn(
+          "grid size-10 shrink-0 place-items-center rounded-full",
+          tone === "destructive"
+            ? "bg-destructive/10 text-destructive"
+            : "bg-muted text-muted-foreground",
+        )}
+      >
+        <Icon aria-hidden="true" className="size-5" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h2 className="text-base font-semibold tracking-tight text-balance">
+          {title}
+        </h2>
+        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+          {description}
+        </p>
+      </div>
+    </div>
+    {children}
+  </div>
+);
 
 /** What a member sees on the profile of someone who blocked them. */
 const BlockedByNotice = ({ name }: { name: string }) => {
   const t = useTranslations("core.profile.blocks.blocked_by");
 
   return (
-    <Empty className="border">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <BanIcon aria-hidden="true" />
-        </EmptyMedia>
-        <EmptyTitle>{t("title", { name })}</EmptyTitle>
-        <EmptyDescription>{t("desc")}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <NoticeRow
+      description={t("desc")}
+      icon={LockIcon}
+      title={t("title", { name })}
+      tone="muted"
+    />
   );
 };
 
-const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
+/** What a member sees on the profile of someone they blocked, with Unblock. */
+const YouBlockedNotice = ({
+  user,
+  viewerId,
+}: {
+  user: { id: number; name: string; nameCode: string };
+  viewerId: number;
+}) => {
+  const t = useTranslations("core.profile.blocks");
+  const actions = useUserBlockActions({ user, viewerId });
+  const [pending, setPending] = React.useState(false);
+
+  return (
+    <NoticeRow
+      description={t("you_blocked.desc")}
+      icon={BanIcon}
+      title={t("you_blocked.title", { name: user.name })}
+      tone="destructive"
+    >
+      <Button
+        isLoading={pending}
+        onClick={async () => {
+          setPending(true);
+          try {
+            await actions.unset();
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        <UserCheckIcon aria-hidden="true" />
+        {t("unblock")}
+      </Button>
+    </NoticeRow>
+  );
+};
+
+const ProfileScreen = ({
+  children,
+  nameCode,
+  onTabChange,
+  onViewChange,
+  tab,
+  view,
+}: ProfileRouteProps) => {
   const { data: user } = useSuspenseQuery(userProfileQuery(nameCode));
   const { data: session, isPending: isSessionPending } = useSessionQuery();
   const queryClient = useQueryClient();
   const viewerId = session?.user?.id ?? null;
   const isOwner = viewerId === user.id;
+  const isModerator = !!session?.user?.isModerator;
+  const [localView, setLocalView] = React.useState<"all">();
+  const browsing = (onViewChange ? view : localView) === "all";
+  const setView = (next: "all" | undefined) => {
+    setLocalView(next);
+    onViewChange?.(next);
+  };
   const refresh = React.useCallback(
     async () =>
       await queryClient.invalidateQueries({
@@ -260,81 +465,154 @@ const ProfileScreen = ({ children, nameCode }: ProfileRouteProps) => {
   } = useSuspenseQuery(
     userBlockStatusQueryOptions({ userId: user.id, viewerId }),
   );
+  const blockLevel = useUserBlockLevel(user.id);
+  // Browser-only, keyed by viewer: never lands in SSR output or the page
+  // cache, and waits for the session so a guest's answer isn't fetched first.
+  const presenceQuery = useQuery({
+    ...userPresenceQueryOptions({ userId: user.id, viewerId }),
+    enabled: !isSessionPending,
+  });
+  const menuUser = { id: user.id, name: user.name, nameCode: user.nameCode };
+  const extension: ProfileExtensionProps = {
+    isOwner,
+    user: menuUser,
+    viewerId,
+  };
 
-  const followButton =
-    user.allowFollowers === false || blocksViewer ? null : (
-      <MemberFollowButton
-        onChange={() => {
-          void refresh();
+  const renderFollowButton = (size: "default" | "sm") =>
+    user.allowFollowers === false ||
+    blocksViewer ||
+    blockLevel === "block" ? null : (
+      <div className="shrink-0">
+        <MemberFollowButton
+          hideCount
+          onChange={() => {
+            void refresh();
+          }}
+          size={size}
+          userId={user.id}
+        />
+      </div>
+    );
+  const restricted = blocksViewer ? (
+    <BlockedByNotice name={user.name} />
+  ) : blockLevel === "block" && viewerId !== null ? (
+    <YouBlockedNotice user={menuUser} viewerId={viewerId} />
+  ) : undefined;
+
+  // Hidden while browsing: the browse view has its own way back.
+  const browseButton =
+    browsing || restricted ? null : (
+      <ShowAllContentButton
+        onBrowse={() => {
+          setView("all");
         }}
-        userId={user.id}
       />
     );
-  const action = isOwner ? (
-    <EditProfileAction />
-  ) : followButton || viewerId !== null ? (
-    <div className="flex items-center gap-2 self-center sm:self-auto">
-      {followButton}
-      {viewerId === null ? null : (
-        <>
-          <ProfileBlockBadge userId={user.id} />
-          <ProfileMenu
-            user={{ id: user.id, name: user.name, nameCode: user.nameCode }}
-            viewerId={viewerId}
-          />
-        </>
-      )}
-    </div>
-  ) : null;
+  const menu =
+    isOwner || viewerId === null ? null : (
+      <ProfileMenu user={menuUser} viewerId={viewerId} />
+    );
+  const lead = isOwner ? <EditProfileAction /> : renderFollowButton("default");
+  const stickyLead = isOwner ? (
+    <EditProfileAction size="sm" />
+  ) : (
+    renderFollowButton("sm")
+  );
+  // Mobile: clustered beside Follow opposite the avatar. Desktop: lead left, Show all content and ⋯ pushed right.
+  const action =
+    lead || browseButton || menu ? (
+      <>
+        {lead}
+        {browseButton || menu ? (
+          <div className="flex items-center gap-2 lg:ms-auto lg:gap-1">
+            {browseButton}
+            {menu}
+          </div>
+        ) : null}
+      </>
+    ) : null;
 
   return (
     <ProfileContent
       action={action}
       aside={
-        (isOwner || session?.user?.isModerator) && !blocksViewer ? (
+        (isOwner || isModerator) && !restricted ? (
           <ProfileWarningsSlot isOwner={isOwner} userId={user.id} />
         ) : null
       }
+      badge={
+        viewerId === null || isOwner ? null : (
+          <ProfileBlockBadge userId={user.id} />
+        )
+      }
       editor={editor}
+      header={<ProfileSlots pick="header" props={extension} />}
       presence={
         <ProfilePresence
-          userId={user.id}
-          viewerId={viewerId}
-          viewerKnown={!isSessionPending}
+          data={presenceQuery.data}
+          isPending={isSessionPending || presenceQuery.isPending}
         />
       }
-      restricted={
-        blocksViewer ? <BlockedByNotice name={user.name} /> : undefined
-      }
+      presenceData={presenceQuery.data}
+      restricted={restricted}
+      sidebar={<ProfileSlots pick="sidebar" props={extension} />}
       stats={
-        typeof user.followersCount === "number" && !blocksViewer ? (
-          <ProfileFollowStats
-            canOpen={
-              user.showFollows !== false ||
-              isOwner ||
-              !!session?.user?.isModerator ||
-              !!session?.user?.isAdmin
-            }
-            followersCount={user.followersCount}
-            followingCount={user.followingCount ?? 0}
+        <>
+          <ProfileContentStat
+            onOpen={() => {
+              setView("all");
+            }}
             userId={user.id}
-            viewerId={viewerId}
           />
-        ) : null
+          {typeof user.followersCount === "number" ? (
+            <ProfileFollowStats
+              canOpen={
+                user.showFollows !== false ||
+                isOwner ||
+                isModerator ||
+                !!session?.user?.isAdmin
+              }
+              followersCount={user.followersCount}
+              followingCount={user.followingCount ?? 0}
+              userId={user.id}
+              viewerId={viewerId}
+            />
+          ) : null}
+        </>
       }
+      stickyAction={stickyLead}
+      titleAside={<ProfileSlots pick="title" props={extension} />}
       user={user}
+      wide={browsing}
     >
-      <ProfileTimeline owner={user} viewerId={viewerId} />
-      {children}
+      {browsing ? (
+        <ProfileBrowse
+          onExit={() => {
+            setView(undefined);
+          }}
+          userId={user.id}
+        />
+      ) : (
+        <>
+          <ProfileTabs
+            extension={extension}
+            onTabChange={onTabChange}
+            owner={user}
+            tab={tab}
+          />
+          {children}
+        </>
+      )}
     </ProfileContent>
   );
 };
 
 export const ProfileRouteContent = ({
   children,
-  nameCode,
+  ...props
 }: ProfileRouteProps) => (
   <RouteMessages namespaces={PROFILE_NAMESPACES}>
-    <ProfileScreen nameCode={nameCode}>{children}</ProfileScreen>
+    <ProfileScreen {...props}>{children}</ProfileScreen>
   </RouteMessages>
 );

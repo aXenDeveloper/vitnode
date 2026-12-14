@@ -1,45 +1,58 @@
-# Documentation site preferences
+# Documentation site
 
-Apply these preferences when the task includes documentation-site infrastructure, layout, performance, or accessibility. Follow the existing framework, styling system, and Fumadocs version. Do not add unrelated marketing features to an MDX-writing task.
+Read this when the task touches docs-site infrastructure, rendering, copy/export, metadata, sitemaps, or crawler access. Routine MDX writing uses what exists. Report a missing capability instead of rebuilding the site, and don't add marketing features, RSS, or auth-dependent CTAs to docs work.
+
+## What already exists
+
+| Capability | Where |
+| --- | --- |
+| Page rendering and MDX components | `apps/web/src/docs/page-content.tsx`, `mdx-components.tsx` |
+| Prerendered docs paths | `apps/web/src/docs/prerender.ts` |
+| Single page as Markdown (`/docs/<page>.md`) | `apps/web/src/routes/docs.{$}[.]md.ts` |
+| `Accept: text/markdown` redirect to the `.md` twin | `apps/web/src/docs/markdown-negotiation.ts` |
+| Agent index and full export | `apps/web/src/routes/llms[.]txt.ts`, `llms-full[.]txt.ts` |
+| **Copy Markdown** button and **Open in** menu | `apps/web/src/docs/page-header.tsx` |
+| Copy implementation prompt | `apps/web/src/docs/implementation/` |
+| Redirects for moved or renamed pages | `apps/web/src/docs/redirects.ts` (`MOVED_SECTIONS`, `RENAMED_PAGES`) |
+| Sitemap | `apps/web/src/docs/sitemap.server.ts` |
+| Structured data (JSON-LD) | `apps/web/src/docs/structured-data.ts` |
+| Screenshots | `apps/web/src/components/fumadocs/img.tsx` (`ImgDocs`, wraps Fumadocs `ImageZoom`) |
+| Live component previews | `apps/web/src/docs/preview.tsx` + `apps/web/src/docs/examples/*.tsx` |
+
+Read the file before changing behavior. Keep these working when you change anything nearby.
 
 ## Copy and export
 
-- Provide keyboard-accessible copy controls for code snippets with visible success feedback and no dependency on hover alone. Preserve indentation and copy runnable code, not rendering annotations.
-- Provide "Copy as Markdown" and a predictable raw Markdown URL for public pages, using existing routing conventions. Implement a `.md` route when compatible with the site, not an invented URL in page text.
-- Serialize content meaningfully: steps become headings/instructions, tabs retain labeled alternatives, callouts retain their messages, and images retain alt text and resolvable sources. Remove renderer-only markup and secret/private data.
-- Test one exported page with steps, tabs, code, and images. Keep canonical HTML URLs stable; ensure internal links and assets work when reading the export.
+- Code blocks keep a keyboard-accessible copy button with visible success feedback, copying runnable code without line numbers or highlight annotations.
+- The Markdown export must carry the page's meaning: steps become headings and instructions, tabs keep every labeled alternative, callouts keep their message, and images keep alt text and a resolvable absolute source. Strip renderer-only markup and anything private.
+- After changing export code, test one page with steps, tabs, code, and images through `/docs/<page>.md`, `/llms-full.txt`, and the Copy Markdown button.
 
 ## Readability, accessibility, and motion
 
-- Keep document text and navigation links in server-rendered HTML when supported. Make closed navigation submenus available without fetching them on hover. Hide them accessibly and prevent focus on closed items; provide keyboard controls and accurate expanded state.
-- Use a logical heading hierarchy, descriptive links, readable code on narrow screens, and balanced multi-line headings when the project's styling supports it.
-- Avoid scroll-triggered reveals, scroll hijacking, parallax, auto-advancing carousels, and intro animations in docs. Keep content visible immediately. Respect reduced-motion preferences for necessary interaction feedback.
-- Give informative diagrams and illustrations a useful text alternative. Mark purely decorative images as decorative. Do not disable pointer events or text selection on real content or interactive examples.
+- Keep page text and navigation links in server-rendered HTML. Closed sidebar groups stay in the HTML, hidden accessibly and unfocusable, with correct expanded state.
+- One rendered H1 (the frontmatter title), a logical heading order, descriptive link text, and code readable on narrow screens.
+- No scroll-triggered reveals, scroll hijacking, parallax, auto-advancing carousels, or intro animations. Content is visible immediately. Respect reduced motion for necessary feedback.
+- Never disable pointer events or text selection on real content or previews.
 
 ## Performance
 
-- Prefer build-time generation or the site's existing cached rendering/revalidation strategy for public docs. Do not force a new rendering architecture or prohibit request-time rendering where content, authorization, or deployment requires it.
-- Reserve image space using dimensions or aspect ratio supported by `img.tsx`. Compress screenshots while retaining readable text; lazy-load below-the-fold images.
-- Prioritize only critical above-the-fold images and fonts. Reuse existing font loading and preload mechanisms; avoid preloading every asset or duplicating requests.
-- Check for layout shifts, readable first render, responsive images, and unnecessary client JavaScript. Keep static content static where practical.
-
-Keep RSS feeds, auth-dependent CTAs, and marketing intro effects outside this docs skill unless a separate user request explicitly includes those surfaces.
+- Keep docs prerendered and static. Don't add client JavaScript to static content.
+- `ImgDocs` with an imported `.webp` reserves the image's dimensions. Keep screenshots compressed WebP with readable text. Lazy-load below-the-fold images and preload only what is above the fold.
+- `Preview` examples load lazily, and `preloadServerRenderedExamples` loads server-rendered ones before hydration to avoid layout shift. Keep that path when touching previews.
+- Check changed pages for layout shift, a readable first render, and unnecessary requests.
 
 ## SEO and AI discovery
 
-Apply these checks to public documentation. Preserve access controls on private content. Verify current crawler guidance from official sources before changing bot policies; search retrieval and model training policies are separate decisions.
+- Unique title and description per page, a canonical HTML URL, and crawlable internal links. Don't enforce character quotas or promise a particular snippet.
+- A direct request to a deep link returns the full page with status 200, not an empty shell, soft 404, or login page.
+- After moving or splitting pages, add redirects in `redirects.ts` and check that redirects, canonical tags, the sitemap, and status codes agree. Use real modification dates.
+- Structured data must match visible content. Don't invent ratings, authors, dates, or FAQs.
+- `llms.txt` is a discovery index built from real public pages. It doesn't replace HTML, robots rules, or the sitemap and isn't a ranking factor.
+- Before changing `robots.txt`, bot rules, or CDN/WAF behavior, check current official crawler guidance. Search retrieval (OAI-SearchBot) and model training (GPTBot) are separate decisions; never broaden training access as a side effect of SEO work.
+- Confirm changes with direct HTML and Markdown requests, metadata inspection, link checks, and the build. A passing check doesn't guarantee indexing or citation.
 
-- Provide a unique page title and useful description, one rendered H1, logical headings, a canonical HTML URL, and crawlable internal links. Do not enforce arbitrary character quotas or claim metadata guarantees a particular search snippet.
-- Include important text, code, and links in the initial HTML where feasible. Verify a direct request to a deep link returns meaningful content with the correct status, not an empty client shell, soft 404, or login page.
-- Maintain a sitemap of canonical, public, indexable pages. Use accurate modification dates. Verify redirects, canonical tags, robots directives, and HTTP status codes agree after page splits or moves.
-- Make translations and versioned docs identifiable. Use the project's supported language/version metadata; avoid incorrect canonicalization that hides distinct content.
-- Inspect `robots.txt`, robots meta/header directives, and CDN/WAF behavior when crawler access is in scope. For ChatGPT search visibility, check the current OAI-SearchBot guidance. Treat GPTBot training policy independently; never broaden training permissions as an incidental SEO change. Honor the site's owner policy.
-- Use structured data only when it accurately represents visible content and the chosen type is supported. Prefer appropriate breadcrumb metadata through existing infrastructure. Do not invent ratings, authors, dates, FAQs, or promise rich results for unsupported documentation schema.
-- Keep raw Markdown discoverable through a real link or supported export mechanism. Resolve exported links and image sources relative to the document or as absolute public URLs. Keep the HTML page as the primary public page unless the project's canonical strategy says otherwise.
-- Treat `llms.txt` as an optional agent discovery index, not a replacement for HTML, robots rules, or a sitemap, and not a requirement or ranking factor. Add it only when included in the site task. Generate it from real public pages with canonical URLs, brief descriptions, and current versions; do not invent routes or expose private content.
-- Confirm changed pages through direct HTML/Markdown requests, metadata inspection, link checks, and the existing build. Use available crawl diagnostics when authorized. A successful check does not guarantee retrieval or citation by any service.
+References for verification, not text to copy into docs:
 
-Authoritative references for verification, not text to copy into reader-facing docs:
 - https://developers.google.com/search/docs/fundamentals/seo-starter-guide
 - https://developers.google.com/search/docs/appearance/ai-features
 - https://developers.openai.com/api/docs/bots

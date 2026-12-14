@@ -1,13 +1,11 @@
-// Every claim here was checked against plugins/forum/src/content/*, the
-// forum guide (apps/web/content/docs/guides/forum.mdx), the similar topics
-// route (plugins/forum/src/pages/topic-similar.tsx), the stored machine
-// translations (packages/api/src/database/content-translations.ts) or a
-// capture on this page.
 import {
   ArrowUpDown,
   Bell,
+  Blocks,
+  CodeXml,
+  Coins,
+  CreditCard,
   DoorOpen,
-  Flag,
   Gauge,
   Globe,
   GripVertical,
@@ -20,8 +18,8 @@ import {
   ListTree,
   PenLine,
   Pin,
-  Search,
   SearchCheck,
+  ShieldAlert,
   ShieldCheck,
 } from 'lucide-react'
 
@@ -31,8 +29,6 @@ import { screenSource } from '@/site/marketing/fragment'
 import { REPOSITORY_URL } from '@/site/marketing/links'
 
 import type { Piece, PluginPageContent } from '../types'
-
-const PACKAGE = '@vitnode/forum@canary'
 
 /** Whole components of the forum, cut out of 1600x866 captures along their own edges. */
 const CUTS = {
@@ -81,7 +77,7 @@ const CUTS = {
   forumTreeShort: {
     alt: 'The tree of forums beside the feed: Community and Brewing with their subforums and a count on each row.',
     radius: 22,
-    rect: { h: 446, w: 400, x: 1180, y: 140 },
+    rect: { h: 446, x: 1180, w: 400, y: 140 },
     src: screenSource('forumFeed'),
   },
   roles: {
@@ -106,132 +102,140 @@ const piece = (
 
 export const FORUM_PAGE: PluginPageContent = {
   add: {
-    caption:
-      'Press Tabby to add a reaction. On the forum, each one is worth the points you decide.',
-    configSnippet: `// vitnode.config.ts
-plugins: [forumPlugin()]
-// vitnode.api.config.ts
-plugins: [forumApiPlugin()]`,
+    caption: 'Give Tabby a reaction. He’s been answering questions all day.',
+    firstStep: 'Open Forums in AdminCP and create your first board.',
     faq: [
       {
+        key: 'accounts',
+        question: 'Do members need a second account?',
         answer:
-          'Yes. This site runs the same plugin right now. Open the live forum to sort the feed, search topics and read a thread before installing anything.',
-        key: 'try',
-        question: 'Can I try it first?',
+          'No. They can post with the VitNode account they already use in your app.',
       },
       {
+        key: 'private',
+        question: 'Can I keep a board private?',
         answer:
-          'The plugin is open source under the MIT licence, so you can fork it or have your AI agent extend it. Member accounts live in VitNode itself, and removing the forum leaves every account and role untouched.',
-        key: 'change',
-        question: 'Can I change it, or take it out later?',
+          'Yes. Choose which roles can read or post in each board. Check access as a guest before sharing the link.',
+      },
+      {
+        key: 'ai',
+        question: 'Do I need an AI provider?',
+        answer:
+          'No. Members can start topics and reply without AI. Connect a provider if you want AI features such as translation.',
       },
     ],
-    mark: 'under two minutes',
-    package: PACKAGE,
+    mark: 'your VitNode app',
     pet: { kind: 'reactor' },
-    text: 'Install the package, add two lines to your config and run a migration — or hand the whole job to your AI agent with one prompt.',
-    title: 'Add it in {mark}.',
-  },
-  comparison: {
-    alternativeLabel: 'Discord, Discourse or Circle',
-    eyebrow: 'Why switch',
-    lead: 'Chat tools bury answers in a scroll. Hosted forums split your login and charge per tier. @vitnode/forum runs inside your own app and database.',
-    mark: 'without the trade-offs',
-    rows: [
-      {
-        alternative: 'Hidden behind chat scroll or a separate subdomain',
-        criterion: 'Search & SEO',
-        vitnode:
-          'Every topic is an indexed page on your domain with canonical URLs, redirects and sitemap entries',
-      },
-      {
-        alternative: 'Second account, separate profile and SSO paid add-ons',
-        criterion: 'Member accounts',
-        vitnode:
-          'Shared login, roles, notifications and profiles with your blog, shop and custom plugins',
-      },
-      {
-        alternative: 'Separate channels per language or manual copy-paste',
-        criterion: 'Global members',
-        vitnode:
-          'AI translates topics and replies once per language, cached for every reader inside one monthly budget',
-      },
-      {
-        alternative:
-          'Opaque export formats, monthly SaaS tiers or Ruby plugins',
-        criterion: 'Data & customisation',
-        vitnode:
-          'Standard PostgreSQL tables + TypeScript source your team or AI coding agent can extend',
-      },
-      {
-        alternative: '$100–$400+/mo as traffic and seats grow',
-        criterion: 'Licence cost',
-        vitnode: '$0 forever under MIT · host on your own server or cloud',
-      },
-    ],
-    title: 'Everything you like about forums, {mark}.',
-    vitnodeLabel: '@vitnode/forum',
+    text: 'Pick your starting point. Ask your AI agent or follow the steps yourself.',
+    title: 'Add Forum to {mark}',
   },
   guide: 'guides/forum',
   hero: {
-    lead: 'Good answers sink in a chat scroll within the hour. The forum plugin gives every topic its own page on your domain for search engines to find, shows similar topics while a member types a title, and translates threads so every language reads the same forum.',
-    lines: ['Where community answers become', '{mark}'],
-    live: 'Open the live forum',
-    mark: 'pages people find.',
+    dock: [
+      { Icon: SearchCheck, key: 'similar', tone: 'ps-jade' },
+      { Icon: Heart, key: 'points', tone: 'ps-rose' },
+      { Icon: Languages, key: 'translate', tone: 'ps-azure' },
+      { Icon: ShieldCheck, key: 'moderation', tone: 'ps-amber' },
+      { Icon: Blocks, key: 'widgets', tone: 'ps-jade' },
+      { Icon: CreditCard, key: 'vip', tone: 'ps-rose' },
+    ],
+    installLabel: 'Install Forum',
+    lead: 'Give members a place to ask questions and find past answers. Your support team can retire a few keyboard shortcuts.',
+    lines: ['One forum.', 'Fewer repeats.'],
+    live: 'Try the forum',
   },
   included: {
+    eyebrow: 'Included with VitNode',
     items: [
       {
         Icon: Globe,
         key: 'seo',
-        text: 'Each topic is a public page with a title, a description, a canonical address and a sitemap entry.',
-        title: 'Ready for search engines',
-      },
-      {
-        Icon: Link2,
-        key: 'redirects',
-        text: 'Rename a topic and the old address sends readers to the new one.',
-        title: 'Old addresses keep working',
+        title: 'Public answers',
+        text: 'Search engines can discover public topics through your sitemap.',
       },
       {
         Icon: KeyRound,
         key: 'account',
-        text: 'Members post and react with the account they already use on your site.',
-        title: 'One account',
+        title: 'Familiar sign-in',
+        text: 'Members can use passkeys or a sign-in provider you enable.',
       },
       {
-        Icon: Search,
-        key: 'search',
-        text: 'Topics and replies are in the site search, so last year’s answer turns up before the question is asked again.',
-        title: 'Search',
+        Icon: CreditCard,
+        key: 'vip',
+        title: 'Private boards',
+        text: 'Give customers or paid members access by role. Connect Stripe for checkout.',
       },
       {
         Icon: Bell,
-        key: 'notifications',
-        text: 'Followers hear about new topics and replies, on the site and by email.',
-        title: 'Notifications',
+        key: 'live',
+        title: 'Live replies',
+        text: 'Members can follow topics and get updates without wearing out the refresh key.',
       },
       {
         Icon: History,
-        key: 'history',
-        text: 'An edited post keeps its earlier versions, the last 20 of them.',
-        title: 'Edit history',
+        key: 'compliance',
+        title: 'Activity history',
+        text: 'Check previous versions and see which moderator changed a discussion.',
+      },
+      {
+        Icon: CodeXml,
+        key: 'agents',
+        title: 'Room to customize',
+        text: 'Ask your coding agent to add a product field to support topics using the Content Engine.',
       },
     ],
-    mark: 'come with it',
-    text: 'The forum stands on the same base as every VitNode plugin, so all of this was working before anyone posted the first topic.',
-    title: 'Search engines, accounts and notifications {mark}.',
+    mark: 'Already connected.',
+    title: 'Your app and forum. {mark}',
+    text: 'Forum uses the accounts, permissions and search already in your VitNode app.',
+  },
+  migration: {
+    alternativeLabel: 'Separate chat or forum',
+    lead: 'A customer asks how to reset a device. Your team replies once. The next customer can find that answer before opening a ticket.',
+    mark: 'a break',
+    title: 'Give your support inbox {mark}',
+    vitnodeLabel: 'VitNode Forum',
+    rows: [
+      {
+        Icon: SearchCheck,
+        tone: 'ps-azure',
+        criterion: 'Support time',
+        alternative: 'The same question lands in different channels.',
+        vitnode: 'Related topics appear as members type a question.',
+      },
+      {
+        Icon: Globe,
+        tone: 'ps-jade',
+        criterion: 'Visibility',
+        alternative: 'A good answer in a private chat stays there.',
+        vitnode:
+          'Publish useful discussions on your domain and keep customer boards private.',
+      },
+      {
+        Icon: KeyRound,
+        tone: 'ps-amber',
+        criterion: 'Member access',
+        alternative: 'New customers may need a second invite and login.',
+        vitnode: 'Use the same account and roles as the rest of your app.',
+      },
+      {
+        Icon: Coins,
+        tone: 'ps-rose',
+        criterion: 'Running costs',
+        alternative:
+          'A hosted community can mean another monthly subscription.',
+        vitnode: 'No VitNode license fee, even as the forum grows.',
+      },
+    ],
   },
   other: {
-    line: 'Publishing longer pieces too? The blog plugin uses the same members and the same login.',
-    link: 'See the blog plugin',
+    line: 'Turn a great answer into a guide. Your members can comment with the same account.',
+    link: 'Explore Blog',
     slug: 'blog',
   },
   pair: {
     cards: [
       {
         collage: {
-          // From 64rem up about as tall as the language card beside it.
           height: { lg: 48, sm: 77.095 },
           pieces: [
             piece('feedCard', {
@@ -256,33 +260,33 @@ plugins: [forumApiPlugin()]`,
           {
             Icon: ShieldCheck,
             key: 'scope',
-            text: 'A role can moderate one forum, or a forum and everything under it.',
+            text: 'Assign a moderator to one subforum or an entire branch without handing over AdminCP keys.',
             title: 'Scoped moderators',
           },
           {
-            Icon: Flag,
-            key: 'reports',
-            text: 'Members report a topic or a reply. New posts can wait for a moderator’s yes.',
-            title: 'Reports and approval',
+            Icon: ShieldAlert,
+            key: 'warnings',
+            text: 'Set a limit for warning points and choose how long a suspension lasts.',
+            title: 'Warning points & auto-bans',
           },
           {
             Icon: Pin,
             key: 'pin',
-            text: 'A pinned topic opens its forum’s feed. A closed one takes no new replies.',
-            title: 'Pin, close, move',
+            text: 'Require moderator approval on sensitive boards, pin announcements, close solved threads or move misplaced topics.',
+            title: 'Keep topics tidy',
           },
         ],
         id: 'moderation',
-        lead: 'A moderator can look after one forum or a whole branch of it. Reports land with them, and where approval is on, a new post waits for their yes.',
-        mark: 'and keep the rest',
-        title: 'Hand a moderator one forum {mark}.',
+        lead: 'Let regulars look after their corner of the forum. You choose which boards they can manage.',
+        mark: 'Keep the admin keys.',
+        title: 'Share the work. {mark}',
         tone: 'light',
       },
       {
         demo: {
           byline: 'Jonas Berg',
           kind: 'reply',
-          note: 'Translated once per language, then shared with every reader.',
+          note: 'Saved translations can be reused by the next reader.',
           switchLabel: 'Read the reply in',
           variants: [
             {
@@ -302,38 +306,38 @@ plugins: [forumApiPlugin()]`,
             },
           ],
         },
-        eyebrow: 'Languages and AI',
+        eyebrow: 'AI translations',
         features: [
           {
             Icon: Languages,
             key: 'translate',
-            text: 'Titles, posts and replies, with the original one click away.',
-            title: 'Automatic translation',
+            text: 'VitNode can reuse a saved translation instead of asking the AI again for every reader.',
+            title: 'Reuse translations',
           },
           {
             Icon: PenLine,
             key: 'ask',
-            text: 'Proofread, rewrite, shorten or change the tone of the selected text.',
+            text: 'Members highlight a sentence in the composer to proofread, shorten or de-escalate a spicy reply before posting.',
             title: 'Quick Ask in the editor',
           },
           {
             Icon: Gauge,
             key: 'budget',
-            text: 'Both run on the model you connect, and the cost comes out of the monthly AI budget you set.',
-            title: 'One AI budget',
+            text: 'Set a monthly budget and decide how many AI points each member role gets.',
+            title: 'Spending limits',
           },
         ],
         id: 'languages',
-        lead: 'With AI set up, topics and replies are translated automatically, so each reader gets the thread in their own language with a link back to the original. Try it on the reply below.',
-        mark: 'read in Polish',
-        title: 'Written in English, {mark}.',
-        tone: 'dark',
+        lead: 'Try switching the language of this reply. Everyone stays in the same discussion.',
+        mark: 'In your language.',
+        title: 'One conversation. {mark}',
+        tone: 'night',
       },
     ],
-    eyebrow: 'Looked after',
-    mark: 'in every language',
-    text: 'Moderators get their own tools, and readers get topics in their own language.',
-    title: 'Kept civil, {mark}.',
+    eyebrow: 'Community tools',
+    mark: 'Even across languages.',
+    text: 'Give moderators the right tools and let members read replies in their own language.',
+    title: 'Keep the conversation going. {mark}',
   },
   source: `${REPOSITORY_URL}/tree/canary/plugins/forum`,
   splits: [
@@ -358,34 +362,34 @@ plugins: [forumApiPlugin()]`,
           }),
         ],
       },
-      eyebrow: 'What members see',
+      eyebrow: 'For members',
       features: [
         {
           Icon: ArrowUpDown,
           key: 'sort',
-          text: 'Hot, New, Active, Top or Most viewed. Top covers today, this week or all time.',
-          title: 'A feed they sort',
+          text: 'Sort by popularity or catch up on the latest replies.',
+          title: 'Your feed, your way',
         },
         {
           Icon: Heart,
           key: 'points',
-          text: 'Each reaction is worth what you set. A topic’s points are its reactions added up.',
-          title: 'Points from reactions',
+          text: 'Give a thank-you more points than a like. Helpful replies can rise to the top.',
+          title: 'Reputation from reactions',
         },
         {
-          Icon: SearchCheck,
-          key: 'similar',
-          text: 'While a member types a title, matching topics drop down right under the field so answered questions get solved before a duplicate is posted.',
-          title: 'Similar topics first',
+          Icon: Link2,
+          key: 'seo',
+          text: 'Rename a thread without breaking its old link. Unread markers show what’s new.',
+          title: 'Pick up where you left off',
         },
       ],
       id: 'members',
-      mark: 'You stay out of it.',
+      mark: 'The next person finds it.',
       paragraphs: [
-        'The forum home is one feed of topics from every forum a member can read. Following a forum or a single topic brings the news to them, and a dot marks whatever they have not opened yet.',
-        'Inside a topic, replies nest up to six levels deep. By level six the thread is usually about something else, which is how you know the community is alive.',
+        'Bring all the boards a member can access into one feed. Follow a topic to hear back when someone replies.',
+        'Keep side conversations together, even when a question about coffee turns into a debate about grinders.',
       ],
-      title: 'Members sort the feed. {mark}',
+      title: 'One member replies. {mark}',
     },
     {
       collage: {
@@ -408,34 +412,34 @@ plugins: [forumApiPlugin()]`,
           }),
         ],
       },
-      eyebrow: 'What you manage',
+      eyebrow: 'For your team',
       features: [
         {
           Icon: GripVertical,
           key: 'tree',
-          text: 'Up to four levels of forums and subforums, reordered by hand.',
-          title: 'A tree you drag',
+          text: 'Nest boards up to four levels deep. Give each a name, color and icon.',
+          title: 'Drag to reorder',
+        },
+        {
+          Icon: Blocks,
+          key: 'widgets',
+          text: 'Place an announcement above a discussion without shipping new code.',
+          title: 'Edit on the page',
         },
         {
           Icon: Hourglass,
           key: 'publish',
-          text: 'Chosen per forum. Announcements can wait for approval while the rest goes live.',
-          title: 'Publish now or after a check',
-        },
-        {
-          Icon: DoorOpen,
-          key: 'door',
-          text: 'A cover, an icon, a description and a Follow button of its own.',
-          title: 'A front door for each forum',
+          text: 'Review announcements before they go live. Let casual questions through right away.',
+          title: 'Rules per board',
         },
       ],
       id: 'owner',
-      mark: 'The developer can stay at lunch.',
+      mark: 'Skip the ticket.',
       paragraphs: [
-        'Forums nest up to four levels deep, and you reorder them by hand in the admin panel. Each one gets an icon, a colour and a description you can write in every language of your site.',
-        'The rules live on the forum too: who sees it, who reads, who replies, and whether a new topic goes live at once or waits for a moderator. A subforum follows its parent until you say otherwise.',
+        'Open a private beta board, move feedback into it and pin the release notes.',
+        'Your team can do it in the browser. The developer can finish lunch.',
       ],
-      title: 'Drag your forums into shape. {mark}',
+      title: 'Rearrange the forum. {mark}',
     },
   ],
   stage: {
@@ -444,38 +448,38 @@ plugins: [forumApiPlugin()]`,
       {
         Icon: ArrowUpDown,
         caption:
-          'One feed of topics from every forum, sorted by Hot, New, Active, Top or Most viewed.',
+          'Sort by recent activity, new posts or the most popular answers this week.',
         key: 'feed',
-        label: 'Topic feed',
+        label: 'Feed',
         pieces: ['feedSort', 'feedCard'],
       },
       {
         Icon: ListTree,
         caption:
-          'Forums nest up to four levels deep, with a count on every row.',
+          'Group related forums so a question about espresso never gets lost in cold brew.',
         key: 'tree',
-        label: 'Forum tree',
+        label: 'Boards',
         pieces: ['forumTree'],
       },
       {
         Icon: Heart,
         caption:
-          'Reactions add up to points, so a useful topic climbs. Replies nest six levels deep.',
+          'Follow a question, join the discussion or give a helpful answer a few points.',
         key: 'points',
-        label: 'Points and replies',
+        label: 'Topics',
         pieces: ['topicHeader'],
       },
       {
         Icon: DoorOpen,
         caption:
-          'Each forum gets a cover, an icon, a description and a Follow button of its own.',
+          'Give each forum its own cover and description. Members follow the ones they care about.',
         key: 'door',
-        label: 'Forum pages',
+        label: 'Covers',
         pieces: ['forumHeader'],
       },
     ],
     overview:
-      'Real pieces of the forum running on this site. Pick one to bring it forward.',
+      'Pick a view to explore the forum, from the first question to the last reply.',
     pieces: [
       piece('topicHeader', {
         depth: 5,

@@ -1,0 +1,202 @@
+---
+title: Profile blocks
+description: Add a button beside a member's name, a block above the timeline, or a section to the profile card from your plugin.
+icon: PanelRight
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import sidebarImg from './profile-blocks-sidebar.webp'
+import titleImg from './profile-blocks-title.webp'
+
+A plugin can add blocks to every member profile at `/users/{nameCode}` in three places:
+
+- `title`: at the end of the name row, right of the name. On phones it wraps under the headline. Keep it to one button or badge.
+- `header`: in the main column, above the timeline and its tabs.
+- `sidebar`: at the end of the profile card on the right, after **About** and **Other roles**.
+
+Blocks render on every visit, but each block's code loads in its own chunk, so a heavy block doesn't slow the rest of the profile down.
+
+This guide adds a **Rating** section to the profile card and a **Write a review** button beside the name, for a plugin called `@acme/reviews`.
+
+## Add a Rating section
+
+<Steps>
+<Step>
+
+### Add the labels
+
+```json title="src/locales/en.json"
+{
+  "@acme/reviews": {
+    "profile": {
+      "rating": "Rating",
+      "average": "{value} out of 5",
+      "write": "Write a review"
+    }
+  }
+}
+```
+
+</Step>
+<Step>
+
+### Write the section
+
+Put the block in its own file with a default export. Use `ProfileSidebarSection` so it matches core's **About** and **Other roles** sections:
+
+```tsx title="src/profile/rating-section.tsx"
+import type { ProfileExtensionProps } from '@vitnode/core/lib/plugin'
+
+import { ProfileSidebarSection } from '@vitnode/core/tanstack/profile'
+import { StarIcon } from 'lucide-react'
+import { useTranslations } from 'use-intl'
+
+import { useAverageRating } from './use-average-rating'
+
+const RatingSection = ({ user }: ProfileExtensionProps) => {
+  const t = useTranslations('@acme/reviews.profile')
+  const { data } = useAverageRating(user.id)
+
+  if (!data) return null
+
+  return (
+    <ProfileSidebarSection icon={StarIcon} title={t('rating')}>
+      <p className="text-muted-foreground text-sm">
+        {t('average', { value: data.average })}
+      </p>
+    </ProfileSidebarSection>
+  )
+}
+
+export default RatingSection
+```
+
+Core passes the same props as to a tab: the profile's `user`, the signed-in `viewerId` (`null` for a guest) and `isOwner`. Return `null` when there is nothing to show.
+
+</Step>
+<Step>
+
+### Declare the block
+
+```tsx title="src/profile/index.ts"
+import { defineProfileSlot } from '@vitnode/core/lib/plugin'
+
+import { RatingSectionPending } from './rating-section-pending'
+
+export const ratingSection = defineProfileSlot({
+  id: 'rating',
+  load: async () => await import('./rating-section'),
+  messages: ['@acme/reviews.profile'],
+  pending: RatingSectionPending,
+})
+```
+
+`pending` shows while the block's code and data load. Give it the block's final size, such as two `Skeleton` lines, so the card doesn't grow when the block arrives. Without it, nothing shows until the block is ready.
+
+</Step>
+<Step>
+
+### Register it
+
+```tsx title="src/config.tsx"
+import { buildPlugin } from '@vitnode/core/lib/plugin'
+
+import messages from './locales'
+import { manifest } from './manifest.gen'
+import { ratingSection } from './profile'
+
+export const reviewsPlugin = () =>
+  buildPlugin({
+    manifest,
+    localeFiles: { en: '@acme/reviews/locales/en.json' },
+    messages,
+    profile: { sidebar: [ratingSection] },
+  })
+```
+
+<ImgDocs
+  src={sidebarImg}
+  alt="The profile card: Follow and Show all content, the Content, Followers, Following and Reputation counts, then About, Other roles and Forum sections, ending with a Rating section that reads 4.8 out of 5"
+/>
+
+For a block above the timeline, pass it as `profile: { header: [yourBlock] }` instead. Blocks from several plugins appear in the order of `buildConfig({ plugins })`.
+
+</Step>
+</Steps>
+
+## Add a button beside the name
+
+<ImgDocs
+  src={titleImg}
+  alt="A member's name row: avatar, the name Tomasz Nowak with @Tomasz-Nowak, the Pour-over Purist role and a headline, and a Write a review button at the right end of the row"
+  className="*:max-w-full"
+  withoutBackground
+/>
+
+A `title` block is declared the same way. Keep it to one compact control, such as an outline `Button`: it shares the row with the member's name, and on a phone it moves under the headline.
+
+```tsx title="src/profile/write-review.tsx"
+import type { ProfileExtensionProps } from '@vitnode/core/lib/plugin'
+
+import { Button } from '@vitnode/core/components/ui/button'
+import { PenLineIcon } from 'lucide-react'
+import { useTranslations } from 'use-intl'
+
+import { useWriteReviewDialog } from './use-write-review-dialog'
+
+const WriteReview = ({ user }: ProfileExtensionProps) => {
+  const t = useTranslations('@acme/reviews.profile')
+  const { open } = useWriteReviewDialog()
+
+  return (
+    <Button onClick={() => open(user.id)} variant="outline">
+      <PenLineIcon aria-hidden="true" />
+      {t('write')}
+    </Button>
+  )
+}
+
+export default WriteReview
+```
+
+Declare it with `visible`, so the member doesn't see a button to review themselves, and register it next to the section:
+
+```tsx title="src/profile/index.ts"
+export const writeReview = defineProfileSlot({
+  id: 'write-review',
+  load: async () => await import('./write-review'),
+  messages: ['@acme/reviews.profile'],
+  visible: ({ isOwner }) => !isOwner,
+})
+```
+
+```tsx title="src/config.tsx"
+profile: { sidebar: [ratingSection], title: [writeReview] },
+```
+
+## Check the result
+
+Open another member's profile at `/users/{nameCode}`:
+
+- **Write a review** sits at the end of the name row. On your own profile it is hidden.
+- The profile card on the right ends with a **Rating** section. On a phone, the section sits inside the card's **About** row; open it to see the section.
+- A `header` block appears above the timeline.
+
+While the member's content is open through **Show all content**, `header` and `sidebar` blocks are hidden; `title` blocks stay.
+
+## Block options
+
+| Name       | Type                                    | Required | Default | Description                                                                                              |
+| ---------- | --------------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `id`       | `string`                                | Yes      |         | Unique within the plugin's `title`, `header` or `sidebar` list. `buildPlugin` throws when an id repeats. |
+| `load`     | `() => Promise<{ default: Component }>` | Yes      |         | Loads the block's component, usually `() => import('./rating-section')`.                                 |
+| `messages` | `string[]`                              | No       | `[]`    | Namespaces the block renders with. `core.global` is always loaded.                                       |
+| `pending`  | `ComponentType`                         | No       | Nothing | Shown while the block loads. Match the block's final size.                                               |
+| `visible`  | `(props) => boolean`                    | No       | Always  | Return `false` to hide the block on a profile. Keep it synchronous.                                      |
+
+A block whose component throws renders nothing instead of breaking the profile. Blocks don't render on the profile of a member who blocked the viewer.
+
+## Related
+
+- [Profile tabs](/docs/dev/working-with-users/profile-tabs)
+- [Profile menu items](/docs/dev/working-with-users/profile-menu)

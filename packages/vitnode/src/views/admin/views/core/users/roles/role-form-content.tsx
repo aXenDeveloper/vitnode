@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { AI_ACTION_LIMITS } from "@vitnode/api/lib/ai/action";
 import { EMOJI_ICON_MAX_LENGTH } from "@vitnode/api/lib/emoji-icon";
 import { multiLangValueSchema } from "@vitnode/api/lib/helpers/multi-lang";
@@ -16,6 +17,14 @@ import {
   EDITOR_UPLOAD_KINDS,
   type EditorUploadKind,
 } from "@vitnode/api/lib/shared/editor-uploads";
+import {
+  IdCardIcon,
+  ImageUpIcon,
+  PenLineIcon,
+  ShieldUserIcon,
+  SparklesIcon,
+  UsersRoundIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -33,13 +42,11 @@ import type { AdminRoleReactionsInput } from "@/views/admin/views/core/reactions
 import type { AdminRoleReactions } from "@/views/admin/views/core/reactions/reactions-query";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
+import { AiActionIcon } from "@/components/ai/action-icon";
 import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormColor } from "@/components/form/fields/color";
 import { AutoFormEmojiIcon } from "@/components/form/fields/emoji-icon";
 import { AutoFormInput } from "@/components/form/fields/input";
-import { AutoFormNullableNumber } from "@/components/form/fields/nullable-number";
-import { AutoFormNumber } from "@/components/form/fields/number";
-import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { useDialog } from "@/components/ui/dialog";
 import {
   type AiActionTranslate,
@@ -52,12 +59,22 @@ import {
 } from "@/views/admin/views/core/ai/ai-decimal";
 import { adminRoleReactionsQueryOptions } from "@/views/admin/views/core/reactions/reactions-query";
 
-import { AutoFormAiPermission } from "./ai-permission-field";
 import {
   roleReactionsFields,
   roleReactionsShape,
   roleReactionsValuesOf,
 } from "./role-reactions-fields";
+import {
+  type RoleSettingsCategory,
+  RoleSettingsLayout,
+} from "./role-settings-layout";
+import {
+  MULTI_LANG_INLINE_CLASS_NAME,
+  RoleControlField,
+  RoleNumberField,
+  RoleSelectField,
+  RoleSwitchField,
+} from "./role-settings-row";
 
 export const ROLE_IMAGE_SIZE_MAX_KB = 1024 * 1024;
 export const ROLE_DEFAULT_AVATAR_SIZE_KB = 2048;
@@ -220,75 +237,90 @@ const aiFields = (
   tAll: AiActionTranslate,
 ) => [
   {
-    component: (props: ItemAutoFormComponentProps) => (
-      <AutoFormSwitch
-        {...props}
-        description={t("form.ai.unlimited_desc")}
-        label={t("form.ai.unlimited")}
-      />
-    ),
-    id: "aiUnlimited",
-    tab: "ai",
-  },
-  {
-    component: (props: ItemAutoFormComponentProps) => (
-      <AutoFormNullableNumber
-        {...props}
-        description={t("form.ai.monthly_points_desc")}
-        label={t("form.ai.monthly_points")}
-        min={0}
-        orLabel={t("form.ai.or")}
-        step={1}
-        toggleLabel={t("form.ai.site_default")}
-        unitLabel={t("form.ai.points_unit")}
-      />
-    ),
-    hidden: (values: Record<string, unknown>) => values.aiUnlimited === true,
-    id: "aiMonthlyPoints",
-    tab: "ai",
-  },
-  ...ai.permissions.map((permission, index) => ({
     children: [
       {
         component: (props: ItemAutoFormComponentProps) => (
-          <AutoFormNullableNumber
+          <RoleNumberField
             {...props}
-            label={t("form.ai.daily_limit")}
+            description={t("form.ai.monthly_points_desc")}
+            label={t("form.ai.monthly_points")}
             min={0}
-            orLabel={t("form.ai.or")}
-            step={1}
-            toggleLabel={t("form.ai.action_default")}
-            unitLabel={t("form.ai.per_day")}
+            unitLabel={t("form.ai.points_unit")}
+            unlimitedLabel={t("form.ai.site_default")}
           />
         ),
-        id: aiLimitId(index),
+        id: "aiMonthlyPoints",
       },
     ],
     component: (props: ItemAutoFormComponentProps) => (
-      <AutoFormAiPermission
+      <RoleSwitchField
         {...props}
-        labels={[
-          {
-            label: permission.defaultGranted
-              ? t("form.ai.grant.default_allowed")
-              : t("form.ai.grant.default_denied"),
-            value: "default",
-          },
-          { label: t("form.ai.grant.allow"), value: "allow" },
-          { label: t("form.ai.grant.deny"), value: "deny" },
-        ]}
-        permission={{
-          ...permission,
-          actions: permission.actions.map(action =>
-            withTranslatedAiActionText(tAll, action),
-          ),
-        }}
+        description={t("form.ai.unlimited_desc")}
+        label={t("form.ai.unlimited")}
+        nestedIndent={false}
+        openWhen={false}
       />
     ),
-    id: aiGrantId(index),
-    tab: "ai",
-  })),
+    id: "aiUnlimited",
+  },
+  ...ai.permissions.map((permission, index) => {
+    const actions = permission.actions.map(action =>
+      withTranslatedAiActionText(tAll, action),
+    );
+
+    return {
+      children: [
+        {
+          component: (props: ItemAutoFormComponentProps) => (
+            <RoleNumberField
+              {...props}
+              label={t("form.ai.daily_limit")}
+              min={0}
+              unitLabel={t("form.ai.per_day")}
+              unlimitedLabel={t("form.ai.action_default")}
+            />
+          ),
+          id: aiLimitId(index),
+        },
+      ],
+      component: (props: ItemAutoFormComponentProps) => (
+        <RoleSelectField
+          {...props}
+          description={actions.map(action => action.description).join(" ")}
+          items={[
+            {
+              label: permission.defaultGranted
+                ? t("form.ai.grant.default_allowed")
+                : t("form.ai.grant.default_denied"),
+              value: "default",
+            },
+            { label: t("form.ai.grant.allow"), value: "allow" },
+            { label: t("form.ai.grant.deny"), value: "deny" },
+          ]}
+          label={actions.map(action => action.title).join(" · ")}
+          media={value => (
+            <AiActionIcon
+              enabled={
+                value === "allow" ||
+                (value === "default" && permission.defaultGranted)
+              }
+              icon={actions[0]?.icon ?? null}
+            />
+          )}
+          openWhen="allow"
+        />
+      ),
+      id: aiGrantId(index),
+    };
+  }),
 ];
+
+/** A switch row with a fixed label, for the role form's many on/off settings. */
+const switchField =
+  (label: string, description?: string) =>
+  (props: ItemAutoFormComponentProps) => (
+    <RoleSwitchField {...props} description={description} label={label} />
+  );
 
 // One switch per kind in the form; the API takes the list.
 const EDITOR_UPLOAD_FIELD_IDS = {
@@ -454,293 +486,393 @@ export const AdminRoleFormContent = ({
     onSaved?.();
   };
 
+  // The words each row is found by in the dialog's search.
+  const searchText: Record<string, string> = {
+    name: t("form.name"),
+    color: t("form.color"),
+    prefix: `${t("form.prefix")} ${t("form.prefix_desc")}`,
+    allowEditOwnContent: `${t("form.edit_own_content.allow")} ${t("form.edit_own_content.minutes")} ${t("form.edit_own_content.minutes_desc")}`,
+    allowDeleteOwnContent: t("form.delete_own_content.allow"),
+    allowHideOwnContent: t("form.hide_own_content.allow"),
+    allowCloseOwnContent: t("form.close_own_content.allow"),
+    ...Object.fromEntries(
+      EDITOR_UPLOAD_KINDS.map(kind => [
+        EDITOR_UPLOAD_FIELD_IDS[kind],
+        `${t(`form.editor_uploads.${kind}`)} ${t(`form.editor_uploads.${kind}_desc`)}`,
+      ]),
+    ),
+    allowUploadFiles: `${t("form.upload.allow")} ${t("form.upload.total_max_storage")} ${t("form.upload.max_storage_for_submit")} ${t("form.upload.max_storage_for_submit_desc")}`,
+    allowEditPersonalInfo: `${t("form.personal_info.allow_edit")} ${t("form.personal_info.allow_edit_desc")}`,
+    allowUploadAvatar: `${t("form.images.avatar.allow")} ${t("form.images.avatar.max_size")} ${t("form.images.avatar.max_size_desc")}`,
+    allowUploadCover: `${t("form.images.cover.allow")} ${t("form.images.cover.max_size")} ${t("form.images.cover.max_size_desc")}`,
+    allowBrowseAnonymously: `${t("form.browse_anonymously.allow")} ${t("form.browse_anonymously.allow_desc")}`,
+    forceBrowseAnonymously: `${t("form.browse_anonymously.force")} ${t("form.browse_anonymously.force_desc")}`,
+    allowDeleteAccount: `${t("form.delete_account.allow")} ${t("form.delete_account.allow_desc")}`,
+    allowMentions: `${t("form.mentions.allow")} ${t("form.mentions.allow_desc")} ${t("form.mentions.max_per_item")} ${t("form.mentions.max_per_item_desc")}`,
+    maxFollowing: `${t("form.member_follows.max_following")} ${t("form.member_follows.max_following_desc")}`,
+    reactAllow: `${t("form.reactions.allow")} ${t("form.reactions.allow_desc")} ${t("form.reactions.allow_own")} ${t("form.reactions.allow_own_desc")} ${t("form.reactions.per_item")} ${t("form.reactions.per_item_desc")} ${t("form.reactions.per_day")} ${t("form.reactions.per_day_desc")}`,
+    aiUnlimited: `${t("form.ai.unlimited")} ${t("form.ai.unlimited_desc")} ${t("form.ai.monthly_points")} ${t("form.ai.monthly_points_desc")}`,
+    ...Object.fromEntries(
+      (ai?.permissions ?? []).map((permission, index) => [
+        aiGrantId(index),
+        permission.actions
+          .map(action => withTranslatedAiActionText(tAll, action))
+          .map(action => `${action.title} ${action.description}`)
+          .join(" "),
+      ]),
+    ),
+  };
+
+  const categories: RoleSettingsCategory[] = [
+    {
+      icon: IdCardIcon,
+      id: "general",
+      label: t("settings.categories.general"),
+      sections: [
+        {
+          fields: ["name", "color", "prefix"],
+          title: t("settings.sections.identity"),
+        },
+      ],
+    },
+    {
+      icon: PenLineIcon,
+      id: "posting",
+      label: t("settings.categories.posting"),
+      sections: [
+        {
+          description: t("settings.sections.own_content_desc"),
+          fields: [
+            "allowEditOwnContent",
+            "allowDeleteOwnContent",
+            "allowHideOwnContent",
+            "allowCloseOwnContent",
+          ],
+          nested: ["editOwnContentMinutes"],
+          title: t("settings.sections.own_content"),
+        },
+      ],
+    },
+    {
+      icon: ImageUpIcon,
+      id: "media",
+      label: t("settings.categories.media"),
+      sections: [
+        {
+          description: t("settings.sections.in_editors_desc"),
+          fields: EDITOR_UPLOAD_KINDS.map(
+            kind => EDITOR_UPLOAD_FIELD_IDS[kind],
+          ),
+          title: t("settings.sections.in_editors"),
+        },
+        {
+          fields: ["allowUploadFiles"],
+          nested: ["totalMaxStorage", "maxStorageForSubmit"],
+          title: t("settings.sections.file_storage"),
+        },
+      ],
+    },
+    {
+      icon: ShieldUserIcon,
+      id: "profile",
+      label: t("settings.categories.profile"),
+      sections: [
+        {
+          fields: [
+            "allowEditPersonalInfo",
+            "allowUploadAvatar",
+            "allowUploadCover",
+          ],
+          nested: ["maxAvatarSize", "maxCoverSize"],
+          title: t("settings.sections.profile"),
+        },
+        {
+          fields: ["allowBrowseAnonymously", "forceBrowseAnonymously"],
+          title: t("settings.sections.privacy"),
+        },
+        {
+          fields: ["allowDeleteAccount"],
+          title: t("settings.sections.account"),
+        },
+      ],
+    },
+    {
+      icon: UsersRoundIcon,
+      id: "community",
+      label: t("settings.categories.community"),
+      sections: [
+        {
+          fields: ["allowMentions"],
+          nested: ["maxMentionsPerItem"],
+          title: t("settings.sections.mentions"),
+        },
+        {
+          fields: ["maxFollowing"],
+          title: t("settings.sections.following"),
+        },
+        ...(reactions
+          ? [
+              {
+                fields: ["reactAllow"],
+                nested: ["reactAllowOwn", "reactPerItem", "reactPerDay"],
+                title: t("settings.sections.reactions"),
+              },
+            ]
+          : []),
+      ],
+    },
+    ...(ai
+      ? [
+          {
+            icon: SparklesIcon,
+            id: "ai",
+            label: t("settings.categories.ai"),
+            sections: [
+              {
+                fields: ["aiUnlimited"],
+                nested: ["aiMonthlyPoints"],
+                title: t("settings.sections.allowance"),
+              },
+              {
+                description: t.rich("settings.sections.actions_desc", {
+                  link: chunks => (
+                    <Link
+                      className="text-foreground font-medium underline-offset-4 hover:underline"
+                      to="/admin/core/ai/actions"
+                    >
+                      {chunks}
+                    </Link>
+                  ),
+                }),
+                fields: ai.permissions.map((_, index) => aiGrantId(index)),
+                nested: ai.permissions.map((_, index) => aiLimitId(index)),
+                title: t("settings.sections.actions"),
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
+
   return (
     <AutoForm
+      // The layout's footer sits flush under the scrolling body.
+      className="gap-0"
       fields={[
         {
           component: props => (
-            <AutoFormInput label={t("form.name")} multiLang {...props} />
+            <RoleControlField
+              control={<AutoFormInput {...props} multiLang />}
+              controlClassName={MULTI_LANG_INLINE_CLASS_NAME}
+              label={t("form.name")}
+            />
           ),
           id: "name",
-          tab: "general",
         },
         {
           component: props => (
-            <AutoFormColor
-              allowRemoveColor
+            <RoleControlField
+              control={<AutoFormColor allowRemoveColor {...props} />}
               label={t("form.color")}
-              {...props}
             />
           ),
           id: "color",
-          tab: "general",
         },
         {
           component: props => (
-            <AutoFormEmojiIcon
-              allowRemove
+            <RoleControlField
+              control={
+                <AutoFormEmojiIcon allowRemove {...props} description="" />
+              }
+              description={t("form.prefix_desc")}
               label={t("form.prefix")}
-              {...props}
             />
           ),
           id: "prefix",
-          tab: "general",
         },
         ...EDITOR_UPLOAD_KINDS.map(kind => ({
-          component: (props: ItemAutoFormComponentProps) => (
-            <AutoFormSwitch
-              {...props}
-              description={t(`form.editor_uploads.${kind}_desc`)}
-              label={t(`form.editor_uploads.${kind}`)}
-            />
+          component: switchField(
+            t(`form.editor_uploads.${kind}`),
+            t(`form.editor_uploads.${kind}_desc`),
           ),
           id: EDITOR_UPLOAD_FIELD_IDS[kind],
-          tab: "content",
         })),
         {
           children: [
             {
               component: props => (
-                <AutoFormNullableNumber
+                <RoleNumberField
+                  {...props}
                   label={t("form.upload.total_max_storage")}
                   min={0}
-                  orLabel={t("form.upload.or")}
-                  toggleLabel={t("form.upload.unlimited")}
                   unitLabel={t("form.upload.in_unit")}
-                  {...props}
+                  unlimitedLabel={t("form.upload.unlimited")}
                 />
               ),
               id: "totalMaxStorage",
             },
             {
               component: props => (
-                <AutoFormNullableNumber
+                <RoleNumberField
+                  {...props}
                   label={t("form.upload.max_storage_for_submit")}
                   min={0}
-                  orLabel={t("form.upload.or")}
-                  toggleLabel={t("form.upload.unlimited")}
                   unitLabel={t("form.upload.in_unit")}
-                  {...props}
+                  unlimitedLabel={t("form.upload.unlimited")}
                 />
               ),
               id: "maxStorageForSubmit",
             },
           ],
-          component: props => (
-            <AutoFormSwitch label={t("form.upload.allow")} {...props} />
-          ),
+          component: switchField(t("form.upload.allow")),
           id: "allowUploadFiles",
-          tab: "content",
         },
         {
           children: [
             {
               component: props => (
-                <AutoFormNullableNumber
+                <RoleNumberField
+                  {...props}
                   label={t("form.edit_own_content.minutes")}
                   max={ROLE_EDIT_OWN_CONTENT_MAX_MINUTES}
                   min={1}
-                  orLabel={t("form.edit_own_content.or")}
                   resumeValue={60}
-                  step={1}
-                  toggleLabel={t("form.edit_own_content.unlimited")}
                   unitLabel={t("form.edit_own_content.in_unit")}
-                  {...props}
+                  unlimitedLabel={t("form.edit_own_content.unlimited")}
                 />
               ),
               id: "editOwnContentMinutes",
             },
           ],
-          component: props => (
-            <AutoFormSwitch
-              {...props}
-              label={t("form.edit_own_content.allow")}
-            />
-          ),
+          component: switchField(t("form.edit_own_content.allow")),
           id: "allowEditOwnContent",
-          tab: "content",
         },
         {
-          component: props => (
-            <AutoFormSwitch
-              {...props}
-              label={t("form.delete_own_content.allow")}
-            />
-          ),
+          component: switchField(t("form.delete_own_content.allow")),
           id: "allowDeleteOwnContent",
-          tab: "content",
         },
         {
-          component: props => (
-            <AutoFormSwitch
-              {...props}
-              label={t("form.hide_own_content.allow")}
-            />
-          ),
+          component: switchField(t("form.hide_own_content.allow")),
           id: "allowHideOwnContent",
-          tab: "content",
         },
         {
-          component: props => (
-            <AutoFormSwitch
-              {...props}
-              label={t("form.close_own_content.allow")}
-            />
-          ),
+          component: switchField(t("form.close_own_content.allow")),
           id: "allowCloseOwnContent",
-          tab: "content",
         },
         {
           children: [
             {
               component: props => (
-                <AutoFormNullableNumber
+                <RoleNumberField
+                  {...props}
                   label={t("form.mentions.max_per_item")}
                   max={ROLE_MAX_MENTIONS_PER_ITEM}
                   min={1}
-                  orLabel={t("form.mentions.or")}
                   resumeValue={ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM}
-                  step={1}
-                  toggleLabel={t("form.mentions.unlimited")}
                   unitLabel={t("form.mentions.in_unit")}
-                  {...props}
+                  unlimitedLabel={t("form.mentions.unlimited")}
                 />
               ),
               id: "maxMentionsPerItem",
             },
           ],
-          component: props => (
-            <AutoFormSwitch
-              {...props}
-              description={t("form.mentions.allow_desc")}
-              label={t("form.mentions.allow")}
-            />
+          component: switchField(
+            t("form.mentions.allow"),
+            t("form.mentions.allow_desc"),
           ),
           id: "allowMentions",
-          tab: "content",
         },
         {
-          component: props => (
-            <AutoFormSwitch
-              {...props}
-              description={t("form.personal_info.allow_edit_desc")}
-              label={t("form.personal_info.allow_edit")}
-            />
+          component: switchField(
+            t("form.personal_info.allow_edit"),
+            t("form.personal_info.allow_edit_desc"),
           ),
           id: "allowEditPersonalInfo",
-          tab: "profile",
         },
         {
           component: props => (
-            <AutoFormNullableNumber
+            <RoleNumberField
+              {...props}
               label={t("form.member_follows.max_following")}
               max={ROLE_MAX_FOLLOWING}
               min={1}
-              orLabel={t("form.member_follows.or")}
               resumeValue={ROLE_DEFAULT_MAX_FOLLOWING}
-              step={1}
-              toggleLabel={t("form.member_follows.unlimited")}
               unitLabel={t("form.member_follows.in_unit")}
-              {...props}
+              unlimitedLabel={t("form.member_follows.unlimited")}
             />
           ),
           id: "maxFollowing",
-          tab: "profile",
         },
         {
-          component: props => (
-            <AutoFormSwitch
-              {...props}
-              description={t("form.delete_account.allow_desc")}
-              label={t("form.delete_account.allow")}
-            />
+          component: switchField(
+            t("form.delete_account.allow"),
+            t("form.delete_account.allow_desc"),
           ),
           id: "allowDeleteAccount",
-          tab: "profile",
         },
         {
-          component: props => (
-            <AutoFormSwitch
-              {...props}
-              description={t("form.browse_anonymously.allow_desc")}
-              label={t("form.browse_anonymously.allow")}
-            />
+          component: switchField(
+            t("form.browse_anonymously.allow"),
+            t("form.browse_anonymously.allow_desc"),
           ),
           id: "allowBrowseAnonymously",
-          tab: "profile",
         },
         {
-          component: props => (
-            <AutoFormSwitch
-              {...props}
-              description={t("form.browse_anonymously.force_desc")}
-              label={t("form.browse_anonymously.force")}
-            />
+          component: switchField(
+            t("form.browse_anonymously.force"),
+            t("form.browse_anonymously.force_desc"),
           ),
           id: "forceBrowseAnonymously",
-          tab: "profile",
         },
         {
           children: [
             {
               component: props => (
-                <AutoFormNumber
+                <RoleNumberField
+                  {...props}
                   label={t("form.images.avatar.max_size")}
                   max={ROLE_IMAGE_SIZE_MAX_KB}
                   min={1}
-                  step={1}
                   unitLabel={t("form.images.in_unit")}
-                  {...props}
                 />
               ),
               id: "maxAvatarSize",
             },
           ],
-          component: props => (
-            <AutoFormSwitch label={t("form.images.avatar.allow")} {...props} />
-          ),
+          component: switchField(t("form.images.avatar.allow")),
           id: "allowUploadAvatar",
-          tab: "profile",
         },
         {
           children: [
             {
               component: props => (
-                <AutoFormNumber
+                <RoleNumberField
+                  {...props}
                   label={t("form.images.cover.max_size")}
                   max={ROLE_IMAGE_SIZE_MAX_KB}
                   min={1}
-                  step={1}
                   unitLabel={t("form.images.in_unit")}
-                  {...props}
                 />
               ),
               id: "maxCoverSize",
             },
           ],
-          component: props => (
-            <AutoFormSwitch label={t("form.images.cover.allow")} {...props} />
-          ),
+          component: switchField(t("form.images.cover.allow")),
           id: "allowUploadCover",
-          tab: "profile",
         },
         ...(ai ? aiFields(ai, t, tAll) : []),
         ...(reactions ? roleReactionsFields(t) : []),
       ]}
       formSchema={formSchema}
+      layout={rendered => (
+        <RoleSettingsLayout
+          categories={categories}
+          rendered={rendered}
+          searchText={searchText}
+          submitLabel={t(`${data ? "edit" : "create"}.submit`)}
+        />
+      )}
       onSubmit={onSubmit}
-      submitButtonProps={{
-        children: t(`${data ? "edit" : "create"}.submit`),
-      }}
-      tabs={[
-        { label: t("tabs.general"), value: "general" },
-        { label: t("tabs.content"), value: "content" },
-        { label: t("tabs.profile"), value: "profile" },
-        ...(ai ? [{ label: t("tabs.ai"), value: "ai" }] : []),
-        ...(reactions
-          ? [{ label: t("tabs.reactions"), value: "reactions" }]
-          : []),
-      ]}
     />
   );
 };

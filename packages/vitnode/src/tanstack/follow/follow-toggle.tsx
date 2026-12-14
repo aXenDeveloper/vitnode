@@ -415,6 +415,7 @@ export const FollowToggle = ({
   messages = "core.follow",
   onToggle,
   pending,
+  size = "sm",
   variant,
 }: {
   beat: FollowBeat;
@@ -428,6 +429,8 @@ export const FollowToggle = ({
   onToggle: () => void;
   /** The toggle's own request in flight, if any. */
   pending: "follow" | "unfollow" | null;
+  /** Button height: `"sm"` (32px, default) or `"default"` (36px). */
+  size?: "default" | "sm";
   variant: "default" | "outline";
 }) => {
   const t = useTranslations(messages);
@@ -498,8 +501,12 @@ export const FollowToggle = ({
       {...props}
       aria-label={following ? t("following") : t("follow")}
       // The label carries its own spacing, so an empty one leaves a square.
-      className={cn("gap-0 px-1.75", props.className)}
-      size="sm"
+      className={cn(
+        "gap-0",
+        size === "default" ? "px-2.5" : "px-1.75",
+        props.className,
+      )}
+      size={size}
     >
       <MotionFeatures withLayoutAndDrag>
         {glyphNode}

@@ -4,9 +4,7 @@ description: 'Call the Vercel AI SDK directly in VitNode API routes: resolve a m
 icon: Bot
 ---
 
-import { ImgDocs } from '@/components/fumadocs/img'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
-import routing from './ai-registry-routing.svg'
 
 VitNode uses the [Vercel AI SDK](https://ai-sdk.dev). Resolve a model from `c.get("ai")` and call the native SDK functions with it.
 
@@ -20,12 +18,6 @@ VitNode uses the [Vercel AI SDK](https://ai-sdk.dev). Resolve a model from `c.ge
   it with `c.get("ai").run()`. Keep direct SDK calls for internal tooling you
   fully control.
 </Callout>
-
-<ImgDocs
-  src={routing}
-  alt="Request passing through c.get('ai') model registry and invoking AI SDK functions"
-  withoutBackground
-/>
 
 ## Model resolvers
 

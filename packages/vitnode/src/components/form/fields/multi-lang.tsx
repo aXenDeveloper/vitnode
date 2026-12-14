@@ -209,7 +209,10 @@ export const MultiLangLabel = ({
   if (!label && !canSelect) return null;
 
   return (
-    <div className="flex items-center gap-2 *:data-[slot=auto-form-label-row]:flex-1">
+    <div
+      className="flex items-center gap-2 *:data-[slot=auto-form-label-row]:flex-1"
+      data-slot="auto-form-multi-lang-label"
+    >
       {!!label && (
         <AutoFormLabel
           className={hasTipContent(tip) ? undefined : "flex-1"}

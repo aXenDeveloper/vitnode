@@ -3,6 +3,8 @@ import type { LucideIcon } from 'lucide-react'
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { PluginSlug } from '@/site/plugins/slugs'
 
+export type PluginTone = 'ps-amber' | 'ps-azure' | 'ps-jade' | 'ps-rose'
+
 /**
  * Where a fragment stands in a collage, in percent of the collage's width:
  * `y` too, so a place keeps its meaning whatever the collage's height.
@@ -42,7 +44,7 @@ export interface Feature {
   title: string
 }
 
-/** A title with its marked words: `{mark}` in `title` is where `mark` goes. */
+/** A title with its muted/accented words: `{mark}` in `title` is where `mark` goes. */
 export interface MarkedTitle {
   mark: string
   title: string
@@ -107,26 +109,32 @@ export type PairCard = MarkedTitle &
     tone: 'dark' | 'light' | 'night'
   }
 
-/** A question a visitor has before installing, answered in a few lines. */
 export interface Question {
   answer: string
   key: string
   question: string
 }
 
-/** One row of the "VitNode plugin vs alternatives" table. */
 export interface ComparisonRow {
   alternative: string
   criterion: string
+  Icon: LucideIcon
+  tone: PluginTone
   vitnode: string
 }
 
-export interface ComparisonSpec extends MarkedTitle {
+export interface MigrationSpec extends MarkedTitle {
   alternativeLabel: string
-  eyebrow: string
   lead: string
   rows: readonly ComparisonRow[]
   vitnodeLabel: string
+}
+
+/** One flanking tile in the /plugins-style 7-tile hero dock (3 left + plugin + 3 right). */
+export interface HeroDockTile {
+  Icon: LucideIcon
+  key: string
+  tone: PluginTone
 }
 
 /** One spot on the stage: its pill, the pieces it brings forward and a line on them. */
@@ -135,7 +143,7 @@ export interface StageHighlight {
   Icon: LucideIcon
   key: string
   label: string
-  /** Ids of the stage's pieces; a pill whose pieces are all hidden at a width is hidden too. */
+  /** Ids of the pieces to bring forward. */
   pieces: readonly string[]
 }
 
@@ -149,31 +157,37 @@ export interface StageSpec extends CollageSpec {
 export interface PluginPageContent {
   add: MarkedTitle & {
     caption: string
-    /** The registration in both config files, under the install command. */
-    configSnippet: string
-    /** What a visitor asks before installing, under the block. */
     faq: readonly Question[]
-    /** The package with its tag, as `bun add` takes it. */
-    package: string
+    firstStep: string
     /** Tabby: knocking a draft off `perch` (a fragment), or giving reactions. */
     pet: { kind: 'knock'; perch: FragmentCut } | { kind: 'reactor' }
     text: string
   }
-  comparison: ComparisonSpec
   /** The splat under /docs. */
   guide: string
   hero: {
+    /** Six flanking tiles around the plugin's center tile in the /plugins-style dock. */
+    dock: readonly [
+      HeroDockTile,
+      HeroDockTile,
+      HeroDockTile,
+      HeroDockTile,
+      HeroDockTile,
+      HeroDockTile,
+    ]
+    installLabel: string
     lead: string
-    /** The headline's two lines; `{mark}` in the second is where `mark` goes. */
+    /** The headline's two lines, styled like /plugins (`Line 1.` + muted `Line 2.`). */
     lines: readonly [string, string]
     /** The label of the button to the plugin running on this site. */
     live: string
-    mark: string
   }
   included: MarkedTitle & {
+    eyebrow: string
     items: readonly Feature[]
     text: string
   }
+  migration: MigrationSpec
   /** The way to the other plugin, under "Add it". */
   other: { line: string; link: string; slug: PluginSlug }
   pair: MarkedTitle & {

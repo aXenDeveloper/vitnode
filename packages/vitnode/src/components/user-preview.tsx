@@ -72,7 +72,7 @@ const useWarmPreview = (nameCode: string) => {
 const UserPreviewPopup = ({ nameCode }: { nameCode: string | undefined }) => (
   <HoverCardContent
     align="start"
-    className="w-72 overflow-hidden p-0 sm:w-80"
+    className="w-72 overflow-hidden p-0 sm:w-90"
     side="bottom"
   >
     <HoverCardViewport>
@@ -188,7 +188,7 @@ const UserPreviewSheet = ({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-2.5 z-10 mx-auto h-1.5 w-12 rounded-full bg-black/25 dark:bg-white/40"
+          className="pointer-events-none absolute inset-x-0 top-2.5 z-10 mx-auto h-1.5 w-12 rounded-full bg-white/85 ring-1 ring-black/15"
         />
         <div className="mx-auto w-full max-w-md overflow-y-auto">
           {hasOpened ? (

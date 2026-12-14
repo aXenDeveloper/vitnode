@@ -1,11 +1,12 @@
-// Every claim here was checked against plugins/blog/src/content/*,
-// plugins/blog/src/views/admin/article/editor (AI review), the Content
-// Engine's delivery (localized slugs, hreflang) and
-// apps/web/content/docs/guides/blog.mdx.
 import {
+  Blocks,
   CalendarClock,
   ClipboardCheck,
+  CodeXml,
+  Coins,
+  CreditCard,
   Globe,
+  History,
   KeyRound,
   Languages,
   LayoutList,
@@ -15,11 +16,8 @@ import {
   MessagesSquare,
   Newspaper,
   PanelsTopLeft,
-  Search,
-  ShieldCheck,
   SmilePlus,
   Sparkles,
-  Users,
   UsersRound,
 } from 'lucide-react'
 
@@ -101,136 +99,142 @@ const piece = (
 
 export const BLOG_PAGE: PluginPageContent = {
   add: {
-    caption:
-      'Press Tabby to swat another rejected draft off the desk. The plugin keeps the last 20 versions of yours.',
-    configSnippet: `// vitnode.config.ts
-plugins: [blogPlugin()]
-// vitnode.api.config.ts
-plugins: [blogApiPlugin()]`,
+    caption: 'Tap Tabby for a second opinion on that draft.',
+    firstStep:
+      'In AdminCP, open Blog → Categories, then publish your first article.',
     faq: [
       {
+        key: 'authors',
+        question: 'Can two people share a byline?',
         answer:
-          'Yes. This site runs the same plugin right now. Open the blog here to read an article, its threaded comments and table of contents before installing anything.',
-        key: 'try',
-        question: 'Can I try it first?',
+          'Yes. Add your co-authors to the same article so everyone gets credit.',
       },
       {
+        key: 'drafts',
+        question: 'Can I review a post before it goes live?',
         answer:
-          'The plugin is open source under the MIT licence, so you can fork it or have your AI agent build on it. Reader accounts live in VitNode itself, and removing the blog leaves every account and role untouched.',
-        key: 'change',
-        question: 'Can I change it, or take it out later?',
+          'Yes. Save a draft and have an editor review it before publishing.',
+      },
+      {
+        key: 'schedule',
+        question: 'Do I have to be online to publish?',
+        answer:
+          'No. Schedule the article for later. Make sure scheduled jobs are running in your app.',
       },
     ],
-    mark: 'Add it',
-    package: '@vitnode/blog@canary',
+    mark: 'Write your first post.',
     pet: { kind: 'knock', perch: CUTS.actions },
-    text: 'Install the package, add two lines to your config and run a migration — or hand the whole job to your AI agent with one prompt.',
-    title: 'On npm today. {mark} to your app.',
-  },
-  comparison: {
-    alternativeLabel: 'WordPress, Ghost or Substack',
-    eyebrow: 'Why switch',
-    lead: 'Standalone CMS platforms force a second login for comments, brittle translation plugins, and extra monthly bills. @vitnode/blog shares your app, accounts and database.',
-    mark: 'without a second CMS',
-    rows: [
-      {
-        alternative:
-          'Disqus embeds or a separate reader account nobody creates',
-        criterion: 'Reader accounts & comments',
-        vitnode:
-          'Readers comment, react and follow with the account they already use on your site',
-      },
-      {
-        alternative:
-          'Paid multilingual plugins duplicating posts and breaking URLs',
-        criterion: 'Multi-language & SEO',
-        vitnode:
-          'Per-field language switch, localised slugs, hreflang tags and AI “Translate missing fields” built in',
-      },
-      {
-        alternative:
-          'Copy-pasting drafts into Google Docs or ChatGPT for feedback',
-        criterion: 'Editorial workflow',
-        vitnode:
-          'Live co-author cursors, 20 saved revisions, signed preview links and built-in AI article review',
-      },
-      {
-        alternative:
-          'PHP themes or rigid hosted templates you cannot deeply extend',
-        criterion: 'Customisation',
-        vitnode:
-          'TypeScript + React + Drizzle source code your team or AI coding agent can modify cleanly',
-      },
-      {
-        alternative:
-          'Per-tier hosting fees or 5–10% platform cuts on paid posts',
-        criterion: 'Licence & revenue cut',
-        vitnode: '$0 licence under MIT · 0% revenue cut',
-      },
-    ],
-    title: 'Editorial publishing, {mark}.',
-    vitnodeLabel: '@vitnode/blog',
+    text: 'Start with an AI agent or follow the steps yourself.',
+    title: 'Add Blog. {mark}',
   },
   guide: 'guides/blog',
   hero: {
-    lead: 'Skip the separate CMS and the comment section nobody signs in to. Drafts, co-authors editing at once, an AI review before you publish and a translation for every field all run inside your VitNode app, where readers already have an account to comment and follow with.',
-    lines: ['The blog is ready.', 'The article is {mark}'],
-    live: 'See it on this site',
-    mark: 'your job.',
+    dock: [
+      { Icon: Languages, key: 'i18n', tone: 'ps-azure' },
+      { Icon: UsersRound, key: 'coauthors', tone: 'ps-amber' },
+      { Icon: ClipboardCheck, key: 'review', tone: 'ps-jade' },
+      { Icon: CalendarClock, key: 'schedule', tone: 'ps-rose' },
+      { Icon: Blocks, key: 'widgets', tone: 'ps-azure' },
+      { Icon: CreditCard, key: 'supporters', tone: 'ps-jade' },
+    ],
+    installLabel: 'Install Blog',
+    lead: 'Write together, translate with AI and publish right inside your app. No more emailing final_final_v7.docx.',
+    lines: ['One blog.', 'Many languages.'],
+    live: 'Read the blog',
   },
   included: {
+    eyebrow: 'Included with VitNode',
     items: [
       {
         Icon: Globe,
         key: 'seo',
-        text: 'Each article ships with a title, a description, a share image from its cover and a sitemap entry.',
-        title: 'Ready for search engines',
-      },
-      {
-        Icon: Languages,
-        key: 'languages',
-        text: 'Each translation has its own address, and search engines are told which language is which.',
-        title: 'An address per language',
+        title: 'Local search',
+        text: 'Tell search engines which version of an article matches each language.',
       },
       {
         Icon: Link2,
         key: 'redirects',
-        text: 'Rename an article and the old address sends readers to the new one.',
-        title: 'Old addresses keep working',
+        title: 'Working bookmarks',
+        text: 'Change an article’s address in VitNode and the previous one redirects readers.',
+      },
+      {
+        Icon: CreditCard,
+        key: 'paywall',
+        title: 'Members-only posts',
+        text: 'Limit categories by role and connect Stripe for paid memberships.',
       },
       {
         Icon: KeyRound,
-        key: 'account',
-        text: 'Readers comment and react with the account they already use on your site.',
-        title: 'One account',
+        key: 'sso',
+        title: 'Familiar sign-in',
+        text: 'Readers can use passkeys or a sign-in provider you enable.',
       },
       {
-        Icon: ShieldCheck,
-        key: 'moderation',
-        text: 'A reported article or comment lands with your moderators, who can hide it.',
-        title: 'Moderation',
+        Icon: History,
+        key: 'history',
+        title: 'A way back',
+        text: 'Review changes and restore an earlier draft when yesterday’s headline was better.',
       },
       {
-        Icon: Users,
-        key: 'roles',
-        text: 'Each category decides who can read it. Staff permissions decide who writes.',
-        title: 'Roles',
+        Icon: CodeXml,
+        key: 'agents',
+        title: 'Custom fields',
+        text: 'Ask your coding agent to add a recipe card or a product link using the Content Engine.',
       },
     ],
-    mark: 'come with it',
-    text: 'The blog stands on the same base as every VitNode plugin, so nobody has to set these up.',
-    title: 'Search engines, accounts and moderation {mark}.',
+    mark: 'Already connected.',
+    title: 'Your app and blog. {mark}',
+    text: 'Blog uses the same accounts, permissions and search as the rest of your app.',
+  },
+  migration: {
+    alternativeLabel: 'Separate publishing tools',
+    lead: 'A reader finds your guide, asks a question and tries the feature. They never have to leave your site or create a second account.',
+    mark: 'your site',
+    title: 'Keep readers on {mark}',
+    vitnodeLabel: 'VitNode Blog',
+    rows: [
+      {
+        Icon: UsersRound,
+        tone: 'ps-azure',
+        criterion: 'Reader access',
+        alternative: 'Your blog may ask customers to sign up again to comment.',
+        vitnode: 'Signed-in customers can join the discussion straight away.',
+      },
+      {
+        Icon: Globe,
+        tone: 'ps-jade',
+        criterion: 'Discovery',
+        alternative: 'Your best guides may be missing from app search.',
+        vitnode:
+          'Published stories appear in site search and get a link for each language.',
+      },
+      {
+        Icon: Languages,
+        tone: 'ps-amber',
+        criterion: 'Editorial time',
+        alternative:
+          'Editors copy updates between documents and translation tools.',
+        vitnode: 'Work in one draft and use AI to fill missing translations.',
+      },
+      {
+        Icon: Coins,
+        tone: 'ps-rose',
+        criterion: 'Running costs',
+        alternative:
+          'A separate CMS can mean hosting, seats and paid extensions.',
+        vitnode: 'No VitNode license fee per editor or article.',
+      },
+    ],
   },
   other: {
-    line: 'Want discussions next to the articles? The forum plugin uses the same accounts, so nobody signs up twice.',
-    link: 'See the forum plugin',
+    line: 'Give readers a place to ask the questions that deserve a whole thread.',
+    link: 'Explore Forum',
     slug: 'forum',
   },
   pair: {
     cards: [
       {
         collage: {
-          // From 64rem up about as tall as the language card beside it.
           height: { lg: 48.5, sm: 84 },
           pieces: [
             piece('header', {
@@ -258,35 +262,35 @@ plugins: [blogApiPlugin()]`,
         eyebrow: 'Under every article',
         features: [
           {
-            Icon: SmilePlus,
-            key: 'reactions',
-            text: 'One press says it was good. The counts stand under the article and under every comment.',
-            title: 'Reactions',
-          },
-          {
             Icon: MessagesSquare,
             key: 'comments',
-            text: 'Replies nest under the comment they answer. Readers sort the lot by oldest, newest or most points.',
-            title: 'Threaded comments',
+            text: 'Highlight a sentence and quote it in a reply. Even a long debate keeps its context.',
+            title: 'Quote a passage',
+          },
+          {
+            Icon: SmilePlus,
+            key: 'reactions',
+            text: 'Sort by reaction points and review changes to edited comments.',
+            title: 'Helpful replies first',
           },
           {
             Icon: Languages,
             key: 'translated',
-            text: 'With AI set up, a comment written in one language shows up translated. Show original brings back what was written.',
-            title: 'In the reader’s language',
+            text: 'Comments stay together across translations of the same story.',
+            title: 'One discussion',
           },
         ],
         id: 'talk',
-        lead: 'Reactions, sharing, following and threaded comments sit under each article. Readers use the account they already have on your site.',
-        mark: 'opinions',
-        title: 'Readers will have {mark}. There is a place for them.',
+        lead: 'Readers can ask a follow-up right under the story with their existing account.',
+        mark: 'Same login.',
+        title: 'New comments. {mark}',
         tone: 'night',
       },
       {
         demo: {
           byline: 'Guides',
           kind: 'article',
-          note: 'Each language gets its own address and hreflang tag.',
+          note: 'Each translation has its own address. Try a different language.',
           switchLabel: 'Article language',
           variants: [
             {
@@ -302,7 +306,7 @@ plugins: [blogApiPlugin()]`,
               label: 'PL',
               excerpt:
                 'Dwanaście godzin w lodówce i grube mielenie. Oto przepis i wyzwanie na weekend.',
-              path: '/pl/blog/article/sezon-cold-brew',
+              path: '/pl/blog/artykul/sezon-cold-brew',
               text: 'Nadchodzi sezon na cold brew',
             },
             {
@@ -320,33 +324,33 @@ plugins: [blogApiPlugin()]`,
           {
             Icon: Languages,
             key: 'fields',
-            text: 'Title, address, text and cover description each keep their own translation.',
-            title: 'A switch on every field',
+            text: 'Edit the title, address, body and cover description for each language.',
+            title: 'Local details',
           },
           {
             Icon: Sparkles,
             key: 'fill',
-            text: 'With AI set up, Translate missing fields fills in a language and keeps the formatting.',
-            title: 'Translate the rest',
+            text: 'Fill in missing translations or refresh outdated ones while keeping the formatting.',
+            title: 'AI translation',
           },
           {
             Icon: ClipboardCheck,
-            key: 'review',
-            text: 'AI review lists what is worth fixing in clarity, completeness, structure and tone.',
-            title: 'A second opinion',
+            key: 'budget',
+            text: 'Choose a monthly AI budget and set an allowance for each role.',
+            title: 'Spending limits',
           },
         ],
         id: 'languages',
-        lead: 'The title, the address, the text and the cover description each have a language switch, and each translation gets its own address. A language you have not written yet shows the default one.',
-        mark: 'every language',
-        title: 'Write it once. Publish it in {mark}.',
-        tone: 'night',
+        lead: 'Keep every version in the same draft. Readers can share a link in their own language.',
+        mark: 'Share it locally.',
+        title: 'Write it once. {mark}',
+        tone: 'light',
       },
     ],
-    eyebrow: 'After you publish',
-    mark: 'in every language',
-    text: 'Readers answer under the article, and each of them reads it in their own language.',
-    title: 'Talked about, {mark}.',
+    eyebrow: 'After you hit publish',
+    mark: 'In more languages.',
+    text: 'A guide can start a discussion in English, Polish and German without splitting your audience.',
+    title: 'One conversation. {mark}',
   },
   source: `${REPOSITORY_URL}/tree/canary/plugins/blog`,
   splits: [
@@ -377,29 +381,29 @@ plugins: [blogApiPlugin()]`,
         {
           Icon: Newspaper,
           key: 'newest',
-          text: 'The latest article leads with its cover, its categories and its authors. Every category has a page of its own.',
-          title: 'Newest first',
+          text: 'Your six newest stories lead the page with their cover images.',
+          title: 'Latest stories',
         },
         {
           Icon: ListTree,
           key: 'contents',
-          text: 'On this page lists the headings and marks the part being read.',
-          title: 'A table of contents',
+          text: 'Show reading time and let readers jump straight to a section.',
+          title: 'On this page',
         },
         {
-          Icon: Search,
-          key: 'search',
-          text: 'Every published article lands in the site search, including the one from last spring you only half remember.',
-          title: 'Search',
+          Icon: Blocks,
+          key: 'widgets',
+          text: 'Add a product link below a guide without asking a developer.',
+          title: 'Custom widgets',
         },
       ],
       id: 'readers',
-      mark: 'organised',
+      mark: 'Right in your app.',
       paragraphs: [
-        'The blog page and the article pages come with the plugin. The newest article takes the large cover and the older ones line up behind it.',
-        'Above each article stand the categories, the authors, the date and the reading time. The reading time is honest, even when the answer is one minute.',
+        'A reader looking for help can find your guides in the same search they already use.',
+        'After the last paragraph, give them a useful next step. A setup guide could link straight to the feature it explains.',
       ],
-      title: 'A front page that makes you look {mark}.',
+      title: 'A place for your stories. {mark}',
     },
     {
       collage: {
@@ -423,34 +427,34 @@ plugins: [blogApiPlugin()]`,
           }),
         ],
       },
-      eyebrow: 'For writers',
+      eyebrow: 'For editorial teams',
       features: [
-        {
-          Icon: CalendarClock,
-          key: 'schedule',
-          text: 'Pick a date and close the laptop. The article goes out on its own.',
-          title: 'Publish later',
-        },
         {
           Icon: UsersRound,
           key: 'together',
-          text: 'Co-authors edit one article at the same time and see each other’s cursor, like Ewa and Piotr here.',
-          title: 'Write together',
+          text: 'See where teammates are working and let the editor save your draft.',
+          title: 'Live cursors',
+        },
+        {
+          Icon: CalendarClock,
+          key: 'schedule',
+          text: 'Check the mobile preview, share a private link and schedule publication.',
+          title: 'Preview and schedule',
         },
         {
           Icon: ListFilter,
           key: 'list',
-          text: 'Search by title, filter by status or visibility. The draft you forgot about is one filter away.',
-          title: 'One list of everything',
+          text: 'Reuse a post as a new draft or restore an earlier version.',
+          title: 'Draft history',
         },
       ],
       id: 'writers',
-      mark: 'drafts',
+      mark: 'One draft.',
       paragraphs: [
-        'Every article lives in one list in the admin panel, with its authors and its status. A draft stays out of readers’ sight until you publish it or schedule it for later.',
-        'A private preview link shows a draft before readers get it. The plugin also keeps the last 20 saved versions of each article, for the morning after a bold edit.',
+        'Write, translate and review together. Check the cover description and missing languages before publishing.',
+        'Regretting that 2 a.m. edit? Roll back to yesterday’s version.',
       ],
-      title: 'Drafts stay {mark} until you say so.',
+      title: 'Two writers. {mark}',
     },
   ],
   stage: {
@@ -459,38 +463,38 @@ plugins: [blogApiPlugin()]`,
       {
         Icon: PanelsTopLeft,
         caption:
-          'Categories, authors, the date and the reading time on top, and On this page beside the text.',
+          'Show who wrote the story, how long it takes to read and how to jump to a section.',
         key: 'article',
-        label: 'Article page',
+        label: 'Article',
         pieces: ['header', 'toc'],
       },
       {
         Icon: Newspaper,
         caption:
-          'The newest article leads with its cover, and every article turns up in the site search.',
+          'The newest stories get the front page. Search keeps the rest within reach.',
         key: 'front',
-        label: 'Front page',
+        label: 'Feed',
         pieces: ['card', 'search'],
       },
       {
         Icon: Languages,
         caption:
-          'Title, address, text and cover description each have their own language switch.',
+          'Edit the headline, address and story in each language without leaving the draft.',
         key: 'editor',
-        label: 'Language editor',
+        label: 'Editor',
         pieces: ['form'],
       },
       {
         Icon: LayoutList,
         caption:
-          'Drafts and published articles in one list, with their authors and their status.',
+          'See what’s still a draft, what’s scheduled and what readers can see now.',
         key: 'list',
-        label: 'Article list',
+        label: 'Posts',
         pieces: ['table'],
       },
     ],
     overview:
-      'Real pieces of the blog running on this site. Pick one to bring it forward.',
+      'Pick a view to follow a story from the editor to the front page.',
     pieces: [
       piece('header', {
         depth: 6,
@@ -512,7 +516,12 @@ plugins: [blogApiPlugin()]`,
         sm: { w: 32, x: 0, y: 47 },
         z: 5,
       }),
-      piece('search', { depth: 20, lg: { w: 19, x: 3, y: 0.5 }, z: 5 }),
+      piece('search', {
+        depth: 20,
+        lg: { w: 19, x: 3, y: 0.5 },
+        sm: { w: 44, x: 0, y: 36 },
+        z: 5,
+      }),
     ],
   },
 }

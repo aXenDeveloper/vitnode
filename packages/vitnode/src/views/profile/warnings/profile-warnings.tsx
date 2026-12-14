@@ -13,7 +13,6 @@ import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   Empty,
@@ -65,7 +64,7 @@ const StandingConfirmContent = React.lazy(
   async () => await import("./standing-confirm-content"),
 );
 
-const VISIBLE_ENTRIES = 4;
+const VISIBLE_ENTRIES = 3;
 
 const RowAction = ({
   entry,
@@ -292,11 +291,14 @@ const StandingCard = ({
   const showHistory = visible.length > 0 || standing.hiddenWarnings > 0;
 
   return (
-    <Card aria-labelledby={titleId} className="h-fit" role="region">
-      <CardContent className="flex flex-col gap-5">
+    <section
+      aria-labelledby={titleId}
+      className="bg-muted/40 flex flex-col rounded-xl border"
+    >
+      <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-1">
           <h2
-            className="text-foreground flex items-center gap-3 text-2xl font-semibold text-balance tabular-nums"
+            className="text-foreground flex items-center gap-3 text-lg font-semibold text-balance tabular-nums"
             id={titleId}
           >
             {t.rich("points_animated", {
@@ -304,7 +306,7 @@ const StandingCard = ({
               n: () => (
                 <span
                   className={cn(
-                    "flex h-12 min-w-12 shrink-0 items-center justify-center rounded-full px-3",
+                    "flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2.5",
                     suspension
                       ? ["bg-destructive/15", FEEDBACK_TONE_TEXT.destructive]
                       : standing.activePoints > 0
@@ -347,10 +349,10 @@ const StandingCard = ({
             ) : null}
           </div>
         ) : null}
-      </CardContent>
+      </div>
 
       {showHistory ? (
-        <CardContent className="border-t pt-6">
+        <div className="border-t p-4">
           {visible.length > 0 ? (
             <ol aria-label={t("history")} className="flex flex-col">
               {visible.map((entry, index) => (
@@ -374,11 +376,11 @@ const StandingCard = ({
               {t("hidden", { count: standing.hiddenWarnings })}
             </p>
           ) : null}
-        </CardContent>
+        </div>
       ) : null}
 
       {entries.length > 0 ? (
-        <CardFooter className="justify-end py-3">
+        <div className="flex justify-end border-t px-2 py-1.5">
           <Link
             className="text-foreground focus-visible:ring-ring/50 inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3"
             to={standing.seeAllHref}
@@ -393,7 +395,7 @@ const StandingCard = ({
               className="size-4 rtl:-scale-x-100"
             />
           </Link>
-        </CardFooter>
+        </div>
       ) : null}
 
       <Sheet
@@ -461,7 +463,7 @@ const StandingCard = ({
       {standing.can.warn ? (
         <WarnDialog onOpenChange={setWarning} open={warning} userId={userId} />
       ) : null}
-    </Card>
+    </section>
   );
 };
 
@@ -476,25 +478,25 @@ export const ProfileWarningsSkeleton = ({
   label?: string;
   withAction: boolean;
 }) => (
-  <Card aria-busy="true" className="h-fit">
+  <div aria-busy="true" className="bg-muted/40 flex flex-col rounded-xl border">
     {label ? (
       <span className="sr-only" role="status">
         {label}
       </span>
     ) : null}
-    <CardContent className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 p-4">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-3">
-          <Skeleton className="size-12 shrink-0 rounded-full" />
-          <Skeleton className="h-7 w-40" />
+          <Skeleton className="size-10 shrink-0 rounded-full" />
+          <Skeleton className="h-6 w-36" />
         </div>
         <div className="flex h-5.75 items-center">
           <Skeleton className="h-4 w-48" />
         </div>
       </div>
       {withAction ? <Skeleton className="h-9 w-full" /> : null}
-    </CardContent>
-  </Card>
+    </div>
+  </div>
 );
 
 const forbidden = (error: unknown) =>

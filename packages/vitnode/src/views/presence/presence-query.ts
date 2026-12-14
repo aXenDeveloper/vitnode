@@ -85,8 +85,8 @@ const LIVE_PRESENCE = {
 } as const;
 
 /**
- * One member's presence. Fetch it in the browser only - never in a loader -
- * so it stays out of SSR output and the page cache.
+ * One member's presence. Safe to warm in a non-shared SSR loader (guarded by
+ * `!isSharedRenderRequest()`) so it never lands in prerendered or cached HTML.
  */
 export const userPresenceQueryOptions = ({
   userId,

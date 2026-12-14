@@ -1,32 +1,52 @@
-import { cn } from 'cn'
+import type { LucideIcon } from 'lucide-react'
 
-import { headingMark } from '@/site/marketing/shared'
+import { cn } from 'cn'
 
 import type { Feature, MarkedTitle } from './types'
 
-/** A title with its marked words in the primary colour, where `{mark}` stands. */
+/** A title with its second half in muted foreground, matching `/plugins` (`ps-copy`). */
 export const Marked = ({ mark, title }: MarkedTitle) => {
   const [before, after = ''] = title.split('{mark}')
 
   return (
     <>
       {before}
-      {headingMark(mark)}
+      <span className="text-muted-foreground">{mark}</span>
       {after}
     </>
   )
 }
 
-/** The small spaced capitals above a block's title. */
-export const BlockEyebrow = ({ children }: { children: React.ReactNode }) => (
-  <p className="mk-plugin-eyebrow text-primary text-sm font-semibold uppercase">
+/** Eyebrow label matching `/plugins` (`.ps-label`). */
+export const BlockEyebrow = ({
+  children,
+  Icon,
+}: {
+  children: React.ReactNode
+  Icon?: LucideIcon
+}) => (
+  <p className="ps-label">
+    {Icon ? <Icon aria-hidden className="text-primary" /> : null}
     {children}
   </p>
 )
 
-/** A solid tile with a feature's icon. */
-export const FeatureMark = ({ Icon }: { Icon: Feature['Icon'] }) => (
-  <span className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-xl">
+/** Tonal icon tile matching `/plugins` (`.ps-icon`), with a high-contrast dark variant. */
+export const FeatureMark = ({
+  Icon,
+  isOnDark = false,
+  tone,
+}: {
+  Icon: Feature['Icon']
+  isOnDark?: boolean
+  tone?: string
+}) => (
+  <span
+    className={cn(
+      'flex size-11 shrink-0 items-center justify-center rounded-2xl',
+      isOnDark ? 'bg-primary/20 text-primary' : cn('ps-icon', tone),
+    )}
+  >
     <Icon aria-hidden className="size-5" />
   </span>
 )
@@ -57,9 +77,8 @@ interface SegmentOption<T extends string> {
 }
 
 /**
- * A row of toggle buttons on a muted track, one of them pressed. 32px tall
- * under a mouse and 44px on a touch screen; the row scrolls sideways when
- * it is wider than its column.
+ * A row of toggle buttons matching `/plugins` (`.ps-segments`), scrollable
+ * sideways on narrow viewports without layout shift.
  */
 export const Segmented = <T extends string>({
   className,
@@ -78,7 +97,7 @@ export const Segmented = <T extends string>({
   <div
     aria-label={label}
     className={cn(
-      'mk-plugin-scroll bg-muted flex max-w-full gap-1 overflow-x-auto rounded-xl p-1',
+      'mk-plugin-scroll bg-muted flex max-w-full gap-1 overflow-x-auto rounded-2xl p-1',
       className,
     )}
     role="group"
@@ -87,7 +106,7 @@ export const Segmented = <T extends string>({
       <button
         aria-pressed={option.value === value}
         className={cn(
-          'mk-plugin-seg inline-flex h-8 shrink-0 cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap pointer-coarse:h-11 [&_svg]:size-4 [&_svg]:shrink-0',
+          'mk-plugin-seg inline-flex min-h-10 shrink-0 cursor-pointer touch-manipulation items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap pointer-coarse:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0',
           option.value === value
             ? 'bg-background text-foreground shadow-sm'
             : 'text-muted-foreground hover:text-foreground',

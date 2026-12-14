@@ -375,6 +375,11 @@
     "nav": {
       "forums": "Forum",
       "forums_desc": "Ask questions and join discussions."
+    },
+    "profile": {
+      "section": "Forum",
+      "topics": "{count, plural, one {# topic} other {# topics}}",
+      "posts": "{count, plural, one {# post} other {# posts}}"
     }
   },
   "@vitnode/forum:topic": "Topics",

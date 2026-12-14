@@ -26,6 +26,11 @@ import {
   useFormField,
 } from "../../ui/form";
 import { AutoFormFieldSlot } from "../auto-form";
+import { AutoFormDesc } from "../common/desc";
+import {
+  AutoFormFieldLayoutProvider,
+  useAutoFormFieldLayout,
+} from "../common/field-layout";
 import { htmlPatternOrUndefined } from "../common/html-pattern";
 import { AutoFormTip, hasTipContent } from "../common/tip";
 
@@ -90,6 +95,7 @@ export const AutoFormArray = ({
   const { form } = useFormApi();
   const legendId = React.useId();
   const withTip = !!label && hasTipContent(tip);
+  const isSplit = useAutoFormFieldLayout() === "split";
   const { errors } = useFormField();
   const t = useTranslations("core.global");
   const id = parentField.name;
@@ -118,13 +124,15 @@ export const AutoFormArray = ({
   const canRemove = length > minItems;
   const canAdd = !maxItems || length < maxItems;
 
-  return (
+  const fieldSet = (
     <FieldSet
       // The legend also holds the help button; name the group by its text only.
-      aria-labelledby={withTip ? legendId : undefined}
+      // In the split layout the name sits outside, in the row's left column.
+      aria-labelledby={withTip || (isSplit && label) ? legendId : undefined}
       className={cn("gap-4", className)}
     >
-      {!!label &&
+      {!isSplit &&
+        !!label &&
         (withTip ? (
           <FieldLegend className="flex items-center gap-2" variant="label">
             <span id={legendId}>{label}</span>
@@ -133,7 +141,9 @@ export const AutoFormArray = ({
         ) : (
           <FieldLegend variant="label">{label}</FieldLegend>
         ))}
-      {!!description && <FieldDescription>{description}</FieldDescription>}
+      {!isSplit && !!description && (
+        <FieldDescription>{description}</FieldDescription>
+      )}
 
       <FieldGroup className="gap-4">
         {rowKeys.map((rowKey, index) => (
@@ -266,5 +276,30 @@ export const AutoFormArray = ({
 
       {errors.length > 0 && <FieldError errors={errors} />}
     </FieldSet>
+  );
+
+  // Rows hold full fields of their own; they never split.
+  const rows = (
+    <AutoFormFieldLayoutProvider value="stacked">
+      {fieldSet}
+    </AutoFormFieldLayoutProvider>
+  );
+
+  if (!isSplit) return rows;
+
+  return (
+    <>
+      {!!label && (
+        <div
+          className="flex items-center gap-2 text-sm leading-snug font-medium"
+          data-slot="auto-form-label-row"
+        >
+          <span id={legendId}>{label}</span>
+          <AutoFormTip labelId={legendId}>{tip}</AutoFormTip>
+        </div>
+      )}
+      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
+      {rows}
+    </>
   );
 };

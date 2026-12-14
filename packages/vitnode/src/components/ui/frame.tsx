@@ -5,7 +5,9 @@ import React from "react";
 
 /**
  * A muted outer surface that frames one or more {@link FramePanel}s with a
- * header and footer; renders a `div` (or your `render`).
+ * header and footer; renders a `div` (or your `render`). In dark mode the
+ * muted tint is lighter, so the frame lifts just above the page and stays a
+ * step below its panels; at full strength it would match them.
  */
 function Frame({
   className,
@@ -17,7 +19,7 @@ function Frame({
     props: mergeProps<"div">(
       {
         className: cn(
-          "group/frame bg-muted/50 text-card-foreground ring-foreground/10 flex flex-col rounded-lg p-1 text-sm ring-1",
+          "group/frame bg-muted/50 text-card-foreground ring-foreground/10 dark:bg-muted/20 flex flex-col rounded-lg p-1 text-sm ring-1",
           className,
         ),
       },

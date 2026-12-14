@@ -8,8 +8,7 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 import type { AdminRoleReactionsInput } from "@/views/admin/views/core/reactions/reactions-mutations";
 import type { AdminRoleReactions } from "@/views/admin/views/core/reactions/reactions-query";
 
-import { AutoFormNullableNumber } from "@/components/form/fields/nullable-number";
-import { AutoFormSwitch } from "@/components/form/fields/switch";
+import { RoleNumberField, RoleSwitchField } from "./role-settings-row";
 
 /** The Reactions tab's part of the role form schema. */
 export const roleReactionsShape = (
@@ -53,90 +52,76 @@ export const roleReactionsValuesOf = (
 };
 
 /**
- * The Reactions tab: can react, own content, per item and per day. Which
+ * The Reactions rows: can react, own content, per item and per day. Which
  * reactions the role can use, and each one's daily limit, live on the reaction.
  */
 export const roleReactionsFields = (
   t: ReturnType<typeof useTranslations<"admin.role">>,
-) => {
-  const cannotReact = (values: Record<string, unknown>) =>
-    values.reactAllow !== true;
-
-  return [
-    {
-      component: (props: ItemAutoFormComponentProps) => (
-        <AutoFormSwitch
-          {...props}
-          description={
-            <>
-              {t("form.reactions.allow_desc")}{" "}
-              {t.rich("form.reactions.per_reaction_note", {
-                link: chunks => (
-                  <Link
-                    className="text-foreground font-medium underline-offset-4 hover:underline"
-                    to="/admin/core/users/reactions"
-                  >
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </>
-          }
-          label={t("form.reactions.allow")}
-        />
-      ),
-      id: "reactAllow",
-      tab: "reactions",
-    },
-    {
-      component: (props: ItemAutoFormComponentProps) => (
-        <AutoFormSwitch
-          {...props}
-          description={t("form.reactions.allow_own_desc")}
-          label={t("form.reactions.allow_own")}
-        />
-      ),
-      hidden: cannotReact,
-      id: "reactAllowOwn",
-      tab: "reactions",
-    },
-    {
-      component: (props: ItemAutoFormComponentProps) => (
-        <AutoFormNullableNumber
-          {...props}
-          description={t("form.reactions.per_item_desc")}
-          label={t("form.reactions.per_item")}
-          max={REACTIONS_LIMITS.maxPerItem}
-          min={1}
-          orLabel={t("form.reactions.or")}
-          resumeValue={1}
-          step={1}
-          toggleLabel={t("form.reactions.unlimited")}
-          unitLabel={t("form.reactions.per_item_unit")}
-        />
-      ),
-      hidden: cannotReact,
-      id: "reactPerItem",
-      tab: "reactions",
-    },
-    {
-      component: (props: ItemAutoFormComponentProps) => (
-        <AutoFormNullableNumber
-          {...props}
-          description={t("form.reactions.per_day_desc")}
-          label={t("form.reactions.per_day")}
-          max={REACTIONS_LIMITS.maxDailyLimit}
-          min={1}
-          orLabel={t("form.reactions.or")}
-          resumeValue={50}
-          step={1}
-          toggleLabel={t("form.reactions.unlimited")}
-          unitLabel={t("form.reactions.per_day_unit")}
-        />
-      ),
-      hidden: cannotReact,
-      id: "reactPerDay",
-      tab: "reactions",
-    },
-  ];
-};
+) => [
+  {
+    children: [
+      {
+        component: (props: ItemAutoFormComponentProps) => (
+          <RoleSwitchField
+            {...props}
+            description={t("form.reactions.allow_own_desc")}
+            label={t("form.reactions.allow_own")}
+          />
+        ),
+        id: "reactAllowOwn",
+      },
+      {
+        component: (props: ItemAutoFormComponentProps) => (
+          <RoleNumberField
+            {...props}
+            description={t("form.reactions.per_item_desc")}
+            label={t("form.reactions.per_item")}
+            max={REACTIONS_LIMITS.maxPerItem}
+            min={1}
+            resumeValue={1}
+            unitLabel={t("form.reactions.per_item_unit")}
+            unlimitedLabel={t("form.reactions.unlimited")}
+          />
+        ),
+        id: "reactPerItem",
+      },
+      {
+        component: (props: ItemAutoFormComponentProps) => (
+          <RoleNumberField
+            {...props}
+            description={t("form.reactions.per_day_desc")}
+            label={t("form.reactions.per_day")}
+            max={REACTIONS_LIMITS.maxDailyLimit}
+            min={1}
+            resumeValue={50}
+            unitLabel={t("form.reactions.per_day_unit")}
+            unlimitedLabel={t("form.reactions.unlimited")}
+          />
+        ),
+        id: "reactPerDay",
+      },
+    ],
+    component: (props: ItemAutoFormComponentProps) => (
+      <RoleSwitchField
+        {...props}
+        description={
+          <>
+            {t("form.reactions.allow_desc")}{" "}
+            {t.rich("form.reactions.per_reaction_note", {
+              link: chunks => (
+                <Link
+                  className="text-foreground font-medium underline-offset-4 hover:underline"
+                  to="/admin/core/users/reactions"
+                >
+                  {chunks}
+                </Link>
+              ),
+            })}
+          </>
+        }
+        label={t("form.reactions.allow")}
+      />
+    ),
+    id: "reactAllow",
+  },
+];

@@ -1,18 +1,15 @@
-import { Link, type RegisteredRouter } from '@tanstack/react-router'
-import { Button, buttonVariants } from '@vitnode/core/components/ui/button'
-import { Card } from '@vitnode/core/components/ui/card'
-import { cn } from 'cn'
+import { Link } from '@tanstack/react-router'
+import { CopyButton } from '@vitnode/core/components/ui/copy-button'
 import {
   AppWindow,
-  ArrowUpRight,
+  ArrowRight,
   BookOpen,
   Bot,
-  Check,
-  Copy,
-  Eye,
+  ChevronDown,
   FolderPlus,
+  Terminal,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import type { PluginEntry } from '@/site/plugins/catalog'
 
@@ -21,374 +18,222 @@ import {
   InstallCommand,
 } from '@/site/marketing/install-command'
 import { SITE_ORIGIN } from '@/site/marketing/links'
-import {
-  BUTTON,
-  GitHubIcon,
-  MarketingSection,
-  SectionHeading,
-  TextLink,
-} from '@/site/marketing/shared'
-import {
-  PACKAGE_MANAGERS,
-  type PackageManager,
-  usePackageManager,
-} from '@/site/marketing/use-package-manager'
-import { ADD_VERB } from '@/site/plugins/hub/content'
+import { GitHubIcon } from '@/site/marketing/shared'
+import { usePackageManager } from '@/site/marketing/use-package-manager'
 
 import type { PluginPageContent } from './types'
 
-import { Layer, Marked, Segmented, Stack } from './parts'
+import { ManagerSwitch } from '../hub/commands'
+import { addCommand } from '../hub/content'
+import { MigrationSection } from './comparison-section'
+import { BlockEyebrow, Layer, Marked, Segmented, Stack } from './parts'
 import { KnockOnButtons } from './pets/knock'
 import { ReactorPet } from './pets/reactor'
 
-type Path = 'existing' | 'new'
-type Way = 'agent' | PackageManager
+const paths = [
+  { Icon: AppWindow, label: 'Existing app', value: 'existing' },
+  { Icon: FolderPlus, label: 'New app', value: 'new' },
+] as const
 
-const APP_NAME = 'my-community'
+type Path = (typeof paths)[number]['value']
 
-const COPIED_MS = 1500
+const runners = { bun: 'bunx', npm: 'npx', pnpm: 'pnpm exec' }
 
-const LINK =
-  'group text-foreground relative inline-flex h-9 w-fit items-center gap-1.5 text-sm font-medium underline-offset-4 before:absolute before:inset-x-0 before:-inset-y-1 hover:underline'
-
-const STEP = 'text-muted-foreground text-sm font-medium'
-
-/** What to ask an AI coding agent for, in the app it is open in. */
-const agentPrompt = (path: Path, pkg: string, guide: string) => {
-  const steps = `register it in both config files, run the migrations and check the setup with vitnode doctor. Steps: ${SITE_ORIGIN}/docs/${guide}.md`
-
-  return path === 'existing'
-    ? `Add ${pkg} to this VitNode app: ${steps}`
-    : `Create a VitNode app called ${APP_NAME} with create-vitnode-app@canary and read its AGENTS.md. Then add ${pkg}: ${steps}`
+interface SetupProps {
+  content: PluginPageContent
+  plugin: PluginEntry
 }
 
-/** The prompt on a card with a button that copies it. */
-const PromptCard = ({
+const ManualSteps = ({
+  content,
+  plugin,
+  path,
   onCopy,
-  prompt,
-}: {
-  onCopy: () => void
-  prompt: string
-}) => {
-  const [isCopied, setIsCopied] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
-
-  useEffect(
-    () => () => {
-      window.clearTimeout(timer.current)
-    },
-    [],
+}: SetupProps & { onCopy: () => void; path: Path }) => {
+  const [manager] = usePackageManager()
+  const runner = runners[manager]
+  const command = (value: string) => (
+    <InstallCommand
+      className="w-full"
+      command={value}
+      copiedLabel="Command copied"
+      copyLabel={`Copy ${value}`}
+      isMultiline
+      key={value}
+      onCopy={onCopy}
+    />
   )
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(prompt)
-    setIsCopied(true)
-    onCopy()
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => {
-      setIsCopied(false)
-    }, COPIED_MS)
+  return (
+    <article className="ps-sheet flex min-w-0 flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-xl font-semibold text-balance">
+          <Terminal aria-hidden /> Manual setup
+        </h3>
+        <ManagerSwitch />
+      </div>
+      <ol className="grid min-w-0 list-decimal leading-relaxed gap-4 ps-5 marker:text-muted-foreground">
+        <li>
+          <Stack>
+            <Layer className="grid gap-2" shown={path === 'new'}>
+              Create your app, then open its folder.
+              {command(`${CREATE_APP_COMMANDS[manager]} my-community`)}
+            </Layer>
+            <Layer className="grid content-center" shown={path === 'existing'}>
+              Open your VitNode project. Back up your database before changing
+              it.
+            </Layer>
+          </Stack>
+        </li>
+        <li>
+          <div className="grid gap-2">
+            Install in the web app and any separate API app.
+            {command(addCommand(manager, plugin.slug))}
+          </div>
+        </li>
+        <li>
+          <Link
+            className="font-medium underline underline-offset-4"
+            params={{ _splat: content.guide }}
+            to="/docs/$"
+          >
+            Register the web and API plugins
+          </Link>{' '}
+          in their respective config files.
+        </li>
+        <li>
+          <div className="grid gap-2">
+            Generate the migration in the API project.
+            {command(`${runner} vitnode db generate`)}
+            Review it before applying it.
+            {command(`${runner} vitnode db migrate`)}
+          </div>
+        </li>
+        <li>Restart your app. {content.add.firstStep}</li>
+      </ol>
+    </article>
+  )
+}
+
+export const AddSection = ({ content, plugin }: SetupProps) => {
+  const [path, setPath] = useState<Path>('existing')
+  const [copies, setCopies] = useState(0)
+  const celebrate = () => setCopies((count) => count + 1)
+  const { add, other } = content
+  const guide = `${SITE_ORIGIN}/docs/${content.guide}`
+  const install = `Follow AGENTS.md and ${guide}. Install @vitnode/${plugin.slug}@canary and register both web and API plugins. Generate the migration and ask before applying it. Check ${plugin.live} and walk me through AdminCP.`
+  const prompts = {
+    existing: `In this VitNode app: ${install}`,
+    new: `Create a VitNode app named my-community with create-vitnode-app@canary. ${install}`,
   }
 
   return (
-    <Card className="gap-3 p-4" size="sm">
-      <div className="flex items-center justify-between gap-3">
-        <span className={cn(STEP, 'flex items-center gap-1.5')}>
-          <Bot aria-hidden className="size-4" />
-          For Claude Code, Cursor or Codex
-        </span>
-        <Button
-          className="pointer-coarse:h-11"
-          onClick={() => void copy()}
-          size="sm"
-          variant="outline"
-        >
-          {/* Both labels share a cell, so the button keeps its width. */}
-          <Stack as="span">
-            <Layer
-              as="span"
-              className="flex items-center gap-1.5"
-              shown={!isCopied}
-            >
-              <Copy aria-hidden />
-              Copy prompt
-            </Layer>
-            <Layer
-              as="span"
-              className="flex items-center gap-1.5"
-              shown={isCopied}
-            >
-              <Check aria-hidden className="text-primary" />
-              Copied
-            </Layer>
-          </Stack>
-        </Button>
-      </div>
-      <p className="text-sm leading-relaxed text-pretty wrap-break-word max-sm:line-clamp-5">
-        {prompt}
-      </p>
-      <span aria-live="polite" className="sr-only">
-        {isCopied ? 'Prompt copied' : ''}
-      </span>
-    </Card>
-  )
-}
-
-/** One command with its copy button. */
-const Command = ({
-  command,
-  onCopy,
-}: {
-  command: string
-  onCopy: () => void
-}) => (
-  <InstallCommand
-    className="min-h-11 w-full [&_code]:wrap-break-word"
-    command={command}
-    copiedLabel="Command copied"
-    copyLabel="Copy the command"
-    isMultiline
-    onCopy={onCopy}
-  />
-)
-
-/**
- * How to add the plugin: with bun, pnpm or npm, or by asking an AI agent,
- * into the app you have or a new one. Every combination is laid on one
- * cell, so the box keeps one size whichever is picked and nothing under it
- * moves. The package manager is the one picked anywhere on the site.
- */
-const AddCommand = ({
-  add,
-  guide,
-  name,
-  onCopy,
-}: {
-  add: PluginPageContent['add']
-  guide: string
-  name: string
-  onCopy: () => void
-}) => {
-  const [manager, setManager] = usePackageManager()
-  const [isAgent, setIsAgent] = useState(false)
-  const [path, setPath] = useState<Path>('existing')
-  const way: Way = isAgent ? 'agent' : manager
-
-  return (
-    <div className="flex w-full max-w-xl min-w-0 flex-col items-start gap-4">
-      <div className="flex max-w-full flex-wrap items-center gap-2">
-        <Segmented<Way>
-          label="Install with"
-          onChange={(next) => {
-            if (next === 'agent') {
-              setIsAgent(true)
-
-              return
-            }
-
-            setIsAgent(false)
-            setManager(next)
-          }}
-          options={[
-            ...PACKAGE_MANAGERS.map((value) => ({
-              className: 'font-mono',
-              label: value,
-              value,
-            })),
-            { Icon: Bot, label: 'AI agent', value: 'agent' as const },
-          ]}
-          value={way}
-        />
-        <Segmented<Path>
-          label="Install into"
-          onChange={setPath}
-          options={[
-            { Icon: AppWindow, label: 'Existing app', value: 'existing' },
-            { Icon: FolderPlus, label: 'New project', value: 'new' },
-          ]}
-          value={path}
-        />
-      </div>
-
-      <Stack className="w-full">
-        {PACKAGE_MANAGERS.map((value) => (
-          <Layer
-            className="flex flex-col gap-2.5"
-            key={`existing-${value}`}
-            shown={way === value && path === 'existing'}
-          >
-            <span className={STEP}>1. Install in your app’s folder</span>
-            <Command
-              command={`${ADD_VERB[value]} ${add.package}`}
-              onCopy={onCopy}
+    <>
+      <MigrationSection migration={content.migration} />
+      <section aria-labelledby="plugin-add" className="ps-build" id="add">
+        <div className="ps-wrap ps-block">
+          <div className="ps-copy">
+            <BlockEyebrow Icon={Terminal}>How to install</BlockEyebrow>
+            <h2 id="plugin-add">
+              <Marked mark={add.mark} title={add.title} />
+            </h2>
+            <p>{add.text}</p>
+            <Segmented<Path>
+              className="w-fit"
+              label="Setup scenario"
+              onChange={setPath}
+              options={paths}
+              value={path}
             />
-            <span className={cn(STEP, 'pt-1')}>
-              2. Register in your two config files &amp; run migrations
-            </span>
-            <pre className="bg-card text-muted-foreground overflow-x-auto rounded-xl border px-4 py-3 font-mono text-xs leading-relaxed">
-              <code>{add.configSnippet}</code>
-            </pre>
-          </Layer>
-        ))}
-        {PACKAGE_MANAGERS.map((value) => (
-          <Layer
-            className="flex flex-col gap-2"
-            key={`new-${value}`}
-            shown={way === value && path === 'new'}
-          >
-            <span className={STEP}>1. Create the app</span>
-            <Command
-              command={`${CREATE_APP_COMMANDS[value]} ${APP_NAME}`}
-              onCopy={onCopy}
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <article className="ps-sheet flex min-w-0 flex-col gap-5">
+              <h3 className="flex items-center gap-2 text-xl font-semibold text-balance">
+                <Bot aria-hidden /> Ask your AI agent
+              </h3>
+              <Stack className="bg-primary/10 text-foreground rounded-2xl rounded-bl-sm p-4 text-sm leading-relaxed wrap-anywhere sm:p-5 sm:text-base">
+                {paths.map(({ value }) => (
+                  <Layer key={value} shown={path === value}>
+                    {prompts[value]}
+                  </Layer>
+                ))}
+              </Stack>
+              <CopyButton
+                className="ps-action w-fit min-w-40"
+                content={prompts[path]}
+                key={path}
+                onCopiedChange={(copied) => {
+                  if (copied) celebrate()
+                }}
+                size="lg"
+                variant="default"
+              >
+                Copy prompt
+              </CopyButton>
+              <div className="mt-auto flex flex-col items-center gap-4">
+                {add.pet.kind === 'knock' ? (
+                  <KnockOnButtons copies={copies} cut={add.pet.perch} />
+                ) : (
+                  <ReactorPet celebrateKey={copies} className="h-44 w-38" />
+                )}
+                <p className="text-muted-foreground text-center text-sm leading-relaxed text-pretty">
+                  {add.caption}
+                </p>
+              </div>
+            </article>
+            <ManualSteps
+              content={content}
+              onCopy={celebrate}
+              path={path}
+              plugin={plugin}
             />
-            <span className={cn(STEP, 'pt-1')}>
-              2. Add the {name} inside it
-            </span>
-            <Command
-              command={`${ADD_VERB[value]} ${add.package}`}
-              onCopy={onCopy}
-            />
-          </Layer>
-        ))}
-        {(['existing', 'new'] as const).map((value) => (
-          <Layer
-            key={`agent-${value}`}
-            shown={way === 'agent' && path === value}
-          >
-            <PromptCard
-              onCopy={onCopy}
-              prompt={agentPrompt(value, add.package, guide)}
-            />
-          </Layer>
-        ))}
-      </Stack>
-    </div>
-  )
-}
-
-/** Questions a visitor has before installing, side by side. */
-const BeforeYouInstall = ({
-  faq,
-}: {
-  faq: PluginPageContent['add']['faq']
-}) => (
-  <div className="flex flex-col gap-6">
-    <h3 className="text-2xl font-semibold tracking-tight" id="plugin-faq">
-      Before you install
-    </h3>
-    <ul aria-labelledby="plugin-faq" className="grid gap-6 md:grid-cols-2">
-      {faq.map((item) => (
-        <li className="flex flex-col gap-2 border-t pt-5" key={item.key}>
-          <h4 className="leading-snug font-semibold text-balance">
-            {item.question}
-          </h4>
-          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-            {item.answer}
-          </p>
-        </li>
-      ))}
-    </ul>
-  </div>
-)
-
-/**
- * "Add it": the command or the AI agent's prompt, the guide and the proof
- * links on a tinted block, with Tabby beside them reacting to every copy,
- * then the questions before installing and the way to the other plugin.
- */
-export const AddSection = ({
-  content,
-  plugin,
-}: {
-  content: PluginPageContent
-  plugin: PluginEntry
-}) => {
-  const [copies, setCopies] = useState(0)
-  const { add, other } = content
-  const name = plugin.name.toLowerCase()
-
-  return (
-    <MarketingSection id="add" labelledBy="plugin-add">
-      <div className="bg-primary/5 grid items-center gap-8 rounded-3xl p-4 sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-12">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
-          <SectionHeading
-            eyebrow="Add it"
-            id="plugin-add"
-            title={<Marked mark={add.mark} title={add.title} />}
-          >
-            {add.text}
-          </SectionHeading>
-          <AddCommand
-            add={add}
-            guide={content.guide}
-            name={name}
-            onCopy={() => {
-              setCopies((count) => count + 1)
-            }}
-          />
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-1">
             <Link
-              className={cn(
-                buttonVariants({ size: 'lg' }),
-                BUTTON,
-                'mk-press mk-step',
-              )}
+              className="ps-link"
               params={{ _splat: content.guide }}
               to="/docs/$"
             >
-              <BookOpen aria-hidden />
-              Read the {name} guide
-            </Link>
-            <Link<RegisteredRouter, string, string>
-              className={LINK}
-              href={plugin.live}
-            >
-              <Eye aria-hidden className="size-4" />
-              See it on this site
+              <BookOpen aria-hidden /> Read the {plugin.name} guide
             </Link>
             <a
-              className={LINK}
+              className="ps-link"
               href={content.source}
               rel="noopener noreferrer"
               target="_blank"
             >
-              <GitHubIcon className="size-4" />
-              Source on GitHub
-              <ArrowUpRight
-                aria-hidden
-                className="size-3.5 transition-transform duration-150 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              />
+              <GitHubIcon /> Source on GitHub
             </a>
           </div>
+          <div className="divide-y border-y">
+            {add.faq.map((item) => (
+              <details className="group" key={item.key}>
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                  {item.question}
+                  <ChevronDown
+                    aria-hidden
+                    className="size-5 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+                  />
+                </summary>
+                <p className="text-muted-foreground max-w-3xl pb-5 leading-relaxed text-pretty">
+                  {item.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="max-w-xl leading-relaxed text-pretty">{other.line}</p>
+            <Link
+              className="ps-link"
+              params={{ slug: other.slug }}
+              to="/plugins/$slug"
+            >
+              {other.link}
+              <ArrowRight aria-hidden />
+            </Link>
+          </div>
         </div>
-
-        <div className="flex flex-col items-center gap-4 lg:col-span-5">
-          {add.pet.kind === 'knock' ? (
-            <KnockOnButtons copies={copies} cut={add.pet.perch} />
-          ) : (
-            <ReactorPet
-              celebrateKey={copies}
-              className="h-52 w-44 sm:h-60 sm:w-52"
-            />
-          )}
-          <p className="text-muted-foreground max-w-xs text-center text-sm leading-relaxed text-pretty">
-            {add.caption}
-          </p>
-        </div>
-      </div>
-
-      <BeforeYouInstall faq={add.faq} />
-
-      <div className="bg-muted/60 flex flex-col gap-3 rounded-3xl p-6 sm:flex-row sm:items-center sm:justify-between sm:gap-8 sm:p-8">
-        <p className="max-w-xl leading-relaxed text-pretty">{other.line}</p>
-        <TextLink
-          className="shrink-0"
-          params={{ slug: other.slug }}
-          to="/plugins/$slug"
-        >
-          {other.link}
-        </TextLink>
-      </div>
-    </MarketingSection>
+      </section>
+    </>
   )
 }
