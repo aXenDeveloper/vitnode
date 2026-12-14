@@ -136,6 +136,7 @@
         "commented_self": "Commented on <target>{context}</target>"
       },
       "types": {
+        "blog_comment": "Article comment",
         "blog_post": "Article",
         "comment": "Comment",
         "forum_comment": "Comment",
@@ -1012,12 +1013,6 @@
       },
       "preview": {
         "sheet_title": "Profile of @{nameCode}",
-        "reputation": "Reputation",
-        "joined": "Joined",
-        "last_visited": "Last visited",
-        "online_now": "Online now",
-        "hidden": "Hidden",
-        "never": "Never",
         "view_profile": "View profile",
         "retry": "Try again",
         "load_error": {
@@ -1106,6 +1101,10 @@
           "cannot_block_staff": "Staff members can't be ignored or blocked, so moderators can always reach you.",
           "limit_reached": "You already ignore or block 1,000 members. Remove some in Settings → Privacy first.",
           "not_found": "This member no longer exists."
+        },
+        "you_blocked": {
+          "title": "You blocked {name}",
+          "desc": "They can't follow, message or mention you, and their posts are hidden from you."
         }
       },
       "follows": {
@@ -1113,7 +1112,27 @@
         "following": "{count} following",
         "followers_label": "{count, plural, one {# follower, see who} other {# followers, see who}}",
         "following_label": "Follows {count, plural, one {# member, see who} other {# members, see who}}"
-      }
+      },
+      "other_roles": "Other roles",
+      "joined": "Joined {date}",
+      "about_toggle": "About {name}",
+      "about_toggle_desc": "Joined date and roles",
+      "show_all_content": "Show all content",
+      "back_to_profile": "Back to profile",
+      "stats": {
+        "content": "Content",
+        "content_label": "{count, plural, one {# piece of content} other {# pieces of content}}, show all",
+        "followers": "{count, plural, one {Follower} other {Followers}}",
+        "following": "Following",
+        "reputation": "Reputation"
+      },
+      "browse": {
+        "nav": "Content types",
+        "all": "All content",
+        "nav_error": "Content types didn't load.",
+        "retry": "Try again"
+      },
+      "tabs": "Profile tabs"
     },
     "files": {
       "title": "My Files",
@@ -5416,13 +5435,6 @@
         "successDesc": "The role has been permanently deleted.",
         "successDescMoved": "{count, plural, one {# user was} other {# users were}} moved to “{name}” and the role was permanently deleted."
       },
-      "tabs": {
-        "general": "General",
-        "content": "Content",
-        "profile": "Profile",
-        "ai": "Artificial intelligence (AI)",
-        "reactions": "Reactions"
-      },
       "form": {
         "name": "Name",
         "color": "Color",
@@ -5539,6 +5551,44 @@
           "in_unit": "members",
           "or": "or",
           "unlimited": "Unlimited"
+        }
+      },
+      "settings": {
+        "search": "Search",
+        "nav": "Role settings",
+        "unsaved_mark": "unsaved change",
+        "unsaved_count": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+        "unsaved_suffix": "{count, plural, one {unsaved change} other {unsaved changes}}",
+        "no_changes": "No unsaved changes",
+        "discard": "Discard",
+        "no_results": {
+          "title": "No settings match “{query}”",
+          "desc": "Try a shorter word, like “upload” or “mention”."
+        },
+        "categories": {
+          "general": "General",
+          "posting": "Posting",
+          "media": "Uploads & media",
+          "profile": "Profile & privacy",
+          "community": "Community",
+          "ai": "AI"
+        },
+        "sections": {
+          "identity": "Identity",
+          "own_content": "Their own content",
+          "own_content_desc": "What members can do with posts and topics they already published.",
+          "in_editors": "In editors",
+          "in_editors_desc": "What members can add to posts and other rich text.",
+          "file_storage": "File storage",
+          "profile": "Profile",
+          "privacy": "Privacy",
+          "account": "Account",
+          "mentions": "Mentions",
+          "following": "Following",
+          "reactions": "Reactions",
+          "allowance": "Allowance",
+          "actions": "Actions",
+          "actions_desc": "Default follows each action’s own setting in <link>AI settings</link>."
         }
       }
     },

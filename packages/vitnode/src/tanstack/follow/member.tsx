@@ -90,23 +90,31 @@ export const memberFollowingListConfig = (
  */
 export const MemberFollowButton = ({
   className,
+  hideCount,
   iconOnly,
   onChange,
+  size,
   userId,
 }: {
   className?: string;
+  /** Leaves out the follower count segment - on a profile that shows it in its stats. */
+  hideCount?: boolean;
   /** Only the bell, as a 36px icon button; see `ContentFollowButton`. */
   iconOnly?: boolean;
   /** Called after each saved change - to refresh a profile that shows counts. */
   onChange?: () => void;
+  /** Button height: `"sm"` (32px, default) or `"default"` (36px). */
+  size?: "default" | "sm";
   /** The member to follow. */
   userId: number;
 }) => (
   <ContentFollowButton
     className={className}
+    hideCount={hideCount}
     iconOnly={iconOnly}
     messages={MEMBER_FOLLOW_MESSAGES}
     onChange={onChange}
+    size={size}
     {...memberFollowConfig(userId)}
   />
 );

@@ -15,6 +15,7 @@ import {
   type InputParams,
   isRequiredPath,
 } from "@vitnode/api/lib/helpers/auto-form";
+import { cn } from "cn";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import z from "zod";
@@ -40,11 +41,18 @@ import {
 } from "../ui/tabs";
 import { AutoFormStickyFooter } from "./auto-form-sticky-footer";
 import { AutoFormFieldCollapse } from "./common/field-collapse";
+import {
+  AUTO_FORM_SPLIT_FIELD_CLASS_NAME,
+  type AutoFormFieldLayout,
+  AutoFormFieldLayoutProvider,
+  useAutoFormFieldLayout,
+} from "./common/field-layout";
 import { htmlPatternOrUndefined } from "./common/html-pattern";
 import { AUTO_FORM_TIP_SLOT } from "./common/tip";
 
 export type { AnyFormFieldApi, FormFieldApi } from "../ui/form";
 export { setFormFieldError } from "../ui/form";
+export type { AutoFormFieldLayout } from "./common/field-layout";
 
 interface ItemAutoFormSharedProps<T extends z.ZodObject<z.ZodRawShape>> {
   /**
@@ -267,16 +275,19 @@ const shakeField = (element: HTMLElement) => {
 /**
  * The field's `Field` wrapper. Shakes every time an error is shown: when one
  * appears and when the message changes to another error. A field inside an
- * invalid parent field stays still; the parent's shake moves both.
+ * invalid parent field stays still; the parent's shake moves both. In the
+ * `split` layout it is the settings row's grid.
  */
 const AutoFormFieldShell = ({
+  className,
   error,
   invalid,
   ...props
-}: Omit<React.ComponentProps<typeof Field>, "ref"> & {
+}: Omit<React.ComponentProps<typeof Field>, "orientation" | "ref"> & {
   error: string | undefined;
   invalid: boolean;
 }) => {
+  const fieldLayout = useAutoFormFieldLayout();
   const ref = useRef<HTMLDivElement>(null);
   const shownError = useRef(error);
 
@@ -299,7 +310,27 @@ const AutoFormFieldShell = ({
     shakeField(element);
   }, [error]);
 
-  return <Field data-invalid={invalid} ref={ref} {...props} />;
+  if (fieldLayout === "split") {
+    return (
+      <Field
+        className={cn(AUTO_FORM_SPLIT_FIELD_CLASS_NAME, className)}
+        data-invalid={invalid}
+        data-layout="split"
+        ref={ref}
+        {...props}
+      />
+    );
+  }
+
+  return (
+    <Field
+      className={className}
+      data-invalid={invalid}
+      orientation="responsive"
+      ref={ref}
+      {...props}
+    />
+  );
 };
 
 const belongsToField = (fieldName: string, itemId: string) =>
@@ -476,6 +507,8 @@ const emptySubmitMeta: FormSubmitMeta = {};
  *   `AutoFormSheetFooter` in a sheet.
  * - `stickyFooter` swaps the submit button for a save bar that stays at the
  *   bottom of the screen, for long settings pages.
+ * - `fieldLayout="split"` turns every field into a settings row: label, tip
+ *   and description on the left, the control on the right.
  *
  * Browser-only interaction, but safe to render during SSR.
  *
@@ -510,6 +543,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
   onSubmit: onSubmitProp,
   captcha,
   fields,
+  fieldLayout = "stacked",
   layout,
   tabs,
   submitButtonProps,
@@ -531,6 +565,13 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
    * token.
    */
   captcha?: z.infer<typeof routeMiddlewareSchema>["captcha"];
+  /**
+   * `split` renders each field as a settings row: label, tip and description
+   * on the left, the control on the right, rows divided by a line. It falls
+   * back to one column when the form is under 42rem wide. Fields nested under
+   * a switch stay stacked inside its row. Defaults to `stacked`.
+   */
+  fieldLayout?: AutoFormFieldLayout;
   /** Which component renders each schema key, in display order. */
   fields: ItemAutoFormProps<T>[];
   /** Validates the values, and supplies defaults and field constraints. */
@@ -658,12 +699,18 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
             <AutoFormFieldShell
               error={fieldState.error?.message}
               invalid={fieldState.invalid}
-              orientation="responsive"
             >
               <AutoFormFieldSlot
                 component={component}
                 {...(nestedFields.length
-                  ? { children: nestedFields.map(renderField) }
+                  ? {
+                      // Nested fields stack inside their parent's control column.
+                      children: (
+                        <AutoFormFieldLayoutProvider value="stacked">
+                          {nestedFields.map(renderField)}
+                        </AutoFormFieldLayoutProvider>
+                      ),
+                    }
                   : {})}
                 description={
                   typeof params.description === "string"
@@ -725,86 +772,109 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
     </Button>
   );
 
+  // The first settings row of the form or of a tab needs no line above it.
+  const formClassName = cn(
+    fieldLayout === "split" &&
+      "@container/auto-form [&_[data-autoform-tab]>[data-layout=split]:first-child]:border-t-0 [&_[data-autoform-tab]>[data-layout=split]:first-child]:pt-0 [&>[data-layout=split]:first-child]:border-t-0 [&>[data-layout=split]:first-child]:pt-0",
+    props.className,
+  );
+
   if (layout) {
     return (
-      <Form form={form} mode={formMode} ref={formRef} {...props}>
-        {layout(
-          Object.fromEntries(
-            fields
-              .filter(isFieldVisible)
-              .map(item => [item.id, renderField(item)]),
-          ),
+      <AutoFormFieldLayoutProvider value={fieldLayout}>
+        <Form
+          form={form}
+          mode={formMode}
+          ref={formRef}
+          {...props}
+          className={formClassName}
+        >
+          {layout(
+            Object.fromEntries(
+              fields
+                .filter(isFieldVisible)
+                .map(item => [item.id, renderField(item)]),
+            ),
+          )}
+
+          {children}
+
+          {captcha && <div id="vitnode_captcha" />}
+          {stickyFooterBar}
+        </Form>
+      </AutoFormFieldLayoutProvider>
+    );
+  }
+
+  return (
+    <AutoFormFieldLayoutProvider value={fieldLayout}>
+      <Form
+        form={form}
+        mode={formMode}
+        ref={formRef}
+        {...props}
+        className={formClassName}
+      >
+        {tabs?.length ? (
+          <Tabs
+            onValueChange={value => {
+              setActiveTab(String(value));
+            }}
+            value={activeTab ?? tabs[0].value}
+          >
+            <div className="max-w-full overflow-x-auto overscroll-x-contain">
+              <TabsList className="min-w-max">
+                {tabs.map(tab => (
+                  <TabsTrigger key={tab.value} value={tab.value}>
+                    {tab.label}
+                    {invalidTabValues.has(tab.value) && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="bg-destructive size-1.5 shrink-0 rounded-full"
+                        />
+                        <span className="sr-only">{t("tab_has_errors")}</span>
+                      </>
+                    )}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+
+            <TabsPanels>
+              {tabs.map(tab => (
+                <TabsContent
+                  className="flex flex-col gap-6"
+                  data-autoform-tab={tab.value}
+                  keepMounted
+                  key={tab.value}
+                  value={tab.value}
+                >
+                  {fields
+                    .filter(item => (item.tab ?? tabs[0].value) === tab.value)
+                    .map(item => renderAnimatedField(item, "tab"))}
+                </TabsContent>
+              ))}
+            </TabsPanels>
+          </Tabs>
+        ) : (
+          fields.map(item => renderAnimatedField(item, "form"))
         )}
 
         {children}
 
         {captcha && <div id="vitnode_captcha" />}
-        {stickyFooterBar}
+        {setIsDirty ? (
+          <DialogFooter>
+            <DialogClose
+              render={<Button variant="ghost">{t("cancel")}</Button>}
+            />
+            {submitButton}
+          </DialogFooter>
+        ) : (
+          (stickyFooterBar ?? submitButton)
+        )}
       </Form>
-    );
-  }
-
-  return (
-    <Form form={form} mode={formMode} ref={formRef} {...props}>
-      {tabs?.length ? (
-        <Tabs
-          onValueChange={value => {
-            setActiveTab(String(value));
-          }}
-          value={activeTab ?? tabs[0].value}
-        >
-          <div className="max-w-full overflow-x-auto overscroll-x-contain">
-            <TabsList className="min-w-max">
-              {tabs.map(tab => (
-                <TabsTrigger key={tab.value} value={tab.value}>
-                  {tab.label}
-                  {invalidTabValues.has(tab.value) && (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="bg-destructive size-1.5 shrink-0 rounded-full"
-                      />
-                      <span className="sr-only">{t("tab_has_errors")}</span>
-                    </>
-                  )}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-
-          <TabsPanels>
-            {tabs.map(tab => (
-              <TabsContent
-                className="flex flex-col gap-6"
-                data-autoform-tab={tab.value}
-                keepMounted
-                key={tab.value}
-                value={tab.value}
-              >
-                {fields
-                  .filter(item => (item.tab ?? tabs[0].value) === tab.value)
-                  .map(item => renderAnimatedField(item, "tab"))}
-              </TabsContent>
-            ))}
-          </TabsPanels>
-        </Tabs>
-      ) : (
-        fields.map(item => renderAnimatedField(item, "form"))
-      )}
-
-      {children}
-
-      {captcha && <div id="vitnode_captcha" />}
-      {setIsDirty ? (
-        <DialogFooter>
-          <DialogClose
-            render={<Button variant="ghost">{t("cancel")}</Button>}
-          />
-          {submitButton}
-        </DialogFooter>
-      ) : (
-        (stickyFooterBar ?? submitButton)
-      )}
-    </Form>
+    </AutoFormFieldLayoutProvider>
   );
 }

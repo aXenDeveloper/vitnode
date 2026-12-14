@@ -4,16 +4,19 @@ description: How VitNode members set personal information and time zone, which n
 icon: IdCard
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import headerImg from './profile-header.webp'
+
 Members fill in a few optional profile fields themselves: first name, last name, phone, headline, the **Show my real name** switch and a time zone. This page covers where they edit them, the routes behind that, which name other people see, and the two controls you have. Role settings decide _who_ may edit, and the API config decides _which fields exist_.
 
 ## Personal information
 
 Members set `firstName`, `lastName`, `phone` and `headline` at **Settings → Overview** (`/settings`). The **Profile** card lists them read-only; **Edit profile** opens one sheet with every field, the **Show my real name** switch and the time zone, saved together with **Save changes**. Every field is optional and stored as `null` when cleared. The session payload carries them, so anything that already reads the session can show them without another request.
 
-| Method  | Path                                 | Who                                        |
-| :------ | :----------------------------------- | :----------------------------------------- |
+| Method  | Path                                 | Who                                             |
+| :------ | :----------------------------------- | :---------------------------------------------- |
 | `GET`   | `/api/@vitnode/core/users/me/policy` | The signed-in user: which fields may they edit? |
-| `PATCH` | `/api/@vitnode/core/users/me`        | The signed-in user, on their own row       |
+| `PATCH` | `/api/@vitnode/core/users/me`        | The signed-in user, on their own row            |
 
 The `PATCH` body takes any subset of `{ firstName, lastName, phone, headline, showRealName }`. A field left out stays as it is, and a text field sent as `""` or whitespace is cleared. Saving clears the user's cached session and emits [`user.updated`](/docs/dev/events/built-in-events).
 
@@ -39,15 +42,22 @@ The AdminCP and search always show `name`, because staff need the name the accou
 
 ## What the profile header shows
 
-{/* Image prompt: VitNode public profile header at /users/aXen. Wide cover image with a rounded-square avatar overlapping its bottom-left corner, the display name and @nameCode beside it, and a single row of muted meta items with small icons - a briefcase for the headline, a shield for the primary role, a calendar for the join date - with an "Edit profile" outline button at the far right. Light theme, 1440x400. */}
+<ImgDocs
+  src={headerImg}
+  alt="A member profile: a wide cover photo, the round avatar rising into its bottom edge beside the name, @handle, role and headline, and the profile card on the right with Follow, Show all content, Content, Followers, Following and Reputation counts, then About, Other roles and Forum sections"
+  className="*:max-w-full"
+  withoutBackground
+/>
 
-`GET /api/@vitnode/core/users/profile/{nameCode}` returns everything the header needs: `id`, `name` (already resolved), `nameCode`, `headline`, `avatarUrl`, `coverUrl`, `avatarColor`, `createdAt`, the primary `role` and any `secondaryRoles`. The header shows the headline, the role and the join date as one row with an icon each, stacked under the avatar on a phone.
+`GET /api/@vitnode/core/users/profile/{nameCode}` returns everything the header needs: `id`, `name` (already resolved), `nameCode`, `headline`, `avatarUrl`, `coverUrl`, `avatarColor`, `createdAt`, the primary `role` and any `secondaryRoles`. The avatar rises into the cover's bottom edge, with the name beside it and the `@nameCode`, primary role and headline under the name. With no cover photo, the cover shows a gradient in the member's avatar color. The card on the right holds the actions, the content, follower and reputation counts, and the **About** (online status, join date) and **Other roles** sections. **Other roles** lists the secondary roles and is left out when there are none. On a phone the card sits under the name and the sections fold into an **About** row.
 
 With `users.personalInformation.headline` set to `false` (see [below](#turn-fields-off-for-the-whole-install)), the route returns `headline: null` for everyone, so turning the field off removes it from public profiles without touching what members wrote.
 
-Next to the username the header shows the member's online status - **Online now**, **Last seen 5 minutes ago** or **Activity hidden**. It is fetched in the browser on its own, so the profile itself stays cacheable; [User Presence](/docs/dev/working-with-users/presence) covers how it works.
+The **About** section shows the member's online status - **Online now**, **Last seen 5 minutes ago** or **Activity hidden**. It is fetched in the browser on its own, so the profile itself stays cacheable; [User Presence](/docs/dev/working-with-users/presence) covers how it works.
 
-The **Edit profile** button is the header's action slot and shows only on the account's own profile. A host that renders `ProfileContent` itself can pass any `action`: a follow button, a message link, or nothing.
+**Edit profile** is the card's action slot and shows only on the account's own profile. A host that renders `ProfileContent` itself can pass any `action`: a follow button, a message link, or nothing.
+
+Under the name, the timeline lists the member's activity. **Show all content** in the card (or a click on the **Content** count) switches to a list of the member's content types with counts, each opening that type's posts, newest first; the URL keeps it as `?view=all`. Plugins can add [their own tabs](/docs/dev/working-with-users/profile-tabs) and [blocks beside the name, above the timeline or in the card](/docs/dev/working-with-users/profile-blocks).
 
 ## Browse anonymously
 
@@ -75,7 +85,7 @@ export const vitNodeApiConfig = buildApiConfig({
       showRealName: false,
     },
   },
-});
+})
 ```
 
 The keys are `firstName`, `lastName`, `phone`, `headline` and `showRealName`. A field switched off disappears from the settings card and its form, and `PATCH /users/me` refuses to write it even when a request sends it, so a stale browser tab cannot get around the switch.

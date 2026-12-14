@@ -35,7 +35,28 @@ A standalone block (widget, stat, teaser)?         → Card (size="sm" in dense 
 
 ## Tabs
 
-Use `TabsList variant="line"` for page sections directly under `PageTitle` (`tanstack/admin/warnings/screen.tsx`). Use `default` (a pill) inside a card or dialog. Wrap panels of different heights in `TabsPanels`.
+Use the default `TabsList`, a pill on a muted track, everywhere: page sections, profile tabs, cards and dialogs. It's the one in the [Tabs docs](../../apps/web/content/docs/ui/tabs.mdx) preview. Don't use `variant="line"` in new code. Always wrap the `TabsContent` panels in `TabsPanels`, which animates the height and crossfades the panels. Don't restyle the list or the indicator; size it with `w-full` or leave it `w-fit`.
+
+```tsx
+// Correct: tanstack/profile/screen.tsx
+<Tabs value={active} onValueChange={setActive}>
+  <TabsList aria-label={t("tabs")}>
+    <TabsTrigger value="timeline">
+      <HistoryIcon aria-hidden="true" />
+      {t("timeline")}
+    </TabsTrigger>
+    …
+  </TabsList>
+  <TabsPanels>
+    <TabsContent value="timeline">…</TabsContent>
+    …
+  </TabsPanels>
+</Tabs>
+
+// Incorrect: an underline list, and panels outside TabsPanels
+<TabsList variant="line">…</TabsList>
+<TabsContent value="timeline">…</TabsContent>
+```
 
 ## Spacing and icons
 

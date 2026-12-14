@@ -1,0 +1,156 @@
+---
+title: Profile tabs
+description: Add your plugin's own tab to member profiles, next to Timeline. Its code and data load only when someone opens it.
+icon: PanelTop
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import tabsImg from './profile-tabs.webp'
+
+A plugin can add a tab to every member profile at `/users/{nameCode}`. Core's **Timeline** tab always comes first and opens by default; your tabs follow it. Only the open tab is mounted, so a tab's code downloads the first time someone opens it and its queries run only then. The URL keeps the open tab as `?tab={id}`, so a link like `/users/Maya-Chen?tab=reviews` opens your tab directly.
+
+This guide adds a **Reviews** tab for a plugin called `@acme/reviews`.
+
+<ImgDocs
+  src={tabsImg}
+  alt="A member profile with the Timeline and Reviews tabs under the member's name, the Reviews tab open with three reviews"
+  withoutBackground
+/>
+
+## Add a Reviews tab
+
+<Steps>
+<Step>
+
+### Add the label
+
+Add the tab's label to the plugin's locale file:
+
+```json title="src/locales/en.json"
+{
+  "@acme/reviews": {
+    "profile": {
+      "tab": "Reviews",
+      "empty": "No reviews yet."
+    }
+  }
+}
+```
+
+</Step>
+<Step>
+
+### Write the tab
+
+Put the tab in its own file with a default export. Core passes it the profile's `user`, the signed-in `viewerId` (`null` for a guest) and `isOwner`:
+
+```tsx title="src/profile/reviews-tab.tsx"
+import type { ProfileExtensionProps } from '@vitnode/core/lib/plugin'
+
+import { useQuery } from '@tanstack/react-query'
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+import { useTranslations } from 'use-intl'
+
+const ReviewsTab = ({ user }: ProfileExtensionProps) => {
+  const t = useTranslations('@acme/reviews.profile')
+  const { data } = useQuery({
+    queryKey: ['@acme/reviews', 'profile', user.id],
+    queryFn: async () => {
+      const res = await fetcher({
+        plugin: '@acme/reviews',
+        module: 'reviews',
+        method: 'get',
+        path: '/users/{userId}',
+        args: { params: { userId: String(user.id) } },
+      })
+
+      return await res.json()
+    },
+  })
+
+  if (data?.items.length === 0) return <p>{t('empty')}</p>
+
+  return (
+    <ul className="flex flex-col gap-3">
+      {data?.items.map((review) => (
+        <li key={review.id}>{review.title}</li>
+      ))}
+    </ul>
+  )
+}
+
+export default ReviewsTab
+```
+
+The file is a separate chunk because core loads it with `import()` (next step). Keep it out of other imports in your plugin, or it ends up in the profile's first download.
+
+</Step>
+<Step>
+
+### Declare the tab
+
+```tsx title="src/profile/index.ts"
+import { defineProfileTab } from '@vitnode/core/lib/plugin'
+import { StarIcon } from 'lucide-react'
+
+export const reviewsTab = defineProfileTab({
+  icon: StarIcon,
+  id: 'reviews',
+  load: async () => await import('./reviews-tab'),
+  messages: ['@acme/reviews.profile'],
+  title: '@acme/reviews.profile.tab',
+})
+```
+
+`load` runs the first time the tab opens. `messages` lists the namespaces the tab reads; core loads them together with `core.global`. `title` is a full message key.
+
+</Step>
+<Step>
+
+### Register it
+
+Pass the tab to `buildPlugin` in the plugin's frontend config:
+
+```tsx title="src/config.tsx"
+import { buildPlugin } from '@vitnode/core/lib/plugin'
+
+import messages from './locales'
+import { manifest } from './manifest.gen'
+import { reviewsTab } from './profile'
+
+export const reviewsPlugin = () =>
+  buildPlugin({
+    manifest,
+    localeFiles: { en: '@acme/reviews/locales/en.json' },
+    messages,
+    profile: { tabs: [reviewsTab] },
+  })
+```
+
+Tabs from several plugins follow **Timeline** in the order of `buildConfig({ plugins })`.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open a member's profile at `/users/{nameCode}`. A tab bar with **Timeline** and **Reviews** sits under the member's name. Without plugin tabs there is no tab bar; the timeline starts right away. In the browser's network panel, `reviews-tab` is not requested until you click **Reviews**; after the click, the URL ends with `?tab=reviews`. Reload that URL and **Reviews** opens straight away.
+
+## Tab options
+
+| Name       | Type                                    | Required | Default | Description                                                                                                                                                          |
+| ---------- | --------------------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | `string`                                | Yes      |         | The `?tab=` value: lowercase letters, digits and dashes. `timeline` is core's. If two plugins use the same id, the first one in `buildConfig({ plugins })` keeps it. |
+| `title`    | `string`                                | Yes      |         | Message key (`namespace.name`) for the label.                                                                                                                        |
+| `load`     | `() => Promise<{ default: Component }>` | Yes      |         | Loads the tab's component, usually `() => import('./reviews-tab')`.                                                                                                  |
+| `icon`     | `ComponentType<{ className?: string }>` | No       |         | Shown before the label, usually a `lucide-react` icon.                                                                                                               |
+| `messages` | `string[]`                              | No       | `[]`    | Namespaces the tab renders with. Add `core.search` when the tab renders core's search feed.                                                                          |
+| `visible`  | `(props) => boolean`                    | No       | Always  | Return `false` to hide the tab on a profile, such as `({ isOwner }) => isOwner` for an owner-only tab. Keep it synchronous.                                          |
+
+`buildPlugin` throws when a plugin lists a tab id twice, uses `timeline`, or uses characters outside lowercase letters, digits and dashes. A tab whose component throws renders nothing instead of breaking the profile.
+
+## Related
+
+- [Profile blocks](/docs/dev/working-with-users/profile-blocks)
+- [Profile menu items](/docs/dev/working-with-users/profile-menu)
+- [Translations](/docs/dev/i18n)

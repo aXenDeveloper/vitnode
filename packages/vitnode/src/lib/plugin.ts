@@ -41,14 +41,22 @@ export type {
 export { defineNavItem } from "./nav-items";
 export type {
   PluginProfile,
+  ProfileComponentLoader,
+  ProfileExtensionProps,
   ProfileMenuActionItem,
   ProfileMenuContext,
   ProfileMenuDialogItem,
   ProfileMenuDialogProps,
   ProfileMenuItemDefinition,
   ProfileMenuLinkItem,
+  ProfileSlotDefinition,
+  ProfileTabDefinition,
 } from "./profile-menu";
-export { defineProfileMenuItem } from "./profile-menu";
+export {
+  defineProfileMenuItem,
+  defineProfileSlot,
+  defineProfileTab,
+} from "./profile-menu";
 
 interface AdminNavItem extends Pick<
   ResolvedAdminNavItem,
@@ -417,12 +425,19 @@ export interface BuildPluginReturn<P extends string = string> {
   /** The plugin's npm package name, taken from `manifest.id`. */
   pluginId: P;
   /**
-   * What the plugin adds to member profiles: items in the "…" menu beside
-   * another member's name. Declare each with `defineProfileMenuItem`.
+   * What the plugin adds to member profiles: items in the "…" menu
+   * (`defineProfileMenuItem`), tabs after **Timeline** (`defineProfileTab`),
+   * and blocks beside the name, above the timeline or in the profile card
+   * (`defineProfileSlot`).
    *
    * @example
    * ```ts
-   * profile: { menuItems: [sendMessageItem, reportMemberItem] },
+   * profile: {
+   *   menuItems: [reportMemberItem],
+   *   tabs: [reviewsTab],
+   *   sidebar: [ratingSlot],
+   *   title: [writeReviewSlot],
+   * },
    * ```
    */
   profile?: PluginProfile;

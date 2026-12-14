@@ -52,9 +52,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import type {
@@ -69,6 +69,28 @@ import type {
 } from "./roles-query";
 
 import { ADMIN_ROLES_DEFAULT_ORDER } from "./roles-query";
+
+// The role editor brings its own sidebar, scroll and footer, edge to edge.
+const ROLE_DIALOG_CLASS_NAME = "gap-0 overflow-hidden p-0 sm:max-w-5xl";
+
+/** Shaped like the role editor's body and footer, so nothing moves when it loads. */
+const RoleSettingsPending = () => (
+  <div aria-busy className="flex flex-col">
+    <div className="grid h-[min(42rem,74dvh)] md:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="bg-muted/50 hidden flex-col gap-2 border-e p-3 md:flex dark:bg-black/15">
+        <Skeleton className="h-9 w-full" />
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton className="h-9 w-full" key={index} />
+        ))}
+      </div>
+      <div className="flex flex-col gap-4 p-6">
+        <Skeleton className="h-7 w-40" />
+        <Skeleton className="h-48 w-full rounded-xl" />
+      </div>
+    </div>
+    <div className="bg-muted/40 h-15 border-t" />
+  </div>
+);
 
 const AdminRoleFormDialogContent = React.lazy(async () =>
   import("./role-form-content").then(module => ({
@@ -307,6 +329,7 @@ const EditRoleAction = ({
   role: AdminRoleRow;
 }) => {
   const t = useTranslations("admin.role.edit");
+  const locale = useLocale();
 
   return (
     <Dialog>
@@ -320,12 +343,15 @@ const EditRoleAction = ({
         </DialogTrigger>
       </TooltipWithContent>
 
-      <DialogContent className="sm:max-w-4xl">
-        <DialogHeader>
+      <DialogContent className={ROLE_DIALOG_CLASS_NAME}>
+        <DialogHeader className="border-b px-6 py-4 pe-14">
           <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription className="truncate">
+            {resolveRoleName(role, locale)}
+          </DialogDescription>
         </DialogHeader>
 
-        <React.Suspense fallback={<FormFieldsPendingSkeleton withTabs />}>
+        <React.Suspense fallback={<RoleSettingsPending />}>
           <AdminRoleFormDialogContent
             aiAccessQuery={aiAccessQuery}
             data={role}
@@ -410,13 +436,13 @@ export const CreateRoleAction = ({
         {t("title")}
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-4xl">
-        <DialogHeader>
+      <DialogContent className={ROLE_DIALOG_CLASS_NAME}>
+        <DialogHeader className="border-b px-6 py-4 pe-14">
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>
         </DialogHeader>
 
-        <React.Suspense fallback={<FormFieldsPendingSkeleton withTabs />}>
+        <React.Suspense fallback={<RoleSettingsPending />}>
           <AdminRoleFormDialogContent
             aiAccessQuery={aiAccessQuery}
             onSave={onSave}

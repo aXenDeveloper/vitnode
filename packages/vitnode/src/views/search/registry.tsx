@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 export type SearchTypeLabelKey =
+  | "types.blog_comment"
   | "types.blog_post"
   | "types.comment"
   | "types.forum_comment"
@@ -24,6 +25,11 @@ export interface SearchTypeRenderer {
 // A type without an entry falls back to the generic renderer, so a plugin that
 // indexes a new type never breaks the feed.
 const renderers: Record<string, SearchTypeRenderer> = {
+  "blog.comment": {
+    activityKey: "activity.commented",
+    icon: MessageSquareIcon,
+    labelKey: "types.blog_comment",
+  },
   "blog.post": { icon: FileTextIcon, labelKey: "types.blog_post" },
   "forum.comment": {
     activityKey: "activity.commented",

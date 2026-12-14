@@ -7,8 +7,15 @@ import { describe, expect, it } from "vitest";
 import type { UserProfile } from "@/views/profile/profile-query";
 
 import { ProfileRequestError } from "@/views/profile/profile-query";
+import { buildConfig } from "@/vitnode.config";
 
 import { loadProfileRoute } from "./route";
+
+buildConfig({
+  i18n: { defaultLocale: "en", locales: [{ code: "en", name: "English" }] },
+  metadata: { title: "VitNode" },
+  plugins: [],
+});
 
 const profile: UserProfile = {
   avatarColor: "3b82f6",
@@ -32,11 +39,7 @@ const messages = {
   },
 };
 
-/**
- * The translator the runtime hands a loader, over the namespaces the route
- * declared. The loader no longer fetches messages itself, so the fake client
- * below answers only for the profile.
- */
+/** The translator the runtime hands a loader, over the namespaces the route declared. */
 const t = createTranslator({ locale: "en", messages }) as unknown as (
   key: string,
   values?: Record<string, unknown>,
@@ -44,13 +47,13 @@ const t = createTranslator({ locale: "en", messages }) as unknown as (
 
 const clientAnswering = (
   answer: () => Promise<UserProfile>,
+  viewer: null | { id: number; isModerator?: boolean } = null,
 ): { queryClient: QueryClient; requested: unknown[][] } => {
   const requested: unknown[][] = [];
 
   return {
     queryClient: {
-      // An anonymous visitor the shell has already read.
-      getQueryData: () => ({ user: null }),
+      getQueryData: () => ({ user: viewer }),
       // Never settles: the loader must not wait for the timeline.
       infiniteQuery: async ({ queryKey }: { queryKey: readonly unknown[] }) => {
         requested.push([...queryKey]);
@@ -59,16 +62,23 @@ const clientAnswering = (
       },
       query: async ({ queryKey }: { queryKey: readonly unknown[] }) => {
         requested.push([...queryKey]);
+        if (queryKey[0] === "vitnode" && queryKey[1] === "profile") {
+          return await answer();
+        }
 
-        return await answer();
+        return await Promise.resolve(null);
       },
     } as unknown as QueryClient,
     requested,
   };
 };
 
-const load = async (nameCode: string, answer: () => Promise<UserProfile>) => {
-  const { queryClient, requested } = clientAnswering(answer);
+const load = async (
+  nameCode: string,
+  answer: () => Promise<UserProfile>,
+  viewer: null | { id: number; isModerator?: boolean } = null,
+) => {
+  const { queryClient, requested } = clientAnswering(answer, viewer);
   const data = await loadProfileRoute({
     locale: "en",
     nameCode,
@@ -122,12 +132,7 @@ describe("a profile the API does not have", () => {
 });
 
 describe("a profile that exists", () => {
-  /**
-   * The route's strings are declared in `routes.tsx` and warmed by the runtime
-   * before this runs, so the loader waits for the profile only. The timeline
-   * is started for the screen's key and left to stream in.
-   */
-  it("waits for the profile and only starts the timeline", async () => {
+  it("warms header, content count, presence and block status while streaming the timeline", async () => {
     const { requested } = await load(
       "aXen",
       async () => await Promise.resolve(profile),
@@ -136,7 +141,26 @@ describe("a profile that exists", () => {
     expect(requested).toEqual([
       ["vitnode", "profile", "aXen"],
       ["search", "timeline", "public", null, 1, "en"],
+      ["vitnode", "user-blocks", "status", null, 1],
+      ["search", "facets", { authorIds: "1", lang: "en" }],
+      ["vitnode", "presence", "guest", "user", 1],
     ]);
+  });
+
+  it("also warms follow state for a signed-in viewer visiting another member", async () => {
+    const { requested } = await load(
+      "aXen",
+      async () => await Promise.resolve(profile),
+      { id: 42 },
+    );
+
+    expect(requested).toContainEqual([
+      "content-follow",
+      42,
+      "core.member",
+      "1",
+    ]);
+    expect(requested).toContainEqual(["vitnode", "presence", 42, "user", 1]);
   });
 
   it("titles the page after the member, as the API spells them", async () => {

@@ -1,0 +1,492 @@
+import type { LucideIcon } from "lucide-react";
+
+import { getBy, useSelector } from "@tanstack/react-form";
+import { cn } from "cn";
+import { SearchIcon, SearchXIcon } from "lucide-react";
+import React from "react";
+import { useTranslations } from "use-intl";
+
+import { AutoFormSubmitButton } from "@/components/form/auto-form";
+import { Button } from "@/components/ui/button";
+import { useFormApi } from "@/components/ui/form";
+import { SlidingNumber } from "@/components/ui/sliding-number";
+import { ValueSwap } from "@/components/ui/value-swap";
+
+import { RoleSettingsSearchContext, sameValue } from "./role-settings-row";
+
+export interface RoleSettingsSection {
+  description?: React.ReactNode;
+  /** AutoForm field ids, in display order. */
+  fields: string[];
+  /** Ids rendered by a field above (its nested fields); they count as changes here. */
+  nested?: string[];
+  title: string;
+}
+
+export interface RoleSettingsCategory {
+  icon: LucideIcon;
+  id: string;
+  label: string;
+  sections: RoleSettingsSection[];
+}
+
+const anchorOf = (id: string) => `role-settings-${id}`;
+
+/** Field ids whose value differs from the one the form opened with. */
+const useChangedFields = (ids: string[]) => {
+  const { form } = useFormApi();
+  const changed = useSelector(form.store, state =>
+    ids
+      .filter(
+        id =>
+          !sameValue(
+            getBy(state.values, id),
+            getBy(form.options.defaultValues, id),
+          ),
+      )
+      .join("\n"),
+  );
+
+  return changed ? changed.split("\n") : [];
+};
+
+/** Grows in from half size, leaves a little faster; opacity only under reduced motion. */
+const POP_IN =
+  "ease-fluid scale-50 opacity-0 transition-[opacity,scale] duration-150 data-on:scale-100 data-on:opacity-100 data-on:duration-200 motion-reduce:scale-100";
+
+/**
+ * Follows the long scroll: the category whose heading last passed the top of
+ * the pane is active. A click scrolls there and holds the highlight on the
+ * clicked item until the scroll settles, so it does not flicker past the
+ * categories in between. The pane comes from a callback ref, because the
+ * dialog mounts its content after this hook's first effect.
+ */
+const useScrollSpy = (
+  pane: HTMLDivElement | null,
+  order: string[],
+  enabled: boolean,
+) => {
+  const [active, setActive] = React.useState(order[0]);
+  const locked = React.useRef(false);
+  const unlockTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const orderKey = order.join();
+
+  React.useEffect(() => {
+    if (!pane || !enabled) return;
+    const ids = orderKey.split(",");
+    let frame = 0;
+
+    const measure = () => {
+      frame = 0;
+      if (locked.current) return;
+      const top = pane.getBoundingClientRect().top;
+      let current = ids[0];
+      for (const id of ids) {
+        const element = document.getElementById(anchorOf(id));
+        if (element && element.getBoundingClientRect().top - top <= 96) {
+          current = id;
+        }
+      }
+      if (pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2) {
+        current = ids[ids.length - 1];
+      }
+      setActive(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const onScrollEnd = () => {
+      locked.current = false;
+    };
+
+    pane.addEventListener("scroll", onScroll, { passive: true });
+    pane.addEventListener("scrollend", onScrollEnd);
+    measure();
+
+    return () => {
+      pane.removeEventListener("scroll", onScroll);
+      pane.removeEventListener("scrollend", onScrollEnd);
+      cancelAnimationFrame(frame);
+    };
+  }, [enabled, orderKey, pane]);
+
+  const scrollTo = (id: string) => {
+    const element = document.getElementById(anchorOf(id));
+    if (!pane || !element) return;
+    locked.current = true;
+    setActive(id);
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    pane.scrollTo({
+      behavior: reduce ? "auto" : "smooth",
+      top:
+        element.getBoundingClientRect().top -
+        pane.getBoundingClientRect().top +
+        pane.scrollTop -
+        24,
+    });
+    // Browsers without `scrollend`, or a pane already at that spot.
+    clearTimeout(unlockTimer.current);
+    unlockTimer.current = setTimeout(() => {
+      locked.current = false;
+    }, 900);
+  };
+
+  return { active, scrollTo };
+};
+
+/**
+ * The sidebar's pills. The active one slides as the scroll moves (200ms,
+ * ease-in-out: an on-screen move); the hover one slides between items under
+ * the mouse but only fades when entering or leaving the sidebar, so it never
+ * flies in from a stale spot. Desktop only.
+ */
+const NavPill = ({
+  className,
+  itemId,
+  nav,
+  visible,
+}: {
+  className: string;
+  itemId: null | string;
+  /** From a callback ref: a ref object would still be empty when this mounts. */
+  nav: HTMLElement | null;
+  visible: boolean;
+}) => {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const wasShown = React.useRef(false);
+
+  React.useLayoutEffect(() => {
+    const pill = ref.current;
+    if (!pill || !nav) return;
+
+    const place = (slide: boolean) => {
+      const item = itemId
+        ? nav.querySelector<HTMLElement>(`[data-nav="${itemId}"]`)
+        : null;
+      // An item without size is still being laid out (the dialog opening).
+      if (!item?.offsetHeight || !visible) {
+        wasShown.current = false;
+        pill.style.opacity = "0";
+
+        return;
+      }
+      pill.style.transitionProperty =
+        slide && wasShown.current ? "transform, opacity" : "opacity";
+      pill.style.height = `${item.offsetHeight}px`;
+      pill.style.transform = `translateY(${item.offsetTop}px)`;
+      pill.style.opacity = "1";
+      wasShown.current = true;
+    };
+
+    place(true);
+    // The first pass can run before the dialog has laid the sidebar out, and
+    // the sidebar can change size later: place the pill again, without a slide.
+    const observer = new ResizeObserver(() => {
+      place(false);
+    });
+    observer.observe(nav);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [itemId, nav, visible]);
+
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute inset-x-0 top-0 hidden rounded-md opacity-0 transition-opacity ease-[cubic-bezier(0.645,0.045,0.355,1)] motion-reduce:transition-opacity! md:block",
+        className,
+      )}
+      ref={ref}
+    />
+  );
+};
+
+const NavDot = ({ count }: { count: number }) => {
+  const t = useTranslations("admin.role.settings");
+
+  return (
+    <span
+      aria-label={count ? t("unsaved_count", { count }) : undefined}
+      className={cn(
+        "ms-auto size-1.5 shrink-0 rounded-full bg-amber-500",
+        POP_IN,
+      )}
+      data-on={count ? "" : undefined}
+      role={count ? "img" : undefined}
+    />
+  );
+};
+
+const Footer = ({
+  changedCount,
+  submitLabel,
+}: {
+  changedCount: number;
+  submitLabel: React.ReactNode;
+}) => {
+  const t = useTranslations("admin.role.settings");
+  const { form } = useFormApi();
+  const isSubmitting = useSelector(form.store, state => state.isSubmitting);
+  const isDirty = changedCount > 0;
+
+  return (
+    <div className="bg-muted/40 flex items-center gap-3 border-t px-4 py-3 sm:px-6">
+      <span
+        className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm"
+        role="status"
+      >
+        <span
+          aria-hidden
+          className={cn("size-1.5 shrink-0 rounded-full bg-amber-500", POP_IN)}
+          data-on={isDirty ? "" : undefined}
+        />
+        <ValueSwap swapKey={isDirty ? "dirty" : "clean"}>
+          {isDirty ? (
+            <span className="text-foreground inline-flex items-center gap-1">
+              <SlidingNumber value={changedCount} />
+              {t("unsaved_suffix", { count: changedCount })}
+            </span>
+          ) : (
+            t("no_changes")
+          )}
+        </ValueSwap>
+      </span>
+      <div className="ms-auto flex items-center gap-2">
+        <Button
+          disabled={!isDirty || isSubmitting}
+          onClick={() => {
+            form.reset();
+          }}
+          type="button"
+          variant="ghost"
+        >
+          {t("discard")}
+        </Button>
+        <AutoFormSubmitButton disabled={!isDirty}>
+          {submitLabel}
+        </AutoFormSubmitButton>
+      </div>
+    </div>
+  );
+};
+
+const matches = (text: string | undefined, query: string) =>
+  !!text && text.toLowerCase().includes(query);
+
+/**
+ * The role editor's body, as an `AutoForm` `layout`: a sidebar with search
+ * and the categories, every category in one long scroll that the sidebar
+ * follows, each section a card of rows, and a footer with the count of
+ * unsaved changes, Discard and Submit. Search keeps only the rows whose text
+ * matches and marks the match.
+ */
+export const RoleSettingsLayout = ({
+  categories,
+  rendered,
+  searchText,
+  submitLabel,
+}: {
+  categories: RoleSettingsCategory[];
+  /** AutoForm's rendered fields, by id. Hidden fields are absent. */
+  rendered: Record<string, React.ReactNode>;
+  /** The words each field can be found by: its label, description and nested fields. */
+  searchText: Record<string, string>;
+  submitLabel: React.ReactNode;
+}) => {
+  const t = useTranslations("admin.role.settings");
+  const [query, setQuery] = React.useState("");
+  const [pane, setPane] = React.useState<HTMLDivElement | null>(null);
+  const [hovered, setHovered] = React.useState<null | string>(null);
+  const [nav, setNav] = React.useState<HTMLElement | null>(null);
+  const trimmed = query.trim().toLowerCase();
+  const isSearching = trimmed.length > 0;
+  const order = categories.map(category => category.id);
+  const { active, scrollTo } = useScrollSpy(pane, order, !isSearching);
+
+  const idsOf = (sections: RoleSettingsSection[]) =>
+    sections.flatMap(section => [...section.fields, ...(section.nested ?? [])]);
+  const allFields = idsOf(categories.flatMap(category => category.sections));
+  const changed = new Set(useChangedFields(allFields));
+
+  const shown = categories
+    .map(category => ({
+      ...category,
+      sections: category.sections
+        .map(section => ({
+          ...section,
+          fields: section.fields.filter(
+            id =>
+              rendered[id] !== undefined &&
+              (!isSearching || matches(searchText[id], trimmed)),
+          ),
+        }))
+        .filter(section => section.fields.length),
+    }))
+    .filter(category => category.sections.length);
+
+  return (
+    <>
+      <div className="grid h-[min(42rem,74dvh)] grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-1">
+        <aside className="bg-muted/50 flex min-h-0 min-w-0 flex-col gap-3 border-b p-3 md:border-e md:border-b-0 dark:bg-black/15">
+          <label className="bg-background ring-foreground/10 focus-within:ring-ring/50 flex items-center gap-2 rounded-md px-3 ring-1 focus-within:ring-3">
+            <SearchIcon
+              aria-hidden
+              className="text-muted-foreground size-4 shrink-0"
+            />
+            <input
+              aria-label={t("search")}
+              autoComplete="off"
+              className="placeholder:text-muted-foreground h-9 w-full bg-transparent text-base outline-none pointer-fine:text-sm"
+              onChange={event => {
+                setQuery(event.target.value);
+              }}
+              // Enter in the search must not submit the role.
+              onKeyDown={event => {
+                if (event.key === "Enter") event.preventDefault();
+              }}
+              placeholder={t("search")}
+              spellCheck={false}
+              type="search"
+              value={query}
+            />
+          </label>
+
+          <nav
+            aria-label={t("nav")}
+            className="relative flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"
+            onPointerLeave={() => {
+              setHovered(null);
+            }}
+            ref={setNav}
+          >
+            <NavPill
+              className="bg-foreground/5 duration-150"
+              itemId={hovered}
+              nav={nav}
+              visible={hovered !== null}
+            />
+            <NavPill
+              className="bg-card ring-foreground/10 shadow-xs ring-1 duration-200 dark:bg-white/10"
+              itemId={active}
+              nav={nav}
+              visible={!isSearching}
+            />
+            {categories.map(category => {
+              const Icon = category.icon;
+              const isActive = !isSearching && active === category.id;
+              const count = idsOf(category.sections).filter(id =>
+                changed.has(id),
+              ).length;
+
+              return (
+                <button
+                  aria-current={isActive ? "location" : undefined}
+                  className={cn(
+                    "text-foreground/75 hover:text-foreground focus-visible:ring-ring/50 max-md:hover:bg-muted relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-start text-sm transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-[0.97]",
+                    isActive && "text-foreground max-md:bg-muted",
+                  )}
+                  data-nav={category.id}
+                  key={category.id}
+                  onClick={() => {
+                    if (!isSearching) {
+                      scrollTo(category.id);
+
+                      return;
+                    }
+                    setQuery("");
+                    // Let the full list render before scrolling to it.
+                    requestAnimationFrame(() => {
+                      scrollTo(category.id);
+                    });
+                  }}
+                  onPointerEnter={event => {
+                    if (event.pointerType === "mouse") setHovered(category.id);
+                  }}
+                  type="button"
+                >
+                  <Icon aria-hidden className="size-4 shrink-0" />
+                  {category.label}
+                  <NavDot count={count} />
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        <div
+          className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6"
+          ref={setPane}
+        >
+          <RoleSettingsSearchContext value={trimmed}>
+            {shown.length ? (
+              <div className="flex flex-col gap-14">
+                {shown.map(category => {
+                  const Icon = category.icon;
+
+                  return (
+                    <section
+                      aria-labelledby={`${anchorOf(category.id)}-title`}
+                      className="flex scroll-mt-6 flex-col gap-8"
+                      id={anchorOf(category.id)}
+                      key={category.id}
+                    >
+                      <h3
+                        className="flex items-center gap-2.5 text-lg font-semibold"
+                        id={`${anchorOf(category.id)}-title`}
+                      >
+                        <span className="bg-muted flex size-8 items-center justify-center rounded-md">
+                          <Icon aria-hidden className="size-4" />
+                        </span>
+                        {category.label}
+                      </h3>
+                      {category.sections.map(section => (
+                        <section className="flex flex-col" key={section.title}>
+                          <h4 className="text-base font-semibold text-balance">
+                            {section.title}
+                          </h4>
+                          {!!section.description && (
+                            <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                              {section.description}
+                            </p>
+                          )}
+                          <div className="bg-card mt-3 flex flex-col divide-y rounded-xl border px-4 shadow-xs sm:px-5">
+                            {section.fields.map(id => (
+                              <React.Fragment key={id}>
+                                {rendered[id]}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        </section>
+                      ))}
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                className="flex h-full flex-col items-center justify-center gap-2 text-center"
+                role="status"
+              >
+                <SearchXIcon
+                  aria-hidden
+                  className="text-muted-foreground size-6"
+                />
+                <p className="font-medium">
+                  {t("no_results.title", { query: query.trim() })}
+                </p>
+                <p className="text-muted-foreground text-sm">
+                  {t("no_results.desc")}
+                </p>
+              </div>
+            )}
+          </RoleSettingsSearchContext>
+        </div>
+      </div>
+      <Footer changedCount={changed.size} submitLabel={submitLabel} />
+    </>
+  );
+};

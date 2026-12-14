@@ -1019,12 +1019,43 @@
         "updatedAt": "Zaktualizowano",
         "usersCount": "Liczba użytkowników"
       },
-      "tabs": {
-        "content": "Treść",
-        "general": "Ogólne",
-        "profile": "Profil",
-        "ai": "Sztuczna inteligencja (AI)",
-        "reactions": "Reakcje"
+      "settings": {
+        "search": "Szukaj",
+        "nav": "Ustawienia roli",
+        "unsaved_mark": "niezapisana zmiana",
+        "unsaved_count": "{count, plural, one {# niezapisana zmiana} few {# niezapisane zmiany} many {# niezapisanych zmian} other {# niezapisanej zmiany}}",
+        "unsaved_suffix": "{count, plural, one {niezapisana zmiana} few {niezapisane zmiany} many {niezapisanych zmian} other {niezapisanej zmiany}}",
+        "no_changes": "Brak niezapisanych zmian",
+        "discard": "Odrzuć",
+        "no_results": {
+          "title": "Żadne ustawienie nie pasuje do „{query}”",
+          "desc": "Spróbuj krótszego słowa, np. „przesyłanie” albo „wzmianki”."
+        },
+        "categories": {
+          "general": "Ogólne",
+          "posting": "Publikowanie",
+          "media": "Przesyłanie i media",
+          "profile": "Profil i prywatność",
+          "community": "Społeczność",
+          "ai": "AI"
+        },
+        "sections": {
+          "identity": "Wygląd",
+          "own_content": "Własne treści",
+          "own_content_desc": "Co użytkownicy mogą zrobić z postami i tematami, które już opublikowali.",
+          "in_editors": "W edytorach",
+          "in_editors_desc": "Co użytkownicy mogą dodawać do postów i innych tekstów.",
+          "file_storage": "Miejsce na pliki",
+          "profile": "Profil",
+          "privacy": "Prywatność",
+          "account": "Konto",
+          "mentions": "Wzmianki",
+          "following": "Obserwowanie",
+          "reactions": "Reakcje",
+          "allowance": "Limit",
+          "actions": "Akcje",
+          "actions_desc": "Domyślnie obowiązuje ustawienie danej akcji w <link>ustawieniach AI</link>."
+        }
       }
     },
     "staff": {
@@ -5085,12 +5116,6 @@
       },
       "preview": {
         "sheet_title": "Profil @{nameCode}",
-        "reputation": "Reputacja",
-        "joined": "Dołączono",
-        "last_visited": "Ostatnia wizyta",
-        "online_now": "Teraz online",
-        "hidden": "Ukryte",
-        "never": "Nigdy",
         "view_profile": "Zobacz profil",
         "retry": "Spróbuj ponownie",
         "load_error": {
@@ -5106,7 +5131,33 @@
           "review": "Przejrzyj",
           "load_error": "Nie udało się wczytać ostrzeżeń."
         }
-      }
+      },
+      "other_roles": "Pozostałe role",
+      "joined": "Dołączył(a) {date}",
+      "about_toggle": "O {name}",
+      "about_toggle_desc": "Data dołączenia i role",
+      "show_all_content": "Pokaż całą zawartość",
+      "back_to_profile": "Wróć do profilu",
+      "stats": {
+        "content": "Treści",
+        "content_label": "{count, plural, one {# treść} few {# treści} many {# treści} other {# treści}}, pokaż wszystkie",
+        "followers": "{count, plural, one {Obserwujący} other {Obserwujących}}",
+        "following": "Obserwuje",
+        "reputation": "Reputacja"
+      },
+      "browse": {
+        "nav": "Rodzaje treści",
+        "all": "Cała zawartość",
+        "nav_error": "Nie udało się wczytać rodzajów treści.",
+        "retry": "Spróbuj ponownie"
+      },
+      "blocks": {
+        "you_blocked": {
+          "title": "Zablokowano {name}",
+          "desc": "Ta osoba nie może cię obserwować, pisać do ciebie ani cię oznaczać, a jej wpisy są przed tobą ukryte."
+        }
+      },
+      "tabs": "Zakładki profilu"
     },
     "search": {
       "admin": {
@@ -5217,6 +5268,7 @@
         "commented_self": "Dodaje komentarz w <target>{context}</target>"
       },
       "types": {
+        "blog_comment": "Komentarz do wpisu",
         "blog_post": "Wpis",
         "comment": "Komentarz",
         "forum_comment": "Komentarz",

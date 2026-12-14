@@ -1,62 +1,81 @@
-import { Check, X } from 'lucide-react'
+import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { cn } from 'cn'
+import { ArrowDown, ArrowRightLeft, Check } from 'lucide-react'
 
-import { MarketingSection, SectionHeading } from '@/site/marketing/shared'
+import type { MigrationSpec } from './types'
 
-import type { ComparisonSpec } from './types'
+import { BlockEyebrow, FeatureMark, Marked } from './parts'
 
-import { Marked } from './parts'
-
-/** A row-by-row comparison between stitched-together alternatives and the VitNode plugin. */
-export const ComparisonSection = ({
-  comparison,
+export const MigrationSection = ({
+  migration,
 }: {
-  comparison: ComparisonSpec
+  migration: MigrationSpec
 }) => (
-  <MarketingSection id="compare" labelledBy="plugin-compare">
-    <SectionHeading
-      align="center"
-      eyebrow={comparison.eyebrow}
-      id="plugin-compare"
-      title={<Marked mark={comparison.mark} title={comparison.title} />}
-    >
-      {comparison.lead}
-    </SectionHeading>
-
-    <div className="bg-card overflow-hidden rounded-3xl border shadow-sm">
-      <div className="bg-muted/60 hidden grid-cols-12 gap-4 border-b px-6 py-4 text-xs font-semibold tracking-wide uppercase md:grid">
-        <span className="text-muted-foreground col-span-3">What matters</span>
-        <span className="text-muted-foreground col-span-4">
-          {comparison.alternativeLabel}
+  <section
+    aria-labelledby="plugin-migrate"
+    className="ps-wrap ps-block py-16 sm:py-24"
+    id="migrate"
+  >
+    <div className="ps-copy">
+      <BlockEyebrow Icon={ArrowRightLeft}>Why switch to VitNode?</BlockEyebrow>
+      <h2 id="plugin-migrate">
+        <Marked mark={migration.mark} title={migration.title} />
+      </h2>
+      <p>{migration.lead}</p>
+    </div>
+    <div className="mk-switch overflow-hidden rounded-3xl border bg-card text-card-foreground">
+      <div aria-hidden className="hidden border-b font-semibold md:grid">
+        <span>What changes</span>
+        <span className="text-muted-foreground">
+          {migration.alternativeLabel}
         </span>
-        <span className="text-primary col-span-5">
-          {comparison.vitnodeLabel}
-        </span>
+        <span>{migration.vitnodeLabel}</span>
       </div>
-
-      <ul className="divide-y">
-        {comparison.rows.map((row) => (
-          <li
-            className="grid gap-3 px-5 py-4 sm:px-6 sm:py-5 md:grid-cols-12 md:items-start md:gap-4"
+      <dl className="divide-y">
+        {migration.rows.map((row) => (
+          <div
+            className="grid text-sm leading-relaxed md:text-base"
             key={row.criterion}
           >
-            <p className="text-sm font-semibold md:col-span-3">
+            <dt className="flex items-center gap-3 font-semibold">
+              <FeatureMark Icon={row.Icon} tone={row.tone} />
               {row.criterion}
-            </p>
-            <p className="text-muted-foreground flex items-start gap-2.5 text-sm leading-relaxed text-pretty md:col-span-4">
-              <span className="bg-muted text-muted-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
-                <X aria-hidden className="size-3" strokeWidth={2.75} />
+            </dt>
+            <dd className="text-muted-foreground">
+              <span className="font-medium md:sr-only">
+                {migration.alternativeLabel}:{' '}
               </span>
-              <span>{row.alternative}</span>
-            </p>
-            <p className="flex items-start gap-2.5 text-sm leading-relaxed font-medium text-pretty md:col-span-5">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                <Check aria-hidden className="size-3" strokeWidth={2.75} />
+              {row.alternative}
+            </dd>
+            <dd className="flex items-start gap-2 font-medium">
+              <Check
+                aria-hidden
+                className="text-success mt-1 size-4 shrink-0"
+                strokeWidth={3}
+              />
+              <span>
+                <span className="sr-only">{migration.vitnodeLabel}: </span>
+                {row.vitnode}
               </span>
-              <span>{row.vitnode}</span>
-            </p>
-          </li>
+            </dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     </div>
-  </MarketingSection>
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty">
+        VitNode charges no license fee or sales commission. Hosting, payment
+        processing and optional AI services cost extra.
+      </p>
+      <a
+        className={cn(
+          buttonVariants({ size: 'lg', variant: 'outline' }),
+          'ps-action',
+        )}
+        href="#add"
+      >
+        <ArrowDown aria-hidden /> See setup steps
+      </a>
+    </div>
+  </section>
 )

@@ -1,82 +1,122 @@
-/* /plugins/forum and /plugins/blog. Everything here is `mk-plugin-`.
-   Transform and opacity only; every motion has a reduced-motion path. */
+@import '../hub/hub.css';
 
-/* Header entrance: once per session, skipped once `data-plugin-seen` is set. */
-@keyframes mk-plugin-rise {
-  from {
-    opacity: 0;
-    translate: 0 14px;
+.mk-switch :is(dt, dd),
+.mk-switch > div > span {
+  padding: 1rem 1.25rem;
+  text-wrap: pretty;
+}
+.mk-switch dd:last-child,
+.mk-switch > div > span:last-child {
+  background: color-mix(in srgb, var(--paper) 13%, transparent);
+}
+@media (width < 48rem) {
+  .mk-switch dt + dd {
+    padding-top: 0;
+  }
+}
+@media (width >= 48rem) {
+  .mk-switch > div,
+  .mk-switch dl > div {
+    grid-template-columns: 1fr 1.3fr 1.6fr;
+  }
+  .mk-switch dd:last-child {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .mk-switch dd {
+    align-content: center;
   }
 }
 
-@keyframes mk-plugin-line {
-  from {
-    translate: 0 110%;
+.mk-plugin-hero.ps-intro {
+  padding-top: clamp(3rem, 5vw, 5rem);
+}
+.mk-plugin-hero .ps-center {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mk-plugin-hero .ps-copy > p {
+  max-width: 48ch;
+}
+.mk-plugin-hero .mk-plugin-seg {
+  padding-inline: 0.75rem;
+}
+@media (width < 40rem) {
+  .mk-three-way {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .mk-three-way .mk-plugin-seg {
+    flex-direction: column;
+    padding: 0.5rem 0.25rem;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  .mk-plugin-hero .ps-copy h1 {
+    font-size: clamp(2.25rem, 10vw, 3.75rem);
+  }
+  .mk-plugin-hero .mk-plugin-seg {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* The center featured tile in a plugin subpage's `.ps-dock`: keeps the plugin's
+   own palette (`ps-forum` or `ps-blog`) at the larger middle scale. */
+.ps-dock .mk-plugin-dock-featured {
+  width: 17cqw;
+  translate: 0 -16%;
+}
+
+/* Tonal hero stage carrying the real UI screenshot fragments under the /plugins
+   hero copy. Tinted gently with the plugin's own paper/tint tokens. */
+.mk-plugin-stage-shell {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid var(--ps-hairline);
+  padding: clamp(0.875rem, 2.5vw, 2.5rem);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--tint, var(--primary)) 32%, var(--card)),
+    color-mix(in srgb, var(--paper, var(--primary)) 26%, var(--card))
+  );
+  box-shadow:
+    0 2px 8px #1126460c,
+    0 2rem 4rem -2rem #11264638;
+}
+.dark .mk-plugin-stage-shell {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--paper, var(--primary)) 16%, var(--card)),
+    color-mix(in srgb, var(--shade, var(--primary)) 18%, var(--background))
+  );
 }
 
 @keyframes mk-plugin-stage-in {
   from {
     opacity: 0;
-    translate: 0 24px;
-    scale: 0.97;
+    translate: 0 22px;
+    scale: 0.975;
   }
-}
-
-@keyframes mk-plugin-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-/* A headline line is its own mask: the words rise into it from below. */
-.mk-plugin-line {
-  display: block;
-  overflow: hidden;
-  padding-bottom: 0.14em;
-  margin-bottom: -0.14em;
-}
-
-.mk-plugin-line > span {
-  display: block;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .mk-plugin-rise {
-    animation: mk-plugin-rise 480ms cubic-bezier(0.23, 1, 0.32, 1) both;
-    animation-delay: calc(var(--mk-n, 0) * 90ms);
-  }
-
-  .mk-plugin-line > span {
-    animation: mk-plugin-line 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--mk-n, 0) * 90ms);
-  }
-
   .mk-plugin-stage-in {
     transform-origin: 50% 100%;
-    animation: mk-plugin-stage-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: calc(var(--mk-n, 0) * 90ms);
+    animation: mk-plugin-stage-in 640ms var(--ps-ease) 120ms both;
   }
 }
 
-/* Less motion: nothing moves, the header fades in briefly. */
-@media (prefers-reduced-motion: reduce) {
-  .mk-plugin-rise,
-  .mk-plugin-line > span,
-  .mk-plugin-stage-in {
-    animation: mk-plugin-fade 200ms ease-out both;
+@media (width < 64rem) {
+  .mk-plugin-hero .mk-plugin-piece[data-sm='off'][data-focused] {
+    display: block;
+    width: var(--mk-plugin-focus-width);
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
   }
-}
-
-[data-plugin-seen] .mk-plugin-rise,
-[data-plugin-seen] .mk-plugin-line > span,
-[data-plugin-seen] .mk-plugin-stage-in {
-  animation: none;
-}
-
-/* The eyebrow of a block: small, spaced capitals. */
-.mk-plugin-eyebrow {
-  letter-spacing: 0.08em;
 }
 
 /* A dark card with the primary colour glowing at its top. */
@@ -93,7 +133,6 @@
 /* A collage reserves its whole height; the pieces stand on it in percent. */
 .mk-plugin-collage {
   position: relative;
-  /* The pieces' stacking order stays inside the collage. */
   isolation: isolate;
   aspect-ratio: 100 / var(--mk-plugin-h-sm);
 }
@@ -136,7 +175,6 @@
   z-index: 10;
 }
 
-/* The others step back; only their opacity changes, so nothing moves. */
 .mk-plugin-collage[data-mode='lean'] .mk-plugin-piece {
   transition: opacity 220ms ease-out;
 }
@@ -164,7 +202,6 @@
     0 32px 64px -24px rgb(0 0 0 / 0.9);
 }
 
-/* Under a mouse a piece comes to the front on a longer shadow, in both modes. */
 @media (hover: hover) and (pointer: fine) {
   .mk-plugin-piece:hover {
     z-index: 9;
@@ -190,7 +227,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  /* Raise: the piece rises 6px. */
   .mk-plugin-collage[data-mode='raise'] .mk-plugin-piece {
     transition: translate 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -201,9 +237,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Lean: every piece follows a mouse by its depth, the near ones further
-     (only a mouse sets the pointer variables), and a piece brought forward
-     rises 6px. */
   .mk-plugin-collage[data-mode='lean'] .mk-plugin-piece {
     translate: calc(var(--mk-plugin-px, 0) * var(--mk-plugin-depth, 0) * 1px)
       calc(
@@ -224,6 +257,7 @@
 
 /* Layers of one cell: the box keeps the largest one's size. */
 .mk-plugin-stack > * {
+  min-width: 0;
   grid-area: 1 / 1;
 }
 
@@ -287,7 +321,6 @@
   height: 0;
 }
 
-/* The pet's ground is 94.8% down its drawing. */
 .mk-plugin-knock-cat {
   position: absolute;
   right: 0;
@@ -324,7 +357,6 @@
   transform: rotate(16deg);
 }
 
-/* The paw comes down on the draft. */
 @keyframes mk-plugin-knock-swat {
   from {
     transform: rotate(58deg);
@@ -339,7 +371,6 @@
   }
 }
 
-/* A hop off the edge, then a fall that keeps accelerating. */
 @keyframes mk-plugin-knock-fall {
   from {
     transform: translate(0, 0) rotate(0deg);
@@ -361,7 +392,6 @@
   }
 }
 
-/* The next draft lands on the edge with one small bounce. */
 @keyframes mk-plugin-knock-fresh {
   from {
     opacity: 0;
