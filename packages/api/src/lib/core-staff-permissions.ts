@@ -82,6 +82,16 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
     ],
     site_settings: ["can_manage"],
     site_navigation: ["can_manage"],
+    legal: [
+      "can_view",
+      { permission: "can_edit", dependsOn: ["can_view"] },
+      { permission: "can_publish", dependsOn: ["can_edit"] },
+      { permission: "can_view_records", dependsOn: ["can_view"] },
+      {
+        permission: "can_retry_deliveries",
+        dependsOn: ["can_view_records"],
+      },
+    ],
     cron: ["can_view", { permission: "can_run", dependsOn: ["can_view"] }],
     activity_logs: [
       "can_view",

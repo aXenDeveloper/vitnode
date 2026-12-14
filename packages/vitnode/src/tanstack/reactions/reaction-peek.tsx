@@ -139,9 +139,7 @@ export const ReactionPeek = ({
             · <ShortNumber value={count} />
           </span>
         </p>
-        {open ? (
-          <PeekPeople code={reaction.code} count={count} target={target} />
-        ) : null}
+        <PeekPeople code={reaction.code} count={count} target={target} />
         {hint || showSeeAll ? (
           <div className="flex items-center justify-between gap-3 border-t pt-2">
             <span className="text-muted-foreground text-xs leading-relaxed">

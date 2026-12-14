@@ -90,7 +90,35 @@ describe("sign-up results", () => {
     });
   });
 
-  it.each([200, 202, 403, 404, 500, 503])(
+  it.each([
+    [
+      "a 403 TERMS_ACCEPTANCE_REQUIRED (Terms took effect after the form loaded)",
+      403,
+      { body: { code: "TERMS_ACCEPTANCE_REQUIRED", effectiveVersion: 2 } },
+    ],
+    [
+      "a 409 TERMS_VERSION_SUPERSEDED",
+      409,
+      { conflict: '{"code":"TERMS_VERSION_SUPERSEDED","effectiveVersion":3}' },
+    ],
+  ])("reads %s as terms_changed", (_label, status, details) => {
+    expect(signUpResultFromStatus(status, details)).toEqual({
+      ok: false,
+      reason: "terms_changed",
+    });
+  });
+
+  it.each([undefined, "Password sign-in is disabled", { code: "OTHER" }])(
+    "keeps a 403 that is not about the Terms (%j) a server_error",
+    body => {
+      expect(signUpResultFromStatus(403, { body })).toEqual({
+        ok: false,
+        reason: "server_error",
+      });
+    },
+  );
+
+  it.each([200, 202, 404, 500, 503])(
     "collapses %i into one server_error",
     status => {
       expect(signUpResultFromStatus(status)).toEqual({
@@ -154,12 +182,13 @@ describe("the sign-up input schema", () => {
     expect(signUpInputSchema.safeParse({ ...valid, name }).success).toBe(true);
   });
 
-  it("does not accept a terms field it would forward", () => {
-    // The tick is a local precondition; the API has no field for it, so it is
-    // stripped rather than sent.
-    const parsed = signUpInputSchema.parse({ ...valid, terms: true });
+  it("forwards the exact Terms version and language, never a bare tick", () => {
+    const terms = { accepted: true, languageCode: "en", version: 3 };
 
-    expect(parsed).not.toHaveProperty("terms");
+    expect(signUpInputSchema.parse({ ...valid, terms }).terms).toEqual(terms);
+    expect(signUpInputSchema.safeParse({ ...valid, terms: true }).success).toBe(
+      false,
+    );
   });
 });
 

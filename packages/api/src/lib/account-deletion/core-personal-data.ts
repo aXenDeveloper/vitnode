@@ -24,13 +24,16 @@ import {
 import { releaseMemberFollowCounters } from "@/lib/member-follows/follows";
 import { manifest } from "@/manifest";
 
+import { exportLegalRecords } from "../legal-personal-data.server";
 import { definePersonalData } from "../personal-data";
 
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 /**
- * Core's own tables. Rows that cascade with `core_users` need nothing here;
- * these are the ones that outlive the account and still say who it was.
+ * Core's own tables. Rows that cascade with `core_users` need nothing in
+ * `erase` - Terms acceptances, Privacy Policy notice dismissals and legal
+ * email delivery rows included: they are removed with the account. `erase`
+ * handles the ones that outlive the account and still say who it was.
  */
 export const corePersonalData = definePersonalData({
   export: async ({ c, userId }) => {
@@ -49,6 +52,7 @@ export const corePersonalData = definePersonalData({
       reports,
       deletions,
       memberFollows,
+      legal,
     ] = await Promise.all([
       db
         .select({
@@ -184,6 +188,7 @@ export const corePersonalData = definePersonalData({
         })
         .from(core_user_follows)
         .where(eq(core_user_follows.followerId, userId)),
+      exportLegalRecords(db, userId),
     ]);
 
     return {
@@ -242,6 +247,7 @@ export const corePersonalData = definePersonalData({
         followedAt: iso(row.followedAt),
         unfollowedAt: iso(row.unfollowedAt),
       })),
+      ...legal,
     };
   },
 

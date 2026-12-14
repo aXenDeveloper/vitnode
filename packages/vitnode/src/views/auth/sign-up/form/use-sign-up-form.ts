@@ -10,6 +10,7 @@ import type {
   SignUpFormValues,
   SignUpMutationResult,
   SignUpSubmitValues,
+  SignUpTermsDocument,
 } from "./schema";
 
 import { useWrapperSignUp } from "../wrapper";
@@ -21,7 +22,17 @@ export type SignUpSubmit = (
   values: SignUpSubmitValues,
 ) => Promise<SignUpMutationResult>;
 
-export const useSignUpForm = ({ onSignUp }: { onSignUp: SignUpSubmit }) => {
+export const useSignUpForm = ({
+  onSignUp,
+  onTermsChanged,
+  termsDocument,
+}: {
+  onSignUp: SignUpSubmit;
+  /** The Terms changed after the form loaded: refetch them and ask again. */
+  onTermsChanged?: () => Promise<void> | void;
+  /** The effective Terms, whose exact version and language are submitted. */
+  termsDocument?: null | SignUpTermsDocument;
+}) => {
   const t = useTranslations("core.auth.sign_up");
   const tErrors = useTranslations("core.global.errors");
   const { setSendingEmail } = useWrapperSignUp();
@@ -36,15 +47,37 @@ export const useSignUpForm = ({ onSignUp }: { onSignUp: SignUpSubmit }) => {
   });
 
   const onSubmit: AutoFormOnSubmit<SignUpFormSchema> = async (
-    { terms: _terms, ...values }: SignUpFormValues,
+    { terms, ...values }: SignUpFormValues,
     form,
     { captchaToken },
   ) => {
     const outcome = signUpFormOutcome(
-      await onSignUp({ ...values, captchaToken }),
+      await onSignUp({
+        ...values,
+        captchaToken,
+        ...(terms && termsDocument
+          ? {
+              terms: {
+                accepted: true as const,
+                languageCode: termsDocument.languageCode,
+                version: termsDocument.version,
+              },
+            }
+          : {}),
+      }),
     );
 
     if (!outcome) return;
+
+    if (outcome.kind === "terms_changed") {
+      form.setFieldValue("terms", false);
+      toast.warning(t("terms.changed_title"), {
+        description: t("terms.changed_desc"),
+      });
+      await onTermsChanged?.();
+
+      return;
+    }
 
     if (outcome.kind === "confirmation") {
       setSendingEmail(outcome.email);

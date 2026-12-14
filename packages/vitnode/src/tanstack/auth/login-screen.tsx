@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import React from "react";
 
@@ -14,6 +15,7 @@ import { SignInContent } from "@/views/auth/sign-in/sign-in-content";
 import { SSOButtonsContent } from "@/views/auth/sso/buttons/sso-buttons-content";
 
 import { RouteMessages } from "../i18n/route-messages";
+import { termsAwareDestination } from "../legal/terms-gate";
 import {
   requestPasswordResetAction,
   startSsoAction,
@@ -40,6 +42,7 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   const methods = authMethodsOf(config);
   const lastMethod = useLastSignInMethod();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [hold, setHold] = React.useState<HeldSignIn | null>(null);
   const signIn = useSignInAction({
     destination: () => postAuthDestination(returnTo),
@@ -51,7 +54,14 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   });
   const cancelDeletionSignIn = useCancelDeletionSignInAction({
     onSignedIn: async () => {
-      await router.navigate(internalDestination(postAuthDestination(returnTo)));
+      await router.navigate(
+        internalDestination(
+          await termsAwareDestination(
+            queryClient,
+            postAuthDestination(returnTo),
+          ),
+        ),
+      );
     },
   });
 

@@ -13,8 +13,9 @@ This file and `docs/design/` say **when to use what**. Props, previews and scale
 5. Use a variant and never paint over one. Overriding `bg-*` on a Badge or Button is a bug.
 6. Space with `gap-*`, never `space-*`, and stay on the Tailwind scale (no `p-[16px]`).
 7. Text is 12px at minimum. UI text is `text-sm`, and paragraphs get `leading-relaxed`.
-8. Action buttons get a lucide icon before the label. The exceptions are Cancel, dismiss, and the submit or confirm buttons that `AutoForm` and `ConfirmActionAlertDialog` render. Icon-only buttons get an `aria-label` and a tooltip.
-9. A button that stays on screen and switches state (Follow/Following, Pin/Unpin, Publish/Unpublish, Show/Hide) swaps its icon and label with `ActionSwapIcon` and `ActionSwapText` from `@vitnode/core/components/ui/action-swap`, never a bare ternary. Use `ActionSwapButton` for local toggles. See [buttons.md](docs/design/buttons.md#state-and-links).
+8. Action buttons get a lucide icon before the label. The exceptions are Cancel, dismiss, and the submit or confirm buttons that `AutoForm` and `ConfirmActionAlertDialog` render.
+9. Every icon-only button gets a tooltip, always: wrap it in `TooltipWithContent` with the same text as its `aria-label`. That includes a lone button in a card corner, a row action and a trigger that opens a Sheet, Dialog or menu. The `aria-label` alone is not enough, because sighted mouse users never see it. Only the close buttons the components render themselves are exempt. See [buttons.md](docs/design/buttons.md#icon-only).
+10. A button that stays on screen and switches state (Follow/Following, Pin/Unpin, Publish/Unpublish, Show/Hide) swaps its icon and label with `ActionSwapIcon` and `ActionSwapText` from `@vitnode/core/components/ui/action-swap`, never a bare ternary. Use `ActionSwapButton` for local toggles. See [buttons.md](docs/design/buttons.md#state-and-links).
 
 ## Index
 

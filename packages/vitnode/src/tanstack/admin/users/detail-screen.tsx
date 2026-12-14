@@ -15,6 +15,7 @@ import {
   useAdminStaffPermission,
   useAdminStaffPermissions,
 } from "@/components/staff-permission/provider";
+import { useAdminPermission } from "@/tanstack/admin/permissions";
 import { AiUserOverrideCardContent } from "@/views/admin/views/core/ai/access/user-override-card-content";
 import { ADMIN_AI_PERMISSIONS } from "@/views/admin/views/core/ai/ai-permissions";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
@@ -36,6 +37,7 @@ import { UserNotificationsPanel } from "@/views/admin/views/core/users/detail/us
 import { UserPresenceCard } from "@/views/admin/views/core/users/detail/user-presence";
 import { canEditAdminUser } from "@/views/admin/views/core/users/detail/user-query";
 import { UserSecurityPanel } from "@/views/admin/views/core/users/detail/user-security";
+import { UserTermsCard } from "@/views/admin/views/core/users/detail/user-terms";
 import { adminUserTimelineQueryOptions } from "@/views/admin/views/core/users/detail/user-timeline-query";
 import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
 import { SearchFeedList } from "@/views/search/search-feed-content";
@@ -106,6 +108,11 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
   const permissions = useAdminStaffPermissions();
   const canEdit = canEditAdminUser(permissions, user);
   const canViewAi = useAdminStaffPermission(ADMIN_AI_PERMISSIONS.view);
+  const canViewTerms = useAdminPermission({
+    plugin: "@vitnode/core",
+    module: "legal",
+    permission: "can_view_records",
+  });
   const hasDeletePermission = useAdminStaffPermission(
     ADMIN_USER_PERMISSIONS.delete,
   );
@@ -224,6 +231,11 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
             canEdit={canEdit}
             user={user}
           />
+        }
+        terms={
+          canViewTerms ? (
+            <UserTermsCard adminUserId={adminUserId} userId={user.id} />
+          ) : null
         }
         timeline={
           <UserTimeline

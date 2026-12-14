@@ -36,7 +36,7 @@ export const EmailCardTitle = ({
 }: React.ComponentProps<typeof Text>) => {
   return (
     <Text
-      className={cn("text-xl leading-[0] font-semibold", className)}
+      className={cn("m-0 mb-1.5 text-xl leading-snug font-semibold", className)}
       {...props}
     />
   );

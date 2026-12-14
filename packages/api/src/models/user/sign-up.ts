@@ -67,8 +67,15 @@ const getDefaultData = async (
   };
 };
 
+/**
+ * Creates an account. `inTransaction` runs in the account's own transaction
+ * right after the insert - a throw there rolls the account back, so a
+ * record that must exist with the account (the Terms acceptance) commits
+ * with it or not at all.
+ */
 export const signUp = async (
   {
+    inTransaction,
     email: typedEmail,
     emailVerified: emailVerifiedByCaller,
     language,
@@ -79,6 +86,7 @@ export const signUp = async (
     email: string;
     emailVerified?: boolean;
     hashedPassword: string | undefined;
+    inTransaction?: (tx: SignUpDatabase, user: { id: number }) => Promise<void>;
     /** A language code; kept only when the install has that language. */
     language?: string;
     name: string;
@@ -147,6 +155,7 @@ export const signUp = async (
         ...(knownLanguage ? { language: knownLanguage.code } : {}),
       })
       .returning();
+    if (inserted && inTransaction) await inTransaction(tx, inserted);
 
     return inserted;
   });

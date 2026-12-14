@@ -88,7 +88,10 @@ edge), `description` and [`tip`](#field-tips).
 
 `tip` adds a small question-mark button right after the label. It opens a
 bubble with extra help that most people can skip. Every built-in field
-supports it, `AutoFormArray` included.
+supports it, `AutoFormArray` included. Put explanations there (what happens,
+why, which time zone) and keep `description` for one short line people need
+while typing. A radio option can have its own `tip` too: see
+[Radio Group](/docs/ui/radio-group).
 
 ```tsx
 {
@@ -262,6 +265,61 @@ import { AutoFormStickyFooter } from '@vitnode/core/components/form/auto-form-st
 | `status`    | `ReactNode` | -                    | Shown instead of "Unsaved changes" while nothing is unsaved.                     |
 | `disabled`  | `boolean`   | `false`              | Disables Save even with unsaved changes.                                         |
 | `className` | `string`    | -                    | The bar spans its parent. Negative margins run it edge to edge in a padded page. |
+
+### Sticky bar at the top
+
+On a long editor, such as an article or a legal document, the actions live in
+the page heading and scroll away with it. Add `stickyHeader` and a bar slides
+in at the top of the screen once the form's start has scrolled out of view.
+It shows "Unsaved changes" and Save; the form keeps its own submit button. The
+bar slides down 8px and fades in over 200ms, and leaves faster; with reduced
+motion it only fades.
+
+```tsx
+<AutoForm
+  formSchema={formSchema}
+  fields={fields}
+  stickyHeader
+  onSubmit={save}
+/>
+```
+
+To add tabs or more actions to the bar, render `AutoFormStickyHeader` yourself
+in a custom [`layout`](#layout), right after the page heading:
+
+```tsx
+import { AutoFormStickyHeader } from '@vitnode/core/components/form/auto-form-sticky-header'
+```
+
+```tsx
+<AutoForm
+  layout={(rendered) => (
+    <>
+      <PageTitle h1="Edit article">
+        <AutoFormSubmitButton>Save</AutoFormSubmitButton>
+      </PageTitle>
+      <AutoFormStickyHeader
+        actions={<PreviewButton />}
+        trailing={<PublishButton />}
+      >
+        <LanguageTabs />
+      </AutoFormStickyHeader>
+      {rendered.title}
+      {rendered.body}
+    </>
+  )}
+/>
+```
+
+| Prop                 | Type                     | Default              | Description                                                                                        |
+| -------------------- | ------------------------ | -------------------- | -------------------------------------------------------------------------------------------------- |
+| `children`           | `ReactNode`              | -                    | Content at the start of the bar, e.g. language tabs.                                               |
+| `actions`            | `ReactNode`              | -                    | Buttons before Save, e.g. a preview.                                                               |
+| `trailing`           | `ReactNode`              | -                    | After Save, e.g. a primary Publish.                                                                |
+| `submit`             | `ReactNode`              | Save icon and "Save" | The submit button's content.                                                                       |
+| `submitVariant`      | `ButtonProps['variant']` | `"outline"`          | Lets a `trailing` primary action stand out.                                                        |
+| `disabled`           | `boolean`                | `false`              | Disables Save.                                                                                     |
+| `containerClassName` | `string`                 | -                    | Classes of the zero-height sticky element, e.g. a negative margin that cancels the parent's `gap`. |
 
 ### Errors from the server
 
@@ -618,6 +676,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     stickyFooter: {
       description:
         'Replaces the submit button with a save bar fixed to the bottom of the screen. Ignored in a Dialog.',
+      type: 'boolean',
+      default: 'false',
+    },
+    stickyHeader: {
+      description:
+        "Adds a save bar that slides in at the top once the form's start scrolls away. Ignored in a Dialog.",
       type: 'boolean',
       default: 'false',
     },

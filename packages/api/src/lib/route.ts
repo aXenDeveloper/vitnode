@@ -15,6 +15,7 @@ import type {
 import { captchaMiddleware } from "../middlewares/captcha.middleware";
 import { pluginMiddleware } from "../middlewares/plugin.middleware";
 import { siteOfflineGuard } from "../middlewares/site-offline.middleware";
+import { termsAcceptanceGuard } from "../middlewares/terms-acceptance.middleware";
 import { assertStaffPermission } from "./check-staff-permission";
 import { pluginTag } from "./openapi-tags";
 import { isAdminApiPath, setRouteStaffPermissions } from "./route-metadata";
@@ -31,6 +32,21 @@ export type RouteValidationHook = (
 ) => Promise<Response | undefined> | Response | undefined;
 
 const staffPermissionGuards = new WeakSet<MiddlewareHandler>();
+
+/** How a route treats members who have not accepted the required Terms. */
+export type RouteTermsAcceptance = "enforce" | "exempt";
+
+const READ_METHODS = new Set(["get", "head", "options"]);
+
+/** The policy a route ends up with: its own, else `enforce` for every non-read method. */
+export const resolveRouteTermsAcceptance = (
+  method: string,
+  declared: RouteTermsAcceptance | undefined,
+): RouteTermsAcceptance =>
+  declared ?? (READ_METHODS.has(method.toLowerCase()) ? "exempt" : "enforce");
+
+/** One wrapper per guarded route, so the all-routes check can tell guarded routes apart. */
+const termsGuards = new WeakSet<MiddlewareHandler>();
 
 const staffPermissionGuard = (
   type: PermissionStaffType,
@@ -59,6 +75,38 @@ const unwrapHandler = (handler: unknown): unknown =>
   typeof handler === "function" && "__COMPOSED_HANDLER" in handler
     ? unwrapHandler(handler.__COMPOSED_HANDLER)
     : handler;
+
+/**
+ * Every non-read route outside `/admin/` that does not enforce the Terms
+ * acceptance policy, as sorted `METHOD /path` labels. Use it in a test to keep
+ * new member writes from skipping the policy by accident: each exemption
+ * should be deliberate and listed.
+ */
+export const findWriteRoutesExemptFromTerms = (hono: {
+  routes: readonly MountedRoute[];
+}): string[] => {
+  const guarded = new Map<string, boolean>();
+  for (const { handler, method, path } of hono.routes) {
+    if (
+      method === "ALL" ||
+      READ_METHODS.has(method.toLowerCase()) ||
+      isAdminApiPath(path)
+    ) {
+      continue;
+    }
+    const label = `${method} ${path}`;
+    const handlerFn = unwrapHandler(handler);
+    const isGuard =
+      typeof handlerFn === "function" &&
+      termsGuards.has(handlerFn as MiddlewareHandler);
+    guarded.set(label, (guarded.get(label) ?? false) || isGuard);
+  }
+
+  return [...guarded]
+    .filter(([, isGuarded]) => !isGuarded)
+    .map(([label]) => label)
+    .sort();
+};
 
 /**
  * Every route under an `admin` path segment without an `adminStaffPermission`
@@ -137,6 +185,22 @@ export interface BuildRouteOptions<
    */
   moderatorStaffPermission?: ModeratorStaffPermissionRef;
   route: R;
+  /**
+   * Whether a signed-in member must have accepted the required Terms of
+   * Service version to use the route. `"enforce"` answers
+   * `403 { code: "TERMS_ACCEPTANCE_REQUIRED", effectiveVersion }` until they
+   * do; `"exempt"` lets them through. Defaults to `"enforce"` for every
+   * method except `GET`, `HEAD` and `OPTIONS`, so plugin and Content Engine
+   * writes are covered without opting in.
+   *
+   * Exempt only what a member must still reach while acceptance is pending:
+   * signing in and out, recovery, accepting the Terms, personal-data export,
+   * account deletion, and harmless counters that guests can call too. Set
+   * `"enforce"` on a `GET` that exposes a protected member feature. Guests,
+   * routes under `/admin/` and sites with no effective Terms version are
+   * never blocked.
+   */
+  termsAcceptance?: RouteTermsAcceptance;
 }
 
 /**
@@ -145,7 +209,8 @@ export interface BuildRouteOptions<
  *
  * The route is tagged with its plugin for OpenAPI and runs behind middleware
  * that sets `c.get("plugin")`, then the offline-site guard (see
- * `allowWhenOffline`), then the admin and moderator staff-permission
+ * `allowWhenOffline`), then the Terms acceptance policy (see
+ * `termsAcceptance`), then the admin and moderator staff-permission
  * guards and the captcha check when requested, then the route's own
  * `middleware`.
  *
@@ -185,6 +250,7 @@ export const buildRoute = <
   adminStaffPermission,
   allowWhenOffline = false,
   moderatorStaffPermission,
+  termsAcceptance,
 }: BuildRouteOptions<P, R> & {
   pluginId: Plugin;
 }): Route<Plugin, R & { path: P }> => {
@@ -194,6 +260,16 @@ export const buildRoute = <
 
   if (!allowWhenOffline && !adminStaffPermission) {
     middleware.push(siteOfflineGuard);
+  }
+
+  if (
+    !adminStaffPermission &&
+    resolveRouteTermsAcceptance(route.method, termsAcceptance) === "enforce"
+  ) {
+    const guard: MiddlewareHandler = async (c, next) =>
+      await termsAcceptanceGuard(c, next);
+    termsGuards.add(guard);
+    middleware.push(guard);
   }
 
   if (adminStaffPermission) {

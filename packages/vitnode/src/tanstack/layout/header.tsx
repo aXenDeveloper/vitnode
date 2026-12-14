@@ -34,6 +34,7 @@ import { loadSession } from "../auth/session-query";
 import { loadCommentSort } from "../comments/sort-ssr";
 import { useLocale } from "../i18n/locale";
 import { GLOBAL_NAMESPACE, intlQueryOptions } from "../i18n/query";
+import { redirectPendingTerms } from "../legal/terms-gate";
 import { redirectSuspendedSession } from "../moderation/suspension-gate";
 import { isPrerenderRequest, isSharedRenderRequest } from "../prerender";
 import { HeaderSearch } from "../search/header-search";
@@ -269,9 +270,10 @@ export const loadMainShell = async (
     isPrerendering?: () => boolean;
     /**
      * The route's location. With it, a suspended session is redirected to the
-     * home page from anywhere else.
+     * home page from anywhere else, and a member with outstanding Terms to
+     * the acceptance screen.
      */
-    location?: { pathname: string };
+    location?: { hash?: string; pathname: string; searchStr?: string };
   } = {},
 ): Promise<void> => {
   if (isPrerendering()) {
@@ -303,6 +305,7 @@ export const loadMainShell = async (
   await loadUserBlockIds(context.queryClient);
   if (location) {
     redirectSuspendedSession(context.queryClient, location.pathname);
+    redirectPendingTerms(context.queryClient, location);
     await loadSiteStatusGate(context, location.pathname);
   }
 };

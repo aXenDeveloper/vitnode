@@ -37,33 +37,31 @@ export interface WarnDialogProps {
 const WarnDialogInner = ({ onOpenChange, open, ...props }: WarnDialogProps) => (
   <Dialog onOpenChange={onOpenChange} open={open}>
     <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-4xl">
-      {open ? (
-        <React.Suspense
-          fallback={
-            <div
-              aria-busy="true"
-              className="grid md:grid-cols-[17rem_minmax(0,1fr)]"
-            >
-              <div className="bg-muted/50 flex flex-col gap-6 border-b p-6 md:border-e md:border-b-0">
-                <Skeleton className="size-12 rounded-full" />
-                <Skeleton className="h-7 w-40" />
-              </div>
-              <div className="flex flex-col gap-5 p-6">
-                <Skeleton className="h-6 w-1/2" />
-                <Skeleton className="h-14 w-full" />
-                <Skeleton className="h-32 w-full" />
-              </div>
+      <React.Suspense
+        fallback={
+          <div
+            aria-busy="true"
+            className="grid md:grid-cols-[17rem_minmax(0,1fr)]"
+          >
+            <div className="bg-muted/50 flex flex-col gap-6 border-b p-6 md:border-e md:border-b-0">
+              <Skeleton className="size-12 rounded-full" />
+              <Skeleton className="h-7 w-40" />
             </div>
-          }
-        >
-          <WarnDialogContent
-            {...props}
-            onClose={() => {
-              onOpenChange(false);
-            }}
-          />
-        </React.Suspense>
-      ) : null}
+            <div className="flex flex-col gap-5 p-6">
+              <Skeleton className="h-6 w-1/2" />
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-32 w-full" />
+            </div>
+          </div>
+        }
+      >
+        <WarnDialogContent
+          {...props}
+          onClose={() => {
+            onOpenChange(false);
+          }}
+        />
+      </React.Suspense>
     </DialogContent>
   </Dialog>
 );

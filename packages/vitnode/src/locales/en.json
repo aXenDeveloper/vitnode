@@ -84,6 +84,12 @@
   "@vitnode/core:moderation:can_delete_notes": "Delete any moderator's notes",
   "@vitnode/core:moderation:can_view_hidden": "Open hidden content",
   "@vitnode/core:moderation:can_hide": "Hide and restore content",
+  "@vitnode/core:legal": "Legal documents",
+  "@vitnode/core:legal:can_view": "See the Terms of Service and Privacy Policy versions and their drafts",
+  "@vitnode/core:legal:can_edit": "Edit drafts and preview their emails",
+  "@vitnode/core:legal:can_publish": "Announce a new version and email every member",
+  "@vitnode/core:legal:can_view_records": "See member-level email deliveries and Terms acceptances",
+  "@vitnode/core:legal:can_retry_deliveries": "Retry failed announcement emails",
   "core": {
     "search": {
       "title": "Search",
@@ -1303,7 +1309,11 @@
         "terms": {
           "label": "Accept terms and conditions",
           "required": "You must accept the terms and conditions.",
-          "desc": "You agree to our <link>Legal documents & Policies</link>."
+          "desc": "You agree to our <link>Legal documents & Policies</link>.",
+          "desc_versioned": "You agree to our <terms>Terms of Service</terms>.",
+          "desc_versioned_privacy": "You agree to our <terms>Terms of Service</terms> and have read our <privacy>Privacy Policy</privacy>.",
+          "changed_title": "The Terms of Service changed",
+          "changed_desc": "A new version took effect while you were filling in the form. Read it and tick the box again."
         },
         "newsletter": {
           "label": "Newsletter",
@@ -4396,6 +4406,78 @@
     "views": {
       "count": "{count, plural, one {view} other {views}}",
       "label": "{count, plural, one {# view} other {# views}}"
+    },
+    "legal": {
+      "kind": {
+        "terms": "Terms of Service",
+        "privacy": "Privacy Policy"
+      },
+      "status": {
+        "upcoming": "Coming",
+        "effective": "Active",
+        "archived": "Archived"
+      },
+      "version": "Version {version}",
+      "takes_effect": "Takes effect {date}",
+      "effective_since": "Effective since {date}",
+      "summary": "Summary of changes",
+      "print": "Print",
+      "on_this_page": "On this page",
+      "versions": "Versions",
+      "documents": "Documents",
+      "fallback_notice": "This version was not published in your language, so it is shown in {language}.",
+      "not_effective_yet": "No version is in effect yet. The first one has been announced and is shown below once it takes effect.",
+      "upcoming_notice": "Version {version} has been announced and takes effect {date}.",
+      "upcoming_read": "Read version {version}",
+      "changes": {
+        "link": "See what changed",
+        "title": "What changed in {document} (version {version})",
+        "desc": "Comparing version {before} with version {after}.",
+        "first": "This is the first version, so there is nothing earlier to compare it with.",
+        "language_mismatch": "These versions were not published in one shared language: the earlier one is shown in {before} and the newer one in {after}, so every paragraph may appear changed.",
+        "button": "What changed in version {version}"
+      },
+      "diff": {
+        "added": "Added",
+        "removed": "Removed",
+        "changed": "Changed",
+        "stats": "{added, plural, one {# addition} other {# additions}}, {changed, plural, one {# edit} other {# edits}}, {removed, plural, one {# removal} other {# removals}}.",
+        "no_changes": "The text did not change."
+      },
+      "accept": {
+        "title_first": "Accept the Terms of Service",
+        "title_updated": "Our Terms have changed",
+        "accept": "Accept and continue",
+        "sign_out": "Sign out",
+        "accepted_title": "Terms accepted",
+        "accepted_desc": "You accepted version {version} of the Terms of Service.",
+        "superseded_title": "A newer version is in effect",
+        "superseded_desc": "The Terms changed while you were reading. Review the current version and accept it instead.",
+        "error_title": "Something went wrong",
+        "error_desc": "Your choice was not saved. Try again in a moment.",
+        "whats_new": "What's new in version {version}",
+        "contents": "Version {version}",
+        "full_text": "Full text",
+        "full_text_desc": "Version {version}",
+        "full_text_marked": "Version {version} · new parts are highlighted",
+        "consent": "I accept the Terms of Service, version {version}.",
+        "introduction": "Introduction"
+      },
+      "banner": {
+        "privacy_title": "Our Privacy Policy has changed",
+        "privacy_desc_effective": "Version {version} has been in effect since {date}.",
+        "privacy_desc_upcoming": "Version {version} takes effect {date}.",
+        "privacy_read": "Read the policy",
+        "privacy_changes": "See what changed",
+        "privacy_dismiss": "Dismiss",
+        "dismiss_error_title": "Could not dismiss the notice",
+        "dismiss_error_desc": "Try again in a moment."
+      },
+      "change": {
+        "new": "New",
+        "updated": "Updated",
+        "removed": "Removed"
+      }
     }
   },
   "admin": {
@@ -4690,7 +4772,8 @@
           "general": "General",
           "navigation": "Navigation",
           "files": "Files",
-          "plugins": "Plugins"
+          "plugins": "Plugins",
+          "legal": "Legal documents"
         },
         "ai": {
           "title": "Artificial Intelligence (AI)",
@@ -4848,6 +4931,10 @@
             "title": "Moderator activity log",
             "desc": "What moderators did, and when.",
             "keywords": "audit, history, moderation actions"
+          },
+          "legal": {
+            "desc": "Versioned Terms of Service and Privacy Policy, announcements, emails and acceptances.",
+            "keywords": "terms, terms of service, tos, privacy, privacy policy, gdpr, legal, consent, acceptance, policy, announcement"
           }
         }
       },
@@ -5264,6 +5351,28 @@
             "desc": "{name}'s account and personal data are erased right away if the cause is fixed. This can't be undone.",
             "confirm": "Retry erasure"
           }
+        },
+        "terms": {
+          "title": "Terms of Service",
+          "standing": {
+            "cleared": "Up to date",
+            "required": "Must accept v{version}"
+          },
+          "version": "Version {version}",
+          "status": {
+            "effective": "Active",
+            "archived": "Archived"
+          },
+          "requires_acceptance": "Required",
+          "state": {
+            "accepted": "Accepted",
+            "required": "Not accepted",
+            "not_accepted": "Not accepted"
+          },
+          "accepted_detail": "Accepted {date} · {language}",
+          "empty": "No Terms of Service version is in effect yet.",
+          "load_error": "The Terms of Service could not be loaded.",
+          "retry": "Try again"
         }
       },
       "verify_email": {
@@ -6811,6 +6920,205 @@
       },
       "counter": {
         "count_compact": "{count}/{max}"
+      },
+      "legal": {
+        "title": "Legal documents",
+        "desc": "Write, announce and track your Terms of Service and Privacy Policy.",
+        "desc_terms": "Members must accept a version that requires acceptance before they can keep using member features.",
+        "desc_privacy": "Members are informed of every new version. It never needs to be accepted.",
+        "public_page": "Public page",
+        "edit_draft": "Edit draft",
+        "start_draft": "Start a draft",
+        "draft": "Draft",
+        "no_effective": "No version is in effect.",
+        "draft_announced": "Announced as version {version}. Saving it again starts the next version.",
+        "draft_revision": "Revision {revision}",
+        "draft_updated": "Saved {date} by {name}",
+        "history": "Versions",
+        "history_empty": "Nothing has been announced yet.",
+        "version_number": "Version {version}",
+        "view": "View",
+        "view_version": "View version {version}",
+        "language": "Language",
+        "no_email_title": "No email adapter configured",
+        "no_email_desc": "Every new version is announced to all members by email, so announcing is blocked until an email adapter is set up. You can still write and preview drafts.",
+        "columns": {
+          "version": "Version",
+          "status": "Status",
+          "effective": "Effective date",
+          "emails": "Emails",
+          "acceptances": "Accepted by",
+          "actions": "Actions"
+        },
+        "email_status": {
+          "none": "No emails",
+          "preparing": "Preparing recipients",
+          "sending": "Sending",
+          "delivered": "{count, number} delivered",
+          "pending": "{count, number} pending",
+          "failed": "{count, number} failed"
+        },
+        "tiles": {
+          "effective": "In effect",
+          "upcoming": "Scheduled",
+          "since": "Since {date}",
+          "takes_effect": "{date} · in {days, plural, one {# day} other {# days}}",
+          "accepted_of": "{count, number} of {total, number} accepted",
+          "emails_sent": "{sent, number} of {total, number} emails sent",
+          "not_announced": "Not announced yet",
+          "no_upcoming": "Nothing is scheduled. Announcing a draft schedules the next version.",
+          "no_draft": "No draft yet. Press Start a draft to begin the next version."
+        },
+        "table": {
+          "search": "Search by title or version (v12)",
+          "not_required": "Not required",
+          "not_yet": "Not yet",
+          "empty_title": "No versions match",
+          "empty_desc": "Try another title or version number, or clear the status filter.",
+          "history_empty_desc": "Versions appear here once you announce a draft."
+        },
+        "load_error": {
+          "title": "Could not load this section",
+          "desc": "Check your connection and try again.",
+          "retry": "Try again"
+        },
+        "retry": {
+          "desc": "{count, plural, one {# email} other {# emails}} could not be delivered after every attempt.",
+          "action": "Retry {count, plural, one {# failed email} other {# failed emails}}",
+          "success_title": "Emails queued again",
+          "success_desc": "{count, plural, one {# email is} other {# emails are}} being sent again.",
+          "error_title": "Could not retry the emails",
+          "error_desc": "Try again in a moment."
+        },
+        "editor": {
+          "title": "Edit {document}",
+          "desc": "Changes are saved as a draft. Nothing is published until you announce it.",
+          "back": "Legal documents",
+          "start_blank": "Blank document",
+          "save": "Save draft",
+          "saved_title": "Draft saved",
+          "saved_desc": "Revision {revision} is ready to review.",
+          "stale_title": "Someone else saved this draft",
+          "stale_desc": "Reload to see their changes, then make yours again. Your changes were not saved.",
+          "reload": "Reload the draft",
+          "past_title": "The effective date is in the past",
+          "past_desc": "Choose a date in the future, or leave it empty to take effect when announced.",
+          "error_title": "Could not save the draft",
+          "error_desc": "Try again in a moment.",
+          "document": "Document",
+          "publishing": "Publishing",
+          "preview": "Preview",
+          "written_in": "Written in {language}.",
+          "unsaved_changes": "Unsaved changes.",
+          "languages": "Languages",
+          "default_language": "default",
+          "language_status": {
+            "complete": "complete",
+            "missing": "missing something",
+            "empty": "not translated"
+          },
+          "start_from_button": "Start from…",
+          "start_title": "Start the draft from",
+          "start_desc": "Pick a version to copy its text, in every language, into the form.",
+          "versions": "Versions",
+          "start_current": "current",
+          "start_blank_desc": "An empty form: every language starts without a title, summary or text.",
+          "start_replaces": "Replaces your unsaved changes.",
+          "start_nothing_saved": "Nothing is saved until you press Save draft.",
+          "start_load": "Load version {version}",
+          "start_load_blank": "Start blank",
+          "cancel": "Cancel"
+        },
+        "fields": {
+          "title": "Title",
+          "summary": "Summary of changes",
+          "summary_desc": "Shown above the text, in the announcement email and on the acceptance screen.",
+          "acceptance_label": "Acceptance checkbox label",
+          "acceptance_label_desc": "Required for the Terms: the statement members agree to, next to the checkbox at sign-up and above the Accept button.",
+          "body": "Text",
+          "effective_at": "Effective date",
+          "effective_at_desc": "Leave empty to take effect the moment it is announced. Times are in your browser's time zone.",
+          "terms_action": "After it takes effect",
+          "terms_action_require": "Members must accept it",
+          "terms_action_require_desc": "Members who have not accepted it can read the site and manage their data, but cannot use other member features until they do.",
+          "terms_action_inform": "Members are only informed",
+          "terms_action_inform_desc": "Earlier acceptances keep counting. Use it for corrections that change nothing material."
+        },
+        "review": {
+          "desc": "Revision {revision}, as saved.",
+          "issues_title": "Fix these before announcing",
+          "preview": "Preview",
+          "compare_none": "There is no effective version to compare with.",
+          "email": "Email preview",
+          "email_error": "Could not render the email.",
+          "announce": "Announce version {version}",
+          "replace": "Replace version {version}",
+          "issue": {
+            "defaultLanguage": "Add a translation in the default language ({language}).",
+            "title": "Add a title in {language}.",
+            "body": "Add text in {language}.",
+            "summary": "Add a summary of changes in {language}.",
+            "acceptanceLabel": "Add an acceptance checkbox label in {language}."
+          },
+          "changes": "Changes",
+          "email_retry": "Try again",
+          "no_changes": "Nothing changed since version {version} was announced. Edit the text first."
+        },
+        "announce": {
+          "title": "Announce {document} version {version}?",
+          "replace_title": "Replace {document} version {version}?",
+          "replace_warning": "Version {version} is scheduled for {date}. Replacing it changes its text, date and acceptance setting.",
+          "notify_label": "Email members again",
+          "notify_off": "Off: members who got the email about version {version} are not emailed again. The site shows the new text.",
+          "notify_on": "On: every member gets a new announcement email with the new text.",
+          "desc": "Once it takes effect, the version cannot be changed. Every member is emailed.",
+          "effective_now": "Takes effect immediately when announced.",
+          "effective_at": "Takes effect {date} ({timeZone}).",
+          "requires": "Members will have to accept it once it takes effect.",
+          "informs": "Members are informed; no acceptance is required.",
+          "languages": "Languages: {languages}",
+          "confirm": "Announce version {version}",
+          "replace_confirm": "Replace version {version}",
+          "cancel": "Cancel",
+          "success_title": "Version {version} announced",
+          "replaced_title": "Version {version} replaced",
+          "success_desc": "Members are being emailed. It takes effect {date}.",
+          "errors": {
+            "STALE_DRAFT": "The draft changed after you reviewed it. Review the latest revision again.",
+            "EFFECTIVE_AT_IN_PAST": "The effective date has passed. Choose a new one and save the draft.",
+            "INCOMPLETE_TRANSLATIONS": "Some translations are incomplete.",
+            "EMAIL_UNAVAILABLE": "No email adapter is configured.",
+            "NO_DRAFT": "There is no draft to announce.",
+            "unknown": "The version was not announced. Try again in a moment."
+          },
+          "error_title": "Could not announce"
+        },
+        "sheet": {
+          "description": "The version's text, emails and acceptances.",
+          "records": "Version details",
+          "details": "Details",
+          "effective_since": "Effective since",
+          "takes_effect": "Takes effect",
+          "announced": "Announced",
+          "announced_by": "{date} by {name}",
+          "after_effect": "After it takes effect",
+          "must_accept": "Members must accept it",
+          "only_informed": "Members are only informed",
+          "emails": "Emails",
+          "email_counts": {
+            "delivered": "Delivered",
+            "pending": "Pending",
+            "skipped": "Skipped",
+            "failed": "Failed"
+          },
+          "acceptances": "Acceptances",
+          "accepted_of": "{count, number} of {total, number}",
+          "informational": "Informational: members are not asked to accept it.",
+          "view": "View",
+          "full_text": "Full text",
+          "compare": "Changes since v{version}",
+          "members_confirm": "Members confirm:"
+        }
       }
     },
     "debug": {

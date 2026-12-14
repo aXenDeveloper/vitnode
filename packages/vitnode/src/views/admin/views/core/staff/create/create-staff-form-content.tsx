@@ -115,8 +115,12 @@ export const CreateStaffFormContent = ({
       </div>
 
       <div className="space-y-2">
+        {/* Keyed: both branches are `AsyncPicker` in the same slot, so without a
+            key React keeps one instance and its role results reach the user
+            `renderOption`. */}
         {target === "role" ? (
           <AsyncPicker<AdminRoleOption>
+            key="role"
             onSelect={setRole}
             renderOption={item => (
               <span
@@ -146,6 +150,7 @@ export const CreateStaffFormContent = ({
           />
         ) : (
           <AsyncPicker<AdminUserOption>
+            key="user"
             onSelect={setUser}
             renderOption={item => (
               <div className="flex min-w-0 items-center gap-2">

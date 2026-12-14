@@ -44,6 +44,6 @@ Default                    → AutoFormSelect
 ## Layout
 
 - `Field orientation`: `vertical` (the default) for text controls, `horizontal` for a switch or checkbox beside its label, `responsive` for settings rows.
-- Help text goes in `FieldDescription`, never in a placeholder. If a field's options fail to load, show an inline `role="alert"` inside that field.
+- In `AutoForm`, explanatory help (what happens, why, which time zone, an example) goes in the field's `tip`: a ? button beside the label that opens it in a popover. Keep `description` (`FieldDescription`) for one short line the user needs while typing, such as a format or a limit's reason. Help is never a placeholder. If a field's options fail to load, show an inline `role="alert"` inside that field.
 - A length limit is a counter inside the input: an `inline-end` `InputGroupAddon` with `n/max` in `text-xs tabular-nums`, `text-warn` past the limit, and the reason in `FieldDescription`. Never a separate row under the field. Textareas use a `block-end` addon. Example: [input-group](../../apps/web/content/docs/ui/input-group.mdx#character-counter).
 - Use bare `Input`, `InputGroup` and `Select` outside AutoForm only for search, filters and UI state. Don't shrink an input's text: below 16px, iOS zooms the page.
