@@ -41,6 +41,8 @@ export interface UserDetailProps {
   presence?: React.ReactNode;
   searchRoles: AdminRoleSearch;
   security: React.ReactNode;
+  /** The Terms of Service card; omitted without `legal:can_view_records`. */
+  terms?: React.ReactNode;
   timeline: React.ReactNode;
   user: AdminUserDetail;
 }
@@ -61,6 +63,7 @@ export const UserDetailContent = ({
   presence,
   searchRoles,
   security,
+  terms,
   timeline,
   user,
 }: UserDetailProps) => {
@@ -98,6 +101,7 @@ export const UserDetailContent = ({
           searchRoles={searchRoles}
           secondaryRoles={user.secondaryRoles}
         />
+        {terms}
         {connectedAccounts}
         {devices}
         {aiAccess}

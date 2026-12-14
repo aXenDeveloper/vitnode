@@ -27,6 +27,7 @@ import type { DemoContext, DemoMember, DemoModule } from "./types";
 
 import { blogDemo } from "./blog";
 import { forumDemo } from "./forum";
+import { legalDemo } from "./legal";
 import { api, Client, CORE_PLUGIN } from "./lib/client";
 import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
@@ -41,7 +42,13 @@ import { cleanupDemoWarningReasons, seedDemoWarningReasons } from "./warnings";
  * casts widen each module's state type: the runner only ever hands a module
  * the state its own `initialState` made.
  */
-const MODULES: DemoModule[] = [forumDemo as DemoModule, blogDemo as DemoModule];
+const MODULES: DemoModule[] = [
+  forumDemo as DemoModule,
+  blogDemo as DemoModule,
+  // Last: once a Terms version requiring acceptance is in effect, members who
+  // have not accepted it cannot post.
+  legalDemo as DemoModule,
+];
 
 const SCRIPT_DIR = dirname(resolve(process.argv[1] ?? "."));
 const RUNS_DIR = join(SCRIPT_DIR, "runs");
@@ -188,6 +195,36 @@ const signInAdmin = async (): Promise<Client> => {
   return admin;
 };
 
+/**
+ * Accepts the Terms version in effect for every member who still has to, so
+ * an earlier run's legal documents never stop this run from posting.
+ */
+const acceptCurrentTerms = async (members: DemoMember[]) => {
+  let accepted = 0;
+  for (const member of members) {
+    const state = await member.client.request<{
+      effective: { languageCode: string; version: number } | null;
+      standing: { status: string };
+    }>(api(CORE_PLUGIN, "/legal/terms/acceptance"));
+    if (
+      !state.ok ||
+      state.data.standing.status !== "required" ||
+      !state.data.effective
+    )
+      continue;
+    await member.client.send(api(CORE_PLUGIN, "/legal/terms/accept"), {
+      body: {
+        accepted: true,
+        languageCode: state.data.effective.languageCode,
+        version: state.data.effective.version,
+      },
+      method: "POST",
+    });
+    accepted++;
+  }
+  if (accepted > 0) log(`terms accepted for ${String(accepted)} members`);
+};
+
 const seed = async () => {
   const only = args.only?.split(",").map(id => id.trim());
   const modules = only ? MODULES.filter(m => only.includes(m.id)) : MODULES;
@@ -277,6 +314,7 @@ const seed = async () => {
   log(
     `people: ${String(DEMO_PEOPLE.length)} (${String(reused)} already existed)`,
   );
+  await acceptCurrentTerms(members);
 
   const images = new DemoImageStore(join(SCRIPT_DIR, ".cache/images"), log);
   await seedDemoProfileImages({ images, log, members });
@@ -354,7 +392,7 @@ const seed = async () => {
   }
 
   console.log(`
-Done. Open ${modules.map(m => `${base.origin}/${m.id}`).join(" or ")}
+Done. Open ${modules.map(m => `${base.origin}${m.path ?? `/${m.id}`}`).join(" or ")}
 Sign in as any member: <handle>@demo.example.com / ${DEMO_PASSWORD}
   (${DEMO_PEOPLE.map(p => p.handle).join(", ")})
 Remove it again: bun run demo:seed --cleanup ${runId}`);

@@ -125,6 +125,26 @@ export const dispatchSiteNavigationRevalidation = async (
 ): Promise<{ attempted: number; delivered: number }> =>
   await postToOrigins(c, JSON.stringify(SITE_NAVIGATION_REVALIDATION));
 
+/**
+ * The body {@link dispatchLegalRevalidation} posts: a legal document version
+ * was announced, so every page that rendered a current legal document must go.
+ */
+export const LEGAL_REVALIDATION = {
+  kind: "legal-documents",
+  mode: "immediate",
+} as const;
+
+/**
+ * Tells external front ends that a Terms of Service or Privacy Policy version
+ * was announced. Best effort and never throws: a delayed signal only delays
+ * cache eviction, never activation, which is derived from timestamps.
+ * Server-only.
+ */
+export const dispatchLegalRevalidation = async (
+  c: Context,
+): Promise<{ attempted: number; delivered: number }> =>
+  await postToOrigins(c, JSON.stringify(LEGAL_REVALIDATION));
+
 const postToOrigins = async (
   c: Context,
   body: string,

@@ -32,6 +32,8 @@ const zodReadItems = z.object({
  * out are unread. Private: never shared or cached.
  */
 export const topicReadsRoute = buildRoute({
+  // Passive read markers: a member with a pending Terms acceptance still browses.
+  termsAcceptance: "exempt",
   route: {
     method: "get",
     path: "/reads",
@@ -71,6 +73,8 @@ export const topicReadsRoute = buildRoute({
  * Topics the member may not read are skipped.
  */
 export const markTopicsReadRoute = buildRoute({
+  // Passive read markers: a member with a pending Terms acceptance still browses.
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     path: "/reads",
@@ -135,6 +139,8 @@ export const markTopicsReadRoute = buildRoute({
  * until now counts as read, in every forum.
  */
 export const markAllReadRoute = buildRoute({
+  // Passive read markers: a member with a pending Terms acceptance still browses.
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     path: "/reads/all",

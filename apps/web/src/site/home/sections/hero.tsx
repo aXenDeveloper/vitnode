@@ -8,8 +8,10 @@ export const Hero = ({ children }: { children: ReactNode }) => {
   const t = useTranslations('site.home.hero')
   const [paused, setPaused] = useState(false)
   return (
+    // The hero slides under the sticky header, except when legal notices
+    // sit between them.
     <section
-      className="vn-hero relative isolate -mt-14 flex min-h-svh flex-col justify-center overflow-hidden sm:-mt-16"
+      className="vn-hero relative isolate -mt-14 flex min-h-svh flex-col justify-center overflow-hidden sm:-mt-16 [body:has([data-legal-banners])_&]:mt-0"
       data-enter=""
       data-paused={paused}
     >

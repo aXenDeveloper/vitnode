@@ -13,23 +13,21 @@ import { MobileNavLensProvider, MobileNavTabLens } from "./mobile-nav-lens";
 import { MobileNavLinks } from "./mobile-nav-links";
 import { MobileNavIcon, MobileNavLink } from "./mobile-nav-parts";
 
-// The floating capsule is 4rem tall and sits 1rem (or the safe area) above the edge.
+// The floating bar is 4rem tall and sits 1rem (or the safe area) above the edge.
 const BODY_CLEARANCE_CSS = `@media (width < 40rem){body:has([data-slot="mobile-nav"]){padding-bottom:calc(4.5rem + max(env(safe-area-inset-bottom, 0px), 1rem))}}`;
 
-// Liquid glass: a blurred, saturated tint of the page with a rim that catches
-// light on two corners. Solid when blur is unsupported or transparency is reduced.
-const GLASS_CSS = `.vn-mobile-nav-glass{position:relative;isolation:isolate;background:color-mix(in oklab,var(--background) 52%,transparent);-webkit-backdrop-filter:blur(14px) saturate(190%) brightness(1.04);backdrop-filter:blur(14px) saturate(190%) brightness(1.04);box-shadow:0 0 0 .5px rgb(0 0 0/.1),0 10px 30px -10px rgb(0 0 0/.3),0 2px 8px -2px rgb(0 0 0/.12)}
-.vn-mobile-nav-glass::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;padding:1px;background:linear-gradient(150deg,rgb(255 255 255/.7),rgb(255 255 255/.12) 30%,rgb(255 255 255/0) 55%,rgb(255 255 255/.35));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
-.dark .vn-mobile-nav-glass{background:color-mix(in oklab,var(--background) 45%,transparent);box-shadow:0 0 0 .5px rgb(255 255 255/.1),0 12px 32px -10px rgb(0 0 0/.6),0 2px 8px -2px rgb(0 0 0/.4)}
-.dark .vn-mobile-nav-glass::before{background:linear-gradient(150deg,rgb(255 255 255/.35),rgb(255 255 255/.06) 30%,rgb(255 255 255/0) 55%,rgb(255 255 255/.16))}
-.vn-mobile-nav-lens{background:color-mix(in oklab,var(--foreground) 9%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),inset 0 0 0 .5px rgb(255 255 255/.12)}
-.dark .vn-mobile-nav-lens{background:color-mix(in oklab,var(--foreground) 12%,transparent);box-shadow:inset 0 1px 0 rgb(255 255 255/.14),inset 0 0 0 .5px rgb(255 255 255/.08)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.vn-mobile-nav-glass{background:var(--card)}}
-@media (prefers-reduced-transparency:reduce){.vn-mobile-nav-glass{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}`;
+// Frosted glass, the same as the default tooltip: the popover color at 70%,
+// blurred, with a hairline and a soft shadow. Solid when blur is unsupported or
+// transparency is reduced.
+const GLASS_CSS = `.vn-mobile-nav-glass{background:color-mix(in oklab,var(--popover) 70%,transparent);-webkit-backdrop-filter:blur(16px) saturate(200%);backdrop-filter:blur(16px) saturate(200%);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 10px 15px -3px rgb(0 0 0/.1),0 4px 6px -4px rgb(0 0 0/.1)}
+.vn-mobile-nav-lens{background:color-mix(in oklab,var(--foreground) 9%,transparent)}
+.dark .vn-mobile-nav-lens{background:color-mix(in oklab,var(--foreground) 12%,transparent)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.vn-mobile-nav-glass{background:var(--popover)}}
+@media (prefers-reduced-transparency:reduce){.vn-mobile-nav-glass{background:var(--popover);-webkit-backdrop-filter:none;backdrop-filter:none}}`;
 
 // The selected tab keeps the normal text color; the glass lens marks it.
 const tabClassName =
-  "relative isolate flex h-14 w-full min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-full px-1 text-foreground/75 transition-colors duration-150 ease-out outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:text-foreground aria-expanded:text-foreground data-[current=true]:text-foreground [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-out motion-safe:active:[&_svg]:scale-90";
+  "relative isolate flex h-14 w-full min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-foreground/75 transition-colors duration-150 ease-out outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:text-foreground aria-expanded:text-foreground data-[current=true]:text-foreground [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-out motion-safe:active:[&_svg]:scale-90";
 
 const tabLabelClassName = "w-full truncate text-center text-xs font-medium";
 
@@ -102,7 +100,7 @@ const MenuTab = ({
 };
 
 /**
- * The bar's tabs in a floating glass capsule: the shortcuts (links, and
+ * The bar's tabs in a floating glass bar: the shortcuts (links, and
  * actions that open a drawer), then `menuTab` when there is one. A glass lens
  * slides to the current page's tab, or to the tab whose drawer is open. What
  * `MobileNavBar` renders inside its fixed bar, and what the AdminCP preview
@@ -122,7 +120,7 @@ export const MobileNavTabs = ({
       <style href="vitnode-mobile-nav-glass" precedence="default">
         {GLASS_CSS}
       </style>
-      <ul className="vn-mobile-nav-glass pointer-events-auto mx-auto flex max-w-md items-stretch rounded-full p-1">
+      <ul className="vn-mobile-nav-glass pointer-events-auto mx-auto flex max-w-md items-stretch rounded-xl p-1">
         {items.map(item =>
           isHeaderNavAction(item) ? (
             <NavActionTab

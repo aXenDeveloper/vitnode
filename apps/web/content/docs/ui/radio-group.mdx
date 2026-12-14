@@ -130,8 +130,9 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       type: 'ReactNode',
     },
     labels: {
-      description: 'Text for each enum value. Unlisted values show as-is.',
-      type: '{ value: string; label: string; description?: string; disabled?: boolean }[]',
+      description:
+        'Text for each enum value. Unlisted values show as-is. `tip` adds a ? button with help beside that option.',
+      type: '{ value: string; label: string; description?: string; tip?: ReactNode; disabled?: boolean }[]',
       default: '[]',
     },
     variant: {

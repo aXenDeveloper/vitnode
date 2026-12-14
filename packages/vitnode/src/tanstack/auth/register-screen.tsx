@@ -1,6 +1,13 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "use-intl";
+
 import { SignUpFormContent } from "@/views/auth/sign-up/form/sign-up-form-content";
 import { SignUpContent } from "@/views/auth/sign-up/sign-up-content";
 import { SSOButtonsContent } from "@/views/auth/sso/buttons/sso-buttons-content";
+import {
+  LEGAL_QUERY_ROOT,
+  legalCurrentQueryOptions,
+} from "@/views/legal/legal-query";
 
 import { RouteMessages } from "../i18n/route-messages";
 import { startSsoAction, useSignUpAction } from "./actions";
@@ -9,6 +16,13 @@ import { postAuthDestination } from "./redirects";
 import { REGISTER_NAMESPACES } from "./register-route";
 
 export const RegisterRouteContent = () => {
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  // Not suspending: a failed legal read leaves the host's own links in place.
+  const { data: terms } = useQuery(legalCurrentQueryOptions("terms", locale));
+  const { data: privacy } = useQuery(
+    legalCurrentQueryOptions("privacy", locale),
+  );
   const { data: config } = useMiddlewareConfigQuery();
   const methods = authMethodsOf(config);
   const signUp = useSignUpAction({
@@ -24,6 +38,13 @@ export const RegisterRouteContent = () => {
               captcha={config.captcha}
               isEmail={config.isEmail}
               onSignUp={signUp}
+              onTermsChanged={async () => {
+                await queryClient.invalidateQueries({
+                  queryKey: LEGAL_QUERY_ROOT,
+                });
+              }}
+              privacyHref={privacy?.effective ? "/privacy" : undefined}
+              termsDocument={terms?.effective ?? null}
             />
           ) : undefined
         }

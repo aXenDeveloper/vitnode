@@ -66,6 +66,8 @@ export interface DemoModule<TState extends object = object> {
   description: string;
   id: string;
   initialState: () => TState;
+  /** Where to look at the result, printed when the run ends. Default `/<id>`. */
+  path?: string;
   /** Redis key prefixes holding data `backdate` makes stale. */
   cachePrefixes?: string[];
   seed: (context: DemoContext, state: TState) => Promise<void>;

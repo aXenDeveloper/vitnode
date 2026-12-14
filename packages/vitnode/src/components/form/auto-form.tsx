@@ -40,6 +40,7 @@ import {
   TabsTrigger,
 } from "../ui/tabs";
 import { AutoFormStickyFooter } from "./auto-form-sticky-footer";
+import { AutoFormStickyHeader } from "./auto-form-sticky-header";
 import { AutoFormFieldCollapse } from "./common/field-collapse";
 import {
   AUTO_FORM_SPLIT_FIELD_CLASS_NAME,
@@ -507,6 +508,9 @@ const emptySubmitMeta: FormSubmitMeta = {};
  *   `AutoFormSheetFooter` in a sheet.
  * - `stickyFooter` swaps the submit button for a save bar that stays at the
  *   bottom of the screen, for long settings pages.
+ * - `stickyHeader` adds a save bar that slides in at the top once the form's
+ *   start scrolls away, for long editors; with `layout`, place
+ *   `AutoFormStickyHeader` yourself to add tabs or actions to it.
  * - `fieldLayout="split"` turns every field into a settings row: label, tip
  *   and description on the left, the control on the right.
  *
@@ -548,6 +552,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
   tabs,
   submitButtonProps,
   stickyFooter,
+  stickyHeader,
   children,
   ...props
 }: Omit<React.ComponentProps<"form">, "onSubmit"> & {
@@ -596,6 +601,14 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
    * `children` and `disabled` still apply.
    */
   stickyFooter?: boolean;
+  /**
+   * Adds a save bar ({@link AutoFormStickyHeader}) that slides in at the top
+   * of the screen once the form's start has scrolled away: an "Unsaved
+   * changes" note and Submit. The form keeps its own submit button. For tabs
+   * or extra actions in the bar, render `AutoFormStickyHeader` in a custom
+   * `layout` instead. Ignored inside a `Dialog`.
+   */
+  stickyHeader?: boolean;
   /** Props of the built-in submit button; `children` replaces its label. */
   submitButtonProps?: SubmitButtonProps;
   /** Splits the fields into tabs; a tab with an error is marked. */
@@ -761,6 +774,16 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
       </AutoFormStickyFooter>
     ) : null;
 
+  const stickyHeaderBar =
+    stickyHeader && !setIsDirty ? (
+      <AutoFormStickyHeader
+        // Cancels the form's gap: hidden, the bar takes no space.
+        containerClassName="-mb-8"
+        disabled={isSubmitDisabled}
+        submit={submitButtonProps?.children}
+      />
+    ) : null;
+
   const submitButton = (
     <Button
       {...submitButtonProps}
@@ -789,6 +812,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
           {...props}
           className={formClassName}
         >
+          {stickyHeaderBar}
           {layout(
             Object.fromEntries(
               fields
@@ -815,6 +839,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
         {...props}
         className={formClassName}
       >
+        {stickyHeaderBar}
         {tabs?.length ? (
           <Tabs
             onValueChange={value => {

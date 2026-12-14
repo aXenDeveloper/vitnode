@@ -71,6 +71,7 @@ export const autoTranslateSettingsRoute = buildRoute({
 });
 
 export const autoTranslatePreferenceRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "put",
     path: "/translations/preference",
@@ -115,6 +116,7 @@ export const autoTranslatePreferenceRoute = buildRoute({
 });
 
 export const autoTranslateLookupRoute = buildRoute({
+  termsAcceptance: "exempt",
   route: {
     method: "post",
     path: "/translations/lookup",

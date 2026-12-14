@@ -448,13 +448,11 @@ const AuthorGroup = ({
                 />
               </label>
               <div className="flex max-h-72 flex-col gap-0.5 overflow-y-auto p-1">
-                {open && (
-                  <AuthorOptions
-                    onToggle={toggle}
-                    selected={authors}
-                    term={term}
-                  />
-                )}
+                <AuthorOptions
+                  onToggle={toggle}
+                  selected={authors}
+                  term={term}
+                />
               </div>
             </PopoverContent>
           </Popover>

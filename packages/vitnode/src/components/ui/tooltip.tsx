@@ -4,29 +4,47 @@ import React from "react";
 
 const TOOLTIP_OPEN_DELAY = 200;
 
-const TOOLTIP_SURFACE =
-  "relative isolate before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:backdrop-blur-sm";
-
 /**
- * Tooltip look. `default` is the dark hint with an arrow; `card` is a light
- * popover surface without an arrow, for richer content such as chart values.
+ * Tooltip look. `default` is frosted glass in the theme's popover color, with
+ * an arrow; `card` is a solid popover surface without an arrow, for richer
+ * content such as chart values.
  */
 type TooltipVariant = "card" | "default";
 
+// The blur sits on the popup itself so it fades in with it. A blur on a child
+// layer is cut off while the popup's opacity animates and pops in at the end.
+// --tooltip-fill is shared with the arrow; solid when transparency is reduced.
 const TOOLTIP_VARIANT: Record<TooltipVariant, string> = {
   card: "bg-popover text-popover-foreground ring-foreground/10 shadow-md ring-1",
-  default: cn(TOOLTIP_SURFACE, "text-background"),
+  default:
+    "relative bg-(--tooltip-fill) text-popover-foreground ring-foreground/10 shadow-lg shadow-black/10 ring-1 backdrop-blur-lg backdrop-saturate-200 [--tooltip-fill:color-mix(in_oklab,var(--popover)_70%,transparent)] [@media(prefers-reduced-transparency:reduce)]:[--tooltip-fill:var(--popover)]",
 };
 
-const TooltipFill = ({ arrowClassName }: { arrowClassName?: string }) => (
-  <span className="bg-foreground absolute inset-0 -z-10 rounded-[inherit] opacity-80">
-    <TooltipPrimitive.Arrow
-      className={cn(
-        "bg-foreground size-2.5 rotate-45 rounded-xs data-[side=bottom]:-top-1.25 data-[side=left]:-right-1.25 data-[side=right]:-left-1.25 data-[side=top]:-bottom-1.25",
-        arrowClassName,
-      )}
-    />
-  </span>
+/** The arrow under a `default` tooltip: a rounded tip in the popup's fill, with its hairline. */
+const TooltipArrow = ({ className }: { className?: string }) => (
+  <TooltipPrimitive.Arrow
+    className={cn(
+      "h-1.5 w-3 data-[side=bottom]:bottom-full data-[side=bottom]:rotate-180 data-[side=left]:left-full data-[side=left]:-translate-x-0.75 data-[side=left]:-rotate-90 data-[side=right]:right-full data-[side=right]:translate-x-0.75 data-[side=right]:rotate-90 data-[side=top]:top-full",
+      className,
+    )}
+  >
+    <svg
+      aria-hidden="true"
+      className="block size-full overflow-visible"
+      viewBox="0 0 12 6"
+    >
+      {/* Covers the popup's ring where the arrow joins it. */}
+      <rect className="fill-popover" height="1" width="11" x="0.5" y="0" />
+      <path
+        className="fill-(--tooltip-fill)"
+        d="M0 0h12L7.06 5.06a1.5 1.5 0 0 1-2.12 0Z"
+      />
+      <path
+        className="stroke-foreground/10 fill-none"
+        d="M0 0l4.94 5.06a1.5 1.5 0 0 0 2.12 0L12 0"
+      />
+    </svg>
+  </TooltipPrimitive.Arrow>
 );
 
 const TooltipDelayContext = React.createContext(TOOLTIP_OPEN_DELAY);
@@ -69,7 +87,7 @@ function TooltipTrigger({ delay, ...props }: TooltipPrimitive.Trigger.Props) {
 
 /**
  * The tooltip bubble, portaled. Defaults: above the trigger, centered, 8px
- * away, `default` variant (dark, with an arrow).
+ * away, `default` variant (frosted glass, with an arrow).
  */
 function TooltipContent({
   className,
@@ -100,14 +118,14 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           className={cn(
             TOOLTIP_VARIANT[variant],
-            "ease-fluid z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-90 data-starting-style:opacity-0 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm motion-reduce:transition-none",
+            "ease-fluid z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none",
             className,
           )}
           data-slot="tooltip-content"
           {...props}
         >
           {children}
-          {variant === "default" && <TooltipFill />}
+          {variant === "default" && <TooltipArrow />}
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>
@@ -188,14 +206,14 @@ function TooltipGroup({
               <TooltipPrimitive.Popup
                 className={cn(
                   TOOLTIP_VARIANT[variant],
-                  "h-(--popup-height,auto) w-(--popup-width,auto) max-w-xs origin-(--transform-origin) rounded-md text-xs transition-[width,height,opacity,scale] data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0",
+                  "h-(--popup-height,auto) w-(--popup-width,auto) max-w-xs origin-(--transform-origin) rounded-lg text-xs transition-[width,height,opacity,scale] data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0",
                   GLIDE,
                 )}
                 data-slot="tooltip-content"
               >
                 <TooltipPrimitive.Viewport
                   className={cn(
-                    "relative size-full overflow-clip px-3 py-1.5",
+                    "relative size-full overflow-clip px-3 py-2",
                     "**:data-current:w-[calc(var(--popup-width)-(--spacing(6)))] **:data-previous:w-[calc(var(--popup-width)-(--spacing(6)))]",
                     "**:data-current:transition-[translate,opacity] **:data-previous:transition-[translate,opacity]",
                     "**:data-current:duration-300 **:data-previous:duration-300 motion-reduce:**:data-current:transition-none motion-reduce:**:data-previous:transition-none",
@@ -207,8 +225,8 @@ function TooltipGroup({
                   {payload}
                 </TooltipPrimitive.Viewport>
                 {variant === "default" && (
-                  <TooltipFill
-                    arrowClassName={cn("transition-[left,top]", GLIDE)}
+                  <TooltipArrow
+                    className={cn("transition-[left,top]", GLIDE)}
                   />
                 )}
               </TooltipPrimitive.Popup>

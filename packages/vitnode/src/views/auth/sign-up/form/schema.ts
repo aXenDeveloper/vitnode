@@ -48,9 +48,9 @@ export const createSignUpFormSchema = ({
       .default(""),
     newsletter: z.boolean().default(false).optional(),
     password: createPasswordZodSchema({ fieldRequired, invalidPassword }),
-    // Never sent to the API - it has no `terms` field. The tick is a local
-    // precondition, which is why it lives in the form schema and is dropped by
-    // the submit callback.
+    // The tick itself is never sent: the submit callback turns it into the
+    // exact Terms version and language shown, or drops it while no Terms are
+    // in effect (then it is a local precondition for the host's own link).
     terms: z
       .boolean()
       .refine(value => value, termsRequired)
@@ -66,6 +66,15 @@ export interface SignUpSubmitValues {
   name: string;
   newsletter?: boolean;
   password: string;
+  terms?: { accepted: true; languageCode: string; version: number };
+}
+
+/** The effective Terms of Service the sign-up form asks a visitor to accept. */
+export interface SignUpTermsDocument {
+  /** The checkbox label the admin wrote; the built-in label when empty. */
+  acceptanceLabel: string;
+  languageCode: string;
+  version: number;
 }
 
 export type SignUpMutationResult =
@@ -73,7 +82,11 @@ export type SignUpMutationResult =
   | { emailConfirmation: string; message?: never }
   | {
       emailConfirmation?: never;
-      message: "email_exists" | "Internal Server Error" | "name_exists";
+      message:
+        | "email_exists"
+        | "Internal Server Error"
+        | "name_exists"
+        | "terms_changed";
     };
 
 /** Which field a conflict belongs to. */
@@ -85,6 +98,7 @@ export const signUpFormOutcome = (
   | null
   | { email: string; kind: "confirmation" }
   | { field: SignUpConflictField; kind: "field" }
+  | { kind: "terms_changed" }
   | { kind: "toast" } => {
   if (!result) return null;
 
@@ -96,6 +110,7 @@ export const signUpFormOutcome = (
     return { field: "email", kind: "field" };
   }
   if (result.message === "name_exists") return { field: "name", kind: "field" };
+  if (result.message === "terms_changed") return { kind: "terms_changed" };
 
   return { kind: "toast" };
 };

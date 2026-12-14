@@ -1,13 +1,23 @@
+import { useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import React from "react";
 
-import type { PostHeading } from "./post-outline";
+/** One entry of a {@link TableOfContents}: an element id on the page and its title. */
+export interface TableOfContentsHeading {
+  /** The heading element's `id`; the link scrolls to it. */
+  id: string;
+  /** `3` is indented under the `2` before it. */
+  level: 2 | 3;
+  title: string;
+}
 
 const READING_TOP = 96;
 const READING_BOTTOM = 0.5;
 
-const lineX = (level: PostHeading["level"]) => (level === 3 ? 20.5 : 8.5);
-const textInset = (level: PostHeading["level"]) => (level === 3 ? 32 : 20);
+const lineX = (level: TableOfContentsHeading["level"]) =>
+  level === 3 ? 20.5 : 8.5;
+const textInset = (level: TableOfContentsHeading["level"]) =>
+  level === 3 ? 32 : 20;
 
 interface Track {
   d: string;
@@ -18,7 +28,9 @@ interface Track {
 
 const INITIAL_RANGE = "0:0";
 
-const visibleRange = (headings: readonly PostHeading[]): null | string => {
+const visibleRange = (
+  headings: readonly TableOfContentsHeading[],
+): null | string => {
   const elements = headings.map(heading => document.getElementById(heading.id));
   if (!elements.every((element): element is HTMLElement => element !== null)) {
     return null;
@@ -69,7 +81,7 @@ const subscribeToScroll = (notify: () => void) => {
   };
 };
 
-const useVisibleSections = (headings: readonly PostHeading[]) => {
+const useVisibleSections = (headings: readonly TableOfContentsHeading[]) => {
   const range = React.useSyncExternalStore(
     subscribeToScroll,
     () => visibleRange(headings) ?? INITIAL_RANGE,
@@ -80,32 +92,83 @@ const useVisibleSections = (headings: readonly PostHeading[]) => {
   return [from, to] as const;
 };
 
+type Navigate = ReturnType<typeof useNavigate>;
+
+/** The URL hash without `#`, decoded; a malformed escape (`#%E0`) stays as typed. */
+const currentHash = () => {
+  const hash = window.location.hash.slice(1);
+  try {
+    return decodeURIComponent(hash);
+  } catch {
+    return hash;
+  }
+};
+
+/*
+ * The hash goes through the router: it patches `history.replaceState` and
+ * answers any URL change with its own (instant) hash scroll, which would cut
+ * a native smooth scroll off after one frame. Handing it the scroll options
+ * makes that one scroll the smooth one.
+ */
 const scrollToHeading = (
   event: React.MouseEvent<HTMLAnchorElement>,
   id: string,
+  navigate: Navigate,
 ) => {
   const target = document.getElementById(id);
   if (!target) return;
 
   event.preventDefault();
-  target.scrollIntoView({
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "auto"
-      : "smooth",
-    block: "start",
-  });
-  window.history.replaceState(
-    window.history.state,
-    "",
-    `${window.location.pathname}${window.location.search}#${id}`,
-  );
-  target.focus({ preventScroll: true });
+  const behavior: ScrollBehavior = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches
+    ? "auto"
+    : "smooth";
+  // The page may re-render its headings on navigation: focus the live one.
+  const focus = () => {
+    document.getElementById(id)?.focus({ preventScroll: true });
+  };
+
+  // Same hash: the router sees no change and does not scroll.
+  if (currentHash() === id) {
+    target.scrollIntoView({ behavior, block: "start" });
+    focus();
+
+    return;
+  }
+
+  void navigate({
+    hash: id,
+    hashScrollIntoView: { behavior, block: "start" },
+    params: true,
+    replace: true,
+    search: true,
+    to: ".",
+  }).then(focus);
 };
 
-export const PostToc = ({ headings }: { headings: readonly PostHeading[] }) => {
+/**
+ * "On this page" list for a long text: a line track beside the links that
+ * lights the sections currently in the reading band as the page scrolls, and
+ * smooth-scrolls to a heading on click through the router (which also writes
+ * the URL hash), so it must render inside a TanStack Router. Every heading
+ * id must exist in the document; the text is expected inside `.tiptap`
+ * (`RichTextContent`), whose bottom ends the last section.
+ *
+ * @example
+ * <nav aria-label={t("on_this_page")}>
+ *   <TableOfContents headings={[{ id: "intro", level: 2, title: "Intro" }]} />
+ * </nav>
+ */
+export const TableOfContents = ({
+  headings,
+}: {
+  headings: readonly TableOfContentsHeading[];
+}) => {
   const listRef = React.useRef<HTMLDivElement>(null);
   const [track, setTrack] = React.useState<null | Track>(null);
   const [from, to] = useVisibleSections(headings);
+  const navigate = useNavigate();
 
   React.useLayoutEffect(() => {
     const list = listRef.current;
@@ -203,7 +266,7 @@ export const PostToc = ({ headings }: { headings: readonly PostHeading[] }) => {
               data-level={heading.level}
               href={`#${heading.id}`}
               onClick={event => {
-                scrollToHeading(event, heading.id);
+                scrollToHeading(event, heading.id, navigate);
               }}
               style={{ paddingInlineStart: textInset(heading.level) }}
             >

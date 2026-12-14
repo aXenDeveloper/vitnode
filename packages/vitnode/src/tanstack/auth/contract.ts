@@ -4,6 +4,7 @@ import type {
   zodPasskeyAuthenticationResponseSchema,
 } from "@vitnode/api/modules/users/passkeys/passkeys.schema";
 
+import { isTermsAcceptanceRequiredError } from "@vitnode/api/lib/legal";
 import { z } from "zod";
 
 import type { AccountDeletionHold } from "@/views/auth/sign-in/deletion-hold/schema";
@@ -407,6 +408,18 @@ export const signUpInputSchema = z.object({
   language: z.string().max(32).optional(),
   newsletter: z.boolean().optional(),
   password: z.string().min(8).max(1024),
+  /**
+   * The exact Terms of Service version and language the visitor agreed to,
+   * recorded in the same transaction as the account. Absent while no Terms
+   * are in effect.
+   */
+  terms: z
+    .object({
+      accepted: z.literal(true),
+      languageCode: z.string().min(1).max(20),
+      version: z.number().int().min(1),
+    })
+    .optional(),
 });
 
 export type SignUpInput = z.infer<typeof signUpInputSchema>;
@@ -450,7 +463,8 @@ export type SignUpResult =
         | "invalid"
         | "name_exists"
         | "rate_limited"
-        | "server_error";
+        | "server_error"
+        | "terms_changed";
     };
 
 export type PasswordResetRequestResult =
@@ -478,7 +492,18 @@ export const signUpResultFromStatus = (
   }
 
   if (status === 400) return { ok: false, reason: "invalid" };
+  // `TERMS_ACCEPTANCE_REQUIRED` (Terms took effect after the form loaded) or
+  // `TERMS_VERSION_SUPERSEDED` (a newer version did): show the new text.
+  // Any other 403 (e.g. password sign-in turned off) is not about the Terms.
+  if (status === 403) {
+    return isTermsAcceptanceRequiredError(body)
+      ? { ok: false, reason: "terms_changed" }
+      : { ok: false, reason: "server_error" };
+  }
   if (status === 409) {
+    if (conflict?.includes("TERMS_VERSION_SUPERSEDED")) {
+      return { ok: false, reason: "terms_changed" };
+    }
     const reason = signUpConflictReason(conflict ?? "");
 
     return {

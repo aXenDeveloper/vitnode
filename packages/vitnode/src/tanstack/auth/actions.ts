@@ -35,6 +35,7 @@ import {
 import type { SsoCallbackInput } from "./contract";
 
 import { removeAdminIdentityQueries } from "../admin/queries";
+import { termsAwareDestination } from "../legal/terms-gate";
 import { internalDestination } from "./navigation";
 import { removeUserIdentityQueries } from "./queries";
 import {
@@ -95,7 +96,11 @@ export const useSignInAction = ({
     removeUserIdentityQueries(queryClient);
 
     await invalidateSession(queryClient);
-    await router.navigate(internalDestination(destination()));
+    await router.navigate(
+      internalDestination(
+        await termsAwareDestination(queryClient, destination()),
+      ),
+    );
 
     return undefined;
   };
@@ -144,7 +149,11 @@ export const usePasskeySignInAction = ({
     removeUserIdentityQueries(queryClient);
 
     await invalidateSession(queryClient);
-    await router.navigate(internalDestination(destination()));
+    await router.navigate(
+      internalDestination(
+        await termsAwareDestination(queryClient, destination()),
+      ),
+    );
 
     return undefined;
   };

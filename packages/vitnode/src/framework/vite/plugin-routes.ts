@@ -5,7 +5,7 @@ import type { Plugin } from "vite";
 import { pageCacheConfigFromLoadedConfig } from "@vitnode/api/page-cache/config";
 import { createJiti } from "jiti";
 import { randomBytes } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile, unlink, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import {
@@ -68,7 +68,7 @@ import {
   generateSitemapSourcesSource,
 } from "../sitemap-sources";
 import { createGenerationQueue } from "./generation-queue";
-import { versionedModuleUrl } from "./module-version";
+import { importFreshModule } from "./module-version";
 import { buildRouteReport } from "./route-report";
 
 const ROUTES_SUBPATH = "routes";
@@ -209,9 +209,7 @@ const readPluginRoutes = async (
     return { source: { pluginId }, watch: null };
   }
 
-  const loaded: unknown = await import(
-    versionedModuleUrl(file, statSync(file))
-  );
+  const loaded = await importFreshModule(file);
 
   return {
     source: {
@@ -245,9 +243,6 @@ const assertNoLegacyRouteManifest = (
   );
 };
 
-const importModuleFile = async (file: string): Promise<unknown> =>
-  (await import(versionedModuleUrl(file, statSync(file)))) as unknown;
-
 export interface PluginContentModuleFile {
   file: string;
   pluginId: string;
@@ -267,7 +262,7 @@ export const resolvePluginContentModules = (
 
 export const loadPluginContentUrls = async (
   modules: readonly PluginContentModuleFile[],
-  importFile: (file: string) => Promise<unknown> = importModuleFile,
+  importFile: (file: string) => Promise<unknown> = importFreshModule,
 ): Promise<ContentUrlSource[]> =>
   Promise.all(
     modules.map(

@@ -4,6 +4,7 @@ import {
   TooltipGroup,
   TooltipGroupTrigger,
 } from '@vitnode/core/components/ui/tooltip'
+import { LegalLinks } from '@vitnode/core/tanstack/legal'
 import { Heart } from 'lucide-react'
 import { useTranslations } from 'use-intl'
 
@@ -196,9 +197,15 @@ export const SiteFooter = () => {
               name: AUTHOR_HANDLE,
             })}
           </p>
-          <a href={LICENSE_URL} rel="noopener noreferrer" target="_blank">
-            {t('license')}
-          </a>
+          <nav
+            aria-label="Legal"
+            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
+          >
+            <LegalLinks />
+            <a href={LICENSE_URL} rel="noopener noreferrer" target="_blank">
+              {t('license')}
+            </a>
+          </nav>
           <p>
             {t.rich('powered_by', {
               link: (chunks) => <Link to="/">{chunks}</Link>,

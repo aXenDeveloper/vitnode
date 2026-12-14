@@ -52,8 +52,10 @@ describe("core's route tree", () => {
    * where somebody lands *because* they have no admin session, so it cannot
    * render inside the shell that requires one.
    */
-  it("puts the AdminCP sign-in page outside every shell", () => {
-    expect(pathsIn("blank")).toEqual(["/admin"]);
+  it("puts only the AdminCP sign-in and the Terms acceptance screen outside every shell", () => {
+    // The acceptance screen is chrome-free on purpose: a member with
+    // outstanding Terms can only accept or sign out there.
+    expect(pathsIn("blank").toSorted()).toEqual(["/admin", "/terms/accept"]);
     expect(manifest.find(route => route.path === "/admin")?.requires).toBe(
       "admin-guest",
     );

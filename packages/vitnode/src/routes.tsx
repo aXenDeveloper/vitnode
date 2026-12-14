@@ -28,6 +28,8 @@ import {
 import { ADMIN_FILES_NAMESPACES } from "./tanstack/admin/files/route";
 import { normalizeAdminFilesRouteSearch } from "./tanstack/admin/files/route-search";
 import { ADMIN_GENERAL_NAMESPACES } from "./tanstack/admin/general/route";
+import { ADMIN_LEGAL_NAMESPACES } from "./tanstack/admin/legal/namespaces";
+import { normalizeAdminLegalVersionsSearch } from "./tanstack/admin/legal/route-search";
 import { ADMIN_NAVIGATION_NAMESPACES } from "./tanstack/admin/navigation/route";
 import { ADMIN_NOTIFICATIONS_NAMESPACES } from "./tanstack/admin/notifications/route";
 import { ADMIN_PLUGINS_NAMESPACES } from "./tanstack/admin/plugins/route";
@@ -69,6 +71,11 @@ import {
 } from "./tanstack/auth/verify-email";
 import { MY_FILES_NAMESPACES } from "./tanstack/files/route";
 import { normalizeMyFilesRouteSearch } from "./tanstack/files/route-search";
+import { LEGAL_NAMESPACES } from "./tanstack/legal/namespaces";
+import {
+  normalizeLegalChangesSearch,
+  normalizeTermsAcceptSearch,
+} from "./tanstack/legal/route-search";
 import { normalizeModcpApprovalsSearch } from "./tanstack/moderation/approvals-route-search";
 import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
 import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
@@ -172,6 +179,54 @@ export const routes = defineRoutes([
     messages: SSO_CALLBACK_NAMESPACES,
     pendingComponent: AuthPendingSkeleton,
     search: normalizeSsoCallbackSearch,
+  }),
+
+  page("/terms", {
+    component: lazy(() => import("./pages/legal/terms")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/terms/versions/:version", {
+    component: lazy(() => import("./pages/legal/terms-version")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/terms/versions/:version/changes", {
+    component: lazy(() => import("./pages/legal/terms-changes")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+    search: normalizeLegalChangesSearch,
+  }),
+
+  page("/privacy", {
+    component: lazy(() => import("./pages/legal/privacy")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/privacy/versions/:version", {
+    component: lazy(() => import("./pages/legal/privacy-version")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/privacy/versions/:version/changes", {
+    component: lazy(() => import("./pages/legal/privacy-changes")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+    search: normalizeLegalChangesSearch,
+  }),
+
+  // No site chrome: the member can only accept or sign out here.
+  page("/terms/accept", {
+    area: "blank",
+    component: lazy(() => import("./pages/legal/terms-accept")),
+    messages: LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+    requires: "authenticated",
+    search: normalizeTermsAcceptSearch,
   }),
 
   layout("/settings", {
@@ -362,6 +417,31 @@ export const routes = defineRoutes([
         search: normalizeAiHistoryRouteSearch,
       }),
     ],
+  }),
+
+  layout("/admin/core/system/legal", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/legal/layout")),
+    messages: ADMIN_LEGAL_NAMESPACES,
+    children: [
+      index({
+        component: lazy(() => import("./pages/admin/system/legal/index")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeAdminLegalVersionsSearch,
+      }),
+      page("privacy", {
+        component: lazy(() => import("./pages/admin/system/legal/privacy")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeAdminLegalVersionsSearch,
+      }),
+    ],
+  }),
+
+  page("/admin/core/system/legal/:kind/edit", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/legal/edit")),
+    messages: ADMIN_LEGAL_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
   }),
 
   page("/admin/core/system/general", {

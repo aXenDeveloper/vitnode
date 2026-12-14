@@ -4,6 +4,7 @@ import { Avatar } from "@vitnode/core/components/avatar";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
+import { TableOfContents } from "@vitnode/core/components/table-of-contents";
 import {
   Alert,
   AlertDescription,
@@ -43,7 +44,6 @@ import type { BlogPostDetail } from "./post-query";
 import { BlogCategorySwatch, categoryBorder, categoryStyle } from "./blog-card";
 import { BLOG_HREF, blogCategoryHref } from "./blog-list";
 import { postOutline, postReadingMinutes } from "./post-outline";
-import { PostToc } from "./post-toc";
 
 const EDITED_AFTER_MS = 60 * 60 * 1000;
 
@@ -237,7 +237,7 @@ const PostTocCollapsible = ({
       </CollapsibleTrigger>
       <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
         <nav aria-label={t("on_this_page")} className="px-4 pb-4">
-          <PostToc headings={headings} />
+          <TableOfContents headings={headings} />
         </nav>
       </CollapsibleContent>
     </Collapsible>
@@ -319,7 +319,7 @@ const PostSidebar = ({
               />
               {t("on_this_page")}
             </p>
-            <PostToc headings={headings} />
+            <TableOfContents headings={headings} />
           </nav>
         ) : null}
         {bottom}
