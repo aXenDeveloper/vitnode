@@ -85,7 +85,9 @@ export const loadLegalDocumentRoute = async (
 
 /**
  * The effective or upcoming version by number (archived ones are a `404`).
- * Its text never changes, so it is cached for the session.
+ * Kept on the query's short freshness, not `staleTime: "static"`: staff can
+ * replace an upcoming version in place under the same number, and its
+ * activation status changes at the announced moment.
  */
 export const loadLegalVersionRoute = async (
   kind: LegalDocumentKind,
@@ -95,10 +97,7 @@ export const loadLegalVersionRoute = async (
   const version = parseLegalVersionParam(versionParam);
   const [detail] = await Promise.all([
     context.queryClient
-      .query({
-        ...legalVersionQueryOptions(kind, version, context.locale),
-        staleTime: "static",
-      })
+      .query(legalVersionQueryOptions(kind, version, context.locale))
       .catch(rethrowNotFound),
     context.queryClient.query(legalHistoryQueryOptions(kind, context.locale)),
   ]);
@@ -111,6 +110,7 @@ export const loadLegalVersionRoute = async (
   };
 };
 
+/** The comparison page. Short freshness for the same reason as the version page. */
 export const loadLegalChangesRoute = async (
   kind: LegalDocumentKind,
   versionParam: string | undefined,
@@ -120,10 +120,7 @@ export const loadLegalChangesRoute = async (
   const version = parseLegalVersionParam(versionParam);
   const from = search.from ?? null;
   const comparison = await context.queryClient
-    .query({
-      ...legalChangesQueryOptions(kind, version, search.from, context.locale),
-      staleTime: "static",
-    })
+    .query(legalChangesQueryOptions(kind, version, search.from, context.locale))
     .catch(rethrowNotFound);
 
   return {

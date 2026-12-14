@@ -43,15 +43,36 @@ export const groupLegalChanges = (
     const node = nodeOf(block);
     if (isLegalSectionHeading(node)) {
       title = richTextToPlainText(node) || introTitle;
-      current =
-        block.kind === "added" || block.kind === "removed"
-          ? {
-              kind: block.kind === "added" ? "new" : "removed",
-              nodes: [],
-              title,
-            }
-          : null;
-      if (current) sections.push(current);
+      if (block.kind === "unchanged") {
+        current = null;
+        continue;
+      }
+      if (block.kind === "changed") {
+        // A renamed heading is a change on its own: show old and new.
+        current = {
+          kind: "updated",
+          nodes: [
+            {
+              id: `block-${String(position)}-before`,
+              node: block.before,
+              removed: true,
+            },
+            {
+              id: `block-${String(position)}`,
+              node: block.after,
+              removed: false,
+            },
+          ],
+          title,
+        };
+      } else {
+        current = {
+          kind: block.kind === "added" ? "new" : "removed",
+          nodes: [],
+          title,
+        };
+      }
+      sections.push(current);
       continue;
     }
     if (block.kind === "unchanged") continue;
