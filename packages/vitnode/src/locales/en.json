@@ -4734,7 +4734,7 @@
           },
           "problem": {
             "inactive": "No scheduler is set up, so background jobs never run. Add a cron adapter to the API config.",
-            "secret_rejected": "The scheduler is calling with the wrong secret, so nothing runs. Check CRON_SECRET on both sides.",
+            "secret_rejected": "The scheduler is calling with the wrong key, so nothing runs. Check VITNODE_CRON_SECRET on both sides.",
             "stale": "Nothing has run since <date></date>, so jobs are piling up. Check the service that calls the cron endpoint.",
             "stale_never": "Nothing has run since setup, so jobs are piling up. Check the service that calls the cron endpoint."
           },
@@ -5062,7 +5062,7 @@
             "jobs": "Jobs",
             "never": "Never"
           },
-          "secret_rejected": "The cron endpoint refuses every run because CRON_SECRET is missing or still a built-in default. Set CRON_SECRET to a random value in your API environment and restart it."
+          "secret_rejected": "The cron endpoint refuses every run because VITNODE_CRON_SECRET is missing, invalid or still the development default. Set it to 32 random bytes in your API environment."
         }
       },
       "queue": {
@@ -7450,7 +7450,7 @@
         "cron": {
           "subtitle_adapter": "Runs in-process",
           "subtitle_external": "Triggered from outside",
-          "insecure_secret": "CRON_SECRET is missing or a built-in default, so cron runs are refused",
+          "insecure_secret": "VITNODE_CRON_SECRET is missing, invalid or the development default, so cron runs are refused",
           "stopped": "The scheduler stopped running",
           "overdue": "{count, plural, one {# cron job is overdue} other {# cron jobs are overdue}}",
           "failed_tasks": "{count, plural, one {# queue task failed} other {# queue tasks failed}}",
@@ -7489,6 +7489,10 @@
         "site": {
           "offline": "The public site is offline",
           "offline_until": "The public site is offline until {opensAt, date, medium}, {opensAt, time, short}",
+          "secrets_forwarding": "VITNODE_INTERNAL_API_SECRET is invalid, so signed visitor IPs are ignored and rate limits fall back to the proxy rules",
+          "secrets_legacy": "One shared CRON_SECRET still authenticates cron, revalidation and forwarded IPs. Give each its own key",
+          "secrets_previous_expired": "The previous {name} has expired. Remove it and its deadline from the environment",
+          "secrets_revalidation": "{count, plural, one {# front end is} other {# front ends are}} never told about changes: VITNODE_REVALIDATION_SECRET is missing or invalid",
           "web_url_missing": "VITNODE_WEB_URL is not set, so links, CORS and sign-in fall back to http://localhost:3000"
         }
       },

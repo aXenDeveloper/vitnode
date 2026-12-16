@@ -5,7 +5,11 @@ import type {
   ContentInvalidationMode,
 } from "../cache";
 
-import { CONFIG, isCronSecretRejected } from "../../lib/config";
+import { CONFIG } from "../../lib/config";
+import {
+  SERVICE_SECRET_ENV,
+  serviceSecretSenderKey,
+} from "../../lib/service-secrets.server";
 import { contentInvalidationTags } from "../cache";
 
 /** The path a front end mounts if it wants to be told. */
@@ -62,12 +66,14 @@ const originsFor = (c: Context): string[] =>
  * engine calls it after a scheduled publish/unpublish runs and after a
  * hide/unhide that changes public reachability.
  *
- * Best effort and never throws: each origin gets two attempts (a `403` is not
- * retried), authenticated with `CRON_SECRET` as a bearer token and a timestamp
- * header. Nothing is sent when the write expired no tags, no origin is
- * configured, or `CRON_SECRET` is unset, or still the default outside
- * development. Outside development, only `https` origins (or `http` on
- * localhost) are notified.
+ * Best effort and never throws: each origin gets two attempts (a `403` or a
+ * redirect is not retried), authenticated with `VITNODE_REVALIDATION_SECRET`
+ * as a bearer token and a timestamp header. Redirects are never followed, so
+ * the key reaches only the configured origin. Nothing is sent when the write
+ * expired no tags, no origin is configured, or there is no usable
+ * revalidation key - then `delivered` stays `0`, never a false success.
+ * Outside development, only `https` origins (or `http` on localhost) are
+ * notified. A failed delivery never rolls back the write that caused it.
  */
 export const dispatchContentRevalidation = async (
   c: Context,
@@ -154,12 +160,12 @@ const postToOrigins = async (
   const origins = originsFor(c);
   if (origins.length === 0) return { attempted: 0, delivered: 0 };
 
-  const secret = c.get("core")?.cronSecret ?? CONFIG.cronJobSecret;
-  if (isCronSecretRejected(secret)) {
+  const secret = serviceSecretSenderKey("revalidation");
+  if (!secret) {
     warnOnce(
       c,
       "secret",
-      "Not notifying content.revalidateOrigins: CRON_SECRET is unset or still the built-in default. Set CRON_SECRET to a random value.",
+      `Not notifying content.revalidateOrigins: ${SERVICE_SECRET_ENV.revalidation} is not set or not valid. See AdminCP → System → Debug.`,
     );
 
     return { attempted: origins.length, delivered: 0 };
@@ -175,7 +181,7 @@ const postToOrigins = async (
         warnOnce(
           c,
           `origin:${origin}`,
-          `Not notifying ${origin}: content.revalidateOrigins must use https (plain http only for localhost), because the request carries CRON_SECRET.`,
+          `Not notifying ${origin}: content.revalidateOrigins must use https (plain http only for localhost), because the request carries the revalidation key.`,
         );
 
         return false;
@@ -210,16 +216,32 @@ const post = async (
             [CONTENT_REVALIDATE_TIMESTAMP_HEADER]: String(Date.now()),
           },
           method: "POST",
+          // The request carries the key: a redirect must not forward it.
+          redirect: "manual",
         },
       );
 
       if (response.ok) return true;
 
+      // An opaque or 3xx answer is a redirect we refused to follow. Retrying
+      // would only be redirected again.
+      if (
+        response.type === "opaqueredirect" ||
+        (response.status >= 300 && response.status < 400)
+      ) {
+        void log(
+          c,
+          `${origin} answered with a redirect, which is not followed. List the final origin in content.revalidateOrigins.`,
+        );
+
+        return false;
+      }
+
       // A 403 is a misconfigured secret, and retrying will not fix it.
       if (response.status === 403) {
         void log(
           c,
-          `${origin} refused the revalidation: the shared secret does not match. Check CRON_SECRET on both sides.`,
+          `${origin} refused the revalidation: the revalidation key does not match. Check ${SERVICE_SECRET_ENV.revalidation} on both sides.`,
         );
 
         return false;

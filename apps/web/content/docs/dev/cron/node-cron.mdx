@@ -18,7 +18,7 @@ where your API is a long-lived process.
 
 - An API that runs as a long-lived Node process: a self-hosted server, a container or your dev machine.
 - `VITNODE_API_URL` set to the address the API answers on, if that is not `http://localhost:3000`. The tick is a request to that address.
-- A random `CRON_SECRET` on production servers. In development the built-in default works.
+- A [`VITNODE_CRON_SECRET`](/docs/dev/deployments/service-secrets) on production servers. In development the built-in default works.
 
 ## Set up the adapter
 
@@ -134,7 +134,7 @@ export const NodeCronAdapter = (): CronAdapter => {
 
 `handleCronJobs()` is an **HTTP request to your own API** -
 `POST /api/@vitnode/core/cron`, with `Content-Type: application/json` and
-`Authorization: Bearer $CRON_SECRET`. The adapter never touches the database and
+`Authorization: Bearer $VITNODE_CRON_SECRET`. The adapter never touches the database and
 never calls a job handler; it only knocks on the door once a minute, and the
 [cron endpoint](/docs/dev/cron/rest-api) decides what is due.
 
@@ -150,7 +150,7 @@ Three consequences worth writing down:
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | it needs a URL                                        | the origin comes from `VITNODE_API_URL`, falling back to `http://localhost:3000`       |
 | the API must be able to reach itself over the network | a tick dies where that origin is wrong, unreachable, or fronted by an auth proxy       |
-| the request is authenticated like any other           | an unset `CRON_SECRET` falls back to a built-in default, which works in development and is refused with `403` everywhere else |
+| the request is authenticated like any other           | without a cron key the adapter sends nothing outside development, and logs why once |
 
 ## Gotchas
 
@@ -168,18 +168,19 @@ Three consequences worth writing down:
 
 <Callout type="warn" title="A rejected tick shows up in the console only">
   When the endpoint answers with anything but a `2xx`, or cannot be reached,
-  `handleCronJobs()` prints `[VitNode] Cron tick failed: <status> <body>` to the
-  server console, for example `403 Invalid cron authorization`. The
+  `handleCronJobs()` prints `[VitNode] Cron tick failed: the API answered <status>`
+  to the server console, for example `the API answered 403`. The response body
+  is never logged. The
   [Debug Panel log](/docs/dev/debugging/logging) gets nothing, because the
   request is refused before any route runs. Watch the console, and the last run
   in the **Time** column of **Debug Panel → Cron & queue**.
 </Callout>
 
-<Callout type="warn" title="Production refuses the default secret">
-  Outside development, an unset `CRON_SECRET`, the built-in default and the
-  placeholders `changeme`, `secret` and `your-secure-cron-secret-key` (the value
-  in `apps/api/.env.example`) are all refused with `403`. Every tick fails, and
-  no job runs, the queue included. Set a random value on the server.
+<Callout type="warn" title="Production needs its own cron key">
+  Outside development, an API that has this adapter and uses the new keys
+  refuses to serve until `VITNODE_CRON_SECRET` holds a valid key. With only the
+  legacy `CRON_SECRET`, a placeholder value means every tick is skipped and no
+  job runs, the queue included.
 </Callout>
 
 <Callout type="warn" title="Every instance runs its own timer">

@@ -35,7 +35,9 @@ Create `.env.production` next to `docker-compose.prod.yml`. Your `.gitignore` al
 POSTGRES_PASSWORD=change_me_to_a_long_random_password
 REDIS_PASSWORD=change_me_to_another_long_random_password
 VITNODE_WEB_URL=https://example.com
-CRON_SECRET=change_me_to_a_long_random_secret_string
+# 32 random bytes each: openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
+VITNODE_CRON_SECRET=<cron key>
+VITNODE_INTERNAL_API_SECRET=<forwarding key>
 
 # 0 when visitors reach the container directly, 1 behind one reverse proxy
 VITNODE_TRUSTED_PROXY_HOPS=1

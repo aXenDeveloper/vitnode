@@ -22,7 +22,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { handleContentRevalidation } from "./revalidate.server";
 
-const SECRET = "test-revalidation-secret";
+// Fake 32-byte keys, one per purpose.
+const SECRET = Buffer.alloc(32, 0x31).toString("base64url");
+const NEXT = Buffer.alloc(32, 0x32).toString("base64url");
+const CRON_KEY = Buffer.alloc(32, 0x11).toString("base64url");
+const INTERNAL_KEY = Buffer.alloc(32, 0x21).toString("base64url");
+
+const SERVICE_ENV = [
+  "CRON_SECRET",
+  ...[
+    "VITNODE_CRON_SECRET",
+    "VITNODE_REVALIDATION_SECRET",
+    "VITNODE_INTERNAL_API_SECRET",
+  ].flatMap(name => [name, `${name}_PREVIOUS`, `${name}_PREVIOUS_UNTIL`]),
+];
+
+const useEnv = (values: Record<string, string>) => {
+  for (const name of SERVICE_ENV) vi.stubEnv(name, undefined);
+  for (const [name, value] of Object.entries(values)) vi.stubEnv(name, value);
+};
 const TYPE = "blog.post";
 
 let store: PageCacheStore;
@@ -71,7 +89,12 @@ const stamp = async (tag: string, mode: "hard" | "soft") =>
   await latestPageCacheInvalidation(store, [tag], mode);
 
 beforeEach(() => {
-  vi.stubEnv("CRON_SECRET", SECRET);
+  vi.stubEnv("NODE_ENV", "production");
+  useEnv({
+    VITNODE_CRON_SECRET: CRON_KEY,
+    VITNODE_INTERNAL_API_SECRET: INTERNAL_KEY,
+    VITNODE_REVALIDATION_SECRET: SECRET,
+  });
   store = createMemoryPageCacheStore();
   resetPageCacheStore();
 });
@@ -85,6 +108,8 @@ describe("handleContentRevalidation", () => {
   it.each<[string, Parameters<typeof post>[0]]>([
     ["no bearer", { bearer: null }],
     ["a wrong bearer", { bearer: "not-the-secret" }],
+    ["the cron key", { bearer: CRON_KEY }],
+    ["the forwarding key", { bearer: INTERNAL_KEY }],
     ["a stale timestamp", { sentAt: Date.now() - 6 * 60 * 1000 }],
     ["a timestamp from the future", { sentAt: Date.now() + 6 * 60 * 1000 }],
   ])("answers 403 to %s", async (_, request) => {
@@ -92,10 +117,42 @@ describe("handleContentRevalidation", () => {
     expect(await stamp(contentDeliverySitemapTag(TYPE), "hard")).toBe(0);
   });
 
-  it("answers 403 while CRON_SECRET is still the insecure default", async () => {
-    vi.stubEnv("CRON_SECRET", INSECURE_DEFAULT_CRON_SECRET);
+  it("answers 403 to the insecure legacy default in production", async () => {
+    useEnv({ CRON_SECRET: INSECURE_DEFAULT_CRON_SECRET });
 
     expect(await post({ bearer: INSECURE_DEFAULT_CRON_SECRET })).toBe(403);
+  });
+
+  it("answers 403 to the legacy value once any new variable is set", async () => {
+    useEnv({ CRON_SECRET: "legacy-value", VITNODE_CRON_SECRET: CRON_KEY });
+
+    expect(await post({ bearer: "legacy-value" })).toBe(403);
+  });
+
+  it("still accepts the shared legacy value while nothing new is set", async () => {
+    useEnv({ CRON_SECRET: "legacy-value" });
+
+    expect(await post({ bearer: "legacy-value" })).toBe(204);
+  });
+
+  it("accepts the previous key only before its deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      const until = Date.parse("2030-01-01T00:00:00Z");
+      useEnv({
+        VITNODE_REVALIDATION_SECRET: NEXT,
+        VITNODE_REVALIDATION_SECRET_PREVIOUS: SECRET,
+        VITNODE_REVALIDATION_SECRET_PREVIOUS_UNTIL: "2030-01-01T00:00:00Z",
+      });
+
+      vi.setSystemTime(until - 1);
+      expect(await post({ sentAt: until - 1 })).toBe(204);
+      vi.setSystemTime(until);
+      expect(await post({ sentAt: until })).toBe(403);
+      expect(await post({ bearer: NEXT, sentAt: until })).toBe(204);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each<[string, unknown]>([

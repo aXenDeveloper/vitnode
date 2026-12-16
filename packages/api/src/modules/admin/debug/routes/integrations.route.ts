@@ -5,8 +5,8 @@ import { buildRoute } from "@/builders";
 import { core_queue } from "@/database/queue";
 import { getQueueStatus } from "@/lib/api/get-queue-status";
 import { cacheStore } from "@/lib/cache";
-import { INSECURE_DEFAULT_CRON_SECRET } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { serviceSecretDiagnostics } from "@/lib/service-secrets.server";
 import { loadCronHealth } from "@/modules/cron/lib/load-cron-health";
 import { isRealtimePubSubEnabled, isWebSocketEnabled } from "@/ws/registry";
 
@@ -53,8 +53,8 @@ export const integrationsDebugAdminRoute = buildRoute({
                 // when no job has run yet.
                 lastRun: z.string().nullable(),
                 overdueJobs: z.number(),
-                // `false` when `CRON_SECRET` is left at its well-known default,
-                // which leaves the cron endpoint effectively unauthenticated.
+                // `false` when the cron endpoint has no usable key of its own:
+                // unset, invalid, or still the development default.
                 secure: z.boolean(),
                 stale: z.boolean(),
               }),
@@ -82,6 +82,28 @@ export const integrationsDebugAdminRoute = buildRoute({
                 // `true` when Redis is configured but currently unreachable - a
                 // problem worth surfacing distinctly from "not set up at all".
                 configuredButDown: z.boolean(),
+              }),
+              // Redacted state of each service key: purpose, status and a
+              // stable reason code. Never a value.
+              serviceSecrets: z.object({
+                purposes: z.array(
+                  z.object({
+                    mode: z.enum([
+                      "dedicated",
+                      "development",
+                      "legacy",
+                      "unconfigured",
+                    ]),
+                    purpose: z.enum(["cron", "internal", "revalidation"]),
+                    reason: z.string().nullable(),
+                    rotation: z.enum(["active", "expired", "none"]),
+                    shared: z.boolean(),
+                    status: z.enum(["configured", "invalid", "missing"]),
+                  }),
+                ),
+                // How many front ends the API notifies; `0` means the
+                // revalidation key is not needed.
+                revalidationOrigins: z.number(),
               }),
               storage: z.object({
                 // `true` when a storage adapter is configured, i.e. file
@@ -122,6 +144,7 @@ export const integrationsDebugAdminRoute = buildRoute({
       queueGrouped.find(row => row.status === "processing")?.count ?? 0;
 
     const cronHealth = await loadCronHealth(c.get("db"));
+    const serviceSecrets = serviceSecretDiagnostics();
     const cronActive = core.hasCronAdapter;
     const previewContentTypes = core.contentTypes.filter(
       entry => entry.definition.editorial.preview.enabled,
@@ -154,9 +177,12 @@ export const integrationsDebugAdminRoute = buildRoute({
           jobs: core.cron.length,
           lastRun: cronHealth.lastRun?.toISOString() ?? null,
           overdueJobs: cronHealth.overdueJobs,
-          secure:
-            !!core.cronSecret &&
-            core.cronSecret !== INSECURE_DEFAULT_CRON_SECRET,
+          secure: serviceSecrets.some(
+            entry =>
+              entry.purpose === "cron" &&
+              entry.status === "configured" &&
+              entry.mode !== "development",
+          ),
           stale: cronHealth.stale,
         },
         email: {
@@ -172,6 +198,10 @@ export const integrationsDebugAdminRoute = buildRoute({
         redis: {
           active: redis.configured && redis.connected,
           configuredButDown: redis.configured && !redis.connected,
+        },
+        serviceSecrets: {
+          purposes: serviceSecrets,
+          revalidationOrigins: core.contentRevalidateOrigins?.length ?? 0,
         },
         storage: {
           active: !!core.storage?.adapter,

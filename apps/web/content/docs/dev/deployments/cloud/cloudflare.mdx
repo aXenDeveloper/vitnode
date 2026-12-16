@@ -139,7 +139,8 @@ Put the variables for local runs in `.dev.vars` in the app's folder, and never c
 ```bash title=".dev.vars"
 POSTGRES_URL=postgresql://user:password@127.0.0.1:5432/vitnode
 VITNODE_WEB_URL=http://localhost:8787
-CRON_SECRET=a-long-random-string
+VITNODE_CRON_SECRET=<cron key from .env.local>
+VITNODE_INTERNAL_API_SECRET=<forwarding key from .env.local>
 ```
 
 Run the app's `build` script, then start the Worker in workerd, the runtime Cloudflare uses:
@@ -160,7 +161,8 @@ Store each production secret once:
 ```bash
 npx wrangler secret put POSTGRES_URL
 npx wrangler secret put VITNODE_WEB_URL
-npx wrangler secret put CRON_SECRET
+npx wrangler secret put VITNODE_CRON_SECRET
+npx wrangler secret put VITNODE_INTERNAL_API_SECRET
 ```
 
 Then apply migrations from your machine or CI, with `POSTGRES_URL` set to the production database. They read the compiled plugins, so run them after the build:

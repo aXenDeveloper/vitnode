@@ -5,7 +5,7 @@ import { isIP } from "node:net";
 import { CONFIG } from "@/lib/config";
 import {
   FORWARDED_SIGNATURE_HEADER,
-  resolveForwardedIpSecret,
+  resolveForwardedIpVerifierKeys,
   verifyForwardedFor,
 } from "@/lib/fetcher/forwarded-signature.server";
 import {
@@ -82,12 +82,18 @@ const proxiedAddress = (c: Context): string | undefined => {
 };
 
 const signedForwardedAddress = (c: Context): string | undefined => {
-  const secret = resolveForwardedIpSecret();
   const forwardedFor = c.req.header("x-forwarded-for");
   const signature = c.req.header(FORWARDED_SIGNATURE_HEADER);
-  if (!secret || !forwardedFor || !signature) return undefined;
-  if (!verifyForwardedFor({ forwardedFor, secret, signature }))
-    return undefined;
+  if (!forwardedFor || !signature) return undefined;
+  const keys = resolveForwardedIpVerifierKeys();
+  if (keys.length === 0) return undefined;
+  // Every key is tried, so a match on the first costs the same as on the last.
+  let verified = false;
+  for (const secret of keys) {
+    verified =
+      verifyForwardedFor({ forwardedFor, secret, signature }) || verified;
+  }
+  if (!verified) return undefined;
 
   const closestHop = forwardedFor.split(",").at(-1)?.trim();
 

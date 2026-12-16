@@ -1,29 +1,8 @@
 import type { Context, Next } from "hono";
 
 import { HTTPException } from "hono/http-exception";
-import { timingSafeEqual } from "node:crypto";
 
-import { isCronSecretRejected } from "@/lib/config";
-
-/**
- * Constant-time comparison of two secrets.
- *
- * `timingSafeEqual` throws on a length mismatch, so the lengths are compared
- * first - and then both branches still run a comparison, because returning
- * early on a length difference is itself a signal about the secret.
- */
-const secretsMatch = (provided: string, expected: string): boolean => {
-  const a = Buffer.from(provided, "utf8");
-  const b = Buffer.from(expected, "utf8");
-
-  if (a.length !== b.length) {
-    timingSafeEqual(b, b);
-
-    return false;
-  }
-
-  return timingSafeEqual(a, b);
-};
+import { verifyServiceSecret } from "@/lib/service-secrets.server";
 
 /**
  * `Bearer <secret>`, or nothing.
@@ -40,29 +19,20 @@ const bearerToken = (header: string | undefined): string | undefined => {
   return match?.[1];
 };
 
+/**
+ * Lets a request through only with `Authorization: Bearer <key>` matching
+ * `VITNODE_CRON_SECRET` (or its previous key before the deadline; the shared
+ * `CRON_SECRET` in legacy mode). Compared in constant time.
+ *
+ * Every refusal is the same generic `403`, whether the endpoint is disabled
+ * or the key is wrong: the caller learns nothing about the configuration.
+ * Operators see the actual state in AdminCP → Advanced → Cron.
+ */
 export const cronAuthMiddleware = () => {
   return async (c: Context, next: Next) => {
-    const cronSecret = c.get("core").cronSecret;
-    if (!cronSecret) {
-      throw new HTTPException(403, { message: "Cron access not configured" });
-    }
-
-    // `CONFIG.cronJobSecret` falls back to a published constant so that a fresh
-    // checkout runs its cron jobs without configuration. Outside development
-    // that fallback is not a weak secret, it is *no* secret: the value is in the
-    // repository, so anyone could post to this endpoint and run every registered
-    // job. The admin panel flags it, but a warning nobody reads is not a control,
-    // so production refuses the request outright.
-    if (isCronSecretRejected(cronSecret)) {
-      throw new HTTPException(403, {
-        message:
-          "Cron access is disabled because CRON_SECRET is still the built-in default. Set CRON_SECRET to a random value.",
-      });
-    }
-
     const providedSecret = bearerToken(c.req.header("authorization"));
 
-    if (!providedSecret || !secretsMatch(providedSecret, cronSecret)) {
+    if (!verifyServiceSecret("cron", providedSecret)) {
       throw new HTTPException(403, { message: "Invalid cron authorization" });
     }
 

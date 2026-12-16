@@ -11,11 +11,17 @@ const ENV_FILE = [
   "VITNODE_UNLISTED=also-public-by-name",
   "POSTGRES_URL=postgresql://root:hunter2@db.internal:5432/vitnode",
   "CRON_SECRET=super-secret",
+  "VITNODE_CRON_SECRET=cron-key-secret",
+  "VITNODE_REVALIDATION_SECRET=revalidation-key-secret",
+  "VITNODE_INTERNAL_API_SECRET=internal-key-secret",
   "REDIS_PASSWORD=another-secret",
 ].join("\n");
 
 const TOUCHED = [
   "CRON_SECRET",
+  "VITNODE_CRON_SECRET",
+  "VITNODE_INTERNAL_API_SECRET",
+  "VITNODE_REVALIDATION_SECRET",
   "VITNODE_API_URL",
   "VITNODE_EMBEDDED_WEBSOCKET",
   "VITNODE_EXTRA",
@@ -107,9 +113,17 @@ describe("vitNodeEnv", () => {
     // even a public-looking name is not enough to get there.
     const define = clientDefine(await runConfig(root));
 
-    for (const secret of ["POSTGRES_URL", "CRON_SECRET", "REDIS_PASSWORD"]) {
+    for (const secret of [
+      "POSTGRES_URL",
+      "CRON_SECRET",
+      "VITNODE_CRON_SECRET",
+      "VITNODE_INTERNAL_API_SECRET",
+      "VITNODE_REVALIDATION_SECRET",
+      "REDIS_PASSWORD",
+    ]) {
       expect(define).not.toHaveProperty(`process.env.${secret}`);
     }
+    expect(JSON.stringify(define)).not.toContain("key-secret");
     expect(define).not.toHaveProperty("process.env.VITNODE_UNLISTED");
     expect(JSON.stringify(define)).not.toContain("hunter2");
   });

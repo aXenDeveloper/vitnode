@@ -5,8 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContentRevalidationRequest } from "./revalidate-bridge";
 
 import { INSECURE_DEFAULT_CRON_SECRET } from "../../lib/config";
+import {
+  stubServiceSecretEnv,
+  TEST_SERVICE_KEYS,
+} from "../../tests/service-secrets";
 
-const SECRET = "a-long-random-production-secret";
+const SECRET = TEST_SERVICE_KEYS.revalidation;
 const INPUT: ContentRevalidationRequest = {
   contentTypeId: "blog.post",
   id: 1,
@@ -17,15 +21,22 @@ const INPUT: ContentRevalidationRequest = {
 };
 
 const harness = ({
-  cronSecret = SECRET,
+  env = {
+    VITNODE_CRON_SECRET: TEST_SERVICE_KEYS.cron,
+    VITNODE_INTERNAL_API_SECRET: TEST_SERVICE_KEYS.internal,
+    VITNODE_REVALIDATION_SECRET: SECRET,
+  },
   origins,
+  respond = () => new Response(null, { status: 200 }),
 }: {
-  cronSecret?: string;
+  env?: Record<string, string | undefined>;
   origins: string[];
+  respond?: () => Response;
 }) => {
+  stubServiceSecretEnv(env);
   const fetch = vi.fn(
     async (_url: string, _init: RequestInit) =>
-      await Promise.resolve(new Response(null, { status: 200 })),
+      await Promise.resolve(respond()),
   );
   vi.stubGlobal("fetch", fetch);
 
@@ -34,7 +45,7 @@ const harness = ({
     warn: vi.fn().mockResolvedValue(undefined),
   };
   const store: Record<string, unknown> = {
-    core: { contentRevalidateOrigins: origins, cronSecret },
+    core: { contentRevalidateOrigins: origins },
     log,
   };
   const c = { get: (key: string) => store[key] } as unknown as Context;
@@ -55,7 +66,7 @@ describe("dispatchContentRevalidation", () => {
     vi.unstubAllGlobals();
   });
 
-  it("posts the bearer and a timestamp to every https origin", async () => {
+  it("posts only the revalidation key and a timestamp to every https origin", async () => {
     const { dispatchContentRevalidation, CONTENT_REVALIDATE_PATH } =
       await load();
     const { c, fetch } = harness({
@@ -71,39 +82,69 @@ describe("dispatchContentRevalidation", () => {
       `https://www.example.com${CONTENT_REVALIDATE_PATH}`,
       `https://mirror.example.com${CONTENT_REVALIDATE_PATH}`,
     ]);
-    const headers = fetch.mock.calls[0][1].headers as Record<string, string>;
+    const init = fetch.mock.calls[0][1];
+    const headers = init.headers as Record<string, string>;
     expect(headers.authorization).toBe(`Bearer ${SECRET}`);
     expect(Number(headers["x-vitnode-timestamp"])).toBeGreaterThan(0);
+    expect(init.redirect).toBe("manual");
   });
 
   it.each([
-    ["the built-in default", INSECURE_DEFAULT_CRON_SECRET],
-    ["a placeholder", "changeme"],
-    ["an empty value", ""],
-  ])(
-    "sends nothing in production when CRON_SECRET is %s",
-    async (_, cronSecret) => {
-      const { dispatchContentRevalidation } = await load();
-      const { c, fetch, log } = harness({
-        cronSecret,
-        origins: ["https://www.example.com"],
-      });
+    ["no revalidation key", { VITNODE_CRON_SECRET: TEST_SERVICE_KEYS.cron }],
+    ["an empty key", { VITNODE_REVALIDATION_SECRET: "" }],
+    ["a placeholder", { VITNODE_REVALIDATION_SECRET: "changeme" }],
+    [
+      "a key reused by cron",
+      {
+        VITNODE_CRON_SECRET: SECRET,
+        VITNODE_REVALIDATION_SECRET: SECRET,
+      },
+    ],
+    [
+      "only the legacy default, in production",
+      { CRON_SECRET: INSECURE_DEFAULT_CRON_SECRET },
+    ],
+    [
+      "a legacy value next to a new variable",
+      {
+        CRON_SECRET: "legacy-value",
+        VITNODE_CRON_SECRET: TEST_SERVICE_KEYS.cron,
+      },
+    ],
+  ])("sends nothing and reports no delivery with %s", async (_, env) => {
+    const { dispatchContentRevalidation } = await load();
+    const { c, fetch, log } = harness({
+      env,
+      origins: ["https://www.example.com"],
+    });
 
-      await expect(dispatchContentRevalidation(c, INPUT)).resolves.toEqual({
-        attempted: 1,
-        delivered: 0,
-      });
-      expect(fetch).not.toHaveBeenCalled();
-      expect(log.warn).toHaveBeenCalledWith(
-        expect.stringContaining("CRON_SECRET"),
-      );
-    },
-  );
+    await expect(dispatchContentRevalidation(c, INPUT)).resolves.toEqual({
+      attempted: 1,
+      delivered: 0,
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.stringContaining("VITNODE_REVALIDATION_SECRET"),
+    );
+  });
 
-  it("warns about a rejected secret only once", async () => {
+  it("sends the shared legacy value while no new variable is set", async () => {
+    const { dispatchContentRevalidation } = await load();
+    const { c, fetch } = harness({
+      env: { CRON_SECRET: "legacy-value" },
+      origins: ["https://www.example.com"],
+    });
+
+    await dispatchContentRevalidation(c, INPUT);
+
+    const headers = fetch.mock.calls[0][1].headers as Record<string, string>;
+    expect(headers.authorization).toBe("Bearer legacy-value");
+  });
+
+  it("warns about a missing key only once", async () => {
     const { dispatchContentRevalidation } = await load();
     const { c, log } = harness({
-      cronSecret: INSECURE_DEFAULT_CRON_SECRET,
+      env: {},
       origins: ["https://www.example.com"],
     });
 
@@ -113,11 +154,51 @@ describe("dispatchContentRevalidation", () => {
     expect(log.warn).toHaveBeenCalledTimes(1);
   });
 
+  it("does not follow or retry a redirect", async () => {
+    const { dispatchContentRevalidation } = await load();
+    const { c, fetch, log } = harness({
+      origins: ["https://www.example.com"],
+      respond: () =>
+        new Response(null, {
+          headers: { location: "https://elsewhere.example.net/" },
+          status: 302,
+        }),
+    });
+
+    await expect(dispatchContentRevalidation(c, INPUT)).resolves.toEqual({
+      attempted: 1,
+      delivered: 0,
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(log.error).toHaveBeenCalledWith(expect.stringContaining("redirect"));
+  });
+
+  it("reports an unreachable origin without throwing", async () => {
+    vi.useFakeTimers();
+    try {
+      const { dispatchContentRevalidation } = await load();
+      const { c, fetch, log } = harness({
+        origins: ["https://www.example.com"],
+      });
+      fetch.mockRejectedValue(new Error("connect ECONNREFUSED"));
+
+      const result = dispatchContentRevalidation(c, INPUT);
+      await vi.runAllTimersAsync();
+
+      await expect(result).resolves.toEqual({ attempted: 1, delivered: 0 });
+      expect(log.error).toHaveBeenCalledWith(
+        expect.stringContaining("could not be reached"),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("still sends the default secret in development", async () => {
     vi.stubEnv("NODE_ENV", "development");
     const { dispatchContentRevalidation } = await load();
     const { c, fetch } = harness({
-      cronSecret: INSECURE_DEFAULT_CRON_SECRET,
+      env: {},
       origins: ["http://web:3000"],
     });
 

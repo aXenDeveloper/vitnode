@@ -66,8 +66,11 @@ POSTGRES_URL=postgresql://user:password@localhost:5432/vitnode_db
 # links are built from it.
 VITNODE_WEB_URL=https://example.com
 
-# Required if anything schedules cron. A long random string.
-CRON_SECRET=change_me_to_a_long_random_secret_string
+# Service keys: 32 random bytes each, never shared between jobs.
+# openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
+# See https://vitnode.com/docs/dev/deployments/service-secrets
+VITNODE_CRON_SECRET=<cron key>
+VITNODE_INTERNAL_API_SECRET=<forwarding key>
 
 # How many proxies sit in front of the app: 1 behind the Nginx config below,
 # 0 when the app is exposed directly. See the rate limiter docs.

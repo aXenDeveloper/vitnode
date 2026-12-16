@@ -137,12 +137,12 @@ export const vitNodeApiConfig = buildApiConfig({
 
 When your web app renders a page on the server, it calls the API itself - so the API sees the **web server's** address, not your visitor's. Every server-rendered request then lands in the same bucket, and one busy page fills it fast.
 
-The API never believes a plain `X-Forwarded-For` header (anyone can type one). Instead, the web server works out the visitor's address, signs it with a key derived from your `CRON_SECRET` - the secret the web app and the API already share - and the API checks that signature before trusting it.
+The API never believes a plain `X-Forwarded-For` header (anyone can type one). Instead, the web server works out the visitor's address, signs it with `VITNODE_INTERNAL_API_SECRET`, a key used for nothing else, and the API checks that signature before trusting it.
 
-- Set the same `CRON_SECRET` in both apps (you need it there anyway).
+- Set the same `VITNODE_INTERNAL_API_SECRET` in both apps: 32 random bytes, see [Service keys](/docs/dev/deployments/service-secrets). A Single App sets it once.
 - Tell each app how many proxies sit in front of it with `VITNODE_TRUSTED_PROXY_HOPS`. It skips exactly that many hops from the right of `X-Forwarded-For` and ignores everything further left, because a visitor can write whatever they like there. The API reads it too, for browser calls that reach it through your proxy - in a split deployment, set it to the proxies in front of the **API**, and leave it at `0` if the API is only reachable from the web server.
 - The API trusts the forwarded address only when the signature matches and is less than 5 minutes old.
-- While `CRON_SECRET` is unset or still a published placeholder, nothing is trusted: the API keys every request on the connection address.
+- While the forwarding key is missing or invalid, no signature is trusted: the API falls back to `VITNODE_TRUSTED_PROXY_HOPS` and the connection address. **AdminCP → System → Debug** flags an invalid key.
 
 | Setup                                                     | `VITNODE_TRUSTED_PROXY_HOPS` |
 | --------------------------------------------------------- | ---------------------------- |
@@ -154,8 +154,8 @@ The API never believes a plain `X-Forwarded-For` header (anyone can type one). I
   A number higher than the proxies you actually run lets visitors choose their own address again. With the default `0`, every server-rendered request behind a proxy shares the proxy's bucket, so the limit is safe but tight.
 </Callout>
 
-<Callout type="warn" title="One secret, two jobs">
-  Anyone holding `CRON_SECRET` can trigger cron jobs and pick any IP address the rate limiter will believe. Use a long random value and rotate it in both apps together.
+<Callout type="warn" title="Keep the forwarding key to the web server and API">
+  Anyone holding `VITNODE_INTERNAL_API_SECRET` can pick any IP address the rate limiter will believe. It cannot run cron jobs or revalidate pages. Rotate it with a previous key and deadline, as described in [Service keys](/docs/dev/deployments/service-secrets#rotate-a-key).
 </Callout>
 
 No request header can skip or refill a budget. A header such as `X-Prefetch: true` is ignored, because any client can send it.

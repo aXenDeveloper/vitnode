@@ -92,9 +92,12 @@ export interface VitNodeApiConfig {
     /**
      * Front-end origins told to revalidate their cached content after a
      * background write (a scheduled publish, say): each one gets a POST to
-     * `{origin}/api/vitnode/content/revalidate` carrying `CRON_SECRET`.
-     * Outside development, only `https` origins (or `http` on localhost) are
-     * notified, and only once `CRON_SECRET` is set to a non-default value.
+     * `{origin}/api/vitnode/content/revalidate` carrying
+     * `VITNODE_REVALIDATION_SECRET`, which each listed front end shares - one
+     * trust domain. Outside development, only `https` origins (or `http` on
+     * localhost) are notified, and redirects are never followed. Listing an
+     * origin makes the key required: a production API using dedicated keys
+     * refuses to serve without a valid one.
      */
     revalidateOrigins?: string[];
   };

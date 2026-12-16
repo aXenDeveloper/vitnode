@@ -41,7 +41,14 @@ export const CONFIG = {
       process.env.VITNODE_API_URL ?? browserOrigin() ?? "http://localhost:3000",
     );
   },
-  /** `CRON_SECRET`, authenticating cron and revalidation calls. Falls back to an insecure default. */
+  /**
+   * `CRON_SECRET`, falling back to an insecure default.
+   *
+   * @deprecated The shared secret is split into `VITNODE_CRON_SECRET`,
+   * `VITNODE_REVALIDATION_SECRET` and `VITNODE_INTERNAL_API_SECRET`. Read keys
+   * through `@vitnode/api/lib/service-secrets.server` instead. VitNode no
+   * longer reads this getter, and it is removed in the next major release.
+   */
   get cronJobSecret(): string {
     return process.env.CRON_SECRET ?? INSECURE_DEFAULT_CRON_SECRET;
   },
@@ -69,7 +76,12 @@ export const CONFIG = {
   },
 };
 
-/** Whether a cron secret must be refused: empty, or a placeholder outside development. */
+/**
+ * Whether a cron secret must be refused: empty, or a placeholder outside development.
+ *
+ * @deprecated Use `serviceSecretSenderKey` / `verifyServiceSecret` from
+ * `@vitnode/api/lib/service-secrets.server`. VitNode no longer calls this.
+ */
 export const isCronSecretRejected = (secret: string | undefined): boolean =>
   !secret ||
   (INSECURE_CRON_SECRETS.includes(secret) && !CONFIG.node_development);

@@ -15,7 +15,7 @@ database clock, the email provider and the cron-driven queue.
 - An email adapter in the API config. For a local run, point the
   [Nodemailer adapter](/docs/dev/email/nodemailer) at an SMTP catcher such as
   Mailpit, so no real member gets mail. Keep this change local.
-- A `CRON_SECRET` in the API's environment. In development the built-in default
+- A `VITNODE_CRON_SECRET` in the API's environment. In development the built-in default
   also works.
 
 ## Run the checks
@@ -59,7 +59,7 @@ The campaign is sent by the `process-queue` cron job. Run it by hand:
 
 ```bash
 curl -X POST http://localhost:3000/api/@vitnode/core/cron \
-  -H "Authorization: Bearer $CRON_SECRET" \
+  -H "Authorization: Bearer $VITNODE_CRON_SECRET" \
   -H "Content-Type: application/json" \
   -H "Origin: http://localhost:3000"
 ```

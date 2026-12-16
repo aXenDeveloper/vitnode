@@ -142,7 +142,7 @@ With the API on a separate origin, the server cannot check the saved settings an
 
 ## Split API and web deployments
 
-When the API runs on its own origin, a save expires the API's cache at once. The web app learns about it from the [revalidate endpoint](/docs/content-engine/caching#notify-a-separate-front-end): list the web origin in the API config and set the same `CRON_SECRET` on both.
+When the API runs on its own origin, a save expires the API's cache at once. The web app learns about it from the [revalidate endpoint](/docs/content-engine/caching#notify-a-separate-front-end): list the web origin in the API config and set the same [`VITNODE_REVALIDATION_SECRET`](/docs/dev/deployments/service-secrets) on both.
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({

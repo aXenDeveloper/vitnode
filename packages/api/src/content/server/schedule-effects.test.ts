@@ -3,10 +3,14 @@ import type { Context } from "hono";
 
 import { getTableName } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { core_content_schedules } from "@/database/content";
 import { testSearchablePostContentType } from "@/tests/content-fixtures";
+import {
+  stubServiceSecretEnv,
+  TEST_SERVICE_KEYS,
+} from "@/tests/service-secrets";
 
 import type { AnyContentEventDefinition } from "../event-definitions";
 import type { ContentScheduleEffectsPayload } from "./schedule-effects";
@@ -148,7 +152,6 @@ const harness = ({
           ]
         : [],
       contentRevalidateOrigins: Object.keys(origins),
-      cronSecret: "test-secret",
     },
     db,
     events: { emit },
@@ -168,7 +171,14 @@ const revalidationBody = (fetch: ReturnType<typeof harness>["fetch"]) =>
 const recordedError = (effectsErrors: EffectsErrorWrite[]) =>
   String(effectsErrors[0].patch.effectsError);
 
+beforeEach(() => {
+  stubServiceSecretEnv({
+    VITNODE_REVALIDATION_SECRET: TEST_SERVICE_KEYS.revalidation,
+  });
+});
+
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 

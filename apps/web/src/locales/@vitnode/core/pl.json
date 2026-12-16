@@ -89,7 +89,7 @@
             "desc": "Harmonogram działa, ale część zadań nie zakończyła się na czas. Zadanie, które rzuca błąd, zachowuje ostatnie udane uruchomienie, więc poszukaj błędu w logach serwera.",
             "title": "{count, plural, one {# zadanie cron jest zaległe} few {# zadania cron są zaległe} many {# zadań cron jest zaległych} other {# zadań cron jest zaległych}}"
           },
-          "secret_rejected": "Endpoint cron odrzuca każde uruchomienie, bo CRON_SECRET nie jest ustawiony lub ma wbudowaną wartość domyślną. Ustaw CRON_SECRET na losową wartość w środowisku API i uruchom je ponownie.",
+          "secret_rejected": "Endpoint cron odrzuca każde uruchomienie, bo VITNODE_CRON_SECRET nie jest ustawiony, jest nieprawidłowy lub ma wartość deweloperską. Ustaw go na 32 losowe bajty w środowisku API.",
           "stale": {
             "desc": "Nic nie zostało uruchomione od <date></date>. Kolejka, zaplanowane powiadomienia i czyszczenie są wstrzymane do czasu wznowienia harmonogramu.",
             "desc_never": "Żadne zadanie nie zostało jeszcze uruchomione. Kolejka, zaplanowane powiadomienia i czyszczenie są wstrzymane do czasu uruchomienia harmonogramu.",
@@ -362,7 +362,7 @@
           },
           "problem": {
             "inactive": "Nie skonfigurowano harmonogramu, więc zadania w tle nigdy się nie uruchamiają. Dodaj adapter cron do konfiguracji API.",
-            "secret_rejected": "Harmonogram wywołuje z błędnym sekretem, więc nic się nie uruchamia. Sprawdź CRON_SECRET po obu stronach.",
+            "secret_rejected": "Harmonogram wywołuje z błędnym kluczem, więc nic się nie uruchamia. Sprawdź VITNODE_CRON_SECRET po obu stronach.",
             "stale": "Nic nie uruchomiono od <date></date>, więc zadania się piętrzą. Sprawdź usługę, która wywołuje endpoint cron.",
             "stale_never": "Nic nie uruchomiono od konfiguracji, więc zadania się piętrzą. Sprawdź usługę, która wywołuje endpoint cron."
           },
@@ -518,7 +518,7 @@
         "cron": {
           "subtitle_adapter": "Działa w procesie",
           "subtitle_external": "Uruchamiany z zewnątrz",
-          "insecure_secret": "CRON_SECRET nie jest ustawiony lub ma wartość domyślną, więc uruchomienia cron są odrzucane",
+          "insecure_secret": "VITNODE_CRON_SECRET nie jest ustawiony, jest nieprawidłowy lub ma wartość deweloperską, więc uruchomienia cron są odrzucane",
           "stopped": "Harmonogram przestał działać",
           "overdue": "{count, plural, one {# zadanie cron jest opóźnione} few {# zadania cron są opóźnione} many {# zadań cron jest opóźnionych} other {# zadań cron jest opóźnionych}}",
           "failed_tasks": "{count, plural, one {# zadanie w kolejce zakończyło się błędem} few {# zadania w kolejce zakończyły się błędem} many {# zadań w kolejce zakończyło się błędem} other {# zadań w kolejce zakończyło się błędem}}",
@@ -557,6 +557,10 @@
         "site": {
           "offline": "Publiczna strona jest wyłączona",
           "offline_until": "Publiczna strona jest wyłączona do {opensAt, date, medium}, {opensAt, time, short}",
+          "secrets_forwarding": "VITNODE_INTERNAL_API_SECRET jest nieprawidłowy, więc podpisane adresy IP odwiedzających są ignorowane, a limity korzystają z reguł proxy",
+          "secrets_legacy": "Jeden wspólny CRON_SECRET nadal uwierzytelnia cron, rewalidację i przekazywane adresy IP. Nadaj każdemu osobny klucz",
+          "secrets_previous_expired": "Poprzedni {name} wygasł. Usuń go wraz z terminem ze środowiska",
+          "secrets_revalidation": "{count, plural, one {# front-end nie dostaje} few {# front-endy nie dostają} many {# front-endów nie dostaje} other {# front-endu nie dostaje}} informacji o zmianach: VITNODE_REVALIDATION_SECRET nie jest ustawiony lub jest nieprawidłowy",
           "web_url_missing": "VITNODE_WEB_URL nie jest ustawiony, więc linki, CORS i logowanie wracają do http://localhost:3000"
         }
       },

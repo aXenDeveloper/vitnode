@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
-import { isCronSecretRejected } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { serviceSecretSenderKey } from "@/lib/service-secrets.server";
 import { loadCronHealth } from "@/modules/cron/lib/load-cron-health";
 
 export const getCronHealthRoute = buildRoute({
@@ -41,7 +41,7 @@ export const getCronHealthRoute = buildRoute({
         lastRun: health.lastRun?.toISOString() ?? null,
         nextRun: health.nextRun?.toISOString() ?? null,
         overdueJobs: health.overdueJobs,
-        secretRejected: isCronSecretRejected(c.get("core").cronSecret),
+        secretRejected: serviceSecretSenderKey("cron") === undefined,
         stale: health.stale,
       },
       200,

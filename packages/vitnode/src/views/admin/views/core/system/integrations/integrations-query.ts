@@ -12,6 +12,16 @@ export interface AdminIntegrationModel {
   name: string;
 }
 
+/** Redacted state of one service key. Never carries a value. */
+export interface AdminServiceSecret {
+  mode: "dedicated" | "development" | "legacy" | "unconfigured";
+  purpose: "cron" | "internal" | "revalidation";
+  reason: null | string;
+  rotation: "active" | "expired" | "none";
+  shared: boolean;
+  status: "configured" | "invalid" | "missing";
+}
+
 export interface AdminIntegrations {
   ai: { active: boolean; models: AdminIntegrationModel[] };
   captcha: {
@@ -36,6 +46,10 @@ export interface AdminIntegrations {
     tasks: number;
   };
   redis: { active: boolean; configuredButDown: boolean };
+  serviceSecrets: {
+    purposes: AdminServiceSecret[];
+    revalidationOrigins: number;
+  };
   storage: { active: boolean };
   websocket: { active: boolean; crossInstance: boolean };
   webUrl: { configured: boolean };

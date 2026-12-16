@@ -39,6 +39,7 @@ import { localeRoutingFromConfig } from "@/lib/i18n/locale-routing";
 import { buildApiMessagesSources } from "@/lib/i18n/sources";
 import { findActiveSuspension } from "@/lib/moderation/warnings/suspension";
 import { collectPersonalData } from "@/lib/personal-data";
+import { assertServiceSecretsForIntegrations } from "@/lib/service-secrets.server";
 import { resolvePersonalInformationFields } from "@/lib/user-personal-information";
 import { manifest as coreManifest } from "@/manifest";
 import { AIModel } from "@/models/ai";
@@ -238,7 +239,6 @@ export interface EnvVariablesVitNode {
     contentRevalidateOrigins?: string[];
     contentTypes: RegisteredContentType[];
     cron: (BuildCronReturn & { module: string; pluginId: string })[];
-    cronSecret?: string;
     /** Pages an editor may lay out, with the plugin that registered each. */
     editablePages: RegisteredEditablePage[];
     email?: VitNodeApiConfig["email"];
@@ -703,100 +703,97 @@ export const globalMiddleware = ({
 
   // Everything in `core` but the two values below is fixed once the plugins are
   // in, so it is built once here - adapters, nested config objects and all.
-  const staticCore: Omit<CoreVariables, "contentPreviewSecret" | "cronSecret"> =
-    {
-      ai,
-      aiActions: aiActionsMetadata,
-      auditActions: auditActionsMetadata,
-      auditRetentionDays,
-      queueRetentionDays,
-      i18n: i18nMetadata,
-      metadata,
-      email,
-      events: {
-        adapter: events?.adapter ?? LocalEventsAdapter(),
-        definitions: eventDefinitionsMetadata,
-        listeners: eventsMetadata,
-      },
-      search: { adapter: searchAdapter },
-      searchIndexers: searchIndexersMetadata,
-      storage,
-      authorization: {
-        cookieName: authorization?.cookieName ?? DEFAULT_SESSION_COOKIE_NAME,
-        cookie_expires:
-          authorization?.cookieExpires ?? 1000 * 60 * 60 * 24 * 90, // 90 days
-        ssoAdapters: authorization?.ssoAdapters ?? [],
-        deviceCookieName: authorization?.deviceCookieName ?? "vitnode_device",
-        deviceCookieExpires:
-          authorization?.deviceCookieExpires ?? 1000 * 60 * 60 * 24 * 365, // 1 year,
-        adminCookieName: authorization?.adminCookieName ?? "vitnode_auth_admin",
-        adminCookieExpires: authorization?.adminCookieExpires ?? 1000 * 60 * 60,
-        cookieSecure: authorization?.cookieSecure ?? true,
-        // No default on purpose: absent means host-only, which is correct on
-        // localhost, on a generated preview hostname and in production alike.
-        cookieDomain: authorization?.cookieDomain,
-        passkeys: passkeysMetadata,
-        password: { enabled: authorization?.password ?? true },
-      },
-      captcha,
-      personalData: collectPersonalData(plugins, coreManifest.id),
-      personalInformationFields: resolvePersonalInformationFields(
-        users?.personalInformation,
+  const staticCore: Omit<CoreVariables, "contentPreviewSecret"> = {
+    ai,
+    aiActions: aiActionsMetadata,
+    auditActions: auditActionsMetadata,
+    auditRetentionDays,
+    queueRetentionDays,
+    i18n: i18nMetadata,
+    metadata,
+    email,
+    events: {
+      adapter: events?.adapter ?? LocalEventsAdapter(),
+      definitions: eventDefinitionsMetadata,
+      listeners: eventsMetadata,
+    },
+    search: { adapter: searchAdapter },
+    searchIndexers: searchIndexersMetadata,
+    storage,
+    authorization: {
+      cookieName: authorization?.cookieName ?? DEFAULT_SESSION_COOKIE_NAME,
+      cookie_expires: authorization?.cookieExpires ?? 1000 * 60 * 60 * 24 * 90, // 90 days
+      ssoAdapters: authorization?.ssoAdapters ?? [],
+      deviceCookieName: authorization?.deviceCookieName ?? "vitnode_device",
+      deviceCookieExpires:
+        authorization?.deviceCookieExpires ?? 1000 * 60 * 60 * 24 * 365, // 1 year,
+      adminCookieName: authorization?.adminCookieName ?? "vitnode_auth_admin",
+      adminCookieExpires: authorization?.adminCookieExpires ?? 1000 * 60 * 60,
+      cookieSecure: authorization?.cookieSecure ?? true,
+      // No default on purpose: absent means host-only, which is correct on
+      // localhost, on a generated preview hostname and in production alike.
+      cookieDomain: authorization?.cookieDomain,
+      passkeys: passkeysMetadata,
+      password: { enabled: authorization?.password ?? true },
+    },
+    captcha,
+    personalData: collectPersonalData(plugins, coreManifest.id),
+    personalInformationFields: resolvePersonalInformationFields(
+      users?.personalInformation,
+    ),
+    privacy: resolvePrivacySettings(users),
+    hasCronAdapter: !!cron,
+    plugins: pluginsMetadata,
+    installedPlugins,
+    updates: updatesMetadata,
+    cron: cronMetadata,
+    editablePages: editablePagesMetadata,
+    queue: queueMetadata,
+    webSockets: webSocketsMetadata,
+    permissionStaff: permissionStaffMetadata,
+    moderation: moderationMetadata,
+    notifications: notificationsMetadata,
+    mentions: mentionsMetadata,
+    reactions: reactionsMetadata,
+    notificationWorkers,
+    ogImage: resolveOgImageConfig({
+      config: ogImage,
+      contentTypeIds: new Set(
+        contentTypesMetadata.map(entry => entry.definition.id),
       ),
-      privacy: resolvePrivacySettings(users),
-      hasCronAdapter: !!cron,
-      plugins: pluginsMetadata,
-      installedPlugins,
-      updates: updatesMetadata,
-      cron: cronMetadata,
-      editablePages: editablePagesMetadata,
-      queue: queueMetadata,
-      webSockets: webSocketsMetadata,
-      permissionStaff: permissionStaffMetadata,
-      moderation: moderationMetadata,
-      notifications: notificationsMetadata,
-      mentions: mentionsMetadata,
-      reactions: reactionsMetadata,
-      notificationWorkers,
-      ogImage: resolveOgImageConfig({
-        config: ogImage,
-        contentTypeIds: new Set(
-          contentTypesMetadata.map(entry => entry.definition.id),
-        ),
-        pluginTemplates: plugins.map(plugin => ({
-          pluginId: plugin.pluginId,
-          templates: plugin.ogImageTemplates,
-        })),
-      }),
-      payments: paymentsMetadata,
-      contentContainers: contentContainersMetadata,
-      contentModels: contentModelsMetadata,
-      contentNotifications: contentNotificationsMetadata,
-      contentRevalidateOrigins: content?.revalidateOrigins,
-      contentTypes: contentTypesMetadata,
-    };
+      pluginTemplates: plugins.map(plugin => ({
+        pluginId: plugin.pluginId,
+        templates: plugin.ogImageTemplates,
+      })),
+    }),
+    payments: paymentsMetadata,
+    contentContainers: contentContainersMetadata,
+    contentModels: contentModelsMetadata,
+    contentNotifications: contentNotificationsMetadata,
+    contentRevalidateOrigins: content?.revalidateOrigins,
+    contentTypes: contentTypesMetadata,
+  };
   let core: CoreVariables | undefined;
 
   // Without Redis, sessions, devices and staff permissions would otherwise hit
   // the database on every request. One store per app, shared by its requests.
   const memoryCache = cacheClient ? null : new MemoryCacheStore();
 
-  // The preview secret is memoised after the first request and the cron secret
-  // is read from the environment, so in practice this hands every request the
-  // same object. It is shared, so nothing may mutate it.
-  const coreFor = (
-    contentPreviewSecret: string | undefined,
-    cronSecret: string,
-  ): CoreVariables => {
-    if (
-      !core ||
-      core.contentPreviewSecret !== contentPreviewSecret ||
-      core.cronSecret !== cronSecret
-    ) {
-      core = { ...staticCore, contentPreviewSecret, cronSecret };
+  // The preview secret is memoised after the first request, so in practice
+  // this hands every request the same object. It is shared, so nothing may
+  // mutate it. Service keys are deliberately not on it: plugins read `core`,
+  // and only the code that sends or verifies a key may see one.
+  const coreFor = (contentPreviewSecret: string | undefined): CoreVariables => {
+    if (!core || core.contentPreviewSecret !== contentPreviewSecret) {
+      core = { ...staticCore, contentPreviewSecret };
     }
 
     return core;
+  };
+
+  const enabledServiceIntegrations = {
+    cron: !!cron,
+    revalidation: (content?.revalidateOrigins?.length ?? 0) > 0,
   };
 
   return async (c: Context, next: Next) => {
@@ -824,7 +821,12 @@ export const globalMiddleware = ({
       ? await ensureContentPreviewSecret(dbProvider)
       : undefined;
 
-    c.set("core", coreFor(contentPreviewSecret, CONFIG.cronJobSecret));
+    c.set("core", coreFor(contentPreviewSecret));
+
+    // Here rather than at construction: a Worker's bindings exist only once a
+    // request arrives, and a Vite build must not need production keys. The
+    // parse is memoised on the variables, so this is a lookup per request.
+    assertServiceSecretsForIntegrations(enabledServiceIntegrations);
 
     // Whether a localized content type's `defaultLocale` names a row in
     // `core_languages` is a fact about the *installation*, so it cannot be

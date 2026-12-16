@@ -87,7 +87,7 @@ bun run preview:cloudflare   # local workerd, reads .dev.vars (copy .dev.vars.ex
 bun run deploy:cloudflare
 ```
 
-Set `POSTGRES_URL`, `VITNODE_WEB_URL` and `CRON_SECRET` once with `npx wrangler secret put <NAME>`, plus the Supabase and Stripe keys the site uses. Leave `REDIS_URL` unset. Run migrations from your machine or CI with `bun run --filter api db:migrate` against the production database before each deploy. Images are stored as uploaded on Workers, because re-encoding needs `sharp`. [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare) explains the Worker itself.
+Set `POSTGRES_URL`, `VITNODE_WEB_URL`, `VITNODE_CRON_SECRET` and `VITNODE_INTERNAL_API_SECRET` once with `npx wrangler secret put <NAME>`, plus the Supabase and Stripe keys the site uses. Leave `REDIS_URL` unset. Run migrations from your machine or CI with `bun run --filter api db:migrate` against the production database before each deploy. Images are stored as uploaded on Workers, because re-encoding needs `sharp`. [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare) explains the Worker itself.
 
 ## Run the checks
 

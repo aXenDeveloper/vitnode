@@ -69,7 +69,8 @@ the browser bundle and cannot be changed afterwards without building again.
 | ---------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `POSTGRES_URL`               | Required. Nothing works without it.                                                                     |
 | `VITNODE_WEB_URL`            | Your production origin. Email links, SSO callbacks and password-reset links use it.                     |
-| `CRON_SECRET`                | Required if anything schedules cron. A long random string.                                              |
+| `VITNODE_CRON_SECRET`        | Required if anything schedules cron. 32 random bytes, see [Service keys](/docs/dev/deployments/service-secrets). |
+| `VITNODE_INTERNAL_API_SECRET` | Recommended. Signs visitor IPs for server-rendered calls. Its own 32 random bytes.                     |
 | `REDIS_URL` `REDIS_PASSWORD` | Strongly recommended - see the rate-limiter gotcha below.                                               |
 | `VITNODE_TRUSTED_PROXY_HOPS` | `1`. Vercel's edge is the one proxy in front of your app, so the rate limiter sees real visitor IPs.    |
 | `VITNODE_API_URL`            | Leave it unset. The single app answers `/api/*` itself, and both halves work that out from the request. |
@@ -199,7 +200,7 @@ deployment, and there are exactly two honest ways to do it:
 
 <Callout type="warn" title="Vercel's own Cron Jobs cannot drive VitNode's cron">
   VitNode's endpoint is `POST /api/@vitnode/core/cron` with an `Authorization:
-  Bearer $CRON_SECRET` header, and [Vercel Cron
+  Bearer $VITNODE_CRON_SECRET` header, and [Vercel Cron
   Jobs](https://vercel.com/docs/cron-jobs) invoke a path with a `GET`. Use a
   scheduler that can send a `POST` - GitHub Actions, an uptime service, anything
   on the [REST API](/docs/dev/cron/rest-api) page - and point it at that path

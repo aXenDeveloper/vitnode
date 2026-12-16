@@ -77,6 +77,10 @@ export type DebugMessageKey =
   | "services.subtitle"
   | "site.offline"
   | "site.offline_until"
+  | "site.secrets_forwarding"
+  | "site.secrets_legacy"
+  | "site.secrets_previous_expired"
+  | "site.secrets_revalidation"
   | "site.web_url_missing"
   | "vitnode.not_checked"
   | "vitnode.security_update"
@@ -528,6 +532,50 @@ const webUrlChecks = (integrations: AdminIntegrations): DebugCheck[] =>
         },
       ];
 
+const SERVICE_SECRET_NAMES = {
+  cron: "VITNODE_CRON_SECRET",
+  internal: "VITNODE_INTERNAL_API_SECRET",
+  revalidation: "VITNODE_REVALIDATION_SECRET",
+} as const;
+
+/**
+ * Site-wide service key problems. Cron's own key is reported in the cron
+ * area; these are the ones no other area owns.
+ */
+export const serviceSecretChecks = (
+  integrations: AdminIntegrations,
+): DebugCheck[] => {
+  const { purposes, revalidationOrigins } = integrations.serviceSecrets;
+  const checks: DebugCheck[] = [];
+  const add = (id: string, tone: DebugTone, message: DebugMessage) => {
+    checks.push({ id, message, tab: "overview", tone });
+  };
+  const byPurpose = new Map(purposes.map(entry => [entry.purpose, entry]));
+
+  if (purposes.some(entry => entry.mode === "legacy")) {
+    add("site.secrets_legacy", "warn", { key: "site.secrets_legacy" });
+  }
+  const revalidation = byPurpose.get("revalidation");
+  if (revalidationOrigins > 0 && revalidation?.status !== "configured") {
+    add("site.secrets_revalidation", "critical", {
+      key: "site.secrets_revalidation",
+      values: { count: revalidationOrigins },
+    });
+  }
+  if (byPurpose.get("internal")?.status === "invalid") {
+    add("site.secrets_forwarding", "warn", { key: "site.secrets_forwarding" });
+  }
+  for (const entry of purposes) {
+    if (entry.rotation !== "expired") continue;
+    add(`site.secrets_previous_expired.${entry.purpose}`, "warn", {
+      key: "site.secrets_previous_expired",
+      values: { name: SERVICE_SECRET_NAMES[entry.purpose] },
+    });
+  }
+
+  return checks;
+};
+
 export const debugHealth = ({
   cronHealth,
   deletions,
@@ -635,6 +683,7 @@ export const debugHealth = ({
 
   const issues = [
     ...(integrations ? webUrlChecks(integrations) : []),
+    ...(integrations ? serviceSecretChecks(integrations) : []),
     ...(siteStatus ? siteStatusChecks(siteStatus) : []),
     ...areas.flatMap(entry => entry.checks),
   ]

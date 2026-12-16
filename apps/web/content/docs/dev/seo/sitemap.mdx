@@ -83,7 +83,7 @@ Generated XML is kept in the page cache's store, configured by [`pageCache.stora
 - The index lives for 10 minutes and is rebuilt as soon as any file it lists changes, so every child it links to exists.
 - A large content type is built a few API pages per request and finished in the background. Until every part is ready, the previous complete sitemap is served. A crawler gets `503` with `Retry-After` only while there is no complete, valid copy, for example right after a deployment or a removal. Failures are never cached.
 
-In a [separate front end](/docs/content-engine/caching#notify-a-separate-front-end), list its origin in the API's `content.revalidateOrigins`. `withSeo` answers that `POST /api/vitnode/content/revalidate` itself, checks `CRON_SECRET` and expires the affected sitemap files. Give the front end the same `CRON_SECRET` as the API.
+In a [separate front end](/docs/content-engine/caching#notify-a-separate-front-end), list its origin in the API's `content.revalidateOrigins`. `withSeo` answers that `POST /api/vitnode/content/revalidate` itself, checks `VITNODE_REVALIDATION_SECRET` and expires the affected sitemap files. Give the front end the same `VITNODE_REVALIDATION_SECRET` as the API.
 
 ## Check the result
 

@@ -3,7 +3,10 @@ import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { config } from "dotenv";
 
+// `.env.local` first: it holds the service keys generated for this project
+// and wins over a shared `.env`.
 config({
+  path: [".env.local", ".env"],
   quiet: true,
 });
 

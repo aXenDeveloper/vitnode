@@ -4,8 +4,8 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { core_queue } from "@/database/queue";
 import { checkStaffPermission } from "@/lib/check-staff-permission";
-import { isCronSecretRejected } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { serviceSecretSenderKey } from "@/lib/service-secrets.server";
 import { loadCronHealth } from "@/modules/cron/lib/load-cron-health";
 
 const DAY_MS = 86_400_000;
@@ -154,7 +154,7 @@ export const getCronSummaryRoute = buildRoute({
           overdueTasks: health.overdueJobs,
           stale: health.stale,
         },
-        secretRejected: isCronSecretRejected(c.get("core").cronSecret),
+        secretRejected: serviceSecretSenderKey("cron") === undefined,
       },
       200,
     );

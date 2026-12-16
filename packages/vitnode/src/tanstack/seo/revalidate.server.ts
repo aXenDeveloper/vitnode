@@ -12,8 +12,8 @@ import {
   SITE_NAVIGATION_REVALIDATION,
   SITE_SETTINGS_REVALIDATION,
 } from "@vitnode/api/content/server/revalidate-bridge";
-import { CONFIG, isCronSecretRejected } from "@vitnode/api/lib/config";
 import { LEGAL_PAGE_CACHE_TAG } from "@vitnode/api/lib/legal";
+import { verifyServiceSecret } from "@vitnode/api/lib/service-secrets.server";
 import { SITE_NAVIGATION_PAGE_CACHE_TAG } from "@vitnode/api/lib/site-navigation";
 import { notifySiteNavigationChanged } from "@vitnode/api/lib/site-navigation-signal";
 import { SITE_SETTINGS_PAGE_CACHE_TAG } from "@vitnode/api/lib/site-settings";
@@ -26,38 +26,19 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(item => typeof item === "string");
 
-const digest = async (value: string): Promise<Uint8Array> =>
-  new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
-  );
-
-/** Compares two secrets in constant time, through fixed-length digests. */
-const sameSecret = async (
-  given: string,
-  expected: string,
-): Promise<boolean> => {
-  const [a, b] = await Promise.all([digest(given), digest(expected)]);
-  let difference = 0;
-  for (let index = 0; index < a.length; index += 1) {
-    difference |= a[index] ^ b[index];
-  }
-
-  return difference === 0;
-};
-
-/** Whether a request carries the shared `CRON_SECRET` and a recent timestamp. */
-export const isTrustedContentRevalidation = async (
+/**
+ * Whether a request carries an accepted `VITNODE_REVALIDATION_SECRET` (the
+ * previous key too, before its deadline; the shared `CRON_SECRET` in legacy
+ * mode) and a timestamp within five minutes. Compared in constant time.
+ */
+export const isTrustedContentRevalidation = (
   request: Request,
-  secret: string = CONFIG.cronJobSecret,
-): Promise<boolean> => {
-  if (isCronSecretRejected(secret)) return false;
-
+  { now = Date.now() }: { now?: number } = {},
+): boolean => {
   const bearer = /^Bearer (.+)$/.exec(
     request.headers.get("authorization") ?? "",
   )?.[1];
-  if (bearer === undefined || !(await sameSecret(bearer, secret))) {
-    return false;
-  }
+  if (!verifyServiceSecret("revalidation", bearer, { now })) return false;
 
   const sentAt = Number(
     request.headers.get(CONTENT_REVALIDATE_TIMESTAMP_HEADER),
@@ -65,7 +46,7 @@ export const isTrustedContentRevalidation = async (
 
   return (
     Number.isFinite(sentAt) &&
-    Math.abs(Date.now() - sentAt) <= CONTENT_REVALIDATE_MAX_SKEW_MS
+    Math.abs(now - sentAt) <= CONTENT_REVALIDATE_MAX_SKEW_MS
   );
 };
 
@@ -182,7 +163,7 @@ export const isLegalRevalidation = (body: unknown): boolean =>
 
 /**
  * Answers `POST /api/vitnode/content/revalidate` from an API that lists this
- * site in `content.revalidateOrigins`: checks the bearer `CRON_SECRET` in
+ * site in `content.revalidateOrigins`: checks the bearer revalidation key in
  * constant time and the timestamp, then expires the affected sitemap files.
  * `immediate` is a hard invalidation - the old XML is never served again.
  * A General settings save hard-invalidates every page that rendered them,
@@ -193,7 +174,7 @@ export const handleContentRevalidation = async (
   request: Request,
   ensureStore: () => void,
 ): Promise<Response> => {
-  if (!(await isTrustedContentRevalidation(request))) return answer(403);
+  if (!isTrustedContentRevalidation(request)) return answer(403);
 
   let body: unknown;
   try {

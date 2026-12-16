@@ -1,6 +1,10 @@
 import type { Context } from "hono";
 
 import { CONFIG } from "@/lib/config";
+import {
+  SERVICE_SECRET_ENV,
+  serviceSecretSenderKey,
+} from "@/lib/service-secrets.server";
 
 import type { EnvVitNode } from "../middlewares/global.middleware";
 import type { BuildPluginApiReturn } from "./plugin";
@@ -112,34 +116,50 @@ const reportFailedCronTick = (reason: string) => {
 // later tick.
 const CRON_TICK_TIMEOUT_MS = 55_000;
 
+let missingKeyWarned = false;
+
 /**
  * One cron tick: `POST`s the API's own `/api/@vitnode/core/cron` endpoint,
- * authenticated with the `CRON_SECRET` environment variable (which falls back
- * to a development-only default that production refuses). Call it from a
+ * authenticated with `VITNODE_CRON_SECRET` (the shared `CRON_SECRET` in
+ * legacy mode, a built-in default in development). Call it from a
  * {@link CronAdapter}'s timer.
  *
- * Never throws once the API URL is valid - a failed request or non-2xx
- * response is written to `console.error`.
+ * Sends nothing without a usable key - one warning per process says why.
+ * Never throws once the API URL is valid: a failed request or non-2xx status
+ * is written to `console.error`, without the response body.
  */
 export const handleCronJobs = async () => {
-  const url = new URL("/api/@vitnode/core/cron", CONFIG.api.origin);
-  const headers: HeadersInit = {
-    "Content-Type": "application/json",
-  };
+  const secret = serviceSecretSenderKey("cron");
+  if (!secret) {
+    if (!missingKeyWarned) {
+      missingKeyWarned = true;
+      reportFailedCronTick(
+        `${SERVICE_SECRET_ENV.cron} is not set or not valid, so no cron tick is sent. See AdminCP → Advanced → Cron.`,
+      );
+    }
 
-  if (CONFIG.cronJobSecret) {
-    headers.authorization = `Bearer ${CONFIG.cronJobSecret}`;
+    return;
   }
+
+  const url = new URL("/api/@vitnode/core/cron", CONFIG.api.origin);
 
   try {
     const response = await fetch(url.toString(), {
       method: "POST",
-      headers,
+      headers: {
+        authorization: `Bearer ${secret}`,
+        "Content-Type": "application/json",
+      },
+      // The request carries the key: never hand it to wherever a redirect
+      // points.
+      redirect: "manual",
       signal: AbortSignal.timeout(CRON_TICK_TIMEOUT_MS),
     });
 
     if (!response.ok) {
-      reportFailedCronTick(`${response.status} ${await response.text()}`);
+      // The status only: a body from a misrouted URL is not ours to log.
+      await response.body?.cancel();
+      reportFailedCronTick(`the API answered ${response.status}`);
     }
   } catch (error) {
     // Slow jobs, not a failure: the API is still working through them.

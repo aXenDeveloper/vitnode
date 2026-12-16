@@ -97,7 +97,7 @@ A job runs inside core's cron request, not inside one of your routes:
 
 ## Choose what ticks the clock
 
-The API runs no timer by default. Every cron run starts with a `POST /api/@vitnode/core/cron` that carries `Authorization: Bearer <CRON_SECRET>`, and that endpoint runs whatever is due.
+The API runs no timer by default. Every cron run starts with a `POST /api/@vitnode/core/cron` that carries `Authorization: Bearer <VITNODE_CRON_SECRET>`, and that endpoint runs whatever is due.
 
 | Option | Use it when | Guide |
 | --- | --- | --- |
@@ -107,11 +107,12 @@ The API runs no timer by default. Every cron run starts with a `POST /api/@vitno
 
 Pick one. Two tickers do no harm, since each due run is claimed once, but they double the requests for nothing.
 
-<Callout type="warn" title="Set CRON_SECRET in production">
-  Without `CRON_SECRET`, VitNode uses a built-in default. That works in
-  development, so a fresh checkout ticks. Outside development the default and
-  common placeholders (`changeme`, `secret`) are refused with `403`, and no job
-  runs, the [queue](/docs/dev/advanced/queue) included.
+<Callout type="warn" title="Set VITNODE_CRON_SECRET in production">
+  Without a cron key, development falls back to a built-in default, so a fresh
+  checkout ticks. Outside development every tick is refused with `403` and no
+  job runs, the [queue](/docs/dev/advanced/queue) included. Generate the key as
+  described in [Service keys](/docs/dev/deployments/service-secrets). An API
+  with a cron adapter and the new keys refuses to serve without it.
 </Callout>
 
 ## Manage cron jobs in the Debug Panel

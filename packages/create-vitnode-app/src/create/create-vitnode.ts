@@ -23,6 +23,7 @@ import { createAgentsFiles } from "./agents-md.js";
 import { createDockerFiles } from "./create-docker.js";
 import { createPackageJSON } from "./create-package-json.js";
 import { addOfficialPlugins } from "./official-plugins.js";
+import { writeServiceSecretEnv } from "./service-secrets.js";
 import { gateDevOnDatabase } from "./turbo-config.js";
 
 const GIT_WARNINGS: Record<Exclude<InitGitResult, "created">, string> = {
@@ -293,6 +294,11 @@ export const createVitNode = async ({
     }
   }
 
+  // After the `.gitignore` files exist and before `git init`, so the keys are
+  // ignored before Git ever sees them.
+  spinner.message("Generating service keys...");
+  await writeServiceSecretEnv({ mode, monorepo: !!monorepo, root });
+
   if (plugins.length > 0) {
     spinner.message("Registering plugins...");
     await addOfficialPlugins({ mode, monorepo, plugins, root });
@@ -425,7 +431,9 @@ ${run} preview
 \`\`\`
 
 To deploy, set each secret once with
-\`npx wrangler secret put POSTGRES_URL\`,
+\`npx wrangler secret put POSTGRES_URL\` (and \`VITNODE_CRON_SECRET\`,
+\`VITNODE_INTERNAL_API_SECRET\`, each a fresh 32-byte key - never the local
+ones from \`.env.local\`),
 then run \`${run} check:cloudflare\` (a dry run) and
 \`${run} deploy:cloudflare\`. See
 [Cloudflare Workers](https://vitnode.com/docs/dev/deployments/cloud/cloudflare) in the docs.
@@ -437,10 +445,18 @@ then run \`${run} check:cloudflare\` (a dry run) and
 
 \`Dockerfile\` builds the production image and \`docker-compose.prod.yml\` runs
 it with PostgreSQL, Redis and a one-off migration job. Put
-\`POSTGRES_PASSWORD\`, \`REDIS_PASSWORD\`, \`VITNODE_WEB_URL\` and \`CRON_SECRET\`${
+\`POSTGRES_PASSWORD\`, \`REDIS_PASSWORD\`, \`VITNODE_WEB_URL\`, \`VITNODE_CRON_SECRET\` and
+\`VITNODE_INTERNAL_API_SECRET\`${
         mode === "apiMonorepo" ? " (and `VITNODE_API_URL`)" : ""
       }
-in \`.env.production\`, then:
+in \`.env.production\`. Generate a fresh 32-byte key for each secret - never
+reuse the development keys in \`.env.local\`:
+
+\`\`\`bash
+openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
+\`\`\`
+
+Then:
 
 \`\`\`bash
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build

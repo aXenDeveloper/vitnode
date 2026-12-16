@@ -1,6 +1,6 @@
 ---
 title: Cron over REST
-description: Trigger VitNode's cron endpoint from an external scheduler - the URL, the CRON_SECRET bearer token, a curl call, and what the response means.
+description: Trigger VitNode's cron endpoint from an external scheduler - the URL, the VITNODE_CRON_SECRET bearer token, a curl call, and what the response means.
 icon: Webhook
 ---
 
@@ -19,7 +19,7 @@ on serverless hosting, where nothing stays alive long enough to hold a timer.
 ```bash
 curl -X POST https://example.com/api/@vitnode/core/cron \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $CRON_SECRET"
+  -H "Authorization: Bearer $VITNODE_CRON_SECRET"
 ```
 
 ```text
@@ -35,25 +35,26 @@ auth; the `Content-Type` one gets you past CSRF protection, which treats a
 <Steps>
 <Step>
 
-### Set a real CRON_SECRET
+### Set the cron key
 
-The endpoint compares the bearer token against `CRON_SECRET` and refuses
-anything else with a `403`. Leave the variable unset and VitNode falls back to a
-built-in default. In development that default works, so a fresh checkout ticks.
-Everywhere else the default and the common placeholders (`changeme`, `secret`,
-`your-secure-cron-secret-key`) are refused with `403`, and no job runs until you
-set a real value on the server that runs the API.
+The endpoint compares the bearer token against `VITNODE_CRON_SECRET` and
+refuses anything else with a `403`. The key is 32 random bytes; generate one
+with `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='` and set it on the
+server that runs the API. With no key at all, development falls back to a
+built-in default so a fresh checkout ticks. Everywhere else no job runs until
+you set one. See [Service keys](/docs/dev/deployments/service-secrets) for the
+format, rotation and the move from `CRON_SECRET`.
 
 ```bash title=".env"
-CRON_SECRET=b7c1f0e2d9a84c53b6e1f7a02d48c9e5
+VITNODE_CRON_SECRET=<32 random bytes, base64url>
 ```
 
 <Callout
   type="warn"
   title="This is the one secret an external scheduler carries"
 >
-  Use at least 16 random characters, and store it in your scheduler as a secret
-  rather than in a URL. Do not expect the AdminCP to nag you about it: the
+  Store it in your scheduler as a secret rather than in a URL, and give the
+  scheduler no other VitNode key. Do not expect the AdminCP to nag you about it: the
   Integrations screen only reports the default secret once a `cron` adapter is
   registered in the API config, and an external scheduler registers none - so
   the cron card there says "No cron adapter configured" and stops. On this
@@ -96,10 +97,10 @@ jobs:
       - run: |
           curl --fail-with-body -X POST "$API_URL/api/@vitnode/core/cron" \
             -H "Content-Type: application/json" \
-            -H "Authorization: Bearer $CRON_SECRET"
+            -H "Authorization: Bearer $VITNODE_CRON_SECRET"
         env:
           API_URL: ${{ vars.API_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          VITNODE_CRON_SECRET: ${{ secrets.VITNODE_CRON_SECRET }}
 ```
 
 Five minutes, not one: GitHub's shortest schedule interval is five minutes, and
@@ -128,7 +129,7 @@ Integrations screen below.
 | ---------------- | ------------------------------------------------------------------------------------------------------------ |
 | Method           | `POST`                                                                                                       |
 | Path             | `/api/@vitnode/core/cron`                                                                                    |
-| Auth             | `Authorization: Bearer $CRON_SECRET`. The `Bearer ` prefix is required, and a bare secret is refused         |
+| Auth             | `Authorization: Bearer $VITNODE_CRON_SECRET`, or its previous key before the deadline. The `Bearer ` prefix is required |
 | Body             | none                                                                                                         |
 | Calling it twice | safe: the second call runs only what has become due since the first                                          |
 
@@ -136,9 +137,7 @@ Integrations screen below.
 | -------- | --------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `200`    | `Cron jobs processed. Executed N jobs.` | the tick completed; `N` counts the jobs whose handler did **not** throw                             |
 | `403`    | `Forbidden`                             | CSRF: a `POST` whose content type is missing, `text/plain` or a form type, with no trusted `Origin` |
-| `403`    | `Invalid cron authorization`            | the header is missing, lacks the `Bearer ` prefix, or the token does not match `CRON_SECRET`        |
-| `403`    | `Cron access is disabled because CRON_SECRET is still the built-in default. Set CRON_SECRET to a random value.` | outside development, the server's `CRON_SECRET` is unset or a placeholder |
-| `403`    | `Cron access not configured`            | `CRON_SECRET` is set to an empty string                                                             |
+| `403`    | `Invalid cron authorization`            | the header is missing or malformed, the token does not match, or the server has no valid cron key. The answer is the same in every case; **AdminCP → System → Debug** shows the server's side |
 | `500`    | `Error processing cron jobs`            | the bookkeeping itself failed - usually the database                                                |
 
 ## Gotchas

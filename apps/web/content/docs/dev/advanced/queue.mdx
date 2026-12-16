@@ -187,11 +187,11 @@ Then add `announceNoteRoute` to the `routes` of `adminNotesModule` in `src/api/m
    Render `<CheckAnnounceNote />` in `src/pages/notes-page.tsx`, sign in to the AdminCP in the same browser, open `/site-notes/notes` and press the button twice. The first press shows `{"deduplicated":false,"taskId":…}` with the new row's id. The second shows `{"deduplicated":true,"taskId":null}`: it is dropped because a task with the same `dedupeKey` is still waiting.
 
 2. Open **Debug Panel → Queue** (`/admin/core/debug/queue`). The `announce-note` task from `site-notes` is **pending**, because nothing has run it yet.
-3. Run the processor. With a cron adapter, wait for the next minute. During development you can trigger cron yourself; `CRON_SECRET` is in your `.env`:
+3. Run the processor. With a cron adapter, wait for the next minute. During development you can trigger cron yourself; `VITNODE_CRON_SECRET` is in your `.env.local`:
 
    ```bash
    curl -X POST http://localhost:3000/api/@vitnode/core/cron \
-     -H "Authorization: Bearer $CRON_SECRET" \
+     -H "Authorization: Bearer $VITNODE_CRON_SECRET" \
      -H "Content-Type: application/json"
    ```
 

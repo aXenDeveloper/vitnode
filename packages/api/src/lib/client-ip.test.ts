@@ -7,6 +7,10 @@ import {
   FORWARDED_SIGNATURE_MAX_AGE_MS,
   signForwardedFor,
 } from "@/lib/fetcher/forwarded-signature.server";
+import {
+  stubServiceSecretEnv,
+  TEST_SERVICE_KEYS,
+} from "@/tests/service-secrets";
 
 import { clientIpMiddleware } from "./client-ip";
 
@@ -136,7 +140,7 @@ describe("clientIpMiddleware", () => {
   });
 
   describe("with a signed forwarded address from the web server", () => {
-    const SECRET = "a-long-random-cron-secret";
+    const SECRET = TEST_SERVICE_KEYS.internal;
     const SOCKET = "10.0.0.5";
 
     const signed = (
@@ -152,7 +156,11 @@ describe("clientIpMiddleware", () => {
     });
 
     beforeEach(() => {
-      vi.stubEnv("CRON_SECRET", SECRET);
+      stubServiceSecretEnv({
+        VITNODE_CRON_SECRET: TEST_SERVICE_KEYS.cron,
+        VITNODE_INTERNAL_API_SECRET: SECRET,
+        VITNODE_REVALIDATION_SECRET: TEST_SERVICE_KEYS.revalidation,
+      });
     });
 
     afterEach(() => {
@@ -165,11 +173,63 @@ describe("clientIpMiddleware", () => {
       ).resolves.toBe("203.0.113.7");
     });
 
-    it("ignores a chain signed with another secret", async () => {
+    it.each([
+      ["a guessed key", "guessed"],
+      ["the cron key", TEST_SERVICE_KEYS.cron],
+      ["the revalidation key", TEST_SERVICE_KEYS.revalidation],
+    ])("ignores a chain signed with %s", async (_, secret) => {
+      await expect(
+        resolve({ socket: SOCKET, headers: signed("203.0.113.7", { secret }) }),
+      ).resolves.toBe(SOCKET);
+    });
+
+    it("accepts the previous key only before its deadline", async () => {
+      const until = Date.now() + 60_000;
+      stubServiceSecretEnv({
+        VITNODE_INTERNAL_API_SECRET: TEST_SERVICE_KEYS.internalNext,
+        VITNODE_INTERNAL_API_SECRET_PREVIOUS: SECRET,
+        VITNODE_INTERNAL_API_SECRET_PREVIOUS_UNTIL: new Date(
+          until,
+        ).toISOString(),
+      });
+
+      await expect(
+        resolve({ socket: SOCKET, headers: signed("203.0.113.7") }),
+      ).resolves.toBe("203.0.113.7");
+
+      stubServiceSecretEnv({
+        VITNODE_INTERNAL_API_SECRET: TEST_SERVICE_KEYS.internalNext,
+        VITNODE_INTERNAL_API_SECRET_PREVIOUS: SECRET,
+        VITNODE_INTERNAL_API_SECRET_PREVIOUS_UNTIL: new Date(
+          Date.now() - 1,
+        ).toISOString(),
+      });
+
+      await expect(
+        resolve({ socket: SOCKET, headers: signed("203.0.113.7") }),
+      ).resolves.toBe(SOCKET);
+    });
+
+    it("keeps verifying the legacy shared secret in legacy mode", async () => {
+      stubServiceSecretEnv({ CRON_SECRET: "a-long-legacy-shared-secret" });
+
       await expect(
         resolve({
           socket: SOCKET,
-          headers: signed("203.0.113.7", { secret: "guessed" }),
+          headers: signed("203.0.113.7", {
+            secret: "a-long-legacy-shared-secret",
+          }),
+        }),
+      ).resolves.toBe("203.0.113.7");
+    });
+
+    it("trusts nothing when the forwarding key is invalid", async () => {
+      stubServiceSecretEnv({ VITNODE_INTERNAL_API_SECRET: " padded " });
+
+      await expect(
+        resolve({
+          socket: SOCKET,
+          headers: signed("203.0.113.7", { secret: " padded " }),
         }),
       ).resolves.toBe(SOCKET);
     });
@@ -221,9 +281,9 @@ describe("clientIpMiddleware", () => {
     });
 
     it.each(INSECURE_CRON_SECRETS)(
-      "trusts nothing while the cron secret is the published %s",
+      "trusts nothing while the legacy secret is the published %s",
       async insecureSecret => {
-        vi.stubEnv("CRON_SECRET", insecureSecret);
+        stubServiceSecretEnv({ CRON_SECRET: insecureSecret });
 
         await expect(
           resolve({
@@ -234,8 +294,8 @@ describe("clientIpMiddleware", () => {
       },
     );
 
-    it("trusts nothing when the cron secret is unset", async () => {
-      vi.stubEnv("CRON_SECRET", undefined);
+    it("trusts nothing when no key is set at all", async () => {
+      stubServiceSecretEnv({});
 
       await expect(
         resolve({ socket: SOCKET, headers: signed("203.0.113.7") }),

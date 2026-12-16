@@ -255,6 +255,9 @@ docker-compose*.yml
  * migration job, and the server(s), which start only once migrations
  * succeeded. Every secret comes from an env file, never from this file.
  */
+// No ": " in the message: it sits in a plain YAML scalar.
+const KEY_HINT = "Set it to its own 32 random bytes, see the README";
+
 export const dockerComposeProd = ({
   appName,
   layout,
@@ -308,12 +311,20 @@ ${build("migrate")}
         condition: service_healthy`,
   ];
 
+  // Service keys go only to the processes that send or verify them: never to
+  // the migration job, and the cron key never to a web server that only
+  // signs forwarded IPs.
+  const cronKey = `      VITNODE_CRON_SECRET: \${VITNODE_CRON_SECRET:?${KEY_HINT}}`;
+  const internalKey = `      VITNODE_INTERNAL_API_SECRET: \${VITNODE_INTERNAL_API_SECRET:?${KEY_HINT}}`;
+
   if (layout.api) {
     services.push(`  api:
 ${build("api")}
     image: ${appName}-api
     restart: unless-stopped
-    environment: *server-env
+    environment:
+      <<: *server-env
+${cronKey}${split ? `\n${internalKey}` : ""}
     ports:
       - '\${API_PORT:-8000}:8000'
     volumes:
@@ -329,10 +340,15 @@ ${build("app")}
     environment:${
       split
         ? `
-      # The web app reaches the database only through the API.
+      # The web app reaches the database only through the API. It signs
+      # visitor IPs with the key the API verifies them with.
       VITNODE_WEB_URL: \${VITNODE_WEB_URL:?Set VITNODE_WEB_URL to the site's public origin}
-      VITNODE_API_URL: \${VITNODE_API_URL:?Set VITNODE_API_URL to the API's public origin}`
-        : " *server-env"
+      VITNODE_API_URL: \${VITNODE_API_URL:?Set VITNODE_API_URL to the API's public origin}
+${internalKey}`
+        : `
+      <<: *server-env
+${cronKey}
+${internalKey}`
     }
     ports:
       - '\${APP_PORT:-3000}:3000'${
@@ -361,7 +377,6 @@ x-server-env: &server-env
   REDIS_URL: redis://cache:6379
   REDIS_PASSWORD: \${REDIS_PASSWORD:?Set REDIS_PASSWORD}
   VITNODE_WEB_URL: \${VITNODE_WEB_URL:?Set VITNODE_WEB_URL to the site's public origin}
-  CRON_SECRET: \${CRON_SECRET:?Set CRON_SECRET to a long random string}
   # 0 when visitors reach the container directly, 1 behind one reverse proxy.
   VITNODE_TRUSTED_PROXY_HOPS: \${VITNODE_TRUSTED_PROXY_HOPS:-0}
 

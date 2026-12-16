@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  stubServiceSecretEnv,
+  TEST_SERVICE_KEYS,
+} from "@/tests/service-secrets";
+
 import { handleCronJobs } from "./cron";
 
 describe("handleCronJobs", () => {
@@ -7,7 +12,8 @@ describe("handleCronJobs", () => {
 
   beforeEach(() => {
     vi.stubEnv("VITNODE_API_URL", "http://localhost:8000");
-    vi.stubEnv("CRON_SECRET", "a-real-secret");
+    vi.stubEnv("NODE_ENV", "production");
+    stubServiceSecretEnv({ VITNODE_CRON_SECRET: TEST_SERVICE_KEYS.cron });
     consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -17,7 +23,7 @@ describe("handleCronJobs", () => {
     consoleError.mockRestore();
   });
 
-  it("posts the tick to the API with the cron secret", async () => {
+  it("posts the tick to the API with the cron key only", async () => {
     const fetchMock = vi.fn(async () =>
       Promise.resolve(new Response("ok", { status: 200 })),
     );
@@ -29,31 +35,46 @@ describe("handleCronJobs", () => {
       "http://localhost:8000/api/@vitnode/core/cron",
       expect.objectContaining({
         headers: expect.objectContaining({
-          authorization: "Bearer a-real-secret",
+          authorization: `Bearer ${TEST_SERVICE_KEYS.cron}`,
         }),
         method: "POST",
+        redirect: "manual",
       }),
     );
     expect(consoleError).not.toHaveBeenCalled();
   });
 
-  it("reports a tick the API rejects instead of dropping it", async () => {
+  it("reports a rejected tick by status, without the response body", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
-        Promise.resolve(
-          new Response("CRON_SECRET is still the built-in default", {
-            status: 403,
-          }),
-        ),
+        Promise.resolve(new Response("upstream body text", { status: 403 })),
       ),
     );
 
     await handleCronJobs();
 
-    expect(consoleError).toHaveBeenCalledWith(
-      expect.stringContaining("403 CRON_SECRET is still the built-in default"),
+    expect(consoleError).toHaveBeenCalledWith(expect.stringContaining("403"));
+    expect(consoleError).not.toHaveBeenCalledWith(
+      expect.stringContaining("upstream body text"),
     );
+  });
+
+  it.each([
+    ["no key at all", {}],
+    [
+      "only another purpose's key",
+      { VITNODE_INTERNAL_API_SECRET: TEST_SERVICE_KEYS.internal },
+    ],
+    ["an invalid cron key", { VITNODE_CRON_SECRET: "too-short" }],
+  ])("sends nothing with %s", async (_, env) => {
+    stubServiceSecretEnv(env);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await handleCronJobs();
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("reports an unreachable API without throwing", async () => {

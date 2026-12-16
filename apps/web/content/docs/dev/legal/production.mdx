@@ -87,14 +87,14 @@ export const vitNodeApiConfig = buildApiConfig({
 After an announcement commits, the API posts
 `{ "kind": "legal-documents", "mode": "immediate" }` to
 `{origin}/api/vitnode/content/revalidate`, with `Authorization: Bearer
-<CRON_SECRET>` and a timestamp header. A VitNode web app built with `withSeo`
-answers that request itself: it checks the secret in constant time and
-hard-invalidates `core:legal`. Give the web app the same `CRON_SECRET` as the
-API.
+<VITNODE_REVALIDATION_SECRET>` and a timestamp header. A VitNode web app built
+with `withSeo` answers that request itself: it checks the key in constant time
+and hard-invalidates `core:legal`. Give the web app the same
+`VITNODE_REVALIDATION_SECRET` as the API, and no other service key.
 
 Outside development, origins must use `https` (plain `http` only on
-`localhost`), and nothing is sent while `CRON_SECRET` is unset or still the
-default. The signal is best effort: a lost one only delays cache eviction up to
+`localhost`), and nothing is sent while the revalidation key is missing or
+invalid. The signal is best effort: a lost one only delays cache eviction up to
 the 60-second limit above, never the activation itself.
 
 ## Personal data
