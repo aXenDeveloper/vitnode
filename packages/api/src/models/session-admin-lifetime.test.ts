@@ -94,7 +94,10 @@ const world = async ({
 
     return session as Awaited<ReturnType<SessionAdminModel["getSession"]>>;
   };
-  const row = () => memory.rows(core_admin_sessions)[0];
+  const row = () =>
+    memory.rows(core_admin_sessions)[0] as
+      | undefined
+      | { expiresAt: Date; lastAuthenticatedAt: Date | null; lastSeen: Date };
 
   return { cache, memory, read, row, token };
 };

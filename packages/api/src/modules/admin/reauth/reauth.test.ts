@@ -107,8 +107,11 @@ const harness = async ({
     setAdminSessionState(c, row);
     await next();
   });
-  app.openapi(reauthPasswordAdminRoute.route, reauthPasswordAdminRoute.handler);
-  app.openapi(sensitiveRoute.route, sensitiveRoute.handler);
+  app.openapi(
+    reauthPasswordAdminRoute.route,
+    reauthPasswordAdminRoute.handler as never,
+  );
+  app.openapi(sensitiveRoute.route, sensitiveRoute.handler as never);
 
   const confirm = async (value: string) =>
     await app.request("/password", {
