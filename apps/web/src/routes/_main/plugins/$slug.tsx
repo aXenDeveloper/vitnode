@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { intlQueryOptions } from '@vitnode/core/tanstack/i18n'
+import { RouteMessages } from '@vitnode/core/tanstack/i18n'
 
-import { ENGLISH_PAGE_LOCALE, EnglishPage } from '@/site/marketing/english-page'
+import { loadMessages } from '@/site/marketing/messages'
 import {
   loadMarketingPageText,
   MARKETING_PAGES,
@@ -11,16 +11,16 @@ import {
 import { PluginBreadcrumb } from '@/site/plugins/breadcrumb'
 import { findPluginEntry, pluginEntry } from '@/site/plugins/catalog'
 import pluginPageCss from '@/site/plugins/page/plugin-page.css?url'
-import { PLUGIN_PAGE_NAMESPACES, PluginPage } from '@/site/plugins/plugin-page'
+import { PluginPage, pluginPageNamespaces } from '@/site/plugins/plugin-page'
 
 const PluginRoute = () => {
   const { slug } = Route.useLoaderData()
 
   return (
-    <EnglishPage namespaces={PLUGIN_PAGE_NAMESPACES}>
+    <RouteMessages namespaces={pluginPageNamespaces(slug)}>
       {/* A new slug is a new page: no picked pill or language carries over. */}
       <PluginPage key={slug} plugin={pluginEntry(slug)} />
-    </EnglishPage>
+    </RouteMessages>
   )
 }
 
@@ -31,19 +31,9 @@ export const Route = createFileRoute('/_main/plugins/$slug')({
     // oxlint-disable-next-line typescript/only-throw-error
     if (!plugin) throw notFound()
 
-    // English only: `/pl/plugins/forum` reached by a client-side link still reads English.
-    const [, text] = await Promise.all([
-      context.queryClient.query({
-        ...intlQueryOptions({
-          locale: ENGLISH_PAGE_LOCALE,
-          namespaces: PLUGIN_PAGE_NAMESPACES,
-        }),
-        staleTime: 'static',
-      }),
-      loadMarketingPageText(
-        { ...context, locale: ENGLISH_PAGE_LOCALE },
-        plugin.meta,
-      ),
+    const [text] = await Promise.all([
+      loadMarketingPageText(context, plugin.meta),
+      loadMessages(context, pluginPageNamespaces(plugin.slug)),
     ])
 
     return { meta: plugin.meta, slug: plugin.slug, text }

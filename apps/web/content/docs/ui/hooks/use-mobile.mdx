@@ -21,7 +21,9 @@ return isMobile ? <PostActionsDrawer /> : <PostActionsDropdown />
 ```
 
 It returns `true` below **768px**, where Tailwind's `md:` starts, and updates
-live on resize or rotation.
+live on resize or rotation. Pass `"lg"` to include tablets below **1024px**,
+as the AdminCP navigation drawer does. Both breakpoints use the browser's
+default font size (48rem and 64rem).
 
 ## Prefer CSS for layout
 
@@ -50,7 +52,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 <TypeTable
   type={{
     isMobile: {
-      description: 'True below 768px. Always false on the server.',
+      description: 'True below the selected breakpoint. Always false on the server.',
       type: 'boolean',
     },
   }}

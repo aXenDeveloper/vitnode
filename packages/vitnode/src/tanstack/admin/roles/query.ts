@@ -86,6 +86,8 @@ export const useAdminRoleMutations = (): {
           allowMentions: values.allowMentions,
           maxMentionsPerItem: values.maxMentionsPerItem,
           maxFollowing: values.maxFollowing,
+          newMemberLinks: values.newMemberLinks,
+          bypassWordFilter: values.bypassWordFilter,
           allowEditPersonalInfo: values.allowEditPersonalInfo,
           allowDeleteAccount: values.allowDeleteAccount,
           allowBrowseAnonymously: values.allowBrowseAnonymously,

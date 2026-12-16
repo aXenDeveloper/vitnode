@@ -1,0 +1,97 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "82c81396-8252-4da6-824b-116f85e2b2f5",
+  "prevIds": [
+    "45779c6a-b9d1-4803-a592-ef1b367f5301"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_moderation_spam_settings"
+      ],
+      "writes": [
+        "s|tbl|public.core_moderation_spam_settings",
+        "n|tbl|public.core_moderation_spam_settings",
+        "e|tbl|public.core_moderation_spam_settings",
+        "n|rel|public.core_moderation_spam_settings",
+        "n|type|public.core_moderation_spam_settings"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_content_submissions",
+        "spamCheck"
+      ],
+      "writes": [
+        "s|col|public.core_content_submissions.spamCheck",
+        "n|col|public.core_content_submissions.spamCheck",
+        "e|col|public.core_content_submissions.spamCheck"
+      ],
+      "reads": [
+        "n|tbl|public.core_content_submissions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"core_moderation_spam_settings\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_moderation_spam_settings\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_moderation_spam_settings\",\"minApprovedPosts\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_moderation_spam_settings\",\"minAccountAgeHours\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_moderation_spam_settings\",\"checkSignUps\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_moderation_spam_settings\",\"checkContent\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_moderation_spam_settings\",\"onSpam\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_moderation_spam_settings\",\"lastErrorAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_moderation_spam_settings\",\"lastError\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_moderation_spam_settings\",\"updatedAt\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"core_content_submissions\",\"spamCheck\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"core_moderation_spam_settings\",\"core_moderation_spam_settings_pkey\"]"
+    }
+  ]
+}

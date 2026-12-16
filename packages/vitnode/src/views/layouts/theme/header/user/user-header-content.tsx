@@ -24,7 +24,28 @@ import type { UserHeaderState, UserHeaderUser } from "./user-header-model";
 import { EditWidgetsMenuItem } from "./edit-widgets-item";
 import { USER_HEADER_HREF, userHeaderMenu } from "./user-header-model";
 
-export const UserHeaderSkeleton = () => <Skeleton className="h-9 w-32" />;
+/** Reserve the guest controls' localized widths while a shared page resolves its session. */
+export const UserHeaderSkeleton = () => {
+  const t = useTranslations("core.global");
+
+  return (
+    <>
+      <Skeleton className="size-9" />
+      {(["login", "register"] as const).map(key => (
+        <Skeleton className="pointer-events-none" key={key}>
+          <span
+            className={buttonVariants({
+              variant: "ghost",
+              className: "invisible",
+            })}
+          >
+            {t(key)}
+          </span>
+        </Skeleton>
+      ))}
+    </>
+  );
+};
 
 export type UserHeaderSignOut = () => Promise<void> | void;
 

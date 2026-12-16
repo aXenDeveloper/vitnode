@@ -166,10 +166,8 @@ const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
       {/* A parent is a destination as well as a dropdown: it opens on hover and
           follows its own href on click. */}
       <NavigationMenuTrigger
-        className={cn(
-          "text-muted-foreground hover:text-foreground data-popup-open:text-foreground gap-2",
-          isActive(item.href) && "text-foreground",
-        )}
+        className="text-muted-foreground hover:text-foreground data-active:text-foreground data-popup-open:text-foreground gap-2"
+        data-active={isActive(item.href) || undefined}
         data-nav-id={item.id}
         nativeButton={false}
         onClickCapture={event => {
@@ -213,10 +211,8 @@ const HeaderNavMoreEntry = ({
   return (
     <NavigationMenuItem>
       <NavigationMenuTrigger
-        className={cn(
-          "text-muted-foreground hover:text-foreground data-popup-open:text-foreground gap-2",
-          hasActiveItem && "text-foreground",
-        )}
+        className="text-muted-foreground hover:text-foreground data-active:text-foreground data-popup-open:text-foreground gap-2"
+        data-active={hasActiveItem || undefined}
       >
         {label}
       </NavigationMenuTrigger>

@@ -5,6 +5,8 @@ import { HTTPException } from "hono/http-exception";
 import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
 import { userUpdatedEvent } from "@/events/users";
+import { CONTENT_FILTERED_ERROR } from "@/lib/moderation/spam/const";
+import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { resolvePersonalInfoPolicy } from "@/lib/personal-info-policy";
 import {
   personalInformationChanges,
@@ -89,6 +91,18 @@ export const updateMeRoute = buildRoute({
         description:
           "The user's roles do not allow editing personal information",
       },
+      422: {
+        content: {
+          "application/json": {
+            schema: z.object({
+              error: z.literal(CONTENT_FILTERED_ERROR),
+              field: z.string(),
+              words: z.array(z.string()),
+            }),
+          },
+        },
+        description: "A word filter refused a name or the headline",
+      },
     },
   },
   handler: async c => {
@@ -109,6 +123,18 @@ export const updateMeRoute = buildRoute({
       c.req.valid("json"),
       policy.fields,
     );
+    const refusal = await profileTextRefusal(
+      c,
+      {
+        firstName: values.firstName,
+        headline: values.headline,
+        lastName: values.lastName,
+      },
+      { userId: user.id },
+    );
+    if (refusal) {
+      return c.json({ error: CONTENT_FILTERED_ERROR, ...refusal }, 422);
+    }
     const columns = {
       firstName: core_users.firstName,
       lastName: core_users.lastName,

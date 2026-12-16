@@ -263,18 +263,18 @@ export const BlogIndex = ({
   };
 
   return (
-    <div className="container mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 md:py-12">
+    <div className="container mx-auto flex max-w-7xl flex-col gap-5 px-4 py-6">
       <header className="flex flex-col gap-3">
-        <h1 className="text-foreground flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance md:gap-4 md:text-5xl">
+        <h1 className="text-foreground flex items-center gap-2 text-xl font-semibold tracking-tight text-balance">
           {selected ? (
             <BlogCategorySwatch
               category={selected}
-              className="size-6 rounded-md md:size-9 md:rounded-lg"
+              className="size-5 rounded-md"
             />
           ) : null}
           {selected?.name ?? t("title")}
         </h1>
-        <p className="text-muted-foreground max-w-2xl text-base leading-relaxed text-pretty md:text-lg">
+        <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty">
           {selected
             ? selected.access.canRead
               ? t("article_count", { count: selected.articleCount })

@@ -2,20 +2,15 @@ import type { LucideIcon } from 'lucide-react'
 
 import { cn } from 'cn'
 
-import type { Feature, MarkedTitle } from './types'
+import type { Translator } from '@/site/marketing/messages'
 
-/** A title with its second half in muted foreground, matching `/plugins` (`ps-copy`). */
-export const Marked = ({ mark, title }: MarkedTitle) => {
-  const [before, after = ''] = title.split('{mark}')
+import type { Feature } from './types'
 
-  return (
-    <>
-      {before}
-      <span className="text-muted-foreground">{mark}</span>
-      {after}
-    </>
-  )
-}
+/** A message whose `<mark>` words are in muted foreground, matching `/plugins` (`ps-copy`). */
+export const marked = (t: Translator, key: string): React.ReactNode =>
+  t.rich(key, {
+    mark: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
+  })
 
 /** Eyebrow label matching `/plugins` (`.ps-label`). */
 export const BlockEyebrow = ({
@@ -29,26 +24,6 @@ export const BlockEyebrow = ({
     {Icon ? <Icon aria-hidden className="text-primary" /> : null}
     {children}
   </p>
-)
-
-/** Tonal icon tile matching `/plugins` (`.ps-icon`), with a high-contrast dark variant. */
-export const FeatureMark = ({
-  Icon,
-  isOnDark = false,
-  tone,
-}: {
-  Icon: Feature['Icon']
-  isOnDark?: boolean
-  tone?: string
-}) => (
-  <span
-    className={cn(
-      'flex size-11 shrink-0 items-center justify-center rounded-2xl',
-      isOnDark ? 'bg-primary/20 text-primary' : cn('ps-icon', tone),
-    )}
-  >
-    <Icon aria-hidden className="size-5" />
-  </span>
 )
 
 /** A feature's name and its few lines; `as` sets the heading level. */

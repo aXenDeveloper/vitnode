@@ -92,7 +92,10 @@ export const ItemNavAdminContent = ({
       ) : (
         (icon ?? <MenuIcon />)
       )}
-      <span className="min-w-0 truncate" title={title}>
+      <span
+        className="ease-fluid min-w-0 truncate transition-opacity duration-150 group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none motion-safe:starting:opacity-0"
+        title={title}
+      >
         {title}
       </span>
       {isIconOnly ? null : <NavBadge badge={badge} />}
@@ -103,6 +106,7 @@ export const ItemNavAdminContent = ({
     return (
       <SidebarMenuItem>
         <SidebarMenuButton
+          className="group-data-[collapsible=icon]:w-full!"
           isActive={isActive}
           render={
             <AdminLink
@@ -119,11 +123,16 @@ export const ItemNavAdminContent = ({
     );
   }
 
-  if (isIconOnly) {
-    return (
-      <SidebarMenuItem>
+  return (
+    <Collapsible
+      onOpenChange={setOpen}
+      open={open && !isIconOnly}
+      render={<SidebarMenuItem />}
+    >
+      {isIconOnly ? (
         <DropdownMenu>
           <SidebarMenuButton
+            className="group-data-[collapsible=icon]:w-full!"
             isActive={isActive || hasActiveChild}
             render={<DropdownMenuTrigger />}
             tooltip={title}
@@ -155,43 +164,33 @@ export const ItemNavAdminContent = ({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-      </SidebarMenuItem>
-    );
-  }
-
-  return (
-    <Collapsible
-      onOpenChange={setOpen}
-      open={open}
-      render={<SidebarMenuItem />}
-    >
-      <CollapsibleTrigger
-        className="group/collapsible"
-        render={
-          <SidebarMenuButton
-            isActive={isActive || hasActiveChild}
-            tooltip={title}
+      ) : (
+        <CollapsibleTrigger
+          className="group/collapsible"
+          render={
+            <SidebarMenuButton
+              className="group-data-[collapsible=icon]:w-full!"
+              isActive={isActive || hasActiveChild}
+              tooltip={title}
+            />
+          }
+        >
+          {content}
+          <ChevronRight
+            className={cn(
+              "ease-fluid transition-transform duration-250 group-data-panel-open/collapsible:rotate-90 motion-reduce:transition-none",
+              !badge && "ms-auto",
+            )}
           />
-        }
-      >
-        {content}
-        <ChevronRight
-          className={cn(
-            "transition-transform duration-200 ease-out group-data-panel-open/collapsible:rotate-90 motion-reduce:transition-none",
-            !badge && "ms-auto",
-          )}
-        />
-      </CollapsibleTrigger>
+        </CollapsibleTrigger>
+      )}
 
-      <CollapsibleContent
-        className={cn(
-          "text-popover-foreground h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out outline-none data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none",
-        )}
-      >
-        <SidebarMenuSub>
+      <CollapsibleContent className="text-popover-foreground ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 outline-none data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+        <SidebarMenuSub className="group-data-[collapsible=icon]:flex">
           {items.map((item: AdminNavSubItem) => (
             <SidebarMenuSubItem key={item.href}>
               <SidebarMenuSubButton
+                className="group-data-[collapsible=icon]:flex"
                 isActive={item.href === activeChild}
                 render={
                   <AdminLink

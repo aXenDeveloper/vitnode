@@ -24,6 +24,9 @@ import {
   ThumbsUp,
 } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslations } from 'use-intl'
+
+import type { Translator } from '@/site/marketing/messages'
 
 import type { Idea, IdeaKey } from './content'
 
@@ -47,34 +50,16 @@ const PaneTitle = ({ children }: { children: React.ReactNode }) => (
 )
 
 const VOTING_IDEAS = [
-  {
-    by: 'Marta',
-    comments: 12,
-    status: 'Planned',
-    title: 'Offline mode for mobile',
-    votes: 42,
-  },
-  {
-    by: 'Jonas',
-    comments: 7,
-    status: 'In progress',
-    title: 'Dark mode for emails',
-    votes: 31,
-  },
-  {
-    by: 'Sofia',
-    comments: 4,
-    status: 'Shipped',
-    title: 'Export members to CSV',
-    votes: 27,
-  },
+  { by: 'Marta', comments: 12, id: 'offline', status: 'planned', votes: 42 },
+  { by: 'Jonas', comments: 7, id: 'emails', status: 'in_progress', votes: 31 },
+  { by: 'Sofia', comments: 4, id: 'export', status: 'shipped', votes: 27 },
 ] as const
 
-const statusVariant = (status: string) => {
-  if (status === 'Shipped') return 'success'
-
-  return status === 'In progress' ? 'warning' : 'secondary'
-}
+const STATUS_VARIANT = {
+  in_progress: 'warning',
+  planned: 'secondary',
+  shipped: 'success',
+} as const
 
 interface SyncedStudioState {
   changelogFollowed: boolean
@@ -92,36 +77,44 @@ const VoteRow = ({
   hasVoted: boolean
   idea: (typeof VOTING_IDEAS)[number]
   onToggle: () => void
-}) => (
-  <li className="flex items-center gap-3 rounded-xl border p-3">
-    <button
-      aria-label={`Upvote ${idea.title}`}
-      aria-pressed={hasVoted}
-      className={cn(
-        'mk-press flex h-12 w-11 shrink-0 cursor-pointer touch-manipulation flex-col items-center justify-center rounded-lg border text-xs font-semibold tabular-nums transition-colors',
-        hasVoted
-          ? 'border-primary bg-primary/10 text-primary'
-          : 'text-muted-foreground hover:text-foreground hover:bg-muted',
-      )}
-      onClick={onToggle}
-      type="button"
-    >
-      <ChevronUp aria-hidden className="size-4" />
-      {idea.votes + (hasVoted ? 1 : 0)}
-    </button>
-    <div className="flex min-w-0 flex-col gap-1">
-      <p className="truncate text-sm font-medium">{idea.title}</p>
-      <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
-        <Badge variant={statusVariant(idea.status)}>{idea.status}</Badge>
-        <span className="truncate">{idea.by}</span>
-        <span className="flex items-center gap-1 tabular-nums">
-          <MessageSquare aria-hidden className="size-3" />
-          {idea.comments}
-        </span>
-      </p>
-    </div>
-  </li>
-)
+}) => {
+  const t = useTranslations('site.plugins.hub.preview')
+
+  return (
+    <li className="flex items-center gap-3 rounded-xl border p-3">
+      <button
+        aria-label={t('voting.upvote', { title: t(`voting.items.${idea.id}`) })}
+        aria-pressed={hasVoted}
+        className={cn(
+          'mk-press flex h-12 w-11 shrink-0 cursor-pointer touch-manipulation flex-col items-center justify-center rounded-lg border text-xs font-semibold tabular-nums transition-colors',
+          hasVoted
+            ? 'border-primary bg-primary/10 text-primary'
+            : 'text-muted-foreground hover:text-foreground hover:bg-muted',
+        )}
+        onClick={onToggle}
+        type="button"
+      >
+        <ChevronUp aria-hidden className="size-4" />
+        {idea.votes + (hasVoted ? 1 : 0)}
+      </button>
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="truncate text-sm font-medium">
+          {t(`voting.items.${idea.id}`)}
+        </p>
+        <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
+          <Badge variant={STATUS_VARIANT[idea.status]}>
+            {t(`voting.status.${idea.status}`)}
+          </Badge>
+          <span className="truncate">{idea.by}</span>
+          <span className="flex items-center gap-1 tabular-nums">
+            <MessageSquare aria-hidden className="size-3" />
+            {idea.comments}
+          </span>
+        </p>
+      </div>
+    </li>
+  )
+}
 
 /** A public page: its content on top and a note at the foot, so every page fills the window. */
 const PAGE = 'flex flex-1 flex-col justify-between gap-3'
@@ -130,34 +123,37 @@ const VotingPage = ({
   onToggleVote,
   votedIdeas,
 }: {
-  onToggleVote: (title: string) => void
+  onToggleVote: (id: string) => void
   votedIdeas: Partial<Record<string, boolean>>
-}) => (
-  <div className={PAGE}>
-    <div className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <PaneTitle>Ideas</PaneTitle>
-        <p className="text-muted-foreground text-xs">Most votes first</p>
+}) => {
+  const t = useTranslations('site.plugins.hub.preview')
+
+  return (
+    <div className={PAGE}>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <PaneTitle>{t('voting.title')}</PaneTitle>
+          <p className="text-muted-foreground text-xs">{t('voting.sort')}</p>
+        </div>
+        <ul className="flex flex-col gap-2">
+          {VOTING_IDEAS.map((idea) => (
+            <VoteRow
+              hasVoted={votedIdeas[idea.id] === true}
+              idea={idea}
+              key={idea.id}
+              onToggle={() => {
+                onToggleVote(idea.id)
+              }}
+            />
+          ))}
+        </ul>
       </div>
-      <ul className="flex flex-col gap-2">
-        {VOTING_IDEAS.map((idea) => (
-          <VoteRow
-            hasVoted={votedIdeas[idea.title] === true}
-            idea={idea}
-            key={idea.title}
-            onToggle={() => {
-              onToggleVote(idea.title)
-            }}
-          />
-        ))}
-      </ul>
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {t('voting.note')}
+      </p>
     </div>
-    <p className="text-muted-foreground text-xs leading-relaxed">
-      Upvote an idea above, then switch to Admin panel to see the live vote
-      count sync.
-    </p>
-  </div>
-)
+  )
+}
 
 const SEATS = 30
 const TAKEN = 18
@@ -169,6 +165,7 @@ const EventsPage = ({
   isGoing: boolean
   onToggleGoing: () => void
 }) => {
+  const t = useTranslations('site.plugins.hub.preview')
   const taken = TAKEN + (isGoing ? 1 : 0)
 
   return (
@@ -177,14 +174,16 @@ const EventsPage = ({
         <div className="flex flex-col gap-3 rounded-xl border p-3">
           <div className="flex items-start gap-3">
             <span className="bg-primary/10 text-primary flex size-12 shrink-0 flex-col items-center justify-center rounded-lg leading-none">
-              <span className="text-xs font-semibold uppercase">May</span>
+              <span className="text-xs font-semibold uppercase">
+                {t('events.month')}
+              </span>
               <span className="text-lg font-semibold tabular-nums">14</span>
             </span>
             <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-sm font-semibold">Spring meetup</p>
+              <p className="text-sm font-semibold">{t('events.meetup')}</p>
               <p className="text-muted-foreground flex items-center gap-1 text-xs">
                 <MapPin aria-hidden className="size-3 shrink-0" />
-                <span className="truncate">Café Główna, Kraków · 18:00</span>
+                <span className="truncate">{t('events.place')}</span>
               </p>
             </div>
           </div>
@@ -196,7 +195,7 @@ const EventsPage = ({
               />
             </div>
             <p className="text-muted-foreground text-xs tabular-nums">
-              {taken} of {SEATS} seats taken
+              {t('events.seats', { seats: SEATS, taken })}
             </p>
           </div>
           <div className="flex items-center justify-between gap-3">
@@ -219,39 +218,36 @@ const EventsPage = ({
                 )}
               </ActionSwapIcon>
               <ActionSwapText value={isGoing ? 'in' : 'going'}>
-                {isGoing ? 'You’re in' : 'Going'}
+                {t(isGoing ? 'events.in' : 'events.going')}
               </ActionSwapText>
             </Button>
           </div>
         </div>
         <ul className="flex flex-col gap-2">
-          {[
-            { date: 'Jun 2', title: 'Latte art workshop' },
-            { date: 'Jun 19', title: 'Roasting night' },
-          ].map(({ date, title }) => (
+          {(['workshop', 'roasting'] as const).map((id) => (
             <li
               className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm"
-              key={title}
+              key={id}
             >
-              <span className="truncate">{title}</span>
+              <span className="truncate">{t(`events.${id}`)}</span>
               <span className="text-muted-foreground shrink-0 text-xs">
-                {date}
+                {t(`events.${id}_date`)}
               </span>
             </li>
           ))}
         </ul>
       </div>
       <p className="text-muted-foreground text-xs leading-relaxed">
-        Click Going and flip to Admin panel — seats update live.
+        {t('events.note')}
       </p>
     </div>
   )
 }
 
 const JOBS = [
-  { by: 'Ewa', place: 'Kraków · Full time', title: 'Barista trainer' },
-  { by: 'Jonas', place: 'Remote · Part time', title: 'Community manager' },
-  { by: 'Nadia', place: 'Gdańsk · Full time', title: 'Roastery assistant' },
+  { by: 'Ewa', id: 'trainer' },
+  { by: 'Jonas', id: 'manager' },
+  { by: 'Nadia', id: 'assistant' },
 ] as const
 
 const JobRow = ({
@@ -262,58 +258,68 @@ const JobRow = ({
   isSaved: boolean
   job: (typeof JOBS)[number]
   onToggle: () => void
-}) => (
-  <li className="flex items-center gap-3 rounded-xl border p-3">
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <p className="truncate text-sm font-medium">{job.title}</p>
-      <p className="text-muted-foreground truncate text-xs">
-        {job.place} · posted by {job.by}
-      </p>
-    </div>
-    <Button
-      aria-label={`Save ${job.title}`}
-      aria-pressed={isSaved}
-      className={cn(isSaved && 'text-primary')}
-      onClick={onToggle}
-      size="icon-sm"
-      variant="ghost"
-    >
-      {isSaved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
-    </Button>
-  </li>
-)
+}) => {
+  const t = useTranslations('site.plugins.hub.preview')
+
+  return (
+    <li className="flex items-center gap-3 rounded-xl border p-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="truncate text-sm font-medium">
+          {t(`jobs.items.${job.id}.title`)}
+        </p>
+        <p className="text-muted-foreground truncate text-xs">
+          {t(`jobs.items.${job.id}.place`)} · {t('jobs.by', { name: job.by })}
+        </p>
+      </div>
+      <Button
+        aria-label={t('jobs.save', { title: t(`jobs.items.${job.id}.title`) })}
+        aria-pressed={isSaved}
+        className={cn(isSaved && 'text-primary')}
+        onClick={onToggle}
+        size="icon-sm"
+        variant="ghost"
+      >
+        {isSaved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
+      </Button>
+    </li>
+  )
+}
 
 const JobsPage = ({
   onToggleSave,
   savedJobs,
 }: {
-  onToggleSave: (title: string) => void
+  onToggleSave: (id: string) => void
   savedJobs: Partial<Record<string, boolean>>
-}) => (
-  <div className={PAGE}>
-    <div className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <PaneTitle>Open roles</PaneTitle>
-        <Badge variant="success">Approved by moderators</Badge>
+}) => {
+  const t = useTranslations('site.plugins.hub.preview')
+
+  return (
+    <div className={PAGE}>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <PaneTitle>{t('jobs.title')}</PaneTitle>
+          <Badge variant="success">{t('jobs.approved_by')}</Badge>
+        </div>
+        <ul className="flex flex-col gap-2">
+          {JOBS.map((job) => (
+            <JobRow
+              isSaved={savedJobs[job.id] === true}
+              job={job}
+              key={job.id}
+              onToggle={() => {
+                onToggleSave(job.id)
+              }}
+            />
+          ))}
+        </ul>
       </div>
-      <ul className="flex flex-col gap-2">
-        {JOBS.map((job) => (
-          <JobRow
-            isSaved={savedJobs[job.title] === true}
-            job={job}
-            key={job.title}
-            onToggle={() => {
-              onToggleSave(job.title)
-            }}
-          />
-        ))}
-      </ul>
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {t('jobs.note')}
+      </p>
     </div>
-    <p className="text-muted-foreground text-xs leading-relaxed">
-      A new role waits in the admin panel until a moderator approves it.
-    </p>
-  </div>
-)
+  )
+}
 
 const ChangelogPage = ({
   hasReacted,
@@ -325,73 +331,80 @@ const ChangelogPage = ({
   isFollowing: boolean
   onToggleFollow: () => void
   onToggleReact: () => void
-}) => (
-  <div className={PAGE}>
-    <div className="flex flex-col gap-3">
-      <article className="flex flex-col gap-3 rounded-xl border p-3">
-        <div className="flex items-center gap-2">
-          <Badge>v2.4.0</Badge>
-          <span className="text-muted-foreground text-xs">May 12</span>
-        </div>
-        <p className="text-sm font-semibold">
-          Offline drafts and faster search
-        </p>
-        <ul className="text-muted-foreground flex list-disc flex-col gap-1 ps-4 text-xs leading-relaxed">
-          <li>Drafts save on your device when the connection drops.</li>
-          <li>Search answers in half the time.</li>
-        </ul>
-        <div className="flex items-center gap-2">
-          <Button
-            aria-label="React with a thumbs up"
-            aria-pressed={hasReacted}
-            className={cn('tabular-nums', hasReacted && 'text-primary')}
-            onClick={onToggleReact}
-            size="sm"
-            variant="outline"
-          >
-            <ThumbsUp aria-hidden />
-            {24 + (hasReacted ? 1 : 0)}
-          </Button>
-          <Button
-            aria-pressed={isFollowing}
-            onClick={onToggleFollow}
-            size="sm"
-            variant={isFollowing ? 'secondary' : 'outline'}
-          >
-            <ActionSwapIcon value={isFollowing ? 'following' : 'follow'}>
-              {isFollowing ? <BellRing aria-hidden /> : <Bell aria-hidden />}
-            </ActionSwapIcon>
-            <ActionSwapText value={isFollowing ? 'following' : 'follow'}>
-              {isFollowing ? 'Following' : 'Follow'}
-            </ActionSwapText>
-          </Button>
-        </div>
-      </article>
-      <ul className="flex flex-col gap-2">
-        {[
-          { date: 'Apr 28', title: 'Bug fixes', version: 'v2.3.1' },
-          { date: 'Apr 9', title: 'Polls in topics', version: 'v2.3.0' },
-        ].map(({ date, title, version }) => (
-          <li
-            className="flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm"
-            key={version}
-          >
-            <Badge variant="outline">{version}</Badge>
-            <span className="min-w-0 flex-1 truncate">{title}</span>
-            <span className="text-muted-foreground shrink-0 text-xs">
-              {date}
+}) => {
+  const t = useTranslations('site.plugins.hub.preview')
+
+  return (
+    <div className={PAGE}>
+      <div className="flex flex-col gap-3">
+        <article className="flex flex-col gap-3 rounded-xl border p-3">
+          <div className="flex items-center gap-2">
+            <Badge>v2.4.0</Badge>
+            <span className="text-muted-foreground text-xs">
+              {t('changelog.date')}
             </span>
-          </li>
-        ))}
-      </ul>
+          </div>
+          <p className="text-sm font-semibold">{t('changelog.title')}</p>
+          <ul className="text-muted-foreground flex list-disc flex-col gap-1 ps-4 text-xs leading-relaxed">
+            <li>{t('changelog.drafts')}</li>
+            <li>{t('changelog.search')}</li>
+          </ul>
+          <div className="flex items-center gap-2">
+            <Button
+              aria-label={t('changelog.react')}
+              aria-pressed={hasReacted}
+              className={cn('tabular-nums', hasReacted && 'text-primary')}
+              onClick={onToggleReact}
+              size="sm"
+              variant="outline"
+            >
+              <ThumbsUp aria-hidden />
+              {24 + (hasReacted ? 1 : 0)}
+            </Button>
+            <Button
+              aria-pressed={isFollowing}
+              onClick={onToggleFollow}
+              size="sm"
+              variant={isFollowing ? 'secondary' : 'outline'}
+            >
+              <ActionSwapIcon value={isFollowing ? 'following' : 'follow'}>
+                {isFollowing ? <BellRing aria-hidden /> : <Bell aria-hidden />}
+              </ActionSwapIcon>
+              <ActionSwapText value={isFollowing ? 'following' : 'follow'}>
+                {t(isFollowing ? 'changelog.following' : 'changelog.follow')}
+              </ActionSwapText>
+            </Button>
+          </div>
+        </article>
+        <ul className="flex flex-col gap-2">
+          {[
+            { id: 'fixes', version: 'v2.3.1' },
+            { id: 'polls', version: 'v2.3.0' },
+          ].map(({ id, version }) => (
+            <li
+              className="flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm"
+              key={version}
+            >
+              <Badge variant="outline">{version}</Badge>
+              <span className="min-w-0 flex-1 truncate">
+                {t(`changelog.${id}`)}
+              </span>
+              <span className="text-muted-foreground shrink-0 text-xs">
+                {t(`changelog.${id}_date`)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-muted-foreground text-xs leading-relaxed">
+        {t('changelog.note')}
+      </p>
     </div>
-    <p className="text-muted-foreground text-xs leading-relaxed">
-      Followers get a notification for each new release.
-    </p>
-  </div>
-)
+  )
+}
 
 const adminRowsFor = (
+  t: Translator,
   key: IdeaKey,
   synced: SyncedStudioState,
 ): readonly {
@@ -403,42 +416,52 @@ const adminRowsFor = (
     case 'changelog':
       return [
         {
-          status: `${24 + (synced.changelogReacted ? 1 : 0)} 👍 · ${synced.changelogFollowed ? 'Following' : 'Published'}`,
+          status: `${24 + (synced.changelogReacted ? 1 : 0)} 👍 · ${t(synced.changelogFollowed ? 'changelog.following' : 'status.published')}`,
           title: 'v2.4.0',
           variant: 'success',
         },
-        { status: 'Draft', title: 'v2.5.0', variant: 'secondary' },
-        { status: 'Published', title: 'v2.3.1', variant: 'success' },
+        { status: t('status.draft'), title: 'v2.5.0', variant: 'secondary' },
+        { status: t('status.published'), title: 'v2.3.1', variant: 'success' },
       ]
     case 'events':
       return [
         {
           status: `${TAKEN + (synced.eventGoing ? 1 : 0)} / ${SEATS}`,
-          title: 'Spring meetup',
+          title: t('events.meetup'),
           variant: synced.eventGoing ? 'success' : 'outline',
         },
-        { status: '9 / 12', title: 'Latte art workshop', variant: 'outline' },
-        { status: '4 / 20', title: 'Roasting night', variant: 'outline' },
+        { status: '9 / 12', title: t('events.workshop'), variant: 'outline' },
+        { status: '4 / 20', title: t('events.roasting'), variant: 'outline' },
       ]
     case 'jobs': {
       const savedCount = Object.values(synced.savedJobs).filter(Boolean).length
 
       return [
-        { status: 'Waiting', title: 'Head roaster', variant: 'warning' },
+        {
+          status: t('status.waiting'),
+          title: t('jobs.head_roaster'),
+          variant: 'warning',
+        },
         {
           status:
-            savedCount > 0 ? `Approved · ${savedCount} saved` : 'Approved',
-          title: 'Barista trainer',
+            savedCount > 0
+              ? t('jobs.approved_saved', { count: savedCount })
+              : t('status.approved'),
+          title: t('jobs.items.trainer.title'),
           variant: 'success',
         },
-        { status: 'Approved', title: 'Community manager', variant: 'success' },
+        {
+          status: t('status.approved'),
+          title: t('jobs.items.manager.title'),
+          variant: 'success',
+        },
       ]
     }
     case 'voting':
       return VOTING_IDEAS.map((item) => ({
-        status: `${item.votes + (synced.votedIdeas[item.title] ? 1 : 0)} · ${item.status}`,
-        title: item.title,
-        variant: statusVariant(item.status),
+        status: `${item.votes + (synced.votedIdeas[item.id] ? 1 : 0)} · ${t(`voting.status.${item.status}`)}`,
+        title: t(`voting.items.${item.id}`),
+        variant: STATUS_VARIANT[item.status],
       }))
   }
 }
@@ -450,34 +473,42 @@ const AdminView = ({
   idea: Idea
   synced: SyncedStudioState
 }) => {
-  const rows = adminRowsFor(idea.key, synced)
+  const t = useTranslations('site.plugins.hub.preview')
+  const tIdeas = useTranslations('site.plugins.hub.ideas')
+  const tSidebar = useTranslations('site.plugins.hub.sidebar')
+  const label = tIdeas(`${idea.key}.label`)
+  const screen = tIdeas(`${idea.key}.admin1`)
+  const rows = adminRowsFor(t, idea.key, synced)
 
   return (
     <div className="flex min-w-0 flex-1 gap-4">
       <nav
-        aria-label={`Admin panel with the ${idea.label} plugin, as an example`}
+        aria-label={t('admin_label', { name: label })}
         className="flex w-full shrink-0 flex-col sm:w-52"
       >
         <GroupLabel>Core</GroupLabel>
         <ul className="flex flex-col gap-0.5">
-          {CORE_ITEMS.slice(0, 5).map(({ Icon, label }) => (
-            <SidebarItem Icon={Icon} key={label} label={label} />
+          {CORE_ITEMS.slice(0, 5).map(({ Icon, key }) => (
+            <SidebarItem Icon={Icon} key={key} label={tSidebar(key)} />
           ))}
         </ul>
         <GroupLabel className="mt-2">
-          <span className="truncate">{idea.label}</span>
-          <Badge>New</Badge>
+          <span className="truncate">{label}</span>
+          <Badge>{t('new')}</Badge>
         </GroupLabel>
         <ul className="flex flex-col gap-0.5">
-          <SidebarItem Icon={idea.Icon} isActive label={idea.admin[0]} />
-          <SidebarItem Icon={LayoutDashboard} label={idea.admin[1]} />
+          <SidebarItem Icon={idea.Icon} isActive label={screen} />
+          <SidebarItem
+            Icon={LayoutDashboard}
+            label={tIdeas(`${idea.key}.admin2`)}
+          />
         </ul>
       </nav>
       <div className="hidden min-w-0 flex-1 flex-col gap-3 border-s ps-4 sm:flex">
         <div className="flex flex-col gap-1">
-          <PaneTitle>{idea.admin[0]}</PaneTitle>
+          <PaneTitle>{screen}</PaneTitle>
           <p className="text-muted-foreground text-xs leading-relaxed">
-            Staff see this screen only with the plugin’s permissions.
+            {t('staff_only')}
           </p>
         </div>
         <ul className="flex flex-col divide-y rounded-xl border">
@@ -523,33 +554,37 @@ export const ViewSwitch = ({
 }: {
   onChange: (view: PreviewView) => void
   view: PreviewView
-}) => (
-  <div
-    aria-label="Preview"
-    className="bg-muted flex w-fit gap-0.5 rounded-xl p-1"
-    role="group"
-  >
-    {(
-      [
-        { Icon: Globe, label: 'Public page', value: 'public' },
-        { Icon: LayoutDashboard, label: 'Admin panel', value: 'admin' },
-      ] as const
-    ).map(({ Icon, label, value }) => (
-      <button
-        aria-pressed={view === value}
-        className={segmentClass(view === value)}
-        key={value}
-        onClick={() => {
-          onChange(value)
-        }}
-        type="button"
-      >
-        <Icon aria-hidden />
-        {label}
-      </button>
-    ))}
-  </div>
-)
+}) => {
+  const t = useTranslations('site.plugins.hub.preview')
+
+  return (
+    <div
+      aria-label={t('label')}
+      className="bg-muted flex w-fit gap-0.5 rounded-xl p-1"
+      role="group"
+    >
+      {(
+        [
+          { Icon: Globe, value: 'public' },
+          { Icon: LayoutDashboard, value: 'admin' },
+        ] as const
+      ).map(({ Icon, value }) => (
+        <button
+          aria-pressed={view === value}
+          className={segmentClass(view === value)}
+          key={value}
+          onClick={() => {
+            onChange(value)
+          }}
+          type="button"
+        >
+          <Icon aria-hidden />
+          {t(`views.${value}`)}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /** The window with what the agent could build, for the idea and view on show. */
 export const StudioPreview = ({
@@ -600,12 +635,12 @@ export const StudioPreview = ({
       case 'jobs':
         return (
           <JobsPage
-            onToggleSave={(title) => {
+            onToggleSave={(id) => {
               setSynced((prev) => ({
                 ...prev,
                 savedJobs: {
                   ...prev.savedJobs,
-                  [title]: !prev.savedJobs[title],
+                  [id]: !prev.savedJobs[id],
                 },
               }))
             }}
@@ -615,12 +650,12 @@ export const StudioPreview = ({
       case 'voting':
         return (
           <VotingPage
-            onToggleVote={(title) => {
+            onToggleVote={(id) => {
               setSynced((prev) => ({
                 ...prev,
                 votedIdeas: {
                   ...prev.votedIdeas,
-                  [title]: !prev.votedIdeas[title],
+                  [id]: !prev.votedIdeas[id],
                 },
               }))
             }}

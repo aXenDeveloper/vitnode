@@ -1,13 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { intlQueryOptions } from '@vitnode/core/tanstack/i18n'
+import { RouteMessages } from '@vitnode/core/tanstack/i18n'
 
-import { ENGLISH_PAGE_LOCALE, EnglishPage } from '@/site/marketing/english-page'
+import { loadMessages } from '@/site/marketing/messages'
 import {
   loadMarketingPageText,
   MARKETING_PAGES,
   marketingHead,
 } from '@/site/marketing/metadata'
-import { PluginsBreadcrumb } from '@/site/plugins/breadcrumb'
+import {
+  PLUGINS_CRUMB_NAMESPACES,
+  PluginsBreadcrumb,
+} from '@/site/plugins/breadcrumb'
 import hubCss from '@/site/plugins/hub/hub.css?url'
 import {
   PLUGINS_PAGE_NAMESPACES,
@@ -15,26 +18,17 @@ import {
 } from '@/site/plugins/plugins-page'
 
 const PluginsRoute = () => (
-  <EnglishPage namespaces={PLUGINS_PAGE_NAMESPACES}>
+  <RouteMessages namespaces={PLUGINS_PAGE_NAMESPACES}>
     <PluginsPage />
-  </EnglishPage>
+  </RouteMessages>
 )
 
 export const Route = createFileRoute('/_main/plugins/')({
-  // English only: `/pl/plugins` reached by a client-side link still reads English.
   loader: async ({ context }) => {
-    const [, text] = await Promise.all([
-      context.queryClient.query({
-        ...intlQueryOptions({
-          locale: ENGLISH_PAGE_LOCALE,
-          namespaces: PLUGINS_PAGE_NAMESPACES,
-        }),
-        staleTime: 'static',
-      }),
-      loadMarketingPageText(
-        { ...context, locale: ENGLISH_PAGE_LOCALE },
-        'plugins',
-      ),
+    const [text] = await Promise.all([
+      loadMarketingPageText(context, 'plugins'),
+      loadMessages(context, PLUGINS_PAGE_NAMESPACES),
+      loadMessages(context, PLUGINS_CRUMB_NAMESPACES),
     ])
 
     return { text }

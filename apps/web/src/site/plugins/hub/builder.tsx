@@ -1,7 +1,12 @@
+import {
+  ActionSwapIcon,
+  ActionSwapText,
+} from '@vitnode/core/components/ui/action-swap'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
 import { ArrowUpRight, Bot, Check, Copy, Pencil, Terminal } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'use-intl'
 
 import type { PreviewView } from './studio-preview'
 
@@ -10,6 +15,7 @@ import { IDEAS } from './content'
 import { StudioPreview, ViewSwitch } from './studio-preview'
 
 const Prompt = ({ initialText }: { initialText: string }) => {
+  const t = useTranslations('site.plugins.hub.builder')
   const [text, edit] = useState(initialText)
   const [result, setResult] = useState<'copied' | 'error' | 'ready'>('ready')
   useEffect(() => {
@@ -30,10 +36,11 @@ const Prompt = ({ initialText }: { initialText: string }) => {
       <label className="ps-prompt">
         <span className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
           <Pencil aria-hidden className="size-4" />
-          Edit your prompt
+          {t('edit_prompt')}
         </span>
         <textarea
           className="h-46 w-full resize-y text-base leading-relaxed"
+          lang="en"
           onChange={(event) => {
             edit(event.target.value)
             setResult('ready')
@@ -43,28 +50,31 @@ const Prompt = ({ initialText }: { initialText: string }) => {
       </label>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <button
-          className={cn(buttonVariants({ size: 'lg' }), 'ps-action')}
+          className={cn(buttonVariants({ size: 'lg' }), 'ps-action min-w-44')}
           disabled={!text.trim()}
           onClick={() => void copy()}
           type="button"
         >
-          {result === 'copied' ? <Check aria-hidden /> : <Copy aria-hidden />}
+          <ActionSwapIcon value={result}>
+            {result === 'copied' ? <Check aria-hidden /> : <Copy aria-hidden />}
+          </ActionSwapIcon>
           <span aria-live="polite">
-            {result === 'copied' ? 'Prompt copied' : 'Copy prompt'}
+            <ActionSwapText value={result}>
+              {t(result === 'copied' ? 'prompt_copied' : 'copy_prompt')}
+            </ActionSwapText>
           </span>
         </button>
         <a className="ps-link" href="/llms-full.txt">
-          Docs for agents <ArrowUpRight aria-hidden />
+          {t('agent_docs')} <ArrowUpRight aria-hidden />
         </a>
       </div>
-      {result === 'error' && (
-        <p role="alert">Select the prompt above and copy it manually.</p>
-      )}
+      {result === 'error' && <p role="alert">{t('copy_manually')}</p>}
     </div>
   )
 }
 
 const Generator = ({ initialName }: { initialName: string }) => {
+  const t = useTranslations('site.plugins.hub.builder')
   const [name, setName] = useState(initialName)
   const slug = name
     .trim()
@@ -74,7 +84,7 @@ const Generator = ({ initialName }: { initialName: string }) => {
   return (
     <div className="grid min-w-0 content-start gap-5">
       <label className="grid gap-2 font-medium">
-        Plugin name
+        {t('name')}
         <input
           className="bg-card text-card-foreground h-12 min-w-0 rounded-xl border px-4 text-base"
           maxLength={28}
@@ -86,14 +96,13 @@ const Generator = ({ initialName }: { initialName: string }) => {
       {slug ? (
         <MakeCommand key={slug} name={slug} />
       ) : (
-        <p role="status">Enter a name with letters or numbers.</p>
+        <p role="status">{t('name_invalid')}</p>
       )}
       <p className="text-muted-foreground text-sm leading-relaxed">
-        Run this from your VitNode workspace to create a starter plugin. You add
-        the features.
+        {t('generator_note')}
       </p>
       <a className="ps-link" href="/docs/guides/first-plugin">
-        Build your first plugin <ArrowUpRight aria-hidden />
+        {t('first_plugin')} <ArrowUpRight aria-hidden />
       </a>
     </div>
   )
@@ -101,6 +110,8 @@ const Generator = ({ initialName }: { initialName: string }) => {
 
 /** "Build your own": example ideas as editable agent prompts or a generator command, beside a working preview. */
 export const HubBuilder = () => {
+  const t = useTranslations('site.plugins.hub.builder')
+  const tIdeas = useTranslations('site.plugins.hub.ideas')
   const [active, select] = useState(0)
   const [view, setView] = useState<PreviewView>('public')
   const [generator, toggle] = useState(false)
@@ -109,20 +120,11 @@ export const HubBuilder = () => {
     <section aria-labelledby="build-title" className="ps-build" id="build">
       <div className="ps-wrap ps-block">
         <div className="ps-copy">
-          <span className="ps-label">
-            <Bot aria-hidden />
-            Build your own
-          </span>
-          <h2 id="build-title">
-            What’s missing <span>in your app?</span>
-          </h2>
-          <p>
-            Try an idea. Tailor the prompt for your AI coding agent. Your plugin
-            can use the accounts and permissions you already have.
-          </p>
+          <h2 id="build-title">{t('title')}</h2>
+          <p>{t('lead')}</p>
         </div>
-        <div aria-label="Example plugins" className="ps-ideas" role="group">
-          {IDEAS.map(({ Icon, label, key }, index) => (
+        <div aria-label={t('examples')} className="ps-ideas" role="group">
+          {IDEAS.map(({ Icon, key }, index) => (
             <button
               aria-pressed={index === active}
               key={key}
@@ -130,20 +132,20 @@ export const HubBuilder = () => {
               type="button"
             >
               <Icon aria-hidden />
-              {label}
+              {tIdeas(`${key}.label`)}
             </button>
           ))}
         </div>
         <div className="ps-split">
           <div className="grid min-w-0 content-start gap-5">
-            <div aria-label="Build method" className="ps-segments" role="group">
+            <div aria-label={t('method')} className="ps-segments" role="group">
               <button
                 aria-pressed={!generator}
                 onClick={() => toggle(false)}
                 type="button"
               >
                 <Bot aria-hidden />
-                AI prompt
+                {t('ai_prompt')}
               </button>
               <button
                 aria-pressed={generator}
@@ -151,7 +153,7 @@ export const HubBuilder = () => {
                 type="button"
               >
                 <Terminal aria-hidden />
-                Generator
+                {t('generator')}
               </button>
             </div>
             {IDEAS.map((entry) => (
@@ -168,7 +170,7 @@ export const HubBuilder = () => {
           <div className="ps-live">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-muted-foreground text-sm font-medium">
-                Interactive example
+                {t('interactive')}
               </span>
               <ViewSwitch onChange={setView} view={view} />
             </div>

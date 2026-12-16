@@ -104,21 +104,16 @@ export const roleReactionsFields = (
     component: (props: ItemAutoFormComponentProps) => (
       <RoleSwitchField
         {...props}
-        description={
-          <>
-            {t("form.reactions.allow_desc")}{" "}
-            {t.rich("form.reactions.per_reaction_note", {
-              link: chunks => (
-                <Link
-                  className="text-foreground font-medium underline-offset-4 hover:underline"
-                  to="/admin/core/users/reactions"
-                >
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </>
-        }
+        description={t.rich("form.reactions.per_reaction_note", {
+          link: chunks => (
+            <Link
+              className="text-foreground font-medium underline-offset-4 hover:underline"
+              to="/admin/core/users/reactions"
+            >
+              {chunks}
+            </Link>
+          ),
+        })}
         label={t("form.reactions.allow")}
       />
     ),

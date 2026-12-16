@@ -1,3 +1,31 @@
+/* The single inner div clips the panel, including its padding, as the row
+   collapses. Browsers without ::details-content keep native disclosures. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(details::details-content) and
+    (transition-behavior: allow-discrete) {
+    .mk-fold::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 180ms cubic-bezier(0.45, 0, 0.25, 1),
+        opacity 130ms ease-out,
+        content-visibility 180ms allow-discrete;
+    }
+
+    .mk-fold[open]::details-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition-duration: 240ms, 190ms, 240ms;
+    }
+
+    .mk-fold > div {
+      min-height: 0;
+      overflow: clip;
+    }
+  }
+}
+
 .mk-grid {
   background-image:
     linear-gradient(
@@ -20,20 +48,6 @@
 
 .mk-section-anchor {
   scroll-margin-top: 5rem;
-}
-
-/* An item a feed just gained opens its own height, carrying its neighbors with it. */
-@keyframes mk-enter {
-  from {
-    height: 0;
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mk-enter {
-    animation: mk-enter 600ms cubic-bezier(0.3, 0.75, 0.1, 1) backwards;
-  }
 }
 
 /* Nothing loops in a section the visitor cannot see: the pets and spinners in
@@ -125,11 +139,12 @@ body:has(.mk-final-cta) .mk-footer {
 .mk-cta-field {
   mask-image: linear-gradient(
     to bottom,
-    black 0,
-    black calc(100% - 10rem),
-    rgb(0 0 0 / 0.72) calc(100% - 7rem),
-    rgb(0 0 0 / 0.36) calc(100% - 4rem),
-    rgb(0 0 0 / 0.1) calc(100% - 1.5rem),
+    black calc(100% - 12rem),
+    rgb(0 0 0 / 0.96) calc(100% - 10.5rem),
+    rgb(0 0 0 / 0.84) calc(100% - 9rem),
+    rgb(0 0 0 / 0.5) calc(100% - 6rem),
+    rgb(0 0 0 / 0.16) calc(100% - 3rem),
+    rgb(0 0 0 / 0.04) calc(100% - 1.5rem),
     transparent 100%
   );
 }
@@ -214,89 +229,14 @@ body:has(.mk-final-cta) .mk-footer {
   }
 }
 
-/* Hero: the copy stands in a clearing in a leaning wall of real screens whose columns drift slowly. */
-.mk-wall,
-.mk-wall-fade {
-  display: none;
-}
-
-.mk-wall-column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mk-wall-gap);
-}
-
-@keyframes mk-wall-drift {
-  to {
-    translate: 0 calc(-50% - var(--mk-wall-gap) / 2);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mk-anim-wall {
-    animation: mk-wall-drift var(--mk-duration, 80s) linear infinite;
-  }
-
-  .mk-anim-wall[data-reverse] {
-    animation-direction: reverse;
-  }
-}
-
-/* Narrow screens: the wall is a band of its own under the copy, at full strength. */
-.mk-wall-band-frame {
-  position: relative;
-  height: 20rem;
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, transparent, black 30%);
-}
-
-.mk-wall-band {
-  --mk-wall-gap: 0.75rem;
-
-  position: absolute;
-  inset: -25% -12%;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--mk-wall-gap);
-  rotate: -6deg;
-}
-
-@media (width >= 64rem) {
-  .mk-wall-band-frame {
-    display: none;
-  }
-
-  .mk-wall {
-    --mk-wall-gap: 1.25rem;
-
-    position: absolute;
-    inset: -12% -6%;
-    z-index: -1;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--mk-wall-gap);
-    rotate: -6deg;
-    scale: 1.12;
-    opacity: 0.85;
-    mask-image: radial-gradient(
-      ellipse 46% 42% at 50% 52%,
-      transparent 0 48%,
-      black 100%
-    );
-  }
-
-  .mk-wall-fade {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    display: block;
-    background:
-      linear-gradient(to bottom, var(--background), transparent 22%),
-      linear-gradient(to top, var(--background), transparent 22%);
-  }
-}
-
 /* Screens: an endless strip. The middle screen stands in front and its neighbours tuck in behind it. */
+.mk-strip-slide [data-slot='lightbox-image']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+}
+
 .mk-strip {
   scrollbar-width: none;
 }
@@ -803,4 +743,39 @@ body:has(.mk-final-cta) .mk-footer {
   bottom: 99.7%;
   overflow: hidden;
   border-radius: 22% 22% 0 0 / 100% 100% 0 0;
+}
+
+body:has(.mk-video-dialog[open]) {
+  overflow: hidden;
+}
+.mk-video-dialog {
+  width: min(96vw, 115dvh, 72rem);
+  max-width: 96vw;
+  max-height: 94dvh;
+  transform-origin: top left;
+}
+.mk-video-dialog > video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mk-video-dialog::backdrop {
+  background: rgb(0 0 0 / 72%);
+  opacity: 1;
+  transition: opacity 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@starting-style {
+  .mk-video-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+.mk-video-dialog[data-closing]::backdrop {
+  opacity: 0;
+  transition-duration: 210ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-video-dialog::backdrop,
+  .mk-video-dialog[data-closing]::backdrop {
+    transition-duration: 120ms;
+  }
 }

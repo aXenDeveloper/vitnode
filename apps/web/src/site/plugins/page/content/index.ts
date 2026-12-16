@@ -1,12 +1,17 @@
+import { useTranslations } from 'use-intl'
+
 import type { PluginSlug } from '@/site/plugins/slugs'
 
 import type { PluginPageContent } from '../types'
 
-import { BLOG_PAGE } from './blog'
-import { FORUM_PAGE } from './forum'
+import { blogPage } from './blog'
+import { forumPage } from './forum'
 
-/** Each plugin page's copy, fragments and collages; English only, like the page. */
-export const PLUGIN_PAGE_CONTENT: Record<PluginSlug, PluginPageContent> = {
-  blog: BLOG_PAGE,
-  forum: FORUM_PAGE,
+const PAGES = { blog: blogPage, forum: forumPage }
+
+/** A plugin page's copy, fragments and collages, in the visitor's language. */
+export const usePluginPageContent = (slug: PluginSlug): PluginPageContent => {
+  const t = useTranslations(`site.plugins.${slug}`)
+
+  return PAGES[slug](t)
 }

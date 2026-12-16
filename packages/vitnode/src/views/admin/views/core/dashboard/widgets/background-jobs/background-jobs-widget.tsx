@@ -71,8 +71,13 @@ const STATUS_TONE: Record<SchedulerStatus, { dot: string; text: string }> = {
   wrong_secret: { dot: "bg-destructive", text: "text-destructive" },
 };
 
+// Reserve the verdict, recent failures, scheduler and footer as one unit.
+// Below 32rem the scheduler wraps, and below 24rem the verdict does too.
+const jobsLayout =
+  "flex flex-1 flex-col gap-4 @3xs/widget:min-h-88 @sm/widget:min-h-82 @lg/widget:min-h-76";
+
 const BackgroundJobsSkeleton = () => (
-  <div aria-hidden="true" className="flex flex-1 flex-col gap-4">
+  <div aria-hidden="true" className={jobsLayout}>
     <div className="flex items-start gap-3">
       <Skeleton className="size-5 shrink-0 rounded-full" />
       <div className="flex flex-1 flex-col gap-2">
@@ -384,7 +389,7 @@ export const BackgroundJobsWidget = () => {
   const summary = query.data;
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className={jobsLayout}>
       <Verdict summary={summary} />
       {summary.queue === null ? null : (
         <>

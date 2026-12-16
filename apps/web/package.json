@@ -20,6 +20,7 @@
     "test": "node --test src/tests/*.test.ts"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.1",
     "@hono/zod-openapi": "^1.6.4",

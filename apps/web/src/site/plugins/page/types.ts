@@ -3,8 +3,6 @@ import type { LucideIcon } from 'lucide-react'
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { PluginSlug } from '@/site/plugins/slugs'
 
-export type PluginTone = 'ps-amber' | 'ps-azure' | 'ps-jade' | 'ps-rose'
-
 /**
  * Where a fragment stands in a collage, in percent of the collage's width:
  * `y` too, so a place keeps its meaning whatever the collage's height.
@@ -44,19 +42,9 @@ export interface Feature {
   title: string
 }
 
-/** A title with its muted/accented words: `{mark}` in `title` is where `mark` goes. */
+/** A title with a few of its words muted (see `marked`). */
 export interface MarkedTitle {
-  mark: string
-  title: string
-}
-
-/** Words and a collage side by side, with three features under the words. */
-export interface SplitBlock extends MarkedTitle {
-  collage: CollageSpec
-  eyebrow: string
-  features: readonly [Feature, Feature, Feature]
-  id: string
-  paragraphs: readonly [string, string]
+  title: React.ReactNode
 }
 
 /** One language of a {@link LanguageDemo}. */
@@ -105,8 +93,7 @@ export type PairCard = MarkedTitle &
     features: readonly [Feature, Feature, Feature]
     id: string
     lead: string
-    /** `night` is the dark theme with a primary glow at the top. */
-    tone: 'dark' | 'light' | 'night'
+    tone: 'dark' | 'light'
   }
 
 export interface Question {
@@ -119,7 +106,6 @@ export interface ComparisonRow {
   alternative: string
   criterion: string
   Icon: LucideIcon
-  tone: PluginTone
   vitnode: string
 }
 
@@ -128,13 +114,6 @@ export interface MigrationSpec extends MarkedTitle {
   lead: string
   rows: readonly ComparisonRow[]
   vitnodeLabel: string
-}
-
-/** One flanking tile in the /plugins-style 7-tile hero dock (3 left + plugin + 3 right). */
-export interface HeroDockTile {
-  Icon: LucideIcon
-  key: string
-  tone: PluginTone
 }
 
 /** One spot on the stage: its pill, the pieces it brings forward and a line on them. */
@@ -166,15 +145,6 @@ export interface PluginPageContent {
   /** The splat under /docs. */
   guide: string
   hero: {
-    /** Six flanking tiles around the plugin's center tile in the /plugins-style dock. */
-    dock: readonly [
-      HeroDockTile,
-      HeroDockTile,
-      HeroDockTile,
-      HeroDockTile,
-      HeroDockTile,
-      HeroDockTile,
-    ]
     installLabel: string
     lead: string
     /** The headline's two lines, styled like /plugins (`Line 1.` + muted `Line 2.`). */
@@ -182,10 +152,10 @@ export interface PluginPageContent {
     /** The label of the button to the plugin running on this site. */
     live: string
   }
-  included: MarkedTitle & {
-    eyebrow: string
-    items: readonly Feature[]
+  included: {
+    items: readonly Omit<Feature, 'Icon'>[]
     text: string
+    title: string
   }
   migration: MigrationSpec
   /** The way to the other plugin, under "Add it". */
@@ -196,6 +166,5 @@ export interface PluginPageContent {
     text: string
   }
   source: string
-  splits: readonly [SplitBlock, SplitBlock]
   stage: StageSpec
 }

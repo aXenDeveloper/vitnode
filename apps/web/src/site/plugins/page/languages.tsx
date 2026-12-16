@@ -2,6 +2,7 @@ import { Badge } from '@vitnode/core/components/ui/badge'
 import { Card } from '@vitnode/core/components/ui/card'
 import { Globe, Languages } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslations } from 'use-intl'
 
 import type { LanguageDemo, LanguageVariant } from './types'
 
@@ -16,16 +17,19 @@ const ToggleOriginal = ({
 }: {
   isOriginal: boolean
   onToggle: () => void
-}) => (
-  <button
-    aria-pressed={isOriginal}
-    className="text-primary relative inline cursor-pointer font-medium whitespace-nowrap underline-offset-4 hover:underline aria-pressed:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-3.5"
-    onClick={onToggle}
-    type="button"
-  >
-    Show original
-  </button>
-)
+}) => {
+  const t = useTranslations('site.plugins.page.languages')
+  return (
+    <button
+      aria-pressed={isOriginal}
+      className="text-primary relative inline cursor-pointer font-medium whitespace-nowrap underline-offset-4 hover:underline aria-pressed:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-3.5"
+      onClick={onToggle}
+      type="button"
+    >
+      {t('show_original')}
+    </button>
+  )
+}
 
 /** The reply in the language picked, or in the original with Show original on. */
 const Reply = ({
@@ -39,7 +43,8 @@ const Reply = ({
   isOriginal: boolean
   onToggle: () => void
 }) => {
-  const [source] = demo.variants
+  const t = useTranslations('site.plugins.page.languages')
+  const [{ label: language }] = demo.variants
   const isTranslated = index > 0
   const shown = isTranslated && !isOriginal ? index : 0
 
@@ -54,7 +59,7 @@ const Reply = ({
         </span>
         <span className="truncate text-sm font-semibold">{demo.byline}</span>
         <span className="text-muted-foreground shrink-0 text-xs">
-          2 hours ago
+          {t('time')}
         </span>
       </div>
       <Stack className="leading-relaxed">
@@ -73,14 +78,14 @@ const Reply = ({
         <Languages aria-hidden className="mt-1 size-3.5 shrink-0" />
         <Stack as="span" className="min-w-0 flex-1">
           <Layer as="span" shown={!isTranslated}>
-            Written in {source.label}
+            {t('written', { language })}
           </Layer>
           <Layer as="span" shown={isTranslated && !isOriginal}>
-            Automatically translated from {source.label} ·{' '}
+            {t('translated', { language })} ·{' '}
             <ToggleOriginal isOriginal={isOriginal} onToggle={onToggle} />
           </Layer>
           <Layer as="span" shown={isTranslated && isOriginal}>
-            The original, in {source.label} ·{' '}
+            {t('original', { language })} ·{' '}
             <ToggleOriginal isOriginal={isOriginal} onToggle={onToggle} />
           </Layer>
         </Stack>
@@ -90,60 +95,72 @@ const Reply = ({
 }
 
 /** The article in the language picked: its own title and its own address. */
-const Article = ({ demo, index }: { demo: LanguageDemo; index: number }) => (
-  <Card className="flex-1 gap-0 py-0" size="sm">
-    <div className="bg-muted/60 flex min-h-10 items-center gap-2 border-b px-3 py-2">
-      <Globe aria-hidden className="text-muted-foreground size-3.5 shrink-0" />
-      <Stack className="min-w-0 flex-1 font-mono text-xs">
-        {demo.variants.map((variant, at) => (
-          <Layer
-            className="leading-relaxed wrap-anywhere"
-            key={variant.code}
-            shown={index === at}
-          >
-            <span className="text-muted-foreground">{HOST}</span>
-            {variant.path}
-          </Layer>
-        ))}
-      </Stack>
-    </div>
-    <div className="flex flex-1 flex-col gap-3 p-4 2xl:p-5">
-      <p className="text-muted-foreground text-xs font-medium">{demo.byline}</p>
-      <Stack className="text-lg leading-snug font-semibold tracking-tight text-balance 2xl:text-xl">
-        {demo.variants.map((variant, at) => (
-          <Layer key={variant.code} lang={variant.code} shown={index === at}>
-            {variant.text}
-          </Layer>
-        ))}
-      </Stack>
-      {demo.variants.some((variant) => variant.excerpt) ? (
-        <Stack className="text-muted-foreground hidden text-sm leading-relaxed 2xl:grid">
+const Article = ({ demo, index }: { demo: LanguageDemo; index: number }) => {
+  const t = useTranslations('site.plugins.page.languages')
+  return (
+    <Card className="flex-1 gap-0 py-0" size="sm">
+      <div className="bg-muted/60 flex min-h-10 items-center gap-2 border-b px-3 py-2">
+        <Globe
+          aria-hidden
+          className="text-muted-foreground size-3.5 shrink-0"
+        />
+        <Stack className="min-w-0 flex-1 font-mono text-xs">
           {demo.variants.map((variant, at) => (
-            <Layer key={variant.code} lang={variant.code} shown={index === at}>
-              {variant.excerpt}
+            <Layer
+              className="leading-relaxed wrap-anywhere"
+              key={variant.code}
+              shown={index === at}
+            >
+              <span className="text-muted-foreground">{HOST}</span>
+              {variant.path}
             </Layer>
           ))}
         </Stack>
-      ) : null}
-      <Stack className="mt-auto">
-        {demo.variants.map((variant, at) => (
-          <Layer
-            className="flex flex-wrap items-center gap-2"
-            key={variant.code}
-            shown={index === at}
-          >
-            <Badge className="font-mono" variant="outline">
-              hreflang="{variant.code}"
-            </Badge>
-            <span className="text-muted-foreground text-xs">
-              {at === 0 ? 'Default language, x-default' : 'Its own address'}
-            </span>
-          </Layer>
-        ))}
-      </Stack>
-    </div>
-  </Card>
-)
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-4 2xl:p-5">
+        <p className="text-muted-foreground text-xs font-medium">
+          {demo.byline}
+        </p>
+        <Stack className="text-lg leading-snug font-semibold tracking-tight text-balance 2xl:text-xl">
+          {demo.variants.map((variant, at) => (
+            <Layer key={variant.code} lang={variant.code} shown={index === at}>
+              {variant.text}
+            </Layer>
+          ))}
+        </Stack>
+        {demo.variants.some((variant) => variant.excerpt) ? (
+          <Stack className="text-muted-foreground hidden text-sm leading-relaxed 2xl:grid">
+            {demo.variants.map((variant, at) => (
+              <Layer
+                key={variant.code}
+                lang={variant.code}
+                shown={index === at}
+              >
+                {variant.excerpt}
+              </Layer>
+            ))}
+          </Stack>
+        ) : null}
+        <Stack className="mt-auto">
+          {demo.variants.map((variant, at) => (
+            <Layer
+              className="flex flex-wrap items-center gap-2"
+              key={variant.code}
+              shown={index === at}
+            >
+              <Badge className="font-mono" variant="outline">
+                hreflang="{variant.code}"
+              </Badge>
+              <span className="text-muted-foreground text-xs">
+                {t(at === 0 ? 'default' : 'own_address')}
+              </span>
+            </Layer>
+          ))}
+        </Stack>
+      </div>
+    </Card>
+  )
+}
 
 /**
  * The live language card of a pair card: a switch over a reply or an article

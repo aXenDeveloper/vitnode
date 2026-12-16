@@ -7,8 +7,6 @@ import { unprefixedDocsPath } from './docs/redirects'
 import { docsSitemapSource } from './docs/sitemap.server'
 import { pageCacheBuildId, pageCacheRoutes } from './page-cache.gen'
 import { withSlowRequestLog } from './server/slow-request-log'
-import { unprefixedEnglishOnlyPath } from './site/english-only'
-import { ENGLISH_ONLY_PATHS } from './site/prerender'
 import { sitemapManifest } from './sitemap-sources.gen'
 import { vitNodeConfig } from './vitnode.config'
 import { vitNodeServerConfig } from './vitnode.server.config'
@@ -26,13 +24,7 @@ const entry = withSiteManifest(
     {
       config: vitNodeServerConfig,
       sitemap: sitemapManifest,
-      sources: [
-        docsSitemapSource,
-        {
-          id: 'marketing',
-          urls: () => ENGLISH_ONLY_PATHS.map((path) => ({ path })),
-        },
-      ],
+      sources: [docsSitemapSource],
     },
   ),
   { config: vitNodeConfig },
@@ -45,9 +37,7 @@ const NON_DEFAULT_LOCALES = vitNodeConfig.i18n.locales
 const fetch = async (request: Request, ...rest: never[]) => {
   if (request.method === 'GET' || request.method === 'HEAD') {
     const url = new URL(request.url)
-    const englishPath =
-      unprefixedDocsPath(url.pathname, NON_DEFAULT_LOCALES) ??
-      unprefixedEnglishOnlyPath(url.pathname, NON_DEFAULT_LOCALES)
+    const englishPath = unprefixedDocsPath(url.pathname, NON_DEFAULT_LOCALES)
 
     if (englishPath !== undefined) {
       return new Response(null, {

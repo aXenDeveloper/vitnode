@@ -47,8 +47,8 @@ export interface ContentSubmissionReviewScope {
 /**
  * Loads a submission and the record it is about, or `null` when nobody has
  * anything to review any more: it is no longer pending, it is not about
- * `expected`, its content type is unregistered or not moderated through the
- * queue, or the record is gone. Server-only.
+ * `expected`, its content type is unregistered or has no public writes, or
+ * the record is gone. Server-only.
  */
 export const loadContentSubmissionReviewScope = async (
   c: Context,
@@ -73,11 +73,9 @@ export const loadContentSubmissionReviewScope = async (
   const model = findSubmissionModel(c, submission);
   if (!model) return null;
   const definition = contentDefinitionOf(model);
-  const container = contentContainerSourceOf(definition)?.container;
-  // The queue lists nothing else, so nobody could open it.
-  if (!definition.publicWrite.enabled || !container?.policies.enabled) {
-    return null;
-  }
+  if (!definition.publicWrite.enabled) return null;
+  const declared = contentContainerSourceOf(definition)?.container;
+  const container = declared?.policies.enabled ? declared : null;
 
   const id = parseContentId(definition.idStrategy, submission.itemId);
   if (id === null) return null;
@@ -94,7 +92,7 @@ export const loadContentSubmissionReviewScope = async (
   const listed =
     submission.containerId === (current?.container.id ?? null)
       ? current
-      : submission.containerId === null
+      : submission.containerId === null || container === null
         ? null
         : await loadContentRecordContainer(
             db,

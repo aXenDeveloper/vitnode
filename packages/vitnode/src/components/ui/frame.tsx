@@ -19,7 +19,7 @@ function Frame({
     props: mergeProps<"div">(
       {
         className: cn(
-          "group/frame bg-muted/50 text-card-foreground ring-foreground/10 dark:bg-muted/20 flex flex-col rounded-lg p-1 text-sm ring-1",
+          "group/frame bg-muted/50 text-card-foreground ring-foreground/10 dark:bg-muted/20 flex flex-col rounded-xl p-1 text-sm ring-1",
           className,
         ),
       },
@@ -55,7 +55,7 @@ function FrameTitle({
     props: mergeProps<"div">(
       {
         className: cn(
-          "text-foreground col-start-1 text-base leading-normal font-semibold text-balance",
+          "text-foreground col-start-1 text-sm leading-normal font-semibold tracking-tight text-balance",
           className,
         ),
       },
@@ -108,7 +108,7 @@ function FramePanel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "bg-card text-card-foreground ring-foreground/10 [&>*:not(:last-child)]:border-border flex flex-1 flex-col overflow-hidden rounded-md shadow-xs ring-1 [&>*:not(:last-child)]:border-b [&>[data-slot=item]]:rounded-none [&>[data-slot=item]]:border-x-0 [&>[data-slot=item]]:border-t-0 [&>[data-slot=item]:last-child]:border-b-0",
+          "bg-card text-card-foreground ring-foreground/10 [&>*:not(:last-child)]:border-border flex flex-1 flex-col overflow-hidden rounded-lg shadow-xs ring-1 [&>*:not(:last-child)]:border-b [&>[data-slot=item]]:rounded-none [&>[data-slot=item]]:border-x-0 [&>[data-slot=item]]:border-t-0 [&>[data-slot=item]:last-child]:border-b-0",
           className,
         ),
       },

@@ -38,7 +38,7 @@ const HEADER_VARIANT_CLASS_NAMES: Record<
     header: "sticky top-0 z-20 w-full",
   },
   floating: {
-    bar: "dark:bg-background/75 bg-card/75 container mx-auto flex h-14 items-center border-b px-4 py-2 backdrop-blur sm:rounded-lg sm:border sm:shadow-sm",
+    bar: "dark:bg-background/75 bg-card/75 container mx-auto flex h-14 items-center border-b px-4 py-2 backdrop-blur sm:rounded-xl sm:border sm:shadow-sm",
     header:
       "sticky top-0 z-20 w-full sm:top-2 sm:mt-2 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]",
   },

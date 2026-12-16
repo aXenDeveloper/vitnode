@@ -1,0 +1,259 @@
+.sm-club {
+  container-type: inline-size;
+  background: color-mix(in oklab, var(--card), var(--primary) 8%);
+  color: var(--card-foreground);
+  border-radius: 1.75rem;
+  font-size: 1rem;
+  text-align: left;
+}
+.sm-club-stage {
+  display: grid;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: minmax(0, 25rem);
+  gap: 1.5rem;
+  padding: clamp(0.875rem, 5cqi, 3rem);
+}
+.sm-club-editor {
+  display: grid;
+  gap: 1rem;
+}
+.sm-club-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sm-club-heading strong {
+  font-size: 1.375rem;
+  font-weight: 625;
+  letter-spacing: -0.035em;
+}
+.sm-club button {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  border-radius: 0.75rem;
+  touch-action: manipulation;
+  font-size: 0.875rem;
+  gap: 0.375rem;
+  font-weight: 500;
+}
+.sm-club button svg,
+.sm-club li svg {
+  height: 1rem;
+  width: 1rem;
+  flex: none;
+}
+.sm-club button:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.sm-club button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sm-club-roles {
+  display: grid;
+  gap: 0.25rem;
+  grid-template-columns: 0.8fr 1.25fr 1fr;
+  padding: 0.25rem;
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+  color: inherit;
+  border-radius: 1rem;
+}
+.sm-club-roles button {
+  justify-content: center;
+  flex-direction: column;
+  padding-block: 0.375rem;
+}
+.sm-club-roles [aria-pressed='true'] {
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 1px 3px oklch(0.13 0.02 250 / 0.08);
+}
+.sm-club-perks button {
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.375rem;
+  padding-inline: 0.5rem;
+  text-align: left;
+  font-size: 0.9375rem;
+}
+.sm-club-perks button svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.sm-club-switch {
+  display: flex;
+  margin-inline-start: auto;
+  flex: none;
+  width: 2.5rem;
+  padding: 0.1875rem;
+  border-radius: 10rem;
+  background: var(--muted-foreground);
+}
+.sm-club-switch::before {
+  content: '';
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 1px 2px oklch(0 0 0/0.16);
+}
+.sm-club [aria-checked='true'] .sm-club-switch {
+  background: var(--primary);
+}
+.sm-club [aria-checked='true'] .sm-club-switch::before {
+  transform: translateX(1rem);
+}
+.sm-club-pass {
+  --pass-ink: oklch(0.38 0.117 262);
+  --pass-tint: oklch(0.53 0.176 260);
+  width: min(100%, 23rem);
+  justify-self: center;
+  border-radius: 1.375rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 1px 3px oklch(0.2 0.04 260/0.09),
+    0 20px 46px -14px oklch(0.24 0.09 260/0.28);
+  overflow: hidden;
+}
+.sm-club-pass[data-tier='free'] {
+  --pass-ink: oklch(0.31 0.035 255);
+  --pass-tint: oklch(0.5 0.052 255);
+}
+.sm-club-pass[data-tier='insider'] {
+  --pass-ink: oklch(0.29 0.063 180);
+  --pass-tint: oklch(0.47 0.091 177);
+}
+.sm-club-stub {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 0.375rem;
+  padding: 1.375rem;
+  color: var(--color-white);
+  background: linear-gradient(124deg, var(--pass-ink), var(--pass-tint));
+}
+.sm-club-stub span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+.sm-club-stub span:first-of-type {
+  font-weight: 550;
+  margin-block-end: 1.5rem;
+}
+.sm-club-stub strong {
+  font-size: clamp(1.75rem, 6cqi, 2.25rem);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  font-weight: 625;
+}
+.sm-club-stub .sm-club-waves {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0.24;
+}
+.sm-club-pass ul {
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.375rem;
+  margin: 0;
+}
+.sm-club-pass li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.sm-club-pass li[data-access='true'] svg {
+  color: var(--success);
+  stroke-width: 2.5;
+}
+.sm-club-pass li[data-access='false'] {
+  color: var(--muted-foreground);
+}
+@container (24rem <= width < 41rem) or (width >= 46rem) {
+  .sm-club-roles button {
+    flex-direction: row;
+  }
+}
+@container (width < 41rem) {
+  .sm-club-stage {
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .sm-club-editor {
+    gap: 0.5rem;
+  }
+  .sm-club-perks button {
+    min-height: 2.875rem;
+  }
+  .sm-club-stub {
+    padding: 1rem;
+    gap: 0.25rem;
+  }
+  .sm-club-stub span:first-of-type {
+    margin-block-end: 0.5rem;
+  }
+  .sm-club-pass ul {
+    padding: 1rem;
+    gap: 0.5rem;
+  }
+}
+@container (width >= 41rem) {
+  .sm-club-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.94fr);
+    max-width: 59rem;
+    margin-inline: auto;
+    gap: clamp(2rem, 7cqi, 5rem);
+  }
+  .sm-club-pass {
+    rotate: 2deg;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .sm-club-perks button:hover,
+  .sm-club-roles button[aria-pressed='false']:hover {
+    background: color-mix(in oklab, var(--card) 50%, transparent);
+    color: var(--card-foreground);
+  }
+  .sm-club-heading button:enabled:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sm-club button {
+    transition:
+      background-color 160ms ease-out,
+      transform 150ms ease-out;
+  }
+  .sm-club button:enabled:active {
+    transform: scale(0.97);
+  }
+  .sm-club-switch {
+    transition: background-color 160ms ease-out;
+  }
+  .sm-club-switch::before {
+    transition: transform 190ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .sm-club-stub > :not(svg) {
+    animation: sm-club-print 250ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @keyframes sm-club-print {
+    from {
+      transform: translateY(4px);
+      opacity: 0;
+    }
+  }
+}

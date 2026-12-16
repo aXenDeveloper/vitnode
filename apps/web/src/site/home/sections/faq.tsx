@@ -1,70 +1,35 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@vitnode/core/components/ui/accordion'
-import { BookOpen } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import { HomePet } from '@/site/home/home-pet'
-import { More } from '@/site/home/sections/actions'
+import { LICENSE_URL } from '@/site/marketing/links'
+import { useSiteHref } from '@/site/marketing/use-site-href'
 
 const questions = [
-  'included',
-  'developer',
-  'open_source',
-  'getting_started',
-  'plugins',
-  'content_engine',
-  'ai_build',
-  'ai_provider',
+  ['ai_build', '#plugins'],
+  ['plugins', '/plugins'],
+  ['custom', '/docs/content-engine'],
+  ['commerce', '/docs/dev/payments'],
+  ['saas', '/docs/dev/payments'],
+  ['costs', LICENSE_URL],
+  ['ai_provider', '/solutions/ai'],
+  ['developer', '/docs/dev/setup'],
 ] as const
 
-const Title = () => {
-  const t = useTranslations('site.home.faq')
-
-  return (
-    <div className="vn-copy">
-      <span className="vn-kicker">{t('kicker')}</span>
-      <h2>
-        {t('title')} <span>{t('accent')}</span>
-      </h2>
-    </div>
-  )
-}
-
-const Docs = () => {
-  const t = useTranslations('site.home.faq')
-
-  return (
-    <More href="/docs/dev">
-      <BookOpen aria-hidden className="size-4" />
-      {t('docs')}
-    </More>
-  )
-}
-
-const TIP_COUNT = 4
-
-const Tabby = () => {
+const Tips = () => {
   const t = useTranslations('site.home.faq')
   const [index, setIndex] = useState(0)
   return (
-    <div className="flex items-center gap-3">
+    <div className="vn-faq-tip">
       <HomePet
-        burst={{ key: index, state: 'love' }}
-        className="h-24 w-21 shrink-0"
+        className="vn-companion"
         label={t('tabby_label')}
-        onPress={() => setIndex((index + 1) % TIP_COUNT)}
-        state={index === 3 ? 'music' : 'thinking'}
+        onPress={() => setIndex((n) => (n + 1) % 3)}
+        state={index === 2 ? 'love' : 'thinking'}
       />
-      <div
-        className="bg-muted text-foreground max-w-60 rounded-2xl rounded-bl-sm px-4 py-3 text-start text-sm leading-relaxed"
-        role="status"
-      >
-        <span className="vn-in block" key={index}>
+      <div role="status">
+        <span className="vn-in" key={index}>
           {t(`tips.${index}`)}
         </span>
       </div>
@@ -72,28 +37,40 @@ const Tabby = () => {
   )
 }
 
-export const Index = () => {
-  const t = useTranslations('site.home.faq.items')
-
+export const FAQ = () => {
+  const siteHref = useSiteHref()
+  const t = useTranslations('site.home.faq')
   return (
-    <div className="vn-wrap vn-split vn-index">
-      <div className="flex flex-col items-start gap-6">
-        <Title />
-        <Tabby />
-        <Docs />
+    <section aria-labelledby="faq-title" className="vn-faq" id="faq">
+      <div className="vn-wrap">
+        <div className="vn-faq-lead">
+          <h2 id="faq-title">{t('title')}</h2>
+          <Tips />
+          <a href="/docs/dev">
+            <BookOpen aria-hidden size={18} />
+            {t('docs')}
+          </a>
+        </div>
+        <div>
+          {questions.map(([id, href], i) => (
+            <details className="mk-fold" key={id} open={i === 0}>
+              <summary>
+                {t(`items.${id}.question`)}
+                <Plus aria-hidden size={19} />
+              </summary>
+              <div>
+                <div className="vn-faq-answer">
+                  <p>{t(`items.${id}.answer`)}</p>
+                  <a href={siteHref(href)}>
+                    {t(`items.${id}.link`)}
+                    <ArrowUpRight aria-hidden size={17} />
+                  </a>
+                </div>
+              </div>
+            </details>
+          ))}
+        </div>
       </div>
-      <Accordion defaultValue={[questions[0]]}>
-        {questions.map((id) => (
-          <AccordionItem key={id} value={id}>
-            <AccordionTrigger className="min-h-16 cursor-pointer items-center gap-4 text-start text-base leading-relaxed font-medium sm:text-lg">
-              {t(`${id}.question`)}
-            </AccordionTrigger>
-            <AccordionContent className="pr-6 pb-3 text-base">
-              <p>{t(`${id}.answer`)}</p>
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
-    </div>
+    </section>
   )
 }

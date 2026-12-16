@@ -354,6 +354,7 @@ describe("withContentPermissions", () => {
         "can_edit",
         "can_delete",
         "can_hide",
+        "can_approve",
       ]);
     });
 
@@ -364,6 +365,7 @@ describe("withContentPermissions", () => {
         "can_edit",
         "can_delete",
         "can_hide",
+        "can_approve",
       ]);
       expect(merged?.admin?.[topicModule]).toBeUndefined();
     });
@@ -386,11 +388,12 @@ describe("withContentPermissions", () => {
       expect(merged?.moderator).toBeUndefined();
     });
 
-    it("registers only can_delete for a create-only publicWrite", () => {
+    it("registers only can_delete and can_approve for a create-only publicWrite", () => {
       const merged = withContentPermissions({}, [entry(createOnly)]);
 
       expect(merged?.moderator?.[createOnly.permissionModule]).toEqual([
         "can_delete",
+        "can_approve",
       ]);
     });
 
@@ -965,9 +968,9 @@ describe("contentModeratorPermissionEntries", () => {
 
   it.each<[string, AnyContentTypeDefinition, unknown[]]>([
     [
-      "an unscoped can_edit and can_delete in a container without policies",
+      "an unscoped can_edit, can_delete and can_approve in a container without policies",
       testThreadContentType,
-      ["can_edit", "can_delete"],
+      ["can_edit", "can_delete", "can_approve"],
     ],
     [
       "scoped can_edit, can_delete and can_approve in a container with policies",

@@ -13,6 +13,8 @@ import {
   throwTermsSuperseded,
 } from "@/lib/legal-accept.server";
 import { loadLegalSnapshot } from "@/lib/legal.server";
+import { CONTENT_FILTERED_ERROR } from "@/lib/moderation/spam/const";
+import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { EmailVerificationModel } from "@/models/email-verification";
 import { PasswordModel } from "@/models/password";
@@ -105,10 +107,28 @@ export const signUpRoute = buildRoute({
         description:
           "Email or name already exists, or `TERMS_VERSION_SUPERSEDED`: the accepted Terms version is no longer the effective one (show the new text and ask again)",
       },
+      422: {
+        content: {
+          "application/json": {
+            schema: z.object({
+              error: z.literal(CONTENT_FILTERED_ERROR),
+              field: z.string(),
+              words: z.array(z.string()),
+            }),
+          },
+        },
+        description: "A word filter refused the name",
+      },
     },
   },
   handler: async c => {
     assertPasswordSignInEnabled(c);
+    const { name } = c.req.valid("json");
+    const refusal = await profileTextRefusal(c, { name }, { userId: null });
+    if (refusal) {
+      return c.json({ error: CONTENT_FILTERED_ERROR, ...refusal }, 422);
+    }
+
     const hashedPassword = await new PasswordModel().encryptPassword(
       c.req.valid("json").password,
     );

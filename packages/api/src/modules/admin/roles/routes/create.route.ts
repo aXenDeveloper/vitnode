@@ -8,6 +8,7 @@ import { multiLangAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
+import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { saveLanguageWords } from "@/lib/save-language-words";
 
 import {
@@ -42,6 +43,8 @@ export const zodCreateRoleAdminSchema = z.object({
   allowMentions: z.boolean().optional(),
   maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema.optional(),
   maxFollowing: zodRoleMaxFollowingSchema.optional(),
+  newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES).optional(),
+  bypassWordFilter: z.boolean().optional(),
   maxAvatarSize: zodRoleImageSizeSchema.optional(),
   allowUploadCover: z.boolean().optional(),
   maxCoverSize: zodRoleImageSizeSchema.optional(),
@@ -99,6 +102,8 @@ export const createRoleAdminRoute = buildRoute({
       allowMentions,
       maxMentionsPerItem,
       maxFollowing,
+      newMemberLinks,
+      bypassWordFilter,
       maxAvatarSize,
       allowUploadCover,
       maxCoverSize,
@@ -133,6 +138,8 @@ export const createRoleAdminRoute = buildRoute({
           ...(allowMentions === undefined ? {} : { allowMentions }),
           ...(maxMentionsPerItem === undefined ? {} : { maxMentionsPerItem }),
           ...(maxFollowing === undefined ? {} : { maxFollowing }),
+          ...(newMemberLinks === undefined ? {} : { newMemberLinks }),
+          bypassWordFilter: bypassWordFilter ?? false,
           ...(maxAvatarSize === undefined ? {} : { maxAvatarSize }),
           ...(allowUploadCover === undefined ? {} : { allowUploadCover }),
           ...(maxCoverSize === undefined ? {} : { maxCoverSize }),

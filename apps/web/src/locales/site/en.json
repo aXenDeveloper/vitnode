@@ -3,16 +3,7 @@
     "home": {
       "bento": {
         "notifications": {
-          "title": "Members come back without an ad.",
-          "desc": "Replies, mentions and email digests bring people back.",
           "heading": "Notifications",
-          "tabs": {
-            "unread": "Unread",
-            "mentions": "Mentions",
-            "all": "All"
-          },
-          "today": "Today",
-          "mark_all": "Mark all as read",
           "items": {
             "comment": {
               "who": "Kuba",
@@ -28,27 +19,8 @@
               "who": "Iga",
               "action": "and 4 others reacted to your post",
               "subject": ""
-            },
-            "reply": {
-              "who": "Jan",
-              "action": "commented on",
-              "subject": "Weekend plans"
-            },
-            "again": {
-              "who": "Maks",
-              "action": "mentioned you in",
-              "subject": "Introductions"
             }
           }
-        },
-        "live": {
-          "title": "Write together, live.",
-          "desc": "Watch teammates’ cursors move as they type in the same post. Every change saves itself.",
-          "first": "Ewa",
-          "second": "Piotr",
-          "saving": "Saving…",
-          "saved": "Autosaved just now",
-          "block": "Paragraph"
         },
         "ai": {
           "title": "One post, read in every language.",
@@ -71,12 +43,9 @@
           "show_translation": "Show translation"
         },
         "search": {
-          "title": "Old answers stop new questions.",
-          "desc": "Members find the answer while they type.",
           "placeholder": "Search…",
           "group": "Suggestions",
           "where": "in Events",
-          "all": "See all results for “{query}”",
           "results": {
             "recap": {
               "title": "Meetup recap",
@@ -91,40 +60,24 @@
               "date": "Oct 4"
             }
           },
-          "complete": "to complete",
-          "navigate": "to navigate",
-          "open": "to open",
-          "close": "to close"
+          "sample": "meet",
+          "empty": "No matching posts. Try “meetup”."
         },
         "earn": {
-          "title": "Get paid and keep all of it.",
-          "desc": "Sell access with Stripe. VitNode takes no cut.",
-          "buy": "Buy now",
+          "buy": "Try checkout",
           "owned": "You own this item",
           "pay_with": "Pay with",
-          "activity": "Activity",
-          "started": "Started a payment",
-          "succeeded": "Payment succeeded",
-          "area": "Site",
           "products": {
-            "annual": {
-              "name": "Annual pass",
-              "buyer": "Nina"
-            },
             "pass": {
-              "name": "Supporter pass",
-              "buyer": "Oskar"
-            },
-            "workshop": {
-              "name": "Dough workshop",
-              "buyer": "Tomek"
+              "name": "Supporter pass"
             }
-          }
+          },
+          "reset": "Reset demo"
         }
       },
       "cta": {
         "package_manager": "Package manager",
-        "title": "Everything a community needs, <mark>from the first minute</mark>.",
+        "title": "Ready to <mark>ship your first plugin?</mark>",
         "points": {
           "core": "Members, roles, moderation and an admin panel",
           "agents": "Docs your AI agent can read, so it builds with you",
@@ -138,11 +91,18 @@
         "title_line1": "Your business app.",
         "title_line2": "Fewer tokens.",
         "description": "Accounts, payments, publishing and moderation come built in. Build custom plugins with your AI agent.",
-        "see_app": "See the app",
         "play_background": "Play background",
         "pause_background": "Pause background",
-        "made_by": "Made by <author>{name}</author>",
         "steal_code": "Steal our code",
+        "sail": "Send Kiti sailing",
+        "back": "Bring Kiti back",
+        "admin": "AdminCP articles",
+        "mobile": "VitNode blog on a phone",
+        "enlarge": "Enlarge {screen}",
+        "close": "Close preview",
+        "pan": "Scroll across to explore the admin panel",
+        "see_app": "See the app",
+        "made_by": "Made by <author>{name}</author>",
         "fewer_tokens": "Up to {percent}% fewer AI tokens"
       },
       "ai": {
@@ -206,10 +166,10 @@
         "explore": "Explore AI actions"
       },
       "pet": {
-        "label": "Pet Tabby, the VitNode cat",
-        "nudge": "Nudge Tabby off the block",
-        "hide": "Make Tabby hide",
-        "read": "Let Tabby read the headline"
+        "label": "Pet Kiti, the VitNode cat",
+        "nudge": "Nudge Kiti off the block",
+        "hide": "Make Kiti hide",
+        "read": "Let Kiti read the headline"
       },
       "agent": {
         "copy_prompt": "Copy agent prompt",
@@ -217,88 +177,40 @@
         "fallback": "Select and copy the prompt instead:"
       },
       "studio": {
-        "kicker": "Plugins & Content Engine",
-        "title": "Pick a plugin.",
-        "accent": "Tabby supervises.",
-        "description": "Content Engine handles forms, storage and permissions. Try the AI writing tools, then copy your choices as a prompt for your coding agent.",
-        "types_label": "Plugin type",
-        "features_label": "Plugin features",
+        "title": "What can your AI agent skip?",
+        "description": "Pick a plugin. Your agent defines the fields and builds the public pages. VitNode handles storage, drafts and the admin forms.",
+        "types_label": "Choose a plugin",
         "types": {
           "jobs": {
             "label": "Job board",
-            "name": "Cardboard box tester",
-            "write": "Get paid to sit in boxes. Test them from home for two cans a day. No résumé, just whiskers.",
-            "shorten": "Test boxes at home for two cans a day.",
-            "review": "Two cans of what? Specify the flavor before Tabby signs.",
-            "field1": "Location",
-            "value1": "Home office",
-            "field2": "Salary",
-            "value2": "2 cans a day"
+            "fields": "Title, location, salary",
+            "storage": "Job fields and validation",
+            "engine": "Publish a job opening",
+            "admin": "Job list and editing form"
           },
           "courses": {
             "label": "Courses",
-            "name": "Power napping 101",
-            "write": "In nine minutes, Prof. Tabby teaches you to nap through a meeting with your camera on.",
-            "shorten": "Master the nine-minute meeting nap with Prof. Tabby.",
-            "review": "Add a supply list. Do students need their own warm laptop?",
-            "field1": "Instructor",
-            "value1": "Prof. Tabby",
-            "field2": "Duration",
-            "value2": "9 min"
+            "fields": "Title, instructor, duration",
+            "storage": "Course fields and validation",
+            "engine": "Restore a lesson outline",
+            "admin": "Course list and editing form"
           },
-          "catalog": {
-            "label": "Catalog",
-            "name": "Luxury cardboard box",
-            "write": "The Pro Max has four chewable corners and a snug fit. Finally, a box without a toy in it.",
-            "shorten": "Pro Max. Four chewable corners. No toy in the way.",
-            "review": "Add the inside dimensions. Tabby needs to know if he fits.",
-            "field1": "Model",
-            "value1": "Pro Max",
-            "field2": "Price",
-            "value2": "349 PLN"
+          "books": {
+            "label": "Book club",
+            "fields": "Title, author, genre",
+            "storage": "Book fields and validation",
+            "engine": "Draft a book synopsis",
+            "admin": "Book list and editing form"
           }
         },
-        "features": {
-          "drafts": "Drafts",
-          "translations": "Translations",
-          "members": "Members only",
-          "assistant": "AI writing tools"
+        "outputs": {
+          "storage": "Postgres table",
+          "engine": "Content Engine",
+          "admin": "AdminCP screens"
         },
-        "assistant": {
-          "preview": "AI suggestion · Example",
-          "write": "Write",
-          "shorten": "Shorten",
-          "review": "Review"
-        },
-        "field_title": "Title",
-        "translatable": "Translatable",
-        "one_language": "One language",
-        "members_only": "Members only",
-        "public": "Public access",
-        "save_draft": "Save a draft before publishing",
-        "publish_on_save": "Publish on save",
-        "approved": "Approved with a paw print.",
-        "sample": "Sample editor · Content Engine",
         "explore": "Explore the Content Engine",
-        "estimate": {
-          "agent": "Agent · TS definition",
-          "scratch_equivalent": "Equivalent from scratch",
-          "example": "Example · tokens",
-          "lines": "~{count} lines",
-          "fewer": "{percent}% fewer",
-          "tokens": "{count} tokens",
-          "from_scratch": "From scratch",
-          "adjust": "Adjust the estimate",
-          "controls": {
-            "plugin": "Plugin definition · TS lines",
-            "manual": "Custom implementation · lines",
-            "density": "Tokens per line",
-            "context": "Shared context · tokens"
-          },
-          "difference": "Difference: {count} tokens ({percent}%).",
-          "note": "Illustration, not a benchmark. Tokens = context + lines × tokens per line. This compares content plumbing only, excluding shared customer pages, retries and tool calls. VitNode provides reusable features, not that many new lines in your project.",
-          "reset": "Reset example"
-        }
+        "estimate": "How we estimated {percent}% fewer AI tokens",
+        "assumptions": "For the content tools alone, imagine writing {manual, number} lines from scratch or defining a plugin in {plugin, number} lines. At {density} tokens per line plus {context, number} tokens of shared context, that’s {before, number} versus {after, number} tokens. This example excludes the public pages. Actual usage depends on your agent and task."
       },
       "tour": {
         "kicker": "App tour",
@@ -313,95 +225,73 @@
         "shots": {
           "dashboard": {
             "title": "Dashboard",
-            "line": "See what’s happening across your app.",
+            "line": "Write a private note or send a notification.",
             "alt": "The AdminCP dashboard with a sidebar listing Core, Blog and Example plugin sections, a private notes widget and a send-notification widget."
           },
           "profile": {
             "title": "Member profile",
-            "line": "Give every member a place of their own.",
+            "line": "See a member’s recent comments and reactions.",
             "alt": "A member profile with a cover photo, avatar, role, join date and reputation, next to a timeline of recent reactions and comments."
           },
-          "roles": {
-            "title": "Roles",
-            "line": "Choose what each team can do.",
-            "alt": "The Roles screen listing Moderator, Administrator, Member and Guest roles with member counts and update dates."
+          "forumFeed": {
+            "title": "Forum",
+            "line": "See which conversations are taking off this week.",
+            "alt": "A forum feed with ranked coffee discussions, photos, points and replies."
           },
-          "integrations": {
-            "title": "Integrations",
-            "line": "Connect the tools you already use.",
-            "alt": "The Integrations screen showing status cards for AI, WebSocket, Redis, email, storage, cron jobs, content preview and queue tasks."
+          "blogIndex": {
+            "title": "Blog",
+            "line": "Feature a guide above the latest stories.",
+            "alt": "Blog homepage with a featured cold brew guide and recent stories."
           },
-          "login": {
-            "title": "Sign-in page",
-            "line": "Welcome members back with one sign-in.",
-            "alt": "The public sign-in page with email and password fields and Discord, Google and Facebook buttons."
-          }
-        }
-      },
-      "features": {
-        "kicker": "Included in VitNode",
-        "title": "Nine features you can skip building.",
-        "cards": {
-          "notifications": {
-            "title": "Notifications",
-            "body": "Let people know when someone replies. They can pick what’s worth a ping."
-          },
-          "websocket": {
-            "title": "Live updates",
-            "body": "See edits and replies as they happen. Your refresh key can finally retire."
-          },
-          "cron": {
-            "title": "Scheduled jobs",
-            "body": "Send a Monday digest on time, even if your team hits snooze."
-          },
-          "moderation": {
-            "title": "Moderation",
-            "body": "Review a report, hide spam or let a post stay. Try it on our very suspicious cat."
-          },
-          "ai": {
-            "title": "AI translation",
-            "body": "Let members read the same conversation in different languages."
-          },
-          "payments": {
-            "title": "Payments",
-            "body": "Take payments in your app and keep track of what’s been paid."
-          },
-          "search": {
-            "title": "Search",
-            "body": "Find that one helpful post from last winter. Even if nobody bookmarked it."
-          },
-          "passkeys": {
-            "title": "Security",
-            "body": "Let members sign in with a fingerprint or a face scan instead of another password."
-          },
-          "email": {
-            "title": "Email",
-            "body": "Send welcome messages and account updates that look like they came from you."
+          "contentEditor": {
+            "title": "Content editor",
+            "line": "Turn a draft into an article in every language you publish in.",
+            "alt": "Article editor with localized title, URL, rich text and a cover image."
           }
         },
-        "schedule": {
-          "title": "Weekly digest",
-          "every_monday": "Every Monday",
-          "days": "MTWTFSS",
-          "scheduled": "Scheduled",
-          "sending": "Sending…",
-          "sent": "Digest sent"
+        "expand": "Enlarge {title}",
+        "close": "Close screenshot"
+      },
+      "features": {
+        "title": "Try the built-ins.",
+        "cards": {
+          "ai": {
+            "label": "AI translation",
+            "title": "Translate once.",
+            "body": "Every reader in the same language gets the saved version."
+          },
+          "payments": {
+            "label": "Payments",
+            "title": "Keep more of each sale.",
+            "body": "No VitNode commission. Stripe processing fees still apply."
+          },
+          "passkeys": {
+            "label": "Passkeys",
+            "title": "Sign in with a passkey.",
+            "body": "Use your fingerprint, face or device PIN."
+          },
+          "moderation": {
+            "label": "Moderation",
+            "title": "Is Kiti spamming?",
+            "body": "Review a report right on the site. Kiti pleads innocent."
+          },
+          "notifications": {
+            "label": "Notifications",
+            "title": "Catch up on mentions.",
+            "body": "Tap a reply or mention to mark it as read."
+          },
+          "search": {
+            "label": "Search",
+            "title": "Find that one post.",
+            "body": "Try searching for “photos” in the sample posts."
+          }
         },
         "passkey": {
           "title": "Passkey",
-          "sign_in": "Sign in",
-          "checking": "Checking…",
+          "sign_in": "Try sign-in",
           "welcome": "Welcome back!",
           "phone": "Your phone",
-          "device": "This device"
-        },
-        "mail": {
-          "inbox": "Inbox",
-          "now": "now",
-          "subject": "Welcome, {name}!",
-          "body": "Confirm your email and join us for the next coffee tasting.",
-          "confirm": "Confirm email",
-          "confirmed": "Email confirmed"
+          "reset": "Reset demo"
         },
         "moderation": {
           "report": "Report #{id}",
@@ -417,46 +307,10 @@
           "keep": "Keep"
         }
       },
-      "company": {
-        "kicker": "For your company",
-        "title": "More time for",
-        "accent": "your customers.",
-        "benefits": {
-          "setup": {
-            "title": "Spend less time on setup.",
-            "text": "Start with accounts, permissions and search in place. Your team can work on the reason people join."
-          },
-          "team": {
-            "title": "Give your team the keys.",
-            "text": "Editors can schedule updates. Moderators can handle reports. Nobody needs to borrow the admin password."
-          },
-          "till": {
-            "title": "Keep VitNode out of the till.",
-            "text": "Sell access or tickets without paying VitNode a share. Your payment provider’s fees still apply."
-          }
-        },
-        "checklist": {
-          "title": "Launch list",
-          "accounts": "Member accounts",
-          "permissions": "Permissions",
-          "search": "Search"
-        },
-        "roles": {
-          "moderator": "Moderator",
-          "editor": "Editor"
-        },
-        "receipt": {
-          "paid": "Payment received",
-          "ticket": "Class ticket",
-          "fee": "VitNode fee"
-        },
-        "more": "See how teams use VitNode"
-      },
       "business": {
-        "kicker": "For your company",
         "title": "What’s feeding",
         "accent": "your SaaS bill?",
-        "lead": "VitNode: $0 license, 0% commission.",
+        "lead": "VitNode charges no license fee or sales commission. Adjust this example to match your costs, including hosting and maintenance.",
         "fields": {
           "sales": "Monthly sales",
           "rate": "Platform fee",
@@ -502,77 +356,77 @@
         }
       },
       "shelf": {
-        "kicker": "Ready-made plugins",
-        "title": "Add what fits.",
-        "browse": "Browse plugins",
+        "title": "Plugins you can install today.",
+        "explore": "Explore {name}",
+        "watch": "Play the {name} preview (9 seconds)",
+        "close": "Close preview",
+        "fallback": "Video unavailable. Here’s the plugin screen instead.",
         "plugins": {
           "forum": {
-            "line": "Give members a place to ask questions and share answers.",
-            "alt": "The forum topic feed sorted by top of the week, with a roasting topic that has photos and 10 points, next to the tree of forums and subforums."
+            "line": "Members can start topics, reply in threads and vote on posts.",
+            "alt": "The forum topic feed sorted by top of the week, with a roasting topic that has photos and 10 points, next to the tree of forums and subforums.",
+            "title": "Forum + Blog",
+            "summary": "Turn a recurring forum question into a blog guide.",
+            "description": "A recurring forum question becomes a blog guide that members can share."
           },
           "blog": {
-            "line": "Publish news and guides with your editorial team.",
-            "alt": "The blog index with a large featured article about cold brew, two smaller article cards and category labels on each cover photo."
+            "line": "Write a draft, translate it and schedule publication.",
+            "alt": "The blog index with a large featured article about cold brew, two smaller article cards and category labels on each cover photo.",
+            "title": "Blog",
+            "summary": "Switch languages, check the draft and read the published article.",
+            "description": "Switch languages, check the article draft, then read the published story."
           }
-        },
-        "mystery": {
-          "pet": "Pet Tabby",
-          "send_home": "Send the kittens home",
-          "title": "Your plugin here",
-          "unlocked_title": "Purrmissions",
-          "lines": {
-            "0": "What’s missing from your app?",
-            "1": "Purr. That tickles.",
-            "2": "One more for a surprise…",
-            "3": "A secret club for people who pet the cat."
-          },
-          "build": "Build a plugin"
         }
       },
       "faq": {
-        "kicker": "Frequently asked questions",
-        "title": "Before you",
-        "accent": "jump in.",
+        "title": "Frequently asked questions",
         "docs": "Read the docs",
-        "tabby_label": "Ask Tabby for a tip",
+        "tabby_label": "Ask Kiti for another tip",
         "tips": {
-          "0": "I read the docs. Mostly by sitting on them.",
-          "1": "My job? Catch bugs. Occasionally a mouse.",
-          "2": "My favorite shortcut is Ctrl + Nap.",
-          "3": "You unlocked the night shift. It starts at 3 am."
+          "0": "Start with a plugin. I started with a cardboard box.",
+          "1": "I read the docs. Mostly by sitting on them.",
+          "2": "Ask your agent for a plan. Mine involves a nap."
         },
         "items": {
-          "included": {
-            "question": "What comes with VitNode?",
-            "answer": "Member accounts, roles, search, notifications and an admin panel come built in. Your team can focus on what makes your app different."
-          },
-          "developer": {
-            "question": "Do I need a developer?",
-            "answer": "Yes, for setup and custom features. After that, editors can publish pages and moderators can review reports without writing code."
-          },
-          "open_source": {
-            "question": "Is VitNode open source?",
-            "answer": "Yes, under the MIT license, so your business can use it commercially. VitNode takes no cut of your sales, and your community and its data stay yours."
-          },
-          "getting_started": {
-            "question": "How do I start?",
-            "answer": "Create an app with one command and try it on your computer. When you’re ready to launch, the docs walk your team through the next steps."
+          "ai_build": {
+            "question": "What can my AI agent skip?",
+            "answer": "VitNode already handles accounts, roles, search and notifications. Ask your agent to reuse them and build the part that makes your app different.",
+            "link": "Build a plugin prompt"
           },
           "plugins": {
-            "question": "What can a plugin add?",
-            "answer": "A member directory, a resource library or a voting board, for example. Each can use the same accounts and permissions."
+            "question": "What can I install today?",
+            "answer": "Blog and Forum are ready-made plugins. Add a blog to your product site, run a discussion board or use both with the same member accounts.",
+            "link": "Browse ready-made plugins"
           },
-          "content_engine": {
-            "question": "What does the Content Engine do?",
-            "answer": "Your plugin defines what goes on a page. VitNode builds the editor for those fields, with options for drafts, translations and scheduled publishing."
+          "custom": {
+            "question": "Could I build a CRM or marketplace?",
+            "answer": "Yes, as a custom plugin. Your team builds the contact pipeline or seller listings. VitNode can generate the admin forms from the fields you define.",
+            "link": "Explore the Content Engine"
           },
-          "ai_build": {
-            "question": "Can AI help me build a plugin?",
-            "answer": "Yes. Copy a prompt from the plugin demos into your coding agent. Ask for a plan first, then have a developer review and test the code."
+          "commerce": {
+            "question": "Can I sell products with VitNode?",
+            "answer": "A plugin can charge members for a download or a course through hosted checkout. For a full store, your team adds the catalog, cart and tax logic.",
+            "link": "See how checkout works"
+          },
+          "saas": {
+            "question": "Can I charge monthly for my SaaS?",
+            "answer": "Core payments support one-time purchases. For recurring subscriptions, your team needs to connect a billing service and manage access in your plugin.",
+            "link": "Check payment support"
+          },
+          "costs": {
+            "question": "Does VitNode take a cut?",
+            "answer": "VitNode is open source under the MIT license. It charges no license fee or sales commission. Budget for hosting, maintenance and provider fees.",
+            "link": "Read the MIT license"
           },
           "ai_provider": {
-            "question": "Do I have to use a specific AI provider?",
-            "answer": "No. Choose a provider for each task, limit who can use it and set a budget. You can also leave AI off."
+            "question": "Do I have to pay for AI?",
+            "answer": "You can leave AI off in your app, even if a coding agent helped build it. To add writing tools or translation, choose your models and set a budget.",
+            "link": "Explore AI controls"
+          },
+          "developer": {
+            "question": "Will I need a developer?",
+            "answer": "Yes, for setup and custom features. Have a developer review and test AI-generated code. Once the app is running, editors can publish without touching code.",
+            "link": "Read the setup guide"
           }
         }
       }
@@ -591,12 +445,13 @@
       "browse": "Browse",
       "browse_description": "A paginated list, shipped by the newsroom plugin.",
       "search": "Search",
-      "solutions": "Solutions"
+      "solutions": "Solutions",
+      "home": "Home"
     },
     "meta": {
       "home": {
-        "title": "Open-Source Community Framework",
-        "description": "VitNode is an open-source community framework with plugins, a Content Engine, AdminCP, real-time updates, AI building blocks and search."
+        "title": "Open-Source App Framework for AI Coding Agents",
+        "description": "Build web apps with your AI coding agent. Use VitNode accounts, payments and admin tools, install Blog or Forum, or create your own plugin."
       },
       "plugins": {
         "title": "Plugins - Blog, Forum, AI and Features of Your Own",
@@ -611,8 +466,8 @@
         "description": "The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens."
       },
       "solutions": {
-        "title": "Solutions - Five Sites Built with VitNode",
-        "description": "Five sites built with VitNode: a help center, a membership site, an open-source hub, a gaming guild hub and a multilingual magazine, with roles and screens."
+        "title": "Solutions for Business and Community Apps",
+        "description": "Explore VitNode with interactive demos and app recordings. See AI tools, security, moderation, deployment, member accounts and five ways to use them."
       }
     },
     "footer": {
@@ -648,7 +503,1966 @@
       "social": "Social media",
       "love": "love",
       "made_with_love": "Made with <heart></heart> by <author>{name}</author>",
-      "powered_by": "Powered by <link>VitNode</link>"
+      "powered_by": "Powered by <link>VitNode</link>",
+      "legal": "Legal"
+    },
+    "screens": {
+      "aiReview": "The blog editor with an AI review listing suggested improvements to a draft.",
+      "aiTranslation": "A forum topic translated into Polish with a link to read the original.",
+      "aiUsage": "The AI overview with a monthly spending chart, run counts and costs.",
+      "adminArticles": "The AdminCP article list for the blog plugin, with a search field, status and visibility filters, and rows showing authors, draft or published status and dates.",
+      "adminForums": "The AdminCP Forums screen: a tree of forums and subforums such as Community, Brewing and Gear, each with a drag handle and its address, and a Create Forum button.",
+      "blogIndex": "The blog index with a large featured article about cold brew, two smaller article cards and category labels on each cover photo.",
+      "blogPost": "A blog article titled Cold brew season is coming, with two category labels, the author, the date, a one minute reading time, a cover photo and a table of contents.",
+      "contentEditor": "The Create Article screen generated by the Content Engine, with title, friendly URL and rich text fields that each have a language selector, plus cover image and settings panels.",
+      "dashboard": "The AdminCP dashboard with a sidebar listing Core, Blog and Example plugin sections, a private notes widget and a send-notification widget.",
+      "forumFeed": "The forum topic feed sorted by top of the week, with a roasting topic that has photos and 10 points, next to the tree of forums and subforums.",
+      "forumPage": "The Espresso forum with a cover photo, its description, 5 topics and 31 comments, Follow and New topic buttons, and the topic list sorted by hot.",
+      "forumTopic": "A forum topic page with its title, 8 points, the author, a reply count, a follow button and the first lines of the post.",
+      "integrations": "The Integrations screen showing status cards for AI, WebSocket, Redis, email, storage, cron jobs, content preview and queue tasks.",
+      "login": "The public sign-in page with email and password fields and Discord, Google and Facebook buttons.",
+      "profile": "A member profile with a cover photo, avatar, role, join date and reputation, next to a timeline of recent reactions and comments.",
+      "roles": "The Roles screen listing Moderator, Administrator, Member and Guest roles with member counts and update dates.",
+      "shop": "The payments demo page with one fixed-price item, a sticker pack for 5 dollars, and a Buy now button that opens the hosted checkout."
+    },
+    "plugins": {
+      "blog": {
+        "add": {
+          "title": "Add Blog. <mark>Write your first post.</mark>",
+          "caption": "Tap Tabby for a second opinion on that draft.",
+          "first_step": "In AdminCP, open Blog → Categories, then publish your first article.",
+          "text": "Start with an AI agent or follow the steps yourself.",
+          "faq": {
+            "authors": {
+              "question": "Can two people share a byline?",
+              "answer": "Yes. Add your co-authors to the same article so everyone gets credit."
+            },
+            "drafts": {
+              "question": "Can I review a post before it goes live?",
+              "answer": "Yes. Save a draft and have an editor review it before publishing."
+            },
+            "schedule": {
+              "question": "Do I have to be online to publish?",
+              "answer": "No. Schedule the article for later. Make sure scheduled jobs are running in your app."
+            }
+          }
+        },
+        "hero": {
+          "install": "Install Blog",
+          "lead": "Draft posts together, review AI translations and schedule each edition in VitNode. You can retire final_final_v7.docx.",
+          "line1": "Publish a blog",
+          "line2": "in more languages.",
+          "live": "Read the blog"
+        },
+        "included": {
+          "title": "What Blog gets from VitNode",
+          "text": "Blog uses the same accounts, permissions and search as the rest of your app.",
+          "items": {
+            "seo": {
+              "title": "Language links",
+              "text": "Tell search engines which version of an article matches each language."
+            },
+            "redirects": {
+              "title": "Redirects",
+              "text": "When you change an article’s address, the old link still works."
+            },
+            "paywall": {
+              "title": "Members-only posts",
+              "text": "Limit categories by role and connect Stripe for paid memberships."
+            },
+            "sso": {
+              "title": "Sign-in",
+              "text": "Readers can use passkeys or a sign-in provider you enable."
+            },
+            "history": {
+              "title": "Version history",
+              "text": "Review changes and restore an earlier draft when yesterday’s headline was better."
+            },
+            "agents": {
+              "title": "Custom fields",
+              "text": "Ask your coding agent to add a recipe card or a product link using the Content Engine."
+            }
+          }
+        },
+        "migration": {
+          "title": "Keep readers on <mark>your site</mark>",
+          "alternative": "Separate publishing tools",
+          "vitnode": "VitNode Blog",
+          "lead": "A reader finds your guide, asks a question and tries the feature. They never have to leave your site or create a second account.",
+          "rows": {
+            "0": {
+              "criterion": "Reader access",
+              "alternative": "Your blog may ask customers to sign up again to comment.",
+              "vitnode": "Signed-in customers can join the discussion straight away."
+            },
+            "1": {
+              "criterion": "Discovery",
+              "alternative": "Your best guides may be missing from app search.",
+              "vitnode": "Published stories appear in site search and get a link for each language."
+            },
+            "2": {
+              "criterion": "Editorial time",
+              "alternative": "Editors copy updates between documents and translation tools.",
+              "vitnode": "Work in one draft and use AI to fill missing translations."
+            },
+            "3": {
+              "criterion": "Running costs",
+              "alternative": "A separate CMS can mean hosting, seats and paid extensions.",
+              "vitnode": "No VitNode license fee per editor or article."
+            }
+          }
+        },
+        "other": {
+          "line": "Give readers a place to ask the questions that deserve a whole thread.",
+          "link": "Explore Forum"
+        },
+        "pair": {
+          "eyebrow": "After you hit publish",
+          "title": "One conversation. <mark>In more languages.</mark>",
+          "text": "A guide can start a discussion in English, Polish and German without splitting your audience.",
+          "cards": {
+            "talk": {
+              "eyebrow": "Under every article",
+              "title": "New comments. <mark>Same login.</mark>",
+              "lead": "Readers can ask a follow-up right under the story with their existing account.",
+              "features": {
+                "comments": {
+                  "title": "Quote a passage",
+                  "text": "Highlight a sentence and quote it in a reply. Even a long debate keeps its context."
+                },
+                "reactions": {
+                  "title": "Helpful replies first",
+                  "text": "Sort by reaction points and review changes to edited comments."
+                },
+                "translated": {
+                  "title": "One discussion",
+                  "text": "Comments stay together across translations of the same story."
+                }
+              }
+            },
+            "languages": {
+              "eyebrow": "Languages and AI",
+              "title": "Write it once. <mark>Share it locally.</mark>",
+              "lead": "Keep every version in the same draft. Readers can share a link in their own language.",
+              "demo": {
+                "byline": "Guides",
+                "note": "Each translation has its own address. Try a different language.",
+                "switch": "Article language"
+              },
+              "features": {
+                "fields": {
+                  "title": "Local details",
+                  "text": "Edit the title, address, body and cover description for each language."
+                },
+                "fill": {
+                  "title": "AI translation",
+                  "text": "Fill in missing translations or refresh outdated ones while keeping the formatting."
+                },
+                "budget": {
+                  "title": "Spending limits",
+                  "text": "Choose a monthly AI budget and set an allowance for each role."
+                }
+              }
+            }
+          }
+        },
+        "stage": {
+          "overview": "Pick a view to follow a story from the editor to the front page.",
+          "highlights": {
+            "article": {
+              "label": "Article",
+              "caption": "Show who wrote the story, how long it takes to read and how to jump to a section."
+            },
+            "front": {
+              "label": "Feed",
+              "caption": "The newest stories get the front page. Search keeps the rest within reach."
+            },
+            "editor": {
+              "label": "Editor",
+              "caption": "Edit the headline, address and story in each language without leaving the draft."
+            },
+            "list": {
+              "label": "Posts",
+              "caption": "See what’s still a draft, what’s scheduled and what readers can see now."
+            }
+          }
+        },
+        "cuts": {
+          "header": "The top of an article page: Guides and Community labels, the title Cold brew season is coming, the author, the date and a one minute reading time.",
+          "table": "Six rows of the article list in the admin panel: each with a cover, a title, its authors and a Draft or Published status.",
+          "card": "An article card from the blog page: a latte photo with a Community label, the title Meet the members, two authors and the date.",
+          "form": "The article editor card with title, friendly URL and content fields. Each field has its own language selector set to English.",
+          "toc": "The On this page list of an article, with the section being read marked.",
+          "search": "The site search field with its keyboard shortcut.",
+          "translated": "A line under a text that says it was automatically translated, with a Show original link.",
+          "reactions": "Two reaction counters under an article: six thumbs up and two surprised faces.",
+          "sort": "The comment order switch: Oldest, Newest and Most points.",
+          "actions": "The article editor buttons: Back to Articles, Save as draft and Publish."
+        },
+        "chapters": {
+          "0": {
+            "label": "AI review",
+            "headline": "Give your AI reviewer a style guide.",
+            "body": "Your team writes brewing guides. A recipe that skips the water temperature will get questions. Ask the reviewer to catch that before a reader does.",
+            "link": "Set up AI helpers",
+            "recording": "Add editorial instructions to a Blog article review",
+            "details": {
+              "0": {
+                "title": "Set the brief once.",
+                "text": "Add the details you want checked to the article review instructions in AdminCP."
+              },
+              "1": {
+                "title": "Keep the final say.",
+                "text": "Writers can review the feedback in the editor and decide what to change."
+              }
+            }
+          },
+          "1": {
+            "label": "Authors",
+            "headline": "Put every contributor on the byline.",
+            "body": "One person tested the recipe. Another took the photos. Add both as authors, choose a cover and file the story under Guides so readers can find it again.",
+            "link": "Add article authors"
+          },
+          "2": {
+            "label": "Drafts",
+            "headline": "Fix the recipe while it’s still live.",
+            "body": "Update a published guide in a draft. Readers keep the current version while your team checks the change. With revision history enabled, you can compare versions and bring back an earlier one.",
+            "link": "Explore editorial history"
+          },
+          "3": {
+            "label": "Comments",
+            "headline": "Your readers already have an account.",
+            "body": "A member tried the recipe with oat milk and has a question. They can ask under the article with the profile they use across your app. Reply where the next reader will see the answer.",
+            "link": "Explore article comments"
+          },
+          "4": {
+            "label": "Translation",
+            "headline": "One article. A headline for every language.",
+            "body": "Your Polish edition needs a better title than a literal translation. Open the same article, switch languages and give it a local voice.",
+            "link": "Translate an article",
+            "recording": "Enter a Polish title and check translation progress",
+            "details": {
+              "0": {
+                "title": "Write for each audience.",
+                "text": "Edit the translated title, address and body without creating a second article."
+              },
+              "1": {
+                "title": "Check what’s left.",
+                "text": "See translation progress before you send readers the link."
+              }
+            }
+          }
+        }
+      },
+      "forum": {
+        "add": {
+          "title": "Add Forum to <mark>your VitNode app</mark>",
+          "caption": "Give Tabby a reaction. He’s been answering questions all day.",
+          "first_step": "Open Forums in AdminCP and create your first board.",
+          "text": "Pick your starting point. Ask your AI agent or follow the steps yourself.",
+          "faq": {
+            "accounts": {
+              "question": "Do members need a second account?",
+              "answer": "No. They can post with the VitNode account they already use in your app."
+            },
+            "private": {
+              "question": "Can I keep a board private?",
+              "answer": "Yes. Choose which roles can read or post in each board. Check access as a guest before sharing the link."
+            },
+            "ai": {
+              "question": "Do I need an AI provider?",
+              "answer": "No. Members can start topics and reply without AI. Connect a provider if you want AI features such as translation."
+            }
+          }
+        },
+        "hero": {
+          "install": "Install Forum",
+          "lead": "Give members a place to ask questions and find past answers. Your support team can retire a few keyboard shortcuts.",
+          "line1": "A forum for",
+          "line2": "your customers.",
+          "live": "Try the forum"
+        },
+        "included": {
+          "title": "What Forum gets from VitNode",
+          "text": "Forum uses the accounts, permissions and search already in your VitNode app.",
+          "items": {
+            "seo": {
+              "title": "Sitemap",
+              "text": "Public topics appear in your sitemap so search engines can find them."
+            },
+            "account": {
+              "title": "Sign-in",
+              "text": "Members can use passkeys or a sign-in provider you enable."
+            },
+            "vip": {
+              "title": "Private boards",
+              "text": "Give customers or paid members access by role. Connect Stripe for checkout."
+            },
+            "live": {
+              "title": "Live replies",
+              "text": "Members can follow topics and get updates without wearing out the refresh key."
+            },
+            "compliance": {
+              "title": "Activity history",
+              "text": "Check previous versions and see which moderator changed a discussion."
+            },
+            "agents": {
+              "title": "Custom fields",
+              "text": "Ask your coding agent to add a product field to support topics using the Content Engine."
+            }
+          }
+        },
+        "migration": {
+          "title": "Give your support inbox <mark>a break</mark>",
+          "alternative": "Separate chat or forum",
+          "vitnode": "VitNode Forum",
+          "lead": "A customer asks how to reset a device. Your team replies once. The next customer can find that answer before opening a ticket.",
+          "rows": {
+            "0": {
+              "criterion": "Support time",
+              "alternative": "The same question lands in different channels.",
+              "vitnode": "Related topics appear as members type a question."
+            },
+            "1": {
+              "criterion": "Visibility",
+              "alternative": "A good answer in a private chat stays there.",
+              "vitnode": "Publish useful discussions on your domain and keep customer boards private."
+            },
+            "2": {
+              "criterion": "Member access",
+              "alternative": "New customers may need a second invite and login.",
+              "vitnode": "Use the same account and roles as the rest of your app."
+            },
+            "3": {
+              "criterion": "Running costs",
+              "alternative": "A hosted community can mean another monthly subscription.",
+              "vitnode": "No VitNode license fee, even as the forum grows."
+            }
+          }
+        },
+        "other": {
+          "line": "Turn a great answer into a guide. Your members can comment with the same account.",
+          "link": "Explore Blog"
+        },
+        "pair": {
+          "eyebrow": "Community tools",
+          "title": "Keep the conversation going. <mark>Even across languages.</mark>",
+          "text": "Give moderators the right tools and let members read replies in their own language.",
+          "cards": {
+            "moderation": {
+              "eyebrow": "Moderation",
+              "title": "Share the work. <mark>Keep the admin keys.</mark>",
+              "lead": "Let regulars look after their corner of the forum. You choose which boards they can manage.",
+              "features": {
+                "scope": {
+                  "title": "Scoped moderators",
+                  "text": "Assign a moderator to one subforum or an entire branch without handing over AdminCP keys."
+                },
+                "warnings": {
+                  "title": "Warning points & auto-bans",
+                  "text": "Set a limit for warning points and choose how long a suspension lasts."
+                },
+                "pin": {
+                  "title": "Keep topics tidy",
+                  "text": "Require moderator approval on sensitive boards, pin announcements, close solved threads or move misplaced topics."
+                }
+              }
+            },
+            "languages": {
+              "eyebrow": "AI translations",
+              "title": "One conversation. <mark>In your language.</mark>",
+              "lead": "Try switching the language of this reply. Everyone stays in the same discussion.",
+              "demo": {
+                "note": "Saved translations can be reused by the next reader.",
+                "switch": "Read the reply in"
+              },
+              "features": {
+                "translate": {
+                  "title": "Reuse translations",
+                  "text": "VitNode can reuse a saved translation instead of asking the AI again for every reader."
+                },
+                "ask": {
+                  "title": "Quick Ask in the editor",
+                  "text": "Members highlight a sentence in the composer to proofread, shorten or de-escalate a spicy reply before posting."
+                },
+                "budget": {
+                  "title": "Spending limits",
+                  "text": "Set a monthly budget and decide how many AI points each member role gets."
+                }
+              }
+            }
+          }
+        },
+        "stage": {
+          "overview": "Pick a view to explore the forum, from the first question to the last reply.",
+          "highlights": {
+            "feed": {
+              "label": "Feed",
+              "caption": "Sort by recent activity, new posts or the most popular answers this week."
+            },
+            "tree": {
+              "label": "Boards",
+              "caption": "Group related forums so a question about espresso never gets lost in cold brew."
+            },
+            "points": {
+              "label": "Topics",
+              "caption": "Follow a question, join the discussion or give a helpful answer a few points."
+            },
+            "door": {
+              "label": "Covers",
+              "caption": "Give each forum its own cover and description. Members follow the ones they care about."
+            }
+          }
+        },
+        "cuts": {
+          "topicHeader": "The header of a topic in Cold brew: Iced filter coffee vs cold brew, 8 points, by Jonas Berg, 6 replies, with Share and Follow buttons.",
+          "feedCard": "A topic card in the feed: Roast log #3 in Home roasting by Dev Patel, 10 points, with the first lines of the post.",
+          "forumTree": "The tree of forums beside the feed: Community, Brewing, Gear and Beans & roasting with their subforums and a count on each row.",
+          "feedSort": "The feed sorting tabs Hot, New, Active and Top, with Top set to this week.",
+          "forumHeader": "The header of the Espresso forum: a cover photo, an icon, the description, 5 topics and 31 comments, and Follow and New topic buttons.",
+          "roles": "The roles table of the admin panel: Moderator, Administrator, Member and Guest, with the number of users in each.",
+          "adminNav": "The core group of the admin panel menu: Dashboard, System, Users, Staff, Moderation and Artificial Intelligence."
+        },
+        "chapters": {
+          "0": {
+            "label": "Replies",
+            "headline": "Bring the right person into the thread.",
+            "body": "A customer asks why their first espresso tastes sour. You know a member who tested that exact grinder last week.",
+            "link": "See how replies work",
+            "recording": "Mention a member by name in a comment reply",
+            "details": {
+              "0": {
+                "title": "Type @ and start a name.",
+                "text": "Pick the member from the suggestions without leaving your reply."
+              },
+              "1": {
+                "title": "Keep the answer together.",
+                "text": "Replies sit under the comment they answer, ready for the next person with the same grinder."
+              }
+            }
+          },
+          "1": {
+            "label": "Discovery",
+            "headline": "Which questions need you today?",
+            "body": "Start with New to spot a question that just came in. Switch to Hot to see where reactions and replies are piling up. Members can follow a single forum for the topics they care about.",
+            "link": "Explore the feed"
+          },
+          "2": {
+            "label": "Access",
+            "headline": "A public help desk and a private beta.",
+            "body": "Keep troubleshooting open to everyone. Give beta testers their own forum for screenshots and early feedback. Set access on the parent so new discussions inherit the same rules.",
+            "link": "Set up a private forum"
+          },
+          "3": {
+            "label": "Moderators",
+            "headline": "Let your experts run their own corner.",
+            "body": "Ask a regular to moderate the roasting forum. Choose the actions they can take there and leave the rest of the site in your team’s hands.",
+            "link": "Assign a moderator"
+          },
+          "4": {
+            "label": "Reports",
+            "headline": "Someone edited the evidence. Now what?",
+            "body": "A member flags an ad hiding in a reply. The author changes it before your team can take a look.",
+            "link": "Review a report",
+            "recording": "Inspect the saved snapshot of a reported comment",
+            "details": {
+              "0": {
+                "title": "Open the snapshot.",
+                "text": "Read the comment as it appeared when the report came in."
+              },
+              "1": {
+                "title": "Leave a note.",
+                "text": "Tell the next moderator what changed and who’s handling it."
+              }
+            }
+          }
+        }
+      },
+      "hub": {
+        "hero": {
+          "line1": "VitNode plugins",
+          "line2": "for your app.",
+          "lead": "Forum and Blog share your existing accounts and admin panel. Build the next plugin with your AI agent.",
+          "browse": "Browse plugins",
+          "build": "Build your own",
+          "official": "Official plugins",
+          "install": "Install {name}"
+        },
+        "what": {
+          "title": "What changes when you install Blog?",
+          "parts_label": "What comes with a plugin",
+          "parts": {
+            "pages": {
+              "title": "Public pages",
+              "text": "Add Blog to your menu. Readers can browse categories and open individual articles.",
+              "chip": "The blog, in the menu"
+            },
+            "publishing": {
+              "title": "Publishing tools",
+              "text": "Editors write drafts and schedule posts in the Blog section of AdminCP.",
+              "chip": "One section per plugin"
+            },
+            "profiles": {
+              "title": "Member profiles",
+              "text": "Members can comment with the profile they already use on your forum.",
+              "chip": "One profile"
+            }
+          }
+        },
+        "integrations": {
+          "title": "Choose your providers.",
+          "lead": "Set up payments, email, storage and search in VitNode. Every plugin can use the same configuration.",
+          "items": {
+            "stripe": "Take one-time payments with Stripe Checkout.",
+            "resend": "Send sign-in links from your domain.",
+            "s3": "Store uploads in Amazon S3 or Cloudflare R2.",
+            "elasticsearch": "Search across posts and articles."
+          }
+        },
+        "builder": {
+          "title": "Give your agent a plugin brief.",
+          "lead": "Pick an example to preview it. Edit the prompt for your AI agent or generate the plugin files yourself.",
+          "examples": "Example plugins",
+          "method": "Build method",
+          "ai_prompt": "AI prompt",
+          "generator": "Generator",
+          "interactive": "Interactive example",
+          "edit_prompt": "Edit your prompt",
+          "copy_prompt": "Copy prompt",
+          "prompt_copied": "Prompt copied",
+          "agent_docs": "Docs for agents",
+          "copy_manually": "Select the prompt above and copy it manually.",
+          "name": "Plugin name",
+          "name_invalid": "Enter a name with letters or numbers.",
+          "generator_note": "Run this from your VitNode workspace to create a starter plugin. You add the features.",
+          "first_plugin": "Build your first plugin",
+          "package_manager": "Package manager",
+          "copied": "Copied",
+          "copy_command": "Copy the command that creates the plugin"
+        },
+        "ideas": {
+          "voting": {
+            "label": "Feature voting",
+            "admin1": "Ideas",
+            "admin2": "Statuses"
+          },
+          "events": {
+            "label": "Events & RSVP",
+            "admin1": "Events",
+            "admin2": "Attendees"
+          },
+          "jobs": {
+            "label": "Job board",
+            "admin1": "Openings",
+            "admin2": "Waiting for review"
+          },
+          "changelog": {
+            "label": "Changelog",
+            "admin1": "Releases",
+            "admin2": "Followers"
+          }
+        },
+        "sidebar": {
+          "dashboard": "Dashboard",
+          "system": "System",
+          "users": "Users",
+          "staff": "Staff",
+          "moderation": "Moderation",
+          "ai": "Artificial Intelligence"
+        },
+        "preview": {
+          "label": "Preview",
+          "views": {
+            "public": "Public page",
+            "admin": "Admin panel"
+          },
+          "new": "New",
+          "admin_label": "Admin panel with the {name} plugin, as an example",
+          "staff_only": "Staff see this screen only with the plugin’s permissions.",
+          "status": {
+            "approved": "Approved",
+            "draft": "Draft",
+            "published": "Published",
+            "waiting": "Waiting"
+          },
+          "voting": {
+            "title": "Ideas",
+            "sort": "Most votes first",
+            "upvote": "Upvote {title}",
+            "note": "Upvote an idea above, then switch to Admin panel to see the live vote count sync.",
+            "status": {
+              "planned": "Planned",
+              "in_progress": "In progress",
+              "shipped": "Shipped"
+            },
+            "items": {
+              "offline": "Offline mode for mobile",
+              "emails": "Dark mode for emails",
+              "export": "Export members to CSV"
+            }
+          },
+          "events": {
+            "month": "May",
+            "meetup": "Spring meetup",
+            "place": "Café Główna, Kraków · 18:00",
+            "seats": "{taken} of {seats} seats taken",
+            "in": "You’re in",
+            "going": "Going",
+            "workshop": "Latte art workshop",
+            "workshop_date": "Jun 2",
+            "roasting": "Roasting night",
+            "roasting_date": "Jun 19",
+            "note": "Click Going and flip to Admin panel — seats update live."
+          },
+          "jobs": {
+            "title": "Open roles",
+            "approved_by": "Approved by moderators",
+            "by": "posted by {name}",
+            "save": "Save {title}",
+            "note": "A new role waits in the admin panel until a moderator approves it.",
+            "head_roaster": "Head roaster",
+            "approved_saved": "Approved · {count} saved",
+            "items": {
+              "trainer": {
+                "title": "Barista trainer",
+                "place": "Kraków · Full time"
+              },
+              "manager": {
+                "title": "Community manager",
+                "place": "Remote · Part time"
+              },
+              "assistant": {
+                "title": "Roastery assistant",
+                "place": "Gdańsk · Full time"
+              }
+            }
+          },
+          "changelog": {
+            "date": "May 12",
+            "title": "Offline drafts and faster search",
+            "drafts": "Drafts save on your device when the connection drops.",
+            "search": "Search answers in half the time.",
+            "react": "React with a thumbs up",
+            "follow": "Follow",
+            "following": "Following",
+            "fixes": "Bug fixes",
+            "fixes_date": "Apr 28",
+            "polls": "Polls in topics",
+            "polls_date": "Apr 9",
+            "note": "Followers get a notification for each new release."
+          }
+        },
+        "install": {
+          "title": "Install a plugin",
+          "pick": "Plugin to install",
+          "agent": "Ask your AI agent",
+          "agent_lead": "Open your VitNode project in your coding agent. Paste this prompt and review the changes.",
+          "copy_prompt": "Copy prompt",
+          "manual": "Set up manually",
+          "copy": "Copy {command}",
+          "guide": "Read the {name} guide",
+          "steps": {
+            "install": "Install the package in your app.",
+            "register": "Register {name} in the web and API configs.",
+            "generate": "Generate the migration in your API project.",
+            "review": "Review the migration, then apply it.",
+            "restart": "Restart your app and open AdminCP."
+          }
+        },
+        "benefits": {
+          "title": "Who can read Kiti’s post?",
+          "lead": "Use your app’s member roles to decide who gets access. Readers can translate the post without leaving the page.",
+          "guide": "Read the plugin guide",
+          "members": "Visible to members",
+          "everyone": "Visible to everyone",
+          "members_only": "Members only",
+          "translate": "Translate",
+          "show_original": "Show original",
+          "post": {
+            "original": "Kot tu rządzi.",
+            "original_lang": "pl",
+            "translated": "The cat is in charge.",
+            "translated_lang": "en"
+          }
+        }
+      },
+      "page": {
+        "stage": {
+          "label": "Plugin screenshots",
+          "all": "All",
+          "preview": "{name} preview",
+          "all_plugins": "All plugins",
+          "why": "Why switch to VitNode?"
+        },
+        "compare": {
+          "changes": "What changes",
+          "fees": "VitNode charges no license fee or sales commission. Hosting, payment processing and optional AI services cost extra.",
+          "steps": "See setup steps"
+        },
+        "languages": {
+          "show_original": "Show original",
+          "time": "2 hours ago",
+          "written": "Written in {language}",
+          "translated": "Automatically translated from {language}",
+          "original": "The original, in {language}",
+          "default": "Default language, x-default",
+          "own_address": "Its own address"
+        },
+        "pets": {
+          "knock": "Let Kiti knock the draft off the buttons",
+          "react": "Pet Kiti to give this page a reaction",
+          "reactions": "Reactions: {count}"
+        },
+        "add": {
+          "eyebrow": "How to install",
+          "scenario": "Setup scenario",
+          "paths": {
+            "existing": "Existing app",
+            "new": "New app"
+          },
+          "agent": "Ask your AI agent",
+          "copy_prompt": "Copy prompt",
+          "manual": "Manual setup",
+          "copied": "Command copied",
+          "copy": "Copy {command}",
+          "create": "Create your app, then open its folder.",
+          "open": "Open your VitNode project. Back up your database before changing it.",
+          "install": "Install in the web app and any separate API app.",
+          "register": "<guide>Register the web and API plugins</guide> in their respective config files.",
+          "generate": "Generate the migration in the API project.",
+          "review": "Review it before applying it.",
+          "restart": "Restart your app.",
+          "guide": "Read the {name} guide",
+          "source": "Source on GitHub"
+        },
+        "similar": {
+          "title": "Has someone asked this before?",
+          "lead": "Start typing a topic or pick an example. Members see related discussions before they post the same question again.",
+          "presets_label": "Sample member questions",
+          "presets": {
+            "stripe": "stripe vip role",
+            "sso": "microsoft sso",
+            "cold_brew": "cold brew ratio"
+          },
+          "visit": "Visit the forum",
+          "field": "New topic title",
+          "placeholder": "Type a question, e.g. stripe vip role…",
+          "found_title": "Similar topics",
+          "found": "Found a match",
+          "points": "{count, plural, one {+# point} other {+# points}}",
+          "empty": "No matches yet. Start a new discussion.",
+          "empty_hint": "Try “stripe”, “microsoft”, “roles” or “cold brew”.",
+          "topics": {
+            "stripe": {
+              "title": "Unlocking a VIP subforum automatically after Stripe Checkout",
+              "forum": "Billing & Stripe",
+              "keywords": "stripe webhook role vip paid checkout cut",
+              "solved": "Solved 2 weeks ago"
+            },
+            "cold_brew": {
+              "title": "Iced filter coffee vs cold brew: best grind size and ratio?",
+              "forum": "Cold brew",
+              "keywords": "cold brew ratio grind filter iced coffee",
+              "solved": "Answered 3 weeks ago"
+            },
+            "sso": {
+              "title": "Enabling Microsoft, Slack and Discord SSO alongside Passkeys",
+              "forum": "SSO & Passkeys",
+              "keywords": "sso microsoft slack discord passkey login",
+              "solved": "Solved last week"
+            },
+            "moderators": {
+              "title": "Scoping moderator permissions and warning points to one subforum",
+              "forum": "Moderation",
+              "keywords": "role roles moderator permission approve spam",
+              "solved": "Answered 1 month ago"
+            }
+          }
+        },
+        "editor": {
+          "title": "Review a draft before it goes live.",
+          "lead": "Try an AI rewrite or translate a paragraph in this sample article.",
+          "read_blog": "Read the blog",
+          "tools": "Editorial tool",
+          "tabs": {
+            "review": "Review",
+            "translate": "Translate",
+            "checks": "Checks"
+          },
+          "review": {
+            "title": "A shorter opening",
+            "applied": "Applied",
+            "suggestion": "Suggestion",
+            "before": "“In order to prepare cold brew, it is necessary to leave the coffee in the fridge for twelve hours.”",
+            "after": "“For cold brew, steep the coffee in the fridge for twelve hours.”",
+            "note": "Your draft, your call.",
+            "apply": "Apply rewrite",
+            "undo": "Undo fix"
+          },
+          "translate": {
+            "title": "Cold brew season",
+            "saved": "Saved translations",
+            "base": "Base",
+            "missing_title": "Missing title",
+            "changed": "Original changed",
+            "ready": "Ready",
+            "missing": "Missing",
+            "outdated": "Outdated",
+            "note": "Readers see the saved translation.",
+            "simulate": "Simulate edit",
+            "run": "Translate"
+          },
+          "checks": {
+            "title": "Before publishing",
+            "needs_review": "Needs review",
+            "headline": "The headline fits the recommended length.",
+            "cover": "The article has a cover image.",
+            "alt": "The cover has a description in each language.",
+            "up_to_date": "All translations are up to date.",
+            "stale": "The Polish title is missing. German needs an update.",
+            "next_review": "Review the translated titles before scheduling your story.",
+            "next_translate": "Open Translate to fill in the missing fields."
+          }
+        }
+      }
+    },
+    "solutions": {
+      "names": {
+        "ai": "AI for community apps",
+        "security": "Community security",
+        "moderation": "Content moderation",
+        "deployment": "Deployment and hosting",
+        "members": "Member accounts and profiles",
+        "gaming-guild": "Gaming guild hub",
+        "help-center": "Help center",
+        "membership-site": "Membership site",
+        "multilingual-magazine": "Multilingual magazine",
+        "open-source-hub": "Open-source hub"
+      },
+      "meta": {
+        "descriptions": {
+          "ai": "Build VitNode plugins with an AI coding agent. Give editors writing tools, translate public posts once per language and set monthly limits on model spending.",
+          "security": "See how VitNode separates member and admin sessions, supports passkeys and lets you give moderators and editors access to the tools they need.",
+          "moderation": "Filter unwanted posts before publication, review reports with the original content and give moderators access to the areas they manage in VitNode.",
+          "deployment": "Plan a VitNode deployment with Docker, Node.js, Bun or Cloudflare. Choose where to run your app, store uploads and check services before launch.",
+          "members": "Connect member profiles, mentions, follows and notification preferences across your VitNode plugins with one account.",
+          "gaming-guild": "Build a guild or clan hub with VitNode: Discord sign-in, ranks as roles, live announcements, events as a plugin and a multilingual roster. Open source.",
+          "help-center": "Build a help center with VitNode: articles as content types, site-wide search, editor and reviewer roles, real-time updates and SSO. Open source.",
+          "membership-site": "Build a membership site with VitNode: blog posts, tiers as roles, members-only content, social sign-in and real-time updates on your own domain. Open source.",
+          "multilingual-magazine": "Run a multilingual magazine with VitNode: per-field translations, editorial roles, scheduled publishing, hreflang, sitemaps and search in every language.",
+          "open-source-hub": "Build a home for your open-source project with VitNode: release notes, guides, contributor roles, Discord sign-in, real-time updates and agent-readable docs."
+        },
+        "title": "{name} - Solutions"
+      },
+      "tours": {
+        "help-center": {
+          "label": "Customer support",
+          "title": "Answer once. Help the next hundred.",
+          "body": "Turn a great reply into a guide. The next customer can find the fix before they open a ticket.",
+          "steps": {
+            "0": "Spot a repeat question",
+            "1": "Write a guide",
+            "2": "Share the link"
+          }
+        },
+        "membership-site": {
+          "label": "Memberships",
+          "title": "Give regulars the first look.",
+          "body": "Open a preview to your supporters before everyone else. Their member role doubles as a backstage pass.",
+          "steps": {
+            "0": "Sign in",
+            "1": "Set up member roles",
+            "2": "Show a role on a profile"
+          }
+        },
+        "open-source-hub": {
+          "label": "Product feedback",
+          "title": "Keep the conversation going after launch.",
+          "body": "Publish release notes where people can discuss them. See what worked, what broke and what to build next.",
+          "steps": {
+            "0": "Review drafts",
+            "1": "Publish release notes",
+            "2": "Read feedback"
+          }
+        },
+        "gaming-guild": {
+          "label": "Gaming",
+          "title": "Never lose raid night to the chat scroll.",
+          "body": "Let players join with Discord. Keep the plan in one place and send a reminder to the one friend who’s always late.",
+          "steps": {
+            "0": "Sign in with Discord",
+            "1": "Organize announcements",
+            "2": "Send a reminder"
+          }
+        },
+        "multilingual-magazine": {
+          "label": "Publishing",
+          "title": "One newsroom. Every language.",
+          "body": "Keep translations next to the original. Editors can check drafts and publish each story without chasing files across inboxes.",
+          "steps": {
+            "0": "Switch languages",
+            "1": "Check drafts",
+            "2": "Read the published story"
+          }
+        }
+      },
+      "pages": {
+        "ai": {
+          "title1": "Your agent has",
+          "title2": "better things to do.",
+          "lead": "Give your coding agent a smaller job. Start with VitNode’s accounts, permissions and publishing tools, then ask it to build your plugin.",
+          "action": "Build a prompt",
+          "lab": "What can your agent skip?",
+          "questions": {
+            "0": {
+              "question": "Does VitNode pay for my coding agent?",
+              "answer": "Your coding agent has its own bill. AdminCP budgets cover the AI actions your application runs through VitNode."
+            },
+            "1": {
+              "question": "How many tokens will I save?",
+              "answer": "The homepage illustrates a Content Engine task with 2,800 lines written from scratch or 35 lines of plugin configuration. At ten tokens per line plus 2,700 shared context tokens, that works out to 30,700 versus 3,050. This is a worked example, not a measured agent run. It excludes the public pages, retries and tool output."
+            },
+            "2": {
+              "question": "Can I ship without an AI provider?",
+              "answer": "Yes. Accounts, content types and the admin panel work without a model. Connect a provider if you want to run AI actions in the app."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "AI actions",
+              "headline": "Teach the editor your house rules.",
+              "body": "Ask your coding agent to build a feature once. Let the people who use it fine-tune the instructions in AdminCP. Blog already includes an AI review for articles.",
+              "link": "Configure an AI action",
+              "recording": "Add editorial instructions to a Blog article review",
+              "details": {
+                "0": {
+                  "title": "Pick the task.",
+                  "text": "Open the review action to choose a model and a fallback for your editorial team."
+                },
+                "1": {
+                  "title": "Give it a brief.",
+                  "text": "Ask the reviewer to flag missing sources and unclear claims before an article goes live."
+                }
+              }
+            },
+            "1": {
+              "label": "Writing",
+              "headline": "Compare edits before you accept them.",
+              "body": "Give editors access to Quick Ask. They can select a paragraph, ask for a clearer version and compare it with the original while the rest of the draft stays in view. Even the good jokes get an undo button.",
+              "link": "Set up Quick Ask"
+            },
+            "2": {
+              "label": "Translation",
+              "headline": "Reuse translations for the next reader.",
+              "body": "When a reader translates a public post into Polish, VitNode can save the result. The next reader gets the same translation without another model call, unless the post changes.",
+              "link": "See how translations work"
+            },
+            "3": {
+              "label": "Usage",
+              "headline": "Which feature ate the budget?",
+              "body": "Look at the actions your app runs. Compare the cost of reviewing drafts with translating posts, then use the run history to decide where a smaller model could do the job.",
+              "link": "Explore usage reports"
+            },
+            "4": {
+              "label": "Budgets",
+              "headline": "Keep a busy week within budget.",
+              "body": "Set a monthly ceiling for the AI actions your app runs through VitNode. Your coding agent stays on its own bill.",
+              "link": "Plan an AI budget",
+              "recording": "Set a monthly site budget in AI settings",
+              "details": {
+                "0": {
+                  "title": "Reserve before a call.",
+                  "text": "VitNode checks the maximum cost first, then settles the actual cost when the provider responds."
+                },
+                "1": {
+                  "title": "Give translations a limit.",
+                  "text": "When that allowance runs out, readers can still open translations you’ve already paid for."
+                }
+              }
+            }
+          }
+        },
+        "security": {
+          "title1": "Give your team",
+          "title2": "the right keys.",
+          "lead": "Let editors publish, moderators resolve reports and members sign in with a passkey. You decide who gets into AdminCP.",
+          "action": "Try the roles",
+          "lab": "Who can do what?",
+          "questions": {
+            "0": {
+              "question": "What if someone loses a laptop?",
+              "answer": "End access for the missing device from the device list. The member can stay signed in on their phone."
+            },
+            "1": {
+              "question": "Can a social login open AdminCP?",
+              "answer": "No. A social sign-in creates a public member session. Opening AdminCP requires a separate administrator sign-in."
+            },
+            "2": {
+              "question": "Will these example roles match my site?",
+              "answer": "The preview shows one possible policy. Your team configures roles and staff permissions for the work people actually do."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Passkeys",
+              "headline": "Let the screen lock do the work.",
+              "body": "A customer comes back to check an order. They remember exactly what they bought. The password? Less so.",
+              "link": "Try a passkey",
+              "recording": "Find the passkey option in Security settings",
+              "details": {
+                "0": {
+                  "title": "Set up once.",
+                  "text": "Members add a passkey in Security settings and confirm it with their device."
+                },
+                "1": {
+                  "title": "Sign in on return.",
+                  "text": "A fingerprint, face scan or device PIN can get them back to their account."
+                }
+              }
+            },
+            "1": {
+              "label": "Roles",
+              "headline": "Start with the job description.",
+              "body": "A writer might also teach a course. Give them a primary role and add the extra roles they need. Choose staff permissions separately when it’s time for them to manage other people’s work.",
+              "link": "See how roles combine"
+            },
+            "2": {
+              "label": "Staff access",
+              "headline": "An editor needs the keys to the newsroom.",
+              "body": "Choose which tools each administrator can open. An editor can manage articles while someone else looks after accounts. AdminCP requires its own sign-in, even for a member already browsing the site.",
+              "link": "Set staff permissions"
+            },
+            "3": {
+              "label": "Moderators",
+              "headline": "Give a volunteer one room to run.",
+              "body": "A moderator can handle reports in the product feedback area from the public site. Limit their permissions to selected categories so a second team can look after private discussions.",
+              "link": "Limit a moderator’s scope"
+            },
+            "4": {
+              "label": "Devices",
+              "headline": "Lost laptop. Still got your phone?",
+              "body": "End the missing laptop’s sessions from another device. Leave the phone signed in so the member can keep working.",
+              "link": "Understand sessions",
+              "recording": "Open the sign-out confirmation for a single device",
+              "details": {
+                "0": {
+                  "title": "One device at a time.",
+                  "text": "Revoking a device ends both its public and AdminCP sessions."
+                },
+                "1": {
+                  "title": "Separate sign-ins.",
+                  "text": "A social login opens the member site. Administrators sign in again to manage the app."
+                }
+              }
+            }
+          }
+        },
+        "moderation": {
+          "title1": "Catch spam",
+          "title2": "before it goes live.",
+          "lead": "Hold suspicious posts for review. Moderators can read the original report alongside the discussion and decide what to publish.",
+          "action": "Review the queue",
+          "lab": "Would you let Kiti post that?",
+          "questions": {
+            "0": {
+              "question": "Can I review a post before anyone sees it?",
+              "answer": "Yes. A matching filter rule can send a submission to the approval queue. A moderator decides whether to approve or reject it."
+            },
+            "1": {
+              "question": "What if the author edits the post?",
+              "answer": "The report keeps a server-side snapshot of the original content alongside the reason for the report."
+            },
+            "2": {
+              "question": "Can a custom plugin use reporting?",
+              "answer": "Yes. Enable reports on the content type and configure the relevant moderator permissions. The plugin can then use the shared reporting workflow."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Filters",
+              "headline": "“Crypto giveaway” can wait.",
+              "body": "Paste a sample reply into the word filter. See which phrase triggers a rule and whether the post would reach readers or go to a moderator.",
+              "link": "Set up posting rules",
+              "recording": "Test a sample post against the word filter",
+              "details": {
+                "0": {
+                  "title": "Choose a response.",
+                  "text": "Mask a match, hold the post for review or refuse the submission."
+                },
+                "1": {
+                  "title": "Go easy on newcomers.",
+                  "text": "Limit links for new members while leaving ordinary questions open."
+                }
+              }
+            },
+            "1": {
+              "label": "Approvals",
+              "headline": "Let the good ones through.",
+              "body": "Open the pending post and read the full submission. Approve a genuine question so others can answer it, or reject it and tell the author what needs to change.",
+              "link": "Work through the queue"
+            },
+            "2": {
+              "label": "Teamwork",
+              "headline": "Pick up where the last shift left off.",
+              "body": "The board separates new reports from work in progress. Assign a report to a teammate and leave an internal note so they can see what you’ve already checked.",
+              "link": "Follow a report"
+            },
+            "3": {
+              "label": "Warnings",
+              "headline": "Make the consequence clear.",
+              "body": "Choose a reason and preview what the warning will do before you send it. Include a message for the member and a separate note for your team. Made a mistake? A moderator with permission can revoke it.",
+              "link": "Preview a warning"
+            },
+            "4": {
+              "label": "Snapshots",
+              "headline": "An edit can’t rewrite the report.",
+              "body": "Someone flagged a coffee grinder ad in the comments. By the time a moderator opens it, the author may have changed the wording.",
+              "link": "Investigate a report",
+              "recording": "Inspect the saved snapshot of a reported comment",
+              "details": {
+                "0": {
+                  "title": "Open the report.",
+                  "text": "Read the reason and see which comment the reader flagged."
+                },
+                "1": {
+                  "title": "Check the original.",
+                  "text": "The full snapshot preserves the text as it appeared when the reader reported it."
+                }
+              }
+            }
+          }
+        },
+        "deployment": {
+          "title1": "Where will your",
+          "title2": "app run?",
+          "lead": "Deploy VitNode on your own server or use a managed platform. See where the app, database and uploads will live before you commit.",
+          "action": "Plan a deployment",
+          "lab": "Where will your app run?",
+          "questions": {
+            "0": {
+              "question": "Can I use a VPS I already have?",
+              "answer": "Yes. Run a Node.js or Bun app on a compatible server, or use Docker. You will also need PostgreSQL, storage and a plan for backups."
+            },
+            "1": {
+              "question": "Do I need Redis?",
+              "answer": "A single self-hosted instance can run without Redis. Shared cache requirements depend on the target and number of instances."
+            },
+            "2": {
+              "question": "What changes when I switch providers?",
+              "answer": "Your app code and plugins travel with you. Plan the data transfer, storage, scheduled work, environment settings and DNS for the new host."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Service checks",
+              "headline": "Can the new server handle an upload?",
+              "body": "Before launch, open the Debug Panel in AdminCP. Check which plugins made it into the build and see which services the running app can use.",
+              "link": "Explore the Debug Panel",
+              "recording": "Check installed plugins and open the storage test",
+              "details": {
+                "0": {
+                  "title": "Inspect the installation.",
+                  "text": "Review plugin versions and check whether email and file storage are configured."
+                },
+                "1": {
+                  "title": "Try a real file.",
+                  "text": "Open Test storage to upload a sample image through the configured adapter."
+                }
+              }
+            },
+            "1": {
+              "label": "Hosting",
+              "headline": "Put that spare server to work.",
+              "body": "Start with a compatible VPS, PostgreSQL and a reverse proxy. Run the app with Node.js or Bun, or package it with Docker. Keep your database and uploads safe across releases.",
+              "link": "Deploy on your server"
+            },
+            "2": {
+              "label": "Releases",
+              "headline": "Take a real draft through a release.",
+              "body": "Run migrations against your staging database. Save an article with a cover image, roll out a fresh build and open it again. It’s a quick way to catch a missing table or a file left on a temporary disk.",
+              "link": "Read the Docker guide"
+            },
+            "3": {
+              "label": "Integrations",
+              "headline": "Check the first email before launch.",
+              "body": "Connect an email adapter and send a test message from your deployed environment. Try an account flow with a real inbox so you can catch sender or delivery issues while the site is still quiet.",
+              "link": "Set up email delivery"
+            },
+            "4": {
+              "label": "Uploads",
+              "headline": "Keep the files when servers change.",
+              "body": "Search Files for a familiar image after a deploy. Open its metadata to check the dimensions and see which content type uses it.",
+              "link": "Connect a bucket",
+              "recording": "Find an uploaded image and inspect its metadata",
+              "details": {
+                "0": {
+                  "title": "On one server.",
+                  "text": "Point local storage at a persistent disk and include it in your backup plan."
+                },
+                "1": {
+                  "title": "Across instances.",
+                  "text": "Use the S3 adapter with a shared bucket on AWS S3 or Cloudflare R2. Plan a separate transfer for existing files."
+                }
+              }
+            }
+          }
+        },
+        "members": {
+          "title1": "One profile for",
+          "title2": "every plugin.",
+          "lead": "A reader comments on an article, gets a reply and comes back for the conversation. One VitNode account follows them across your plugins.",
+          "action": "Meet a member",
+          "lab": "What brings someone back?",
+          "questions": {
+            "0": {
+              "question": "Does each plugin need a new account?",
+              "answer": "No. Forum and Blog share the host’s accounts. Your own plugin can use the same member identity and roles."
+            },
+            "1": {
+              "question": "Can I add a portfolio to a profile?",
+              "answer": "Yes. A custom plugin can add a profile tab and load that member’s projects, listings or courses."
+            },
+            "2": {
+              "question": "Will members get every email?",
+              "answer": "Members choose their notification preferences. A plugin specifies who should receive an update and must respect access to the content."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Mentions",
+              "headline": "Know someone who can help?",
+              "body": "A reader is struggling with espresso. Open a reply, type @Leo and pick Leo Martins from the suggestions. Now you can ask about the grind without losing the thread.",
+              "link": "Explore mentions",
+              "recording": "Mention a reader by name in a comment reply",
+              "details": {
+                "0": {
+                  "title": "Type a name.",
+                  "text": "Enter @ and the first few letters in a rich text field, then pick the right person."
+                },
+                "1": {
+                  "title": "Keep private replies private.",
+                  "text": "A mention only notifies someone once they can read the post."
+                }
+              }
+            },
+            "1": {
+              "label": "Profiles",
+              "headline": "Give good work a home.",
+              "body": "A helpful answer is the start of a reputation. Show the author’s activity on their profile and add a tab from your own plugin for courses, articles or a portfolio.",
+              "link": "Add a profile tab"
+            },
+            "2": {
+              "label": "Conversations",
+              "headline": "Give a good question a second life.",
+              "body": "Let a reader follow a discussion while they wait for the answer. When someone replies, the notification takes them back to the conversation. The next reader can find the whole exchange.",
+              "link": "Enable follows"
+            },
+            "3": {
+              "label": "Preferences",
+              "headline": "One inbox across your plugins.",
+              "body": "A comment on a lesson and a reply to a support thread can land under the same bell. Register each notification type so members can choose which updates they want.",
+              "link": "Explore notification settings"
+            },
+            "4": {
+              "label": "Email",
+              "headline": "A reason to return. At their pace.",
+              "body": "Open Mentions to see where a notification goes. A member can choose a different delivery schedule for mentions, replies and new followers when email is enabled.",
+              "link": "Configure digests",
+              "recording": "Inspect notification channels for mentions and followers",
+              "details": {
+                "0": {
+                  "title": "Send it now.",
+                  "text": "Deliver a reply straight away when someone is waiting for help."
+                },
+                "1": {
+                  "title": "Save it for later.",
+                  "text": "Bundle lower-priority updates into a daily or weekly digest in the member’s time zone."
+                }
+              }
+            }
+          }
+        },
+        "gaming-guild": {
+          "title1": "Raid night.",
+          "title2": "Everyone got the memo.",
+          "lead": "Let players sign in with Discord, read the plan and find their squad. Give officers a private space to figure out who forgot the healer.",
+          "action": "See the guild",
+          "lab": "From Discord sign-in to a raid announcement",
+          "questions": {
+            "0": {
+              "question": "Can we keep Discord for voice chat?",
+              "answer": "Yes. Use Discord for the call and link to a persistent guild post with the time, roster and strategy."
+            },
+            "1": {
+              "question": "Will our Discord roles sync automatically?",
+              "answer": "Discord sign-in identifies the player. Syncing server ranks with VitNode roles needs a separate integration."
+            },
+            "2": {
+              "question": "Can players reserve a spot?",
+              "answer": "Players can reply to a topic. For class limits, waitlists and automatic sign-ups, add a raid plugin."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Officer chat",
+              "headline": "Keep the strategy in the guild.",
+              "body": "Prospective members can browse recruitment posts. The officers planning next week’s lineup need a quieter room.",
+              "link": "Set forum access",
+              "recording": "Change guest reading permissions in a forum",
+              "details": {
+                "0": {
+                  "title": "Set a boundary.",
+                  "text": "Choose who can read the forum before posting the plan."
+                },
+                "1": {
+                  "title": "Check the guest view.",
+                  "text": "Test it signed out and with a regular player account."
+                }
+              }
+            },
+            "1": {
+              "label": "Sign-in",
+              "headline": "One less password on raid night.",
+              "body": "Connect Discord as a sign-in provider. Players can use a familiar account, then build a guild profile on your site.",
+              "link": "Connect Discord"
+            },
+            "2": {
+              "label": "Ranks",
+              "headline": "A promotion that opens doors.",
+              "body": "Use a member role for the roster and an additional role for officers. When someone steps down, remove the extra role and check the rooms they can still see.",
+              "link": "Manage roles"
+            },
+            "3": {
+              "label": "Announcements",
+              "headline": "Put the plan where latecomers can find it.",
+              "body": "Start a topic with the time zone, meeting point and open spots. Everyone can read the latest plan and reply under the same post.",
+              "link": "Explore Forum"
+            },
+            "4": {
+              "label": "Reminders",
+              "headline": "A heads-up before the next run.",
+              "body": "Give players a way to follow the discussion and choose how they hear about replies and mentions.",
+              "link": "Explore notification preferences",
+              "recording": "Check delivery options for mentions and followers",
+              "details": {
+                "0": {
+                  "title": "Let players choose.",
+                  "text": "Show them where to manage notification channels."
+                },
+                "1": {
+                  "title": "Plan timed alerts separately.",
+                  "text": "Add a scheduled reminder in a plugin if you need a ping exactly an hour before the raid."
+                }
+              }
+            }
+          }
+        },
+        "help-center": {
+          "title1": "Answer once.",
+          "title2": "Help the next person.",
+          "lead": "Turn a support reply into a searchable guide. Publish it in your customer’s language and give them a place to ask the next question.",
+          "action": "Estimate time saved",
+          "lab": "How much time goes to repeat questions?",
+          "questions": {
+            "0": {
+              "question": "Do I have to install Forum?",
+              "answer": "No. You can start with articles in Blog. Add Forum for customer discussions or build a dedicated Guide type with the Content Engine."
+            },
+            "1": {
+              "question": "Can I translate an answer once?",
+              "answer": "Yes. Publish editorial translations or enable automatic translation for eligible public content. A saved translation can serve the next reader of that version."
+            },
+            "2": {
+              "question": "Will it connect to my ticketing tool?",
+              "answer": "A ticket sync needs a custom integration. The estimate above models questions that customers resolve themselves, without connecting to a ticketing system."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Search",
+              "headline": "One word can find the fix.",
+              "body": "A new barista types “dialing” and finds a step-by-step espresso guide alongside conversations about the same problem.",
+              "link": "Make guides searchable",
+              "recording": "Find an espresso guide through site search",
+              "details": {
+                "0": {
+                  "title": "Start with their words.",
+                  "text": "Borrow the phrasing from real support requests and write the steps underneath."
+                },
+                "1": {
+                  "title": "Check the result.",
+                  "text": "Index the guide for site search and try the same query from a customer account."
+                }
+              }
+            },
+            "1": {
+              "label": "Questions",
+              "headline": "Your inbox is an editorial calendar.",
+              "body": "When the same question turns up for the third time, you already have the outline. Ask what solved it, keep the useful steps and leave personal account details out of the public answer.",
+              "link": "Start a support discussion"
+            },
+            "2": {
+              "label": "Publishing",
+              "headline": "Turn one reply into a guide you can update.",
+              "body": "Start with an article in Blog or define a Guide with a product, version and steps. Enable revision history so an editor can compare changes and restore an earlier answer.",
+              "link": "Keep revision history"
+            },
+            "3": {
+              "label": "Discovery",
+              "headline": "Give the next reader a way in.",
+              "body": "Share a direct link in the original discussion. Add a useful description to the public guide so people searching outside your app can tell which product version the answer covers.",
+              "link": "Set up article metadata"
+            },
+            "4": {
+              "label": "Languages",
+              "headline": "Same product. Local instructions.",
+              "body": "Switch an article from English to Polish. Write the new title with the original close by and watch the translation checklist update as you go.",
+              "link": "Localize a guide",
+              "recording": "Enter a Polish title and check translation progress",
+              "details": {
+                "0": {
+                  "title": "Translate the steps.",
+                  "text": "Localize the title and instructions in each supported language."
+                },
+                "1": {
+                  "title": "Share the facts.",
+                  "text": "Keep the product and release number in shared fields so every translation refers to the same version."
+                }
+              }
+            }
+          }
+        },
+        "membership-site": {
+          "title1": "Give your regulars",
+          "title2": "a backstage pass.",
+          "lead": "Use roles to open private discussions, share an early preview or give supporters first access to your next release.",
+          "action": "Design access tiers",
+          "lab": "Who gets a first look?",
+          "questions": {
+            "0": {
+              "question": "Do memberships have to be paid?",
+              "answer": "No. Assign a role to invited readers, contributors or early testers and choose which content they can open."
+            },
+            "1": {
+              "question": "Can I sell a one-time pass?",
+              "answer": "VitNode supports one-time hosted checkout. Your plugin must check the confirmed payment and grant access. Recurring subscriptions require separate billing logic."
+            },
+            "2": {
+              "question": "What happens when someone leaves a tier?",
+              "answer": "Remove the role and check the member’s remaining permissions. Another role may still give them access to the same content."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Supporters",
+              "headline": "Give supporters a monthly AI allowance.",
+              "body": "An extra role can unlock more than private posts. Give regulars a monthly pool of points for AI actions, such as getting a second opinion on a draft.",
+              "link": "See how AI points work",
+              "recording": "Customize monthly AI points for the Supporter role",
+              "details": {
+                "0": {
+                  "title": "Add a role.",
+                  "text": "Give them Supporter as a secondary role and keep their usual member role."
+                },
+                "1": {
+                  "title": "Choose an allowance.",
+                  "text": "Open AI in the role editor and replace the site default with a monthly points limit."
+                }
+              }
+            },
+            "1": {
+              "label": "Invitations",
+              "headline": "Show what’s behind the door.",
+              "body": "Let guests see a category while reserving the conversation for supporters. If even the title needs to stay private, restrict who can see the category itself.",
+              "link": "Compare View and Read"
+            },
+            "2": {
+              "label": "Private areas",
+              "headline": "Keep the archive open. Save a room for regulars.",
+              "body": "Set the rule on a parent category so new discussions inherit it. People can read the public archive and join a private conversation with the same account.",
+              "link": "Configure category access"
+            },
+            "3": {
+              "label": "Downloads",
+              "headline": "A shared link shouldn’t be a free pass.",
+              "body": "Keep supporter files in a private store. Serve them through VitNode’s checked download route so a forwarded file link still needs the right access.",
+              "link": "Protect attachments"
+            },
+            "4": {
+              "label": "Access checks",
+              "headline": "One room. Two views.",
+              "body": "Open Access for the Espresso forum. Guests can see that the room exists, while signed-in members can read the discussions inside.",
+              "link": "Check access rules",
+              "recording": "Restrict guest reading in one forum",
+              "details": {
+                "0": {
+                  "title": "Set a local rule.",
+                  "text": "Turn off inheritance for Read and clear the guest checkbox. Leave View alone."
+                },
+                "1": {
+                  "title": "Test the difference.",
+                  "text": "Open the same link as a guest and as a member to check what each person can read."
+                }
+              }
+            }
+          }
+        },
+        "multilingual-magazine": {
+          "title1": "Run a multilingual",
+          "title2": "newsroom.",
+          "lead": "Keep translations beside the original, let editors review each draft and schedule the story for launch. Retire the file called final-final-v3.",
+          "action": "See the newsroom",
+          "lab": "Switch languages and publish a story",
+          "questions": {
+            "0": {
+              "question": "Do translators need a separate site?",
+              "answer": "No. The same article holds shared fields and a translation for each locale. Editors can move between languages in the same workspace."
+            },
+            "1": {
+              "question": "Can AI help with a first draft?",
+              "answer": "Yes. Configure an AI provider and translation settings. Have an editor check names, quotations and local phrasing before publishing."
+            },
+            "2": {
+              "question": "Can readers share a translated article?",
+              "answer": "Yes. Give each language a public URL and use localized metadata so readers can share the version they read."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Translations",
+              "headline": "Start with one good headline.",
+              "body": "Write the original, then open another language on the same article. Translators get the context they need without duplicating the story.",
+              "link": "Learn about localized fields",
+              "recording": "Add a Polish headline and check translation progress",
+              "details": {
+                "0": {
+                  "title": "Keep shared fields together.",
+                  "text": "Set the cover once and translate the title and body."
+                },
+                "1": {
+                  "title": "Track the work.",
+                  "text": "Check which fields still need a translation before handing the story back."
+                }
+              }
+            },
+            "1": {
+              "label": "Review",
+              "headline": "See what changed since yesterday.",
+              "body": "Keep a draft while the current version stays public. Check revision history when a correction arrives five minutes before publication.",
+              "link": "Review drafts and revisions"
+            },
+            "2": {
+              "label": "Scheduling",
+              "headline": "Publish while the editor sleeps.",
+              "body": "Set a publication time for a finished article. Check the editorial queue before launch and make sure the scheduled jobs are running.",
+              "link": "Schedule a story"
+            },
+            "3": {
+              "label": "Discovery",
+              "headline": "Give every edition its own link.",
+              "body": "Use localized titles and descriptions on public pages. Language alternates connect versions so search engines can find the right edition.",
+              "link": "Check content SEO"
+            },
+            "4": {
+              "label": "AI limits",
+              "headline": "Leave room in the budget for breaking news.",
+              "body": "Use translation tools for routine work and set a spending limit before a busy publishing week.",
+              "link": "Manage AI spending",
+              "recording": "Set the monthly AI budget in AdminCP",
+              "details": {
+                "0": {
+                  "title": "Choose a site limit.",
+                  "text": "Set a monthly ceiling for AI actions in VitNode."
+                },
+                "1": {
+                  "title": "Watch translation costs.",
+                  "text": "Review usage before expanding to another language."
+                }
+              }
+            }
+          }
+        },
+        "open-source-hub": {
+          "title1": "Your release notes",
+          "title2": "deserve replies.",
+          "lead": "Publish updates, collect feedback and invite contributors into your project. Keep the discussion next to the version that started it.",
+          "action": "Watch a release",
+          "lab": "From a draft to reader feedback",
+          "questions": {
+            "0": {
+              "question": "Does this replace our issue tracker?",
+              "answer": "Keep bugs and pull requests in your repository. Use VitNode for release notes, guides and discussions, then link back to the relevant issue."
+            },
+            "1": {
+              "question": "Can contributors write drafts?",
+              "answer": "Yes. Give contributors permission to write and reserve publishing for the maintainers who review their work."
+            },
+            "2": {
+              "question": "Can our release process create a draft?",
+              "answer": "Build an integration that sends your release information to the Content Engine. Give the integration only the permissions it needs."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Drafts",
+              "headline": "Turn the changelog into a story.",
+              "body": "A developer fixed the bug. A reader wants to know if their exports work again. Ask your reviewer to check the release notes from the reader’s perspective.",
+              "link": "Set up an AI reviewer",
+              "recording": "Give the Blog reviewer custom instructions",
+              "details": {
+                "0": {
+                  "title": "Set the brief.",
+                  "text": "Ask the Blog reviewer to look for missing migration steps and unexplained technical terms."
+                },
+                "1": {
+                  "title": "Keep editorial control.",
+                  "text": "Read the suggestions and decide what belongs in the announcement."
+                }
+              }
+            },
+            "1": {
+              "label": "Contributors",
+              "headline": "Give first-time writers a place to start.",
+              "body": "Let contributors prepare drafts and keep the final publish action with maintainers. A new writer can help without taking on the keys to your whole site.",
+              "link": "Choose staff permissions"
+            },
+            "2": {
+              "label": "Release notes",
+              "headline": "Make every version easy to find.",
+              "body": "Give each release its own article. Lead with the change users will notice, include upgrade steps and link to the exact tag in your repository.",
+              "link": "Explore Blog"
+            },
+            "3": {
+              "label": "Discussion",
+              "headline": "Keep the good questions.",
+              "body": "A comment about a tricky migration can save the next developer an afternoon. Move longer discussions into a forum topic and link it from the release.",
+              "link": "Set up a forum"
+            },
+            "4": {
+              "label": "Follow-up",
+              "headline": "Close the loop with the person who reported it.",
+              "body": "When the patch ships, reply where the problem came up. Mention the original reporter so they can try the fix.",
+              "link": "See how mentions work",
+              "recording": "Mention a reader in a comment reply",
+              "details": {
+                "0": {
+                  "title": "Find the right reader.",
+                  "text": "Pick their account from the mention suggestions."
+                },
+                "1": {
+                  "title": "Share the fix.",
+                  "text": "Link to the new release and ask if it solved the problem."
+                }
+              }
+            }
+          }
+        }
+      },
+      "overview": {
+        "title1": "What will you build",
+        "title2": "with VitNode?",
+        "lead": "See how teams use VitNode to catch spam, publish in several languages and turn support replies into searchable guides.",
+        "explore": "Explore solutions",
+        "all": "All solutions",
+        "platform": "Platform",
+        "use_cases": "Use cases"
+      },
+      "player": {
+        "guide": "{name} guide",
+        "walkthrough": "{name} walkthrough",
+        "play": "Play",
+        "pause": "Pause",
+        "play_walkthrough": "Play {name} walkthrough",
+        "pause_walkthrough": "Pause {name} walkthrough",
+        "enlarge_walkthrough": "Enlarge {name} walkthrough",
+        "close_walkthrough": "Close walkthrough",
+        "unavailable": "Video unavailable"
+      },
+      "story": {
+        "contents": "In this story",
+        "read_guide": "Read the guide",
+        "detail": "{label} detail",
+        "brief_title": "Hand it to your agent.",
+        "brief_instructions": "Included project instructions",
+        "questions_title": "Before you build.",
+        "explore": "Explore {name}",
+        "film": {
+          "enlarge": "Enlarge recording: {label}",
+          "play": "Play recording: {label}",
+          "pause": "Pause recording: {label}",
+          "close": "Close recording"
+        }
+      },
+      "demos": {
+        "ai": {
+          "examples_label": "Plugin example",
+          "handles": "VitNode handles",
+          "skip_label": "Work your agent can skip",
+          "for_agent": "For your agent",
+          "edit": "Edit the prompt",
+          "reset": "Reset prompt",
+          "reset_label": "Reset {name} prompt",
+          "placeholder": "Describe the plugin you want to build…",
+          "copy": "Copy agent prompt",
+          "skipped": {
+            "accounts": "Member accounts",
+            "roles": "Role permissions",
+            "schema": "Database schema",
+            "validation": "Field validation"
+          },
+          "projects": {
+            "jobs": {
+              "name": "Job board",
+              "form": "Job editor",
+              "feature": "Filter jobs by city"
+            },
+            "courses": {
+              "name": "Courses",
+              "form": "Course editor",
+              "feature": "Browse by instructor"
+            },
+            "crm": {
+              "name": "CRM",
+              "form": "Contact editor",
+              "feature": "Sort follow-ups by date"
+            }
+          }
+        },
+        "help": {
+          "title": "Support workload",
+          "reset": "Reset",
+          "hours": "of support time per month",
+          "money": "in estimated staff time",
+          "note": "Illustrative estimate based on your inputs. Excludes the time spent writing and maintaining guides.",
+          "fields": {
+            "tickets": "Repeat tickets per month",
+            "minutes": "Minutes per reply",
+            "cost": "Hourly cost",
+            "resolved": "Resolved with a guide"
+          },
+          "find": {
+            "title": "Ask it like a customer.",
+            "lead": "Try “phone”, “photo” or “email” in this sample help center. Someone also filed a missing cat report.",
+            "label": "Search sample guides",
+            "placeholder": "Search guides…",
+            "empty": "No guides match. Try “Kiti”.",
+            "guides": {
+              "kiti": {
+                "title": "Where is Kiti?",
+                "answer": "In the cardboard box the new server came in. Please knock before opening."
+              },
+              "phone": {
+                "title": "How do I sign in on a new phone?",
+                "answer": "Choose Sign in, then use an available sign-in method. You can review your signed-in devices in account settings."
+              },
+              "photo": {
+                "title": "Can I change my profile photo?",
+                "answer": "Open your profile settings and choose a new avatar. Your updated photo follows you across Blog and Forum."
+              },
+              "email": {
+                "title": "How do I stop notification emails?",
+                "answer": "Open your notification preferences and turn off email for the updates you want to keep in your inbox only."
+              }
+            }
+          }
+        },
+        "deployment": {
+          "label": "Deployment target",
+          "browser": "Browser",
+          "guide": "{name} guide",
+          "targets": {
+            "docker": {
+              "title": "One stack on your VPS",
+              "detail": "Enable Docker when creating the app. Add your production variables and run Compose to start Postgres, Redis, migrations and VitNode."
+            },
+            "node": {
+              "title": "Your server, your process",
+              "detail": "Connect Postgres, build the app and run migrations. Serve the Node.js bundle behind a reverse proxy such as Nginx."
+            },
+            "bun": {
+              "title": "One runtime for the app and API",
+              "detail": "Select Bun when creating the app. Configure Postgres, build and migrate. Bun serves the site and runs a separate API directly from TypeScript."
+            },
+            "cloudflare": {
+              "title": "A single Worker at the edge",
+              "detail": "Choose Single App and Workers Paid. Connect Postgres, use a bucket for uploads and run migrations from your machine or CI."
+            },
+            "vercel": {
+              "title": "Deploy from your Git repository",
+              "detail": "Connect managed Postgres and a storage bucket. Add environment variables in Vercel, then run migrations separately from CI."
+            }
+          }
+        },
+        "members": {
+          "label": "Kiti’s morning",
+          "question": "Will this work with oat milk?",
+          "moments": {
+            "profile": {
+              "title": "Profile",
+              "time": "8:03 am",
+              "action": "Read the guide"
+            },
+            "article": {
+              "title": "Blog",
+              "time": "8:06 am",
+              "action": "Post comment"
+            },
+            "inbox": {
+              "title": "Inbox",
+              "time": "9:12 am",
+              "action": "Open reply"
+            },
+            "reply": {
+              "title": "Reply",
+              "time": "9:13 am",
+              "action": "Start over"
+            }
+          },
+          "profile": {
+            "joined": "@kiti · Joined today",
+            "bio": "Chief milk inspector. Here to learn latte art."
+          },
+          "article": {
+            "title": "Latte art for beginners",
+            "by": "By Sofia Berg · Coffee Club"
+          },
+          "inbox": {
+            "title": "Notifications",
+            "loved": "Leo loved your comment.",
+            "replied": "Sofia replied to you."
+          },
+          "reply": {
+            "title": "Sofia replied",
+            "quote": "“{question}”",
+            "answer": "Yes! Try a barista blend. It holds the foam much longer."
+          }
+        },
+        "memberships": {
+          "edit": "Edit access",
+          "reset": "Reset",
+          "reset_label": "Reset {role} access",
+          "tier": "Membership tier",
+          "access": "Access for {role}",
+          "since": "Kiti · Member since 2026",
+          "preview": "Member preview",
+          "included": "Included",
+          "locked": "Locked",
+          "roles": {
+            "free": "Free",
+            "supporter": "Supporter",
+            "insider": "Insider"
+          },
+          "perks": {
+            "articles": "Weekly articles",
+            "discussions": "Private discussions",
+            "guides": "Brew guides",
+            "workshops": "Live workshops"
+          }
+        },
+        "moderation": {
+          "title": "Reports",
+          "open": "open",
+          "reset": "Reset sample reports",
+          "select": "Select a sample report",
+          "status": {
+            "open": "open",
+            "resolved": "resolved"
+          },
+          "question": "Should this stay public?",
+          "hidden": "Hidden.",
+          "kept": "Kept.",
+          "hide": "Hide",
+          "undo": "Undo",
+          "keep": "Keep",
+          "replay": "Replay",
+          "next": "Next",
+          "reports": {
+            "42": {
+              "reason": "Spam",
+              "title": "Work from your box",
+              "source": "Forum · Side projects",
+              "quote": "“Earn 10,000 treats a day from the comfort of your cardboard box. Ask me how!”",
+              "note": "This is the third time she’s posted this today.",
+              "keep": "Kiti is back in business.",
+              "hide": "The treats empire will have to wait."
+            },
+            "43": {
+              "reason": "Off topic",
+              "title": "Help with an order",
+              "source": "Blog · Coffee guides",
+              "quote": "“Has anyone received the new filter papers? Mine are still in transit.”",
+              "note": "This belongs in customer support.",
+              "keep": "Other readers can still reply to Maya.",
+              "hide": "The question is hidden from readers."
+            },
+            "44": {
+              "reason": "Advertising",
+              "title": "Free grinders",
+              "source": "Forum · Gear reviews",
+              "quote": "“Free hand grinders for our first ten customers. Message me for the deal.”",
+              "note": "We don’t allow promotions in this group.",
+              "keep": "The offer stays in Gear reviews.",
+              "hide": "The offer is off the public feed."
+            }
+          }
+        },
+        "security": {
+          "label": "Preview access by role",
+          "pet": "Pet Kiti on the access pass",
+          "pass": "Access pass",
+          "secret": "Nice try. Treats won’t unlock AdminCP.",
+          "secret_admin": "Who gave the cat admin access?",
+          "permissions_title": "Sample permissions",
+          "permissions_label": "Permissions for {role}",
+          "allowed": "Allowed",
+          "locked": "Locked",
+          "roles": {
+            "guest": {
+              "title": "Guest",
+              "note": "Read public stories without signing in."
+            },
+            "member": {
+              "title": "Member",
+              "note": "Join discussions with a member account."
+            },
+            "editor": {
+              "title": "Editor",
+              "note": "Edit drafts in the publishing plugin."
+            },
+            "moderator": {
+              "title": "Moderator",
+              "note": "Review reports right on the public site."
+            },
+            "admin": {
+              "title": "Admin",
+              "note": "Open AdminCP with a separate sign-in."
+            }
+          },
+          "permissions": {
+            "read": "Read public posts",
+            "reply": "Reply to a topic",
+            "edit": "Edit article drafts",
+            "reports": "Review reports",
+            "admincp": "Sign in to AdminCP"
+          }
+        }
+      }
+    },
+    "scenes": {
+      "scan_post": "Scan the flagged post again with Kiti",
+      "unlock_castle": "Unlock the castle with Kiti",
+      "sort_reports": "Sort the reports with Kiti",
+      "launch_rocket": "Launch Kiti’s rocket",
+      "boat_heart": "Send a heart from Kiti’s boat",
+      "lighthouse": "Switch on Kiti’s lighthouse",
+      "lanterns": "Light the festival lanterns with Kiti",
+      "guild_banner": "Raise the guild banner with Kiti",
+      "merge_branch": "Merge the branch with Kiti",
+      "send_edition": "Send the next edition with Kiti",
+      "balloon": "Send Kiti’s balloon higher",
+      "finish_build": "Finish the build with Kiti",
+      "heart": "Send a heart from Kiti",
+      "first_story": "Publish Kiti’s first story"
     }
   }
 }

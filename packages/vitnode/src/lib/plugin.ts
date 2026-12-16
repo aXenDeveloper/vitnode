@@ -96,8 +96,8 @@ interface AdminNavItem extends Pick<
  * ```
  */
 export type AdminNavDeclaration = AdminNavItem & {
-  /** Nested links. Sub-items have no icon. */
-  items?: Omit<AdminNavItem, "icon">[];
+  /** Nested links. Their icons show in search only, falling back to the parent's. */
+  items?: AdminNavItem[];
 };
 
 /** A content type, as much of it as the sidebar reads: what it is, and its icon. */

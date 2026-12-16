@@ -1,242 +1,169 @@
 import {
   BriefcaseBusiness,
-  Check,
-  ClipboardCheck,
-  Globe,
+  ChevronDown,
+  Database,
   GraduationCap,
-  Languages,
-  LockKeyhole,
-  Package,
-  PencilLine,
-  Puzzle,
-  Scissors,
-  Sparkles,
+  Layers,
+  Library,
+  PanelTop,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
-import { HomePet } from '@/site/home/home-pet'
+import { More } from '@/site/home/sections/actions'
 import { Brief } from '@/site/home/sections/demo'
-import { Estimate, type EstimateModel } from '@/site/home/sections/estimate'
+import { tokenEstimate } from '@/site/home/token-estimate'
 
-// Tasks go into the agent prompt, which stays in English.
-const types = [
-  [
-    'jobs',
-    BriefcaseBusiness,
-    'Build a job board plugin with title, location and salary. Create an application page for each vacancy.',
-  ],
-  [
-    'courses',
-    GraduationCap,
-    'Build a course library plugin with a lesson title, instructor and duration. Design a lesson viewer.',
-  ],
-  [
-    'catalog',
-    Package,
-    'Build a product catalog plugin with a name, model and price. Design a public product page.',
-  ],
+// The prompt is in English in every locale, just like the agent setup instructions.
+const examples = [
+  {
+    id: 'jobs',
+    Icon: BriefcaseBusiness,
+    request: 'Build a job board plugin.',
+    definition:
+      'Define a Job with a title, location, salary and application URL.',
+    page: 'a vacancy page with an application link',
+    action: 'publish a job opening',
+  },
+  {
+    id: 'courses',
+    Icon: GraduationCap,
+    request: 'Build a courses plugin.',
+    definition:
+      'Define a Course with a title, instructor, duration and lesson outline.',
+    page: 'a course page with a lesson outline',
+    action: 'restore a lesson outline',
+  },
+  {
+    id: 'books',
+    Icon: Library,
+    request: 'Build a book club plugin.',
+    definition: 'Define a Book with a title, author, genre and synopsis.',
+    page: 'a reading list with individual book pages',
+    action: 'draft a book synopsis',
+  },
 ] as const
 
-const features = [
-  ['drafts', PencilLine, 'Enable drafts and publishing.'],
-  ['translations', Languages, 'Make the title translatable.'],
-  [
-    'members',
-    LockKeyhole,
-    'Require an authenticated member to read each entry. Enforce this on the server.',
-  ],
-  [
-    'assistant',
-    Sparkles,
-    'Add a description field with managed VitNode AI actions to draft from entry fields, shorten text and flag missing details. Check editor permissions and the AI budget. Show suggestions for review and never overwrite text without approval. See https://vitnode.com/docs/dev/ai/actions.',
-  ],
+const outputs = [
+  ['storage', Database],
+  ['engine', Layers],
+  ['admin', PanelTop],
 ] as const
 
-const tools = [
-  ['write', PencilLine],
-  ['shorten', Scissors],
-  ['review', ClipboardCheck],
-] as const
+const Wires = ({ active }: { active?: number }) => (
+  <svg
+    aria-hidden
+    className="vn-flow-wires"
+    fill="none"
+    preserveAspectRatio="none"
+    viewBox="0 0 120 300"
+  >
+    {[50, 150, 250].map((y, i) => {
+      const d =
+        active === undefined
+          ? `M0 150 C65 150 55 ${y} 120 ${y}`
+          : `M0 ${y} C65 ${y} 55 150 120 150`
+      return (
+        <g key={y}>
+          <path d={d} stroke="var(--border)" strokeWidth={2} />
+          {(active === undefined || active === i) && (
+            <>
+              <path
+                className="vn-flow-trace"
+                d={d}
+                pathLength={1}
+                strokeWidth={2.5}
+              />
+              <path className="vn-flow-pulse" d={d} pathLength={1} />
+            </>
+          )}
+        </g>
+      )
+    })}
+  </svg>
+)
 
-const WritingPreview = ({ type }: { type: (typeof types)[number][0] }) => {
+export const Studio = () => {
   const t = useTranslations('site.home.studio')
-  const [active, setActive] = useState<(typeof tools)[number][0]>('write')
-
+  const [picked, setPicked] = useState(0)
+  const { id, request, definition, page, action } = examples[picked]
+  const task = `${definition} Add a slug and use generated storage, validation and AdminCP forms. Add a staff navigation link. Enable publication for drafts and editorial for revision history and restore. Design ${page}. Explicitly list only the fields needed by that page in publicApi.fields. Verify that guests can only read published entries, private fields stay private and only authorized editors can change or restore records. Demonstrate how to ${action} in the AdminCP.`
   return (
-    <div className="ce-writing grid gap-2 text-sm">
-      <div className="flex items-center gap-2 font-medium">
-        <Sparkles aria-hidden className="text-primary size-4" />
-        {t('assistant.preview')}
-      </div>
-      <div
-        aria-label={t('features.assistant')}
-        className="ce-tools"
-        role="group"
-      >
-        {tools.map(([action, Icon]) => (
-          <button
-            aria-pressed={active === action}
-            key={action}
-            onClick={() => setActive(action)}
-            type="button"
-          >
-            <Icon aria-hidden className="size-4 shrink-0" />
-            {t(`assistant.${action}`)}
-          </button>
-        ))}
-      </div>
-      <div className="ce-suggestion grid leading-relaxed">
-        {tools.map(([action]) => (
-          <span
-            className={action === active ? 'ce-in' : 'invisible'}
-            key={`${type}-${action}`}
-          >
-            {t(`types.${type}.${action}`)}
-          </span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-export const Studio = ({ model }: { model: EstimateModel }) => {
-  const t = useTranslations('site.home.studio')
-  const [selected, select] = useState(0)
-  const [enabled, setEnabled] = useState([true, true, false, true])
-  const [draft, localized, privateEntry, assistant] = enabled
-  const [type, TypeIcon, sampleTask] = types[selected]
-  const done = enabled.every(Boolean)
-  const task = [
-    sampleTask,
-    ...features
-      .filter((_, index) => enabled[index])
-      .map(([, , detail]) => detail),
-    privateEntry ? '' : 'Make published entries public.',
-    'Test access for guests, members and staff.',
-  ]
-    .filter(Boolean)
-    .join(' ')
-  const name = t(`types.${type}.name`)
-
-  return (
-    <div className="vn-wrap grid gap-8">
-      <div className="ce-studio">
-        <div className="grid min-w-0 gap-5">
-          <span className="vn-kicker">
-            <Puzzle aria-hidden />
-            {t('kicker')}
-          </span>
-          <h2 id="studio-title">
-            {t('title')}
-            <br />
-            <span>{t('accent')}</span>
-          </h2>
-          <p>{t('description')}</p>
-          <div aria-label={t('types_label')} className="ce-types" role="group">
-            {types.map(([id, Icon], index) => (
-              <button
-                aria-pressed={selected === index}
-                key={id}
-                onClick={() => select(index)}
-                type="button"
-              >
-                <Icon aria-hidden />
-                {t(`types.${id}.label`)}
-              </button>
-            ))}
+    <section aria-labelledby="studio-title" className="vn-plugins" id="plugins">
+      <div className="vn-wrap">
+        <header className="vn-flow-heading">
+          <h2 id="studio-title">{t('title')}</h2>
+          <div>
+            <p>{t('description')}</p>
+            <More href="/docs/content-engine">{t('explore')}</More>
           </div>
+        </header>
+        <div className="vn-flow" data-plugin={id}>
           <div
-            aria-label={t('features_label')}
-            className="vn-switches"
+            aria-label={t('types_label')}
+            className="vn-flow-list vn-flow-input"
             role="group"
           >
-            {features.map(([id, Icon], index) => (
+            {examples.map(({ Icon, id: option }, index) => (
               <button
-                aria-checked={enabled[index]}
-                key={id}
-                onClick={() =>
-                  setEnabled(
-                    enabled.map((value, position) =>
-                      index === position ? !value : value,
-                    ),
-                  )
-                }
-                role="switch"
+                aria-pressed={index === picked}
+                key={option}
+                onClick={() => setPicked(index)}
                 type="button"
               >
                 <Icon aria-hidden />
-                {t(`features.${id}`)}
-                <span aria-hidden className="vn-switch" />
+                <span>
+                  {t(`types.${option}.label`)}
+                  <small>{t(`types.${option}.fields`)}</small>
+                </span>
               </button>
             ))}
           </div>
-        </div>
-        <div className="ce-preview" data-kind={selected}>
-          <div className="ce-sheet bg-card text-card-foreground">
-            <div className="flex items-center justify-between gap-3 border-b px-5">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <TypeIcon aria-hidden className="size-5" />
-                AdminCP · {t(`types.${type}.label`)}
-              </div>
-              <HomePet
-                className="h-16 w-14 shrink-0"
-                state={done ? 'celebrate' : 'coding'}
-              />
-            </div>
-            <div aria-live="polite" className="grid gap-4 p-4 sm:gap-5 sm:p-7">
-              <div className="grid gap-2">
-                <span className="flex items-center justify-between text-sm font-medium">
-                  {t('field_title')}
-                  <span className="text-muted-foreground flex items-center gap-1.5">
-                    <Languages aria-hidden className="size-4" />
-                    {t(localized ? 'translatable' : 'one_language')}
-                  </span>
-                </span>
-                <strong className="ce-field ce-in" key={name}>
-                  {name}
-                </strong>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {([1, 2] as const).map((field) => (
-                  <div
-                    className="ce-in grid gap-2 text-sm"
-                    key={`${type}-${field}`}
-                  >
-                    <span>{t(`types.${type}.field${field}`)}</span>
-                    <span className="ce-field">
-                      {t(`types.${type}.value${field}`)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {assistant && <WritingPreview type={type} />}
-              <div className="grid gap-3 border-t pt-5 text-sm">
-                <span className="flex items-center gap-2">
-                  {privateEntry ? (
-                    <LockKeyhole aria-hidden className="size-4" />
-                  ) : (
-                    <Globe aria-hidden className="size-4" />
-                  )}
-                  {t(privateEntry ? 'members_only' : 'public')}
-                </span>
-                <span className="flex items-center gap-2">
-                  <Check aria-hidden className="text-success size-4" />
-                  {t(draft ? 'save_draft' : 'publish_on_save')}
-                </span>
-              </div>
-            </div>
+          <Wires active={picked} key={'in-' + id} />
+          <div className="vn-flow-chip">
+            <img
+              alt="VitNode"
+              height="72"
+              key={id}
+              src="/logo_vitnode_icon.svg"
+              width="72"
+            />
           </div>
-          <span
-            className="grid place-items-center text-center text-sm font-medium max-sm:min-h-10"
-            role="status"
+          <Wires key={'out-' + id} />
+          <ul
+            aria-atomic="true"
+            aria-live="polite"
+            className="vn-flow-list vn-flow-output"
           >
-            {t(done ? 'approved' : 'sample')}
-          </span>
+            {outputs.map(([feature, Icon]) => (
+              <li key={feature}>
+                <Icon aria-hidden />
+                <span>
+                  {t(`outputs.${feature}`)}
+                  <small key={id}>{t(`types.${id}.${feature}`)}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
-        <Brief task={task} />
+        <div className="vn-flow-prompt">
+          <Brief request={request} task={task} />
+          <details className="mk-fold text-muted-foreground max-w-2xl text-sm leading-relaxed">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-center gap-2 text-center font-medium underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+              {t('estimate', { percent: tokenEstimate.percent })}
+              <ChevronDown
+                aria-hidden
+                className="size-4 shrink-0 motion-safe:transition-transform in-open:rotate-180"
+              />
+            </summary>
+            <div>
+              <p className="text-center text-pretty">
+                {t('assumptions', tokenEstimate)}
+              </p>
+            </div>
+          </details>
+        </div>
       </div>
-      <Estimate model={model} />
-    </div>
+    </section>
   )
 }

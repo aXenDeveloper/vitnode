@@ -1,6 +1,6 @@
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
 import { cn } from 'cn'
-import { Check, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Expand, Pause, Play } from 'lucide-react'
 import { useTranslations } from 'use-intl'
 
 import { STRIP_COPIES, useScreenStrip } from '@/site/home/use-screen-strip'
@@ -8,11 +8,11 @@ import { ScreenShot, WindowDots } from '@/site/marketing/screen-frame'
 import { SCREENS } from '@/site/marketing/screens'
 
 const shots = [
-  'dashboard',
+  'forumFeed',
+  'blogIndex',
   'profile',
-  'roles',
-  'integrations',
-  'login',
+  'contentEditor',
+  'dashboard',
 ] as const
 
 const slides = Array.from({ length: STRIP_COPIES }, (_, copy) =>
@@ -42,7 +42,6 @@ export const CoreTour = () => {
       <div className="vn-wrap">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="vn-copy">
-            <span className="vn-kicker">{t('kicker')}</span>
             <h2>{t('title')}</h2>
             <div className="text-muted-foreground grid text-lg leading-relaxed">
               {shots.map((id) => (
@@ -59,7 +58,7 @@ export const CoreTour = () => {
               ))}
             </div>
           </div>
-          <div className="vn-tour-controls flex gap-2">
+          <div className="vn-tour-controls flex gap-2 *:grid *:place-items-center [&_svg]:size-5">
             <button
               aria-label={isPaused ? t('play') : t('pause')}
               className="motion-reduce:hidden"
@@ -94,22 +93,36 @@ export const CoreTour = () => {
       >
         {slides.map(({ id, index, screen, repeat }) => (
           <li
-            aria-hidden={repeat}
+            aria-hidden={repeat && index !== centre}
             className={cn(
-              'mk-strip-slide relative -mx-6 w-4/5 shrink-0 snap-center sm:-mx-14 lg:-mx-24 lg:w-1/2',
+              'mk-strip-slide relative -mx-6 w-4/5 shrink-0 snap-center sm:-mx-14 lg:-mx-24 lg:w-3/5',
               index === centre ? 'z-10' : 'z-0 scale-75 opacity-40',
             )}
             data-slide=""
             key={index}
+            onClickCapture={
+              index === centre && !isPaused ? togglePause : undefined
+            }
           >
             <div className="bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-xl">
               <div className="bg-muted text-muted-foreground flex h-10 items-center gap-3 border-b px-4 font-mono text-xs">
                 <WindowDots />
                 <span className="truncate">{screen.url}</span>
               </div>
-              <ScreenShot alt={t(`shots.${id}.alt`)} screen={screen} />
+              <ScreenShot
+                alt={t(`shots.${id}.alt`)}
+                screen={screen}
+                zoom={index === centre}
+              />
             </div>
-            {index !== centre && (
+            {index === centre ? (
+              <span
+                aria-hidden
+                className="bg-card text-card-foreground pointer-events-none absolute right-3 bottom-3 grid size-11 place-items-center rounded-full border shadow-sm"
+              >
+                <Expand className="size-4" />
+              </span>
+            ) : (
               <button
                 aria-label={t('show', { title: t(`shots.${id}.title`) })}
                 className="absolute inset-0 cursor-pointer"
@@ -123,32 +136,18 @@ export const CoreTour = () => {
       </ul>
       <div
         aria-label={t('choose')}
-        className="flex justify-center"
+        className="mx-auto flex max-w-full flex-wrap justify-center gap-1 px-4"
         role="group"
       >
         {shots.map((id, index) => (
           <button
-            aria-current={key === id}
-            aria-label={t(`shots.${id}.title`)}
-            className="grid size-11 cursor-pointer place-items-center rounded-full"
+            aria-pressed={key === id}
+            className="text-muted-foreground hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background min-h-11 cursor-pointer rounded-full px-4 text-sm font-medium"
             key={id}
             onClick={() => goTo(centre - current + index)}
             type="button"
           >
-            <span
-              className={cn(
-                'grid size-5 place-items-center rounded-full',
-                key === id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted text-muted-foreground',
-              )}
-            >
-              {key === id ? (
-                <Check aria-hidden className="size-3.5" />
-              ) : (
-                <span className="size-2 rounded-full bg-current" />
-              )}
-            </span>
+            {t(`shots.${id}.title`)}
           </button>
         ))}
       </div>

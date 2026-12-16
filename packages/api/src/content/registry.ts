@@ -498,7 +498,8 @@ export const contentAdminStaffPermission = <const P extends string>(
  * could edit; `can_delete` deletes and `can_hide` hides and unhides any record
  * members write (for a type with `reports`, the moderation entries add
  * `can_hide` instead, behind `can_view_hidden`); `can_approve` reviews
- * submissions. With `close`, `can_close` closes and reopens any record and
+ * submissions, opened by a container's policies or by the content filters.
+ * With `close`, `can_close` closes and reopens any record and
  * `can_comment_closed` still comments under a closed one; `can_move` (with
  * `move`) files a record elsewhere. In a container collection with policies they are scoped by
  * that collection, so a grant names the containers it covers.
@@ -523,7 +524,9 @@ export const contentModeratorPermissionEntries = (
     !definition.reports.enabled
       ? [scoped(CONTENT_PERMISSIONS.hide)]
       : []),
-    ...(scope && definition.publicWrite.enabled
+    // Every public-write type has an approval queue: a container's policies
+    // send writes there, and so do the content filters.
+    ...(definition.publicWrite.enabled
       ? [scoped(CONTENT_PERMISSIONS.approve)]
       : []),
     ...(definition.close.enabled

@@ -100,6 +100,14 @@ Revoking a warning never lifts the suspension it caused. Lift it separately with
 
 </Steps>
 
+## Mark a member as a spammer
+
+For an account that only posts spam, skip the warning. In **Moderator CP → Warnings**, pick the member and choose **Mark as spammer**, or use **Mark author as spammer** on a submission in **Approvals**. It needs `warnings.can_manage_sanctions`, and staff cannot be marked. One action:
+
+1. Suspends the account until a moderator lifts it.
+2. Rejects their pending submissions that you may review.
+3. Hides every published post of theirs in the background, unless you turn off **Hide everything they posted**. Each post can be unhidden.
+
 ## Check the result
 
 Sign in as the warned member. A notification links to **Settings → Account status**, which lists the warning with your message and its points. If the warning crossed a threshold, the member is kept on the home page behind the suspension dialog, and commenting or reporting fails the way it would for a signed-out visitor.

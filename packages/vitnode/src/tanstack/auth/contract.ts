@@ -462,6 +462,7 @@ export type SignUpResult =
         | "email_exists"
         | "invalid"
         | "name_exists"
+        | "name_filtered"
         | "rate_limited"
         | "server_error"
         | "terms_changed";
@@ -500,6 +501,7 @@ export const signUpResultFromStatus = (
       ? { ok: false, reason: "terms_changed" }
       : { ok: false, reason: "server_error" };
   }
+  if (status === 422) return { ok: false, reason: "name_filtered" };
   if (status === 409) {
     if (conflict?.includes("TERMS_VERSION_SUPERSEDED")) {
       return { ok: false, reason: "terms_changed" };

@@ -131,8 +131,8 @@ const ForumTreeSkeleton = () => (
 
 /** `/forum` while it loads: the feed with its sort, beside the forum tree. */
 export const ForumsPendingSkeleton = () => (
-  <PendingRegion className="container mx-auto grid max-w-7xl gap-6 px-4 py-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-    <div className="flex min-w-0 flex-col gap-6 md:gap-8">
+  <PendingRegion className="container mx-auto grid max-w-7xl gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+    <div className="flex min-w-0 flex-col gap-4">
       <div
         aria-hidden="true"
         className="flex flex-wrap items-center justify-between gap-4"

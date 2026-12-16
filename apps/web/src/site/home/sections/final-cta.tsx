@@ -55,7 +55,7 @@ const ManagerSwitch = () => {
 
 export const FinalCtaSection = () => {
   const t = useTranslations('site.home')
-  // Tabby floats in the blue: its ship fires up when the main button is in reach, and it is delighted when the command is copied.
+  // Kiti floats in the blue: its ship fires up when the main button is in reach, and it is delighted when the command is copied.
   const [isReady, setIsReady] = useState(false)
   const [copies, setCopies] = useState(0)
   const [manager] = usePackageManager()
@@ -117,8 +117,8 @@ export const FinalCtaSection = () => {
             params={{ _splat: 'dev/setup' }}
             to="/docs/$"
           >
-            {t('hero.start')}
             <ArrowRight aria-hidden />
+            {t('hero.start')}
           </Link>
           {/* The switch before the command, so a longer command never moves it. */}
           <div className="flex flex-wrap items-center gap-2">

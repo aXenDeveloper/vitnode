@@ -631,7 +631,7 @@ const FeedCard = ({
             {topic.closed ? <ClosedMark /> : null}
             <h3
               className={cn(
-                "min-w-0 flex-1 text-xl leading-snug font-semibold tracking-tight text-balance",
+                "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-balance",
                 isRead ? "text-muted-foreground" : "text-foreground",
               )}
               id={titleId}

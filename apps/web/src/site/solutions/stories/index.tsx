@@ -1,88 +1,115 @@
-import { Rocket } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import {
+  ArrowDown,
+  Bot,
+  ChevronRight,
+  Crown,
+  Flag,
+  Gamepad2,
+  GitBranch,
+  LifeBuoy,
+  Newspaper,
+  Rocket,
+  ShieldCheck,
+  Users,
+} from 'lucide-react'
+import { useTranslations } from 'use-intl'
 
-import { MarketingPage } from '@/site/marketing/marketing-page'
-import { ActionLink, TextLink } from '@/site/marketing/shared'
+import { StoryHero } from '@/site/marketing/backdrop'
 
-import { SOLUTION_ICONS } from '../data'
-import { glideTo } from './glide'
+import { SOLUTION_SLUGS } from '../catalog'
+import { Landscape } from '../story/landscape'
+import { StoryPage } from '../story/page'
 import { Guide, Player } from './player'
 import { tours } from './tours'
 
-export const Stories = () => (
-  <MarketingPage className="vs-page sx-page">
-    <div className="vs-wrap">
-      <header className="vs-heading sx-heading">
-        <h1>
-          What can a community <span>do for your team?</span>
-        </h1>
-        <p>See how teams use VitNode, nine seconds at a time.</p>
-        <nav aria-label="Skip to a solution" className="sx-jump">
-          {tours.map(({ slug, label }) => {
-            const Icon = SOLUTION_ICONS[slug]
-            return (
-              <a
-                href={`#${slug}`}
-                key={slug}
-                onClick={(event) => {
-                  const section = document.getElementById(slug)
-                  if (
-                    !section ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey
-                  )
-                    return
-                  event.preventDefault()
-                  window.history.replaceState(
-                    window.history.state,
-                    '',
-                    `#${slug}`,
-                  )
-                  glideTo(section)
-                }}
-              >
-                <Icon aria-hidden className="size-4" />
-                {label}
-              </a>
-            )
-          })}
-        </nav>
-      </header>
-      {tours.map((tour) => (
-        <section
-          aria-labelledby={`${tour.slug}-title`}
-          className="sx-story"
-          id={tour.slug}
-          key={tour.slug}
-          tabIndex={-1}
+const icons = {
+  ai: Bot,
+  security: ShieldCheck,
+  moderation: Flag,
+  deployment: Rocket,
+  members: Users,
+  'gaming-guild': Gamepad2,
+  'help-center': LifeBuoy,
+  'membership-site': Crown,
+  'multilingual-magazine': Newspaper,
+  'open-source-hub': GitBranch,
+}
+
+const groups = [
+  {
+    id: 'platform',
+    slugs: SOLUTION_SLUGS.filter(
+      (slug) => !tours.some((tour) => tour.slug === slug),
+    ),
+  },
+  { id: 'use_cases', slugs: tours.map((tour) => tour.slug) },
+]
+
+/** The solutions overview. Its route wraps it in the messages of `SOLUTIONS_NAMESPACES`. */
+export const Stories = () => {
+  const t = useTranslations('site.solutions')
+  return (
+    <StoryPage id="overview">
+      <div className="sp-opening">
+        <StoryHero
+          lead={t('overview.lead')}
+          scene={<Landscape id="overview" />}
+          title={[t('overview.title1'), t('overview.title2')]}
         >
-          <div className="sx-copy">
-            <span className="text-primary font-medium">{tour.label}</span>
-            <h2 id={`${tour.slug}-title`}>{tour.title}</h2>
-            <p>{tour.body}</p>
-            <Guide tour={tour} />
-          </div>
-          <Player tour={tour} />
-        </section>
-      ))}
-      <section className="vs-start">
-        <h2>Make it yours.</h2>
-        <p>
-          Start with member accounts, roles and notifications. Add the features
-          your community needs.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-6">
-          <ActionLink
-            className="rounded-full"
-            params={{ _splat: 'dev/setup' }}
-            to="/docs/$"
+          <a className="sp-button" href="#solutions">
+            <ArrowDown aria-hidden size={18} />
+            {t('overview.explore')}
+          </a>
+        </StoryHero>
+        <nav
+          aria-label={t('overview.all')}
+          className="sp-container sp-story-demo sx-jump"
+          id="solutions"
+        >
+          {groups.map(({ id, slugs }) => (
+            <div key={id}>
+              <h2 className="text-muted-foreground px-3 pb-2 text-sm font-medium">
+                {t(`overview.${id}`)}
+              </h2>
+              {slugs.map((slug) => {
+                const Icon = icons[slug]
+                return (
+                  <Link key={slug} params={{ slug }} to="/solutions/$slug">
+                    <Icon aria-hidden className="size-4" />
+                    {t(`names.${slug}`)}
+                    <ChevronRight
+                      aria-hidden
+                      className="text-muted-foreground ml-auto size-4"
+                    />
+                  </Link>
+                )
+              })}
+            </div>
+          ))}
+        </nav>
+      </div>
+      <div className="sp-container sx-page">
+        {tours.map((tour) => (
+          <section
+            aria-labelledby={`${tour.slug}-title`}
+            className="sx-story"
+            id={tour.slug}
+            key={tour.slug}
+            tabIndex={-1}
           >
-            <Rocket aria-hidden className="size-4" />
-            Start building
-          </ActionLink>
-          <TextLink to="/plugins">Browse plugins</TextLink>
-        </div>
-      </section>
-    </div>
-  </MarketingPage>
-)
+            <div className="sx-copy">
+              <span className="text-primary font-medium">
+                {t(`tours.${tour.slug}.label`)}
+              </span>
+              <h2 id={`${tour.slug}-title`}>{t(`tours.${tour.slug}.title`)}</h2>
+              <p>{t(`tours.${tour.slug}.body`)}</p>
+              <Guide tour={tour} />
+            </div>
+            <Player tour={tour} />
+          </section>
+        ))}
+      </div>
+    </StoryPage>
+  )
+}

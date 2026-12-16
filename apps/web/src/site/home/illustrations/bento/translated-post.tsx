@@ -4,9 +4,7 @@ import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import {
-  Bar,
   EASE,
-  GUTTER,
   SceneAvatar,
   SURFACE,
   Variant,
@@ -27,25 +25,7 @@ export const TranslatedPostScene = () => {
   const translated = step > 0
 
   return (
-    <div
-      className={cn('absolute bottom-0 flex flex-col gap-3', GUTTER)}
-      ref={ref}
-    >
-      <span
-        aria-hidden
-        className={cn('flex h-40 shrink-0 flex-col overflow-hidden', SURFACE)}
-      >
-        <span className={HEAD}>
-          <span className="bg-foreground/10 size-6 shrink-0 rounded-full" />
-          <Bar className="w-20" />
-        </span>
-        <span className="flex flex-1 flex-col justify-end gap-2.5 p-4">
-          <Bar className="w-full" />
-          <Bar className="w-4/5" />
-          <Bar className="w-2/5" />
-        </span>
-      </span>
-
+    <div className="grid gap-3" ref={ref}>
       <span className={cn('flex shrink-0 flex-col overflow-hidden', SURFACE)}>
         <span className={HEAD}>
           <SceneAvatar
@@ -70,7 +50,7 @@ export const TranslatedPostScene = () => {
           <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
             <Languages aria-hidden className="size-3.5 shrink-0" />
             <span className="grid min-w-0">
-              <Variant className="truncate" shown={translated}>
+              <Variant className="leading-relaxed" shown={translated}>
                 {t('notice')} ·{' '}
                 <button
                   className="text-primary cursor-pointer font-medium underline-offset-4 hover:underline"
@@ -82,7 +62,7 @@ export const TranslatedPostScene = () => {
                   {t('show_original')}
                 </button>
               </Variant>
-              <Variant className="truncate" shown={!translated}>
+              <Variant className="leading-relaxed" shown={!translated}>
                 {t('source')} ·{' '}
                 <button
                   className="text-primary cursor-pointer font-medium underline-offset-4 hover:underline"
@@ -101,14 +81,14 @@ export const TranslatedPostScene = () => {
 
       <div
         aria-label={t('title')}
-        className="bg-foreground/5 dark:bg-foreground/10 w-full max-w-72 shrink-0 rounded-full p-1"
+        className="bg-card/70 text-card-foreground mx-auto w-full max-w-72 shrink-0 rounded-full p-1"
         role="group"
       >
         <div className="relative grid grid-cols-3">
           <span
             aria-hidden
             className={cn(
-              'bg-card dark:bg-foreground/20 pointer-events-none absolute inset-y-0 left-0 w-1/3 rounded-full shadow-sm transition-transform duration-500 motion-reduce:transition-none',
+              'bg-card dark:bg-foreground/20 pointer-events-none absolute inset-y-0 left-0 w-1/3 rounded-full shadow-sm transition-transform duration-200 motion-reduce:transition-none',
               EASE,
             )}
             style={{ transform: `translateX(${step * 100}%)` }}
@@ -117,7 +97,7 @@ export const TranslatedPostScene = () => {
             <button
               aria-pressed={step === index}
               className={cn(
-                'relative flex h-7 cursor-pointer touch-manipulation items-center justify-center rounded-full text-xs font-medium transition-colors duration-300 motion-reduce:transition-none',
+                'relative flex h-11 cursor-pointer touch-manipulation items-center justify-center rounded-full text-sm font-medium transition-colors duration-150 motion-reduce:transition-none',
                 step === index
                   ? 'text-foreground'
                   : 'text-muted-foreground hover:text-foreground',

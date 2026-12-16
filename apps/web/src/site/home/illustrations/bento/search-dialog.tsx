@@ -1,20 +1,11 @@
 import { cn } from 'cn'
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
-  CornerDownLeft,
-  MessageSquare,
-  MessagesSquare,
-  Search,
-} from 'lucide-react'
+import { MessageSquare, MessagesSquare, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
-import { Bar, EASE, GUTTER, Kbd } from '@/site/home/illustrations/bento/scene'
+import { Bar } from '@/site/home/illustrations/bento/scene'
 import { useLoopStep } from '@/site/home/illustrations/bento/use-loop-step'
 
-const QUERIES = ['', 'm', 'me', 'mee', 'meet'] as const
 const DURATIONS = [900, 320, 320, 420, 3400] as const
 
 const RESULTS = ['recap', 'library', 'photos'] as const
@@ -40,10 +31,15 @@ export const SearchDialogScene = () => {
   const t = useTranslations('site.home.bento.search')
   const [typed, setTyped] = useState<null | string>(null)
   const { ref, step } = useLoopStep(DURATIONS, typed !== null)
-  const query = typed ?? QUERIES[step]
+  const query = typed ?? t('sample').slice(0, step)
+  const results = RESULTS.filter((key) =>
+    t(`results.${key}.title`)
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  )
 
   return (
-    <div className={cn('absolute top-0', GUTTER)} ref={ref}>
+    <div className="text-sm" ref={ref}>
       <span className="bg-background dark:bg-muted flex flex-col rounded-xl border p-1 shadow-lg">
         <span className="bg-card dark:bg-background flex flex-col overflow-hidden rounded-lg border">
           <label className="flex h-13 shrink-0 items-center gap-3 px-4">
@@ -64,40 +60,24 @@ export const SearchDialogScene = () => {
               type="search"
               value={query}
             />
-            <span
-              className={cn(
-                'text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs transition-opacity duration-300 motion-reduce:transition-none',
-                query ? 'opacity-100' : 'opacity-0',
-              )}
-            >
-              <Kbd>Tab</Kbd>
-              <span className="hidden @sm:block">{t('complete')}</span>
-            </span>
           </label>
 
-          <span className="flex h-52 shrink-0 flex-col overflow-hidden border-t p-2">
+          <span className="flex h-60 shrink-0 flex-col overflow-hidden border-t p-2">
             <span className="text-muted-foreground flex h-7 shrink-0 items-center px-2 text-xs font-medium">
               {t('group')}
             </span>
-            {RESULTS.map((key, index) => {
+            {results.length === 0 && (
+              <span className="text-muted-foreground px-2 py-4" role="status">
+                {t('empty')}
+              </span>
+            )}
+            {results.map((key) => {
               const title = t(`results.${key}.title`)
-              const matches =
-                !query.trim() ||
-                title.toLowerCase().includes(query.trim().toLowerCase())
-              const active = index === 0
+              const active = key === 'recap'
               const Icon = active ? MessagesSquare : MessageSquare
 
               return (
-                <span
-                  className={cn(
-                    'grid shrink-0 transition-[grid-template-rows,opacity] duration-500 motion-reduce:transition-none',
-                    EASE,
-                    matches
-                      ? 'grid-rows-[1fr] opacity-100'
-                      : 'grid-rows-[0fr] opacity-0',
-                  )}
-                  key={key}
-                >
+                <span className="vn-in shrink-0" key={key}>
                   <span className="min-h-0 overflow-hidden">
                     <span
                       className={cn(
@@ -132,36 +112,7 @@ export const SearchDialogScene = () => {
                 </span>
               )
             })}
-            <span
-              className={cn(
-                'text-primary flex h-9 shrink-0 items-center gap-2 px-2 text-sm font-medium transition-opacity duration-300 motion-reduce:transition-none',
-                query ? 'opacity-100' : 'opacity-0',
-              )}
-            >
-              <ArrowRight aria-hidden className="size-4 shrink-0" />
-              <span className="truncate">{t('all', { query })}</span>
-            </span>
           </span>
-        </span>
-
-        <span className="text-muted-foreground flex h-9 shrink-0 items-center gap-1.5 px-3 text-xs">
-          <Kbd>
-            <ArrowUp aria-hidden className="size-3" />
-          </Kbd>
-          <Kbd>
-            <ArrowDown aria-hidden className="size-3" />
-          </Kbd>
-          <span className="truncate">{t('navigate')}</span>
-          <span className="ml-1.5 flex shrink-0">
-            <Kbd>
-              <CornerDownLeft aria-hidden className="size-3" />
-            </Kbd>
-          </span>
-          <span className="hidden truncate @sm:block">{t('open')}</span>
-          <span className="ml-auto flex shrink-0">
-            <Kbd>Esc</Kbd>
-          </span>
-          <span className="shrink-0">{t('close')}</span>
         </span>
       </span>
     </div>

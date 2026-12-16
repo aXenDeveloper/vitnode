@@ -37,6 +37,8 @@ const PERMISSION_FIELDS = [
   "allowMentions",
   "maxMentionsPerItem",
   "maxFollowing",
+  "newMemberLinks",
+  "bypassWordFilter",
   "maxAvatarSize",
   "allowUploadCover",
   "maxCoverSize",

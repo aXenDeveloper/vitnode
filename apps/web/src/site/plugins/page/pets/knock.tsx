@@ -10,6 +10,7 @@ import {
 } from '@vitnode/core/components/pet/parts'
 import { PET_CSS } from '@vitnode/core/components/pet/styles'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'use-intl'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 
@@ -107,6 +108,7 @@ const PaperBall = () => (
  * nearest positioned ancestor.
  */
 const KnockPet = ({ copies }: { copies: number }) => {
+  const t = useTranslations('site.plugins.page.pets')
   const [cat, setCat] = useState<CatPhase>('idle')
   const [ball, setBall] = useState<BallPhase>('rest')
   const [drop, setDrop] = useState('14rem')
@@ -170,7 +172,7 @@ const KnockPet = ({ copies }: { copies: number }) => {
       <HomePet
         burst={{ key: copies, state: 'celebrate' }}
         className="mk-plugin-knock-cat"
-        label="Let Tabby knock the draft off the buttons"
+        label={t('knock')}
         onPress={knock}
         rest={<KnockTabby phase={cat} />}
         state="idle"

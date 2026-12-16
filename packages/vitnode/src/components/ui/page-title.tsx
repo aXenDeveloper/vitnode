@@ -47,7 +47,7 @@ export const PageTitle = ({
   return (
     <div
       className={cn(
-        "mb-6 flex min-h-9 flex-col items-start gap-2 sm:flex-row sm:gap-4",
+        "mb-6 flex min-h-9 flex-col items-start gap-2 text-sm in-data-[admin-shell]:text-base sm:flex-row sm:gap-4",
         className,
       )}
       ref={ref}
@@ -68,11 +68,11 @@ export const PageTitle = ({
           </p>
         )}
         {h1 ? (
-          <h1 className="text-foreground text-2xl font-bold text-balance sm:text-3xl">
+          <h1 className="text-foreground text-xl font-semibold text-balance in-data-[admin-shell]:text-2xl in-data-[admin-shell]:font-bold sm:in-data-[admin-shell]:text-3xl">
             {h1}
           </h1>
         ) : (
-          <h2 className="text-foreground text-xl font-bold text-balance sm:text-2xl">
+          <h2 className="text-foreground text-lg font-semibold text-balance in-data-[admin-shell]:text-xl in-data-[admin-shell]:font-bold sm:in-data-[admin-shell]:text-2xl">
             {h2}
           </h2>
         )}

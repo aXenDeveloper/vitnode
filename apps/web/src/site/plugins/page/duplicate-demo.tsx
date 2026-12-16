@@ -2,69 +2,26 @@ import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import {
-  CheckCircle2,
-  Eye,
-  MessageSquare,
-  SearchCheck,
-  Sparkles,
-} from 'lucide-react'
+import { CheckCircle2, Eye, MessageSquare, SearchCheck } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslations } from 'use-intl'
 
-import { BlockEyebrow, Marked } from './parts'
+const SAMPLE_TOPICS = [
+  { id: 'stripe', points: 34, replies: 11 },
+  { id: 'cold_brew', points: 18, replies: 9 },
+  { id: 'sso', points: 27, replies: 6 },
+  { id: 'moderators', points: 15, replies: 5 },
+] as const
 
-interface SampleTopic {
-  forum: string
-  keywords: readonly string[]
-  points: number
-  replies: number
-  solved: string
-  title: string
-}
-
-const SAMPLE_TOPICS: readonly SampleTopic[] = [
-  {
-    forum: 'Billing & Stripe',
-    keywords: ['stripe', 'webhook', 'role', 'vip', 'paid', 'checkout', 'cut'],
-    points: 34,
-    replies: 11,
-    solved: 'Solved 2 weeks ago',
-    title: 'Unlocking a VIP subforum automatically after Stripe Checkout',
-  },
-  {
-    forum: 'Cold brew',
-    keywords: ['cold', 'brew', 'ratio', 'grind', 'filter', 'iced', 'coffee'],
-    points: 18,
-    replies: 9,
-    solved: 'Answered 3 weeks ago',
-    title: 'Iced filter coffee vs cold brew: best grind size and ratio?',
-  },
-  {
-    forum: 'SSO & Passkeys',
-    keywords: ['sso', 'microsoft', 'slack', 'discord', 'passkey', 'login'],
-    points: 27,
-    replies: 6,
-    solved: 'Solved last week',
-    title: 'Enabling Microsoft, Slack and Discord SSO alongside Passkeys',
-  },
-  {
-    forum: 'Moderation',
-    keywords: ['role', 'roles', 'moderator', 'permission', 'approve', 'spam'],
-    points: 15,
-    replies: 5,
-    solved: 'Answered 1 month ago',
-    title: 'Scoping moderator permissions and warning points to one subforum',
-  },
-]
-
-const PRESETS = ['stripe vip role', 'microsoft sso', 'cold brew ratio'] as const
+const PRESETS = ['stripe', 'sso', 'cold_brew'] as const
 
 /**
  * Interactive "Similar topics while typing" demo for `/plugins/forum`, styled
  * in the `/plugins` (`ps-build`, `ps-sheet`, `ps-copy`, `ps-action`) system.
  */
 export const ForumDuplicateDemo = () => {
-  const [query, setQuery] = useState<string>(PRESETS[0])
+  const t = useTranslations('site.plugins.page.similar')
+  const [query, setQuery] = useState(() => t(`presets.${PRESETS[0]}`))
   const terms = query
     .toLowerCase()
     .trim()
@@ -75,8 +32,10 @@ export const ForumDuplicateDemo = () => {
     terms.length === 0
       ? []
       : SAMPLE_TOPICS.filter((topic) => {
-          const haystack =
-            `${topic.title} ${topic.forum} ${topic.keywords.join(' ')}`.toLowerCase()
+          const haystack = (['title', 'forum', 'keywords'] as const)
+            .map((field) => t(`topics.${topic.id}.${field}`))
+            .join(' ')
+            .toLowerCase()
 
           return terms.some((term) => haystack.includes(term))
         })
@@ -89,39 +48,37 @@ export const ForumDuplicateDemo = () => {
     >
       <div className="ps-wrap ps-split">
         <div className="ps-copy">
-          <BlockEyebrow Icon={SearchCheck}>Try similar topics</BlockEyebrow>
-          <h2 id="forum-similar-demo">
-            <Marked mark="Before you ask." title="Find an answer. {mark}" />
-          </h2>
-          <p>
-            Start typing a topic or pick an example. Members see related
-            discussions before they post the same question again.
-          </p>
+          <h2 id="forum-similar-demo">{t('title')}</h2>
+          <p>{t('lead')}</p>
 
           <div
-            aria-label="Sample member questions"
+            aria-label={t('presets_label')}
             className="flex flex-wrap gap-2"
             role="group"
           >
-            {PRESETS.map((preset) => (
-              <button
-                aria-pressed={query.toLowerCase() === preset}
-                className={cn(
-                  'mk-press inline-flex min-h-10 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
-                  query.toLowerCase() === preset
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'bg-card text-muted-foreground hover:text-foreground',
-                )}
-                key={preset}
-                onClick={() => {
-                  setQuery(preset)
-                }}
-                type="button"
-              >
-                <Sparkles aria-hidden className="size-3.5" />
-                {preset}
-              </button>
-            ))}
+            {PRESETS.map((id) => {
+              const preset = t(`presets.${id}`)
+
+              return (
+                <button
+                  aria-pressed={query.toLowerCase() === preset}
+                  className={cn(
+                    'mk-press inline-flex min-h-10 cursor-pointer touch-manipulation items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
+                    query.toLowerCase() === preset
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'bg-card text-muted-foreground hover:text-foreground',
+                  )}
+                  key={id}
+                  onClick={() => {
+                    setQuery(preset)
+                  }}
+                  type="button"
+                >
+                  <SearchCheck aria-hidden className="size-3.5" />
+                  {preset}
+                </button>
+              )
+            })}
           </div>
 
           <Link<RegisteredRouter, string, string>
@@ -132,14 +89,14 @@ export const ForumDuplicateDemo = () => {
             href="/forum"
           >
             <Eye aria-hidden />
-            Visit the forum
+            {t('visit')}
           </Link>
         </div>
 
         <div className="ps-sheet flex min-w-0 flex-col gap-4">
           <div className="flex flex-col gap-2">
             <label className="text-sm font-semibold" htmlFor="forum-demo-title">
-              New topic title
+              {t('field')}
             </label>
             <div className="relative flex items-center">
               <SearchCheck
@@ -152,7 +109,7 @@ export const ForumDuplicateDemo = () => {
                 onChange={(event) => {
                   setQuery(event.target.value)
                 }}
-                placeholder="Type a question, e.g. stripe vip role…"
+                placeholder={t('placeholder')}
                 type="text"
                 value={query}
               />
@@ -164,27 +121,29 @@ export const ForumDuplicateDemo = () => {
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-muted-foreground text-xs font-medium">
-                    Similar topics
+                    {t('found_title')}
                   </span>
                   <Badge variant="success">
                     <CheckCircle2 aria-hidden className="size-3" />
-                    Found a match
+                    {t('found')}
                   </Badge>
                 </div>
                 <ul className="flex flex-col gap-2">
                   {matches.slice(0, 3).map((topic) => (
                     <li
                       className="bg-muted/40 hover:bg-muted/70 flex flex-col gap-1.5 rounded-xl border p-3.5 transition-colors"
-                      key={topic.title}
+                      key={topic.id}
                     >
                       <p className="text-sm leading-snug font-semibold text-pretty">
-                        {topic.title}
+                        {t(`topics.${topic.id}.title`)}
                       </p>
                       <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        <Badge variant="outline">{topic.forum}</Badge>
-                        <span>{topic.solved}</span>
+                        <Badge variant="outline">
+                          {t(`topics.${topic.id}.forum`)}
+                        </Badge>
+                        <span>{t(`topics.${topic.id}.solved`)}</span>
                         <span className="tabular-nums">
-                          +{topic.points} points
+                          {t('points', { count: topic.points })}
                         </span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
                           <MessageSquare aria-hidden className="size-3" />
@@ -197,13 +156,8 @@ export const ForumDuplicateDemo = () => {
               </div>
             ) : (
               <div className="bg-muted/30 text-muted-foreground flex h-56 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed p-6 text-center text-sm">
-                <p className="text-foreground font-medium">
-                  No matches yet. Start a new discussion.
-                </p>
-                <p className="text-xs leading-relaxed">
-                  Try &ldquo;stripe&rdquo;, &ldquo;microsoft&rdquo;,
-                  &ldquo;roles&rdquo; or &ldquo;cold brew&rdquo;.
-                </p>
+                <p className="text-foreground font-medium">{t('empty')}</p>
+                <p className="text-xs leading-relaxed">{t('empty_hint')}</p>
               </div>
             )}
           </div>
