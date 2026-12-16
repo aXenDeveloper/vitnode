@@ -7,6 +7,7 @@ import { UserPreviewProvider } from "@/components/user-preview";
 import { VitNodeProviders } from "@/views/layouts/providers";
 import { VitNodeWebSocketProvider } from "@/ws/provider";
 
+import { IdentityConfirmationHost } from "../auth/identity-confirmation-host";
 import { RememberUrlLocale } from "../i18n/remember-url-locale";
 import { RouteMessages } from "../i18n/route-messages";
 import { lucideIconCollectorOf } from "../icons/ssr";
@@ -18,7 +19,8 @@ import { useSiteLogoComponent } from "../site-settings/hooks";
  * Everything VitNode's UI needs above the app: `core.global` messages, theme,
  * toaster, tooltips, languages, editor config and logo from `config`, the
  * WebSocket connection with its realtime listeners, the top navigation
- * progress bar, the shared user preview card, and SSR icon collection. Render it once in the root route's
+ * progress bar, the "Confirm it's you" dialog for sensitive requests, the shared
+ * user preview card, and SSR icon collection. Render it once in the root route's
  * component, around the `<Outlet />`. A header logo published in AdminCP →
  * System → General replaces `config.logo` once the root loader has read the
  * settings (`loadSiteSettings`).
@@ -43,6 +45,7 @@ export const VitNodeRootProviders = ({
             <RealtimeListeners />
             <RememberUrlLocale />
             <NavigationProgress />
+            <IdentityConfirmationHost />
             <UserPreviewProvider>{children}</UserPreviewProvider>
           </VitNodeWebSocketProvider>
         </VitNodeProviders>

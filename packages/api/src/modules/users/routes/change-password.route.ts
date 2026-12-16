@@ -8,7 +8,9 @@ import {
   userEmailVerifiedEvent,
   userPasswordUpdatedEvent,
 } from "@/events/users";
+import { passwordChangedNotification } from "@/lib/notifications/core-types";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
+import { sendSecurityAlert } from "@/lib/security-alerts";
 import { ForgotPasswordTokenModel, PasswordModel } from "@/models/password";
 import { revokeSessions } from "@/models/session-revoke";
 
@@ -91,6 +93,15 @@ export const changePasswordRoute = buildRoute({
         .delete(core_users_forgot_password)
         .where(eq(core_users_forgot_password.id, user.id)),
     ]);
+    await sendSecurityAlert(c, async notifications =>
+      notifications.publish({
+        actorId: null,
+        data: {},
+        idempotencyKey: `password-changed:${userId}:${Date.now()}`,
+        recipients: [userId],
+        type: passwordChangedNotification,
+      }),
+    );
     await c.get("events").emit(userPasswordUpdatedEvent, { userId });
 
     const [confirmed] = await c

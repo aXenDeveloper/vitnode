@@ -270,8 +270,8 @@ export const loadMainShell = async (
     isPrerendering?: () => boolean;
     /**
      * The route's location. With it, a suspended session is redirected to the
-     * home page from anywhere else, and a member with outstanding Terms to
-     * the acceptance screen.
+     * home page from anywhere else, and a member with outstanding Terms or a
+     * required two-factor setup to that screen.
      */
     location?: { hash?: string; pathname: string; searchStr?: string };
   } = {},

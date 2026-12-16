@@ -557,7 +557,9 @@
         "site": {
           "offline": "Publiczna strona jest wyłączona",
           "offline_until": "Publiczna strona jest wyłączona do {opensAt, date, medium}, {opensAt, time, short}",
-          "web_url_missing": "VITNODE_WEB_URL nie jest ustawiony, więc linki, CORS i logowanie wracają do http://localhost:3000"
+          "web_url_missing": "VITNODE_WEB_URL nie jest ustawiony, więc linki, CORS i logowanie wracają do http://localhost:3000",
+          "admin_two_factor_optional": "Do AdminCP można wejść bez logowania dwuetapowego",
+          "admin_two_factor_optional_fix": "Ustaw authorization.twoFactor.requireForAdmins na true w pliku vitnode.api.config.ts."
         }
       },
       "actions": {
@@ -796,6 +798,10 @@
             "desc": "Menu nagłówka i dolny pasek mobilny strony publicznej.",
             "keywords": "menu, nagłówek, linki, lista rozwijana, dolny pasek, karty, telefon, skróty, nawigacja"
           },
+          "security": {
+            "desc": "Kto musi używać logowania dwuetapowego i czy wystarczy klucz dostępu.",
+            "keywords": "2fa, mfa, dwuetapowe, dwuskładnikowe, aplikacja uwierzytelniająca, totp, klucz dostępu, logowanie, zasady"
+          },
           "moderator_logs": {
             "desc": "Co i kiedy zrobili moderatorzy.",
             "keywords": "audyt, historia, działania moderatorów",
@@ -1028,6 +1034,10 @@
           "bypass": "Pomijaj filtr słów",
           "bypass_desc": "Ich posty, nazwy i nagłówki nie są sprawdzane pod kątem filtrowanych słów."
         },
+        "two_factor": {
+          "require": "Wymagaj logowania dwuetapowego",
+          "require_desc": "Muszą skonfigurować aplikację uwierzytelniającą, zanim przejdą dalej."
+        },
         "member_follows": {
           "max_following": "Limit obserwowanych osób",
           "max_following_desc": "Ile osób mogą obserwować jednocześnie.",
@@ -1085,7 +1095,8 @@
           "allowance": "Limit",
           "actions": "Akcje",
           "actions_desc": "Których akcji AI mogą używać. Domyślnie obowiązują <link>ustawienia AI</link>.",
-          "word_filter": "Filtr słów"
+          "word_filter": "Filtr słów",
+          "two_factor": "Logowanie dwuetapowe"
         }
       }
     },
@@ -2939,7 +2950,19 @@
           "passkeyDeleted": "Klucz dostępu usunięty",
           "passkeyDeletedDesc": "„{passkey}” nie loguje już do tego konta.",
           "lastMethod": "Nie można usunąć ostatniego sposobu logowania",
-          "lastMethodDesc": "Najpierw ustaw hasło lub połącz inny sposób logowania."
+          "lastMethodDesc": "Najpierw ustaw hasło lub połącz inny sposób logowania.",
+          "two_factor": {
+            "title": "Logowanie dwuetapowe",
+            "load_error": "Nie udało się wczytać logowania dwuetapowego.",
+            "on_since": "Włączone od {date} · {count, plural, =0 {brak kodów odzyskiwania} one {został # kod odzyskiwania} few {zostały # kody odzyskiwania} many {zostało # kodów odzyskiwania} other {pozostało # kodu odzyskiwania}}",
+            "off": "Wyłączone",
+            "reset": "Zresetuj 2FA",
+            "reset_title": "Zresetować logowanie dwuetapowe?",
+            "reset_desc": "{name} będzie logować się tylko hasłem lub przez połączone konto, dopóki znów nie skonfiguruje aplikacji uwierzytelniającej. Zrób to dopiero po upewnieniu się, kto o to prosi. Ta osoba dostanie powiadomienie, a reset trafi do dziennika.",
+            "reset_submit": "Zresetuj",
+            "reset_done": "Zresetowano logowanie dwuetapowe",
+            "reset_done_desc": "{name} może teraz logować się bez kodu."
+          }
         },
         "notifications": {
           "desc": "Każdy typ korzysta z ustawień powiadomień witryny, dopóki go tu nie zmienisz. Zmiany dotyczą tylko użytkownika {name}.",
@@ -3605,6 +3628,41 @@
   },
   "core": {
     "auth": {
+      "confirm_identity": {
+        "title": "Potwierdź, że to Ty",
+        "desc": "Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.",
+        "code": {
+          "label": "Kod z aplikacji",
+          "invalid": "Wpisz 6 cyfr z aplikacji."
+        },
+        "recovery": {
+          "label": "Kod odzyskiwania",
+          "desc": "Wpisz jeden z zapisanych kodów odzyskiwania. Każdy działa tylko raz.",
+          "invalid": "Wpisz kod odzyskiwania w formacie abcde-23456."
+        },
+        "submit": "Potwierdź",
+        "use_recovery": "Użyj kodu odzyskiwania",
+        "use_totp": "Użyj aplikacji uwierzytelniającej",
+        "use_passkey": "Użyj klucza dostępu",
+        "errors": {
+          "invalid": {
+            "title": "Ten kod nie zadziałał",
+            "desc": "Sprawdź kod i spróbuj ponownie."
+          },
+          "locked": {
+            "title": "Za dużo błędnych kodów",
+            "desc": "Spróbuj ponownie o {time} albo użyj kodu odzyskiwania."
+          },
+          "rate_limited": {
+            "title": "Za dużo prób",
+            "desc": "Odczekaj minutę i spróbuj ponownie."
+          },
+          "passkey": {
+            "title": "Nie udało się użyć klucza dostępu",
+            "desc": "Spróbuj ponownie albo wpisz kod."
+          }
+        }
+      },
       "change_password": {
         "desc": "Podaj poniżej swoje nowe hasło.",
         "submit": "Zmień hasło",
@@ -3614,7 +3672,38 @@
         },
         "title": "Zmiana hasła"
       },
+      "mfa_required": {
+        "title": "Skonfiguruj logowanie dwuetapowe",
+        "desc": "Twoja rola wymaga podania kodu z aplikacji uwierzytelniającej przy logowaniu.",
+        "admin_desc": "Aby zalogować się do AdminCP, potrzebujesz kodu z aplikacji uwierzytelniającej.",
+        "codes_desc": "Logowanie dwuetapowe jest włączone. Zapisz te jednorazowe kody w bezpiecznym miejscu. Nie zobaczysz ich ponownie.",
+        "action": "Skonfiguruj",
+        "sign_out": "Wyloguj się",
+        "save_codes": {
+          "title": "Najpierw zapisz kody odzyskiwania",
+          "desc": "Skopiuj je lub pobierz, zaznacz pole i kliknij „Gotowe”."
+        },
+        "steps": {
+          "label": "Co trzeba zrobić",
+          "app": {
+            "title": "Otwórz aplikację uwierzytelniającą",
+            "desc": "Google Authenticator, 1Password, Authy lub podobną."
+          },
+          "scan": {
+            "title": "Zeskanuj kod QR",
+            "desc": "Aplikacja będzie pokazywać nowy 6-cyfrowy kod co 30 sekund."
+          },
+          "codes": {
+            "title": "Zapisz kody odzyskiwania",
+            "desc": "Dzięki nim zalogujesz się, gdy stracisz telefon."
+          }
+        }
+      },
       "reset_password": {
+        "invalid_link": {
+          "title": "Link jest nieprawidłowy lub wygasł",
+          "desc": "Podaj swój adres e-mail, aby otrzymać nowy link."
+        },
         "confirmation": {
           "check_spam": "Jeśli nie widzisz wiadomości w skrzynce odbiorczej, sprawdź folder ze spamem.",
           "desc": "Wysłaliśmy link do zresetowania hasła na Twój adres e-mail:",
@@ -3644,21 +3733,21 @@
         "devices": {
           "active_now": "Aktywne teraz",
           "admin_session": "AdminCP",
-          "admin_session_desc": "Zalogowano do AdminCP na tym urządzeniu. Wylogowanie urządzenia zakończy również tę sesję.",
+          "admin_session_desc": "Wylogowanie zakończy też sesję AdminCP na tym urządzeniu.",
           "browser_on_os": "{browser} na {os}",
           "current_device": "To urządzenie",
-          "desc": "Zarządzaj urządzeniami, na których jesteś zalogowany.",
+          "device": "Urządzenie",
           "empty": "Brak aktywnych urządzeń.",
           "ip_address": "Adres IP",
           "last_active": "Ostatnia aktywność",
           "other_devices": "Inne urządzenia",
-          "others_desc": "Wylogowane urządzenie musi zalogować się ponownie.",
-          "others_empty": "Nie jesteś zalogowany na żadnym innym urządzeniu.",
+          "others_desc": "Wyloguj się z innego urządzenia.",
+          "others_empty": "To jedyne urządzenie z aktywną sesją.",
           "revoke": {
             "action": "Wyloguj urządzenie",
             "confirm": "Wyloguj",
-            "desc": "Zostaniesz wylogowany z urządzenia {os}. Aby wrócić, trzeba będzie zalogować się na nim ponownie.",
-            "success": "Urządzenie zostało wylogowane.",
+            "desc": "Na urządzeniu z systemem {os} trzeba będzie zalogować się ponownie.",
+            "success": "Wylogowano urządzenie",
             "title": "Wylogować to urządzenie?"
           },
           "session_expires": "Sesja wygasa",
@@ -3676,22 +3765,21 @@
         },
         "overview": {
           "accountTitle": "Konto",
-          "desc": "Twój awatar i dane Twojego konta.",
           "editProfile": "Edytuj profil",
-          "editProfileDesc": "Zmień dane osobowe i strefę czasową za jednym razem.",
+          "editProfileDesc": "Zmień dane osobowe lub strefę czasową.",
           "email": "Adres e-mail",
           "firstName": "Imię",
           "headline": "Nagłówek",
-          "headlineDesc": "Jedna linijka o Tobie, do {max} znaków.",
+          "headlineDesc": "Maksymalnie {max} znaków.",
           "lastName": "Nazwisko",
           "name": "Imię i nazwisko",
           "nickname": "Pseudonim",
           "notSet": "Nie ustawiono",
-          "personalDesc": "Opowiedz społeczności, kim jesteś. Każde pole jest opcjonalne.",
-          "personalTitle": "Informacje osobiste",
+          "personalDesc": "Imię i nazwisko, nagłówek, telefon i strefa czasowa.",
+          "personalTitle": "Dane osobowe",
           "phone": "Telefon",
           "profileTitle": "Profil",
-          "realName": "Prawdziwe imię",
+          "realName": "Imię i nazwisko na profilu",
           "realNameHidden": "Ukryte",
           "realNameShown": "Widoczne na profilu",
           "role": "Rola",
@@ -3699,64 +3787,64 @@
           "saved": "Zaktualizowano profil",
           "savedDesc": "Zmiany są widoczne od razu.",
           "secondaryRoles": "Role dodatkowe",
-          "showRealName": "Pokazuj moje prawdziwe imię",
-          "showRealNameDesc": "Twój profil pokazuje imię i nazwisko zamiast pseudonimu. Do czasu ich ustawienia używany jest pseudonim.",
+          "showRealName": "Pokazuj imię i nazwisko",
+          "showRealNameDesc": "Gdy podasz imię i nazwisko, zastąpią one pseudonim na profilu.",
           "regionTitle": "Region",
-          "regionDesc": "Godziny podsumowań i daty są w tej strefie czasowej.",
+          "regionDesc": "Ta strefa czasowa obowiązuje przy wyświetlaniu dat i wysyłce podsumowań e-mail.",
           "timeZone": "Strefa czasowa",
-          "timeZoneDesc": "Szukaj po mieście, np. Warsaw lub New York.",
-          "timeZoneAuto": "Automatycznie - z Twojego języka",
+          "timeZoneDesc": "Wyszukaj miasto.",
+          "timeZoneAuto": "Według języka",
           "timeZoneAutoBadge": "Auto",
           "emailVerified": "Zweryfikowany",
-          "timeZoneUseDevice": "Użyj strefy tego urządzenia ({timeZone})",
-          "privacyTitle": "Prywatność",
+          "timeZoneUseDevice": "Użyj strefy urządzenia ({timeZone})",
+          "privacyTitle": "Status online",
           "browseAnonymously": "Przeglądaj anonimowo",
-          "browseAnonymouslyDesc": "Ukryj swój status online i ostatnią aktywność przed innymi użytkownikami. Uprawnieni członkowie zespołu nadal mogą widzieć Twoją aktywność.",
+          "browseAnonymouslyDesc": "Ukryj status online i ostatnią aktywność przed innymi. Uprawnieni członkowie zespołu nadal je widzą.",
           "browseAnonymouslyOn": "Przeglądasz anonimowo",
-          "browseAnonymouslyOnDesc": "Inni użytkownicy widzą teraz Twoją aktywność jako ukrytą.",
+          "browseAnonymouslyOnDesc": "Inni użytkownicy nie widzą, kiedy jesteś online.",
           "browseAnonymouslyOff": "Twoja aktywność jest znowu widoczna",
           "browseAnonymouslyOffDesc": "Inni użytkownicy widzą, kiedy jesteś online i kiedy była Twoja ostatnia aktywność.",
-          "browseAnonymouslyForced": "Twoja grupa zawsze przegląda anonimowo, więc nie można tego wyłączyć.",
+          "browseAnonymouslyForced": "Twoja grupa wymaga anonimowego przeglądania.",
           "browseAnonymouslyDisallowed": "Twoja grupa nie pozwala na anonimowe przeglądanie.",
           "translationTitle": "Tłumaczenie",
-          "autoTranslate": "Automatycznie tłumacz treści",
-          "autoTranslateDesc": "Pokazuj posty napisane w innych językach w Twoim języku. Każdy przetłumaczony post ma link Pokaż oryginał, a gdy ta opcja jest wyłączona, nadal możesz przetłumaczyć post ręcznie.",
+          "autoTranslate": "Tłumacz posty automatycznie",
+          "autoTranslateDesc": "Czytaj posty w swoim języku lub w oryginale. Po wyłączeniu tej opcji nadal możesz tłumaczyć pojedyncze posty.",
           "autoTranslateOn": "Treści są tłumaczone automatycznie",
           "autoTranslateOnDesc": "Posty w innych językach będą teraz wyświetlane w Twoim języku.",
           "autoTranslateOff": "Automatyczne tłumaczenie jest wyłączone",
-          "autoTranslateOffDesc": "Posty są teraz wyświetlane tak, jak je napisano. Użyj opcji Tłumacz pod postem, aby przeczytać go w swoim języku.",
+          "autoTranslateOffDesc": "Wybierz „Tłumacz” pod postem, aby przeczytać go w swoim języku.",
           "filtered": "Usuń: {words}"
         },
         "passkeys": {
           "add": "Dodaj klucz dostępu",
           "add_success": {
-            "desc": "„{name}” jest gotowy. Następnym razem wybierz „Zaloguj się kluczem dostępu” na stronie logowania.",
+            "desc": "Możesz już logować się kluczem „{name}”.",
             "title": "Dodano klucz dostępu"
           },
           "added": "Dodano",
           "delete": {
             "action": "Usuń klucz dostępu",
             "confirm": "Usuń",
-            "desc": "Nie zalogujesz się już kluczem „{name}”. Może on nadal być widoczny w menedżerze haseł, dopóki go tam nie usuniesz.",
+            "desc": "Po usunięciu klucza „{name}” nie zalogujesz się nim ponownie. Może być też konieczne usunięcie go z menedżera haseł.",
             "success": "Usunięto klucz dostępu",
             "success_desc": "Klucza „{name}” nie można już użyć do logowania.",
             "title": "Usunąć ten klucz dostępu?"
           },
-          "desc": "Loguj się odciskiem palca, twarzą lub blokadą ekranu zamiast hasła. Klucze dostępu są przechowywane na Twoich urządzeniach lub w menedżerze haseł i nie da się ich wyłudzić.",
+          "desc": "Zamiast hasła użyj rozpoznawania twarzy, odcisku palca lub blokady ekranu.",
           "device_bound": "Tylko to urządzenie",
-          "empty": "Nie dodano jeszcze żadnego klucza dostępu.",
+          "empty": "Brak kluczy dostępu.",
           "errors": {
             "already_registered": {
               "desc": "To urządzenie lub menedżer haseł ma już klucz dostępu do Twojego konta.",
               "title": "Już skonfigurowano"
             },
             "cancelled": {
-              "desc": "Okno zostało zamknięte przed utworzeniem klucza. Spróbuj ponownie, kiedy zechcesz.",
+              "desc": "Okno zamknęło się przed utworzeniem klucza.",
               "title": "Nie dodano klucza dostępu"
             },
             "expired": {
               "desc": "Żądanie wygasło lub nie udało się go zweryfikować. Spróbuj ponownie.",
-              "title": "Trwało to trochę za długo"
+              "title": "Żądanie wygasło"
             },
             "failed": {
               "desc": "Przeglądarka lub urządzenie zgłosiły problem. Spróbuj ponownie.",
@@ -3803,7 +3891,7 @@
         },
         "title": "Ustawienia",
         "sso": {
-          "desc": "Loguj się kontami, które już masz, i wybierz, które pola profilu mają aktualizować. Twój adres e-mail tutaj się nie zmienia.",
+          "desc": "Loguj się przez inne konto lub synchronizuj z nim profil. Twój adres e-mail tutaj się nie zmieni.",
           "empty": "Na tej stronie nie skonfigurowano jeszcze żadnych dostawców logowania.",
           "account_unknown": "Brak udostępnionego e-maila",
           "connected_at": "Połączono",
@@ -3820,8 +3908,8 @@
           "disconnect": {
             "action": "Odłącz",
             "title": "Odłączyć {provider}?",
-            "desc": "Nie zalogujesz się już tym kontem {provider}, a jego ustawienia synchronizacji zostaną usunięte. Twój awatar i imię zostają bez zmian.",
-            "provider_note": "To usuwa tylko połączenie tutaj. {provider} nadal pokazuje tę stronę jako połączoną aplikację, dopóki jej tam nie usuniesz.",
+            "desc": "Po odłączeniu nie zalogujesz się przez {provider}. Synchronizacja się zakończy. Imię, nazwisko i awatar pozostaną bez zmian.",
+            "provider_note": "Aby usunąć tę stronę także z konta {provider}, otwórz tam listę połączonych aplikacji.",
             "confirm": "Odłącz",
             "success": "Konto odłączone",
             "success_desc": "{provider} nie jest już połączony z Twoim kontem."
@@ -3829,9 +3917,9 @@
           "import": {
             "aria": "{action} z {provider}",
             "title": "Import z {provider}",
-            "desc": "Wybierz, co przenieść. Potwierdzisz tożsamość w {provider}, a potem przejrzysz wartości, zanim cokolwiek się zmieni.",
+            "desc": "Wybierz dane do importu. Przed zapisem zobaczysz podgląd zmian.",
             "fields_legend": "Pola do importu",
-            "redirect_note": "Na chwilę przejdziesz do {provider} i od razu wrócisz.",
+            "redirect_note": "Po zalogowaniu przez {provider} wrócisz tutaj.",
             "continue": "Przejdź do {provider}",
             "pick_one": "Wybierz co najmniej jedno pole do importu.",
             "action_all": "Importuj awatar i imię",
@@ -3840,7 +3928,7 @@
           },
           "preview": {
             "title": "Sprawdź import z {provider}",
-            "desc": "Nic się jeszcze nie zmieniło. Wybierz, których wartości użyć.",
+            "desc": "Wybierz zmiany do zapisania.",
             "current": "Teraz",
             "incoming": "Z {provider}",
             "empty_value": "Nie ustawiono",
@@ -3861,20 +3949,20 @@
             "avatar": "Awatar",
             "avatar_desc": "Twoje zdjęcie profilowe, skopiowane na tę stronę.",
             "firstName": "Imię",
-            "firstName_desc": "Import nie włącza opcji „Pokazuj moje prawdziwe imię”.",
+            "firstName_desc": "Import nie włącza opcji „Pokazuj imię i nazwisko”.",
             "lastName": "Nazwisko",
-            "lastName_desc": "Import nie włącza opcji „Pokazuj moje prawdziwe imię”."
+            "lastName_desc": "Import nie włącza opcji „Pokazuj imię i nazwisko”."
           },
           "sync": {
-            "manual_edit_note": "Samodzielna edycja pola przełącza je na tryb ręczny, więc synchronizacja go nie nadpisze.",
-            "footer": "Synchronizacja potwierdzi Twoją tożsamość u dostawcy i od razu wróci tutaj. Pozostajesz zalogowany.",
+            "manual_edit_note": "Gdy zmienisz tu dane pole, przestanie się ono synchronizować.",
+            "footer": "Przy ręcznej synchronizacji potwierdzisz swoją tożsamość u dostawcy. Twoja sesja tutaj pozostanie aktywna.",
             "on_sign_in": "Aktualizuj też z {provider} przy logowaniu przez to konto",
             "on_sign_in_short": "Przy logowaniu",
             "sync_now": "Synchronizuj",
             "sync_now_aria": "Synchronizuj teraz z {provider}",
             "synced": "Profil zsynchronizowany",
             "synced_desc": "Zaktualizowano z {provider}: {fields}.",
-            "up_to_date": "Wszystko już zgadza się z {provider}, więc nic się nie zmieniło."
+            "up_to_date": "Dane profilu są już zgodne z kontem {provider}."
           },
           "errors": {
             "access_denied": {
@@ -3943,7 +4031,7 @@
           },
           "value_not_set": "Nie ustawiono",
           "groups": {
-            "accounts": "Konta logowania",
+            "accounts": "Opcje logowania",
             "profile": "Profil",
             "sync": "Synchronizacja"
           },
@@ -3956,12 +4044,11 @@
         },
         "notifications": {
           "title": "Powiadomienia",
-          "desc": "Wybierz, co do Ciebie trafia i gdzie - na liście powiadomień, jako push albo e-mailem.",
           "saved": "Zapisano",
           "saved_desc": "Ustawienia powiadomień są aktualne.",
           "locked": "Ustawione przez administratora",
           "channels": {
-            "title": "Gdzie docierają powiadomienia",
+            "title": "Sposoby powiadamiania",
             "status": {
               "always_on": "Zawsze włączone",
               "on": "Włączone",
@@ -3972,13 +4059,13 @@
             },
             "list": {
               "title": "Lista powiadomień",
-              "desc": "Dzwonek w nagłówku. Każde powiadomienie najpierw trafia tutaj."
+              "desc": "Wszystkie powiadomienia znajdziesz pod ikoną dzwonka."
             },
             "push": {
-              "title": "Push",
-              "desc": "Wysyłane na to urządzenie, nawet gdy nie przeglądasz strony.",
+              "title": "Powiadomienia push",
+              "desc": "Odbieraj powiadomienia na tym urządzeniu nawet po zamknięciu strony.",
               "enable": "Włącz push w tej przeglądarce",
-              "denied": "Zablokowane przez przeglądarkę. Zezwól tej stronie na powiadomienia w jej ustawieniach, aby włączyć push.",
+              "denied": "Zezwól tej stronie na powiadomienia w ustawieniach przeglądarki.",
               "unsupported": "Ta przeglądarka nie obsługuje powiadomień push.",
               "enabled_toast": "Push włączony",
               "enabled_toast_desc": "Ta przeglądarka może teraz otrzymywać Twoje powiadomienia.",
@@ -3986,7 +4073,7 @@
             },
             "sound": {
               "title": "Dźwięk",
-              "desc": "Krótki dzwonek na tym urządzeniu, gdy przyjdzie powiadomienie w trakcie przeglądania.",
+              "desc": "Odtwarzaj dźwięk przy nowych powiadomieniach podczas przeglądania strony.",
               "on_toast": "Dźwięk włączony",
               "on_toast_desc": "To urządzenie zadzwoni przy nowych powiadomieniach.",
               "off_toast": "Dźwięk wyłączony",
@@ -3994,20 +4081,20 @@
             },
             "email": {
               "title": "E-mail",
-              "stop_title": "Wyłączyć wszystkie e-maile z powiadomieniami?",
-              "stop_desc": "Nie dostaniesz już e-maili z powiadomieniami ani podsumowań. Alerty bezpieczeństwa nadal przyjdą e-mailem - chronią Twoje konto. Lista powiadomień się nie zmienia.",
-              "stop_submit": "Wyłącz wszystkie e-maile",
+              "stop_title": "Wyłączyć powiadomienia e-mail?",
+              "stop_desc": "Wyłączysz e-maile i podsumowania, także z obserwowanych tematów. Nadal będziesz dostawać alerty bezpieczeństwa e-mailem i powiadomienia w aplikacji.",
+              "stop_submit": "Wyłącz powiadomienia e-mail",
               "stopped_toast_desc": "Koniec e-maili z powiadomieniami. Alerty bezpieczeństwa nadal do Ciebie trafią.",
-              "restored_toast_desc": "E-maile wróciły do poprzednich ustawień.",
+              "restored_toast_desc": "Przywrócono poprzednie ustawienia e-mail.",
               "unavailable": "Żadne z Twoich powiadomień nie jest teraz wysyłane e-mailem.",
               "on_toast_desc": "E-maile z powiadomieniami znowu działają.",
               "send": "Wysyłaj e-maile",
               "sent_to": "Wysyłane na",
-              "off_to": "Wyłączone - tylko alerty bezpieczeństwa trafiają na"
+              "off_to": "Tylko alerty bezpieczeństwa trafią na adres"
             }
           },
           "types": {
-            "title": "O czym dostajesz powiadomienia",
+            "title": "Rodzaje powiadomień",
             "empty": "Na razie nie ma czego ustawiać.",
             "summary": {
               "list": "Lista powiadomień",
@@ -4017,15 +4104,15 @@
               "off": "wyłączone",
               "unavailable": "niedostępne"
             },
-            "mandatory": "Alert bezpieczeństwa - zawsze do Ciebie trafia.",
-            "locked": "Ustawione przez administratora, więc nie zmienisz tego tutaj.",
-            "list_desc": "Pokaż pod dzwonkiem, gdy odwiedzasz stronę.",
-            "push_desc": "Wyślij na urządzenia, na których włączono push.",
-            "email_off": "Bez e-maili dla tego typu.",
+            "mandatory": "Alerty bezpieczeństwa są zawsze włączone.",
+            "locked": "Tylko administrator może to zmienić.",
+            "list_desc": "Pokazuj pod ikoną dzwonka.",
+            "push_desc": "Wysyłaj na urządzenia z włączonymi powiadomieniami push.",
+            "email_off": "Nie wysyłaj e-maili.",
             "frequency_label": "Jak często wysyłać e-mail: {type}",
-            "email_immediate": "Wysyłane od razu.",
-            "email_daily": "Trafia do dziennego podsumowania.",
-            "email_weekly": "Trafia do tygodniowego podsumowania."
+            "email_immediate": "Wyślij od razu.",
+            "email_daily": "Dodaj do codziennego podsumowania.",
+            "email_weekly": "Dodaj do cotygodniowego podsumowania."
           },
           "email_modes": {
             "none": "Wyłączone",
@@ -4034,41 +4121,58 @@
             "weekly": "Podsumowanie tygodniowe"
           },
           "follow": {
-            "title": "Obserwowanie",
-            "desc": "Co się dzieje, gdy obserwujesz temat lub artykuł. Zmiany dotyczą nowych obserwacji – te, które już masz, zachowują własne ustawienia.",
-            "auto_follow": "Obserwuj to, na co odpowiadam",
-            "auto_follow_desc": "Komentowanie lub odpowiedź włącza obserwowanie tematu lub artykułu, chyba że wcześniej przestałeś(-aś) go obserwować.",
-            "in_app": "Powiadamiaj mnie w aplikacji",
-            "in_app_desc": "Nowe komentarze do obserwowanych treści pojawiają się pod dzwonkiem.",
-            "email": "Wysyłaj e-mail o nowych obserwacjach",
-            "email_desc": "Jak często wysyłać e-mailem nowe komentarze do obserwowanych treści.",
-            "email_muted": "Powiadomienia e-mail są wyżej wyłączone, więc obserwacje nie wysyłają e-maili. Zapisane wybory wrócą po włączeniu e-maili.",
+            "title": "Obserwowanie tematów i artykułów",
+            "desc": "Zmiany nie dotyczą treści, które już obserwujesz.",
+            "auto_follow": "Obserwuj po mojej odpowiedzi lub komentarzu",
+            "auto_follow_desc": "Ta opcja nie przywraca wyłączonych obserwacji.",
+            "in_app": "Powiadomienia w aplikacji",
+            "in_app_desc": "Pokazuj nowe komentarze pod ikoną dzwonka.",
+            "email": "Powiadomienia e-mail",
+            "email_desc": "Wybierz, jak często chcesz dostawać e-maile o nowych komentarzach.",
+            "email_muted": "Włącz ponownie powiadomienia e-mail, aby korzystać z zapisanych ustawień.",
             "saved_desc": "Nowe obserwacje będą używać tych ustawień.",
             "load_error": {
               "title": "Nie udało się wczytać ustawień obserwowania",
+              "desc": "Sprawdź połączenie i spróbuj ponownie."
+            }
+          },
+          "member_follows": {
+            "title": "Obserwowane osoby",
+            "desc": "Ustaw powiadomienia o nowych postach dla każdej osoby.",
+            "in_app": "W aplikacji",
+            "email": "E-mail",
+            "unfollow": "Przestań obserwować",
+            "unfollowed": "Zakończono obserwowanie",
+            "unfollowed_desc": "Nie będziesz już dostawać powiadomień o nowych postach użytkownika {name}.",
+            "saved_desc": "Zmieniono powiadomienia o postach użytkownika {name}.",
+            "load_more": "Pokaż więcej",
+            "empty_title": "Jeszcze nikogo nie obserwujesz",
+            "empty_desc": "Aby kogoś obserwować, otwórz profil tej osoby.",
+            "load_error": {
+              "title": "Nie udało się wczytać obserwowanych osób",
               "desc": "Sprawdź połączenie i spróbuj ponownie."
             }
           }
         },
         "ai": {
           "title": "Użycie AI",
-          "desc": "Ile kosztowała Cię każda funkcja AI w tym miesiącu i ile zostało z dzisiejszego limitu.",
+          "desc": "Miesięczne zużycie punktów i dzienne limity funkcji.",
           "notice": {
             "disabled": {
               "title": "Funkcje AI są wyłączone",
-              "desc": "Ta strona nie oferuje teraz funkcji AI. Twoje punkty poczekają, aż wrócą."
+              "desc": "Zachowasz swoje punkty, dopóki AI jest wyłączona."
             },
             "site_paused": {
               "title": "Funkcje AI są wstrzymane dla wszystkich",
-              "desc": "Strona wykorzystała miesięczny budżet AI. To nie kwestia Twojego limitu - funkcje wrócą po odnowieniu budżetu albo gdy administrator go zwiększy."
+              "desc": "Strona wykorzystała miesięczny budżet. Funkcje AI wrócą po odnowieniu budżetu lub zwiększeniu go przez administratora."
             },
             "exhausted": {
               "title": "Wykorzystano wszystkie punkty AI",
-              "desc": "Twój limit odnowi się {resetsAt}. Do tego czasu funkcje AI nie zadziałają na Twoim koncie."
+              "desc": "Funkcje AI będą znów dostępne po odnowieniu punktów ({resetsAt})."
             },
             "near_limit": {
               "title": "Wykorzystano ponad 80% punktów AI",
-              "desc": "Gospodaruj resztą rozważnie - limit odnowi się {resetsAt}."
+              "desc": "Punkty odnowią się {resetsAt}."
             }
           },
           "status": {
@@ -4085,34 +4189,34 @@
             "used_of": "Wykorzystano {used} z {total} punktów",
             "renews": "Odnowienie {date}",
             "unlimited": "Nielimitowane punkty",
-            "unlimited_desc": "Bez miesięcznego limitu. Licznik wykorzystania zeruje się {date}.",
+            "unlimited_desc": "Bez limitu miesięcznego. Licznik zeruje się {date}.",
             "this_month": "pkt w tym miesiącu",
             "breakdown": {
-              "label": "Na co poszły Twoje punkty w tym miesiącu",
+              "label": "Punkty wykorzystane w tym miesiącu",
               "other": "{count, plural, one {# inna funkcja} few {# inne funkcje} many {# innych funkcji} other {# innych funkcji}}",
               "points": "{points} pkt",
-              "empty": "W tym miesiącu nic jeszcze nie wykorzystano. Gdy użyjesz funkcji AI, zobaczysz tutaj, na co idą Twoje punkty."
+              "empty": "W tym miesiącu nie wykorzystano jeszcze żadnych punktów."
             },
             "none": "Brak punktów AI w tym miesiącu"
           },
           "features": {
-            "title": "Twoje funkcje AI",
+            "title": "Użycie według funkcji",
             "empty_title": "Brak funkcji AI",
-            "empty_desc": "Gdy rola przyzna Ci punkty AI, każda dostępna funkcja pojawi się tutaj razem z jej kosztem.",
+            "empty_desc": "Gdy Twoja rola otrzyma punkty AI, zobaczysz tu dostępne funkcje.",
             "today": "Dziś {used} / {limit}",
             "today_no_limit": "Dziś {used}",
             "limit_reached": "Limit osiągnięty",
             "month_points": "{points} pkt w tym miesiącu",
-            "limit_desc": "Możesz jej użyć {limit, plural, one {# raz} few {# razy} many {# razy} other {# razy}} dziennie. Licznik zeruje się o północy.",
-            "no_limit_desc": "Nie ma dziennego limitu - obowiązują tylko Twoje miesięczne punkty.",
+            "limit_desc": "{limit, plural, one {# użycie dziennie} few {# użycia dziennie} many {# użyć dziennie} other {# użycia dziennie}}. Limit odnawia się o północy.",
+            "no_limit_desc": "Bez dziennego limitu. Nadal obowiązuje miesięczna pula punktów.",
             "runs_empty": "Ta funkcja nie była jeszcze używana w tym miesiącu.",
             "show_more": "Pokaż więcej",
             "charge": "{points} pkt",
             "no_charge": "Bez opłaty",
             "charging": "Naliczanie…",
             "runs_error": {
-              "title": "Nie udało się wczytać użyć",
-              "desc": "Coś poszło nie tak podczas pobierania użyć tej funkcji. Spróbuj ponownie."
+              "title": "Nie udało się wczytać historii użycia",
+              "desc": "Spróbuj ponownie za chwilę."
             },
             "retry": "Spróbuj ponownie"
           },
@@ -4123,22 +4227,22 @@
         },
         "privacy": {
           "title": "Prywatność i dane",
-          "desc": "Pobierz kopię swoich danych albo usuń konto.",
           "export": {
             "title": "Pobierz swoje dane",
-            "desc": "Plik JSON ze wszystkim, co ta strona o Tobie przechowuje: profil, urządzenia, metody logowania, pliki, płatności i dane wtyczek.",
-            "action": "Pobierz moje dane",
+            "desc": "Pobierz plik JSON z danymi profilu, logowania, urządzeń, plików, płatności i wtyczek.",
+            "action": "Pobierz JSON",
             "success": "Pobieranie danych",
-            "success_desc": "Przechowuj plik w bezpiecznym miejscu. Zawiera Twoje dane osobowe.",
-            "error_desc": "Nie udało się przygotować pliku. Spróbuj ponownie za minutę."
+            "success_desc": "Plik zawiera dane osobowe. Przechowuj go w bezpiecznym miejscu.",
+            "error_desc": "Nie udało się przygotować pliku. Spróbuj ponownie za minutę.",
+            "file": "Twoje dane osobowe"
           },
           "delete": {
             "title": "Usuń konto",
-            "desc": "{days, plural, =0 {Konto zostanie usunięte w ciągu godziny.} one {Konto zostanie usunięte # dzień po zgłoszeniu. Do tego czasu możesz się zalogować i zmienić zdanie.} other {Konto zostanie usunięte # dni po zgłoszeniu. Do tego czasu możesz się zalogować i zmienić zdanie.}}",
-            "what": "Usuwamy: profil, metody logowania, urządzenia, powiadomienia i przesłane pliki. Posty, na które odpowiedzieli inni, zostaną, ale bez powiązania z Tobą. Faktury przechowujemy tak długo, jak wymaga prawo.",
+            "desc": "{days, plural, =0 {Usuniemy konto w ciągu godziny.} one {Usuniemy konto za # dzień. Aby anulować usunięcie, zaloguj się wcześniej.} other {Usuniemy konto za # dni. Aby anulować usunięcie, zaloguj się wcześniej.}}",
+            "what": "Usuniemy profil, metody logowania, urządzenia, powiadomienia i przesłane pliki. Posty, na które odpowiedzieli inni, zostaną bez powiązania z Twoim kontem. Faktury przechowujemy tak długo, jak wymaga prawo.",
             "action": "Usuń moje konto",
-            "staff_title": "Kont administracji nie można tu usunąć",
-            "staff_desc": "Twoje konto ma dostęp do AdminCP. Poproś innego administratora o jego odebranie, a potem wróć tutaj.",
+            "staff_title": "Nie możesz jeszcze usunąć konta",
+            "staff_desc": "Najpierw poproś innego administratora o odebranie Ci dostępu do AdminCP.",
             "dialog_title": "Usunąć Twoje konto?",
             "dialog_desc": "Zostaniesz wylogowany na wszystkich urządzeniach, a my wyślemy Ci e-mail z linkiem do anulowania.",
             "grace_days": "{count, plural, one {dzień na zmianę zdania} few {dni na zmianę zdania} many {dni na zmianę zdania} other {dnia na zmianę zdania}}",
@@ -4150,20 +4254,20 @@
             "confirm_name_invalid": "To nie pasuje do Twojej nazwy. Wpisz ją dokładnie tak, jak jest pokazana.",
             "confirm": "Usuń konto",
             "reauth_title": "Zaloguj się ponownie",
-            "reauth_desc": "Twoje konto nie ma hasła, więc usunięcie wymaga świeżego logowania. Wyloguj się, zaloguj ponownie i wróć tutaj w ciągu 15 minut.",
+            "reauth_desc": "Twoje konto nie ma hasła. Wyloguj się, zaloguj ponownie i wróć tutaj w ciągu 15 minut.",
             "success": "Usunięcie konta zaplanowane",
             "done_desc": "Jesteś wylogowany na wszystkich urządzeniach, a link do anulowania czeka w Twojej skrzynce.",
             "done_hint": "Zaloguj się przed tą datą, aby zachować konto.",
             "done_action": "Przejdź na stronę główną",
             "pending_title": "Twoje konto zostanie usunięte",
-            "pending_desc": "Zostanie usunięte {date}. Zmieniłeś zdanie? Zachowaj konto poniżej.",
+            "pending_desc": "Usuniemy konto {date}, jeśli nie anulujesz usunięcia.",
             "pending_by_admin": "To usunięcie zaplanowała administracja.",
             "cancel": "Zachowaj moje konto",
-            "cancel_success": "Twoje konto zostaje",
-            "cancel_success_desc": "Usunięcie anulowane. Wszystko jest tak, jak było.",
+            "cancel_success": "Anulowano usunięcie konta",
+            "cancel_success_desc": "Twoje konto jest nadal aktywne.",
             "danger_zone": "Strefa zagrożenia",
             "not_allowed_title": "Usuwanie konta jest wyłączone dla Twojej roli",
-            "not_allowed_desc": "Skontaktuj się z administracją, a usunie Twoje konto i dane za Ciebie."
+            "not_allowed_desc": "Poproś administrację o usunięcie konta i danych."
           },
           "load_error": {
             "title": "Nie udało się wczytać ustawień prywatności",
@@ -4171,13 +4275,173 @@
           },
           "retry": "Spróbuj ponownie"
         },
+        "load_error": {
+          "title": "Nie udało się wczytać sekcji „{page}”",
+          "desc": "Sprawdź połączenie i spróbuj ponownie."
+        },
         "nav_groups": {
           "account": "Konto",
           "preferences": "Preferencje",
           "safety": "Prywatność i bezpieczeństwo"
+        },
+        "search": {
+          "label": "Szukaj ustawień",
+          "no_results": {
+            "title": "Brak wyników dla „{query}”",
+            "desc": "Wpisz np. „e-mail” lub „klucz dostępu”."
+          }
+        },
+        "blocks": {
+          "title": "Osoby ignorowane i zablokowane",
+          "desc": "Ignorowanie zwija posty i wycisza powiadomienia bez wiedzy tej osoby. Po zablokowaniu nie może ona też o Tobie wspominać. Zamiast profilu zobaczy informację o blokadzie.",
+          "empty": "Nikogo nie ignorujesz ani nie blokujesz.",
+          "level": {
+            "ignore": "Ignorowanie",
+            "block": "Blokada"
+          },
+          "level_label": "Ignorowanie lub blokowanie użytkownika {name}",
+          "level_saved": "Zapisano ustawienie",
+          "level_saved_desc": {
+            "ignore": "Ignorujesz teraz użytkownika {name}.",
+            "block": "Zablokowano użytkownika {name}."
+          },
+          "remove": "Usuń",
+          "removed": "Usunięto z listy",
+          "removed_desc": "Nie ignorujesz już ani nie blokujesz użytkownika {name}.",
+          "load_more": "Pokaż więcej",
+          "refetch_error": "Nie udało się odświeżyć listy. Może być nieaktualna.",
+          "load_error": {
+            "title": "Nie udało się wczytać listy osób ignorowanych i zablokowanych",
+            "desc": "Spróbuj ponownie za chwilę."
+          },
+          "errors": {
+            "cannot_block_self": "Nie możesz ignorować ani blokować siebie.",
+            "cannot_block_staff": "Nie możesz ignorować ani blokować członków zespołu.",
+            "limit_reached": "Na liście osób ignorowanych i zablokowanych może być najwyżej 1000 osób.",
+            "not_found": "Ten użytkownik już nie istnieje."
+          }
+        },
+        "member_follows": {
+          "title": "Obserwujący",
+          "allow": "Pozwól innym mnie obserwować",
+          "allow_desc": "Obserwujący mogą dostawać powiadomienia o Twoich postach. Wyłączenie tej opcji nie usunie obecnych obserwujących.",
+          "show": "Pokaż, kto mnie obserwuje i kogo obserwuję",
+          "show_desc": "Po wyłączeniu tej opcji tylko Ty i zespół widzicie obie listy. Liczby pozostają widoczne dla wszystkich.",
+          "saved": "Zapisano",
+          "saved_desc": "Zmiany obowiązują od razu.",
+          "load_error": {
+            "title": "Nie udało się wczytać ustawień obserwujących",
+            "desc": "Sprawdź połączenie i spróbuj ponownie."
+          }
+        },
+        "two_factor": {
+          "title": "Logowanie dwuetapowe",
+          "desc": "Przy logowaniu hasłem lub przez połączone konto wpisz kod z aplikacji. Klucz dostępu nie wymaga kodu.",
+          "desc_passkeys_too": "Przy każdym logowaniu wpisz kod z aplikacji, także z kluczem dostępu.",
+          "app": "Aplikacja uwierzytelniająca",
+          "on": "Włączona",
+          "off": "Wyłączona",
+          "on_since": "Włączona od {date} · {count, plural, =0 {brak kodów odzyskiwania} one {został # kod odzyskiwania} few {zostały # kody odzyskiwania} many {zostało # kodów odzyskiwania} other {pozostało # kodu odzyskiwania}}",
+          "off_desc": "Użyj np. Google Authenticator lub 1Password.",
+          "required": "Wymaga tego Twoja rola lub ta witryna.",
+          "change": {
+            "button": "Zmień aplikację",
+            "title": "Zmień aplikację uwierzytelniającą",
+            "desc": "Zeskanuj ten kod QR w nowej aplikacji. Obecna działa, dopóki nie skończysz.",
+            "code_desc": "Wpisz 6-cyfrowy kod z nowej aplikacji.",
+            "continue": "Dalej",
+            "show_qr": "Pokaż ponownie kod QR",
+            "submit": "Użyj tej aplikacji",
+            "start_again": "Ta konfiguracja jest już nieważna. Kliknij „Zmień aplikację”, aby zacząć od nowa.",
+            "not_enabled": "Logowanie dwuetapowe nie jest już włączone na Twoim koncie.",
+            "success": {
+              "title": "Zmieniono aplikację uwierzytelniającą",
+              "desc": "Stara aplikacja już nie działa. Wylogowano Cię z pozostałych urządzeń."
+            }
+          },
+          "setup": {
+            "button": "Skonfiguruj",
+            "title": "Skonfiguruj aplikację uwierzytelniającą",
+            "codes_title": "Zapisz kody odzyskiwania",
+            "codes_desc": "Logowanie dwuetapowe jest włączone. Jeśli stracisz dostęp do aplikacji, zaloguj się kodem odzyskiwania.",
+            "verify": {
+              "desc": "Potwierdź swoją tożsamość.",
+              "desc_password": "Wpisz obecne hasło."
+            },
+            "password": "Obecne hasło",
+            "password_required": "Wpisz hasło.",
+            "password_invalid": "Nieprawidłowe hasło.",
+            "continue": "Dalej",
+            "already_enabled": "Logowanie dwuetapowe jest już włączone. Odśwież stronę.",
+            "reauthentication": {
+              "title": "Zaloguj się ponownie",
+              "desc": "Wyloguj się, zaloguj ponownie i skonfiguruj aplikację w ciągu 10 minut."
+            },
+            "scan": {
+              "desc": "Połącz aplikację uwierzytelniającą.",
+              "step_app": "Otwórz aplikację, np. Google Authenticator, Microsoft Authenticator, 1Password lub Authy.",
+              "step_scan": "Zeskanuj kod QR lub wpisz klucz ręcznie.",
+              "step_code": "Wpisz 6-cyfrowy kod z aplikacji.",
+              "qr_label": "Kod QR do zeskanowania w aplikacji uwierzytelniającej",
+              "manual": "Nie możesz zeskanować kodu? Wpisz ten klucz",
+              "code": "Kod z aplikacji",
+              "code_invalid": "Wpisz 6 cyfr z aplikacji.",
+              "code_wrong": "Kod nie działa. Sprawdź godzinę w telefonie i wpisz najnowszy kod.",
+              "submit": "Włącz"
+            },
+            "success": {
+              "title": "Włączono logowanie dwuetapowe",
+              "desc": "Przy następnym logowaniu poprosimy o kod. Wylogowano Cię z pozostałych urządzeń."
+            }
+          },
+          "recovery_codes": {
+            "desc": "Każdy kod zastępuje kod z aplikacji tylko raz. Zapisz je teraz w bezpiecznym miejscu. Nie zobaczysz ich ponownie.",
+            "list_label": "Kody odzyskiwania",
+            "copy": "Kopiuj",
+            "download": "Pobierz plik .txt",
+            "saved": "Kody odzyskiwania zapisane",
+            "done": "Gotowe"
+          },
+          "disable": {
+            "button": "Wyłącz",
+            "title": "Wyłącz logowanie dwuetapowe",
+            "desc": "Po zalogowaniu hasłem lub przez połączone konto nie trzeba będzie wpisywać kodu.",
+            "code": "Kod z aplikacji",
+            "code_invalid": "Wpisz 6 cyfr z aplikacji.",
+            "recovery_code": "Kod odzyskiwania",
+            "recovery_code_invalid": "Wpisz kod odzyskiwania w formacie xxxxx-xxxxx.",
+            "use_recovery": "Użyj kodu odzyskiwania",
+            "use_app": "Użyj aplikacji uwierzytelniającej",
+            "code_wrong": "Ten kod nie działa.",
+            "locked": "Za dużo błędnych kodów. Spróbuj ponownie o {time} lub użyj kodu odzyskiwania.",
+            "required": {
+              "title": "Logowanie dwuetapowe musi pozostać włączone",
+              "desc": "Wymaga tego Twoja rola lub ta witryna."
+            },
+            "submit": "Wyłącz",
+            "success": {
+              "title": "Wyłączono logowanie dwuetapowe",
+              "desc": "Kody z aplikacji i kody odzyskiwania nie działają już na tym koncie."
+            }
+          },
+          "regenerate": {
+            "button": "Nowe kody odzyskiwania",
+            "title": "Nowe kody odzyskiwania",
+            "desc": "Obecne kody odzyskiwania przestaną działać. Aby kontynuować, wpisz kod z aplikacji.",
+            "done_desc": "Poprzednie kody odzyskiwania już nie działają.",
+            "code": "Kod z aplikacji",
+            "code_invalid": "Wpisz 6 cyfr z aplikacji.",
+            "code_wrong": "Ten kod nie działa.",
+            "locked": "Za dużo błędnych kodów. Spróbuj ponownie o {time}.",
+            "submit": "Utwórz nowe kody"
+          }
         }
       },
       "sign_in": {
+        "admin": {
+          "desc": "Zaloguj się na konto administratora.",
+          "title": "Panel administratora"
+        },
         "desc": "Witaj ponownie! Zaloguj się na swoje konto.",
         "do_not_have_account": "Nie masz konta? <link>Zarejestruj się</link>.",
         "email": {
@@ -4244,6 +4508,42 @@
           "title": "Logowanie jest niedostępne"
         },
         "last_used": "Ostatnio używane",
+        "mfa": {
+          "title": "Logowanie dwuetapowe",
+          "desc": "Wpisz 6-cyfrowy kod z aplikacji uwierzytelniającej.",
+          "code": {
+            "label": "Kod z aplikacji",
+            "invalid": "Wpisz 6 cyfr z aplikacji."
+          },
+          "recovery": {
+            "label": "Kod odzyskiwania",
+            "desc": "Wpisz jeden z kodów odzyskiwania zapisanych przy włączaniu logowania dwuetapowego. Każdy działa tylko raz.",
+            "invalid": "Wpisz kod odzyskiwania, np. abcde-23456."
+          },
+          "submit": "Potwierdź",
+          "back": "Wróć",
+          "use_recovery": "Użyj kodu odzyskiwania",
+          "use_totp": "Użyj aplikacji uwierzytelniającej",
+          "errors": {
+            "invalid": {
+              "title": "Ten kod nie działa",
+              "desc": "Sprawdź kod i spróbuj ponownie. Po kilku błędnych kodach lub po 5 minutach wróć i zaloguj się od nowa."
+            },
+            "rate_limited": {
+              "title": "Za dużo prób",
+              "desc": "Odczekaj minutę i spróbuj ponownie."
+            },
+            "locked": {
+              "title": "Za dużo błędnych kodów",
+              "desc": "Spróbuj ponownie o {time} albo użyj kodu odzyskiwania.",
+              "desc_no_recovery": "Spróbuj ponownie o {time}."
+            }
+          },
+          "recovery_used": {
+            "title": "Użyto kodu odzyskiwania",
+            "desc": "{count, plural, =0 {Nie masz już kodów odzyskiwania. Utwórz nowe w ustawieniach bezpieczeństwa.} one {Został Ci # kod odzyskiwania.} few {Zostały Ci # kody odzyskiwania.} many {Zostało Ci # kodów odzyskiwania.} other {Pozostało Ci # kodu odzyskiwania.}}"
+          }
+        },
         "deletion_hold": {
           "title": "Zachować konto?",
           "desc": "Zalogowanie się anuluje usunięcie. Nic jeszcze nie zostało usunięte.",
@@ -4318,14 +4618,14 @@
       },
       "sso": {
         "heading": "Kontynuuj przez",
-        "access_denied": "Odmówiono dostępu do aplikacji lub żądanie wygasło. Spróbuj ponownie.",
+        "access_denied": "Odmówiono dostępu lub prośba wygasła. Zaloguj się ponownie, aby kontynuować.",
         "email_exists": {
           "desc": "Konto z tym adresem e-mail już istnieje. Zaloguj się dotychczasową metodą, aby połączyć konto <provider></provider>.",
           "sign_in": "Przejdź do logowania",
           "title": "Nie możesz zalogować się przez <provider></provider>"
         },
         "link": {
-          "desc": "Konto z tym adresem e-mail już istnieje. Potwierdź hasłem, że należy do Ciebie, a połączymy <provider></provider> i od razu Cię zalogujemy.",
+          "desc": "Ten adres e-mail jest już przypisany do konta. Wpisz hasło do tego konta, aby połączyć je z <provider></provider>.",
           "email": "Adres e-mail",
           "errors": {
             "access_denied": {
@@ -4338,9 +4638,10 @@
             }
           },
           "no_password": {
-            "desc": "To konto nie ma jeszcze hasła, więc nie możemy tutaj potwierdzić, że należy do Ciebie. Najpierw je ustaw, a potem zaloguj się przez <provider></provider> ponownie.",
+            "desc": "Najpierw ustaw hasło do tego konta, a potem zaloguj się ponownie przez <provider></provider>.",
             "set_password": "Ustaw hasło",
-            "sign_in": "Przejdź do logowania"
+            "sign_in": "Przejdź do logowania",
+            "other_method": "Zaloguj się jak zwykle, a następnie połącz konto z <provider></provider> w ustawieniach."
           },
           "other_account": "To nie Twoje konto? <link>Zaloguj się inaczej</link>.",
           "password": {
@@ -4357,7 +4658,7 @@
         },
         "email_completion": {
           "title": "Potwierdź swój adres e-mail",
-          "desc": "<provider></provider> nie udostępnił zweryfikowanego adresu e-mail. Podaj adres, którego chcesz użyć, a wyślemy na niego link potwierdzający.",
+          "desc": "Nie otrzymaliśmy potwierdzonego adresu e-mail od <provider></provider>. Dokąd wysłać link potwierdzający?",
           "email": {
             "label": "Adres e-mail",
             "desc": "Nic nie zostanie utworzone, dopóki nie otworzysz wysłanego przez nas linku.",
@@ -4366,10 +4667,11 @@
           },
           "sent": {
             "title": "Sprawdź skrzynkę e-mail",
-            "desc": "Wysłaliśmy link potwierdzający na adres <email></email>. Otwórz go w tej przeglądarce w ciągu 30 minut, aby dokończyć logowanie.",
+            "desc": "Wysłaliśmy link potwierdzający na ten adres.",
             "resend": "Wyślij nowy link",
             "resent": "Nowy link jest już w drodze.",
-            "change_email": "Użyj innego adresu e-mail"
+            "change_email": "Zmień e-mail",
+            "hint": "Otwórz link w tej przeglądarce w ciągu 30 minut, aby dokończyć logowanie."
           },
           "errors": {
             "too_many_emails": {
@@ -4396,32 +4698,38 @@
             "title": "Ten link już nie działa",
             "desc": "Wygasł, został już użyty lub wysłano nowszy link. Zaloguj się ponownie przez <provider></provider>, aby otrzymać nowy."
           }
+        },
+        "failed": {
+          "title": "Logowanie przerwane",
+          "desc": "Nie udało się dokończyć logowania. Spróbuj ponownie lub wybierz inną metodę logowania."
         }
       },
       "verify_email": {
         "title": "Potwierdź swój e-mail",
+        "back": "Wróć do logowania",
         "confirm": {
-          "desc": "Już prawie! Potwierdź, że to Twój adres e-mail, a Twoje konto będzie gotowe.",
+          "desc": "Potwierdź adres e-mail, aby dokończyć zakładanie konta.",
           "submit": "Potwierdź adres e-mail"
         },
         "success": {
           "title": "E-mail potwierdzony",
-          "desc": "Dzięki! Adres <email></email> jest potwierdzony - możesz się teraz zalogować.",
+          "desc": "Możesz już zalogować się za pomocą adresu <email></email>.",
           "sign_in": "Przejdź do logowania"
         },
         "invalid": {
           "title": "Ten link już nie działa",
-          "desc": "Mógł wygasnąć lub został już użyty. Poproś o nowy, a od razu go wyślemy.",
+          "desc": "Link mógł wygasnąć lub został już użyty. Poproś o nowy, aby potwierdzić adres e-mail.",
           "resend": "Wyślij nowy link"
         },
         "resend": {
-          "title": "Wyślij ponownie e-mail z potwierdzeniem",
-          "desc": "Podaj adres e-mail, którego użyłeś przy rejestracji, a wyślemy Ci nowy link potwierdzający.",
+          "title": "Poproś o nowy link",
+          "desc": "Podaj adres e-mail użyty przy rejestracji, aby otrzymać nowy link potwierdzający.",
           "submit": "Wyślij link potwierdzający",
           "confirmation": {
             "title": "Sprawdź swoją skrzynkę",
-            "desc": "Jeśli ten adres należy do konta czekającego na potwierdzenie, nowy link jest już w drodze na:",
-            "check_spam": "Jeśli nie widzisz wiadomości w skrzynce odbiorczej, sprawdź folder ze spamem."
+            "desc": "Jeśli ten adres nadal wymaga potwierdzenia, wyślemy na niego nowy link.",
+            "check_spam": "Jeśli nie widzisz wiadomości w skrzynce odbiorczej, sprawdź folder ze spamem.",
+            "edit": "Zmień e-mail"
           }
         },
         "email": {
@@ -7118,7 +7426,6 @@
       },
       "account_status": {
         "title": "Status konta",
-        "desc": "Twoje ostrzeżenia i informacja, czy coś ogranicza Twoje konto.",
         "loading": "Wczytywanie statusu konta",
         "suspended_restrictions": "Do tego czasu możesz przeglądać stronę jak gość, ale nie możesz publikować, komentować ani niczego zmieniać na swoim koncie.",
         "good_title": "Twoje konto ma dobrą reputację",
@@ -7144,10 +7451,10 @@
           "sign_out": "Wyloguj się"
         },
         "summary": "Podsumowanie",
-        "hero_clean": "Nie masz żadnych ostrzeżeń. Tak trzymaj!",
-        "hero_cleared": "Obecnie nie liczą się przeciwko Tobie żadne punkty. Wcześniejsze ostrzeżenia pozostają na liście poniżej.",
+        "hero_clean": "Brak ostrzeżeń i zawieszeń.",
+        "hero_cleared": "Brak aktywnych punktów. Wcześniejsze ostrzeżenia znajdziesz poniżej.",
         "hero_points": "Masz <b>{points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}}</b> z {warnings, plural, one {# ostrzeżenia} few {# ostrzeżeń} many {# ostrzeżeń} other {# ostrzeżenia}}.",
-        "hero_next": "Najbliższe przestaną się liczyć {relative} ({date}).",
+        "hero_next": "Kolejne punkty wygasną {relative} ({date}).",
         "hero_never": "Żadne z nich nie wygasa.",
         "history": {
           "label": "Ostrzeżenia i zawieszenia",
@@ -7888,6 +8195,73 @@
           "description": "Gdy ktoś wspomni o Tobie przez @.",
           "title": "{count, plural, offset:1 =1 {{name} wspomina o Tobie} =2 {{name} i 1 inna osoba wspominają o Tobie} one {{name} i # inna osoba wspominają o Tobie} few {{name} i # inne osoby wspominają o Tobie} many {{name} i # innych osób wspomina o Tobie} other {{name} i # innej osoby wspomina o Tobie}}",
           "title_in": "{count, plural, offset:1 =1 {{name} wspomina o Tobie w „{title}”} =2 {{name} i 1 inna osoba wspominają o Tobie w „{title}”} one {{name} i # inna osoba wspominają o Tobie w „{title}”} few {{name} i # inne osoby wspominają o Tobie w „{title}”} many {{name} i # innych osób wspomina o Tobie w „{title}”} other {{name} i # innej osoby wspomina o Tobie w „{title}”}}"
+        },
+        "mfa_enabled": {
+          "label": "Włączenie logowania dwuetapowego",
+          "description": "Gdy na Twoim koncie pojawi się aplikacja uwierzytelniająca.",
+          "title": "Włączono logowanie dwuetapowe",
+          "body": "Przy logowaniu potrzebny jest teraz kod z aplikacji uwierzytelniającej. Jeśli to nie Ty, zresetuj hasło i skontaktuj się z zespołem witryny."
+        },
+        "mfa_disabled": {
+          "label": "Wyłączenie logowania dwuetapowego",
+          "description": "Gdy aplikacja uwierzytelniająca zniknie z Twojego konta.",
+          "title": "Wyłączono logowanie dwuetapowe",
+          "body": "Przy logowaniu nie trzeba już wpisywać kodu z aplikacji. Jeśli to nie Ty, od razu zresetuj hasło.",
+          "body_admin": "Ktoś z zespołu witryny wyłączył logowanie dwuetapowe na Twoim koncie. Aplikację uwierzytelniającą możesz ponownie skonfigurować w ustawieniach bezpieczeństwa."
+        },
+        "mfa_recovery_code_used": {
+          "label": "Użycie kodu odzyskiwania",
+          "description": "Gdy ktoś użyje Twojego kodu odzyskiwania zamiast kodu z aplikacji.",
+          "title": "Użyto kodu odzyskiwania",
+          "body": "{count, plural, =0 {Nie masz już kodów odzyskiwania. Utwórz nowe w ustawieniach bezpieczeństwa.} one {Został Ci # kod odzyskiwania.} few {Zostały Ci # kody odzyskiwania.} many {Zostało Ci # kodów odzyskiwania.} other {Zostało Ci # kodu odzyskiwania.}}"
+        },
+        "mfa_app_changed": {
+          "label": "Zmiana aplikacji uwierzytelniającej",
+          "description": "Gdy inna aplikacja uwierzytelniająca zastąpi tę na Twoim koncie.",
+          "title": "Zmieniono aplikację uwierzytelniającą",
+          "body": "Kody do logowania pochodzą teraz z innej aplikacji, a stara już nie działa. Jeśli to nie Ty, zresetuj hasło i skontaktuj się z zespołem witryny."
+        },
+        "mfa_locked": {
+          "label": "Za dużo błędnych kodów",
+          "description": "Gdy wstrzymamy kody z aplikacji po zbyt wielu błędnych próbach.",
+          "title": "Za dużo błędnych kodów z aplikacji",
+          "body": "Wstrzymaliśmy kody z aplikacji na Twoim koncie na 15 minut. Kody odzyskiwania i klucze dostępu nadal działają. Jeśli to nie Ty, ktoś może znać Twoje hasło, więc je zresetuj."
+        },
+        "passkey_added": {
+          "label": "Dodanie klucza dostępu",
+          "description": "Gdy na Twoim koncie pojawi się nowy klucz dostępu.",
+          "title": "Dodano klucz dostępu",
+          "body": "Kluczem dostępu „{name}” można się teraz zalogować na Twoje konto. Jeśli to nie Ty, usuń go w ustawieniach bezpieczeństwa i zresetuj hasło."
+        },
+        "passkey_removed": {
+          "label": "Usunięcie klucza dostępu",
+          "description": "Gdy klucz dostępu zniknie z Twojego konta.",
+          "title": "Usunięto klucz dostępu",
+          "body": "Jednym z Twoich kluczy dostępu nie można się już zalogować. Jeśli to nie Ty, zresetuj hasło i sprawdź ustawienia bezpieczeństwa."
+        },
+        "sso_connected": {
+          "label": "Połączenie konta do logowania",
+          "description": "Gdy konto, np. Google lub Discord, zostanie połączone jako sposób logowania.",
+          "title": "Połączono konto {provider}",
+          "body": "Możesz się teraz logować przez {provider}. Jeśli to nie Ty, odłącz to konto w ustawieniach i zresetuj hasło."
+        },
+        "sso_disconnected": {
+          "label": "Odłączenie konta do logowania",
+          "description": "Gdy połączonym kontem nie można się już zalogować.",
+          "title": "Odłączono konto {provider}",
+          "body": "Nie możesz się już logować przez {provider}. Jeśli to nie Ty, zresetuj hasło i sprawdź ustawienia."
+        },
+        "password_changed": {
+          "label": "Zmiana hasła",
+          "description": "Gdy zmieni się hasło do Twojego konta.",
+          "title": "Zmieniono Twoje hasło",
+          "body": "Przy następnym logowaniu użyj nowego hasła. Jeśli to nie Ty, od razu zresetuj hasło i skontaktuj się z zespołem witryny."
+        },
+        "new_device_sign_in": {
+          "label": "Logowanie na nowym urządzeniu",
+          "description": "Gdy ktoś zaloguje się na Twoje konto na nieużywanym wcześniej urządzeniu.",
+          "title": "Nowe logowanie na Twoje konto",
+          "body": "Ktoś zalogował się na nowym urządzeniu: {device}, adres IP {ipAddress}. Jeśli to nie Ty, wyloguj to urządzenie w ustawieniach i zresetuj hasło."
         }
       },
       "email": {
@@ -8004,6 +8378,7 @@
   "@vitnode/core:plugins:can_check_updates": "Sprawdzanie aktualizacji wtyczek i rdzenia na żądanie",
   "@vitnode/core:users:can_view_hidden_presence": "Wyświetlanie statusu online i ostatniej aktywności użytkowników przeglądających anonimowo",
   "@vitnode/core:users:can_delete": "Usuwanie kont użytkowników",
+  "@vitnode/core:users:can_reset_mfa": "Resetowanie logowania dwuetapowego użytkownika",
   "@vitnode/core:activity_logs": "Dziennik aktywności",
   "@vitnode/core:activity_logs:can_view": "Wyświetlanie dziennika aktywności",
   "@vitnode/core:activity_logs:can_view_sensitive": "Wyświetlanie adresów IP i szczegółów technicznych",

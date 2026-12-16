@@ -32,12 +32,10 @@ const brandStyle = (brandColor: string | undefined) => {
 
 export const SSOButtonsContent = ({
   lastUsedProviderId,
-  layout = "grid",
   onSelectProvider,
   providers,
 }: {
   lastUsedProviderId?: string;
-  layout?: "grid" | "stack";
   onSelectProvider: SSOSelectProvider;
   providers: readonly SSOProvider[];
 }) => {
@@ -57,7 +55,6 @@ export const SSOButtonsContent = ({
   const ordered = lastUsed
     ? [lastUsed, ...providers.filter(provider => provider !== lastUsed)]
     : providers;
-  const hasUnpairedLast = (ordered.length - (lastUsed ? 1 : 0)) % 2 === 1;
 
   const failToStart = () => {
     setPendingId(null);
@@ -78,22 +75,12 @@ export const SSOButtonsContent = ({
   };
 
   return (
-    <div
-      aria-labelledby={headingId}
-      className="flex flex-col gap-3"
-      role="group"
-    >
-      <h2 className="text-muted-foreground text-sm font-medium" id={headingId}>
+    <div aria-labelledby={headingId} role="group">
+      <h2 className="sr-only" id={headingId}>
         {t("heading")}
       </h2>
-
-      <div
-        className={cn(
-          "grid grid-cols-2 gap-2",
-          layout === "stack" && "md:grid-cols-1 md:gap-3",
-        )}
-      >
-        {ordered.map((provider, index) => {
+      <div className="flex flex-wrap gap-2">
+        {ordered.map(provider => {
           const isLastUsed = provider === lastUsed;
 
           return (
@@ -101,12 +88,8 @@ export const SSOButtonsContent = ({
               aria-describedby={isLastUsed ? lastUsedBadgeId : undefined}
               aria-label={t("continue_with", { provider: provider.name })}
               className={cn(
-                "h-10 w-full min-w-0 [&_img]:size-4.5 [&_svg]:size-4.5 [&>span[aria-hidden]]:size-4.5",
-                (isLastUsed ||
-                  (hasUnpairedLast && index === ordered.length - 1)) &&
-                  "col-span-2",
-                layout === "stack" && "md:col-span-1 md:h-11",
-                isLastUsed && "h-11",
+                "h-10 min-w-0 grow basis-28 [&_img]:size-4.5 [&_svg]:size-4.5 [&>span[aria-hidden]]:size-4.5",
+                isLastUsed && "h-11 basis-full",
                 provider.brandColor && BRAND_FILL,
               )}
               disabled={pendingId !== null && pendingId !== provider.id}

@@ -120,8 +120,8 @@ export const ForumTreeCard = ({
           >
             {node.name}
           </HrefLink>
-          {node.metadata.description ? (
-            <p className="text-muted-foreground line-clamp-2 text-sm leading-relaxed text-pretty">
+          {node.access.canRead && node.metadata.description ? (
+            <p className="text-muted-foreground line-clamp-2 text-sm leading-relaxed text-pretty wrap-anywhere">
               {node.metadata.description}
             </p>
           ) : null}

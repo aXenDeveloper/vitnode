@@ -4,6 +4,7 @@ import { HTTPException } from "hono/http-exception";
 import { buildRoute } from "@/builders";
 
 export const personalDataExportRoute = buildRoute({
+  confirmIdentity: true,
   route: {
     method: "get",
     description:

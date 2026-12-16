@@ -4,8 +4,7 @@ description: A modal that interrupts for an important decision and only closes t
 icon: MessageSquareWarning
 ---
 
-Unlike a [Dialog](/docs/ui/dialog), clicking outside does nothing. People
-answer with a button, or back out with <kbd>Escape</kbd>.
+Use an alert dialog for a decision that needs an explicit answer. People can choose an action or press <kbd>Escape</kbd>. Clicking outside leaves the dialog open.
 
 ## Preview
 
@@ -22,28 +21,44 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@vitnode/core/components/ui/alert-dialog'
 import { Button } from '@vitnode/core/components/ui/button'
+import { Trash2Icon } from 'lucide-react'
 ```
 
 ```tsx
 <AlertDialog>
   <AlertDialogTrigger
-    render={<Button variant="destructive">Delete thread</Button>}
+    render={
+      <Button variant="destructive">
+        <Trash2Icon aria-hidden />
+        Delete thread
+      </Button>
+    }
   />
-  <AlertDialogContent>
+  <AlertDialogContent
+    footer={
+      <AlertDialogFooter>
+        <AlertDialogCancel variant="link">Cancel</AlertDialogCancel>
+        <AlertDialogAction variant="destructive">
+          <Trash2Icon aria-hidden />
+          Delete thread
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    }
+  >
     <AlertDialogHeader>
+      <AlertDialogMedia aria-hidden className="text-destructive">
+        <Trash2Icon />
+      </AlertDialogMedia>
       <AlertDialogTitle>Delete this thread?</AlertDialogTitle>
       <AlertDialogDescription>
         All 42 replies go with it. This can't be undone.
       </AlertDialogDescription>
     </AlertDialogHeader>
-    <AlertDialogFooter>
-      <AlertDialogCancel>Cancel</AlertDialogCancel>
-      <AlertDialogAction variant="destructive">Delete thread</AlertDialogAction>
-    </AlertDialogFooter>
   </AlertDialogContent>
 </AlertDialog>
 ```
@@ -55,19 +70,8 @@ logic in the action's `onClick`.
 
 <Preview name="alert-dialog-media" />
 
-`AlertDialogMedia` adds an icon tile. With `size="sm"` the dialog gets narrower,
-centers its text and splits the footer into two equal buttons.
-
-```tsx
-<AlertDialogContent size="sm">
-  <AlertDialogHeader>
-    <AlertDialogMedia>
-      <LogOutIcon />
-    </AlertDialogMedia>
-    <AlertDialogTitle>Sign out of all devices?</AlertDialogTitle>
-  </AlertDialogHeader>
-</AlertDialogContent>
-```
+Both sizes center the icon, title and description. Put fields after the header
+to keep them start-aligned. Use `size="sm"` for a short confirmation.
 
 Waiting on an API call before closing? [Confirm Action Alert
 Dialog](/docs/ui/confirm-action-alert-dialog) handles the spinner and errors
@@ -79,8 +83,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
+    'AlertDialogContent.footer': {
+      description: 'Actions in a separate footer beneath the panel.',
+      type: 'ReactNode',
+    },
     'AlertDialogContent.size': {
-      description: 'Compact, centered layout with `sm`.',
+      description: 'Maximum width of lg by default or md for a compact confirmation.',
       type: '"default" | "sm"',
       default: '"default"',
     },

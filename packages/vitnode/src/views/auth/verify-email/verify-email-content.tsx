@@ -1,11 +1,55 @@
-import { Card } from "@/components/ui/card";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeftIcon, MailboxIcon, MailIcon } from "lucide-react";
+import { useTranslations } from "use-intl";
 
-export const VerifyEmailContent = ({
-  children,
+import { buttonVariants } from "@/components/ui/button";
+
+import { AuthCardHeading, AuthMark } from "../auth-card";
+import { AUTH_HREF } from "../auth-link";
+
+export const BackToSignIn = ({ to = AUTH_HREF.signIn }: { to?: string }) => {
+  const t = useTranslations("core.auth.verify_email");
+
+  return (
+    <Link
+      className={buttonVariants({ size: "sm", variant: "link" })}
+      replace
+      to={to}
+    >
+      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+      {t("back")}
+    </Link>
+  );
+};
+
+export const AuthEmailAddress = ({ email }: { email: string }) => (
+  <div className="bg-muted text-foreground flex items-center gap-3 rounded-lg p-4">
+    <MailIcon aria-hidden className="text-muted-foreground size-5 shrink-0" />
+    <span className="text-sm font-medium wrap-anywhere">{email}</span>
+  </div>
+);
+
+export const EmailSentContent = ({
+  description,
+  email,
+  hint,
+  title,
 }: {
-  children: React.ReactNode;
+  description: string;
+  email: string;
+  hint: string;
+  title: string;
 }) => (
-  <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-16 md:min-h-[calc(100svh-4rem)]">
-    <Card>{children}</Card>
+  <div className="flex min-w-0 flex-col gap-5" role="status">
+    <div className="flex flex-col items-center gap-3">
+      <AuthMark>
+        <MailboxIcon aria-hidden className="text-success size-10" />
+      </AuthMark>
+      <AuthCardHeading description={description} title={title} />
+    </div>
+    <AuthEmailAddress email={email} />
+    <p className="text-muted-foreground text-center text-sm leading-relaxed text-pretty">
+      {hint}
+    </p>
   </div>
 );

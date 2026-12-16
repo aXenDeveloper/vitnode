@@ -5,6 +5,7 @@ export const SETTINGS_NAMESPACES = [
   "core.auth.settings",
   "core.global",
   "core.profile.images",
+  "core.profile.memberSince",
 ] as const;
 
 export type { SettingsNavKey };

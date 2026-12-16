@@ -62,6 +62,7 @@ import {
   toAiDecimal,
 } from "@/views/admin/views/core/ai/ai-decimal";
 import { adminRoleReactionsQueryOptions } from "@/views/admin/views/core/reactions/reactions-query";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
 import {
   roleReactionsFields,
@@ -131,6 +132,8 @@ export interface AdminRoleFormValues {
   prefix: string;
   /** The Reactions tab, saved with `PUT /admin/reactions/roles/{roleId}`. */
   reactions?: AdminRoleReactionsInput;
+  /** Members must set up two-factor sign-in before they can go on. */
+  requireMfa: boolean;
   totalMaxStorage: null | number;
 }
 
@@ -152,6 +155,7 @@ export interface AdminRoleFormData {
   editorUploadKinds: string[];
   editOwnContentMinutes: null | number;
   forceBrowseAnonymously: boolean;
+  guest?: boolean;
   id: number;
   maxAvatarSize: number;
   maxCoverSize: number;
@@ -161,6 +165,7 @@ export interface AdminRoleFormData {
   name: { languageCode: string; name: string }[];
   newMemberLinks?: NewMemberLinkPolicy;
   prefix: null | string;
+  requireMfa?: boolean;
   totalMaxStorage: null | number;
 }
 
@@ -355,6 +360,8 @@ export const AdminRoleFormContent = ({
   const tAll = useTranslations() as unknown as AiActionTranslate;
   const tCore = useTranslations("core.global.errors");
   const { setIsDirty, setOpen } = useDialog();
+  // Guests never sign in.
+  const hasAccounts = !data?.guest;
 
   const imageSizeSchema = (fallback: number) =>
     z
@@ -417,6 +424,7 @@ export const AdminRoleFormContent = ({
       .boolean()
       .default(data?.allowEditPersonalInfo ?? true),
     allowDeleteAccount: z.boolean().default(data?.allowDeleteAccount ?? true),
+    requireMfa: z.boolean().default(data?.requireMfa ?? false),
     allowBrowseAnonymously: z
       .boolean()
       .default(data?.allowBrowseAnonymously ?? true),
@@ -487,6 +495,7 @@ export const AdminRoleFormContent = ({
     });
 
     if ("error" in result) {
+      if (isAdminConfirmationCancelled(result.error)) return;
       toast.error(tCore("title"), {
         description: tCore("internal_server_error"),
       });
@@ -500,41 +509,107 @@ export const AdminRoleFormContent = ({
     onSaved?.();
   };
 
-  // The words each row is found by in the dialog's search.
-  const searchText: Record<string, string> = {
-    name: t("form.name"),
-    color: t("form.color"),
-    prefix: `${t("form.prefix")} ${t("form.prefix_desc")}`,
-    allowEditOwnContent: `${t("form.edit_own_content.allow")} ${t("form.edit_own_content.minutes")} ${t("form.edit_own_content.minutes_desc")}`,
-    allowDeleteOwnContent: t("form.delete_own_content.allow"),
-    allowHideOwnContent: t("form.hide_own_content.allow"),
-    allowCloseOwnContent: t("form.close_own_content.allow"),
-    newMemberLinks: `${t("form.new_member_links.label")} ${t("form.new_member_links.desc")}`,
-    bypassWordFilter: `${t("form.word_filter.bypass")} ${t("form.word_filter.bypass_desc")}`,
+  // Keep the label and each description separate so a result can show the
+  // exact text that matched, even when its control is collapsed.
+  const searchText: Record<string, string[]> = {
+    name: [t("form.name")],
+    color: [t("form.color")],
+    prefix: [t("form.prefix"), t("form.prefix_desc")],
+    allowEditOwnContent: [
+      t("form.edit_own_content.allow"),
+      t("form.edit_own_content.minutes"),
+      t("form.edit_own_content.minutes_desc"),
+    ],
+    allowDeleteOwnContent: [t("form.delete_own_content.allow")],
+    allowHideOwnContent: [t("form.hide_own_content.allow")],
+    allowCloseOwnContent: [t("form.close_own_content.allow")],
+    newMemberLinks: [
+      t("form.new_member_links.label"),
+      t("form.new_member_links.desc"),
+    ],
+    bypassWordFilter: [
+      t("form.word_filter.bypass"),
+      t("form.word_filter.bypass_desc"),
+    ],
     ...Object.fromEntries(
       EDITOR_UPLOAD_KINDS.map(kind => [
         EDITOR_UPLOAD_FIELD_IDS[kind],
-        `${t(`form.editor_uploads.${kind}`)} ${t(`form.editor_uploads.${kind}_desc`)}`,
+        [
+          t(`form.editor_uploads.${kind}`),
+          t(`form.editor_uploads.${kind}_desc`),
+        ],
       ]),
     ),
-    allowUploadFiles: `${t("form.upload.allow")} ${t("form.upload.total_max_storage")} ${t("form.upload.max_storage_for_submit")} ${t("form.upload.max_storage_for_submit_desc")}`,
-    allowEditPersonalInfo: `${t("form.personal_info.allow_edit")} ${t("form.personal_info.allow_edit_desc")}`,
-    allowUploadAvatar: `${t("form.images.avatar.allow")} ${t("form.images.avatar.max_size")} ${t("form.images.avatar.max_size_desc")}`,
-    allowUploadCover: `${t("form.images.cover.allow")} ${t("form.images.cover.max_size")} ${t("form.images.cover.max_size_desc")}`,
-    allowBrowseAnonymously: `${t("form.browse_anonymously.allow")} ${t("form.browse_anonymously.allow_desc")}`,
-    forceBrowseAnonymously: `${t("form.browse_anonymously.force")} ${t("form.browse_anonymously.force_desc")}`,
-    allowDeleteAccount: `${t("form.delete_account.allow")} ${t("form.delete_account.allow_desc")}`,
-    allowMentions: `${t("form.mentions.allow")} ${t("form.mentions.allow_desc")} ${t("form.mentions.max_per_item")} ${t("form.mentions.max_per_item_desc")}`,
-    maxFollowing: `${t("form.member_follows.max_following")} ${t("form.member_follows.max_following_desc")}`,
-    reactAllow: `${t("form.reactions.allow")} ${t("form.reactions.allow_own")} ${t("form.reactions.allow_own_desc")} ${t("form.reactions.per_item")} ${t("form.reactions.per_item_desc")} ${t("form.reactions.per_day")} ${t("form.reactions.per_day_desc")}`,
-    aiUnlimited: `${t("form.ai.unlimited")} ${t("form.ai.unlimited_desc")} ${t("form.ai.monthly_points")} ${t("form.ai.monthly_points_desc")}`,
+    allowUploadFiles: [
+      t("form.upload.allow"),
+      t("form.upload.total_max_storage"),
+      t("form.upload.max_storage_for_submit"),
+      t("form.upload.max_storage_for_submit_desc"),
+    ],
+    allowEditPersonalInfo: [
+      t("form.personal_info.allow_edit"),
+      t("form.personal_info.allow_edit_desc"),
+    ],
+    allowUploadAvatar: [
+      t("form.images.avatar.allow"),
+      t("form.images.avatar.max_size"),
+      t("form.images.avatar.max_size_desc"),
+    ],
+    allowUploadCover: [
+      t("form.images.cover.allow"),
+      t("form.images.cover.max_size"),
+      t("form.images.cover.max_size_desc"),
+    ],
+    allowBrowseAnonymously: [
+      t("form.browse_anonymously.allow"),
+      t("form.browse_anonymously.allow_desc"),
+    ],
+    forceBrowseAnonymously: [
+      t("form.browse_anonymously.force"),
+      t("form.browse_anonymously.force_desc"),
+    ],
+    allowDeleteAccount: [
+      t("form.delete_account.allow"),
+      t("form.delete_account.allow_desc"),
+    ],
+    requireMfa: [
+      t("form.two_factor.require"),
+      t("form.two_factor.require_desc"),
+    ],
+    allowMentions: [
+      t("form.mentions.allow"),
+      t("form.mentions.allow_desc"),
+      t("form.mentions.max_per_item"),
+      t("form.mentions.max_per_item_desc"),
+    ],
+    maxFollowing: [
+      t("form.member_follows.max_following"),
+      t("form.member_follows.max_following_desc"),
+    ],
+    reactAllow: [
+      t("form.reactions.allow"),
+      t("form.reactions.allow_own"),
+      t("form.reactions.allow_own_desc"),
+      t("form.reactions.per_item"),
+      t("form.reactions.per_item_desc"),
+      t("form.reactions.per_day"),
+      t("form.reactions.per_day_desc"),
+    ],
+    aiUnlimited: [
+      t("form.ai.unlimited"),
+      t("form.ai.unlimited_desc"),
+      t("form.ai.monthly_points"),
+      t("form.ai.monthly_points_desc"),
+    ],
     ...Object.fromEntries(
       (ai?.permissions ?? []).map((permission, index) => [
         aiGrantId(index),
-        permission.actions
-          .map(action => withTranslatedAiActionText(tAll, action))
-          .map(action => `${action.title} ${action.description}`)
-          .join(" "),
+        [
+          ...permission.actions
+            .map(action => withTranslatedAiActionText(tAll, action))
+            .flatMap(action => [action.title, action.description]),
+          t("form.ai.daily_limit"),
+        ],
       ]),
     ),
   };
@@ -618,6 +693,14 @@ export const AdminRoleFormContent = ({
           fields: ["allowDeleteAccount"],
           title: t("settings.sections.account"),
         },
+        ...(hasAccounts
+          ? [
+              {
+                fields: ["requireMfa"],
+                title: t("settings.sections.two_factor"),
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -855,6 +938,17 @@ export const AdminRoleFormContent = ({
           ),
           id: "allowDeleteAccount",
         },
+        ...(hasAccounts
+          ? [
+              {
+                component: switchField(
+                  t("form.two_factor.require"),
+                  t("form.two_factor.require_desc"),
+                ),
+                id: "requireMfa",
+              } as const,
+            ]
+          : []),
         {
           component: switchField(
             t("form.browse_anonymously.allow"),

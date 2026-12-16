@@ -6,6 +6,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@vitnode/core/components/ui/alert-dialog'
@@ -20,7 +21,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@vitnode/core/components/ui/dialog'
-import { ShieldIcon } from 'lucide-react'
+import { ShieldIcon, UserMinusIcon } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -68,12 +69,37 @@ export default function DialogNestedDemo() {
                 <AlertDialogTrigger
                   render={
                     <Button size="sm" variant="ghost">
+                      <UserMinusIcon aria-hidden />
                       Remove
                     </Button>
                   }
                 />
-                <AlertDialogContent size="sm">
+                <AlertDialogContent
+                  footer={
+                    <AlertDialogFooter>
+                      <AlertDialogCancel variant="link">Keep</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => {
+                          setModerators((current) =>
+                            current.filter(({ id }) => id !== moderator.id),
+                          )
+                          toast.success('Moderator removed', {
+                            description: moderator.name,
+                          })
+                        }}
+                        variant="destructive"
+                      >
+                        <UserMinusIcon aria-hidden />
+                        Remove
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  }
+                  size="sm"
+                >
                   <AlertDialogHeader>
+                    <AlertDialogMedia aria-hidden className="text-destructive">
+                      <UserMinusIcon />
+                    </AlertDialogMedia>
                     <AlertDialogTitle>
                       Remove {moderator.name}?
                     </AlertDialogTitle>
@@ -81,22 +107,6 @@ export default function DialogNestedDemo() {
                       They keep their account, but lose moderator tools.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Keep</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={() => {
-                        setModerators((current) =>
-                          current.filter(({ id }) => id !== moderator.id),
-                        )
-                        toast.success('Moderator removed', {
-                          description: moderator.name,
-                        })
-                      }}
-                      variant="destructive"
-                    >
-                      Remove
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
             </li>

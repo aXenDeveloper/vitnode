@@ -6,6 +6,8 @@ import { diffLegalDocuments } from "@vitnode/api/lib/legal";
 import {
   CheckIcon,
   ChevronDownIcon,
+  FileCheckIcon,
+  FilePenLineIcon,
   FileTextIcon,
   LogOutIcon,
 } from "lucide-react";
@@ -13,7 +15,6 @@ import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
-import { useLogo } from "@/components/logo-context";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -29,6 +30,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { AuthCardHeading } from "@/views/auth/auth-card";
 import { languageName } from "@/views/legal/format";
 import { groupLegalChanges } from "@/views/legal/legal-change-sections";
 import {
@@ -47,34 +49,7 @@ import { useSignOutAction } from "../auth/actions";
 import { internalDestination } from "../auth/navigation";
 import { sanitizeReturnTo } from "../auth/return-to";
 import { invalidateSession } from "../auth/session-query";
-
-/** The page frame: one column, the logo and the way out on one header row. */
-const Shell = ({
-  action,
-  children,
-}: {
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) => {
-  const logo = useLogo();
-
-  return (
-    <div className="flex min-h-dvh justify-center px-5 pt-6 pb-16 sm:pt-10">
-      <div className="flex w-full max-w-lg flex-col gap-14">
-        <header className="flex min-h-10 items-center justify-between gap-4">
-          <div
-            aria-hidden="true"
-            className="h-10 [&_svg]:h-full [&_svg]:w-auto"
-          >
-            {logo}
-          </div>
-          {action}
-        </header>
-        {children}
-      </div>
-    </div>
-  );
-};
+import { GateShell } from "../layout/gate-shell";
 
 const FullTextSheet = ({
   blocks,
@@ -161,7 +136,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
       isLoading={pending === "sign-out"}
       onClick={() => void onSignOut()}
       size="sm"
-      variant="ghost"
+      variant="link"
     >
       <LogOutIcon aria-hidden="true" />
       {t("sign_out")}
@@ -225,18 +200,16 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
     effective.acceptanceLabel || t("consent", { version: effective.version });
 
   return (
-    <Shell action={signOutButton}>
-      <main className="flex flex-col gap-8" lang={effective.languageCode}>
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl leading-tight font-semibold tracking-tight text-balance">
-            {lastAccepted ? t("title_updated") : t("title_first")}
-          </h1>
-          {effective.summary ? (
-            <p className="text-muted-foreground leading-relaxed text-pretty">
-              {effective.summary}
-            </p>
-          ) : null}
-        </div>
+    <GateShell action={signOutButton}>
+      <main
+        className="flex min-w-0 flex-col gap-5 wrap-anywhere"
+        lang={effective.languageCode}
+      >
+        <AuthCardHeading
+          description={effective.summary}
+          icon={lastAccepted ? FilePenLineIcon : FileCheckIcon}
+          title={lastAccepted ? t("title_updated") : t("title_first")}
+        />
 
         {effective.isFallback ? (
           <LegalFallbackNotice languageCode={effective.languageCode} />
@@ -256,7 +229,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
           aria-labelledby="terms-sections"
           className="flex flex-col gap-2"
         >
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <h2 className="text-muted-foreground text-sm" id="terms-sections">
               {lastAccepted
                 ? t("whats_new", { version: effective.version })
@@ -275,7 +248,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
                 <li key={section.title}>
                   <Collapsible>
                     <CollapsibleTrigger className="group hover:bg-muted/40 flex min-h-13 w-full cursor-pointer items-center gap-3 px-4 text-start transition-colors duration-150">
-                      <span className="min-w-0 flex-1 font-medium">
+                      <span className="min-w-0 flex-1 leading-relaxed font-medium">
                         {section.title}
                       </span>
                       {lastAccepted ? (
@@ -312,7 +285,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
                 setAgreed(checked);
               }}
             />
-            <span className="leading-snug">{label}</span>
+            <span className="leading-relaxed">{label}</span>
           </label>
           <Button
             className="w-full"
@@ -326,6 +299,6 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
           </Button>
         </div>
       </main>
-    </Shell>
+    </GateShell>
   );
 };

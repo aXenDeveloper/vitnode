@@ -187,6 +187,47 @@ export const userUnfollowedEvent = defineEvent({
   payload: memberFollowPayload,
 });
 
+/** A member turned on two-factor sign-in (an authenticator app). */
+export const userMfaEnabledEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.enabled",
+  payload: z.object({ userId: z.number().int() }),
+});
+
+/**
+ * Two-factor sign-in was turned off: by the member (`user`), or reset by staff
+ * (`admin`).
+ */
+export const userMfaDisabledEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.disabled",
+  payload: z.object({
+    source: z.enum(["user", "admin"]),
+    userId: z.number().int(),
+  }),
+});
+
+/** A member replaced their recovery codes; the old ones no longer work. */
+export const userMfaRecoveryCodesRegeneratedEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.recovery_codes.regenerated",
+  payload: z.object({ userId: z.number().int() }),
+});
+
+/** A recovery code was spent in place of an authenticator code. */
+export const userMfaRecoveryCodeUsedEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.recovery_code.used",
+  payload: z.object({ remaining: z.number().int(), userId: z.number().int() }),
+});
+
+/** A member moved two-factor sign-in to another authenticator app. */
+export const userMfaAppChangedEvent = defineEvent({
+  pluginId,
+  name: "user.mfa.app_changed",
+  payload: z.object({ userId: z.number().int() }),
+});
+
 /** Every `user.*` event core defines. */
 export const userEventDefinitions = [
   userCreatedEvent,
@@ -208,4 +249,9 @@ export const userEventDefinitions = [
   userSsoProfileSyncedEvent,
   userFollowedEvent,
   userUnfollowedEvent,
+  userMfaEnabledEvent,
+  userMfaDisabledEvent,
+  userMfaRecoveryCodesRegeneratedEvent,
+  userMfaRecoveryCodeUsedEvent,
+  userMfaAppChangedEvent,
 ];

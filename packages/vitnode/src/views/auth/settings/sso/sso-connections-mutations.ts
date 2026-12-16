@@ -6,6 +6,7 @@ import type {
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
+import { isIdentityConfirmationCancelled } from "@/lib/fetcher/identity-confirmation";
 import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
 import type { SsoProfileSources } from "./sso-connections-query";
@@ -19,6 +20,8 @@ const providerParam = (providerId: string) => ({
 });
 
 export type StartSsoConnectionFailure =
+  /** They closed the "Confirm it's you" prompt. */
+  | "cancelled"
   | "invalid_fields"
   | "not_connected"
   | "nothing_to_sync"
@@ -65,6 +68,8 @@ export const startSsoConnectionInBrowser: StartSsoConnection = async ({
       const body = await response.json();
       if ("url" in body) return { ok: true, url: body.url };
     }
+
+    if (isIdentityConfirmationCancelled(response)) return failed("cancelled");
 
     const code = await errorCodeOf(response);
     const known = START_FAILURES.find(failure => failure === code);
@@ -147,7 +152,12 @@ export const completeSsoConnectionInBrowser = async ({
 
 export type DisconnectSsoConnectionResult =
   | {
-      failure: "last_sign_in_method" | "not_connected" | "server_error";
+      /** `cancelled`: they closed the "Confirm it's you" prompt. */
+      failure:
+        | "cancelled"
+        | "last_sign_in_method"
+        | "not_connected"
+        | "server_error";
       ok: false;
     }
   | { ok: true };
@@ -171,6 +181,7 @@ export const disconnectSsoConnectionInBrowser: DisconnectSsoConnection =
       if (response.status === 200) return { ok: true };
       if (response.status === 404) return failed("not_connected");
       if (response.status === 409) return failed("last_sign_in_method");
+      if (isIdentityConfirmationCancelled(response)) return failed("cancelled");
 
       return failed("server_error");
     } catch {

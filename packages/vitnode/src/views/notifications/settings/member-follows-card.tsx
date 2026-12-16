@@ -10,6 +10,7 @@ import {
 import { zodContentPublicPerson } from "@vitnode/api/content/public-person";
 import { followDeliverySchema } from "@vitnode/api/lib/notifications/follow";
 import { NOTIFICATION_EMAIL_MODES } from "@vitnode/api/lib/notifications/types";
+import { cn } from "cn";
 import {
   ChevronDownIcon,
   RotateCwIcon,
@@ -32,13 +33,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
-import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
@@ -47,6 +41,10 @@ import { Switch } from "@/components/ui/switch";
 import { UserFormat } from "@/components/user-format";
 import { fetcher } from "@/tanstack/fetcher";
 import { CONTENT_FOLLOW_QUERY_ROOT } from "@/tanstack/follow/query";
+import {
+  SETTINGS_ROW,
+  SettingsGroup,
+} from "@/views/auth/settings/settings-group";
 import { PROFILE_QUERY_ROOT } from "@/views/profile/profile-query";
 
 const ownMemberFollowsSchema = z.object({
@@ -78,7 +76,8 @@ class MemberFollowsRequestError extends Error {
 const ownMemberFollowsQueryKey = (userId: number) =>
   ["vitnode", "own-member-follows", userId] as const;
 
-const ownMemberFollowsQueryOptions = (userId: number) =>
+/** The members the viewer follows, newest first, for the card and its page loader. */
+export const ownMemberFollowsQueryOptions = (userId: number) =>
   infiniteQueryOptions({
     getNextPageParam: (page: OwnMemberFollowsPage) =>
       page.nextCursor ?? undefined,
@@ -105,7 +104,7 @@ type Action =
 const RowSkeleton = () => (
   <li
     aria-hidden="true"
-    className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5"
+    className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4"
   >
     <Skeleton className="size-9 shrink-0 rounded-full" />
     <Skeleton className="h-4 w-40" />
@@ -131,7 +130,7 @@ const MemberRow = ({
   };
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
       <div className="flex min-w-48 flex-1 items-center gap-3">
         <Avatar alt="" className="size-9" size={36} user={edge.user} />
         <UserFormat
@@ -208,7 +207,6 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
   const tErrors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
   const query = useInfiniteQuery(ownMemberFollowsQueryOptions(userId));
-  const titleId = React.useId();
   const key = ownMemberFollowsQueryKey(userId);
 
   const mutation = useMutation({
@@ -277,62 +275,50 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
     },
   });
 
-  const header = (
-    <FrameHeader>
-      {/* react-doctor-disable-next-line react-doctor/heading-has-content */}
-      <FrameTitle id={titleId} render={<h2 />}>
-        {t("member_follows.title")}
-      </FrameTitle>
-      <FrameDescription className="text-pretty">
-        {t("member_follows.desc")}
-      </FrameDescription>
-    </FrameHeader>
-  );
+  const group = {
+    description: t("member_follows.desc"),
+    section: "followed-members",
+    title: t("member_follows.title"),
+  };
 
   if (query.isPending) {
     return (
-      <Frame aria-busy="true" aria-labelledby={titleId} render={<section />}>
-        {header}
-        <FramePanel render={<ul />}>
-          <li className="sr-only" role="status">
-            {t("member_follows.title")}
-          </li>
-          {[0, 1, 2].map(index => (
-            <RowSkeleton key={index} />
-          ))}
-        </FramePanel>
-      </Frame>
+      <SettingsGroup aria-busy="true" {...group}>
+        <li className="sr-only" role="status">
+          {t("member_follows.title")}
+        </li>
+        {[0, 1, 2].map(index => (
+          <RowSkeleton key={index} />
+        ))}
+      </SettingsGroup>
     );
   }
 
   if (query.isError) {
     return (
-      <Frame aria-labelledby={titleId} render={<section />}>
-        {header}
-        <FramePanel>
-          <Empty role="alert">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <UsersIcon aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>{t("member_follows.load_error.title")}</EmptyTitle>
-              <EmptyDescription>
-                {t("member_follows.load_error.desc")}
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button
-                isLoading={query.isFetching}
-                onClick={() => void query.refetch()}
-                variant="outline"
-              >
-                <RotateCwIcon aria-hidden="true" />
-                {tErrors("try_again")}
-              </Button>
-            </EmptyContent>
-          </Empty>
-        </FramePanel>
-      </Frame>
+      <SettingsGroup {...group} list={false}>
+        <Empty role="alert">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <UsersIcon aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{t("member_follows.load_error.title")}</EmptyTitle>
+            <EmptyDescription>
+              {t("member_follows.load_error.desc")}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              isLoading={query.isFetching}
+              onClick={() => void query.refetch()}
+              variant="outline"
+            >
+              <RotateCwIcon aria-hidden="true" />
+              {tErrors("try_again")}
+            </Button>
+          </EmptyContent>
+        </Empty>
+      </SettingsGroup>
     );
   }
 
@@ -345,49 +331,44 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
     : null;
 
   return (
-    <Frame aria-labelledby={titleId} render={<section />}>
-      {header}
-      {edges.length === 0 ? (
-        <FramePanel>
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <UsersIcon aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>{t("member_follows.empty_title")}</EmptyTitle>
-              <EmptyDescription>
-                {t("member_follows.empty_desc")}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </FramePanel>
-      ) : (
-        <FramePanel render={<ul />}>
-          {edges.map(edge => (
-            <MemberRow
-              busy={pendingUserId === edge.user.id}
-              edge={edge}
-              emailOffered={emailOffered}
-              key={edge.user.id}
-              onAction={action => {
-                mutation.mutate(action);
-              }}
-            />
-          ))}
-        </FramePanel>
-      )}
-      {query.hasNextPage ? (
-        <div className="flex justify-center p-4 pt-0">
+    <SettingsGroup
+      {...group}
+      footer={
+        query.hasNextPage ? (
           <Button
             isLoading={query.isFetchingNextPage}
             onClick={() => void query.fetchNextPage()}
+            size="sm"
             variant="outline"
           >
             <ChevronDownIcon aria-hidden="true" />
             {t("member_follows.load_more")}
           </Button>
-        </div>
-      ) : null}
-    </Frame>
+        ) : undefined
+      }
+    >
+      {edges.length === 0 ? (
+        <li className={cn(SETTINGS_ROW, "flex-col items-start gap-1")}>
+          <p className="text-sm font-medium">
+            {t("member_follows.empty_title")}
+          </p>
+          <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+            {t("member_follows.empty_desc")}
+          </p>
+        </li>
+      ) : (
+        edges.map(edge => (
+          <MemberRow
+            busy={pendingUserId === edge.user.id}
+            edge={edge}
+            emailOffered={emailOffered}
+            key={edge.user.id}
+            onAction={action => {
+              mutation.mutate(action);
+            }}
+          />
+        ))
+      )}
+    </SettingsGroup>
   );
 };

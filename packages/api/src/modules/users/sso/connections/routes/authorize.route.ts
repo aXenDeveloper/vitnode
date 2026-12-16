@@ -5,6 +5,7 @@ import {
   SSO_CONNECTION_INTENTS,
   SSO_PROFILE_FIELDS,
 } from "@/lib/shared/sso-profile";
+import { assertIdentityConfirmed } from "@/models/identity-confirmation";
 import { SsoConnectionModel } from "@/models/sso-connection";
 
 import { requireSignedInUser } from "../../../passkeys/lib/failure";
@@ -47,6 +48,9 @@ export const authorizeSsoConnectionRoute = buildRoute({
     const user = requireSignedInUser(c.get("user"));
     const { providerId } = c.req.valid("param");
     const { fields, intent } = c.req.valid("json");
+
+    // Connecting adds a way to sign in. Importing and syncing do not.
+    if (intent === "link") await assertIdentityConfirmed(c);
 
     try {
       const { url } = await new SsoConnectionModel(c).authorize({

@@ -15,7 +15,11 @@ const db = {
   insert: () => ({ values: () => ({ onConflictDoNothing: async () => {} }) }),
   select: () => ({
     from: () => ({
-      where: () => ({ limit: async () => await Promise.resolve([{ id: 1 }]) }),
+      // Awaited without a limit, it answers the two-factor guard: no roles.
+      where: () =>
+        Object.assign([], {
+          limit: async () => await Promise.resolve([{ id: 1 }]),
+        }),
     }),
   }),
 };

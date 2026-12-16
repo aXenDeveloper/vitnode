@@ -571,6 +571,11 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
    */
   captcha?: z.infer<typeof routeMiddlewareSchema>["captcha"];
   /**
+   * Leaves without asking about unsaved changes, both the tab and a
+   * surrounding `Dialog`. For values nobody would miss, like a one-time code.
+   */
+  disableBeforeUnload?: boolean;
+  /**
    * `split` renders each field as a settings row: label, tip and description
    * on the left, the control on the right, rows divided by a line. It falls
    * back to one column when the form is under 42rem wide. Fields nested under

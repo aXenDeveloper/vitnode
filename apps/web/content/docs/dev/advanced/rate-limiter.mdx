@@ -17,7 +17,7 @@ Every request spends points from the budgets that apply to it, in this order, an
 | Safety cap     | Every request, including `OPTIONS` preflights                            | 1000 / 60 s    | `rateLimiter.safety`       |
 | Read           | `GET` and `HEAD`                                                         | 300 / 60 s     | `rateLimiter.read`         |
 | Write          | `POST`, `PUT`, `PATCH`, `DELETE` and any other method                    | 60 / 60 s      | `rateLimiter.write`        |
-| Sign-in        | `POST` to the sign-in, sign-up, password, email verification, passkey and SSO link or pending-email routes, plus write | 10 / 60 s | `rateLimiter.auth` |
+| Sign-in        | `POST` to the sign-in, sign-up, password, email verification, two-factor, passkey and SSO link or pending-email routes, plus write | 10 / 60 s | `rateLimiter.auth` |
 | Content writes | `POST` and `PATCH` under a plugin's `/content/`, outside `/admin/`, plus write | 20 / 60 s | `rateLimiter.contentWrite` |
 
 So a sign-in spends the safety cap, the write budget and the sign-in budget. A `GET` spends only the safety cap and the read budget. Each budget is spent at most once per request.
@@ -32,6 +32,9 @@ The sign-in budget covers:
 - `POST /users/reset-password` and `POST /users/change-password`
 - `POST /users/verify-email` and `POST /users/verify-email/resend`
 - `POST /users/passkeys/sign-in` and `POST /users/passkeys/admin-sign-in`
+- `POST /users/sign_in/mfa` and the [two-factor](/docs/dev/working-with-users/two-factor) routes `POST /users/mfa/totp/setup`, `/totp/enable`, `/totp/disable`, `/totp/change/confirm` and `/recovery-codes`
+- The [confirm it's you](/docs/dev/working-with-users/confirm-identity) routes `POST /users/mfa/confirm` and `/users/mfa/confirm/passkey`, and the same two under `/admin/mfa`
+- An administrator's own two-factor setup: `POST /admin/mfa/totp/setup` and `/admin/mfa/totp/enable`
 
 ## Who a budget belongs to
 
@@ -183,7 +186,7 @@ Every budget takes the same options: `points` (requests per window), `duration` 
     },
     auth: {
       default: "{ points: 10, duration: 60 }",
-      description: "Sign-in, sign-up, password reset and passkey sign-in. Spent on top of write.",
+      description: "Sign-in, sign-up, password reset, two-factor codes and passkey sign-in. Spent on top of write.",
       type: "RateLimiterCategoryOptions",
     },
     contentWrite: {

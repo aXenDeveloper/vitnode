@@ -1,96 +1,92 @@
-import { Pet, type PetState } from "@/components/pet/pet";
+import {
+  ClockIcon,
+  FileWarningIcon,
+  GitMergeIcon,
+  LockKeyholeIcon,
+  ServerCrashIcon,
+} from "lucide-react";
 
-type ErrorCode = 400 | 403 | 404 | 409 | 429 | 500;
+import { Pet } from "@/components/pet/pet";
+import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 
-const PET_BY_CODE: Partial<Record<ErrorCode, PetState>> = {
-  404: "oops",
-  500: "dizzy",
+import { AuthCardHeading, AuthFrame } from "../auth/auth-card";
+
+const ERROR_ICONS = {
+  400: FileWarningIcon,
+  403: LockKeyholeIcon,
+  409: GitMergeIcon,
+  429: ClockIcon,
+  500: ServerCrashIcon,
 };
 
-const RISE_CSS = `
-.vn-error-rise{animation:vn-error-rise 400ms cubic-bezier(.32,.72,0,1) both}
-@keyframes vn-error-rise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.vn-error-rise{animation:none}}
-`;
+type ErrorCode = 404 | keyof typeof ERROR_ICONS;
 
-const GLYPH_STAGGER_MS = 50;
-const GLYPH_SLOTS = ["start", "middle", "end"] as const;
+const ErrorMark = ({ code }: { code: ErrorCode }) => {
+  if (code === 404) {
+    return (
+      <div
+        aria-hidden
+        className="text-primary flex items-center justify-center gap-1 text-6xl font-bold tracking-tight"
+        data-slot="error-numerals"
+        dir="ltr"
+      >
+        4
+        <Pet className="h-20 w-17" state="oops" />4
+      </div>
+    );
+  }
 
-const Numerals = ({ code }: { code: ErrorCode }) => {
-  const pet = PET_BY_CODE[code];
+  const Icon = ERROR_ICONS[code];
 
   return (
     <div
       aria-hidden
-      className="flex items-center justify-center gap-1 sm:gap-3"
+      className="text-muted-foreground flex flex-col items-center gap-2 font-mono font-medium"
       data-slot="error-numerals"
     >
-      {String(code)
-        .split("")
-        .map((digit, index) => {
-          const slot = GLYPH_SLOTS[index];
-          const delay = { animationDelay: `${index * GLYPH_STAGGER_MS}ms` };
-
-          if (pet && slot === "middle") {
-            return (
-              <div className="vn-error-rise" key="pet" style={delay}>
-                <Pet className="h-36 w-32 sm:h-52 sm:w-44" state={pet} />
-              </div>
-            );
-          }
-
-          return (
-            <span
-              className="vn-error-rise text-primary text-8xl leading-none font-black tracking-tighter tabular-nums sm:text-9xl"
-              key={slot}
-              style={delay}
-            >
-              {digit}
-            </span>
-          );
-        })}
+      <Icon className="size-10" />
+      {code}
     </div>
   );
 };
 
+/** A translated error and an optional primary action, with navigation in the footer. */
 export const ErrorContent = ({
   actions,
   code,
   description,
+  primaryAction,
   title,
 }: {
   actions?: React.ReactNode;
   code: ErrorCode;
   description?: React.ReactNode;
+  primaryAction?: React.ReactNode;
   title?: React.ReactNode;
 }) => (
-  <div className="flex flex-col items-center gap-10 px-4 py-12 text-center sm:py-20">
-    <style href="vitnode-error-rise" precedence="vitnode-error">
-      {RISE_CSS}
-    </style>
-    <Numerals code={code} />
-
-    <div
-      className="vn-error-rise flex max-w-md flex-col gap-3"
-      style={{ animationDelay: "120ms" }}
-    >
-      <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
-        <span className="sr-only">{code}</span> {title}
-      </h1>
-      {description ? (
-        <p className="text-muted-foreground leading-relaxed text-pretty">
-          {description}
-        </p>
+  <AuthFrame>
+    <Frame className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 ease-fluid motion-safe:duration-200">
+      <FramePanel>
+        <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-7">
+          <div className="flex flex-col items-center gap-3 wrap-anywhere">
+            <ErrorMark code={code} />
+            <AuthCardHeading
+              description={description}
+              title={
+                <>
+                  <span className="sr-only">{code}</span> {title}
+                </>
+              }
+            />
+          </div>
+          {primaryAction}
+        </div>
+      </FramePanel>
+      {actions ? (
+        <FrameFooter className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 py-3 text-center">
+          {actions}
+        </FrameFooter>
       ) : null}
-    </div>
-
-    {actions ? (
-      <div
-        className="vn-error-rise flex flex-col items-center justify-center gap-3 sm:flex-row"
-        style={{ animationDelay: "160ms" }}
-      >
-        {actions}
-      </div>
-    ) : null}
-  </div>
+    </Frame>
+  </AuthFrame>
 );

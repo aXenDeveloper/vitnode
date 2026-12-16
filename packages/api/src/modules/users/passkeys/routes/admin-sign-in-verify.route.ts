@@ -1,11 +1,11 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
-import { assertNoAccountDeletion } from "@/lib/account-deletion/sign-in-hold";
 import { isStaff } from "@/lib/check-staff-permission";
 import { PasskeyError, PasskeyModel } from "@/models/passkey";
-import { SessionAdminModel } from "@/models/session-admin";
+import { completeSignIn } from "@/models/user/complete-sign-in";
 
+import { MFA_REQUIRED_RESPONSE, mfaRequiredBody } from "../../mfa/mfa.schema";
 import { passkeyFailure } from "../lib/failure";
 import {
   PASSKEY_ERROR_RESPONSES,
@@ -42,6 +42,7 @@ export const passkeyAdminSignInVerifyRoute = buildRoute({
         description: "Signed in to the AdminCP",
       },
       ...PASSKEY_ERROR_RESPONSES,
+      ...MFA_REQUIRED_RESPONSE,
     },
   },
   handler: async c => {
@@ -55,8 +56,14 @@ export const passkeyAdminSignInVerifyRoute = buildRoute({
       if (!(await isStaff(c, { live: true, type: "admin", userId }))) {
         throw new PasskeyError("not_staff", 403);
       }
-      await assertNoAccountDeletion(c, userId);
-      await new SessionAdminModel(c).createSessionByUserId(userId);
+      const result = await completeSignIn(c, {
+        admin: true,
+        method: "passkey",
+        userId,
+      });
+      if (result.kind === "mfa_required") {
+        return c.json(mfaRequiredBody(result), 401);
+      }
 
       return c.json({ id: userId }, 201);
     } catch (error) {

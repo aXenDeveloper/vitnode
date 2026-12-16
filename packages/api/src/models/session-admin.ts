@@ -85,7 +85,14 @@ export class SessionAdminModel {
     return user ? { expiresAt: session.expiresAt, user } : null;
   }
 
-  async createSessionByUserId(userId: number) {
+  /**
+   * @param options.identityConfirmed The sign-in used a second factor, so
+   * actions behind "confirm it's you" need no new code for a while.
+   */
+  async createSessionByUserId(
+    userId: number,
+    { identityConfirmed = false }: { identityConfirmed?: boolean } = {},
+  ) {
     if (!(await isStaff(this.c, { live: true, type: "admin", userId }))) {
       throw new HTTPException(403);
     }
@@ -111,6 +118,7 @@ export class SessionAdminModel {
           Date.now() + this.c.get("core").authorization.adminCookieExpires,
         ),
         deviceId: device.id,
+        identityConfirmedAt: identityConfirmed ? new Date() : null,
       });
 
     setAuthCookie(
@@ -147,6 +155,33 @@ export class SessionAdminModel {
     }
 
     deleteAuthCookie(this.c, this.c.get("core").authorization.adminCookieName);
+  }
+
+  /**
+   * When the admin last proved who they are in this AdminCP session: signing
+   * in, or confirming with a second factor since. `null` without a session.
+   */
+  async getLastAuthenticatedAt(): Promise<Date | null> {
+    const token = getCookie(
+      this.c,
+      this.c.get("core").authorization.adminCookieName,
+    );
+    if (!token) return null;
+
+    const [row] = await this.c
+      .get("db")
+      .select({
+        createdAt: core_admin_sessions.createdAt,
+        identityConfirmedAt: core_admin_sessions.identityConfirmedAt,
+      })
+      .from(core_admin_sessions)
+      .where(eq(core_admin_sessions.token, await hashSessionToken(token)))
+      .limit(1);
+    if (!row) return null;
+
+    return row.identityConfirmedAt && row.identityConfirmedAt > row.createdAt
+      ? row.identityConfirmedAt
+      : row.createdAt;
   }
 
   async getSession({

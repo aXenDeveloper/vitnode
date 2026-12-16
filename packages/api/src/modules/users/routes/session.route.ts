@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { getStaffFlags } from "@/lib/check-staff-permission";
 import { resolveEditorUploadKinds } from "@/lib/editor-upload-policy";
 import { resolveMentionPolicy } from "@/lib/mentions/policy";
+import { needsMfaEnrollment } from "@/lib/mfa/policy.server";
 import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 import { getNotificationState } from "@/models/notifications/inbox";
 import {
@@ -64,6 +65,12 @@ export const sessionRoute = buildRoute({
                 .describe(
                   "Set while the session's account is suspended; `user` is then `null`",
                 ),
+              mfaEnrollmentRequired: z
+                .boolean()
+                .optional()
+                .describe(
+                  "The member's role requires two-factor sign-in and they have not set it up; their writes answer `403 MFA_ENROLLMENT_REQUIRED`",
+                ),
               legal: zodMemberLegalStatus
                 .nullable()
                 .optional()
@@ -94,18 +101,21 @@ export const sessionRoute = buildRoute({
       mentions,
       uploadKinds,
       legal,
+      mfaEnrollmentRequired,
     ] = await Promise.all([
       getStaffFlags(c, user),
       getNotificationState(c.get("db"), user.id),
       resolveMentionPolicy(c),
       resolveEditorUploadKinds(c),
       loadMemberLegalStatus(c, user),
+      needsMfaEnrollment(c, { admin: false, user }),
     ]);
     // Personalized state: never stored by a shared cache.
     c.header("Cache-Control", "private, no-store");
 
     return c.json({
       legal,
+      mfaEnrollmentRequired,
       user: {
         ...user,
         canMention: mentions.canMention,

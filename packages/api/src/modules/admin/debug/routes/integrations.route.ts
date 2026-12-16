@@ -88,6 +88,11 @@ export const integrationsDebugAdminRoute = buildRoute({
                 // uploads are enabled.
                 active: z.boolean(),
               }),
+              twoFactor: z.object({
+                // `authorization.twoFactor.requireForAdmins`: the AdminCP opens
+                // only for admins who use two-factor sign-in.
+                requiredForAdmins: z.boolean(),
+              }),
               webUrl: z.object({
                 configured: z.boolean(),
               }),
@@ -175,6 +180,9 @@ export const integrationsDebugAdminRoute = buildRoute({
         },
         storage: {
           active: !!core.storage?.adapter,
+        },
+        twoFactor: {
+          requiredForAdmins: core.authorization.twoFactor.requireForAdmins,
         },
         webUrl: {
           configured: !!process.env.VITNODE_WEB_URL?.trim(),

@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { RefreshCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
@@ -16,7 +15,7 @@ import type {
   SsoConnectionsApi,
 } from "./sso-connections-query";
 
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SettingsGroup, SettingsRow } from "../settings-group";
 import { sourcedFieldsOf } from "./profile-field-state";
 import { useStartFailureToast } from "./sso-start-feedback";
 
@@ -116,26 +115,19 @@ export const SsoSyncGroup = ({
   return (
     <SettingsGroup footer={t("sync.footer")} title={t("groups.sync")}>
       {rows.map(({ fields, provider }) => (
-        <li
-          className={cn(SETTINGS_ROW, "flex-wrap sm:flex-nowrap")}
+        <SettingsRow
+          description={fields.map(field => t(`fields.${field}`)).join(", ")}
+          icon={RefreshCwIcon}
           key={provider.id}
+          label={provider.name}
+          stacked
         >
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
-            <span className="text-foreground font-medium wrap-anywhere">
-              {provider.name}
-            </span>
-            <span className="text-muted-foreground">
-              {fields.map(field => t(`fields.${field}`)).join(", ")}
-            </span>
-          </div>
-          <div className="flex w-full items-center justify-end gap-4 sm:w-auto">
-            <SignInSwitch
-              onSavePreferences={onSavePreferences}
-              provider={provider}
-            />
-            <SyncNowButton onStart={onStart} provider={provider} />
-          </div>
-        </li>
+          <SignInSwitch
+            onSavePreferences={onSavePreferences}
+            provider={provider}
+          />
+          <SyncNowButton onStart={onStart} provider={provider} />
+        </SettingsRow>
       ))}
     </SettingsGroup>
   );

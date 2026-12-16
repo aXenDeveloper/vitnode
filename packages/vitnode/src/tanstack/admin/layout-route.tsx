@@ -10,14 +10,20 @@ import { pageHead } from "../metadata";
 import { loadAdminMessages } from "./intl";
 import { adminReturnToFor } from "./return-to";
 import { ensureAdminAccess, preloadAdminAccess } from "./session-query";
-import { ADMIN_ENTRY_PATH, canEnterAdmin } from "./state";
+import {
+  ADMIN_ENTRY_PATH,
+  canEnterAdmin,
+  needsAdminTwoFactorSetup,
+} from "./state";
+import { ADMIN_TWO_FACTOR_SETUP_PATH } from "./two-factor/route";
 
 /** Lazily imports the app's generated `src/admin-nav.gen.ts`. */
 export type AdminNavModule = () => Promise<{ adminNav: AdminNavBundle }>;
 
 /**
  * The route options of the AdminCP layout (`/_admin`): redirects anyone
- * without admin access to the AdminCP sign-in with a `returnTo`, loads the
+ * without admin access to the AdminCP sign-in with a `returnTo`, and an admin
+ * who must still set up two-factor sign-in to its screen; loads the
  * navigation's messages, marks every page `noindex, nofollow` and lazily
  * renders the shell. Child routes get `adminAccess` in their context.
  *
@@ -51,6 +57,15 @@ export const adminLayoutRoute = (navModule: AdminNavModule) => ({
       throw redirect({
         search: { returnTo: adminReturnToFor(location) },
         to: ADMIN_ENTRY_PATH,
+      });
+    }
+
+    // Before any child loads: every other admin route would answer `403`.
+    if (needsAdminTwoFactorSetup(access)) {
+      // oxlint-disable-next-line typescript/only-throw-error
+      throw redirect({
+        search: { returnTo: adminReturnToFor(location) },
+        to: ADMIN_TWO_FACTOR_SETUP_PATH,
       });
     }
 

@@ -22,12 +22,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -39,6 +33,7 @@ import { aiRunStatusVariant, isAiRunStatus } from "@/lib/ai/run-status";
 
 import type { AiHistoryItem, AiUsage, AiUsageAction } from "./ai-usage-query";
 
+import { SettingsGroup } from "../settings-group";
 import {
   AiPointsBreakdown,
   AiUnlimitedPointsSummary,
@@ -325,13 +320,13 @@ const AiFeatureRow = ({
 
   return (
     <AccordionItem value={action.key}>
-      <AccordionTrigger className="min-w-0 items-center gap-3 px-4 py-3">
+      <AccordionTrigger className="min-w-0 items-center gap-3 py-4">
         <span className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
           <AiActionIcon enabled={!isFull} icon={action.icon} />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate font-medium">{title}</span>
+            <span className="font-medium wrap-anywhere">{title}</span>
             {description ? (
-              <span className="text-muted-foreground line-clamp-2 text-xs leading-relaxed font-normal text-pretty">
+              <span className="text-muted-foreground line-clamp-2 text-sm leading-relaxed font-normal text-pretty">
                 {description}
               </span>
             ) : null}
@@ -344,7 +339,7 @@ const AiFeatureRow = ({
           </span>
         </span>
       </AccordionTrigger>
-      <AccordionContent className="flex flex-col gap-3 px-4 sm:ps-16">
+      <AccordionContent className="flex flex-col gap-3 sm:ps-12">
         <p className="text-muted-foreground leading-relaxed text-pretty">
           {action.dailyLimit === null
             ? t("no_limit_desc")
@@ -366,25 +361,22 @@ export const AiFeaturesContent = ({
   const t = useTranslations("core.auth.settings.ai.features");
 
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
-      </FrameHeader>
+    <SettingsGroup list={false} section="ai-features" title={t("title")}>
       {actions.length === 0 ? (
-        <FramePanel className="gap-1 p-6 text-center">
+        <div className="flex flex-col gap-1 py-4">
           <p className="text-sm font-medium">{t("empty_title")}</p>
           <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
             {t("empty_desc")}
           </p>
-        </FramePanel>
+        </div>
       ) : (
-        <FramePanel render={<Accordion />}>
+        <Accordion>
           {actions.map(action => (
             <AiFeatureRow action={action} key={action.key} userId={userId} />
           ))}
-        </FramePanel>
+        </Accordion>
       )}
-    </Frame>
+    </SettingsGroup>
   );
 };
 
@@ -392,14 +384,11 @@ const AiPointsFrame = ({ usage }: { usage: AiUsage }) => {
   const t = useTranslations("core.auth.settings.ai.overview");
 
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
-      </FrameHeader>
-      <FramePanel className="p-4">
+    <SettingsGroup list={false} section="ai-points" title={t("title")}>
+      <div className="py-4">
         <AiPointsContent usage={usage} />
-      </FramePanel>
-    </Frame>
+      </div>
+    </SettingsGroup>
   );
 };
 
@@ -410,7 +399,7 @@ export const AiUsageContent = ({
   usage: AiUsage;
   userId: number;
 }) => (
-  <div className="flex flex-col gap-6">
+  <div className="flex flex-col gap-5">
     <AiPointsFrame usage={usage} />
     <AiUsageNoticeContent usage={usage} />
     <AiFeaturesContent actions={usage.actions} userId={userId} />

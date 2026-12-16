@@ -7,6 +7,7 @@ import { dashboardAdminModule } from "./dashboard/dashboard.module";
 import { debugAdminModule } from "./debug/debug.module";
 import { filesAdminModule } from "./files/files.module";
 import { legalAdminModule } from "./legal/legal.module";
+import { mfaAdminModule } from "./mfa/mfa.module";
 import { notificationsAdminModule } from "./notifications/notifications.module";
 import { pluginsAdminModule } from "./plugins/plugins.module";
 import { reactionsAdminModule } from "./reactions/reactions.module";
@@ -25,6 +26,7 @@ export const adminModule = buildModule({
   modules: [
     activityLogsAdminModule,
     aiAdminModule,
+    mfaAdminModule,
     usersAdminModule,
     rolesAdminModule,
     staffAdminModule,

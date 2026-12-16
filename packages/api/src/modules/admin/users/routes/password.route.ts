@@ -6,8 +6,10 @@ import { core_users } from "@/database/users";
 import { userPasswordUpdatedEvent } from "@/events/users";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { passwordChangedNotification } from "@/lib/notifications/core-types";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { revokeAccountRecoveryTokens } from "@/lib/recovery-tokens";
+import { sendSecurityAlert } from "@/lib/security-alerts";
 import { PasswordModel } from "@/models/password";
 import { revokeSessions } from "@/models/session-revoke";
 import { USER_PASSWORD_MAX_LENGTH } from "@/modules/users/lib/credential-limits";
@@ -23,6 +25,7 @@ export const zodSetPasswordUserAdminSchema = z.object({
 });
 
 export const setPasswordUserAdminRoute = buildRoute({
+  confirmIdentity: true,
   adminStaffPermission: coreStaffPermissions.admin.users.canEdit,
   route: {
     method: "put",
@@ -108,6 +111,15 @@ export const setPasswordUserAdminRoute = buildRoute({
         tx,
       );
     });
+    await sendSecurityAlert(c, async notifications =>
+      notifications.publish({
+        actorId: null,
+        data: {},
+        idempotencyKey: `password-changed:${user.id}:${Date.now()}`,
+        recipients: [user.id],
+        type: passwordChangedNotification,
+      }),
+    );
     await c.get("events").emit(userPasswordUpdatedEvent, { userId: user.id });
 
     await revokeAccountRecoveryTokens(c, user.id);

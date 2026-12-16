@@ -75,6 +75,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 ### UI rules
 
+- For single-task pages and dialogs (auth, confirmations, access and system states), use the shared `Frame` design. Center the icon or illustration, title and short description together in `FramePanel`. For SSO, show the configured provider logo above the title throughout the flow, with the provider initial as a fallback. Keep fields, options and long text start-aligned. Put secondary actions such as Back, Cancel and recovery in `FrameFooter`. Use `ConfirmActionAlertDialog` for standard confirmations, `AlertDialogContent` with its `footer` for custom alerts, or `<DialogContent framed>` with one Frame for stepped forms. Preserve accessible dialog titles, focus restoration and reduced motion. Match loading skeletons to the finished layout. Keep dashboards, tables and full editors start-aligned.
 - Mobile-first. Semantic tokens (`bg-background`, `text-foreground`); 3–5 colors, no prominent purple/violet; overriding a background means overriding its text color.
 - Never change the primary colors: don't edit `--primary`/`--primary-foreground`, and don't add variants or text-only tokens (like a `--primary-text` for dark mode) that change how `text-primary`, `bg-primary` or `var(--primary)` look.
 - Every action button has a `lucide-react` icon (`aria-hidden`) before its label, except Cancel/dismiss. Text links underline on hover (`underline-offset-4 hover:underline`).

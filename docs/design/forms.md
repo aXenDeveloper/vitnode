@@ -47,3 +47,9 @@ Default                    → AutoFormSelect
 - In `AutoForm`, explanatory help (what happens, why, which time zone, an example) goes in the field's `tip`: a ? button beside the label that opens it in a popover. Keep `description` (`FieldDescription`) for one short line the user needs while typing, such as a format or a limit's reason. Help is never a placeholder. If a field's options fail to load, show an inline `role="alert"` inside that field.
 - A length limit is a counter inside the input: an `inline-end` `InputGroupAddon` with `n/max` in `text-xs tabular-nums`, `text-warn` past the limit, and the reason in `FieldDescription`. Never a separate row under the field. Textareas use a `block-end` addon. Example: [input-group](../../apps/web/content/docs/ui/input-group.mdx#character-counter).
 - Use bare `Input`, `InputGroup` and `Select` outside AutoForm only for search, filters and UI state. Don't shrink an input's text: below 16px, iOS zooms the page.
+
+## Login and registration
+
+Use the single-column Bay layout. Keep the provider buttons, passkey and email form together in a `FramePanel`, with the account switch in `FrameFooter`. Use the default VitNode input and button shapes. The illustration and mascot took space away from the form, and a method picker added a step before typing a password.
+
+Keep the primary action beside its fields. Put Back, recovery-code switching, resend and change-email actions in the current step’s footer. Use `FrameFooter` on a page and `DialogFooter` for the SSO challenge. Keep “Forgot password?” beside the password label.

@@ -1,0 +1,56 @@
+---
+title: Security alerts
+description: The account security notifications VitNode sends on its own, such as a new device sign-in, a changed password or a removed passkey, and how to send your own.
+icon: ShieldAlert
+---
+
+When something changes how an account can be signed in to, VitNode tells its owner in their notification list and, when an [email adapter](/docs/dev/email) is configured, by email right away. Each message says what happened and what to do if it wasn't them.
+
+The types are [mandatory](/docs/dev/notifications/notification-types#mandatory), so members can't turn them off in their list.
+
+| Type                          | Sent when                                                                                    | Data                    |
+| :---------------------------- | :------------------------------------------------------------------------------------------- | :---------------------- |
+| `core.new_device_sign_in`     | The account is signed in to on a device it hasn't used before, on the site or in the AdminCP | `{ device, ipAddress }` |
+| `core.password_changed`       | A password reset is completed, or staff set a new password                                   | `{}`                    |
+| `core.mfa_enabled`            | [Two-factor sign-in](/docs/dev/working-with-users/two-factor) is turned on                   | `{}`                    |
+| `core.mfa_disabled`           | It is turned off by the member, or reset by staff                                            | `{ source }`            |
+| `core.mfa_app_changed`        | Another authenticator app replaces the old one                                               | `{}`                    |
+| `core.mfa_recovery_code_used` | A recovery code is used                                                                      | `{ remaining }`         |
+| `core.mfa_locked`             | Authenticator codes are paused for 15 minutes after 10 wrong ones                            | `{}`                    |
+| `core.passkey_added`          | A [passkey](/docs/dev/passkeys) is added                                                     | `{ name }`              |
+| `core.passkey_removed`        | A passkey is removed, by the member or by staff                                              | `{}`                    |
+| `core.sso_connected`          | A [sign-in provider](/docs/dev/sso/connected-accounts) is connected                          | `{ provider }`          |
+| `core.sso_disconnected`       | A provider is disconnected, by the member or by staff                                        | `{ provider }`          |
+
+## Sign-ins on a new device
+
+VitNode recognizes a device by its `vitnode_device` cookie, so a new browser, a private window or cleared cookies count as a new device. The alert names the browser, the system and the IP address, and opens **Settings → Devices**, where the member can sign that device out.
+
+The first device of an account sends nothing. Browsers an account has used are kept in `core_users_known_devices` as a digest of their device cookie, without the IP address or browser name, until that cookie expires.
+
+## Send an alert from your plugin
+
+`sendSecurityAlert` publishes a notification without failing the action it reports. If the alert can't be sent, the error goes to the log and your handler continues:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/share.route.ts (excerpt)"
+import { sendSecurityAlert } from '@vitnode/api/lib/security-alerts'
+
+// inside the handler, after the write
+await sendSecurityAlert(c, async (notifications) =>
+  notifications.publish({
+    actorId: null,
+    data: {},
+    idempotencyKey: `notes-shared:${note.id}:${Date.now()}`,
+    recipients: [note.ownerId],
+    type: notesSharedNotification,
+  }),
+)
+```
+
+`notesSharedNotification` is a type you declare with [`buildNotificationType`](/docs/dev/notifications/notification-types). Set `mandatory: true` on it and add `email: true` to send it by email as well.
+
+## Related
+
+- [Notification types](/docs/dev/notifications/notification-types)
+- [Preferences](/docs/dev/notifications/preferences)
+- [Confirm it's you](/docs/dev/working-with-users/confirm-identity)

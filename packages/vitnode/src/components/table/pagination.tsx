@@ -57,13 +57,15 @@ const PageSizeSelectDataTable = ({
   isPending,
   navigate,
   pageSize,
+  pageSizeOptions = PAGE_SIZE_OPTIONS,
   searchParams,
 }: TableUrlControls & {
   isPending: boolean;
   pageSize: number;
+  pageSizeOptions?: readonly number[];
 }) => {
   const t = useTranslations("core.global");
-  const pageSizes = [...new Set([...PAGE_SIZE_OPTIONS, pageSize])].sort(
+  const pageSizes = [...new Set([...pageSizeOptions, pageSize])].sort(
     (a, b) => a - b,
   );
 
@@ -250,6 +252,7 @@ const RangeSummaryDataTable = ({
 };
 
 export const PaginationDataTable = ({
+  pageSizeOptions,
   pageInfo: {
     count,
     currentPage,
@@ -273,6 +276,8 @@ export const PaginationDataTable = ({
     totalCount: number;
     totalPages: number;
   };
+  /** Available row counts, in addition to the current page size. */
+  pageSizeOptions?: readonly number[];
 }) => {
   const { committedSearchParams, isPending, navigate, searchParams } =
     useDataTableUrl();
@@ -313,6 +318,7 @@ export const PaginationDataTable = ({
             isPending={isPending}
             navigate={navigate}
             pageSize={pageSize}
+            pageSizeOptions={pageSizeOptions}
             searchParams={searchParams}
           />
 

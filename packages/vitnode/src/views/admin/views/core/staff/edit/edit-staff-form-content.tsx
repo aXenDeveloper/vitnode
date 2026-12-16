@@ -42,6 +42,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import {
   countGrantedStaffPermissions,
   isStaffPermissionLocked,
@@ -502,6 +503,8 @@ export const EditStaffFormContent = ({
 
     if ("error" in result) {
       setIsLoading(false);
+      if (isAdminConfirmationCancelled(result.error)) return;
+
       const issues =
         result.error.status === 400
           ? issuesFromResponse(result.error.message)

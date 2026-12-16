@@ -1,9 +1,10 @@
+import { XIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
-import { AutoForm } from "@/components/form/auto-form";
+import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 
 import type { ApprovalResult } from "../../approval-mutations";
@@ -48,8 +49,16 @@ const ApprovalRejectForm = ({
         },
       ]}
       formSchema={formSchema}
+      layout={({ reason }) => (
+        <>
+          {reason}
+          <AutoFormSubmitButton className="w-full" variant="destructive">
+            <XIcon aria-hidden />
+            {t("submit")}
+          </AutoFormSubmitButton>
+        </>
+      )}
       onSubmit={onSubmit}
-      submitButtonProps={{ children: t("submit"), variant: "destructive" }}
     />
   );
 };

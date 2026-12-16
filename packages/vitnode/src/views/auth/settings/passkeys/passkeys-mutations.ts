@@ -1,6 +1,7 @@
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
+import { isIdentityConfirmationCancelled } from "@/lib/fetcher/identity-confirmation";
 
 import type { PasskeyCeremonyFailure } from "../../passkeys/webauthn";
 import type { Passkey } from "./passkeys-query";
@@ -32,7 +33,12 @@ export type RenamePasskey = (args: {
 
 export type DeletePasskeyResult =
   | {
-      failure: "last_recovery_method" | "not_found" | "server_error";
+      /** `cancelled`: they closed the "Confirm it's you" prompt. */
+      failure:
+        | "cancelled"
+        | "last_recovery_method"
+        | "not_found"
+        | "server_error";
       ok: false;
     }
   | { ok: true };
@@ -68,6 +74,9 @@ export const addPasskeyInBrowser: AddPasskey = async () => {
       path: "/register/options",
     });
 
+    if (isIdentityConfirmationCancelled(optionsResponse)) {
+      return failed("cancelled");
+    }
     if (optionsResponse.status === 404) return failed("unavailable");
     if (optionsResponse.status === 403) {
       return failed(await forbiddenReason(optionsResponse));
@@ -139,6 +148,7 @@ export const deletePasskeyInBrowser: DeletePasskey = async ({ id }) => {
     if (response.status === 200) return { ok: true };
     if (response.status === 404) return failed("not_found");
     if (response.status === 409) return failed("last_recovery_method");
+    if (isIdentityConfirmationCancelled(response)) return failed("cancelled");
 
     return failed("server_error");
   } catch {

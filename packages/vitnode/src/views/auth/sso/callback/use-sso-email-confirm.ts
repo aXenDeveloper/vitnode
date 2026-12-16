@@ -35,6 +35,9 @@ export const useSSOEmailConfirm = ({
   if (data.failure === "deletion_pending") {
     return { hold: data.hold, kind: "deletion_pending" };
   }
+  if (data.failure === "mfa_required") {
+    return { challenge: data.challenge, kind: "mfa_required" };
+  }
   if (data.failure === "link_required") {
     return { kind: "email_exists", offer: data.offer };
   }

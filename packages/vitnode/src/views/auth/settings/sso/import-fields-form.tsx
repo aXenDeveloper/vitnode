@@ -1,6 +1,7 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
+import { ArrowRightIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -70,20 +71,19 @@ export const ImportFieldsForm = ({
       formSchema={formSchema}
       layout={rendered => (
         <>
-          <fieldset className="flex flex-col gap-4">
+          <fieldset className="flex min-w-0 flex-col gap-4">
             <legend className="text-foreground mb-2 text-sm font-medium">
               {t("import.fields_legend")}
             </legend>
-            {supported.map(async field => rendered[importFieldId(field)])}
+            {Object.values(rendered)}
           </fieldset>
           <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
             {t("import.redirect_note", { provider: providerName })}
           </p>
-          <div className="flex justify-end">
-            <AutoFormSubmitButton>
-              {t("import.continue", { provider: providerName })}
-            </AutoFormSubmitButton>
-          </div>
+          <AutoFormSubmitButton className="h-auto min-h-9 w-full wrap-anywhere whitespace-normal">
+            <ArrowRightIcon aria-hidden />
+            {t("import.continue", { provider: providerName })}
+          </AutoFormSubmitButton>
         </>
       )}
       onSubmit={onSubmit}

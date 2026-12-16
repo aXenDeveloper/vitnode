@@ -12,6 +12,7 @@
   "@vitnode/core:users:can_edit_admin": "Edit users with administrator permission",
   "@vitnode/core:users:can_view_hidden_presence": "See the online status and last activity of members who browse anonymously",
   "@vitnode/core:users:can_delete": "Delete user accounts",
+  "@vitnode/core:users:can_reset_mfa": "Reset two-factor sign-in",
   "@vitnode/core:roles": "Roles",
   "@vitnode/core:roles:can_view": "View roles list",
   "@vitnode/core:roles:can_create": "Create roles",
@@ -1200,7 +1201,7 @@
       "sso": {
         "heading": "Continue with",
         "continue_with": "Continue with {provider}",
-        "access_denied": "You have denied access to the application or the request has expired. Please try again.",
+        "access_denied": "Access was declined or the request expired. Sign in again to continue.",
         "email_exists": {
           "title": "You cannot sign in with <provider></provider>",
           "desc": "An account with this email already exists. Sign in using your existing method to connect <provider></provider>.",
@@ -1208,7 +1209,7 @@
         },
         "link": {
           "title": "Connect <provider></provider> to your account",
-          "desc": "An account with this email already exists. Confirm it's yours with your password and we'll connect <provider></provider> and sign you in.",
+          "desc": "This email already belongs to an account. Enter its password to connect <provider></provider>.",
           "email": "Email",
           "password": {
             "label": "Password",
@@ -1218,9 +1219,10 @@
           "submit": "Connect and sign in",
           "other_account": "Not your account? <link>Sign in another way</link>.",
           "no_password": {
-            "desc": "This account has no password yet, so we can't confirm it's yours here. Set one first, then sign in with <provider></provider> again.",
+            "desc": "Set a password for this account first, then sign in with <provider></provider> again.",
             "set_password": "Set a password",
-            "sign_in": "Go to Login Page"
+            "sign_in": "Go to Login Page",
+            "other_method": "Sign in the way you usually do, then connect <provider></provider> in Settings."
           },
           "errors": {
             "access_denied": {
@@ -1238,7 +1240,7 @@
         },
         "email_completion": {
           "title": "Confirm your email",
-          "desc": "<provider></provider> didn't share a verified email address. Tell us which one to use and we'll send it a confirmation link.",
+          "desc": "<provider></provider> didn’t share a verified email address. Where should we send your confirmation link?",
           "email": {
             "label": "Email",
             "desc": "Nothing is created until you open the link we send.",
@@ -1247,10 +1249,11 @@
           },
           "sent": {
             "title": "Check your email",
-            "desc": "We sent a confirmation link to <email></email>. Open it in this browser within 30 minutes to finish signing in.",
+            "desc": "We sent a confirmation link to this address.",
             "resend": "Send a new link",
             "resent": "A new link is on its way.",
-            "change_email": "Use a different email"
+            "change_email": "Edit email",
+            "hint": "Open the link in this browser within 30 minutes to finish signing in."
           },
           "errors": {
             "too_many_emails": {
@@ -1277,6 +1280,10 @@
             "title": "This link doesn't work anymore",
             "desc": "It has expired, was already used, or a newer link was sent. Sign in with <provider></provider> again to get a fresh one."
           }
+        },
+        "failed": {
+          "title": "Sign-in interrupted",
+          "desc": "We couldn’t finish signing you in. Try again or choose another sign-in method."
         }
       },
       "sign_up": {
@@ -1334,6 +1341,10 @@
         }
       },
       "sign_in": {
+        "admin": {
+          "desc": "Sign in with your administrator account.",
+          "title": "Admin Control Panel"
+        },
         "desc": "Welcome back! Sign in to your account.",
         "do_not_have_account": "Don't have an account? <link>Sign up</link>.",
         "email": {
@@ -1404,7 +1415,7 @@
           "title": "Keep your account?",
           "desc": "Signing in cancels the deletion. Nothing has been deleted yet.",
           "days_left": "{count, plural, one {day left} other {days left}}",
-          "deleted_on": "Deleted on <date></date>",
+          "deleted_on": "Deletion on <date></date>",
           "confirm": "Keep my account and sign in",
           "keep": "Stay signed out",
           "back": "Back to sign in",
@@ -1416,9 +1427,76 @@
             "title": "Welcome back",
             "desc": "Your account is no longer scheduled for deletion."
           }
+        },
+        "mfa": {
+          "title": "Two-factor sign-in",
+          "desc": "Enter the 6-digit code from your authenticator app.",
+          "code": {
+            "label": "Authentication code",
+            "invalid": "Enter the 6 digits from your app."
+          },
+          "recovery": {
+            "label": "Recovery code",
+            "desc": "Enter one of the recovery codes you saved when you turned on two-factor sign-in. Each code works once.",
+            "invalid": "Enter a recovery code like abcde-23456."
+          },
+          "submit": "Verify",
+          "back": "Back",
+          "use_recovery": "Use a recovery code instead",
+          "use_totp": "Use your authenticator app",
+          "errors": {
+            "invalid": {
+              "title": "That code didn't work",
+              "desc": "Check the code and try again. After several wrong codes, or after 5 minutes, go back and sign in again."
+            },
+            "rate_limited": {
+              "title": "Too many attempts",
+              "desc": "Wait a minute, then try again."
+            },
+            "locked": {
+              "title": "Too many wrong codes",
+              "desc": "Try again at {time}, or use a recovery code.",
+              "desc_no_recovery": "Try again at {time}."
+            }
+          },
+          "recovery_used": {
+            "title": "Recovery code used",
+            "desc": "{count, plural, =0 {You have no recovery codes left. Create new ones in your security settings.} one {You have # recovery code left.} other {You have # recovery codes left.}}"
+          }
+        }
+      },
+      "mfa_required": {
+        "title": "Set up two-factor sign-in",
+        "desc": "Your role requires a code from an authenticator app when you sign in.",
+        "admin_desc": "You need a code from an authenticator app to sign in to the AdminCP.",
+        "codes_desc": "Two-factor sign-in is on. Save these single-use codes somewhere safe. You won’t see them again.",
+        "action": "Set up",
+        "sign_out": "Sign out",
+        "save_codes": {
+          "title": "Save your recovery codes first",
+          "desc": "Copy or download them, tick the box and choose Done."
+        },
+        "steps": {
+          "label": "What you'll do",
+          "app": {
+            "title": "Open an authenticator app",
+            "desc": "Google Authenticator, 1Password, Authy or a similar app."
+          },
+          "scan": {
+            "title": "Scan a QR code",
+            "desc": "The app then shows a new 6-digit code every 30 seconds."
+          },
+          "codes": {
+            "title": "Save your recovery codes",
+            "desc": "They let you in if you lose your phone."
+          }
         }
       },
       "reset_password": {
+        "invalid_link": {
+          "title": "This reset link is invalid or expired",
+          "desc": "Enter your email to get a new link."
+        },
         "title": "Reset Password",
         "desc": "Please enter your email address below to receive a password reset link.",
         "submit": "Send Reset Link",
@@ -1432,6 +1510,41 @@
           "invalid": "Invalid email address."
         },
         "back": "Back to login"
+      },
+      "confirm_identity": {
+        "title": "Confirm it's you",
+        "desc": "Enter the 6-digit code from your authenticator app.",
+        "code": {
+          "label": "Authentication code",
+          "invalid": "Enter the 6 digits from your app."
+        },
+        "recovery": {
+          "label": "Recovery code",
+          "desc": "Enter one of your saved recovery codes. Each code works once.",
+          "invalid": "Enter a recovery code like abcde-23456."
+        },
+        "submit": "Confirm",
+        "use_recovery": "Use a recovery code instead",
+        "use_totp": "Use your authenticator app",
+        "use_passkey": "Use a passkey",
+        "errors": {
+          "invalid": {
+            "title": "That code didn't work",
+            "desc": "Check the code and try again."
+          },
+          "locked": {
+            "title": "Too many wrong codes",
+            "desc": "Try again at {time}, or use a recovery code."
+          },
+          "rate_limited": {
+            "title": "Too many attempts",
+            "desc": "Wait a minute, then try again."
+          },
+          "passkey": {
+            "title": "Your passkey couldn't be used",
+            "desc": "Try again, or enter a code instead."
+          }
+        }
       },
       "change_password": {
         "title": "Change Password",
@@ -1454,92 +1567,102 @@
           "standing": "Account status",
           "privacy": "Privacy & data"
         },
+        "load_error": {
+          "title": "Couldn’t load {page}",
+          "desc": "Check your connection and try again."
+        },
         "nav_groups": {
           "account": "Account",
           "preferences": "Preferences",
           "safety": "Privacy & safety"
         },
+        "search": {
+          "label": "Search settings",
+          "no_results": {
+            "title": "No results for “{query}”",
+            "desc": "Try “email” or “passkey”."
+          }
+        },
         "overview": {
-          "desc": "Your avatar and the details on your account.",
           "profileTitle": "Profile",
           "accountTitle": "Account",
           "editProfile": "Edit profile",
-          "editProfileDesc": "Change your personal details and time zone in one go.",
+          "editProfileDesc": "Update your personal details or time zone.",
           "name": "Name",
-          "realName": "Real name",
+          "realName": "Real name on profile",
           "realNameShown": "Shown on your profile",
           "realNameHidden": "Hidden",
-          "personalTitle": "Personal information",
-          "personalDesc": "Tell the community who you are. Every field is optional.",
+          "personalTitle": "Personal details",
+          "personalDesc": "Name, headline, phone and time zone.",
           "nickname": "Nickname",
           "role": "Role",
           "showRealName": "Show my real name",
-          "showRealNameDesc": "Your profile shows your first and last name instead of your nickname. Your nickname is used until you set one.",
+          "showRealNameDesc": "Your name replaces your nickname on your profile. If you haven’t added a name, we’ll keep showing your nickname.",
           "firstName": "First name",
           "lastName": "Last name",
           "phone": "Phone",
           "email": "Email address",
           "secondaryRoles": "Secondary roles",
           "headline": "Headline",
-          "headlineDesc": "One line about you, up to {max} characters.",
+          "headlineDesc": "Up to {max} characters.",
           "notSet": "Not set",
           "save": "Save changes",
           "saved": "Profile updated",
           "savedDesc": "Your changes show up right away.",
           "regionTitle": "Region",
-          "regionDesc": "Digest emails and dates follow this time zone.",
+          "regionDesc": "Dates and email digests use this time zone.",
           "timeZone": "Time zone",
-          "timeZoneDesc": "Search by city, like Warsaw or New York.",
-          "timeZoneAuto": "Automatic - from your language",
+          "timeZoneDesc": "Search by city.",
+          "timeZoneAuto": "Based on your language",
           "timeZoneAutoBadge": "Auto",
           "emailVerified": "Verified",
-          "timeZoneUseDevice": "Use this device's time zone ({timeZone})",
-          "privacyTitle": "Privacy",
+          "timeZoneUseDevice": "Use device time zone ({timeZone})",
+          "privacyTitle": "Online status",
           "browseAnonymously": "Browse anonymously",
-          "browseAnonymouslyDesc": "Hide your online status and last activity from other members. Authorized staff members may still view your activity.",
+          "browseAnonymouslyDesc": "Hide your online status and last activity from other members. Staff with permission can still see both.",
           "browseAnonymouslyOn": "You're browsing anonymously",
-          "browseAnonymouslyOnDesc": "Other members now see your activity as hidden.",
+          "browseAnonymouslyOnDesc": "Other members can’t see when you’re online.",
           "browseAnonymouslyOff": "Your activity is visible again",
           "browseAnonymouslyOffDesc": "Other members can see when you're online and when you were last active.",
-          "browseAnonymouslyForced": "Your group always browses anonymously, so this can't be turned off.",
+          "browseAnonymouslyForced": "Your group requires anonymous browsing.",
           "browseAnonymouslyDisallowed": "Your group doesn't allow browsing anonymously.",
           "translationTitle": "Translation",
-          "autoTranslate": "Automatically translate content",
-          "autoTranslateDesc": "Show posts written in other languages in yours. Every translated post has a Show original link, and you can still translate a post by hand when this is off.",
+          "autoTranslate": "Translate posts automatically",
+          "autoTranslateDesc": "Read posts in your language or view the original. When this is off, you can still translate individual posts.",
           "autoTranslateOn": "Content is translated automatically",
           "autoTranslateOnDesc": "Posts in other languages now appear in yours.",
           "autoTranslateOff": "Automatic translation is off",
-          "autoTranslateOffDesc": "Posts now appear as written. Use Translate under a post to read it in your language.",
+          "autoTranslateOffDesc": "Choose Translate under a post to read it in your language.",
           "filtered": "Remove: {words}"
         },
         "devices": {
           "title": "Devices",
-          "desc": "Manage your devices where you are logged in.",
           "current_device": "This device",
+          "device": "Device",
           "other_devices": "Other devices",
-          "others_desc": "A signed-out device has to sign in again.",
-          "others_empty": "No other devices are signed in.",
+          "others_desc": "Sign out of another device.",
+          "others_empty": "You’re only signed in on this device.",
           "browser_on_os": "{browser} on {os}",
           "active_now": "Active now",
           "last_active": "Last active",
           "ip_address": "IP address",
           "session_expires": "Session expires",
           "admin_session": "AdminCP",
-          "admin_session_desc": "Signed in to the AdminCP on this device. Signing it out ends that session too.",
+          "admin_session_desc": "Signing out also ends the AdminCP session on this device.",
           "empty": "No active devices.",
           "revoke": {
             "action": "Sign out device",
             "title": "Sign out this device?",
-            "desc": "You will be signed out of {os}. That device will need to sign in again.",
+            "desc": "You’ll need to sign in again on this {os} device.",
             "confirm": "Sign out",
-            "success": "Device signed out successfully."
+            "success": "Device signed out"
           }
         },
         "passkeys": {
           "title": "Passkeys",
-          "desc": "Sign in with your fingerprint, face or screen lock instead of typing a password. Passkeys live on your devices or in your password manager, and they can't be phished.",
+          "desc": "Sign in with your face, fingerprint or screen lock instead of a password.",
           "add": "Add a passkey",
-          "empty": "You haven't added a passkey yet.",
+          "empty": "No passkeys yet.",
           "added": "Added",
           "last_used": "Last used",
           "never_used": "Not used yet",
@@ -1548,7 +1671,7 @@
           "unsupported_hint": "This browser can't create passkeys. Try a recent version of Chrome, Safari, Edge or Firefox.",
           "add_success": {
             "title": "Passkey added",
-            "desc": "“{name}” is ready. Next time, choose “Sign in with a passkey” on the login page."
+            "desc": "You can now sign in with “{name}”."
           },
           "rename": {
             "action": "Rename passkey",
@@ -1560,7 +1683,7 @@
           "delete": {
             "action": "Remove passkey",
             "title": "Remove this passkey?",
-            "desc": "You won't be able to sign in with “{name}” anymore. It may still appear in your password manager until you delete it there too.",
+            "desc": "You can’t sign in with “{name}” after you remove it. You may also need to delete it from your password manager.",
             "confirm": "Remove",
             "success": "Passkey removed",
             "success_desc": "“{name}” can no longer be used to sign in."
@@ -1568,14 +1691,14 @@
           "errors": {
             "cancelled": {
               "title": "Passkey not added",
-              "desc": "The prompt was closed before a passkey was created. Try again whenever you like."
+              "desc": "The prompt closed before you finished."
             },
             "already_registered": {
               "title": "Already set up",
               "desc": "This device or password manager already has a passkey for your account."
             },
             "expired": {
-              "title": "That took a little too long",
+              "title": "Request expired",
               "desc": "The request expired or couldn't be verified. Please try again."
             },
             "failed": {
@@ -1610,7 +1733,7 @@
           }
         },
         "sso": {
-          "desc": "Sign in with accounts you already have, and choose which profile fields they keep up to date. Your email address here never changes.",
+          "desc": "Use another account to sign in or sync your profile. Your email here stays the same.",
           "empty": "No sign-in providers are set up on this site yet.",
           "account_unknown": "No email shared",
           "connected_at": "Connected",
@@ -1627,8 +1750,8 @@
           "disconnect": {
             "action": "Disconnect",
             "title": "Disconnect {provider}?",
-            "desc": "You won't be able to sign in with this {provider} account anymore, and its sync settings are removed. Your avatar and name stay as they are.",
-            "provider_note": "This only removes the connection here. {provider} keeps listing this site as a connected app until you remove it there.",
+            "desc": "You’ll stop signing in and syncing with {provider}. Your name and avatar won’t change.",
+            "provider_note": "To remove this site from {provider} too, open your connected apps there.",
             "confirm": "Disconnect",
             "success": "Account disconnected",
             "success_desc": "{provider} is no longer connected to your account."
@@ -1636,9 +1759,9 @@
           "import": {
             "aria": "{action} from {provider}",
             "title": "Import from {provider}",
-            "desc": "Pick what to bring over. You'll confirm it's you at {provider}, then review the values before anything changes.",
+            "desc": "Choose what to import. You’ll review the changes before saving.",
             "fields_legend": "Fields to import",
-            "redirect_note": "You'll hop over to {provider} and come right back.",
+            "redirect_note": "You’ll return here after signing in with {provider}.",
             "continue": "Continue to {provider}",
             "pick_one": "Pick at least one field to import.",
             "action_all": "Import avatar and name",
@@ -1647,7 +1770,7 @@
           },
           "preview": {
             "title": "Review your import from {provider}",
-            "desc": "Nothing has changed yet. Choose which values to use.",
+            "desc": "Choose which changes to apply.",
             "current": "Now",
             "incoming": "From {provider}",
             "empty_value": "Not set",
@@ -1668,20 +1791,20 @@
             "avatar": "Avatar",
             "avatar_desc": "Your profile picture, copied into this site.",
             "firstName": "First name",
-            "firstName_desc": "Importing it doesn't turn on “Show my real name”.",
+            "firstName_desc": "Importing won’t turn on “Show my real name”.",
             "lastName": "Last name",
-            "lastName_desc": "Importing it doesn't turn on “Show my real name”."
+            "lastName_desc": "Importing won’t turn on “Show my real name”."
           },
           "sync": {
-            "manual_edit_note": "Editing a field yourself switches it back to manual, so a sync never overwrites it.",
-            "footer": "Sync now confirms it's you at the provider and brings you straight back. You stay signed in.",
+            "manual_edit_note": "Editing a field here stops it from syncing.",
+            "footer": "Sync now asks you to confirm your identity with the provider. You stay signed in here.",
             "on_sign_in": "Also update from {provider} when I sign in with it",
             "on_sign_in_short": "On sign-in",
             "sync_now": "Sync now",
             "sync_now_aria": "Sync now from {provider}",
             "synced": "Profile synced",
             "synced_desc": "Updated from {provider}: {fields}.",
-            "up_to_date": "Everything already matches {provider}, so nothing changed."
+            "up_to_date": "Your profile already matches {provider}."
           },
           "errors": {
             "access_denied": {
@@ -1750,7 +1873,7 @@
           },
           "value_not_set": "Not set",
           "groups": {
-            "accounts": "Sign-in accounts",
+            "accounts": "Sign-in options",
             "profile": "Profile",
             "sync": "Sync"
           },
@@ -1763,12 +1886,11 @@
         },
         "notifications": {
           "title": "Notifications",
-          "desc": "Choose what reaches you and where - in your notifications, as push, or by email.",
           "saved": "Saved",
           "saved_desc": "Your notification settings are up to date.",
           "locked": "Set by the admin",
           "channels": {
-            "title": "Where notifications reach you",
+            "title": "How you get notified",
             "status": {
               "always_on": "Always on",
               "on": "On",
@@ -1779,13 +1901,13 @@
             },
             "list": {
               "title": "Notification list",
-              "desc": "The bell in the header. Every notification lands here first."
+              "desc": "Find all notifications under the bell."
             },
             "push": {
-              "title": "Push",
-              "desc": "Sent to this device even when you're not browsing.",
+              "title": "Push notifications",
+              "desc": "Get alerts on this device even when the site is closed.",
               "enable": "Turn on push in this browser",
-              "denied": "Blocked by your browser. Allow notifications for this site in its settings to turn push on.",
+              "denied": "Allow notifications for this site in your browser settings.",
               "unsupported": "This browser can't receive push notifications.",
               "enabled_toast": "Push is on",
               "enabled_toast_desc": "This browser can now get your notifications.",
@@ -1793,7 +1915,7 @@
             },
             "sound": {
               "title": "Sound",
-              "desc": "A short chime on this device when a notification arrives while you're browsing.",
+              "desc": "Play a sound for new notifications while you browse.",
               "on_toast": "Sound is on",
               "on_toast_desc": "This device chimes for new notifications.",
               "off_toast": "Sound is off",
@@ -1801,20 +1923,20 @@
             },
             "email": {
               "title": "Email",
-              "stop_title": "Stop all email notifications?",
-              "stop_desc": "You won't get notification emails or digests any more, including from topics and articles you follow. Security alerts still arrive by email - they keep your account safe. Your notification list isn't affected.",
-              "stop_submit": "Stop all emails",
+              "stop_title": "Turn off email notifications?",
+              "stop_desc": "This stops notification emails and digests, including updates from topics you follow. You’ll still get security emails and in-app notifications.",
+              "stop_submit": "Turn off email notifications",
               "stopped_toast_desc": "No more notification emails. Security alerts still reach you.",
-              "restored_toast_desc": "Your emails are back the way they were.",
+              "restored_toast_desc": "Your previous email settings are back on.",
               "unavailable": "None of your notifications are sent by email right now.",
               "on_toast_desc": "Notification emails are back on.",
               "send": "Send emails",
               "sent_to": "Sent to",
-              "off_to": "Off - only security alerts go to"
+              "off_to": "Only security alerts go to"
             }
           },
           "types": {
-            "title": "What you get notified about",
+            "title": "Notification types",
             "empty": "There's nothing to set up yet.",
             "summary": {
               "list": "Notification list",
@@ -1824,15 +1946,15 @@
               "off": "off",
               "unavailable": "not available"
             },
-            "mandatory": "A security alert - it always reaches you.",
-            "locked": "Set by the admin, so it can't be changed here.",
-            "list_desc": "Show it under the bell when you visit.",
-            "push_desc": "Send it to devices where you turned push on.",
-            "email_off": "No emails for this one.",
+            "mandatory": "Security alerts are always on.",
+            "locked": "Only an administrator can change this.",
+            "list_desc": "Show under the bell.",
+            "push_desc": "Send to devices with push notifications on.",
+            "email_off": "Don’t send email.",
             "frequency_label": "How often to email {type}",
-            "email_immediate": "Emailed right away.",
-            "email_daily": "Goes into your daily digest.",
-            "email_weekly": "Goes into your weekly digest."
+            "email_immediate": "Send right away.",
+            "email_daily": "Include in the daily digest.",
+            "email_weekly": "Include in the weekly digest."
           },
           "email_modes": {
             "none": "Off",
@@ -1841,15 +1963,15 @@
             "weekly": "Weekly digest"
           },
           "follow": {
-            "title": "Following",
-            "desc": "What happens when you follow a topic or an article. Changes apply to new follows - the ones you have keep their own settings.",
-            "auto_follow": "Follow what I reply to",
-            "auto_follow_desc": "Commenting or replying follows the topic or article, unless you unfollowed it before.",
-            "in_app": "Notify me in the app",
-            "in_app_desc": "New comments on things you follow show up under the bell.",
-            "email": "Email new follows",
-            "email_desc": "How often new comments on things you follow are emailed.",
-            "email_muted": "Email notifications are off above, so follows send no email. Your saved choices come back when you turn email on.",
+            "title": "Following topics and articles",
+            "desc": "Changes won’t affect what you already follow.",
+            "auto_follow": "Follow when I reply or comment",
+            "auto_follow_desc": "This skips topics and articles you’ve unfollowed.",
+            "in_app": "In-app notifications",
+            "in_app_desc": "Show new comments under the bell.",
+            "email": "Email notifications",
+            "email_desc": "Choose how often to get updates about new comments.",
+            "email_muted": "Turn email notifications back on to use your saved preferences.",
             "saved_desc": "New follows will use these settings.",
             "load_error": {
               "title": "Follow settings didn't load",
@@ -1858,41 +1980,41 @@
           },
           "member_follows": {
             "title": "Members you follow",
-            "desc": "How each member you follow notifies you when they publish something new.",
+            "desc": "Set notifications for each person’s new posts.",
             "in_app": "In the app",
             "email": "Email",
             "unfollow": "Unfollow",
             "unfollowed": "Unfollowed",
-            "unfollowed_desc": "You won't hear about what {name} publishes any more.",
-            "saved_desc": "Delivery for {name} is saved.",
+            "unfollowed_desc": "You won’t get notifications about new posts from {name}.",
+            "saved_desc": "Updated notifications for {name}.",
             "load_more": "Show more",
-            "empty_title": "You don't follow anyone yet",
-            "empty_desc": "Follow members from their profile to hear when they publish something new.",
+            "empty_title": "You don’t follow anyone yet",
+            "empty_desc": "To follow someone, open their profile.",
             "load_error": {
-              "title": "Members you follow didn't load",
+              "title": "Couldn’t load the people you follow",
               "desc": "Check your connection and try again."
             }
           }
         },
         "ai": {
           "title": "AI usage",
-          "desc": "What each AI feature cost you this month, and how much of today's limit is left.",
+          "desc": "Monthly points and daily limits by feature.",
           "notice": {
             "disabled": {
               "title": "AI features are switched off",
-              "desc": "This site isn't offering AI features right now. Your points stay put until they're back."
+              "desc": "You’ll keep your points while AI is off."
             },
             "site_paused": {
-              "title": "AI features are paused for everyone",
-              "desc": "The site reached its monthly AI budget. This isn't about your allowance - features come back when the budget resets or an administrator raises it."
+              "title": "AI is paused for everyone",
+              "desc": "The site reached its monthly budget. AI will be available when the budget resets or an administrator raises it."
             },
             "exhausted": {
               "title": "You've used all your AI points",
-              "desc": "Your allowance refills on {resetsAt}. Until then AI features won't run for your account."
+              "desc": "You can use AI again when your points reset on {resetsAt}."
             },
             "near_limit": {
               "title": "You've used over 80% of your AI points",
-              "desc": "Spend the rest wisely - your allowance refills on {resetsAt}."
+              "desc": "Your points reset on {resetsAt}."
             }
           },
           "status": {
@@ -1909,34 +2031,34 @@
             "used_of": "{used} of {total} points used",
             "renews": "Renews {date}",
             "unlimited": "Unlimited points",
-            "unlimited_desc": "No monthly cap. Your usage count starts over on {date}.",
+            "unlimited_desc": "No monthly limit. Usage resets on {date}.",
             "this_month": "pts this month",
             "breakdown": {
-              "label": "Where your points went this month",
+              "label": "Points used this month",
               "other": "{count, plural, one {# other feature} other {# other features}}",
               "points": "{points} pts",
-              "empty": "Nothing used this month yet. Once you run an AI feature, you'll see where your points go."
+              "empty": "You haven’t used any points this month."
             },
             "none": "No AI points this month"
           },
           "features": {
-            "title": "Your AI features",
+            "title": "Usage by feature",
             "empty_title": "No AI features yet",
-            "empty_desc": "Once a role gives you AI points, each feature you can use is listed here with what it cost you.",
+            "empty_desc": "Available features will appear here when your role includes AI points.",
             "today": "{used} / {limit} today",
             "today_no_limit": "{used} today",
             "limit_reached": "Limit reached",
             "month_points": "{points} pts this month",
-            "limit_desc": "You can run it {limit, plural, one {# time} other {# times}} a day. The count resets at midnight.",
-            "no_limit_desc": "It has no daily limit - only your monthly points apply.",
+            "limit_desc": "{limit, plural, one {# use per day} other {# uses per day}}. Resets at midnight.",
+            "no_limit_desc": "No daily limit. Monthly points still apply.",
             "runs_empty": "You haven't used this feature this month.",
             "show_more": "Show more runs",
             "charge": "{points} pts",
             "no_charge": "No charge",
             "charging": "Charging…",
             "runs_error": {
-              "title": "Runs didn't load",
-              "desc": "Something went wrong while fetching this feature's runs. Give it another go."
+              "title": "Couldn’t load usage history",
+              "desc": "Try again in a moment."
             },
             "retry": "Try again"
           },
@@ -1947,47 +2069,47 @@
         },
         "privacy": {
           "title": "Privacy & data",
-          "desc": "Choose who sees your activity, download a copy of your data, or delete your account.",
           "export": {
             "title": "Download your data",
-            "desc": "A JSON file with everything this site stores about you: your profile, devices, sign-in methods, files, payments and what plugins keep.",
-            "action": "Download my data",
+            "desc": "Get a JSON file with your profile, sign-in details, devices, files, payments and plugin data.",
+            "action": "Download JSON",
             "success": "Your data is downloading",
-            "success_desc": "Keep the file somewhere safe. It holds your personal details.",
-            "error_desc": "We couldn't prepare the file. Try again in a minute."
+            "success_desc": "Keep this file safe. It contains personal data.",
+            "error_desc": "We couldn't prepare the file. Try again in a minute.",
+            "file": "Your personal data"
           },
           "delete": {
             "title": "Delete account",
-            "desc": "{days, plural, =0 {Your account is deleted within the hour.} one {Your account is deleted # day after you ask. Until then you can sign in and change your mind.} other {Your account is deleted # days after you ask. Until then you can sign in and change your mind.}}",
-            "what": "Deleted: your profile, sign-in methods, devices, notifications and uploaded files. Posts other members replied to stay, no longer linked to you. Invoices are kept as long as the law requires.",
+            "desc": "{days, plural, =0 {We’ll delete your account within an hour.} one {We’ll delete your account in # day. Sign in before then to cancel.} other {We’ll delete your account in # days. Sign in before then to cancel.}}",
+            "what": "We’ll delete your profile, sign-in methods, devices, notifications and uploads. Posts others replied to will stay without a link to your account. We keep invoices as long as the law requires.",
             "action": "Delete my account",
-            "staff_title": "Staff accounts can't be deleted here",
-            "staff_desc": "Your account has AdminCP access. Ask another administrator to remove it first, then come back.",
+            "staff_title": "You can’t delete your account yet",
+            "staff_desc": "Ask another administrator to remove your AdminCP access first.",
             "dialog_title": "Delete your account?",
             "dialog_desc": "You'll be signed out on every device and we'll email you a link to cancel.",
-            "grace_days": "{count, plural, one {day to change your mind} other {days to change your mind}}",
-            "deleted_on": "Deleted on <date></date>",
+            "grace_days": "{count, plural, one {day to cancel} other {days to cancel}}",
+            "deleted_on": "Deletion on <date></date>",
             "password": "Current password",
             "password_required": "Enter your current password.",
             "password_invalid": "That password isn't right.",
             "confirm_name": "Type <b>{name}</b> to confirm",
             "confirm_name_invalid": "That doesn't match your name. Type it exactly as shown.",
             "confirm": "Delete account",
-            "reauth_title": "Please sign in again",
-            "reauth_desc": "Your account has no password, so deleting it needs a fresh sign-in. Sign out, sign back in, and come back here within 15 minutes.",
+            "reauth_title": "Sign in again",
+            "reauth_desc": "Your account has no password. Sign out, sign back in and return here within 15 minutes.",
             "success": "Your account is scheduled for deletion",
             "done_desc": "You're signed out on every device, and the cancel link is in your inbox.",
             "done_hint": "Sign in before then to keep your account.",
             "done_action": "Go to the home page",
             "pending_title": "Your account will be deleted",
-            "pending_desc": "It will be erased on {date}. Changed your mind? Keep your account below.",
+            "pending_desc": "We’ll delete your account on {date} unless you cancel.",
             "pending_by_admin": "An administrator scheduled this deletion.",
             "cancel": "Keep my account",
-            "cancel_success": "Your account stays",
-            "cancel_success_desc": "The deletion is cancelled. Everything is as it was.",
+            "cancel_success": "Deletion canceled",
+            "cancel_success_desc": "Your account is still active.",
             "danger_zone": "Danger zone",
             "not_allowed_title": "Account deletion is turned off for your role",
-            "not_allowed_desc": "Contact the site staff and they will delete your account and data for you."
+            "not_allowed_desc": "Contact the site staff to request deletion of your account and data."
           },
           "load_error": {
             "title": "Privacy settings didn't load",
@@ -1997,72 +2119,176 @@
         },
         "blocks": {
           "title": "Ignored and blocked members",
-          "desc": "Ignored members' content is collapsed and their notifications are muted. Blocked members also can't mention you or open your profile, where they see that you blocked them. Ignoring stays private.",
-          "empty": "You don't ignore or block anyone.",
+          "desc": "Ignoring someone collapses their posts and mutes their notifications without telling them. Blocking also stops them from mentioning you. They see a block notice instead of your profile.",
+          "empty": "No ignored or blocked members.",
           "level": {
             "ignore": "Ignored",
             "block": "Blocked"
           },
-          "level_label": "Level for {name}",
-          "level_saved": "Level saved",
+          "level_label": "Ignore or block {name}",
+          "level_saved": "Setting saved",
           "level_saved_desc": {
-            "ignore": "{name} is now ignored.",
-            "block": "{name} is now blocked."
+            "ignore": "You’re now ignoring {name}.",
+            "block": "You blocked {name}."
           },
           "remove": "Remove",
-          "removed": "Member removed",
-          "removed_desc": "{name} is no longer ignored or blocked.",
+          "removed": "Removed from list",
+          "removed_desc": "You’re no longer ignoring or blocking {name}.",
           "load_more": "Show more",
-          "refetch_error": "The list couldn't be refreshed. It may be out of date.",
+          "refetch_error": "Couldn’t refresh the list. It may be out of date.",
           "load_error": {
-            "title": "Couldn't load your ignored members",
-            "desc": "Something went wrong while loading the list. Try again in a moment."
+            "title": "Couldn’t load ignored and blocked members",
+            "desc": "Try again in a moment."
           },
           "errors": {
             "cannot_block_self": "You can't ignore or block yourself.",
-            "cannot_block_staff": "This member is now staff, so they can't be ignored or blocked.",
-            "limit_reached": "You already ignore or block 1,000 members.",
+            "cannot_block_staff": "You can’t ignore or block a staff member.",
+            "limit_reached": "You’ve reached the limit of 1,000 ignored or blocked members.",
             "not_found": "This member no longer exists."
           }
         },
         "member_follows": {
           "title": "Followers",
-          "allow": "Allow others to follow me",
-          "allow_desc": "Members can follow you to hear when you publish something. Turning it off keeps the followers you have.",
-          "show": "Show my followers and the members I follow",
-          "show_desc": "When off, only you and the staff see these lists. The counts stay visible.",
+          "allow": "Let people follow me",
+          "allow_desc": "Followers can get alerts about your new posts. Turning this off keeps your current followers.",
+          "show": "Show who follows me and who I follow",
+          "show_desc": "When off, only you and staff see the lists. Counts stay public.",
           "saved": "Saved",
-          "saved_desc": "Your follower settings are up to date.",
+          "saved_desc": "Your changes apply now.",
           "load_error": {
             "title": "Follower settings didn't load",
             "desc": "Check your connection and try again."
+          }
+        },
+        "two_factor": {
+          "title": "Two-factor sign-in",
+          "desc": "Enter an app code when you sign in with a password or a connected account. Passkeys don’t need a code.",
+          "desc_passkeys_too": "Enter an app code every time you sign in, with a passkey too.",
+          "app": "Authenticator app",
+          "on": "On",
+          "off": "Off",
+          "on_since": "On since {date} · {count, plural, =0 {no recovery codes left} one {# recovery code left} other {# recovery codes left}}",
+          "off_desc": "Use an app like Google Authenticator or 1Password.",
+          "required": "Required by your role or this site.",
+          "change": {
+            "button": "Change app",
+            "title": "Change authenticator app",
+            "desc": "Scan this QR code with your new app. Your current app keeps working until you finish.",
+            "code_desc": "Enter the 6-digit code your new app shows.",
+            "continue": "Continue",
+            "show_qr": "Show the QR code again",
+            "submit": "Use this app",
+            "start_again": "This setup is no longer valid. Click Change app to start again.",
+            "not_enabled": "Two-factor sign-in is no longer on for your account.",
+            "success": {
+              "title": "Authenticator app changed",
+              "desc": "Your old app no longer works. We signed you out on your other devices."
+            }
+          },
+          "setup": {
+            "button": "Set up",
+            "title": "Set up an authenticator app",
+            "codes_title": "Save your recovery codes",
+            "codes_desc": "Two-factor sign-in is on. If you lose access to your app, use a recovery code to sign in.",
+            "verify": {
+              "desc": "Confirm your identity.",
+              "desc_password": "Enter your current password."
+            },
+            "password": "Current password",
+            "password_required": "Enter your password.",
+            "password_invalid": "That password isn't right.",
+            "continue": "Continue",
+            "already_enabled": "Two-factor sign-in is already on. Reload the page.",
+            "reauthentication": {
+              "title": "Sign in again",
+              "desc": "Sign out, sign back in and set up the app within 10 minutes."
+            },
+            "scan": {
+              "desc": "Connect your authenticator app.",
+              "step_app": "Open an app like Google Authenticator, Microsoft Authenticator, 1Password or Authy.",
+              "step_scan": "Scan this QR code, or enter the key by hand.",
+              "step_code": "Enter the 6-digit code the app shows.",
+              "qr_label": "QR code for your authenticator app",
+              "manual": "Can't scan? Enter this key",
+              "code": "Code from the app",
+              "code_invalid": "Enter the 6 digits from your app.",
+              "code_wrong": "That code didn't work. Check your phone's clock and try the newest code.",
+              "submit": "Turn on"
+            },
+            "success": {
+              "title": "Two-factor sign-in is on",
+              "desc": "Your next sign-in will ask for a code. We signed you out on your other devices."
+            }
+          },
+          "recovery_codes": {
+            "desc": "Use each code once in place of an app code. Save them now in a safe place. You won’t see them again.",
+            "list_label": "Recovery codes",
+            "copy": "Copy",
+            "download": "Download .txt",
+            "saved": "I saved my recovery codes",
+            "done": "Done"
+          },
+          "disable": {
+            "button": "Turn off",
+            "title": "Turn off two-factor sign-in",
+            "desc": "You’ll no longer need a code after signing in with a password or connected account.",
+            "code": "Code from the app",
+            "code_invalid": "Enter the 6 digits from your app.",
+            "recovery_code": "Recovery code",
+            "recovery_code_invalid": "Enter a recovery code, like xxxxx-xxxxx.",
+            "use_recovery": "Use a recovery code instead",
+            "use_app": "Use your authenticator app",
+            "code_wrong": "That code didn't work.",
+            "locked": "Too many wrong codes. Try again at {time}, or use a recovery code.",
+            "required": {
+              "title": "Two-factor sign-in has to stay on",
+              "desc": "Your role or this site requires it."
+            },
+            "submit": "Turn off",
+            "success": {
+              "title": "Two-factor sign-in is off",
+              "desc": "Your authenticator app and recovery codes no longer work for this account."
+            }
+          },
+          "regenerate": {
+            "button": "New recovery codes",
+            "title": "New recovery codes",
+            "desc": "Your current recovery codes will stop working. Enter a code from your authenticator app to continue.",
+            "done_desc": "Your old recovery codes no longer work.",
+            "code": "Code from the app",
+            "code_invalid": "Enter the 6 digits from your app.",
+            "code_wrong": "That code didn't work.",
+            "locked": "Too many wrong codes. Try again at {time}.",
+            "submit": "Create new codes"
           }
         }
       },
       "verify_email": {
         "title": "Confirm your email",
+        "back": "Back to sign in",
         "confirm": {
-          "desc": "Almost there! Confirm that this is your email address and your account is ready to go.",
+          "desc": "Confirm this email address to finish setting up your account.",
           "submit": "Confirm email address"
         },
         "success": {
           "title": "Email confirmed",
-          "desc": "Thanks! <email></email> is confirmed - you can sign in now.",
+          "desc": "You can now sign in with <email></email>.",
           "sign_in": "Go to sign in"
         },
         "invalid": {
           "title": "This link doesn't work anymore",
-          "desc": "It may have expired or already been used. Ask for a fresh one and we'll send it right over.",
+          "desc": "The link may have expired or already been used. Request a new one to confirm your email.",
           "resend": "Send a new link"
         },
         "resend": {
-          "title": "Resend confirmation email",
-          "desc": "Enter the email address you signed up with and we'll send you a new confirmation link.",
+          "title": "Get a new link",
+          "desc": "Enter the email address you signed up with to get a new confirmation link.",
           "submit": "Send confirmation link",
           "confirmation": {
             "title": "Check your email",
-            "desc": "If this address has an account waiting to be confirmed, a new link is on its way to:",
-            "check_spam": "If you don't see the email in your inbox, please check your spam folder."
+            "desc": "If this address still needs confirmation, we’ll send a new link.",
+            "check_spam": "If you don't see the email in your inbox, please check your spam folder.",
+            "edit": "Edit email"
           }
         }
       }
@@ -3653,7 +3879,6 @@
       },
       "account_status": {
         "title": "Account status",
-        "desc": "Your warnings and whether anything restricts your account.",
         "loading": "Loading your account status",
         "suspended_restrictions": "Until then you can browse like a visitor, but you can't post, comment or change anything on your account.",
         "good_title": "Your account is in good standing",
@@ -3679,10 +3904,10 @@
           "sign_out": "Sign out"
         },
         "summary": "Summary",
-        "hero_clean": "You've never been warned. Keep it up!",
-        "hero_cleared": "No points count against you right now. Your past warnings stay listed below.",
+        "hero_clean": "No warnings or suspensions.",
+        "hero_cleared": "No active points. You can still see past warnings below.",
         "hero_points": "You have <b>{points, plural, one {# point} other {# points}}</b> from {warnings, plural, one {# warning} other {# warnings}}.",
-        "hero_next": "The next ones stop counting {relative}, on {date}.",
+        "hero_next": "The next points expire {relative} ({date}).",
         "hero_never": "None of them expire.",
         "history": {
           "label": "Warnings and suspensions",
@@ -3934,7 +4159,8 @@
           "devices_revoked": "Signed out all devices",
           "deleted": "Deleted an account",
           "deletion_scheduled": "Scheduled an account for deletion",
-          "deletion_cancelled": "Cancelled an account deletion"
+          "deletion_cancelled": "Cancelled an account deletion",
+          "mfa_reset": "Reset two-factor sign-in"
         },
         "settings": {
           "updated": "Updated settings"
@@ -4864,6 +5090,10 @@
             "desc": "Header menu and mobile bottom bar of the public site.",
             "keywords": "menu, header, links, dropdown, bottom bar, tabs, mobile, shortcuts, nav"
           },
+          "security": {
+            "desc": "Who needs two-factor sign-in, and whether passkeys count.",
+            "keywords": "2fa, mfa, two-factor, two-step, authenticator, totp, passkey, sign-in, login, policy"
+          },
           "notifications": {
             "desc": "Notification types and the channels they are delivered through.",
             "keywords": "alerts, emails, push, channels, digest, delivery"
@@ -5328,7 +5558,19 @@
           "passkeyDeleted": "Passkey deleted",
           "passkeyDeletedDesc": "“{passkey}” no longer signs in to this account.",
           "lastMethod": "Can't remove the last way to sign in",
-          "lastMethodDesc": "Set a password or connect another sign-in method first."
+          "lastMethodDesc": "Set a password or connect another sign-in method first.",
+          "two_factor": {
+            "title": "Two-factor sign-in",
+            "load_error": "Couldn't load two-factor sign-in.",
+            "on_since": "On since {date} · {count, plural, =0 {no recovery codes left} one {# recovery code left} other {# recovery codes left}}",
+            "off": "Off",
+            "reset": "Reset 2FA",
+            "reset_title": "Reset two-factor sign-in?",
+            "reset_desc": "{name} will sign in with their password or provider only, until they set up an authenticator app again. Do this only after confirming who is asking. They'll be notified and the reset is logged.",
+            "reset_submit": "Reset",
+            "reset_done": "Two-factor sign-in reset",
+            "reset_done_desc": "{name} can sign in without a code now."
+          }
         },
         "notifications": {
           "desc": "Each type follows the site's notification settings until you change it here. Changes apply to {name} only.",
@@ -5712,6 +5954,10 @@
         "word_filter": {
           "bypass": "Skip the word filter",
           "bypass_desc": "Their posts, names and headlines aren't checked for filtered words."
+        },
+        "two_factor": {
+          "require": "Require two-factor sign-in",
+          "require_desc": "They set up an authenticator app before they can go on."
         }
       },
       "settings": {
@@ -5751,7 +5997,8 @@
           "allowance": "Allowance",
           "actions": "Actions",
           "actions_desc": "Which AI actions they can use. Default follows <link>AI settings</link>.",
-          "word_filter": "Word filter"
+          "word_filter": "Word filter",
+          "two_factor": "Two-factor sign-in"
         }
       }
     },
@@ -7489,7 +7736,9 @@
         "site": {
           "offline": "The public site is offline",
           "offline_until": "The public site is offline until {opensAt, date, medium}, {opensAt, time, short}",
-          "web_url_missing": "VITNODE_WEB_URL is not set, so links, CORS and sign-in fall back to http://localhost:3000"
+          "web_url_missing": "VITNODE_WEB_URL is not set, so links, CORS and sign-in fall back to http://localhost:3000",
+          "admin_two_factor_optional": "Admins can open the AdminCP without two-factor sign-in",
+          "admin_two_factor_optional_fix": "Set authorization.twoFactor.requireForAdmins to true in vitnode.api.config.ts."
         }
       },
       "actions": {

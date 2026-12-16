@@ -186,6 +186,7 @@ export function ContentDataTable<T extends DataTableTMin>({
   expandable,
   groupBy,
   pageInfo,
+  pageSizeOptions,
   order,
   reorderable,
   customNoResults,
@@ -386,7 +387,12 @@ export function ContentDataTable<T extends DataTableTMin>({
         </div>
       </div>
 
-      {pageInfo ? <PaginationDataTable pageInfo={pageInfo} /> : null}
+      {pageInfo ? (
+        <PaginationDataTable
+          pageInfo={pageInfo}
+          pageSizeOptions={pageSizeOptions}
+        />
+      ) : null}
     </div>
   );
 

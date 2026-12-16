@@ -1,6 +1,6 @@
+import { AuthFrame } from "@/views/auth/auth-card";
 import { ConfirmEmailContent } from "@/views/auth/verify-email/confirm-email-content";
 import { ResendVerificationFormContent } from "@/views/auth/verify-email/resend-verification-form-content";
-import { VerifyEmailContent } from "@/views/auth/verify-email/verify-email-content";
 
 import type { VerifyEmailSearch } from "./verify-email";
 
@@ -19,7 +19,7 @@ export const VerifyEmailRouteContent = ({ search }: VerifyEmailRouteProps) => {
 
   return (
     <RouteMessages namespaces={VERIFY_EMAIL_NAMESPACES}>
-      <VerifyEmailContent>
+      <AuthFrame>
         {mode.mode === "confirm" ? (
           <ConfirmEmailContent
             key={mode.token}
@@ -31,7 +31,7 @@ export const VerifyEmailRouteContent = ({ search }: VerifyEmailRouteProps) => {
             onResend={resendEmailVerificationAction}
           />
         )}
-      </VerifyEmailContent>
+      </AuthFrame>
     </RouteMessages>
   );
 };

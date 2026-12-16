@@ -11,6 +11,7 @@ import { core_users, core_users_sso } from "@/database/users";
 export type PasskeyCeremony =
   | "admin_sign_in"
   | "authentication"
+  | "identity_confirm"
   | "registration";
 
 export interface PasskeyRecord {

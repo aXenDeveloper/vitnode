@@ -1,4 +1,4 @@
-import { Trash2Icon } from "lucide-react";
+import { KeyRoundIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -32,11 +32,13 @@ export const DeletePasskeyButton = ({
       <Tooltip>
         <ConfirmActionAlertDialog
           description={t("delete.desc", { name })}
-          icon={<Trash2Icon />}
+          icon={<KeyRoundIcon aria-hidden />}
           onSubmit={async ({ onClose }) => {
             const result = await onDelete({ id });
 
             if (!result.ok) {
+              if (result.failure === "cancelled") return;
+
               if (result.failure === "server_error") {
                 toast.error(tErrors("title"), {
                   description: tErrors("internal_server_error"),

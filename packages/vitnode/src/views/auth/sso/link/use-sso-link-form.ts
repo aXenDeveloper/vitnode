@@ -25,7 +25,10 @@ export const useSSOLinkForm = ({
   offer: SSOLinkOffer;
   onLink: SSOLinkSubmit;
 }) => {
-  const [error, setError] = React.useState<SSOLinkFormError>("");
+  const [failure, setFailure] = React.useState<{
+    attempts: number;
+    error: SSOLinkFormError;
+  }>({ attempts: 0, error: "" });
   const t = useTranslations("core.auth.sso.link");
   const tErrors = useTranslations("core.global.errors");
   const formSchema = createSSOLinkFormSchema({
@@ -35,23 +38,27 @@ export const useSSOLinkForm = ({
   const onSubmit: AutoFormOnSubmit<SSOLinkFormSchema> = async ({
     password,
   }) => {
-    setError("");
     const outcome = ssoLinkFormOutcome(
       await onLink({ password, token: offer.linkToken }),
     );
 
-    if (!outcome) return;
-
-    if (outcome.kind === "field") {
-      setError(outcome.error);
+    if (outcome?.kind === "field") {
+      setFailure(current => ({
+        attempts: current.attempts + 1,
+        error: outcome.error,
+      }));
 
       return;
     }
+
+    setFailure({ attempts: 0, error: "" });
+
+    if (!outcome) return;
 
     toast.error(tErrors("title"), {
       description: tErrors("internal_server_error"),
     });
   };
 
-  return { error, formSchema, onSubmit };
+  return { ...failure, formSchema, onSubmit };
 };

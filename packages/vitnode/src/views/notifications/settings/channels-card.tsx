@@ -1,7 +1,5 @@
 import {
   BellIcon,
-  InboxIcon,
-  type LucideIcon,
   MailIcon,
   MailXIcon,
   SmartphoneIcon,
@@ -14,14 +12,11 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
-import { ItemMedia } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
+import {
+  SettingsGroup,
+  SettingsRow,
+} from "@/views/auth/settings/settings-group";
 
 import type { EmailChannelState } from "./email-channel";
 
@@ -76,42 +71,6 @@ const requestPushPermission = async (): Promise<PushPermission> => {
   return next;
 };
 
-const ChannelRow = ({
-  children,
-  control,
-  Icon,
-  labelFor,
-  title,
-}: {
-  children: React.ReactNode;
-  control: React.ReactNode;
-  Icon: LucideIcon;
-  labelFor?: string;
-  title: string;
-}) => (
-  <li className="flex items-center gap-4 px-4 py-3.5">
-    <ItemMedia aria-hidden variant="tile">
-      <Icon />
-    </ItemMedia>
-    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-      {labelFor ? (
-        <label
-          className="text-foreground w-fit cursor-pointer text-sm font-medium"
-          htmlFor={labelFor}
-        >
-          {title}
-        </label>
-      ) : (
-        <h3 className="text-foreground text-sm font-medium">{title}</h3>
-      )}
-      <div className="text-muted-foreground text-sm leading-relaxed text-pretty">
-        {children}
-      </div>
-    </div>
-    <div className="flex shrink-0 items-center">{control}</div>
-  </li>
-);
-
 const PushRow = () => {
   const t = useTranslations("core.auth.settings.notifications.channels");
   const permission = React.useSyncExternalStore<null | PushPermission>(
@@ -121,11 +80,37 @@ const PushRow = () => {
   );
   const [isAsking, setIsAsking] = React.useState(false);
   const status = permission ? PUSH_STATUS[permission] : null;
+  const message =
+    permission === "denied" || permission === "unsupported"
+      ? permission
+      : "desc";
 
   return (
-    <ChannelRow
-      control={
-        permission === "default" ? (
+    <SettingsRow
+      description={
+        // Browser permissions arrive after hydration. Size the row for the
+        // longest localized instruction before the browser answers.
+        <span className="grid">
+          {(["desc", "denied", "unsupported"] as const).map(key => (
+            <span
+              aria-hidden={key !== message}
+              className={
+                key === message
+                  ? "col-start-1 row-start-1"
+                  : "invisible col-start-1 row-start-1"
+              }
+              key={key}
+            >
+              {t(`push.${key}`)}
+            </span>
+          ))}
+        </span>
+      }
+      icon={SmartphoneIcon}
+      label={t("push.title")}
+    >
+      <div className="flex min-w-24 justify-end">
+        {permission === "default" ? (
           <Button
             aria-label={t("push.enable")}
             isLoading={isAsking}
@@ -148,15 +133,9 @@ const PushRow = () => {
           </Button>
         ) : status ? (
           <Badge variant={status.variant}>{t(`status.${status.key}`)}</Badge>
-        ) : null
-      }
-      Icon={SmartphoneIcon}
-      title={t("push.title")}
-    >
-      {permission === "denied" || permission === "unsupported"
-        ? t(`push.${permission}`)
-        : t("push.desc")}
-    </ChannelRow>
+        ) : null}
+      </div>
+    </SettingsRow>
   );
 };
 
@@ -166,26 +145,24 @@ const SoundRow = () => {
   const enabled = useNotificationSoundEnabled();
 
   return (
-    <ChannelRow
-      control={
-        <Switch
-          checked={enabled}
-          id={switchId}
-          onCheckedChange={on => {
-            setNotificationSoundEnabled(on);
-            if (on) previewNotificationSound();
-            toast.success(on ? t("on_toast") : t("off_toast"), {
-              description: on ? t("on_toast_desc") : t("off_toast_desc"),
-            });
-          }}
-        />
-      }
-      Icon={Volume2Icon}
+    <SettingsRow
+      description={t("desc")}
+      icon={Volume2Icon}
+      label={t("title")}
       labelFor={switchId}
-      title={t("title")}
     >
-      {t("desc")}
-    </ChannelRow>
+      <Switch
+        checked={enabled}
+        id={switchId}
+        onCheckedChange={on => {
+          setNotificationSoundEnabled(on);
+          if (on) previewNotificationSound();
+          toast.success(on ? t("on_toast") : t("off_toast"), {
+            description: on ? t("on_toast_desc") : t("off_toast_desc"),
+          });
+        }}
+      />
+    </SettingsRow>
   );
 };
 
@@ -199,70 +176,62 @@ export const NotificationChannelsGroup = ({
   onEmailChange: (on: boolean) => void;
 }) => {
   const t = useTranslations("core.auth.settings.notifications");
-  const titleId = React.useId();
   const emailSwitchId = React.useId();
   const emailSwitchRef = React.useRef<HTMLButtonElement>(null);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const emailStatus = EMAIL_STATUS[emailState];
 
   return (
-    <Frame aria-labelledby={titleId} render={<section />}>
-      <FrameHeader>
-        <FrameTitle id={titleId} render={<h2 />}>
-          {t("channels.title")}
-        </FrameTitle>
-      </FrameHeader>
-      <FramePanel render={<ul />}>
-        <ChannelRow
-          control={
-            <Badge variant="success">{t("channels.status.always_on")}</Badge>
-          }
-          Icon={InboxIcon}
-          title={t("channels.list.title")}
+    <>
+      <SettingsGroup section="channels" title={t("channels.title")}>
+        <SettingsRow
+          description={t("channels.list.desc")}
+          icon={BellIcon}
+          label={t("channels.list.title")}
         >
-          {t("channels.list.desc")}
-        </ChannelRow>
+          <Badge variant="success">{t("channels.status.always_on")}</Badge>
+        </SettingsRow>
 
         <PushRow />
 
         <SoundRow />
 
-        <ChannelRow
-          control={
+        <SettingsRow
+          description={
             emailState === "unavailable" ? (
-              <Badge variant={emailStatus.variant}>
-                {t(`channels.status.${emailStatus.key}`)}
-              </Badge>
+              t("channels.email.unavailable")
             ) : (
-              <Switch
-                checked={emailState === "on"}
-                id={emailSwitchId}
-                onCheckedChange={on => {
-                  if (on) onEmailChange(true);
-                  else setConfirmOpen(true);
-                }}
-                ref={emailSwitchRef}
-              />
+              <>
+                {emailState === "on"
+                  ? t("channels.email.sent_to")
+                  : t("channels.email.off_to")}{" "}
+                <span className="text-foreground font-medium break-all">
+                  {email}
+                </span>
+              </>
             )
           }
-          Icon={MailIcon}
+          icon={MailIcon}
+          label={t("channels.email.title")}
           labelFor={emailState === "unavailable" ? undefined : emailSwitchId}
-          title={t("channels.email.title")}
         >
           {emailState === "unavailable" ? (
-            t("channels.email.unavailable")
+            <Badge variant={emailStatus.variant}>
+              {t(`channels.status.${emailStatus.key}`)}
+            </Badge>
           ) : (
-            <>
-              {emailState === "on"
-                ? t("channels.email.sent_to")
-                : t("channels.email.off_to")}{" "}
-              <span className="text-foreground font-medium break-all">
-                {email}
-              </span>
-            </>
+            <Switch
+              checked={emailState === "on"}
+              id={emailSwitchId}
+              onCheckedChange={on => {
+                if (on) onEmailChange(true);
+                else setConfirmOpen(true);
+              }}
+              ref={emailSwitchRef}
+            />
           )}
-        </ChannelRow>
-      </FramePanel>
+        </SettingsRow>
+      </SettingsGroup>
 
       <ConfirmActionAlertDialog
         description={t("channels.email.stop_desc")}
@@ -277,6 +246,6 @@ export const NotificationChannelsGroup = ({
         textSubmit={t("channels.email.stop_submit")}
         title={t("channels.email.stop_title")}
       />
-    </Frame>
+    </>
   );
 };

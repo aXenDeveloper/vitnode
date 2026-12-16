@@ -36,6 +36,7 @@ const tableByType = {
 } as const;
 
 export const updatePermissionsStaffAdminRoute = buildRoute({
+  confirmIdentity: true,
   route: {
     method: "patch",
     description: "Update the granted permissions of a staff entry (Admin only)",

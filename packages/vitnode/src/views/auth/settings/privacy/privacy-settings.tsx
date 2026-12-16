@@ -10,7 +10,7 @@ import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import type { UpdatePrivacy } from "./privacy-update";
 
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SettingsGroup, SettingsRow } from "../settings-group";
 
 const LOCKED_REASON = {
   disallowed: "browseAnonymouslyDisallowed",
@@ -70,23 +70,14 @@ export const PrivacySettings = ({
   );
 
   return (
-    <SettingsGroup title={t("privacyTitle")}>
-      <li className={SETTINGS_ROW}>
-        <EyeOffIcon
-          aria-hidden="true"
-          className="text-muted-foreground size-4 shrink-0"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-foreground text-sm font-medium" id={labelId}>
-            {t("browseAnonymously")}
-          </span>
-          <span
-            className="text-muted-foreground text-sm leading-relaxed text-pretty"
-            id={descId}
-          >
-            {t("browseAnonymouslyDesc")}
-          </span>
-        </div>
+    <SettingsGroup section="visibility" title={t("privacyTitle")}>
+      <SettingsRow
+        description={t("browseAnonymouslyDesc")}
+        descriptionId={descId}
+        icon={EyeOffIcon}
+        label={t("browseAnonymously")}
+        labelId={labelId}
+      >
         {lockedReason ? (
           <>
             <span className="sr-only" id={reasonId}>
@@ -108,7 +99,7 @@ export const PrivacySettings = ({
         ) : (
           control
         )}
-      </li>
+      </SettingsRow>
     </SettingsGroup>
   );
 };

@@ -7,15 +7,18 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogCancel,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import type { SSOProvider } from "../../sso/providers";
 import type { StartSsoConnection } from "./sso-connections-mutations";
+
+import { AuthCard } from "../../auth-card";
+import { AuthDialogHeader } from "../../auth-dialog-header";
+import { SsoProviderMark } from "./sso-provider-badge";
 
 const ImportFieldsForm = React.lazy(async () =>
   import("./import-fields-form").then(module => ({
@@ -23,28 +26,33 @@ const ImportFieldsForm = React.lazy(async () =>
   })),
 );
 
-const ImportFieldsFormSkeleton = () => (
-  <div aria-hidden="true" className="flex flex-col gap-4">
-    <Skeleton className="h-10 w-full rounded-md" />
-    <Skeleton className="h-10 w-full rounded-md" />
-    <Skeleton className="h-10 w-full rounded-md" />
-    <div className="flex justify-end">
-      <Skeleton className="h-9 w-40 rounded-md" />
+const ImportFieldsFormSkeleton = ({
+  fields,
+}: {
+  fields: SsoProfileField[];
+}) => (
+  <div aria-busy="true" className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-7 w-32" />
+      {fields.map(field => (
+        <Skeleton className="h-20 w-full" key={field} />
+      ))}
     </div>
+    <Skeleton className="h-6 w-full" />
+    <Skeleton className="h-9 w-full" />
   </div>
 );
 
 export const ImportSsoButton = ({
   fields,
   onStart,
-  providerId,
-  providerName,
+  provider,
 }: {
   fields: SsoProfileField[];
   onStart: StartSsoConnection;
-  providerId: string;
-  providerName: string;
+  provider: SSOProvider;
 }) => {
+  const { id: providerId, name: providerName } = provider;
   const t = useTranslations("core.auth.settings.sso");
   const hasAvatar = fields.includes("avatar");
   const hasName = fields.includes("firstName") || fields.includes("lastName");
@@ -71,24 +79,29 @@ export const ImportSsoButton = ({
         {action}
       </DialogTrigger>
 
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="text-balance">
-            {t("import.title", { provider: providerName })}
-          </DialogTitle>
-          <DialogDescription className="text-pretty">
-            {t("import.desc", { provider: providerName })}
-          </DialogDescription>
-        </DialogHeader>
-
-        <React.Suspense fallback={<ImportFieldsFormSkeleton />}>
-          <ImportFieldsForm
-            fields={fields}
-            onStart={onStart}
-            providerId={providerId}
-            providerName={providerName}
-          />
-        </React.Suspense>
+      <DialogContent framed>
+        <AuthCard
+          footer={<DialogCancel />}
+          form={
+            <>
+              <AuthDialogHeader
+                description={t("import.desc", { provider: providerName })}
+                icon={<SsoProviderMark heading provider={provider} />}
+                title={t("import.title", { provider: providerName })}
+              />
+              <React.Suspense
+                fallback={<ImportFieldsFormSkeleton fields={fields} />}
+              >
+                <ImportFieldsForm
+                  fields={fields}
+                  onStart={onStart}
+                  providerId={providerId}
+                  providerName={providerName}
+                />
+              </React.Suspense>
+            </>
+          }
+        />
       </DialogContent>
     </Dialog>
   );

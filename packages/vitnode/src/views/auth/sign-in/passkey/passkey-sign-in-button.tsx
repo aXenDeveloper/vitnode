@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { KeyRoundIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
@@ -27,14 +26,11 @@ export type PasskeySignInSubmit = () => Promise<
 export const PasskeySignInButton = ({
   isLastUsed = false,
   onSignIn,
-  showDivider = true,
 }: {
   isLastUsed?: boolean;
   onSignIn: PasskeySignInSubmit;
-  showDivider?: boolean;
 }) => {
   const t = useTranslations("core.auth.sign_in.passkey");
-  const tGlobal = useTranslations("core.global");
   const tErrors = useTranslations("core.global.errors");
   const isSupported = usePasskeySupport();
   const [isPending, setIsPending] = React.useState(false);
@@ -75,15 +71,7 @@ export const PasskeySignInButton = ({
   };
 
   return (
-    <div className={cn("flex flex-col gap-4", showDivider && "pt-6")}>
-      {showDivider ? (
-        <div className="flex items-center gap-4" role="presentation">
-          <span className="flex-1 border-t" />
-          <span className="text-muted-foreground text-xs">{tGlobal("or")}</span>
-          <span className="flex-1 border-t" />
-        </div>
-      ) : null}
-
+    <div className="flex flex-col gap-4">
       <Button
         aria-describedby={
           [!isSupported && hintId, isLastUsed && lastUsedBadgeId]

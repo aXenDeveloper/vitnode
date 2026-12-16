@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   Empty,
@@ -10,6 +11,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentContainerTree } from "@vitnode/core/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
@@ -18,7 +20,9 @@ import {
   PageWidgets,
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
-import { MessagesSquareIcon, PenSquareIcon } from "lucide-react";
+import { cn } from "cn";
+import { ListTreeIcon, MessagesSquareIcon, PenSquareIcon } from "lucide-react";
+import React from "react";
 import { useTranslations } from "use-intl";
 
 import {
@@ -29,14 +33,14 @@ import {
 import type { ForumSearch } from "./forum-links";
 
 import { indexBy } from "./forum-data";
-import { feedHref, forumHref, topicNewHref } from "./forum-links";
+import { feedHref, topicNewHref } from "./forum-links";
 import {
   feedInfiniteQueryOptions,
   forumsQueryOptions,
   forumStatsQueryOptions,
 } from "./forum-queries";
 import { ForumTree } from "./forum-tree";
-import { ForumIcon, ForumShell } from "./forum-ui";
+import { ForumShell } from "./forum-ui";
 import {
   FeedSortNav,
   MarkAllReadButton,
@@ -77,6 +81,13 @@ export const route = defineRoute<ForumsPageData, ForumSearch>({
   }),
 });
 
+const narrowScreen = () => window.matchMedia("(width < 64rem)");
+const subscribe = (notify: () => void) => {
+  const media = narrowScreen();
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+};
+
 const ForumsPage = ({
   loaderData,
 }: PluginRoutePageProps<ForumsPageData, ForumSearch>) => {
@@ -85,6 +96,27 @@ const ForumsPage = ({
   const stats = indexBy(loaderData.stats, item => item.forumId);
   const forumsById = indexBy(forums, item => item.id);
   const feed = useTopicFeed(search);
+  const router = useRouter();
+  // Keep the mobile view on Back without changing the feed query or its cache key.
+  const browse = useLocation({
+    select: location =>
+      new URLSearchParams(location.searchStr).get("browse") === "1",
+  });
+  const narrow = React.useSyncExternalStore(
+    subscribe,
+    () => narrowScreen().matches,
+    () => false,
+  );
+  const changeMode = (value: unknown) => {
+    const href = feedHref(search);
+    const suffix = href.includes("?") ? "&browse=1" : "?browse=1";
+    void router.navigate({
+      href: value === "forums" ? href + suffix : href,
+      replace: true,
+      resetScroll: false,
+    });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
 
   if (tree.length === 0) {
     return (
@@ -116,63 +148,65 @@ const ForumsPage = ({
   // and below the forum list.
   return (
     <PageWidgets page={forumHomePage}>
-      <div className="container mx-auto grid max-w-7xl gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-4">
-          <header className="flex flex-wrap items-center justify-between gap-4">
+      <div className="container mx-auto grid max-w-7xl grid-cols-1 items-start gap-3 px-4 py-4 sm:gap-4 sm:py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
+        <div className="contents min-w-0 flex-col gap-4 lg:flex">
+          <header className="flex flex-wrap items-center justify-between gap-4 max-sm:min-h-11">
             <h1 className="text-foreground text-xl font-semibold tracking-tight text-balance">
               {t("title")}
             </h1>
-            <HrefLink className={buttonVariants()} href={topicNewHref()}>
-              <PenSquareIcon aria-hidden="true" />
-              {t("new_topic")}
-            </HrefLink>
+            <div className="flex items-center gap-2">
+              <MarkAllReadButton reads={feed.reads} />
+              <HrefLink className={buttonVariants()} href={topicNewHref()}>
+                <PenSquareIcon aria-hidden="true" />
+                {t("new_topic")}
+              </HrefLink>
+            </div>
           </header>
 
           <PageWidgetsZone id={FORUM_HOME_ZONE_IDS.header} />
 
+          <Tabs
+            className="bg-background text-foreground sticky top-14 z-10 -my-1 py-1 sm:top-16 lg:hidden"
+            onValueChange={changeMode}
+            value={browse ? "forums" : "topics"}
+          >
+            <TabsList aria-label={t("title")} className="min-h-12 w-full">
+              <TabsTrigger value="topics">
+                <MessagesSquareIcon aria-hidden="true" />
+                {t("topics")}
+              </TabsTrigger>
+              <TabsTrigger value="forums">
+                <ListTreeIcon aria-hidden="true" />
+                {t("tree")}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
           <section
             aria-labelledby="forum-feed"
-            className="flex min-w-0 flex-col gap-4"
+            className={cn(
+              "min-w-0 flex-col gap-3 sm:gap-4",
+              browse ? "hidden lg:flex" : "flex",
+            )}
           >
             <h2 className="sr-only" id="forum-feed">
               {t("feed.title")}
             </h2>
-
-            <nav
-              aria-label={t("tree")}
-              className="flex gap-2 overflow-x-auto lg:hidden"
-            >
-              {tree.map(node => (
-                <HrefLink
-                  className={buttonVariants({
-                    className: "shrink-0",
-                    size: "sm",
-                    variant: "outline",
-                  })}
-                  href={forumHref(node.slug)}
-                  key={node.id}
-                >
-                  <ForumIcon
-                    className="size-5"
-                    color={node.metadata.color}
-                    icon={node.metadata.icon}
-                  />
-                  <span>{node.name}</span>
-                </HrefLink>
-              ))}
-            </nav>
-
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <FeedSortNav hrefFor={feedHref} search={search} />
-              <MarkAllReadButton reads={feed.reads} />
-            </div>
-            <TopicFeed forums={forumsById} request={search} state={feed} />
+            <FeedSortNav hrefFor={feedHref} search={search} />
+            {/* A hidden virtual list must not adjust the directory's scroll position. */}
+            <React.Activity mode={narrow && browse ? "hidden" : "visible"}>
+              <TopicFeed forums={forumsById} request={search} state={feed} />
+            </React.Activity>
           </section>
         </div>
 
-        <aside className="hidden flex-col gap-4 lg:flex">
+        <aside
+          className={cn(
+            "min-w-0 flex-col gap-4",
+            browse ? "flex" : "hidden lg:flex",
+          )}
+        >
           <PageWidgetsZone
-            className="flex flex-col gap-4"
+            className="hidden flex-col gap-4 lg:flex"
             id={FORUM_HOME_ZONE_IDS.sidebarTop}
           />
           <section
@@ -188,7 +222,7 @@ const ForumsPage = ({
             <ForumTree labelledBy="forum-tree" nodes={tree} stats={stats} />
           </section>
           <PageWidgetsZone
-            className="flex flex-col gap-4"
+            className="hidden flex-col gap-4 lg:flex"
             id={FORUM_HOME_ZONE_IDS.sidebarBottom}
           />
         </aside>

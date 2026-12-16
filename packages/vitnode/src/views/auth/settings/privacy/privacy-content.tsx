@@ -1,36 +1,35 @@
-import { cn } from "cn";
-import { DownloadIcon, ShieldCheckIcon, Trash2Icon } from "lucide-react";
-import { useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
+import {
+  DownloadIcon,
+  ShieldCheckIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
-import { DangerZone, DangerZoneItem } from "@/components/danger-zone";
 import { MotionFeatures } from "@/components/motion-features";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
+  AlertDialogCancel,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BADGE_ENTER, type MotionEnter, staggeredEnter } from "@/lib/motion";
+import { staggeredEnter } from "@/lib/motion";
 
 import type {
   AccountDeletionStatus,
+  DownloadPersonalDataResult,
   RequestAccountDeletionResult,
 } from "./privacy-query";
 
+import { AuthFieldSkeleton } from "../../auth-card";
 import { DeletionCountdown } from "../../deletion-countdown";
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SettingsGroup, SettingsRow } from "../settings-group";
+import { SettingsPageHeading } from "../settings-page-heading";
+import { DeletionDialogContent } from "./deletion-dialog-content";
 import { DeletionScheduledDialog } from "./deletion-scheduled-dialog";
 
 const DeleteAccountForm = React.lazy(async () =>
@@ -44,7 +43,7 @@ export interface PrivacySettingsContentProps {
   blocks?: React.ReactNode;
   onCancelDeletion: () => Promise<boolean>;
   onDeletionScheduled: () => Promise<void>;
-  onDownload: () => Promise<boolean>;
+  onDownload: () => Promise<DownloadPersonalDataResult>;
   onRequestDeletion: (values: {
     password?: string;
   }) => Promise<RequestAccountDeletionResult>;
@@ -56,16 +55,8 @@ export interface PrivacySettingsContentProps {
 
 export const PrivacySettingsHeading = () => {
   const t = useTranslations("core.auth.settings.privacy");
-  const tSettings = useTranslations("core.auth.settings");
 
-  return (
-    <PageTitle
-      className="mb-0"
-      desc={t("desc")}
-      h1={t("title")}
-      subtitle={tSettings("title")}
-    />
-  );
+  return <SettingsPageHeading page="privacy" title={t("title")} />;
 };
 
 const DownloadDataGroup = ({
@@ -76,27 +67,24 @@ const DownloadDataGroup = ({
   const [isPending, setIsPending] = React.useState(false);
 
   return (
-    <SettingsGroup title={t("title")}>
-      <li
-        className={cn(
-          SETTINGS_ROW,
-          "flex-col items-start sm:flex-row sm:items-center",
-        )}
+    <SettingsGroup section="export" title={t("title")}>
+      <SettingsRow
+        description={t("desc")}
+        icon={DownloadIcon}
+        label={t("file")}
+        stacked
       >
-        <p className="text-muted-foreground flex-1 text-sm leading-relaxed text-pretty">
-          {t("desc")}
-        </p>
         <Button
           isLoading={isPending}
           onClick={async () => {
             setIsPending(true);
             try {
-              const ok = await onDownload();
-              if (ok) {
+              const result = await onDownload();
+              if (result === "downloaded") {
                 toast.success(t("success"), {
                   description: t("success_desc"),
                 });
-              } else {
+              } else if (result === "failed") {
                 toast.error(tErrors("title"), {
                   description: t("error_desc"),
                 });
@@ -110,7 +98,7 @@ const DownloadDataGroup = ({
           <DownloadIcon aria-hidden="true" />
           {t("action")}
         </Button>
-      </li>
+      </SettingsRow>
     </SettingsGroup>
   );
 };
@@ -127,7 +115,7 @@ const PendingDeletion = ({
   const [isPending, setIsPending] = React.useState(false);
 
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <li className="flex flex-col gap-3 py-4">
       <Alert variant="warning">
         <AlertTitle>{t("pending_title")}</AlertTitle>
         <AlertDescription className="leading-relaxed text-pretty">
@@ -163,7 +151,7 @@ const PendingDeletion = ({
         <ShieldCheckIcon aria-hidden="true" />
         {t("cancel")}
       </Button>
-    </div>
+    </li>
   );
 };
 
@@ -200,51 +188,77 @@ const DeleteAccountGroup = ({
 }: Omit<PrivacySettingsContentProps, "onDownload">) => {
   const t = useTranslations("core.auth.settings.privacy.delete");
   const tErrors = useTranslations("core.global.errors");
-  const shouldReduceMotion = useReducedMotion();
   const [open, setOpen] = React.useState(false);
-  const isSubmittingRef = React.useRef(false);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [scheduledAt, setScheduledAt] = React.useState<Date | null>(null);
-  const enter = (motion: MotionEnter) => (shouldReduceMotion ? {} : motion);
 
   if (status.pending) {
     return (
-      <DangerZone title={t("danger_zone")}>
+      <SettingsGroup
+        section="delete"
+        title={
+          <>
+            <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+            {t("danger_zone")}
+          </>
+        }
+        tone="danger"
+      >
         <PendingDeletion
           onCancelDeletion={onCancelDeletion}
           pending={status.pending}
         />
-      </DangerZone>
+      </SettingsGroup>
     );
   }
 
   if (status.staff || !status.allowed) {
     return (
-      <DangerZone title={t("danger_zone")}>
-        <DangerZoneItem
-          description={
-            <p>{t(status.staff ? "staff_desc" : "not_allowed_desc")}</p>
-          }
-          title={t(status.staff ? "staff_title" : "not_allowed_title")}
+      <SettingsGroup
+        section="delete"
+        title={
+          <>
+            <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+            {t("danger_zone")}
+          </>
+        }
+        tone="danger"
+      >
+        <SettingsRow
+          description={t(status.staff ? "staff_desc" : "not_allowed_desc")}
+          icon={ShieldCheckIcon}
+          label={t(status.staff ? "staff_title" : "not_allowed_title")}
         />
-      </DangerZone>
+      </SettingsGroup>
     );
   }
 
   return (
-    <DangerZone title={t("danger_zone")}>
-      <DangerZoneItem
+    <SettingsGroup
+      section="delete"
+      title={
+        <>
+          <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+          {t("danger_zone")}
+        </>
+      }
+      tone="danger"
+    >
+      <SettingsRow
         description={
-          <>
+          <div className="flex flex-col gap-2">
             <p>{t("desc", { days: status.graceDays })}</p>
             <p>{t("what")}</p>
-          </>
+          </div>
         }
-        title={t("title")}
+        icon={Trash2Icon}
+        label={t("title")}
+        stacked
       >
         <MotionFeatures>
           <AlertDialog
             onOpenChange={value => {
-              if (!isSubmittingRef.current) setOpen(value);
+              if (!isSubmitting) setOpen(value);
             }}
             open={open}
           >
@@ -252,106 +266,90 @@ const DeleteAccountGroup = ({
               <Trash2Icon aria-hidden="true" />
               {t("action")}
             </AlertDialogTrigger>
-            <AlertDialogContent size="sm">
-              <AlertDialogHeader>
-                <AlertDialogMedia className="bg-destructive/10 text-destructive rounded-full">
-                  <m.span
-                    {...enter(BADGE_ENTER)}
-                    aria-hidden="true"
-                    className="flex"
-                  >
-                    <Trash2Icon className="size-6" />
-                  </m.span>
-                </AlertDialogMedia>
-                <AlertDialogTitle
-                  render={<m.h2 {...enter(staggeredEnter(0))} />}
-                >
-                  {t("dialog_title")}
-                </AlertDialogTitle>
-                <AlertDialogDescription
-                  className="leading-relaxed"
-                  render={<m.p {...enter(staggeredEnter(1))} />}
-                >
-                  {t("dialog_desc")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
+            <DeletionDialogContent
+              description={t("dialog_desc")}
+              footer={
+                <AlertDialogCancel
+                  disabled={isSubmitting}
+                  size="sm"
+                  variant="link"
+                />
+              }
+              icon={
+                <Trash2Icon aria-hidden className="text-destructive size-10" />
+              }
+              title={t("dialog_title")}
+            >
               {status.graceDays > 0 ? (
                 <GraceCountdown graceDays={status.graceDays} />
               ) : null}
-              <m.div {...enter(staggeredEnter(3))}>
-                <React.Suspense
-                  fallback={
-                    <div aria-busy="true" className="flex flex-col gap-6">
-                      <span className="sr-only" role="status">
-                        {t("dialog_title")}
-                      </span>
-                      <div className="flex flex-col gap-4">
-                        {[0, 1].map(field => (
-                          <div className="flex flex-col gap-3" key={field}>
-                            <Skeleton className="h-3.5 w-32" />
-                            <Skeleton className="h-9 w-full" />
-                          </div>
-                        ))}
-                      </div>
-                      <AlertDialogFooter className="group-data-[size=sm]/alert-dialog-content:flex sm:group-data-[size=sm]/alert-dialog-content:grid">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                      </AlertDialogFooter>
+              <React.Suspense
+                fallback={
+                  <div aria-busy="true" className="flex flex-col gap-5">
+                    <div className="flex flex-col gap-4">
+                      {status.hasPassword ? (
+                        <AuthFieldSkeleton labelClassName="w-32" />
+                      ) : null}
+                      <AuthFieldSkeleton labelClassName="w-40" />
                     </div>
-                  }
-                >
-                  <DeleteAccountForm
-                    hasPassword={status.hasPassword}
-                    onSubmit={async values => {
-                      isSubmittingRef.current = true;
-                      const result = await onRequestDeletion(values).finally(
-                        () => {
-                          isSubmittingRef.current = false;
-                        },
-                      );
-                      if (result.ok) {
-                        setOpen(false);
-                        setScheduledAt(result.scheduledAt);
-
-                        return result;
-                      }
-
-                      if (result.error === "reauthentication_required") {
-                        setOpen(false);
-                        toast.error(t("reauth_title"), {
-                          description: t("reauth_desc"),
-                        });
-                      } else if (result.error === "staff_account") {
-                        setOpen(false);
-                        toast.error(t("staff_title"), {
-                          description: t("staff_desc"),
-                        });
-                      } else if (result.error === "not_allowed") {
-                        setOpen(false);
-                        toast.error(t("not_allowed_title"), {
-                          description: t("not_allowed_desc"),
-                        });
-                      } else if (result.error !== "invalid_password") {
-                        toast.error(tErrors("title"), {
-                          description: tErrors("internal_server_error"),
-                        });
-                      }
+                    <Skeleton className="h-9 w-full" />
+                  </div>
+                }
+              >
+                <DeleteAccountForm
+                  hasPassword={status.hasPassword}
+                  onSubmit={async values => {
+                    setIsSubmitting(true);
+                    const result = await onRequestDeletion(values).finally(
+                      () => {
+                        setIsSubmitting(false);
+                      },
+                    );
+                    if (result.ok) {
+                      setOpen(false);
+                      setScheduledAt(result.scheduledAt);
 
                       return result;
-                    }}
-                    userName={userName}
-                  />
-                </React.Suspense>
-              </m.div>
-            </AlertDialogContent>
+                    }
+
+                    if (result.error === "reauthentication_required") {
+                      setOpen(false);
+                      toast.error(t("reauth_title"), {
+                        description: t("reauth_desc"),
+                      });
+                    } else if (result.error === "staff_account") {
+                      setOpen(false);
+                      toast.error(t("staff_title"), {
+                        description: t("staff_desc"),
+                      });
+                    } else if (result.error === "not_allowed") {
+                      setOpen(false);
+                      toast.error(t("not_allowed_title"), {
+                        description: t("not_allowed_desc"),
+                      });
+                    } else if (
+                      result.error !== "cancelled" &&
+                      result.error !== "invalid_password"
+                    ) {
+                      toast.error(tErrors("title"), {
+                        description: tErrors("internal_server_error"),
+                      });
+                    }
+
+                    return result;
+                  }}
+                  userName={userName}
+                />
+              </React.Suspense>
+            </DeletionDialogContent>
           </AlertDialog>
         </MotionFeatures>
         <DeletionScheduledDialog
           onDone={onDeletionScheduled}
           scheduledAt={scheduledAt}
         />
-      </DangerZoneItem>
-    </DangerZone>
+      </SettingsRow>
+    </SettingsGroup>
   );
 };
 

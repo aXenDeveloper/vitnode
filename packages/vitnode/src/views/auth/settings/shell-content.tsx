@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import React from "react";
 
-const isFocusVisible = (element: Element | null): boolean =>
+export const isFocusVisible = (element: Element | null): boolean =>
   element instanceof HTMLElement &&
   element !== document.body &&
   element.getClientRects().length > 0;

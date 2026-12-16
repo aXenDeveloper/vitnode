@@ -13,6 +13,10 @@ export const dialogPopupMotionClassName =
 export const dialogFrameClassName =
   "bg-popover text-popover-foreground inset-ring-border ring-border ring-offset-muted rounded-md shadow-xl outline-none inset-ring ring-1 ring-offset-8";
 
+/** A Frame supplies the panel, gutter and footer inside this popup. */
+export const framedPopupClassName =
+  "bg-background text-foreground w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl p-0 shadow-xl outline-none sm:max-w-md after:rounded-xl";
+
 export const dialogFooterFrameClassName =
   "bg-muted before:bg-popover relative -mx-6 -mb-6 px-0 pt-6 pb-1 before:absolute before:inset-x-0 before:top-0 before:h-3 before:rounded-b-md before:border-x before:border-b before:border-border";
 

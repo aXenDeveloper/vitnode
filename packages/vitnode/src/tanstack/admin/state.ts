@@ -98,6 +98,18 @@ export const canEnterAdmin = <TSession>(
   access: AdminAccess<TSession>,
 ): boolean => access.status === "granted";
 
+/**
+ * Whether the admin must set up two-factor sign-in before the AdminCP opens.
+ * Until then the API answers every admin route but the session and the setup
+ * with `403`.
+ */
+export const needsAdminTwoFactorSetup = <
+  TSession extends { mfaEnrollmentRequired: boolean },
+>(
+  access: AdminAccess<TSession>,
+): boolean =>
+  access.status === "granted" && access.session.mfaEnrollmentRequired;
+
 export const adminPermissionsOf = <TSession extends { permissions: unknown }>(
   access: AdminAccess<TSession>,
 ): StaffPermissionSet =>

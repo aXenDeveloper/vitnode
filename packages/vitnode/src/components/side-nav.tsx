@@ -4,18 +4,28 @@ import React from "react";
 
 import { glideSidebarIndicators } from "./ui/sidebar-glide";
 
+/**
+ * A vertical nav whose hover highlight glides between its items.
+ * `variant="raised"` lifts the active item as a card, for a tinted sidebar.
+ */
 export const SideNav = ({
   children,
   className,
+  glideActive = false,
+  variant = "accent",
   ...props
-}: React.ComponentProps<"nav">) => {
+}: React.ComponentProps<"nav"> & {
+  /** Slide the active highlight between items when the selection changes. */
+  glideActive?: boolean;
+  variant?: "accent" | "raised";
+}) => {
   const ref = React.useRef<HTMLElement>(null);
 
   React.useEffect(() => {
     if (!ref.current) return;
 
-    return glideSidebarIndicators(ref.current);
-  }, []);
+    return glideSidebarIndicators(ref.current, { glideActive });
+  }, [glideActive]);
 
   return (
     <nav
@@ -25,12 +35,21 @@ export const SideNav = ({
     >
       <span
         aria-hidden
-        className="bg-accent/70 ease-fluid pointer-events-none absolute top-0 left-0 rounded-lg opacity-0 transition-[translate,width,height,opacity,scale] duration-200 data-hidden:duration-150 data-pressed:scale-98 motion-reduce:transition-opacity"
+        className={cn(
+          "ease-fluid pointer-events-none absolute top-0 left-0 rounded-lg opacity-0 transition-[translate,width,height,opacity,scale] duration-200 data-hidden:duration-150 data-pressed:scale-98 motion-reduce:transition-opacity",
+          variant === "raised" ? "bg-foreground/5" : "bg-accent/70",
+        )}
         data-sidebar="hover-indicator"
       />
       <span
         aria-hidden
-        className="bg-accent inset-ring-border ease-fluid pointer-events-none absolute top-0 left-0 rounded-lg opacity-0 shadow-xs inset-ring transition-[scale] duration-200 data-pressed:scale-98 motion-reduce:transition-none"
+        className={cn(
+          "ease-fluid pointer-events-none absolute top-0 left-0 rounded-lg opacity-0 shadow-xs inset-ring duration-200 data-pressed:scale-98 motion-reduce:transition-none",
+          glideActive ? "transition-[translate,scale]" : "transition-[scale]",
+          variant === "raised"
+            ? "bg-card inset-ring-foreground/10 dark:bg-white/10"
+            : "bg-accent inset-ring-border",
+        )}
         data-sidebar="active-indicator"
       />
       {children}

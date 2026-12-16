@@ -1,22 +1,20 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
-import { Link } from "@tanstack/react-router";
-import { useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
+import { KeyRoundIcon, LinkIcon, LockIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
-import { MotionFeatures } from "@/components/motion-features";
+import { StepSwap } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertReveal } from "@/components/ui/alert-reveal";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { SHAKE_KEYFRAMES, SHAKE_TRANSITION } from "@/lib/motion";
+import { InputGroupAddon } from "@/components/ui/input-group";
 
 import type { SSOLinkOffer } from "./schema";
 
+import { AuthCard } from "../../auth-card";
 import { AUTH_HREF } from "../../auth-link";
 import { AuthStep } from "../../auth-step";
 import {
@@ -27,14 +25,94 @@ import {
   type PasswordResetSubmit,
   usePasswordReset,
 } from "../../password-reset/form/use-password-reset-form";
+import { AuthEmailAddress } from "../../verify-email/verify-email-content";
+import { SsoNotice } from "../callback/sso-status";
 import { type SSOLinkSubmit, useSSOLinkForm } from "./use-sso-link-form";
 
 export type { SSOLinkSubmit };
 
-const EMAIL_FIELD_ID = "sso-link-email";
+const LinkAction = ({
+  canReset,
+  formSchema,
+  offer,
+  onSubmit,
+  reset,
+}: Pick<ReturnType<typeof useSSOLinkForm>, "formSchema" | "onSubmit"> & {
+  canReset: boolean;
+  offer: SSOLinkOffer;
+  reset: ReturnType<typeof usePasswordReset>;
+}) => {
+  const t = useTranslations("core.auth.sso.link");
+
+  if (!offer.hasPassword) {
+    if (!canReset) return null;
+
+    return (
+      <Button
+        className="w-full"
+        isLoading={reset.isSending}
+        onClick={() => {
+          void reset.start(offer.email);
+        }}
+        type="button"
+      >
+        <KeyRoundIcon aria-hidden />
+        {t("no_password.set_password")}
+      </Button>
+    );
+  }
+
+  return (
+    <AutoForm
+      fields={[
+        {
+          id: "password",
+          component: props => (
+            <AutoFormInput
+              autoComplete="current-password"
+              autoFocus
+              label={t("password.label")}
+              labelRight={
+                canReset ? (
+                  <PasswordResetTrigger
+                    isSending={reset.isSending}
+                    onClick={() => {
+                      void reset.start(offer.email);
+                    }}
+                  >
+                    {t("password.reset")}
+                  </PasswordResetTrigger>
+                ) : undefined
+              }
+              type="password"
+              {...props}
+            >
+              <InputGroupAddon>
+                <LockIcon aria-hidden />
+              </InputGroupAddon>
+            </AutoFormInput>
+          ),
+        },
+      ]}
+      formSchema={formSchema}
+      onSubmit={onSubmit}
+      submitButtonProps={{
+        disabled: reset.isSending,
+        className: "w-full",
+        children: (
+          <>
+            <KeyRoundIcon aria-hidden />
+            {t("submit")}
+          </>
+        ),
+      }}
+    />
+  );
+};
 
 export const SSOLinkFormContent = ({
   captcha,
+  footer,
   offer,
   onLink,
   onRequestReset,
@@ -43,6 +121,7 @@ export const SSOLinkFormContent = ({
   signInHref = AUTH_HREF.signIn,
 }: {
   captcha?: z.infer<typeof routeMiddlewareSchema>["captcha"];
+  footer: React.ReactNode;
   offer: SSOLinkOffer;
   onLink: SSOLinkSubmit;
   onRequestReset?: PasswordResetSubmit;
@@ -51,99 +130,71 @@ export const SSOLinkFormContent = ({
   signInHref?: string;
 }) => {
   const t = useTranslations("core.auth.sso.link");
-  const shouldReduceMotion = useReducedMotion();
-  const { error, formSchema, onSubmit } = useSSOLinkForm({ offer, onLink });
+  const { attempts, error, formSchema, onSubmit } = useSSOLinkForm({
+    offer,
+    onLink,
+  });
   const reset = usePasswordReset({ captcha, onRequestReset });
   const canReset = showResetPassword && reset.canRequest;
 
-  if (reset.step.kind !== "idle") {
-    return <PasswordResetSteps captcha={captcha} reset={reset} />;
+  if (error === "invalid_token") {
+    return (
+      <SsoNotice
+        description={t("errors.invalid_token.desc")}
+        signInHref={signInHref}
+        title={t("errors.invalid_token.title")}
+      />
+    );
   }
 
   return (
-    <MotionFeatures>
-      <AuthStep key="link">
-        {error && (
-          <m.div
-            animate={shouldReduceMotion ? undefined : SHAKE_KEYFRAMES}
-            transition={SHAKE_TRANSITION}
-          >
-            <Alert variant="destructive">
-              <AlertTitle>{t(`errors.${error}.title`)}</AlertTitle>
-              <AlertDescription>{t(`errors.${error}.desc`)}</AlertDescription>
-            </Alert>
-          </m.div>
-        )}
+    <StepSwap
+      direction={reset.step.kind === "idle" ? "back" : "forward"}
+      step={reset.step.kind}
+    >
+      {reset.step.kind !== "idle" ? (
+        <PasswordResetSteps captcha={captcha} reset={reset} />
+      ) : (
+        <AuthCard
+          description={t.rich(
+            offer.hasPassword
+              ? "desc"
+              : canReset
+                ? "no_password.desc"
+                : "no_password.other_method",
+            { provider: providerName },
+          )}
+          footer={footer}
+          form={
+            <AuthStep key="link">
+              <div>
+                <AlertReveal className="pb-6" shakeKey={attempts}>
+                  {error ? (
+                    <Alert variant="destructive">
+                      <AlertTitle>{t(`errors.${error}.title`)}</AlertTitle>
+                      <AlertDescription>
+                        {t(`errors.${error}.desc`)}
+                      </AlertDescription>
+                    </Alert>
+                  ) : null}
+                </AlertReveal>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={EMAIL_FIELD_ID}>{t("email")}</Label>
-          <Input disabled id={EMAIL_FIELD_ID} readOnly value={offer.email} />
-        </div>
+                <AuthEmailAddress email={offer.email} />
+              </div>
 
-        {offer.hasPassword ? (
-          <AutoForm
-            fields={[
-              {
-                id: "password",
-                component: props => (
-                  <AutoFormInput
-                    autoComplete="current-password"
-                    autoFocus
-                    label={t("password.label")}
-                    labelRight={
-                      canReset ? (
-                        <PasswordResetTrigger
-                          isSending={reset.isSending}
-                          onClick={() => {
-                            void reset.start(offer.email);
-                          }}
-                        >
-                          {t("password.reset")}
-                        </PasswordResetTrigger>
-                      ) : undefined
-                    }
-                    type="password"
-                    {...props}
-                  />
-                ),
-              },
-            ]}
-            formSchema={formSchema}
-            onSubmit={onSubmit}
-            submitButtonProps={{
-              className: "w-full",
-              children: t("submit"),
-            }}
-          />
-        ) : (
-          <div className="flex flex-col gap-4">
-            <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-              {t.rich("no_password.desc", { provider: providerName })}
-            </p>
-
-            {canReset ? (
-              <Button
-                className="w-full"
-                isLoading={reset.isSending}
-                onClick={() => {
-                  void reset.start(offer.email);
-                }}
-                type="button"
-              >
-                {t("no_password.set_password")}
-              </Button>
-            ) : (
-              <Button
-                className="w-full"
-                nativeButton={false}
-                render={<Link to={signInHref} />}
-              >
-                {t("no_password.sign_in")}
-              </Button>
-            )}
-          </div>
-        )}
-      </AuthStep>
-    </MotionFeatures>
+              <LinkAction
+                canReset={canReset}
+                formSchema={formSchema}
+                offer={offer}
+                onSubmit={onSubmit}
+                reset={reset}
+              />
+            </AuthStep>
+          }
+          icon={LinkIcon}
+          title={t.rich("title", { provider: providerName })}
+        />
+      )}
+    </StepSwap>
   );
 };

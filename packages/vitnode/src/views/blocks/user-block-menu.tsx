@@ -5,15 +5,7 @@ import { BanIcon, EyeIcon, EyeOffIcon, UserRoundCheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { ContentConfirmAction } from "@/components/confirm-action/content";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 import type { UserBlockFailure } from "./blocks-query";
@@ -47,33 +39,22 @@ export const BlockDialog = ({
   const t = useTranslations("core.profile.blocks");
 
   return (
-    <AlertDialog onOpenChange={onOpenChange} open={open}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogMedia className="bg-destructive/10 text-destructive">
-            <BanIcon aria-hidden="true" />
-          </AlertDialogMedia>
-          <AlertDialogTitle className="text-balance">
-            {t("dialog.title", { name: user.name })}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="leading-relaxed text-pretty">
-            {t("dialog.desc", { name: user.name })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-
-        <ContentConfirmAction
-          onSubmit={async ({ onClose }) => {
-            if (await onBlock()) onClose();
-          }}
-          textSubmit={
-            <>
-              <BanIcon aria-hidden="true" />
-              {t("action.block")}
-            </>
-          }
-        />
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmActionAlertDialog
+      description={t("dialog.desc", { name: user.name })}
+      icon={<BanIcon aria-hidden />}
+      onOpenChange={onOpenChange}
+      onSubmit={async ({ onClose }) => {
+        if (await onBlock()) onClose();
+      }}
+      open={open}
+      textSubmit={
+        <>
+          <BanIcon aria-hidden="true" />
+          {t("action.block")}
+        </>
+      }
+      title={t("dialog.title", { name: user.name })}
+    />
   );
 };
 

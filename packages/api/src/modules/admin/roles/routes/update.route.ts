@@ -12,6 +12,7 @@ import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
 import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { saveLanguageWords } from "@/lib/save-language-words";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
+import { assertIdentityConfirmed } from "@/models/identity-confirmation";
 
 import { assertCanManageAdminRole } from "../lib/assert-manage-admin-role";
 import {
@@ -49,6 +50,7 @@ export const zodUpdateRoleAdminSchema = z
     maxFollowing: zodRoleMaxFollowingSchema,
     newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES),
     bypassWordFilter: z.boolean(),
+    requireMfa: z.boolean(),
     maxAvatarSize: zodRoleImageSizeSchema,
     allowUploadCover: z.boolean(),
     maxCoverSize: zodRoleImageSizeSchema,
@@ -185,6 +187,10 @@ export const updateRoleAdminRoute = buildRoute({
     }
     if (body.bypassWordFilter !== undefined) {
       values.bypassWordFilter = body.bypassWordFilter;
+    }
+    if (body.requireMfa !== undefined && body.requireMfa !== role.requireMfa) {
+      await assertIdentityConfirmed(c);
+      values.requireMfa = body.requireMfa;
     }
 
     if (body.allowUploadAvatar !== undefined) {

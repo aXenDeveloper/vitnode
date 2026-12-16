@@ -1,3 +1,10 @@
+/** 32 random bytes as hex, for a one-time token stored only as {@link hashSessionToken}. */
+export const createRandomToken = (): string => {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+};
+
 /**
  * The stored form of a session token: SHA-256, lowercase hex.
  *

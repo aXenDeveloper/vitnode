@@ -22,6 +22,7 @@ const tableByType = {
 } as const;
 
 export const createStaffAdminRoute = buildRoute({
+  confirmIdentity: true,
   route: {
     method: "post",
     description: "Create a staff entry for a role or a user (Admin only)",

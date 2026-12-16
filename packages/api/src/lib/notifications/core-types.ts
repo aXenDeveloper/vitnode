@@ -215,6 +215,232 @@ export const reactionReceivedNotification = buildNotificationType({
   }),
 });
 
+const SECURITY_SETTINGS_PATH = "/settings/security";
+
+/** Sent to a member when two-factor sign-in is turned on for their account. */
+export const mfaEnabledNotification = buildNotificationType({
+  id: "core.mfa_enabled",
+  icon: "shield-check",
+  version: 1,
+  schema: z.object({}),
+  category: "account",
+  label: "core.notifications.types.mfa_enabled.label",
+  description: "core.notifications.types.mfa_enabled.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ t }) => ({
+    body: t("core.notifications.types.mfa_enabled.body"),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.mfa_enabled.title"),
+  }),
+});
+
+/**
+ * Sent to a member when two-factor sign-in is turned off, by them or reset by
+ * staff.
+ */
+export const mfaDisabledNotification = buildNotificationType({
+  id: "core.mfa_disabled",
+  icon: "shield-off",
+  version: 1,
+  schema: z.object({ source: z.enum(["user", "admin"]) }),
+  category: "account",
+  label: "core.notifications.types.mfa_disabled.label",
+  description: "core.notifications.types.mfa_disabled.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body:
+      data.source === "admin"
+        ? t("core.notifications.types.mfa_disabled.body_admin")
+        : t("core.notifications.types.mfa_disabled.body"),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.mfa_disabled.title"),
+  }),
+});
+
+/** Sent to a member each time one of their recovery codes is used. */
+export const mfaRecoveryCodeUsedNotification = buildNotificationType({
+  id: "core.mfa_recovery_code_used",
+  icon: "key-round",
+  version: 1,
+  schema: z.object({ remaining: z.number().int().min(0) }),
+  category: "account",
+  label: "core.notifications.types.mfa_recovery_code_used.label",
+  description: "core.notifications.types.mfa_recovery_code_used.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body: t("core.notifications.types.mfa_recovery_code_used.body", {
+      count: data.remaining,
+    }),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.mfa_recovery_code_used.title"),
+  }),
+});
+
+/** Sent to a member when another authenticator app replaces the one on their account. */
+export const mfaAppChangedNotification = buildNotificationType({
+  id: "core.mfa_app_changed",
+  icon: "smartphone",
+  version: 1,
+  schema: z.object({}),
+  category: "account",
+  label: "core.notifications.types.mfa_app_changed.label",
+  description: "core.notifications.types.mfa_app_changed.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ t }) => ({
+    body: t("core.notifications.types.mfa_app_changed.body"),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.mfa_app_changed.title"),
+  }),
+});
+
+/** Sent to a member when too many wrong authenticator codes were entered for their account. */
+export const mfaLockedNotification = buildNotificationType({
+  id: "core.mfa_locked",
+  icon: "lock",
+  version: 1,
+  schema: z.object({}),
+  category: "account",
+  label: "core.notifications.types.mfa_locked.label",
+  description: "core.notifications.types.mfa_locked.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ t }) => ({
+    body: t("core.notifications.types.mfa_locked.body"),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.mfa_locked.title"),
+  }),
+});
+
+/** Sent to a member when a passkey is added to their account. */
+export const passkeyAddedNotification = buildNotificationType({
+  id: "core.passkey_added",
+  icon: "fingerprint",
+  version: 1,
+  schema: z.object({ name: z.string() }),
+  category: "account",
+  label: "core.notifications.types.passkey_added.label",
+  description: "core.notifications.types.passkey_added.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body: t("core.notifications.types.passkey_added.body", { name: data.name }),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.passkey_added.title"),
+  }),
+});
+
+/** Sent to a member when a passkey is removed from their account, by them or by staff. */
+export const passkeyRemovedNotification = buildNotificationType({
+  id: "core.passkey_removed",
+  icon: "fingerprint",
+  version: 1,
+  schema: z.object({}),
+  category: "account",
+  label: "core.notifications.types.passkey_removed.label",
+  description: "core.notifications.types.passkey_removed.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ t }) => ({
+    body: t("core.notifications.types.passkey_removed.body"),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.passkey_removed.title"),
+  }),
+});
+
+/** Sent to a member when a provider account is connected as a way to sign in. */
+export const ssoConnectedNotification = buildNotificationType({
+  id: "core.sso_connected",
+  icon: "link",
+  version: 1,
+  schema: z.object({ provider: z.string() }),
+  category: "account",
+  label: "core.notifications.types.sso_connected.label",
+  description: "core.notifications.types.sso_connected.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body: t("core.notifications.types.sso_connected.body", {
+      provider: data.provider,
+    }),
+    target: "/settings/sso",
+    title: t("core.notifications.types.sso_connected.title"),
+  }),
+});
+
+/** Sent to a member when a connected provider account is removed, by them or by staff. */
+export const ssoDisconnectedNotification = buildNotificationType({
+  id: "core.sso_disconnected",
+  icon: "unlink",
+  version: 1,
+  schema: z.object({ provider: z.string() }),
+  category: "account",
+  label: "core.notifications.types.sso_disconnected.label",
+  description: "core.notifications.types.sso_disconnected.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body: t("core.notifications.types.sso_disconnected.body", {
+      provider: data.provider,
+    }),
+    target: "/settings/sso",
+    title: t("core.notifications.types.sso_disconnected.title"),
+  }),
+});
+
+/** Sent to a member when their password changes, through a reset link or by staff. */
+export const passwordChangedNotification = buildNotificationType({
+  id: "core.password_changed",
+  icon: "key-round",
+  version: 1,
+  schema: z.object({}),
+  category: "account",
+  label: "core.notifications.types.password_changed.label",
+  description: "core.notifications.types.password_changed.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ t }) => ({
+    body: t("core.notifications.types.password_changed.body"),
+    target: SECURITY_SETTINGS_PATH,
+    title: t("core.notifications.types.password_changed.title"),
+  }),
+});
+
+/** Sent to a member when their account is signed in to on a device it never used before. */
+export const newDeviceSignInNotification = buildNotificationType({
+  id: "core.new_device_sign_in",
+  icon: "monitor-smartphone",
+  version: 1,
+  schema: z.object({ device: z.string(), ipAddress: z.string() }),
+  category: "account",
+  label: "core.notifications.types.new_device_sign_in.label",
+  description: "core.notifications.types.new_device_sign_in.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body: t("core.notifications.types.new_device_sign_in.body", {
+      device: data.device,
+      ipAddress: data.ipAddress,
+    }),
+    target: "/settings/devices",
+    title: t("core.notifications.types.new_device_sign_in.title"),
+  }),
+});
+
 export const coreNotificationTypes = [
   adminMessageNotification,
   warningIssuedNotification,
@@ -224,4 +450,15 @@ export const coreNotificationTypes = [
   reactionReceivedNotification,
   mentionNotification,
   newFollowerNotification,
+  mfaEnabledNotification,
+  mfaDisabledNotification,
+  mfaRecoveryCodeUsedNotification,
+  mfaAppChangedNotification,
+  mfaLockedNotification,
+  passkeyAddedNotification,
+  passkeyRemovedNotification,
+  ssoConnectedNotification,
+  ssoDisconnectedNotification,
+  passwordChangedNotification,
+  newDeviceSignInNotification,
 ];

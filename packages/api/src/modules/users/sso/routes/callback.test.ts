@@ -375,7 +375,7 @@ describe("signing in through an SSO provider", () => {
       email: "alice@example.test",
       name: "Alice Smith",
     });
-    expect(h.inserts).toEqual([
+    expect(h.inserts.filter(({ table }) => table === core_users_sso)).toEqual([
       {
         table: core_users_sso,
         values: {
@@ -566,7 +566,9 @@ describe("a new identity without a trustworthy email", () => {
       ]);
       expect(h.jar.get("vitnode_auth--sso-pending")).toMatch(/^[\w-]{43}$/);
       expect(h.createAccount).not.toHaveBeenCalled();
-      expect(h.inserts).toEqual([]);
+      expect(h.inserts.filter(({ table }) => table === core_users_sso)).toEqual(
+        [],
+      );
       expect(h.createSession).not.toHaveBeenCalled();
       vi.restoreAllMocks();
     }
@@ -641,7 +643,7 @@ describe("confirming an email for a provider that shared none", () => {
       email: "alice@mail.test",
       name: "Alice Smith",
     });
-    expect(h.inserts).toEqual([
+    expect(h.inserts.filter(({ table }) => table === core_users_sso)).toEqual([
       expect.objectContaining({
         values: expect.objectContaining({
           providerAccountId: "google-alice",

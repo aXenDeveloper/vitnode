@@ -4,6 +4,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it } from "vitest";
 
 import { createTestCache } from "@/tests/cache";
+import { createMemoryDb } from "@/tests/memory-db";
 import {
   grantStaffPermissions,
   ROOT_STAFF_PERMISSIONS,
@@ -31,8 +32,12 @@ const readSession = async ({
     } as unknown as Context["var"]["admin"]);
     c.set("adminSessionExpiresAt", EXPIRES_AT);
     c.set("cache", cache);
+    c.set("db", createMemoryDb().db as unknown as Context["var"]["db"]);
     c.set("core", {
-      authorization: { cookieDomain },
+      authorization: {
+        cookieDomain,
+        twoFactor: { passkeysCount: true, requireForAdmins: false },
+      },
     } as unknown as Context["var"]["core"]);
     await next();
   });

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { useDialog } from "@/components/ui/dialog";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { AdminUserPasskey } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -74,7 +75,7 @@ export const PasswordForm = ({
       onSubmit={async values => {
         const result = await setAdminUserPassword(user.id, values.password);
         if ("error" in result) {
-          showFailure();
+          if (!isAdminConfirmationCancelled(result.error)) showFailure();
 
           return;
         }

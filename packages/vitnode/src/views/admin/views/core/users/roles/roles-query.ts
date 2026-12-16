@@ -84,6 +84,7 @@ export interface AdminRoleRow {
   newMemberLinks: NewMemberLinkPolicy;
   prefix: null | string;
   protected: boolean;
+  requireMfa: boolean;
   root: boolean;
   totalMaxStorage: null | number;
   updatedAt: Date | string;

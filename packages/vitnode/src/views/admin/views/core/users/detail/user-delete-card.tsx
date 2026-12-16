@@ -10,13 +10,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogCancel,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AuthCard } from "@/views/auth/auth-card";
+import { AuthDialogHeader } from "@/views/auth/auth-dialog-header";
 
 import type { AdminMutationResult } from "../../shared/admin-mutation";
 import type { DeleteAdminUserResult } from "../deletions/deletions-mutations";
@@ -195,34 +195,38 @@ export const UserDeleteCard = ({
             <Trash2Icon aria-hidden="true" />
             {t("action")}
           </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {t("dialog_title", { name: user.name })}
-              </DialogTitle>
-              <DialogDescription className="leading-relaxed text-pretty">
-                {t("dialog_desc")}
-              </DialogDescription>
-            </DialogHeader>
-            <React.Suspense
-              fallback={
-                <div aria-busy="true" className="flex flex-col gap-4">
-                  <span className="sr-only" role="status">
-                    {t("dialog_title", { name: user.name })}
-                  </span>
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-9 w-40" />
-                </div>
+          <DialogContent framed>
+            <AuthCard
+              footer={<DialogCancel />}
+              form={
+                <>
+                  <AuthDialogHeader
+                    description={t("dialog_desc")}
+                    icon={Trash2Icon}
+                    title={t("dialog_title", { name: user.name })}
+                  />
+                  <React.Suspense
+                    fallback={
+                      <div aria-busy="true" className="flex flex-col gap-4">
+                        <span className="sr-only" role="status">
+                          {t("dialog_title", { name: user.name })}
+                        </span>
+                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-16 w-full" />
+                        <Skeleton className="h-9 w-full" />
+                      </div>
+                    }
+                  >
+                    <UserDeleteForm
+                      onDelete={onDelete}
+                      onErased={onErased}
+                      onFailure={showError}
+                      user={user}
+                    />
+                  </React.Suspense>
+                </>
               }
-            >
-              <UserDeleteForm
-                onDelete={onDelete}
-                onErased={onErased}
-                onFailure={showError}
-                user={user}
-              />
-            </React.Suspense>
+            />
           </DialogContent>
         </Dialog>
       </DangerZoneItem>

@@ -57,17 +57,14 @@ export const groupSettingsNavItems = (
 export const visibleSettingsNavItems = ({
   ai,
   aiFeatures = true,
-  passkeys,
   sso = [],
 }: {
   ai?: { models: readonly unknown[] };
   aiFeatures?: boolean;
-  passkeys: boolean;
   sso?: readonly unknown[];
 }): readonly SettingsNavItem[] =>
   SETTINGS_NAV_ITEMS.filter(
     item =>
-      (item.key !== "security" || passkeys) &&
       (item.key !== "sso" || sso.length > 0) &&
       (item.key !== "ai" || ((ai?.models.length ?? 0) > 0 && aiFeatures)),
   );

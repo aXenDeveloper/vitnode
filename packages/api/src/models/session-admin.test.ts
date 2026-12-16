@@ -32,6 +32,7 @@ const AUTHORIZATION = {
   passkeys: { enabled: false, problems: [] },
   password: { enabled: true },
   ssoAdapters: [],
+  twoFactor: { passkeysCount: true, requireForAdmins: false },
 } satisfies EnvVariablesVitNode["core"]["authorization"];
 
 interface AdminSessionUpdate {

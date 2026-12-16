@@ -48,7 +48,9 @@ A sign-in with the right credentials doesn't start a session for an account sche
 }
 ```
 
-Password sign-in, passkeys, SSO callbacks, emailed SSO confirmations and SSO account linking all answer this way. The built-in login and SSO pages show the confirmation dialog for you. A custom front end confirms with the token, which cancels the deletion and starts the session:
+Password sign-in, passkeys, SSO callbacks, emailed SSO confirmations and SSO account linking all answer this way. The built-in login and SSO pages show **Keep your account?** with the scheduled deletion date. Choose **Keep my account and sign in** to cancel deletion and start a session. Choose **Stay signed out** to leave the deletion scheduled.
+
+A custom front end sends the token only after the member confirms they want to keep their account.
 
 ```ts
 import { fetcher } from "@vitnode/core/tanstack/fetcher";

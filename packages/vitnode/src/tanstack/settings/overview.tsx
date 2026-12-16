@@ -13,13 +13,6 @@ import type { UpdateTimeZone } from "@/views/auth/settings/overview/time-zone-up
 
 import { Button } from "@/components/ui/button";
 import {
-  Frame,
-  FrameAction,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
-import {
   AiPointsBreakdown,
   AiUnlimitedPointsSummary,
 } from "@/views/auth/settings/ai/ai-points-breakdown";
@@ -32,6 +25,7 @@ import { OverviewSettingsContent } from "@/views/auth/settings/overview/overview
 import { updatePersonalInformationInBrowser } from "@/views/auth/settings/overview/personal-update";
 import { updateTimeZoneInBrowser } from "@/views/auth/settings/overview/time-zone-update";
 import { TranslationSettings } from "@/views/auth/settings/overview/translation-settings";
+import { SettingsGroup } from "@/views/auth/settings/settings-group";
 import { SSO_CONNECTIONS_IDENTITY_ROOT } from "@/views/auth/settings/sso/sso-connections-query";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 
@@ -57,38 +51,35 @@ const OverviewAiPoints = ({ userId }: { userId: number }) => {
   if (!usage || !hasAiFeatures(usage)) return null;
 
   return (
-    <Frame>
-      <FrameHeader>
-        <FrameTitle render={<h2 />}>{t("title")}</FrameTitle>
-        <FrameAction>
-          <Button
-            nativeButton={false}
-            render={<Link to="/settings/ai" />}
-            size="sm"
-            variant="outline"
-          >
-            {t("details")}
-            <ArrowUpRightIcon className="rtl:-scale-x-100" />
-          </Button>
-        </FrameAction>
-      </FrameHeader>
-      <FramePanel render={<ul />}>
-        {usage.points.total === null ? (
-          <>
-            <li className="flex items-start gap-3 p-4">
-              <AiUnlimitedPointsSummary usage={usage} />
-            </li>
-            <li className="flex items-center gap-3 p-4">
-              <AiPointsBreakdown actions={usage.actions} />
-            </li>
-          </>
-        ) : (
-          <li className="flex items-center gap-3 p-4">
-            <AiPointsContent usage={usage} />
+    <SettingsGroup
+      action={
+        <Button
+          nativeButton={false}
+          render={<Link to="/settings/ai" />}
+          size="sm"
+          variant="outline"
+        >
+          {t("details")}
+          <ArrowUpRightIcon className="rtl:-scale-x-100" />
+        </Button>
+      }
+      title={t("title")}
+    >
+      {usage.points.total === null ? (
+        <>
+          <li className="flex items-start gap-3 py-4">
+            <AiUnlimitedPointsSummary usage={usage} />
           </li>
-        )}
-      </FramePanel>
-    </Frame>
+          <li className="flex items-center gap-3 py-4">
+            <AiPointsBreakdown actions={usage.actions} />
+          </li>
+        </>
+      ) : (
+        <li className="flex items-center gap-3 py-4">
+          <AiPointsContent usage={usage} />
+        </li>
+      )}
+    </SettingsGroup>
   );
 };
 

@@ -25,7 +25,14 @@ export class SessionModel {
   }
   protected readonly c: Context;
 
-  async createSessionByUserId(userId: number) {
+  /**
+   * @param options.identityConfirmed The sign-in used a second factor, so
+   * actions behind "confirm it's you" need no new code for a while.
+   */
+  async createSessionByUserId(
+    userId: number,
+    { identityConfirmed = false }: { identityConfirmed?: boolean } = {},
+  ) {
     // Generate secure random bytes using Web Crypto API
     const randomBytes = new Uint8Array(64);
     crypto.getRandomValues(randomBytes);
@@ -48,6 +55,7 @@ export class SessionModel {
           Date.now() + this.c.get("core").authorization.cookie_expires,
         ),
         deviceId: device.id,
+        identityConfirmedAt: identityConfirmed ? new Date() : null,
       });
 
     setAuthCookie(this.c, this.c.get("core").authorization.cookieName, token, {
@@ -112,8 +120,11 @@ export class SessionModel {
     deleteAuthCookie(this.c, this.c.get("core").authorization.cookieName);
   }
 
-  /** When this browser's session was created - its last sign-in. `null` without a session. */
-  async getSessionCreatedAt(): Promise<Date | null> {
+  /**
+   * When the member last proved who they are in this browser: signing in, or
+   * confirming with a second factor since. `null` without a session.
+   */
+  async getLastAuthenticatedAt(): Promise<Date | null> {
     const token = getCookie(
       this.c,
       this.c.get("core").authorization.cookieName,
@@ -122,12 +133,19 @@ export class SessionModel {
 
     const [row] = await this.c
       .get("db")
-      .select({ createdAt: core_sessions.createdAt })
+      .select({
+        createdAt: core_sessions.createdAt,
+        identityConfirmedAt: core_sessions.identityConfirmedAt,
+      })
       .from(core_sessions)
       .where(eq(core_sessions.token, await hashSessionToken(token)))
       .limit(1);
 
-    return row?.createdAt ?? null;
+    if (!row) return null;
+
+    return row.identityConfirmedAt && row.identityConfirmedAt > row.createdAt
+      ? row.identityConfirmedAt
+      : row.createdAt;
   }
 
   async getUser() {

@@ -32,7 +32,7 @@ export const SsoConnectionsContent = ({
   );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <SsoAccountsGroup
         data={data}
         onDisconnect={onDisconnect}
@@ -72,7 +72,7 @@ const SkeletonGroup = ({ rows }: { rows: number }) => (
 );
 
 export const SsoConnectionsSkeleton = () => (
-  <div aria-hidden="true" className="flex flex-col gap-8">
+  <div aria-hidden="true" className="flex flex-col gap-5">
     <SkeletonGroup rows={3} />
     <SkeletonGroup rows={3} />
   </div>

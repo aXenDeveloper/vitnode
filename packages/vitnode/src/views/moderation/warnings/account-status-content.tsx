@@ -29,9 +29,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import { PageTitle } from "@/components/ui/page-title";
+import { Frame, FramePanel } from "@/components/ui/frame";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { settingsSectionId } from "@/views/auth/settings/settings-group";
+import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
 import { standingFromAccountStatus } from "@/views/profile/warnings/standing";
 import {
   reasonTextOf,
@@ -141,67 +143,75 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
   return (
     <section
       aria-label={t("summary")}
-      className="bg-card ring-foreground/10 flex flex-col gap-5 rounded-xl p-5 shadow-xs ring-1 sm:flex-row sm:items-center"
+      className="scroll-mt-36 outline-none md:scroll-mt-24"
+      id={settingsSectionId("standing")}
+      tabIndex={-1}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex size-14 shrink-0 items-center justify-center rounded-full",
-          withPoints ? "bg-warn/15" : "bg-success/10",
-        )}
-      >
-        <Icon
-          className={cn(
-            "size-7",
-            withPoints
-              ? FEEDBACK_TONE_TEXT.warning
-              : FEEDBACK_TONE_TEXT.success,
-          )}
-        />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 className="text-foreground text-lg font-semibold text-balance">
-          {t("good_title")}
-        </h2>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-          {withPoints ? (
-            <>
-              {t.rich("hero_points", {
-                b: chunks => (
-                  <span className="text-foreground font-medium tabular-nums">
-                    {chunks}
-                  </span>
-                ),
-                points: standing.activePoints,
-                warnings: counting,
-              })}{" "}
-              {next
-                ? t("hero_next", {
-                    date: format.dateTime(next, { dateStyle: "long" }),
-                    relative: format.relativeTime(next, now),
-                  })
-                : t("hero_never")}
-            </>
-          ) : hasHistory ? (
-            t("hero_cleared")
-          ) : (
-            t("hero_clean")
-          )}
-        </p>
-      </div>
-      <div className="flex shrink-0 flex-col items-start sm:items-end">
-        <span
-          className={cn(
-            "text-4xl font-semibold tabular-nums",
-            withPoints ? "text-foreground" : "text-muted-foreground",
-          )}
-        >
-          {standing.activePoints}
-        </span>
-        <span className="text-muted-foreground text-xs">
-          {t("points_title")}
-        </span>
-      </div>
+      <Frame data-slot="settings-card">
+        <FramePanel>
+          <div className="flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-5">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-14 shrink-0 items-center justify-center rounded-full",
+                withPoints ? "bg-warn/15" : "bg-success/10",
+              )}
+            >
+              <Icon
+                className={cn(
+                  "size-7",
+                  withPoints
+                    ? FEEDBACK_TONE_TEXT.warning
+                    : FEEDBACK_TONE_TEXT.success,
+                )}
+              />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <h2 className="text-foreground text-lg font-semibold text-balance">
+                {t("good_title")}
+              </h2>
+              <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+                {withPoints ? (
+                  <>
+                    {t.rich("hero_points", {
+                      b: chunks => (
+                        <span className="text-foreground font-medium tabular-nums">
+                          {chunks}
+                        </span>
+                      ),
+                      points: standing.activePoints,
+                      warnings: counting,
+                    })}{" "}
+                    {next
+                      ? t("hero_next", {
+                          date: format.dateTime(next, { dateStyle: "long" }),
+                          relative: format.relativeTime(next, now),
+                        })
+                      : t("hero_never")}
+                  </>
+                ) : hasHistory ? (
+                  t("hero_cleared")
+                ) : (
+                  t("hero_clean")
+                )}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-col items-start sm:items-end">
+              <span
+                className={cn(
+                  "text-4xl font-semibold tabular-nums",
+                  withPoints ? "text-foreground" : "text-muted-foreground",
+                )}
+              >
+                {standing.activePoints}
+              </span>
+              <span className="text-muted-foreground text-xs">
+                {t("points_title")}
+              </span>
+            </div>
+          </div>
+        </FramePanel>
+      </Frame>
     </section>
   );
 };
@@ -452,16 +462,8 @@ const DetailSheet = ({
 
 const Heading = () => {
   const t = useTranslations("core.moderation.account_status");
-  const tSettings = useTranslations("core.auth.settings");
 
-  return (
-    <PageTitle
-      className="mb-0"
-      desc={t("desc")}
-      h1={t("title")}
-      subtitle={tSettings("title")}
-    />
-  );
+  return <SettingsPageHeading page="standing" title={t("title")} />;
 };
 
 const hasHistoryOf = (status: AccountStatus) =>

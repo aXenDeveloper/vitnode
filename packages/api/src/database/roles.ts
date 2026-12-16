@@ -68,6 +68,8 @@ export const core_roles = camelCase.table.withRLS(
       .default("moderate"),
     /** The word filter leaves this role's posts, names and headlines alone. */
     bypassWordFilter: t.boolean().notNull().default(false),
+    /** Members of this role must set up two-factor sign-in before they can go on. */
+    requireMfa: t.boolean().notNull().default(false),
   }),
   t => [index("core_roles_updated_at_id_idx").on(t.updatedAt, t.id)],
 );

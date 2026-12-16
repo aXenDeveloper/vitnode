@@ -162,6 +162,7 @@ const harness = ({
       : { enabled: false, problems: [] },
     password: { enabled: passwordEnabled },
     ssoAdapters: adapters,
+    twoFactor: { passkeysCount: true, requireForAdmins: false },
   });
 
   let viewer: MemorySsoAccount | null = null;

@@ -16,6 +16,7 @@ submit, spinner, locked Cancel, and a dialog that stays open when things fail.
 ```tsx
 import { ConfirmActionAlertDialog } from '@vitnode/core/components/confirm-action/confirm-action-alert-dialog'
 import { Button } from '@vitnode/core/components/ui/button'
+import { Trash2Icon } from 'lucide-react'
 ```
 
 ```tsx
@@ -27,12 +28,14 @@ import { Button } from '@vitnode/core/components/ui/button'
   }}
   title="Delete General discussion?"
 >
-  <Button variant="destructive">Delete category</Button>
+  <Button variant="destructive">
+    <Trash2Icon aria-hidden />
+    Delete category
+  </Button>
 </ConfirmActionAlertDialog>
 ```
 
-The child becomes the trigger. Passing an `icon` switches to the compact,
-centered layout.
+The child opens the dialog. Pass an `icon` to replace the warning symbol above the title.
 
 ## Async and errors
 
@@ -85,17 +88,17 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
     icon: {
       description:
-        'Icon above the title. Switches to the compact, centered layout.',
+        'Decorative icon above the title. Defaults to a warning symbol.',
       type: 'ReactNode',
     },
     textSubmit: {
-      description: 'Confirm button text.',
-      type: 'string',
+      description: 'Confirm button label. Plain text gets a check icon.',
+      type: 'ReactNode',
       default: '"Yes, confirm"',
     },
     submitVariant: {
       description:
-        'Confirm button variant. `destructive` also tints the icon tile red.',
+        'Confirm button variant. `destructive` also tints the icon red.',
       type: 'Button["variant"]',
       default: '"destructive"',
     },

@@ -3,7 +3,9 @@ import type { PluginRoutePageProps } from "@/routing";
 import { defineAuthenticatedRoute } from "@/tanstack/plugin-routes";
 import { personalInfoPolicyQuery } from "@/tanstack/settings/personal-policy";
 import { PrivacyPanelContent } from "@/tanstack/settings/privacy-panel";
+import { memberFollowSettingsQueryOptions } from "@/views/auth/settings/privacy/follow-privacy-settings";
 import { accountDeletionQueryOptions } from "@/views/auth/settings/privacy/privacy-query";
+import { userBlocksListQueryOptions } from "@/views/blocks/blocks-query";
 
 interface PrivacyData {
   userId: number;
@@ -27,6 +29,20 @@ export const route = defineAuthenticatedRoute<PrivacyData>({
         staleTime: "static",
       }),
       context.queryClient.query(personalInfoPolicyQuery()),
+      // Loaded here, these sections don't resize above the ones under them.
+      // Optional: each section shows its own error and a retry.
+      context.queryClient
+        .query({
+          ...memberFollowSettingsQueryOptions(userId),
+          staleTime: "static",
+        })
+        .catch(() => undefined),
+      context.queryClient
+        .infiniteQuery({
+          ...userBlocksListQueryOptions({ viewerId: userId }),
+          staleTime: "static",
+        })
+        .catch(() => undefined),
     ]);
 
     return { userId, userName };

@@ -41,6 +41,7 @@ A few rules differ from the member's own settings:
 - **Notification locks still apply.** Mandatory types, and types the notification settings stop members from changing, are read-only here too, because delivery ignores stored choices for them.
 - **The last sign-in method can't be removed.** Disconnecting the only SSO account or deleting the only passkey answers `409`.
 - **Setting a password signs the member out everywhere**, AdminCP sessions included.
+- **Sensitive changes ask staff to confirm it's them.** Setting a password, changing the email or roles, resetting two-factor sign-in and deleting the account open [Confirm it's you](/docs/dev/working-with-users/confirm-identity) for an administrator who uses two-factor sign-in.
 - **Sync now isn't offered.** It needs the member to sign in with the provider themselves.
 
 ## Who may do it

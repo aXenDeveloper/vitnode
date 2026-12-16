@@ -3,14 +3,17 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
-import { AutoForm } from "@/components/form/auto-form";
+import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { useDialog } from "@/components/ui/dialog";
 
 import type { UserDeleteCardProps } from "./user-delete-card";
 
-import { isAdminMutationError } from "../../shared/admin-mutation";
+import {
+  isAdminConfirmationCancelled,
+  isAdminMutationError,
+} from "../../shared/admin-mutation";
 
 export const UserDeleteForm = ({
   onDelete,
@@ -32,6 +35,7 @@ export const UserDeleteForm = ({
 
   return (
     <AutoForm
+      className="gap-5"
       fields={[
         {
           id: "immediately",
@@ -54,10 +58,21 @@ export const UserDeleteForm = ({
         },
       ]}
       formSchema={formSchema}
+      layout={({ immediately, understand }) => (
+        <>
+          {immediately}
+          {understand}
+          <AutoFormSubmitButton className="w-full" variant="destructive">
+            <Trash2Icon aria-hidden />
+            {t("submit")}
+          </AutoFormSubmitButton>
+        </>
+      )}
       onSubmit={async ({ immediately }) => {
         const result = await onDelete({ immediately });
         if (isAdminMutationError(result)) {
-          onFailure(result.error.status);
+          if (!isAdminConfirmationCancelled(result.error))
+            onFailure(result.error.status);
 
           return;
         }
@@ -81,15 +96,6 @@ export const UserDeleteForm = ({
               : t("now.success_desc", { name: user.name }),
         });
         await onErased();
-      }}
-      submitButtonProps={{
-        children: (
-          <>
-            <Trash2Icon aria-hidden="true" />
-            {t("submit")}
-          </>
-        ),
-        variant: "destructive",
       }}
     />
   );

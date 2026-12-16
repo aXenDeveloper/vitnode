@@ -41,6 +41,11 @@ import {
 
 Always add a `DialogTitle`. It names the dialog for screen readers.
 
+For a single task such as verifying an account, use `<DialogContent framed>`
+with a [Frame](/docs/ui/frame) inside. Center the icon, title and description in
+`FramePanel`. Use `DialogCancel` in `FrameFooter` for a translated Cancel link, or supply your own `DialogClose` action. With
+`AutoForm`, use a custom `layout` to place the submit button inside the panel.
+
 ## Forms
 
 <Preview name="dialog-form" />
@@ -108,10 +113,15 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
+    'DialogContent.framed': {
+      description: 'Removes the outer padding and hides the corner close button by default. Supply a Frame with a dismissal action in FrameFooter.',
+      type: 'boolean',
+      default: 'false',
+    },
     'DialogContent.showCloseButton': {
       description: 'Shows the × button in the corner.',
       type: 'boolean',
-      default: 'true',
+      default: '!framed',
     },
     'DialogFooter.showCloseButton': {
       description: 'Adds an outline Close button to the footer.',

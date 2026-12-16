@@ -71,15 +71,8 @@ export const FeedCardSkeleton = ({ withForum }: { withForum: boolean }) => (
   </div>
 );
 
-/** The sort tabs (and, on the all-forums feed, "mark all read") over a feed. */
-const FeedToolbarSkeleton = ({ withMarkRead }: { withMarkRead: boolean }) => (
-  <div
-    aria-hidden="true"
-    className="flex flex-wrap items-start justify-between gap-3"
-  >
-    <Skeleton className="h-9 w-72 max-w-full rounded-lg" />
-    {withMarkRead ? <Skeleton className="h-9 w-36" /> : null}
-  </div>
+const FeedToolbarSkeleton = () => (
+  <Skeleton className="h-11 w-full rounded-lg sm:h-9 sm:w-md sm:max-w-full" />
 );
 
 const FeedCardsSkeleton = ({ withForum }: { withForum: boolean }) => (
@@ -121,8 +114,13 @@ const ForumTreeSkeleton = () => (
               row.depth === 0 ? "size-8" : "size-6",
             )}
           />
-          <Skeleton className={cn("h-3.5", row.width)} />
-          <Skeleton className="ms-auto h-3 w-6" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className={cn("h-3.5", row.width)} />
+              <Skeleton className="h-3 w-6" />
+            </div>
+            <Skeleton className="h-3.5 w-11/12" />
+          </div>
         </div>
       ))}
     </div>
@@ -131,26 +129,19 @@ const ForumTreeSkeleton = () => (
 
 /** `/forum` while it loads: the feed with its sort, beside the forum tree. */
 export const ForumsPendingSkeleton = () => (
-  <PendingRegion className="container mx-auto grid max-w-7xl gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-    <div className="flex min-w-0 flex-col gap-4">
+  <PendingRegion className="container mx-auto grid max-w-7xl gap-5 px-4 py-4 sm:py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+    <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
       <div
         aria-hidden="true"
-        className="flex flex-wrap items-center justify-between gap-4"
+        className="flex h-11 items-center justify-between gap-4 sm:h-9"
       >
-        <Skeleton className="h-9 w-40" />
-        <Skeleton className="h-9 w-40" />
+        <Skeleton className="h-6 w-16" />
+        <Skeleton className="h-9 w-28" />
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4">
-        <div
-          aria-hidden="true"
-          className="flex gap-2 overflow-hidden lg:hidden"
-        >
-          {keys(4).map(key => (
-            <Skeleton className="h-8 w-28 shrink-0" key={key} />
-          ))}
-        </div>
-        <FeedToolbarSkeleton withMarkRead />
+      <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
+        <Skeleton className="h-12 w-full rounded-lg lg:hidden" />
+        <FeedToolbarSkeleton />
         <FeedCardsSkeleton withForum />
       </div>
     </div>
@@ -192,7 +183,7 @@ export const ForumPendingSkeleton = () => (
 
     <div className="flex flex-col gap-4">
       <Skeleton className="h-7 w-24" />
-      <FeedToolbarSkeleton withMarkRead={false} />
+      <FeedToolbarSkeleton />
       <FeedCardsSkeleton withForum={false} />
     </div>
   </PendingRegion>

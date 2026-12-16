@@ -8,7 +8,7 @@ export const useStartFailureToast = (providerName: string) => {
   const tErrors = useTranslations("core.global.errors");
 
   return (result: StartSsoConnectionResult): void => {
-    if (result.ok) return;
+    if (result.ok || result.failure === "cancelled") return;
 
     if (result.failure === "server_error") {
       toast.error(tErrors("title"), {

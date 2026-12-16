@@ -25,6 +25,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { UserCoverImage } from "@/components/user-cover-image";
 
 import type { UserImageEditor } from "./images/types";
@@ -616,105 +617,108 @@ export const ProfileContent = ({
           }
         >
           {/* Desktop card: actions, stats, aside and open About sections. */}
-          <div className="bg-card hidden flex-col overflow-hidden rounded-xl border shadow-lg shadow-black/10 lg:flex">
-            <div className="flex flex-col gap-4 p-4">
+          {restricted ? (
+            <Frame>
+              <FramePanel className="p-4 sm:p-7">{restricted}</FramePanel>
               {action ? (
-                <div className="flex flex-wrap items-center gap-2">
+                <FrameFooter className="hidden flex-wrap items-center gap-2 lg:flex">
                   {action}
-                </div>
+                </FrameFooter>
               ) : null}
-              {restricted ?? (
-                <>
+            </Frame>
+          ) : (
+            <>
+              <div className="bg-card hidden flex-col overflow-hidden rounded-xl border shadow-lg shadow-black/10 lg:flex">
+                <div className="flex flex-col gap-4 p-4">
+                  {action ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {action}
+                    </div>
+                  ) : null}
                   {statCells}
                   {aside && !wide ? aside : null}
-                </>
-              )}
-            </div>
-            {compact ? null : (
-              <div className="has-[>div>*]:border-t">
-                <AboutSections
-                  includeAbout={false}
-                  presence={presence}
-                  sidebar={sidebar}
-                  user={user}
-                />
+                </div>
+                {compact ? null : (
+                  <div className="has-[>div>*]:border-t">
+                    <AboutSections
+                      includeAbout={false}
+                      presence={presence}
+                      sidebar={sidebar}
+                      user={user}
+                    />
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Mobile: restricted notice OR borderless hairline stats + warnings + swipeable About drawer. */}
-          {restricted ? (
-            <div className="bg-card rounded-xl border p-4 lg:hidden">
-              {restricted}
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3 lg:hidden">
-              <div className="border-y py-3">{statCells}</div>
-              {aside && !wide ? aside : null}
-              {compact ? null : (
-                <Drawer onOpenChange={setAboutOpen} open={aboutOpen}>
-                  <DrawerTrigger asChild>
-                    <button
-                      className="bg-card hover:bg-muted/50 ease-fluid focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-start transition-[background-color,scale] duration-150 outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none"
-                      type="button"
+              {/* Mobile stats, warnings and About drawer. */}
+              <div className="flex flex-col gap-3 lg:hidden">
+                <div className="border-y py-3">{statCells}</div>
+                {aside && !wide ? aside : null}
+                {compact ? null : (
+                  <Drawer onOpenChange={setAboutOpen} open={aboutOpen}>
+                    <DrawerTrigger asChild>
+                      <button
+                        className="bg-card hover:bg-muted/50 ease-fluid focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-start transition-[background-color,scale] duration-150 outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none"
+                        type="button"
+                      >
+                        <span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg">
+                          <InfoIcon aria-hidden="true" className="size-4" />
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="text-foreground text-sm font-medium">
+                            {t("about_toggle", { name: user.name })}
+                          </span>
+                          <span className="text-muted-foreground truncate text-xs">
+                            {t("about_toggle_desc")}
+                          </span>
+                        </span>
+                        <ChevronRightIcon
+                          aria-hidden="true"
+                          className="text-muted-foreground size-4 shrink-0"
+                        />
+                      </button>
+                    </DrawerTrigger>
+                    <DrawerContent
+                      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
                     >
-                      <span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg">
-                        <InfoIcon aria-hidden="true" className="size-4" />
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-foreground text-sm font-medium">
-                          {t("about_toggle", { name: user.name })}
+                      <DrawerHeader className="flex-row items-center gap-3 border-b text-start group-data-[swipe-direction=down]/drawer-content:text-start">
+                        <span className="relative inline-flex size-fit shrink-0">
+                          <Avatar
+                            alt=""
+                            className="ring-popover size-10 rounded-full ring-2"
+                            size={40}
+                            user={user}
+                          />
+                          <AvatarPresenceDot
+                            dotSize={11}
+                            presence={presenceData}
+                            ringClassName="ring-popover"
+                          />
                         </span>
-                        <span className="text-muted-foreground truncate text-xs">
-                          {t("about_toggle_desc")}
-                        </span>
-                      </span>
-                      <ChevronRightIcon
-                        aria-hidden="true"
-                        className="text-muted-foreground size-4 shrink-0"
-                      />
-                    </button>
-                  </DrawerTrigger>
-                  <DrawerContent
-                    style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-                  >
-                    <DrawerHeader className="flex-row items-center gap-3 border-b text-start group-data-[swipe-direction=down]/drawer-content:text-start">
-                      <span className="relative inline-flex size-fit shrink-0">
-                        <Avatar
-                          alt=""
-                          className="ring-popover size-10 rounded-full ring-2"
-                          size={40}
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <DrawerTitle className="truncate text-base font-semibold">
+                            {user.name}
+                          </DrawerTitle>
+                          <DrawerDescription className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="truncate">@{user.nameCode}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="sr-only">{t("role")}: </span>
+                            <RoleFormat role={user.role} />
+                          </DrawerDescription>
+                        </div>
+                      </DrawerHeader>
+                      <div className="max-h-[65dvh] overflow-y-auto">
+                        <AboutSections
+                          presence={presence}
+                          sidebar={sidebar}
                           user={user}
                         />
-                        <AvatarPresenceDot
-                          dotSize={11}
-                          presence={presenceData}
-                          ringClassName="ring-popover"
-                        />
-                      </span>
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <DrawerTitle className="truncate text-base font-semibold">
-                          {user.name}
-                        </DrawerTitle>
-                        <DrawerDescription className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="truncate">@{user.nameCode}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="sr-only">{t("role")}: </span>
-                          <RoleFormat role={user.role} />
-                        </DrawerDescription>
                       </div>
-                    </DrawerHeader>
-                    <div className="max-h-[65dvh] overflow-y-auto">
-                      <AboutSections
-                        presence={presence}
-                        sidebar={sidebar}
-                        user={user}
-                      />
-                    </div>
-                  </DrawerContent>
-                </Drawer>
-              )}
-            </div>
+                    </DrawerContent>
+                  </Drawer>
+                )}
+              </div>
+            </>
           )}
         </aside>
 

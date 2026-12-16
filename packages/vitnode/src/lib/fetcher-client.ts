@@ -9,6 +9,7 @@ import type {
 } from "./fetcher/types";
 
 import { coreFetcher } from "./fetcher/core";
+import { withIdentityConfirmation } from "./fetcher/identity-confirmation";
 import { isRateLimited, notifyRateLimited } from "./fetcher/rate-limit";
 import { rawApiFetch } from "./fetcher/raw";
 
@@ -43,7 +44,10 @@ export type FetcherClientOptions = Omit<
  * TanStack Start uses `fetcher` from `@vitnode/core/tanstack/fetcher`.
  *
  * Sends `credentials: "include"` (the API may live on another origin) and
- * dispatches a `vitnode:rate-limit` window event on a `429`.
+ * dispatches a `vitnode:rate-limit` window event on a `429`. When a sensitive
+ * route asks the member to confirm it is them, the "Confirm it's you" dialog
+ * opens and the request is sent again; if they cancel, the `403` is returned
+ * and `isIdentityConfirmationCancelled` is `true` for it.
  *
  * Resolves with the `Response` for every status except `500` - check `res.ok`
  * or `res.status` before reading the body; any other `4xx` or `5xx` is also
@@ -74,17 +78,21 @@ export async function fetcherClient<
     additionalHeaders[CAPTCHA_TOKEN_HEADER] = captchaToken;
   }
 
-  const response = await coreFetcher<P, M, Path, Method>({
-    additionalHeaders,
-    args,
-    formData,
-    method,
-    module,
-    options: { credentials: "include", ...options },
-    path,
-    plugin,
-    withPagination,
-  } as FetcherCall<P, M, Path, Method, FetcherRequestOptions>);
+  const response = await withIdentityConfirmation(
+    { module, path },
+    async () =>
+      await coreFetcher<P, M, Path, Method>({
+        additionalHeaders,
+        args,
+        formData,
+        method,
+        module,
+        options: { credentials: "include", ...options },
+        path,
+        plugin,
+        withPagination,
+      } as FetcherCall<P, M, Path, Method, FetcherRequestOptions>),
+  );
 
   if (isRateLimited(response)) {
     notifyRateLimited(response);
@@ -115,16 +123,20 @@ export type UniversalRawFetchArgs = Omit<
  *
  * `credentials: "include"` for the reason `fetcherClient` has it: the API's
  * origin may be a separate host, and a cross-origin `fetch` sends no cookie
- * without it.
+ * without it. Asks to confirm it is the member like `fetcherClient` does.
  */
 export const rawFetcherClient = async ({
   options,
   ...args
 }: UniversalRawFetchArgs): Promise<Response> =>
-  await rawApiFetch({
-    ...args,
-    options: { credentials: "include", ...options },
-  });
+  await withIdentityConfirmation(
+    args,
+    async () =>
+      await rawApiFetch({
+        ...args,
+        options: { credentials: "include", ...options },
+      }),
+  );
 
 /** The {@link UniversalFetcher} of untyped calls. See {@link rawFetcherClient}. */
 export type UniversalRawFetcher = typeof rawFetcherClient;

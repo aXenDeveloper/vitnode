@@ -26,6 +26,7 @@ const tableByType = {
 } as const;
 
 export const deleteStaffAdminRoute = buildRoute({
+  confirmIdentity: true,
   route: {
     method: "delete",
     description: "Remove a staff entry (Admin only)",

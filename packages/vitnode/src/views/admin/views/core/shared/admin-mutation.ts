@@ -1,4 +1,8 @@
+import { isIdentityConfirmationCancelled } from "@/lib/fetcher/identity-confirmation";
+
 export interface AdminMutationError {
+  /** See {@link isAdminConfirmationCancelled}. */
+  cancelled?: true;
   message?: string;
   status: number;
 }
@@ -33,6 +37,14 @@ export const adminErrorBodyOf = <TBody extends { code: string }>(
   }
 };
 
+/**
+ * Whether the admin closed the "confirm it's you" dialog, so the request was
+ * never carried out. Leave the form as it is and show no error.
+ */
+export const isAdminConfirmationCancelled = ({
+  cancelled,
+}: AdminMutationError): boolean => cancelled === true;
+
 const readErrorMessage = async (
   response: Response,
 ): Promise<string | undefined> => {
@@ -60,6 +72,9 @@ export const runAdminApiMutation = async <TData>({
     if (response.status !== expected) {
       return {
         error: {
+          ...(isIdentityConfirmationCancelled(response)
+            ? { cancelled: true as const }
+            : {}),
           message: await readErrorMessage(response),
           status: response.status,
         },

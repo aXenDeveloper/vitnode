@@ -148,6 +148,11 @@ The rules are per-provider, because they are only true per-provider:
       description: "Domain attribute of the auth cookies, to share a session across subdomains. Unset means host-only cookies, which is right for most installs.",
       type: "string",
     },
+    twoFactor: {
+      default: "{ passkeysCount: true, requireForAdmins: false }",
+      description: "Who must use two-factor sign-in, and whether a passkey counts as it. See /docs/dev/working-with-users/two-factor-policy.",
+      type: "{ passkeysCount?: boolean; requireForAdmins?: boolean }",
+    },
     ssoAdapters: {
       default: "[]",
       description: "Single sign-on adapters. See /docs/dev/sso.",

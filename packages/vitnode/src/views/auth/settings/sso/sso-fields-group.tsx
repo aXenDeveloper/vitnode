@@ -2,7 +2,7 @@ import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 import type React from "react";
 
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
-import { cn } from "cn";
+import { ImageIcon, UserRoundIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -14,11 +14,7 @@ import {
 import type { SaveSsoPreferences } from "./sso-connections-mutations";
 import type { SsoConnectionsApi } from "./sso-connections-query";
 
-import {
-  SETTINGS_ROW,
-  SETTINGS_ROW_LABEL,
-  SettingsGroup,
-} from "../settings-group";
+import { SettingsGroup, SettingsRow } from "../settings-group";
 import { sourceOptionsFor } from "./profile-field-state";
 
 const MANUAL = "manual";
@@ -130,16 +126,14 @@ export const SsoFieldsGroup = ({
         const current = data.sources[field];
 
         return (
-          <li
-            className={cn(SETTINGS_ROW, "flex-wrap sm:flex-nowrap")}
+          <SettingsRow
+            description={<CurrentValue field={field} profile={profile} />}
+            icon={field === "avatar" ? ImageIcon : UserRoundIcon}
             key={field}
+            label={t(`fields.${field}`)}
+            labelFor={selectId}
+            stacked
           >
-            <label className={SETTINGS_ROW_LABEL} htmlFor={selectId}>
-              {t(`fields.${field}`)}
-            </label>
-            <div className="flex min-w-0 flex-1 items-center text-sm">
-              <CurrentValue field={field} profile={profile} />
-            </div>
             <NativeSelect
               className="w-full sm:w-48"
               id={selectId}
@@ -161,7 +155,7 @@ export const SsoFieldsGroup = ({
                 </NativeSelectOption>
               ))}
             </NativeSelect>
-          </li>
+          </SettingsRow>
         );
       })}
     </SettingsGroup>

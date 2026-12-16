@@ -109,13 +109,16 @@ while the envelope's `pluginId` names the content type's owner (see
 
 ## Core events (`@vitnode/core`)
 
-Twenty-three names. The `user.*` definitions are exported from
+Twenty-seven names. The `user.*` definitions are exported from
 `@vitnode/api/events/users` (`userCreatedEvent`, `userUpdatedEvent`,
 `userDeletedEvent`, `userDeletionRequestedEvent`,
 `userDeletionCancelledEvent`, `userEmailVerifiedEvent`, `userPasswordUpdatedEvent`,
 `userSessionsRevokedEvent`, `userSsoLinkedEvent`, `userSsoUnlinkedEvent`,
 `userSsoPreferencesUpdatedEvent`, `userSsoProfileSyncedEvent`,
 `userPasskeyCreatedEvent`, `userPasskeyUpdatedEvent`, `userPasskeyDeletedEvent`,
+`userMfaEnabledEvent`, `userMfaDisabledEvent`,
+`userMfaRecoveryCodesRegeneratedEvent`, `userMfaRecoveryCodeUsedEvent`,
+`userMfaAppChangedEvent`,
 `userAvatarUpdatedEvent`, `userCoverUpdatedEvent`, `userFollowedEvent`,
 `userUnfollowedEvent`), `file.editor.uploaded` from
 `@vitnode/api/events/files` (`fileEditorUploadedEvent`) and `role.*` from
@@ -123,31 +126,36 @@ Twenty-three names. The `user.*` definitions are exported from
 `roleDeletedEvent`). Every one fires **after** the write it describes has
 committed.
 
-| Event                          | Payload                                   | Fires when                                                                                                                                                                                 |
-| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `user.created`                 | `{ userId, email, name, emailVerified }`  | A user row is inserted - public sign-up, AdminCP creation, or SSO sign-up                                                                                                                  |
-| `user.updated`                 | `{ userId, email, name }`                 | A user is edited in the AdminCP, or a member saves their own profile, time zone or **Browse anonymously** in **Settings → Overview**, or their follower settings in **Settings → Privacy** |
-| `user.deletion.requested`      | `{ userId, scheduledAt, source }`         | An [account deletion](/docs/dev/working-with-users/account-deletion) is scheduled by the member in **Settings → Privacy & data** or by staff                                               |
-| `user.deletion.cancelled`      | `{ userId }`                              | The member or staff cancel a pending deletion                                                                                                                                              |
-| `user.deleted`                 | `{ userId, email }`                       | An account was erased, after every plugin's `personalData.erase` ran and the account row was deleted                                                                                       |
-| `user.email.verified`          | `{ userId, email }`                       | An address is [confirmed](/docs/dev/working-with-users/email-verification) - by its link, a completed reset, or by staff                                                                   |
-| `user.password.updated`        | `{ userId }`                              | A password is set - by a member completing a reset, or by staff on the AdminCP user page                                                                                                   |
-| `user.sessions.revoked`        | `{ userId, deviceId, sessions }`          | A user is signed out remotely - one device or all of them, by the member or by staff, or after a password change                                                                           |
-| `user.sso.linked`              | `{ userId, email, providerId }`           | An SSO identity is linked to an existing account - at login with its password, or from **Settings → Connected accounts**                                                                   |
-| `user.sso.unlinked`            | `{ userId, providerId }`                  | A provider is disconnected - by the member in **Settings → Connected accounts**, or by staff in the AdminCP                                                                                |
-| `user.sso.preferences_updated` | `{ userId, sources, sync }`               | Profile-field sources or sync-on-sign-in settings are saved - by the member or by staff                                                                                                    |
-| `user.sso.profile_synced`      | `{ userId, providerId, fields, trigger }` | Profile fields were copied from a provider - by **Sync now**, **Import** or an opted-in sign-in                                                                                            |
-| `user.passkey.created`         | `{ userId, passkeyId }`                   | A member adds a [passkey](/docs/dev/passkeys) in **Settings → Security**                                                                                                                   |
-| `user.passkey.updated`         | `{ userId, passkeyId, name }`             | A passkey is renamed - by its owner or by staff                                                                                                                                            |
-| `user.passkey.deleted`         | `{ userId, passkeyId }`                   | A passkey is removed - by its owner or by staff                                                                                                                                            |
-| `user.avatar.updated`          | `{ userId, fileId }`                      | An avatar is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                                                                |
-| `user.cover.updated`           | `{ userId, fileId }`                      | A profile cover is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                                                          |
-| `user.followed`                | `{ followerId, followingId }`             | A member starts [following another member](/docs/content-engine/member-follows) - a first follow or a refollow                                                                             |
-| `user.unfollowed`              | `{ followerId, followingId }`             | A member stops following another member                                                                                                                                                    |
-| `file.editor.uploaded`         | `{ fileId, userId, kind }`                | An image, video or attachment is dropped, pasted or inserted into an [editor that allows uploads](/docs/ui/editor#images-and-files)                                                        |
-| `role.created`                 | `{ roleId }`                              | A role is created in the AdminCP                                                                                                                                                           |
-| `role.updated`                 | `{ roleId }`                              | A role is edited in the AdminCP                                                                                                                                                            |
-| `role.deleted`                 | `{ roleId }`                              | A role is deleted in the AdminCP                                                                                                                                                           |
+| Event                                 | Payload                                   | Fires when                                                                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `user.created`                        | `{ userId, email, name, emailVerified }`  | A user row is inserted - public sign-up, AdminCP creation, or SSO sign-up                                                                                                                  |
+| `user.updated`                        | `{ userId, email, name }`                 | A user is edited in the AdminCP, or a member saves their own profile, time zone or **Browse anonymously** in **Settings → Overview**, or their follower settings in **Settings → Privacy** |
+| `user.deletion.requested`             | `{ userId, scheduledAt, source }`         | An [account deletion](/docs/dev/working-with-users/account-deletion) is scheduled by the member in **Settings → Privacy & data** or by staff                                               |
+| `user.deletion.cancelled`             | `{ userId }`                              | The member or staff cancel a pending deletion                                                                                                                                              |
+| `user.deleted`                        | `{ userId, email }`                       | An account was erased, after every plugin's `personalData.erase` ran and the account row was deleted                                                                                       |
+| `user.email.verified`                 | `{ userId, email }`                       | An address is [confirmed](/docs/dev/working-with-users/email-verification) - by its link, a completed reset, or by staff                                                                   |
+| `user.password.updated`               | `{ userId }`                              | A password is set - by a member completing a reset, or by staff on the AdminCP user page                                                                                                   |
+| `user.sessions.revoked`               | `{ userId, deviceId, sessions }`          | A user is signed out remotely - one device or all of them, by the member or by staff, or after a password change                                                                           |
+| `user.sso.linked`                     | `{ userId, email, providerId }`           | An SSO identity is linked to an existing account - at login with its password, or from **Settings → Connected accounts**                                                                   |
+| `user.sso.unlinked`                   | `{ userId, providerId }`                  | A provider is disconnected - by the member in **Settings → Connected accounts**, or by staff in the AdminCP                                                                                |
+| `user.sso.preferences_updated`        | `{ userId, sources, sync }`               | Profile-field sources or sync-on-sign-in settings are saved - by the member or by staff                                                                                                    |
+| `user.sso.profile_synced`             | `{ userId, providerId, fields, trigger }` | Profile fields were copied from a provider - by **Sync now**, **Import** or an opted-in sign-in                                                                                            |
+| `user.passkey.created`                | `{ userId, passkeyId }`                   | A member adds a [passkey](/docs/dev/passkeys) in **Settings → Security**                                                                                                                   |
+| `user.passkey.updated`                | `{ userId, passkeyId, name }`             | A passkey is renamed - by its owner or by staff                                                                                                                                            |
+| `user.passkey.deleted`                | `{ userId, passkeyId }`                   | A passkey is removed - by its owner or by staff                                                                                                                                            |
+| `user.mfa.enabled`                    | `{ userId }`                              | A member turns on [two-factor sign-in](/docs/dev/working-with-users/two-factor) in **Settings → Security**                                                                                 |
+| `user.mfa.disabled`                   | `{ userId, source }`                      | Two-factor sign-in is turned off - by the member (`user`) or reset by staff (`admin`)                                                                                                      |
+| `user.mfa.recovery_codes.regenerated` | `{ userId }`                              | A member replaces their recovery codes; the old ones stop working                                                                                                                          |
+| `user.mfa.recovery_code.used`         | `{ userId, remaining }`                   | A recovery code is spent at sign-in, to confirm it's you or to turn two-factor sign-in off                                                                                                                      |
+| `user.mfa.app_changed`                | `{ userId }`                              | A member moves two-factor sign-in to another authenticator app with **Change app**                                                                                                         |
+| `user.avatar.updated`                 | `{ userId, fileId }`                      | An avatar is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                                                                |
+| `user.cover.updated`                  | `{ userId, fileId }`                      | A profile cover is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                                                          |
+| `user.followed`                       | `{ followerId, followingId }`             | A member starts [following another member](/docs/content-engine/member-follows) - a first follow or a refollow                                                                             |
+| `user.unfollowed`                     | `{ followerId, followingId }`             | A member stops following another member                                                                                                                                                    |
+| `file.editor.uploaded`                | `{ fileId, userId, kind }`                | An image, video or attachment is dropped, pasted or inserted into an [editor that allows uploads](/docs/ui/editor#images-and-files)                                                        |
+| `role.created`                        | `{ roleId }`                              | A role is created in the AdminCP                                                                                                                                                           |
+| `role.updated`                        | `{ roleId }`                              | A role is edited in the AdminCP                                                                                                                                                            |
+| `role.deleted`                        | `{ roleId }`                              | A role is deleted in the AdminCP                                                                                                                                                           |
 
 <Accordions>
 <Accordion title="user.created">
@@ -421,8 +429,11 @@ everywhere, so `user.sessions.revoked` follows right after.
   }}
 />
 
-**A listener would** email the account owner that their password changed, and
-use the envelope's `actor` to say whether they or an administrator did it.
+Core already sends the account owner a [security
+alert](/docs/dev/notifications/security-alerts).
+
+**A listener would** write a security log entry, and use the envelope's
+`actor` to say whether the owner or an administrator did it.
 
 </Accordion>
 <Accordion title="user.sessions.revoked">
@@ -759,13 +770,13 @@ Five names, exported from `@vitnode/api/events/spam`: `filterMatchedEvent`,
 `wordFilterDeletedEvent`. Core emits them with `pluginId: "@vitnode/core"`.
 See [Word filter](/docs/dev/moderation/word-filter).
 
-| Event                              | Payload                                                       | Fires when                                                                                                                                                                          |
-| ---------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `moderation.filter.matched`        | `{ action, contentTypeId, userId, filterIds, newMemberLink }` | A public write matched a word filter or a new-member link rule. `action` is `replace`, `moderate` or `reject`; `contentTypeId` is `profile` for a name or headline. Before the save |
-| `moderation.spammer.marked`        | `{ userId, sanctionId, markedById, hiddenCount }`             | A moderator marked a member as a spammer. `moderation.sanction.applied` (`source: "manual"`) fires too; `hiddenCount` posts are hidden by a background task afterwards              |
-| `moderation.word_filter.created`   | `{ filterId }`                                                | An admin adds a word filter - one event per filter an import adds                                                                                                                   |
-| `moderation.word_filter.updated`   | `{ filterId }`                                                | An admin edits a word filter - one event per filter a bulk action or an import changes                                                                                              |
-| `moderation.word_filter.deleted`   | `{ filterId }`                                                | An admin deletes a word filter - one event per filter a bulk delete removes                                                                                                         |
+| Event                            | Payload                                                       | Fires when                                                                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `moderation.filter.matched`      | `{ action, contentTypeId, userId, filterIds, newMemberLink }` | A public write matched a word filter or a new-member link rule. `action` is `replace`, `moderate` or `reject`; `contentTypeId` is `profile` for a name or headline. Before the save |
+| `moderation.spammer.marked`      | `{ userId, sanctionId, markedById, hiddenCount }`             | A moderator marked a member as a spammer. `moderation.sanction.applied` (`source: "manual"`) fires too; `hiddenCount` posts are hidden by a background task afterwards              |
+| `moderation.word_filter.created` | `{ filterId }`                                                | An admin adds a word filter - one event per filter an import adds                                                                                                                   |
+| `moderation.word_filter.updated` | `{ filterId }`                                                | An admin edits a word filter - one event per filter a bulk action or an import changes                                                                                              |
+| `moderation.word_filter.deleted` | `{ filterId }`                                                | An admin deletes a word filter - one event per filter a bulk delete removes                                                                                                         |
 
 **A listener would** alert a staff channel when a member is marked as a
 spammer, or count filtered posts per content type.

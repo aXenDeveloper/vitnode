@@ -8,17 +8,12 @@ import { z } from "zod";
 
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
-import { AutoForm } from "@/components/form/auto-form";
+import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { fetcherClient } from "@/lib/fetcher-client";
+import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import { invalidateModcp } from "../modcp/modcp-query";
 import {
@@ -133,41 +128,42 @@ export const MarkSpammerButton = ({
         {label ?? t("button")}
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-balance">
-              {t("title", { name })}
-            </DialogTitle>
-            <DialogDescription className="text-pretty">
-              {t("desc")}
-            </DialogDescription>
-          </DialogHeader>
-          <AutoForm
-            className="flex flex-col gap-4"
-            fields={[
-              {
-                id: "hideContent",
-                component: props => (
-                  <AutoFormSwitch
-                    {...props}
-                    description={t("hide_content_desc")}
-                    label={t("hide_content")}
-                  />
-                ),
-              },
-            ]}
-            formSchema={formSchema}
-            onSubmit={onSubmit}
-            submitButtonProps={{
-              children: (
+        <DialogContent framed>
+          <ModerationDialogCard
+            description={t("desc")}
+            icon={BanIcon}
+            title={t("title", { name })}
+          >
+            <AutoForm
+              className="flex flex-col gap-4"
+              fields={[
+                {
+                  id: "hideContent",
+                  component: props => (
+                    <AutoFormSwitch
+                      {...props}
+                      description={t("hide_content_desc")}
+                      label={t("hide_content")}
+                    />
+                  ),
+                },
+              ]}
+              formSchema={formSchema}
+              layout={({ hideContent }) => (
                 <>
-                  <BanIcon aria-hidden="true" />
-                  {t("submit")}
+                  {hideContent}
+                  <AutoFormSubmitButton
+                    className="w-full"
+                    variant="destructive"
+                  >
+                    <BanIcon aria-hidden />
+                    {t("submit")}
+                  </AutoFormSubmitButton>
                 </>
-              ),
-              variant: "destructive",
-            }}
-          />
+              )}
+              onSubmit={onSubmit}
+            />
+          </ModerationDialogCard>
         </DialogContent>
       </Dialog>
     </>

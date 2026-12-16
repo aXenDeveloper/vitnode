@@ -1,21 +1,17 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
 import { Link, useRouterState } from "@tanstack/react-router";
-import { FlagIcon } from "lucide-react";
+import { FlagIcon, LogInIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { ReportPreview } from "@/views/moderation/report/report-dialog-content";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
+import { ReasonSkeleton } from "@/views/moderation/report/reason-skeleton";
 
 import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
@@ -82,15 +78,18 @@ const ReportDialogInner = ({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="gap-0 p-0 sm:max-w-md">
+      <DialogContent framed>
         {signedIn ? (
           <React.Suspense
             fallback={
-              <div className="flex flex-col gap-5 p-6">
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-16 w-full" />
-                <Skeleton className="h-40 w-full" />
-              </div>
+              <ModerationDialogCard
+                description={null}
+                icon={FlagIcon}
+                title={t("pick_title", { type: typeLabel })}
+              >
+                {preview ? <Skeleton className="h-16 w-full" /> : null}
+                <ReasonSkeleton />
+              </ModerationDialogCard>
             }
           >
             <ReportDialogContent
@@ -107,25 +106,20 @@ const ReportDialogInner = ({
             />
           </React.Suspense>
         ) : (
-          <div className="flex flex-col gap-4 p-6">
-            <DialogHeader>
-              <DialogTitle className="pe-10 text-balance">
-                {t("title", { type: typeLabel })}
-              </DialogTitle>
-              <DialogDescription className="text-pretty">
-                {t("signed_out")}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex justify-end">
-              <Link
-                className={buttonVariants()}
-                search={{ returnTo }}
-                to={LOGIN_PATH}
-              >
-                {t("sign_in")}
-              </Link>
-            </div>
-          </div>
+          <ModerationDialogCard
+            description={t("signed_out")}
+            icon={FlagIcon}
+            title={t("title", { type: typeLabel })}
+          >
+            <Link
+              className={buttonVariants({ className: "w-full" })}
+              search={{ returnTo }}
+              to={LOGIN_PATH}
+            >
+              <LogInIcon aria-hidden />
+              {t("sign_in")}
+            </Link>
+          </ModerationDialogCard>
         )}
       </DialogContent>
     </Dialog>

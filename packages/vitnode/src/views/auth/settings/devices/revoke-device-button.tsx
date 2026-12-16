@@ -1,4 +1,4 @@
-import { LogOutIcon } from "lucide-react";
+import { LogOutIcon, MonitorXIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -33,7 +33,7 @@ export const RevokeDeviceButton = ({
       <Tooltip>
         <ConfirmActionAlertDialog
           description={t("desc", { os })}
-          icon={<LogOutIcon />}
+          icon={<MonitorXIcon aria-hidden />}
           onSubmit={async ({ onClose }) => {
             const result = await onRevoke({ publicId });
 
