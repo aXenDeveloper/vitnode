@@ -76,6 +76,8 @@ export const ErrorContent = ({
         <div className="flex min-w-0 flex-col items-center gap-5 px-4 py-8 text-center wrap-anywhere @lg:gap-7 @lg:p-12">
           <ErrorMark code={code} />
           <div className="flex flex-col gap-2">
+            {/* `render` puts the text inside the heading. */}
+            {/* react-doctor-disable-next-line react-doctor/heading-has-content */}
             <FrameTitle className="text-3xl @lg:text-4xl" render={<h1 />}>
               <span className="sr-only">{code}</span> {title}
             </FrameTitle>

@@ -75,6 +75,8 @@ export const SettingsGroup = ({
                   tone === "danger" && "text-destructive",
                 )}
                 id={titleId}
+                // `render` puts the text inside the heading.
+                // react-doctor-disable-next-line react-doctor/heading-has-content
                 render={inline ? <h3 /> : <h2 />}
               >
                 {title}

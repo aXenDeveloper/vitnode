@@ -64,6 +64,8 @@ export const SiteOfflineContent = ({
           <div className="flex flex-col items-center gap-3 text-center wrap-anywhere">
             <WrenchIcon aria-hidden className="text-muted-foreground size-10" />
             <div className="flex w-full flex-col gap-1">
+              {/* `render` puts the text inside the heading. */}
+              {/* react-doctor-disable-next-line react-doctor/heading-has-content */}
               <FrameTitle className="text-2xl" render={<h1 />}>
                 <span className="sr-only">{t("badge")}. </span>
                 {t("title")}

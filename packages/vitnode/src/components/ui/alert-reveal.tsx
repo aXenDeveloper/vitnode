@@ -29,6 +29,8 @@ export interface AlertRevealProps {
 
 const RevealedAlert = ({ children, className, shakeKey }: AlertRevealProps) => {
   const shouldReduceMotion = useReducedMotion();
+  // Kept from the first render: only that shake waits for the alert to open.
+  // react-doctor-disable-next-line react-doctor/no-derived-useState
   const [firstShakeKey] = React.useState(shakeKey);
   const canShake = shakeKey !== undefined && !shouldReduceMotion;
 
