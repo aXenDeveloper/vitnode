@@ -5,11 +5,7 @@ import { z } from "zod";
 
 import type { AdminReauthRequest } from "@/lib/fetcher/admin-reauth";
 
-import {
-  AutoForm,
-  AutoFormSubmitButton,
-  setFormFieldError,
-} from "@/components/form/auto-form";
+import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -261,10 +257,9 @@ export const AdminReauthDialog = ({
                   args: { body: { password } },
                 }),
               );
-              if (!settle(answer) && answer.kind === "failed") {
-                form.setFieldValue("password", "");
-                setFormFieldError(form, "password", t("failed"));
-              }
+              // Clear the password without flagging the now-empty field:
+              // the alert above already says what went wrong, once.
+              if (!settle(answer) && answer.kind === "failed") form.reset();
             }}
           />
         )}
