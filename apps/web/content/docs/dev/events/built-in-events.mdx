@@ -123,31 +123,31 @@ Twenty-three names. The `user.*` definitions are exported from
 `roleDeletedEvent`). Every one fires **after** the write it describes has
 committed.
 
-| Event                          | Payload                                   | Fires when                                                                                                                                   |
-| ------------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `user.created`                 | `{ userId, email, name, emailVerified }`  | A user row is inserted - public sign-up, AdminCP creation, or SSO sign-up                                                                    |
+| Event                          | Payload                                   | Fires when                                                                                                                                                                                 |
+| ------------------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `user.created`                 | `{ userId, email, name, emailVerified }`  | A user row is inserted - public sign-up, AdminCP creation, or SSO sign-up                                                                                                                  |
 | `user.updated`                 | `{ userId, email, name }`                 | A user is edited in the AdminCP, or a member saves their own profile, time zone or **Browse anonymously** in **Settings → Overview**, or their follower settings in **Settings → Privacy** |
-| `user.deletion.requested`      | `{ userId, scheduledAt, source }`         | An [account deletion](/docs/dev/working-with-users/account-deletion) is scheduled by the member in **Settings → Privacy & data** or by staff |
-| `user.deletion.cancelled`      | `{ userId }`                              | The member or staff cancel a pending deletion                                                                                                |
-| `user.deleted`                 | `{ userId, email }`                       | An account was erased, after every plugin's `personalData.erase` ran and the account row was deleted                                         |
-| `user.email.verified`          | `{ userId, email }`                       | An address is [confirmed](/docs/dev/working-with-users/email-verification) - by its link, a completed reset, or by staff                     |
-| `user.password.updated`        | `{ userId }`                              | A password is set - by a member completing a reset, or by staff on the AdminCP user page                                                     |
-| `user.sessions.revoked`        | `{ userId, deviceId, sessions }`          | A user is signed out remotely - one device or all of them, by the member or by staff, or after a password change                             |
-| `user.sso.linked`              | `{ userId, email, providerId }`           | An SSO identity is linked to an existing account - at login with its password, or from **Settings → Connected accounts**                     |
-| `user.sso.unlinked`            | `{ userId, providerId }`                  | A provider is disconnected - by the member in **Settings → Connected accounts**, or by staff in the AdminCP                                  |
-| `user.sso.preferences_updated` | `{ userId, sources, sync }`               | Profile-field sources or sync-on-sign-in settings are saved - by the member or by staff                                                      |
-| `user.sso.profile_synced`      | `{ userId, providerId, fields, trigger }` | Profile fields were copied from a provider - by **Sync now**, **Import** or an opted-in sign-in                                              |
-| `user.passkey.created`         | `{ userId, passkeyId }`                   | A member adds a [passkey](/docs/dev/passkeys) in **Settings → Security**                                                                     |
-| `user.passkey.updated`         | `{ userId, passkeyId, name }`             | A passkey is renamed - by its owner or by staff                                                                                              |
-| `user.passkey.deleted`         | `{ userId, passkeyId }`                   | A passkey is removed - by its owner or by staff                                                                                              |
-| `user.avatar.updated`          | `{ userId, fileId }`                      | An avatar is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                  |
-| `user.cover.updated`           | `{ userId, fileId }`                      | A profile cover is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                            |
-| `user.followed`                | `{ followerId, followingId }`             | A member starts [following another member](/docs/content-engine/member-follows) - a first follow or a refollow                              |
-| `user.unfollowed`              | `{ followerId, followingId }`             | A member stops following another member                                                                                                      |
-| `file.editor.uploaded`         | `{ fileId, userId, kind }`                | An image, video or attachment is dropped, pasted or inserted into an [editor that allows uploads](/docs/ui/editor#images-and-files)          |
-| `role.created`                 | `{ roleId }`                              | A role is created in the AdminCP                                                                                                             |
-| `role.updated`                 | `{ roleId }`                              | A role is edited in the AdminCP                                                                                                              |
-| `role.deleted`                 | `{ roleId }`                              | A role is deleted in the AdminCP                                                                                                             |
+| `user.deletion.requested`      | `{ userId, scheduledAt, source }`         | An [account deletion](/docs/dev/working-with-users/account-deletion) is scheduled by the member in **Settings → Privacy & data** or by staff                                               |
+| `user.deletion.cancelled`      | `{ userId }`                              | The member or staff cancel a pending deletion                                                                                                                                              |
+| `user.deleted`                 | `{ userId, email }`                       | An account was erased, after every plugin's `personalData.erase` ran and the account row was deleted                                                                                       |
+| `user.email.verified`          | `{ userId, email }`                       | An address is [confirmed](/docs/dev/working-with-users/email-verification) - by its link, a completed reset, or by staff                                                                   |
+| `user.password.updated`        | `{ userId }`                              | A password is set - by a member completing a reset, or by staff on the AdminCP user page                                                                                                   |
+| `user.sessions.revoked`        | `{ userId, deviceId, sessions }`          | A user is signed out remotely - one device or all of them, by the member or by staff, or after a password change                                                                           |
+| `user.sso.linked`              | `{ userId, email, providerId }`           | An SSO identity is linked to an existing account - at login with its password, or from **Settings → Connected accounts**                                                                   |
+| `user.sso.unlinked`            | `{ userId, providerId }`                  | A provider is disconnected - by the member in **Settings → Connected accounts**, or by staff in the AdminCP                                                                                |
+| `user.sso.preferences_updated` | `{ userId, sources, sync }`               | Profile-field sources or sync-on-sign-in settings are saved - by the member or by staff                                                                                                    |
+| `user.sso.profile_synced`      | `{ userId, providerId, fields, trigger }` | Profile fields were copied from a provider - by **Sync now**, **Import** or an opted-in sign-in                                                                                            |
+| `user.passkey.created`         | `{ userId, passkeyId }`                   | A member adds a [passkey](/docs/dev/passkeys) in **Settings → Security**                                                                                                                   |
+| `user.passkey.updated`         | `{ userId, passkeyId, name }`             | A passkey is renamed - by its owner or by staff                                                                                                                                            |
+| `user.passkey.deleted`         | `{ userId, passkeyId }`                   | A passkey is removed - by its owner or by staff                                                                                                                                            |
+| `user.avatar.updated`          | `{ userId, fileId }`                      | An avatar is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                                                                |
+| `user.cover.updated`           | `{ userId, fileId }`                      | A profile cover is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                                                          |
+| `user.followed`                | `{ followerId, followingId }`             | A member starts [following another member](/docs/content-engine/member-follows) - a first follow or a refollow                                                                             |
+| `user.unfollowed`              | `{ followerId, followingId }`             | A member stops following another member                                                                                                                                                    |
+| `file.editor.uploaded`         | `{ fileId, userId, kind }`                | An image, video or attachment is dropped, pasted or inserted into an [editor that allows uploads](/docs/ui/editor#images-and-files)                                                        |
+| `role.created`                 | `{ roleId }`                              | A role is created in the AdminCP                                                                                                                                                           |
+| `role.updated`                 | `{ roleId }`                              | A role is edited in the AdminCP                                                                                                                                                            |
+| `role.deleted`                 | `{ roleId }`                              | A role is deleted in the AdminCP                                                                                                                                                           |
 
 <Accordions>
 <Accordion title="user.created">
@@ -752,6 +752,24 @@ visibility service as the AdminCP.
 **A listener would** notify a staff channel when a report arrives, or keep a
 per-moderator count of resolved reports.
 
+## Word filter and anti-spam events
+
+Five names, exported from `@vitnode/api/events/spam`: `filterMatchedEvent`,
+`spammerMarkedEvent`, `wordFilterCreatedEvent`, `wordFilterUpdatedEvent` and
+`wordFilterDeletedEvent`. Core emits them with `pluginId: "@vitnode/core"`.
+See [Word filter](/docs/dev/moderation/word-filter).
+
+| Event                              | Payload                                                       | Fires when                                                                                                                                                                          |
+| ---------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `moderation.filter.matched`        | `{ action, contentTypeId, userId, filterIds, newMemberLink }` | A public write matched a word filter or a new-member link rule. `action` is `replace`, `moderate` or `reject`; `contentTypeId` is `profile` for a name or headline. Before the save |
+| `moderation.spammer.marked`        | `{ userId, sanctionId, markedById, hiddenCount }`             | A moderator marked a member as a spammer. `moderation.sanction.applied` (`source: "manual"`) fires too; `hiddenCount` posts are hidden by a background task afterwards              |
+| `moderation.word_filter.created`   | `{ filterId }`                                                | An admin adds a word filter - one event per filter an import adds                                                                                                                   |
+| `moderation.word_filter.updated`   | `{ filterId }`                                                | An admin edits a word filter - one event per filter a bulk action or an import changes                                                                                              |
+| `moderation.word_filter.deleted`   | `{ filterId }`                                                | An admin deletes a word filter - one event per filter a bulk delete removes                                                                                                         |
+
+**A listener would** alert a staff channel when a member is marked as a
+spammer, or count filtered posts per content type.
+
 ## AI events
 
 `aiRunCompletedEvent` and `aiRunFailedEvent` are exported from
@@ -878,9 +896,9 @@ One name, exported from `@vitnode/api/events/site` as
 `siteSettingsUpdatedEvent`. It fires **after** the save has committed and the
 cached settings are expired.
 
-| Event                   | Payload                       | Fires when                                                       |
-| ----------------------- | ----------------------------- | ---------------------------------------------------------------- |
-| `site.settings.updated` | `{ revision, updatedById }`   | An admin saves a change in **AdminCP → System → General**        |
+| Event                   | Payload                     | Fires when                                                |
+| ----------------------- | --------------------------- | --------------------------------------------------------- |
+| `site.settings.updated` | `{ revision, updatedById }` | An admin saves a change in **AdminCP → System → General** |
 
 <Accordions>
 <Accordion title="site.settings.updated">
@@ -892,7 +910,8 @@ fire it. The payload carries no values: read them from
 <TypeTable
   type={{
     revision: {
-      description: 'The settings revision this save stored. It grows by one with every save.',
+      description:
+        'The settings revision this save stored. It grows by one with every save.',
       type: 'number',
     },
     updatedById: {
@@ -914,8 +933,8 @@ One name, exported from `@vitnode/api/events/site` as
 `siteNavigationUpdatedEvent`. It fires **after** the save has committed and the
 cached menus and every cached page that rendered them are expired.
 
-| Event                     | Payload                           | Fires when                                                   |
-| ------------------------- | --------------------------------- | ------------------------------------------------------------ |
+| Event                     | Payload                           | Fires when                                                    |
+| ------------------------- | --------------------------------- | ------------------------------------------------------------- |
 | `site.navigation.updated` | `{ revision, mode, updatedById }` | An admin saves the menus in **AdminCP → System → Navigation** |
 
 <Accordions>
@@ -929,11 +948,13 @@ payload carries no menus: read them from
 <TypeTable
   type={{
     revision: {
-      description: 'The navigation revision this save stored. It grows by one with every save, a restore included.',
+      description:
+        'The navigation revision this save stored. It grows by one with every save, a restore included.',
       type: 'number',
     },
     mode: {
-      description: '`override` when menus were published, `inherit` when the site went back to the menus in `vitnode.config.ts`.',
+      description:
+        '`override` when menus were published, `inherit` when the site went back to the menus in `vitnode.config.ts`.',
       type: '"inherit" | "override"',
     },
     updatedById: {
@@ -956,12 +977,12 @@ Four names, exported from `@vitnode/api/events/legal` as
 and `legalPrivacyNoticeDismissedEvent`. Each fires **after** its write has
 committed. See [Legal documents](/docs/dev/legal).
 
-| Event                            | Payload                                                                         | Fires when                                                               |
-| -------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `legal.draft.saved`              | `{ kind, revision, updatedById }`                                               | An admin saves a draft in **AdminCP → System → Legal documents**         |
+| Event                            | Payload                                                                                   | Fires when                                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `legal.draft.saved`              | `{ kind, revision, updatedById }`                                                         | An admin saves a draft in **AdminCP → System → Legal documents**                              |
 | `legal.version.announced`        | `{ kind, versionId, version, action, announcedAt, effectiveAt, publishedById, replaced }` | An admin announces a Terms of Service or Privacy Policy version, or replaces the upcoming one |
-| `legal.terms.accepted`           | `{ userId, versionId, version, languageCode, source }`                          | A member accepts a Terms version, at sign-up or on the acceptance screen |
-| `legal.privacy_notice.dismissed` | `{ userId, versionId, version }`                                                | A member dismisses the notice of a Privacy Policy version                |
+| `legal.terms.accepted`           | `{ userId, versionId, version, languageCode, source }`                                    | A member accepts a Terms version, at sign-up or on the acceptance screen                      |
+| `legal.privacy_notice.dismissed` | `{ userId, versionId, version }`                                                          | A member dismisses the notice of a Privacy Policy version                                     |
 
 <Accordions>
 <Accordion title="legal.draft.saved">

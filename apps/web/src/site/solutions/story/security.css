@@ -1,0 +1,193 @@
+.trust-demo {
+  container-type: inline-size;
+  background: color-mix(in oklch, var(--primary) 8%, var(--background));
+  color: var(--foreground);
+  border-radius: 1.75rem;
+  display: grid;
+  min-width: 0;
+  text-align: left;
+  justify-items: center;
+  gap: 1.25rem;
+  padding-block: clamp(1rem, 3vw, 2rem);
+}
+.trust-demo button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.trust-demo button:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.trust-picker {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  padding-inline: 0.5rem;
+}
+.trust-picker button {
+  font-size: 0.875rem;
+  font-weight: 550;
+  padding-inline: clamp(0.65rem, 2cqi, 1.25rem);
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+}
+.trust-picker button[aria-pressed='true'] {
+  background: var(--foreground);
+  color: var(--background);
+}
+.trust-content {
+  display: grid;
+  width: 100%;
+  gap: clamp(1rem, 4cqi, 3rem);
+  padding-inline: clamp(0.75rem, 4cqi, 3rem);
+  align-items: center;
+}
+.trust-pass {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  overflow: hidden;
+  width: min(100%, 23rem);
+  aspect-ratio: 1.66;
+  padding: clamp(1rem, 3cqi, 1.5rem);
+  background: linear-gradient(
+    128deg,
+    oklch(0.35 0.11 259),
+    var(--primary) 58%,
+    oklch(0.43 0.15 259)
+  );
+  color: var(--primary-foreground);
+  border-radius: 1.375rem;
+  box-shadow: 0 0.9rem 2rem -0.8rem
+    color-mix(in oklch, var(--primary) 45%, transparent);
+  text-align: left;
+  container-type: inline-size;
+}
+.trust-pass strong {
+  font-size: clamp(1.5rem, 11cqi, 2.25rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-weight: 620;
+}
+.trust-code {
+  width: 4.5rem;
+  height: 1.25rem;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 1px,
+    transparent 1px 3px,
+    currentColor 3px 6px,
+    transparent 6px 9px,
+    currentColor 9px 11px,
+    transparent 11px 12px
+  );
+  opacity: 0.72;
+}
+.trust-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.16;
+}
+.trust-note {
+  font-size: 0.9375rem;
+  text-align: center;
+  text-wrap: balance;
+  min-height: 3rem;
+  line-height: 1.6;
+}
+.trust-list {
+  border-radius: 1.25rem;
+  display: grid;
+  gap: 0.75rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 0 0 1px var(--border);
+  padding: clamp(0.875rem, 3cqi, 1.625rem);
+}
+.trust-list strong {
+  font-size: clamp(0.9rem, 2.2cqi, 1.125rem);
+  font-weight: 580;
+  letter-spacing: -0.03em;
+}
+.trust-list li {
+  min-height: 2.875rem;
+  font-size: 0.875rem;
+  display: grid;
+  align-items: center;
+  gap: 0.5rem;
+  grid-template-columns: auto 1fr auto;
+}
+.trust-list li + li {
+  border-top: 1px solid var(--border);
+}
+.trust-list li > span {
+  display: flex;
+  gap: 0.375rem;
+  font-weight: 520;
+  align-items: center;
+  justify-self: end;
+}
+@container (width < 37rem) {
+  .trust-picker {
+    max-width: 24rem;
+  }
+}
+@container (width < 24rem) {
+  .trust-list li > span > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .trust-picker button {
+    gap: 0.25rem;
+  }
+  .trust-picker button svg {
+    display: none;
+  }
+}
+@container (width >= 37rem) {
+  .trust-content {
+    grid-template-columns: 1fr 1.14fr;
+  }
+  .trust-pass {
+    width: min(94%, 23rem);
+    rotate: -4deg;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .trust-picker button[aria-pressed='false']:hover {
+    background: var(--card);
+    color: var(--card-foreground);
+  }
+  .trust-pass:hover {
+    rotate: 0deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trust-demo button {
+    transition:
+      scale 150ms ease-out,
+      rotate 250ms ease-out;
+  }
+  .trust-demo button:active {
+    scale: 0.97;
+  }
+  .trust-list li > span,
+  .trust-pass > span:last-child {
+    animation: trust-grant 210ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+@keyframes trust-grant {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}

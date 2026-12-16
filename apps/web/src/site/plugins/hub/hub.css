@@ -1,6 +1,7 @@
+@import '../../solutions/story/style.css';
+@import '../../home/styles/posters.css';
 @import './hero.css';
 @import './benefits.css';
-@import './catalog.css';
 
 /* The /plugins page. Loaded by its route only; shared pieces live in marketing.css. */
 
@@ -54,7 +55,7 @@
 .ps-store .ps-action {
   min-height: 3rem;
   padding-inline: 1.125rem;
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: 1rem;
   cursor: pointer;
 }
@@ -71,21 +72,14 @@
   height: 1.125rem;
   flex-shrink: 0;
 }
-.ps-copy :is(h1, h2) {
+.ps-copy h2 {
   font-weight: 630;
   letter-spacing: -0.06em;
-  font-size: clamp(2.375rem, 4.5vw, 4rem);
+  font-size: clamp(2rem, 3.8vw, 3.5rem);
   line-height: 1.04;
   text-wrap: balance;
 }
-.ps-copy h1 {
-  font-size: clamp(2.75rem, 7.1vw, 6rem);
-}
-.ps-copy :is(h1, h2) span {
-  color: var(--muted-foreground);
-}
-.ps-copy > p,
-.ps-details p {
+.ps-copy > p {
   max-width: 55ch;
   line-height: 1.625;
   text-wrap: pretty;
@@ -94,105 +88,11 @@
 .ps-copy > p {
   font-size: clamp(1.0625rem, 1.55vw, 1.25rem);
 }
-.ps-intro {
-  overflow: clip;
-  background: radial-gradient(
-    ellipse at 74% 44%,
-    color-mix(in srgb, var(--primary) 8%, transparent),
-    transparent 51%
-  );
-  padding-block: clamp(3rem, 5vw, 5rem);
-}
-.ps-intro p {
-  max-width: 43ch;
-}
-.ps-blog,
-.ps-amber {
-  --ink: #6d3512;
+.ps-blog {
   --paper: #ffb960;
-  --tint: #fff4c0;
-  --shade: #e96e26;
 }
-.ps-forum,
-.ps-azure {
-  --ink: #102f75;
+.ps-forum {
   --paper: #5ba5ff;
-  --tint: #d3f0ff;
-  --shade: #2352c6;
-}
-.ps-store #plugins {
-  padding-block: 2rem clamp(3rem, 7vw, 7rem);
-}
-.ps-product {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: clip;
-  border-radius: 1.75rem;
-  border: 1px solid var(--ps-hairline);
-  background: var(--card);
-  color: var(--card-foreground);
-}
-.ps-product:target {
-  outline: 2px solid var(--primary);
-  outline-offset: 4px;
-}
-.ps-preview {
-  padding: clamp(1rem, 3vw, 2.5rem);
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--tint) 48%, var(--card)),
-    color-mix(in srgb, var(--paper) 58%, var(--card))
-  );
-}
-.ps-zoom {
-  display: block;
-  cursor: zoom-in;
-  position: relative;
-  text-align: start;
-  width: 100%;
-  border-radius: 0.75rem;
-}
-.ps-zoom > span {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  right: 0.625rem;
-  bottom: 0.625rem;
-  width: 2.5rem;
-  height: 2.5rem;
-  background: var(--card);
-  color: var(--card-foreground);
-  border: 1px solid var(--ps-hairline);
-  border-radius: 100%;
-  box-shadow: 0 3px 12px #0002;
-}
-.ps-details {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 1rem;
-  padding: clamp(1rem, 2.4vw, 2rem);
-}
-.ps-details h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  letter-spacing: -0.045em;
-  font-size: 2rem;
-  font-weight: 600;
-}
-.ps-icon {
-  display: grid;
-  place-items: center;
-  background: var(--tint);
-  color: var(--ink);
-  border-radius: 0.875rem;
-  width: 2.75rem;
-  height: 2.75rem;
-}
-.ps-details > div:last-child {
-  padding-top: 0.75rem;
 }
 .ps-segments {
   display: flex;
@@ -216,22 +116,10 @@
   color: var(--foreground);
   box-shadow: 0 1px 5px #0001;
 }
-.ps-dialog {
-  width: min(97vw, 96rem);
-  margin: auto;
-  color: var(--card-foreground);
-  background: var(--card);
-  border-radius: 1rem;
-  box-shadow: 0 3rem 10rem #0005;
-}
-.ps-dialog::backdrop {
-  background: #080b14bb;
-  backdrop-filter: blur(8px);
-}
 .ps-build {
   background: color-mix(in srgb, var(--primary) 5%, var(--background));
   color: var(--foreground);
-  padding-block: clamp(3rem, 7vw, 7rem);
+  padding-block: clamp(2rem, 4vw, 4rem);
 }
 .ps-ideas {
   display: grid;
@@ -271,10 +159,7 @@
   text-align: start;
   cursor: pointer;
   padding: 1.25rem;
-  border-radius: 1.25rem;
-  border: 1px solid var(--ps-hairline);
-  background: var(--card);
-  color: var(--card-foreground);
+  border-inline-start: 2px solid var(--ps-hairline);
 }
 .ps-parts button > span:first-child {
   display: flex;
@@ -291,12 +176,9 @@
   text-wrap: pretty;
 }
 .ps-parts button[aria-pressed='true'] {
-  color: var(--background);
-  background: var(--foreground);
-  border-color: var(--foreground);
-}
-.ps-parts button[aria-pressed='true'] > span:last-child {
-  color: color-mix(in srgb, var(--background) 72%, transparent);
+  background: var(--card);
+  color: var(--card-foreground);
+  border-color: var(--primary);
 }
 @media (width >= 40rem) {
   .ps-wrap {
@@ -360,16 +242,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ps-intro .ps-copy > * {
-    animation: ps-enter 0.48s var(--ps-ease) backwards;
-  }
-  .ps-intro h1 {
-    animation-delay: 40ms;
-  }
-  .ps-intro p {
-    animation-delay: 80ms;
-  }
-  .ps-zoom,
   .ps-action {
     transition: transform 0.28s var(--ps-ease);
   }
@@ -385,19 +257,7 @@
   .ps-action:active {
     transform: scale(0.97);
   }
-  @media (hover: hover) and (pointer: fine) {
-    .ps-zoom:hover {
-      transform: scale(1.025);
-    }
-  }
 }
-@keyframes ps-enter {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
 /* A whole screen in a browser window, with one bright region. */
 .mk-hub-spot {
   position: relative;

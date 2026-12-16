@@ -3,6 +3,7 @@ import type { Context } from "hono";
 
 import { and, asc, count, desc, eq, inArray, or } from "drizzle-orm";
 
+import type { FilterReason } from "../../../lib/moderation/spam/const";
 import type { ResolvedStaffPermissionSet } from "../../../lib/permission-staff";
 import type { PublicPerson } from "../../../lib/public-people";
 import type { AnyContentModel } from "../../server/model";
@@ -13,7 +14,10 @@ import type { ContentSubmissionRow } from "./submissions";
 import { core_content_containers } from "../../../database/content-containers";
 import { core_content_submissions } from "../../../database/content-submissions";
 import { loadPublicPeople } from "../../../lib/public-people";
-import { staffPermissionResources } from "../../../lib/staff-permission";
+import {
+  hasStaffPermission,
+  staffPermissionResources,
+} from "../../../lib/staff-permission";
 import {
   CONTENT_PERMISSIONS,
   CONTENT_SEARCH_SLUG_PLACEHOLDER,
@@ -27,7 +31,8 @@ import { isContentBaseRowPublic } from "../../server/visibility";
 import { findSubmissionModel } from "./submissions";
 
 export interface ReviewableContentType {
-  containerDefinitionId: string;
+  /** `null` for a type whose collection has no policies: its grants are unscoped. */
+  containerDefinitionId: null | string;
   definition: AnyContentTypeDefinition;
   model: AnyContentModel;
   pluginId: string;
@@ -44,9 +49,24 @@ export const reviewableContentTypes = async (
   const entries = await Promise.all(
     (c.get("core")?.contentModels ?? []).map(async ({ model, pluginId }) => {
       const definition = contentDefinitionOf(model);
+      if (!definition.publicWrite.enabled) return null;
       const container = contentContainerSourceOf(definition)?.container;
-      if (!definition.publicWrite.enabled || !container?.policies.enabled) {
-        return null;
+      // Without container policies only the content filters open
+      // submissions, and `can_approve` is one unscoped grant.
+      if (!container?.policies.enabled) {
+        return hasStaffPermission(set, {
+          module: definition.permissionModule,
+          permission: CONTENT_PERMISSIONS.approve,
+          plugin: pluginId,
+        })
+          ? {
+              containerDefinitionId: null,
+              definition,
+              model,
+              pluginId,
+              scope: "all" as const,
+            }
+          : null;
       }
 
       const resources = staffPermissionResources(
@@ -191,6 +211,8 @@ export interface ContentSubmissionListItem {
   contentTypeId: string;
   createdAt: Date;
   decidedAt: Date | null;
+  /** Why the content filters sent it to the queue; empty when they did not. */
+  filterReasons: FilterReason[];
   id: number;
   itemId: string;
   kind: ContentSubmissionKind;
@@ -228,6 +250,7 @@ const toListItems = async (
       contentTypeId: row.contentTypeId,
       createdAt: row.createdAt,
       decidedAt: row.decidedAt,
+      filterReasons: row.filterReasons ?? [],
       id: row.id,
       itemId: row.itemId,
       kind: row.kind,
@@ -504,7 +527,11 @@ export const contentSubmissionFilters = async (
 }> => {
   const types = await reviewableContentTypes(c, set);
   const definitions = [
-    ...new Set(types.map(entry => entry.containerDefinitionId)),
+    ...new Set(
+      types
+        .map(entry => entry.containerDefinitionId)
+        .filter(definitionId => definitionId !== null),
+    ),
   ];
   const rows =
     definitions.length === 0

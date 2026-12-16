@@ -6,7 +6,6 @@ export const HOME_NAMESPACES = [
   'site.home.tour',
   'site.home.features',
   'site.home.bento',
-  'site.home.company',
   'site.home.business',
   'site.home.shelf',
   'site.home.faq',

@@ -1,8 +1,10 @@
+import type { WrittenRecord } from "../lib/moderation";
 import type { PostMedia } from "../lib/post-document";
 import type { DemoContext, DemoMember } from "../types";
 import type { DemoWarning } from "../warnings";
 import type {
   DemoEdit,
+  DemoFiltered,
   DemoForum,
   DemoReaction,
   DemoReactions,
@@ -12,11 +14,12 @@ import {
   backdateFollows,
   backdateReactions,
   backdateReports,
+  backdateSubmissions,
   backdateWarnings,
   deleteSlugHistory,
 } from "../lib/backdate";
 import { api, CORE_PLUGIN } from "../lib/client";
-import { reportReason } from "../lib/moderation";
+import { approveHeld, isHeld, reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
 import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
@@ -71,16 +74,13 @@ interface ForumState {
   };
 }
 
-interface Created {
-  id: number;
-  version?: number;
-}
-
 /** A post as the script tracks it: its text, version and when it was written. */
 interface Post {
   at: Date;
   authorHandle: string;
   current: string;
+  /** Left waiting in the approval queue: nobody else can see it, react or reply. */
+  held?: boolean;
   id: number;
   kind: "comment" | "topic";
   media: PostMedia;
@@ -107,7 +107,7 @@ const newPost = (
 export const forumDemo = defineDemoModule<ForumState>({
   id: "forum",
   description:
-    "Forum tree with subforums, conversations over weeks with nested replies, photos, an uploaded video, reactions, follows, edited posts, a reported spam topic and warnings for it and a heated reply",
+    "Forum tree with subforums, conversations over weeks with nested replies, photos, an uploaded video, reactions, follows, edited posts, a reported spam topic and warnings for it and a heated reply, and posts the word filters mask, hold for approval or refuse",
   initialState: () => ({
     forums: [],
     roleUploads: null,
@@ -145,7 +145,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       depth: number,
     ) => {
       for (const forum of forums) {
-        const created = await admin.send<Created>(FORUMS_ADMIN, {
+        const created = await admin.send<WrittenRecord>(FORUMS_ADMIN, {
           body: {
             name: forum.name,
             parentId,
@@ -187,6 +187,9 @@ export const forumDemo = defineDemoModule<ForumState>({
       replies: 0,
       reports: 0,
       warnings: 0,
+      filterApproved: 0,
+      filterHeld: 0,
+      filterRefused: 0,
     };
     /** The editor document for `text`, uploading its photos and clips as `author`. */
     const documentOf = async (post: Post, author: DemoMember, text: string) =>
@@ -197,6 +200,82 @@ export const forumDemo = defineDemoModule<ForumState>({
         text,
         uploader: author,
       });
+
+    /**
+     * Writes a post through the word filter and the new-member link rules
+     * (`filters.ts`). Refused (`422`): the author tries `filtered.retry` once,
+     * then gives up (`null`). Held for approval: staff approve it at once,
+     * unless `filtered.keepInQueue` leaves it waiting. Returns what was saved
+     * and the text that went through.
+     */
+    const writeFiltered = async ({
+      author,
+      contentTypeId,
+      filtered,
+      label,
+      text,
+      title,
+      write,
+    }: {
+      author: DemoMember;
+      contentTypeId: typeof COMMENT_TYPE | typeof TOPIC_TYPE;
+      filtered: DemoFiltered | undefined;
+      label: string;
+      text: string;
+      title?: string;
+      write: (attempt: {
+        text: string;
+        title?: string;
+      }) => Promise<{ data: WrittenRecord; ok: boolean; status: number }>;
+    }): Promise<null | {
+      created: WrittenRecord;
+      held: boolean;
+      text: string;
+    }> => {
+      let attempt = { text, title };
+      let result = await write(attempt);
+      if (result.status === 422 && filtered?.retry) {
+        counts.filterRefused++;
+        attempt = {
+          text: filtered.retry.text,
+          title: filtered.retry.title ?? title,
+        };
+        result = await write(attempt);
+      }
+      if (result.status === 422) {
+        counts.filterRefused++;
+        log(`refused by the word filter: ${label}`);
+
+        return null;
+      }
+      if (!result.ok) {
+        throw new Error(
+          `${label} -> ${String(result.status)} ${JSON.stringify(result.data).slice(0, 400)}`,
+        );
+      }
+      const created = result.data;
+      if (!isHeld(created)) {
+        return { created, held: false, text: attempt.text };
+      }
+      if (filtered?.keepInQueue) {
+        counts.filterHeld++;
+
+        return { created, held: true, text: attempt.text };
+      }
+      const version = await approveHeld(context, {
+        author: author.client,
+        contentTypeId,
+        id: created.id,
+        path: contentTypeId === TOPIC_TYPE ? TOPICS : COMMENTS,
+      });
+      counts.filterApproved++;
+
+      return {
+        created: { ...created, version },
+        held: false,
+        text: attempt.text,
+      };
+    };
 
     const reactors = members.filter(m => !NON_REACTORS.has(m.handle));
     const react = async (post: Post, wanted: DemoReactions | undefined) => {
@@ -268,8 +347,9 @@ export const forumDemo = defineDemoModule<ForumState>({
           (change.append
             ? `${post.current}\n\n${change.append}`
             : post.current);
-        const result = await author.client.send<{ version?: number }>(
-          `${post.kind === "topic" ? TOPICS : COMMENTS}/${String(post.id)}`,
+        const path = post.kind === "topic" ? TOPICS : COMMENTS;
+        const result = await author.client.send<WrittenRecord>(
+          `${path}/${String(post.id)}`,
           {
             body: {
               expectedVersion: post.version,
@@ -285,7 +365,14 @@ export const forumDemo = defineDemoModule<ForumState>({
         );
         const at = times[index] ?? post.at;
         post.current = text;
-        post.version = result.version ?? post.version + 1;
+        post.version = isHeld(result)
+          ? await approveHeld(context, {
+              author: author.client,
+              contentTypeId: post.kind === "topic" ? TOPIC_TYPE : COMMENT_TYPE,
+              id: post.id,
+              path,
+            })
+          : (result.version ?? post.version + 1);
         post.stamp.edits.push(at.toISOString());
         context.activity(author.id, at);
       }
@@ -313,16 +400,36 @@ export const forumDemo = defineDemoModule<ForumState>({
         ),
       );
       const topicPost = newPost("topic", topic.by, topic.text, topicAt);
-      const created = await author.client.send<Created>(TOPICS, {
-        body: {
-          values: {
-            body: await documentOf(topicPost, author, topic.text),
-            forum: forumId,
-            title: topic.title,
-          },
-        },
-        method: "POST",
+      const written = await writeFiltered({
+        author,
+        contentTypeId: TOPIC_TYPE,
+        filtered: topic.filtered,
+        label: `topic "${topic.title}"`,
+        text: topic.text,
+        title: topic.title,
+        write: async attempt =>
+          await author.client.request<WrittenRecord>(TOPICS, {
+            body: {
+              values: {
+                body: await documentOf(topicPost, author, attempt.text),
+                forum: forumId,
+                title: attempt.title,
+              },
+            },
+            method: "POST",
+          }),
       });
+      if (!written) {
+        if (topic.replies.length > 0) {
+          throw new Error(
+            `"${topic.title}" is refused by the word filter, so nobody can reply to it.`,
+          );
+        }
+        continue;
+      }
+      const { created } = written;
+      topicPost.current = written.text;
+      topicPost.held = written.held;
       topicPost.id = created.id;
       topicPost.stamp.id = created.id;
       topicPost.version = created.version ?? 1;
@@ -336,15 +443,33 @@ export const forumDemo = defineDemoModule<ForumState>({
         topicId: created.id,
         userId: author.id,
       });
+      if (topicPost.held) {
+        if (topic.replies.length > 0) {
+          throw new Error(
+            `"${topic.title}" stays in the approval queue, so nobody can reply to it.`,
+          );
+        }
+        // Nobody but the author and the moderators can open it.
+        topicPost.stamp.views = 0;
+        await context.save();
+        log(`topic: ${topic.title} (waiting for approval)`);
+        continue;
+      }
 
-      // Replies, each some time after the one before it.
-      const replies: Post[] = [];
+      // Replies, each some time after the one before it. A refused reply
+      // leaves a gap, so `re` keeps pointing at the right one.
+      const replies: (null | Post)[] = [];
       let previousAt = topicAt;
       for (const [index, reply] of topic.replies.entries()) {
         const parent = reply.re === undefined ? null : replies[reply.re];
-        if (parent === undefined) {
+        if (reply.re !== undefined && !parent) {
           throw new Error(
-            `Reply ${String(index)} of "${topic.title}" answers reply ${String(reply.re)}, which comes later.`,
+            `Reply ${String(index)} of "${topic.title}" answers reply ${String(reply.re)}, which comes later or was refused.`,
+          );
+        }
+        if (parent?.held) {
+          throw new Error(
+            `Reply ${String(index)} of "${topic.title}" answers a reply still waiting for approval.`,
           );
         }
         const gapHours =
@@ -359,16 +484,31 @@ export const forumDemo = defineDemoModule<ForumState>({
 
         const who = member(reply.by);
         const post = newPost("comment", reply.by, reply.text, at);
-        const comment = await who.client.send<Created>(COMMENTS, {
-          body: {
-            values: {
-              body: await documentOf(post, who, reply.text),
-              parent: parent?.id ?? null,
-              topic: created.id,
-            },
-          },
-          method: "POST",
+        const writtenReply = await writeFiltered({
+          author: who,
+          contentTypeId: COMMENT_TYPE,
+          filtered: reply.filtered,
+          label: `reply ${String(index)} of "${topic.title}"`,
+          text: reply.text,
+          write: async attempt =>
+            await who.client.request<WrittenRecord>(COMMENTS, {
+              body: {
+                values: {
+                  body: await documentOf(post, who, attempt.text),
+                  parent: parent?.id ?? null,
+                  topic: created.id,
+                },
+              },
+              method: "POST",
+            }),
         });
+        if (!writtenReply) {
+          replies.push(null);
+          continue;
+        }
+        const comment = writtenReply.created;
+        post.current = writtenReply.text;
+        post.held = writtenReply.held;
         post.id = comment.id;
         post.stamp.id = comment.id;
         post.version = comment.version ?? 1;
@@ -386,7 +526,10 @@ export const forumDemo = defineDemoModule<ForumState>({
         counts.replies++;
       }
       const threadEnd = previousAt;
-      threads.push({ replies: replies.length, stamp: topicPost.stamp });
+      threads.push({
+        replies: replies.filter(post => post && !post.held).length,
+        stamp: topicPost.stamp,
+      });
 
       // Nobody reacts to the spam itself, only to the replies calling it out.
       if (!topic.reportedBy) {
@@ -394,7 +537,9 @@ export const forumDemo = defineDemoModule<ForumState>({
       }
       for (const [index, reply] of topic.replies.entries()) {
         const post = replies[index];
-        if (post) counts.reactions += await react(post, reply.react);
+        if (post && !post.held) {
+          counts.reactions += await react(post, reply.react);
+        }
       }
 
       for (const handle of topic.followers ?? []) {
@@ -417,7 +562,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       counts.edits += await applyEdits(topicPost, topic.edits, threadEnd);
       for (const [index, reply] of topic.replies.entries()) {
         const post = replies[index];
-        if (post)
+        if (post && !post.held)
           counts.edits += await applyEdits(post, reply.edits, threadEnd);
       }
 
@@ -425,7 +570,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       let lastReportAt = topicAt;
       for (const report of reason ? (topic.reportedBy ?? []) : []) {
         const reporter = member(report.by);
-        const filed = await reporter.client.send<Created>(
+        const filed = await reporter.client.send<WrittenRecord>(
           api(CORE_PLUGIN, "/moderation/reports"),
           {
             body: {
@@ -477,7 +622,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       await warn(topicPost, topic.warning, lastReportAt, reportIds[0]);
       for (const [index, reply] of topic.replies.entries()) {
         const post = replies[index];
-        if (post) await warn(post, reply.warning, post.at);
+        if (post && !post.held) await warn(post, reply.warning, post.at);
       }
 
       await context.save();
@@ -500,7 +645,7 @@ export const forumDemo = defineDemoModule<ForumState>({
     await context.save();
 
     log(
-      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings`,
+      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
     );
   },
 
@@ -530,13 +675,14 @@ export const forumDemo = defineDemoModule<ForumState>({
       const itemId = String(post.id);
       const updatedAt = post.edits.at(-1) ?? post.at;
       await sql(
-        `update ${table} set "createdAt" = $1::timestamp, "publishedAt" = $1::timestamp, "updatedAt" = $2::timestamp where id = $3`,
+        `update ${table} set "createdAt" = $1::timestamp, "publishedAt" = case when "publishedAt" is null then null else $1::timestamp end, "updatedAt" = $2::timestamp where id = $3`,
         [post.at, updatedAt, post.id],
       );
       await sql(
         `update core_content_revisions set "createdAt" = $1::timestamp where "contentTypeId" = $2 and "itemId" = $3 and operation in ('create', 'publish')`,
         [post.at, type, itemId],
       );
+      await backdateSubmissions(sql, type, post.id, post.at, updatedAt);
       const updates = await sql(
         `select id from core_content_revisions where "contentTypeId" = $1 and "itemId" = $2 and operation = 'update' order by id`,
         [type, itemId],

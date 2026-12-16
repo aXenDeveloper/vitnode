@@ -3,16 +3,7 @@
     "home": {
       "bento": {
         "notifications": {
-          "title": "Ludzie wracają bez reklam.",
-          "desc": "Odpowiedzi, wzmianki i podsumowania e-mailem ściągają ich z powrotem.",
           "heading": "Powiadomienia",
-          "tabs": {
-            "unread": "Nowe",
-            "mentions": "Wzmianki",
-            "all": "Wszystkie"
-          },
-          "today": "Dzisiaj",
-          "mark_all": "Oznacz wszystkie jako przeczytane",
           "items": {
             "comment": {
               "who": "Kuba",
@@ -28,27 +19,8 @@
               "who": "Iga",
               "action": "i 4 inne osoby zareagowały na Twój wpis",
               "subject": ""
-            },
-            "reply": {
-              "who": "Jan",
-              "action": "skomentował",
-              "subject": "Plany na weekend"
-            },
-            "again": {
-              "who": "Maks",
-              "action": "wspomniał o Tobie w",
-              "subject": "Przedstaw się"
             }
           }
-        },
-        "live": {
-          "title": "Piszcie razem, na żywo.",
-          "desc": "Widzisz, jak kursory zespołu poruszają się podczas pisania w tym samym wpisie. Każda zmiana zapisuje się sama.",
-          "first": "Ewa",
-          "second": "Piotr",
-          "saving": "Zapisywanie…",
-          "saved": "Zapisano przed chwilą",
-          "block": "Akapit"
         },
         "ai": {
           "title": "Jeden post, czytany w każdym języku.",
@@ -71,12 +43,9 @@
           "show_translation": "Pokaż tłumaczenie"
         },
         "search": {
-          "title": "Stare odpowiedzi zatrzymują nowe pytania.",
-          "desc": "Użytkownicy znajdują odpowiedź już w trakcie pisania.",
           "placeholder": "Szukaj…",
           "group": "Sugestie",
           "where": "w: Wydarzenia",
-          "all": "Zobacz wszystkie wyniki dla „{query}”",
           "results": {
             "recap": {
               "title": "Meetup: relacja",
@@ -91,40 +60,24 @@
               "date": "4 paź"
             }
           },
-          "complete": "uzupełnij",
-          "navigate": "nawigacja",
-          "open": "otwórz",
-          "close": "zamknij"
+          "sample": "meet",
+          "empty": "Brak wyników. Spróbuj „meetup”."
         },
         "earn": {
-          "title": "Zarabiaj i zatrzymaj wszystko.",
-          "desc": "Sprzedawaj dostęp przez Stripe. VitNode nie bierze prowizji.",
-          "buy": "Kup teraz",
+          "buy": "Wypróbuj płatność",
           "owned": "Masz ten produkt",
           "pay_with": "Zapłać przez",
-          "activity": "Aktywność",
-          "started": "Rozpoczęto płatność",
-          "succeeded": "Płatność udana",
-          "area": "Strona",
           "products": {
-            "annual": {
-              "name": "Karnet roczny",
-              "buyer": "Nina"
-            },
             "pass": {
-              "name": "Karnet wspierającego",
-              "buyer": "Oskar"
-            },
-            "workshop": {
-              "name": "Warsztaty z ciasta",
-              "buyer": "Tomek"
+              "name": "Karnet wspierającego"
             }
-          }
+          },
+          "reset": "Od początku"
         }
       },
       "cta": {
         "package_manager": "Menedżer pakietów",
-        "title": "Wszystko, czego potrzebuje społeczność, <mark>od pierwszej minuty</mark>.",
+        "title": "Czas na <mark>pierwszą wtyczkę?</mark>",
         "points": {
           "core": "Użytkownicy, role, moderacja i panel administratora",
           "agents": "Dokumentacja czytelna dla agenta AI, który buduje razem z Tobą",
@@ -135,14 +88,21 @@
         "copied": "Skopiowano",
         "copy_command": "Skopiuj komendę instalacji",
         "start": "Stwórz aplikację",
-        "title_line1": "Twoja aplikacja.",
+        "title_line1": "Aplikacja dla firmy.",
         "title_line2": "Mniej tokenów.",
         "description": "Konta, płatności, publikowanie i moderacja są już w VitNode. Własne wtyczki zbudujesz z agentem AI.",
-        "see_app": "Zobacz aplikację",
         "play_background": "Wznów animację tła",
         "pause_background": "Wstrzymaj animację tła",
-        "made_by": "Stworzone przez <author>{name}</author>",
         "steal_code": "Ukradnij nasz kod",
+        "sail": "Wyślij Kiti w rejs",
+        "back": "Zawołaj Kiti z powrotem",
+        "admin": "Artykuły w panelu administracyjnym",
+        "mobile": "Blog VitNode na telefonie",
+        "enlarge": "Powiększ widok „{screen}”",
+        "close": "Zamknij podgląd",
+        "pan": "Przewiń w bok, by zobaczyć cały panel",
+        "see_app": "Zobacz aplikację",
+        "made_by": "Stworzone przez <author>{name}</author>",
         "fewer_tokens": "Do {percent}% mniej tokenów AI"
       },
       "ai": {
@@ -206,10 +166,10 @@
         "explore": "Poznaj akcje AI"
       },
       "pet": {
-        "label": "Pogłaszcz Tabby’ego, kota VitNode",
-        "nudge": "Strąć Tabby’ego z bloku",
-        "hide": "Niech Tabby się schowa",
-        "read": "Niech Tabby przeczyta nagłówek"
+        "label": "Pogłaszcz Kiti, kota VitNode",
+        "nudge": "Strąć Kiti z bloku",
+        "hide": "Niech Kiti się schowa",
+        "read": "Niech Kiti przeczyta nagłówek"
       },
       "agent": {
         "copy_prompt": "Skopiuj prompt dla agenta",
@@ -217,88 +177,40 @@
         "fallback": "Zaznacz i skopiuj prompt ręcznie:"
       },
       "studio": {
-        "kicker": "Wtyczki i Content Engine",
-        "title": "Ty wybierasz.",
-        "accent": "Kot nadzoruje.",
-        "description": "Content Engine obsługuje formularze, zapis danych i uprawnienia. Wypróbuj asystenta pisania i skopiuj prompt dla agenta AI z wybranymi funkcjami.",
-        "types_label": "Typ wtyczki",
-        "features_label": "Funkcje wtyczki",
+        "title": "Co może pominąć Twój agent AI?",
+        "description": "Wybierz wtyczkę. Agent określi pola i zbuduje strony publiczne. VitNode zajmie się zapisem danych, szkicami i formularzami w panelu administracyjnym.",
+        "types_label": "Wybierz wtyczkę",
         "types": {
           "jobs": {
             "label": "Oferty pracy",
-            "name": "Tester kartonów",
-            "write": "Zarabiaj na siedzeniu w kartonach. Praca z kanapy za dwie puszki dziennie. Zamiast CV pokaż wąsy.",
-            "shorten": "Testuj kartony z kanapy za dwie puszki dziennie.",
-            "review": "Dwie puszki czego? Tabby chce znać smak, zanim podpisze umowę.",
-            "field1": "Miejsce pracy",
-            "value1": "Na kanapie",
-            "field2": "Wynagrodzenie",
-            "value2": "2 puszki dziennie"
+            "fields": "Tytuł, miejsce pracy, pensja",
+            "storage": "Pola oferty i ich walidacja",
+            "engine": "Opublikuj ofertę pracy",
+            "admin": "Lista ofert i formularz edycji"
           },
           "courses": {
             "label": "Kursy",
-            "name": "Drzemka na etacie",
-            "write": "W dziewięć minut prof. Tabby nauczy Cię spać na spotkaniu z włączoną kamerą.",
-            "shorten": "Drzemka na spotkaniu w 9 minut z prof. Tabbym.",
-            "review": "Dodaj listę rzeczy na zajęcia. Czy trzeba przynieść własny ciepły laptop?",
-            "field1": "Prowadzi",
-            "value1": "Prof. Tabby",
-            "field2": "Czas",
-            "value2": "9 min"
+            "fields": "Tytuł, prowadzący, czas",
+            "storage": "Pola kursu i ich walidacja",
+            "engine": "Przywróć plan lekcji",
+            "admin": "Lista kursów i formularz edycji"
           },
-          "catalog": {
-            "label": "Katalog",
-            "name": "Karton premium",
-            "write": "Pro Max ma cztery rogi do gryzienia. Wreszcie karton bez zbędnej zabawki w środku.",
-            "shorten": "Pro Max. Cztery rogi do gryzienia. Zero zbędnych zabawek.",
-            "review": "Dodaj wymiary wewnętrzne. Tabby chce wiedzieć, czy się zmieści.",
-            "field1": "Model",
-            "value1": "Pro Max",
-            "field2": "Cena",
-            "value2": "349 zł"
+          "books": {
+            "label": "Klub książki",
+            "fields": "Tytuł, autor, gatunek",
+            "storage": "Pola książki i ich walidacja",
+            "engine": "Napisz szkic streszczenia",
+            "admin": "Lista książek i formularz edycji"
           }
         },
-        "features": {
-          "drafts": "Wersje robocze",
-          "translations": "Tłumaczenia",
-          "members": "Tylko dla zalogowanych",
-          "assistant": "Asystent pisania AI"
+        "outputs": {
+          "storage": "Tabela w Postgresie",
+          "engine": "Content Engine",
+          "admin": "Ekrany AdminCP"
         },
-        "assistant": {
-          "preview": "Przykładowa sugestia AI",
-          "write": "Napisz",
-          "shorten": "Skróć",
-          "review": "Sprawdź"
-        },
-        "field_title": "Tytuł",
-        "translatable": "Do tłumaczenia",
-        "one_language": "Jeden język",
-        "members_only": "Tylko dla zalogowanych",
-        "public": "Dostęp publiczny",
-        "save_draft": "Zapisz szkic przed publikacją",
-        "publish_on_save": "Publikuj po zapisaniu",
-        "approved": "Zatwierdzono odciskiem łapy.",
-        "sample": "Przykładowy formularz · Content Engine",
         "explore": "Poznaj Content Engine",
-        "estimate": {
-          "agent": "Agent · definicja TS",
-          "scratch_equivalent": "Odpowiednik od zera",
-          "example": "Symulacja · tokeny",
-          "lines": "~{count} linii",
-          "fewer": "{percent}% mniej",
-          "tokens": "{count} tokenów",
-          "from_scratch": "Od zera",
-          "adjust": "Zmień założenia symulacji",
-          "controls": {
-            "plugin": "Definicja wtyczki · linie TS",
-            "manual": "Kod od zera · linie",
-            "density": "Tokeny na linię",
-            "context": "Wspólny kontekst · tokeny"
-          },
-          "difference": "Różnica: {count} tokenów ({percent}%).",
-          "note": "To przykład, nie pomiar. Liczymy kontekst + linie × tokeny na linię. Porównujemy kod obsługi treści bez wspólnych ekranów klienta, poprawek i kosztu narzędzi. VitNode udostępnia gotowe funkcje, nie zapisuje tylu linii w projekcie.",
-          "reset": "Przywróć przykład"
-        }
+        "estimate": "Skąd szacunek o {percent}% mniejszego zużycia tokenów AI?",
+        "assumptions": "Załóżmy, że obsługa treści wymaga {manual, number} linii kodu od zera lub {plugin, number} linii definicji wtyczki. Przy {density} tokenach na linię i {context, number} tokenach wspólnego kontekstu to {before, number} lub {after, number} tokenów. Przykład pomija strony publiczne. Rzeczywiste zużycie zależy od agenta i zadania."
       },
       "tour": {
         "kicker": "Wycieczka po aplikacji",
@@ -313,95 +225,73 @@
         "shots": {
           "dashboard": {
             "title": "Pulpit",
-            "line": "Zobacz, co dzieje się w całej aplikacji.",
+            "line": "Zapisz prywatną notatkę lub wyślij powiadomienie.",
             "alt": "Pulpit AdminCP z paskiem bocznym z sekcjami Core, Blog i Example plugin, widżetem prywatnych notatek i widżetem wysyłania powiadomień."
           },
           "profile": {
             "title": "Profil użytkownika",
-            "line": "Daj każdemu własne miejsce w aplikacji.",
+            "line": "Zobacz najnowsze komentarze i reakcje użytkownika.",
             "alt": "Profil użytkownika ze zdjęciem w tle, awatarem, rolą, datą dołączenia i reputacją, obok osi czasu z ostatnimi reakcjami i komentarzami."
           },
-          "roles": {
-            "title": "Role",
-            "line": "Zdecyduj, co może każdy zespół.",
-            "alt": "Ekran Role z rolami Moderator, Administrator, Member i Guest, liczbą użytkowników i datami aktualizacji."
+          "forumFeed": {
+            "title": "Forum",
+            "line": "Zobacz, które dyskusje są najpopularniejsze w tym tygodniu.",
+            "alt": "Forum z dyskusjami o kawie, zdjęciami, punktami i odpowiedziami."
           },
-          "integrations": {
-            "title": "Integracje",
-            "line": "Podłącz narzędzia, których już używasz.",
-            "alt": "Ekran Integracje z kartami stanu dla AI, WebSocket, Redis, e-maila, przechowywania plików, zadań cron, podglądu treści i kolejki zadań."
+          "blogIndex": {
+            "title": "Blog",
+            "line": "Wyróżnij poradnik nad najnowszymi artykułami.",
+            "alt": "Blog z wyróżnionym poradnikiem o cold brew i ostatnimi artykułami."
           },
-          "login": {
-            "title": "Strona logowania",
-            "line": "Jedno logowanie i każdy jest z powrotem.",
-            "alt": "Publiczna strona logowania z polami e-mail i hasło oraz przyciskami Discord, Google i Facebook."
-          }
-        }
-      },
-      "features": {
-        "kicker": "W zestawie z VitNode",
-        "title": "Dziewięć funkcji, których nie musisz budować.",
-        "cards": {
-          "notifications": {
-            "title": "Powiadomienia",
-            "body": "Daj znać, gdy ktoś odpowie. Każdy sam wybiera, co jest warte powiadomienia."
-          },
-          "websocket": {
-            "title": "Aktualizacje na żywo",
-            "body": "Zmiany i odpowiedzi widać od razu. Klawisz F5 może wreszcie przejść na emeryturę."
-          },
-          "cron": {
-            "title": "Zaplanowane zadania",
-            "body": "Poniedziałkowe podsumowanie wychodzi na czas, nawet gdy zespół wciska drzemkę."
-          },
-          "moderation": {
-            "title": "Moderacja",
-            "body": "Przejrzyj zgłoszenie, ukryj spam albo zostaw post. Sprawdź to na naszym bardzo podejrzanym kocie."
-          },
-          "ai": {
-            "title": "Tłumaczenie AI",
-            "body": "Każdy czyta tę samą rozmowę w swoim języku."
-          },
-          "payments": {
-            "title": "Płatności",
-            "body": "Przyjmuj płatności w aplikacji i miej pod kontrolą, co zostało opłacone."
-          },
-          "search": {
-            "title": "Wyszukiwanie",
-            "body": "Znajdź ten jeden pomocny post z zeszłej zimy. Nawet jeśli nikt go nie zapisał."
-          },
-          "passkeys": {
-            "title": "Bezpieczeństwo",
-            "body": "Logowanie odciskiem palca albo skanem twarzy zamiast kolejnego hasła."
-          },
-          "email": {
-            "title": "E-mail",
-            "body": "Wysyłaj powitania i informacje o koncie, które wyglądają, jakby pochodziły od Ciebie."
+          "contentEditor": {
+            "title": "Edytor treści",
+            "line": "Zamień szkic w artykuł w każdym języku, w którym publikujesz.",
+            "alt": "Edytor artykułu z tłumaczonymi polami tytułu, adresu URL, treści i okładką."
           }
         },
-        "schedule": {
-          "title": "Tygodniowe podsumowanie",
-          "every_monday": "Co poniedziałek",
-          "days": "PWŚCPSN",
-          "scheduled": "Zaplanowano",
-          "sending": "Wysyłanie…",
-          "sent": "Wysłano podsumowanie"
+        "expand": "Powiększ widok „{title}”",
+        "close": "Zamknij zrzut ekranu"
+      },
+      "features": {
+        "title": "Wypróbuj wbudowane funkcje.",
+        "cards": {
+          "ai": {
+            "label": "Tłumaczenia AI",
+            "title": "Wystarczy jedno tłumaczenie.",
+            "body": "Każdy kolejny czytelnik w tym języku zobaczy zapisany przekład."
+          },
+          "payments": {
+            "label": "Płatności",
+            "title": "Zatrzymaj więcej z każdej sprzedaży.",
+            "body": "VitNode nie pobiera prowizji. Obowiązują opłaty Stripe za obsługę płatności."
+          },
+          "passkeys": {
+            "label": "Klucze dostępu",
+            "title": "Zaloguj się kluczem dostępu.",
+            "body": "Użyj odcisku palca, skanu twarzy lub kodu PIN urządzenia."
+          },
+          "moderation": {
+            "label": "Moderacja",
+            "title": "Czy Kiti spamuje?",
+            "body": "Sprawdź zgłoszenie bezpośrednio na stronie. Kiti twierdzi, że jest niewinny."
+          },
+          "notifications": {
+            "label": "Powiadomienia",
+            "title": "Sprawdź, kto o Tobie wspomniał.",
+            "body": "Dotknij odpowiedzi lub wzmianki, by oznaczyć ją jako przeczytaną."
+          },
+          "search": {
+            "label": "Wyszukiwarka",
+            "title": "Znajdź ten jeden wpis.",
+            "body": "Wpisz „zdjęcia”, by przeszukać przykładowe wpisy."
+          }
         },
         "passkey": {
           "title": "Klucz dostępu",
-          "sign_in": "Zaloguj się",
-          "checking": "Sprawdzanie…",
+          "sign_in": "Wypróbuj logowanie",
           "welcome": "Witaj ponownie!",
           "phone": "Twój telefon",
-          "device": "To urządzenie"
-        },
-        "mail": {
-          "inbox": "Odebrane",
-          "now": "teraz",
-          "subject": "Witaj, {name}!",
-          "body": "Potwierdź e-mail i dołącz do nas na kolejnej degustacji kawy.",
-          "confirm": "Potwierdź e-mail",
-          "confirmed": "E-mail potwierdzony"
+          "reset": "Od początku"
         },
         "moderation": {
           "report": "Zgłoszenie #{id}",
@@ -417,46 +307,10 @@
           "keep": "Zostaw"
         }
       },
-      "company": {
-        "kicker": "Dla Twojej firmy",
-        "title": "Więcej czasu",
-        "accent": "dla Twoich klientów.",
-        "benefits": {
-          "setup": {
-            "title": "Mniej czasu na konfigurację.",
-            "text": "Konta, uprawnienia i wyszukiwanie są gotowe od startu. Zespół może zająć się tym, po co ludzie do Was przychodzą."
-          },
-          "team": {
-            "title": "Daj zespołowi klucze.",
-            "text": "Redaktorzy planują publikacje. Moderatorzy zajmują się zgłoszeniami. Nikt nie musi pożyczać hasła administratora."
-          },
-          "till": {
-            "title": "VitNode nie sięga do Twojej kasy.",
-            "text": "Sprzedawaj dostęp lub bilety bez oddawania VitNode prowizji. Opłaty operatora płatności nadal obowiązują."
-          }
-        },
-        "checklist": {
-          "title": "Lista startowa",
-          "accounts": "Konta użytkowników",
-          "permissions": "Uprawnienia",
-          "search": "Wyszukiwanie"
-        },
-        "roles": {
-          "moderator": "Moderator",
-          "editor": "Redaktor"
-        },
-        "receipt": {
-          "paid": "Płatność otrzymana",
-          "ticket": "Bilet na zajęcia",
-          "fee": "Opłata VitNode"
-        },
-        "more": "Zobacz, jak zespoły używają VitNode"
-      },
       "business": {
-        "kicker": "Dla Twojej firmy",
         "title": "Ile przepalasz",
         "accent": "w piecu SaaS?",
-        "lead": "VitNode: licencja $0, prowizja 0%.",
+        "lead": "VitNode nie pobiera opłat licencyjnych ani prowizji od sprzedaży. Dopasuj przykład do swoich kosztów, w tym hostingu i utrzymania.",
         "fields": {
           "sales": "Sprzedaż miesięczna",
           "rate": "Prowizja platformy",
@@ -502,77 +356,77 @@
         }
       },
       "shelf": {
-        "kicker": "Gotowe wtyczki",
-        "title": "Dodaj to, co pasuje.",
-        "browse": "Przeglądaj wtyczki",
+        "title": "Wtyczki gotowe do instalacji.",
+        "explore": "Poznaj {name}",
+        "watch": "Odtwórz podgląd wtyczki {name} (9 sekund)",
+        "close": "Zamknij podgląd",
+        "fallback": "Film jest niedostępny. Zobacz zrzut ekranu wtyczki.",
         "plugins": {
           "forum": {
-            "line": "Miejsce, gdzie ludzie zadają pytania i dzielą się odpowiedziami.",
-            "alt": "Lista tematów forum posortowana według najlepszych w tygodniu, z tematem o paleniu kawy ze zdjęciami i 10 punktami, obok drzewa forów i podforów."
+            "line": "Użytkownicy mogą zakładać tematy, odpowiadać w wątkach i głosować na posty.",
+            "alt": "Lista tematów forum posortowana według najlepszych w tygodniu, z tematem o paleniu kawy ze zdjęciami i 10 punktami, obok drzewa forów i podforów.",
+            "title": "Forum + Blog",
+            "summary": "Zamień częste pytanie na forum w poradnik na blogu.",
+            "description": "Powtarzające się pytanie na forum staje się poradnikiem na blogu, który można udostępnić."
           },
           "blog": {
-            "line": "Publikuj aktualności i poradniki razem z redakcją.",
-            "alt": "Strona główna bloga z dużym wyróżnionym artykułem o cold brew, dwiema mniejszymi kartami artykułów i etykietami kategorii na każdym zdjęciu."
+            "line": "Przygotuj szkic artykułu, przetłumacz go i zaplanuj publikację.",
+            "alt": "Strona główna bloga z dużym wyróżnionym artykułem o cold brew, dwiema mniejszymi kartami artykułów i etykietami kategorii na każdym zdjęciu.",
+            "title": "Blog",
+            "summary": "Zmień język, sprawdź szkic i przeczytaj opublikowany artykuł.",
+            "description": "Zmień język, sprawdź wersję roboczą artykułu i przeczytaj opublikowany tekst."
           }
-        },
-        "mystery": {
-          "pet": "Pogłaszcz Tabby’ego",
-          "send_home": "Odeślij kociaki do domu",
-          "title": "Tu Twoja wtyczka",
-          "unlocked_title": "Mruczuprawnienia",
-          "lines": {
-            "0": "Czego brakuje w Twojej aplikacji?",
-            "1": "Mrr. To łaskocze.",
-            "2": "Jeszcze raz, a będzie niespodzianka…",
-            "3": "Tajny klub dla tych, którzy głaszczą kota."
-          },
-          "build": "Zbuduj wtyczkę"
         }
       },
       "faq": {
-        "kicker": "Najczęstsze pytania",
-        "title": "Zanim",
-        "accent": "zaczniesz.",
-        "docs": "Przeczytaj dokumentację",
-        "tabby_label": "Poproś Tabby’ego o radę",
+        "title": "Najczęstsze pytania",
+        "docs": "Czytaj dokumentację",
+        "tabby_label": "Poproś Kiti o kolejną radę",
         "tips": {
-          "0": "Czytam dokumentację. Głównie na niej siedząc.",
-          "1": "Moja praca? Łapać bugi. Czasem mysz.",
-          "2": "Mój ulubiony skrót to Ctrl + Drzemka.",
-          "3": "Odblokowano nocną zmianę. Zaczyna się o 3 w nocy."
+          "0": "Zacznij od wtyczki. Ja zaczęłam od kartonu.",
+          "1": "Czytam dokumentację. Głównie na niej siedząc.",
+          "2": "Poproś agenta o plan. Ja planuję drzemkę."
         },
         "items": {
-          "included": {
-            "question": "Co dostaję z VitNode?",
-            "answer": "Konta użytkowników, role, wyszukiwanie, powiadomienia i panel administratora są wbudowane. Twój zespół może skupić się na tym, co wyróżnia Waszą aplikację."
+          "ai_build": {
+            "question": "Co mój agent AI może pominąć?",
+            "answer": "VitNode obsługuje już konta, role, wyszukiwanie i powiadomienia. Poproś agenta, by z nich skorzystał i zbudował to, co wyróżnia Twoją aplikację.",
+            "link": "Przygotuj polecenie dla agenta"
+          },
+          "plugins": {
+            "question": "Co mogę zainstalować już dziś?",
+            "answer": "Blog i Forum to gotowe wtyczki. Dodaj blog do strony produktu, otwórz forum albo połącz oba rozwiązania. Użytkownikom wystarczy jedno konto.",
+            "link": "Przeglądaj gotowe wtyczki"
+          },
+          "custom": {
+            "question": "Czy mogę stworzyć CRM lub marketplace?",
+            "answer": "Tak, jako własną wtyczkę. Twój zespół tworzy proces obsługi kontaktów lub oferty sprzedawców. VitNode może wygenerować formularze administracyjne na podstawie zdefiniowanych pól.",
+            "link": "Poznaj Content Engine"
+          },
+          "commerce": {
+            "question": "Czy mogę sprzedawać produkty w VitNode?",
+            "answer": "Wtyczka może pobierać opłaty za pliki lub kursy przez zewnętrzną stronę płatności. Jeśli tworzysz pełny sklep, Twój zespół dodaje katalog, koszyk i obsługę podatków.",
+            "link": "Zobacz, jak działają płatności"
+          },
+          "saas": {
+            "question": "Czy mogę pobierać miesięczny abonament za SaaS?",
+            "answer": "VitNode obsługuje płatności jednorazowe. Do subskrypcji potrzebujesz zewnętrznego systemu rozliczeń i obsługi dostępu we własnej wtyczce.",
+            "link": "Sprawdź obsługiwane płatności"
+          },
+          "costs": {
+            "question": "Czy VitNode pobiera prowizję?",
+            "answer": "VitNode to oprogramowanie open source na licencji MIT. Nie pobiera opłat licencyjnych ani prowizji od sprzedaży. W budżecie uwzględnij hosting, utrzymanie i opłaty dostawców.",
+            "link": "Przeczytaj licencję MIT"
+          },
+          "ai_provider": {
+            "question": "Czy muszę płacić za AI?",
+            "answer": "Możesz wyłączyć AI w aplikacji, nawet jeśli w jej tworzeniu pomógł agent. Jeśli chcesz dodać tłumaczenia lub pomoc w pisaniu, wybierz modele i ustal budżet.",
+            "link": "Poznaj ustawienia AI"
           },
           "developer": {
             "question": "Czy potrzebuję programisty?",
-            "answer": "Tak, do konfiguracji i własnych funkcji. Potem redaktorzy publikują strony, a moderatorzy przeglądają zgłoszenia bez pisania kodu."
-          },
-          "open_source": {
-            "question": "Czy VitNode jest open source?",
-            "answer": "Tak, na licencji MIT, więc Twoja firma może używać go komercyjnie. VitNode nie bierze prowizji od Twojej sprzedaży, a społeczność i jej dane należą do Ciebie."
-          },
-          "getting_started": {
-            "question": "Jak zacząć?",
-            "answer": "Stwórz aplikację jedną komendą i wypróbuj ją na swoim komputerze. Gdy przyjdzie czas na start, dokumentacja przeprowadzi Twój zespół przez kolejne kroki."
-          },
-          "plugins": {
-            "question": "Co może dodać wtyczka?",
-            "answer": "Na przykład katalog użytkowników, bibliotekę materiałów albo tablicę głosowań. Każda korzysta z tych samych kont i uprawnień."
-          },
-          "content_engine": {
-            "question": "Co robi Content Engine?",
-            "answer": "Twoja wtyczka określa, co trafia na stronę. VitNode buduje edytor dla tych pól, z opcjami szkiców, tłumaczeń i publikacji z harmonogramem."
-          },
-          "ai_build": {
-            "question": "Czy AI pomoże mi zbudować wtyczkę?",
-            "answer": "Tak. Skopiuj prompt z demonstracji wtyczek do swojego agenta AI. Najpierw poproś o plan, a potem niech programista przejrzy i przetestuje kod."
-          },
-          "ai_provider": {
-            "question": "Czy muszę korzystać z konkretnego dostawcy AI?",
-            "answer": "Nie. Wybierz dostawcę do każdego zadania, ogranicz, kto może z niego korzystać, i ustal budżet. Możesz też w ogóle wyłączyć AI."
+            "answer": "Tak, do konfiguracji i tworzenia własnych funkcji. Programista powinien sprawdzić i przetestować kod wygenerowany przez AI. Po uruchomieniu aplikacji redaktorzy mogą publikować bez pisania kodu.",
+            "link": "Zobacz instrukcję instalacji"
           }
         }
       }
@@ -591,12 +445,13 @@
       "browse": "Przeglądaj",
       "browse_description": "Lista ze stronicowaniem z wtyczki newsroom.",
       "search": "Szukaj",
-      "solutions": "Rozwiązania"
+      "solutions": "Rozwiązania",
+      "home": "Strona główna"
     },
     "meta": {
       "home": {
-        "title": "Open-source framework dla społeczności",
-        "description": "VitNode to framework open source dla społeczności z wtyczkami, Content Engine, AdminCP, aktualizacjami na żywo, klockami AI i wyszukiwarką."
+        "title": "Framework open source do tworzenia aplikacji z agentem AI",
+        "description": "Buduj aplikacje z agentem AI. Korzystaj z kont, płatności i panelu VitNode. Zainstaluj Blog lub Forum albo stwórz własną wtyczkę."
       },
       "plugins": {
         "title": "Wtyczki - blog, forum, AI i funkcje Twojego autorstwa",
@@ -611,8 +466,8 @@
         "description": "Wtyczka bloga VitNode: artykuły z kategoriami, kilkoma autorami, szkicami, planowaniem publikacji i tłumaczeniem każdego pola. Zobacz jej prawdziwe ekrany."
       },
       "solutions": {
-        "title": "Rozwiązania - pięć stron zbudowanych na VitNode",
-        "description": "Pięć stron zbudowanych na VitNode: centrum pomocy, serwis z subskrypcją, hub open source, hub gildii graczy i wielojęzyczny magazyn, z rolami i ekranami."
+        "title": "Rozwiązania dla firm i społeczności",
+        "description": "Poznaj VitNode dzięki interaktywnym demo i nagraniom aplikacji. Zobacz narzędzia AI, bezpieczeństwo, moderację, wdrożenie, konta użytkowników i pięć pomysłów na ich użycie."
       }
     },
     "footer": {
@@ -648,7 +503,1966 @@
       "social": "Media społecznościowe",
       "love": "miłością",
       "made_with_love": "Zrobione z <heart></heart> przez <author>{name}</author>",
-      "powered_by": "Działa na <link>VitNode</link>"
+      "powered_by": "Działa na <link>VitNode</link>",
+      "legal": "Informacje prawne"
+    },
+    "screens": {
+      "aiReview": "Edytor bloga z recenzją AI, która wymienia proponowane poprawki do szkicu.",
+      "aiTranslation": "Temat na forum przetłumaczony na polski, z linkiem do oryginału.",
+      "aiUsage": "Podsumowanie AI z wykresem miesięcznych wydatków, liczbą uruchomień i kosztami.",
+      "adminArticles": "Lista artykułów wtyczki bloga w AdminCP: wyszukiwarka, filtry statusu i widoczności oraz wiersze z autorami, statusem i datami.",
+      "adminForums": "Ekran Fora w AdminCP: drzewo forów i podforów, każde z uchwytem do przeciągania i adresem, oraz przycisk tworzenia forum.",
+      "blogIndex": "Strona główna bloga z dużym wyróżnionym artykułem o cold brew, dwiema mniejszymi kartami i etykietami kategorii na zdjęciach.",
+      "blogPost": "Artykuł na blogu o sezonie na cold brew: dwie kategorie, autor, data, minuta czytania, okładka i spis treści.",
+      "contentEditor": "Ekran tworzenia artykułu wygenerowany przez Content Engine: tytuł, przyjazny adres i treść z wyborem języka przy każdym polu oraz panele okładki i ustawień.",
+      "dashboard": "Pulpit AdminCP z paskiem bocznym z sekcjami Core, Blog i Example plugin, widżetem prywatnych notatek i widżetem wysyłania powiadomień.",
+      "forumFeed": "Lista tematów forum posortowana według najlepszych w tygodniu, z tematem o paleniu kawy ze zdjęciami i 10 punktami, obok drzewa forów i podforów.",
+      "forumPage": "Forum Espresso ze zdjęciem w tle, opisem, 5 tematami i 31 komentarzami, przyciskami obserwowania i nowego tematu oraz listą najgorętszych tematów.",
+      "forumTopic": "Strona tematu na forum: tytuł, 8 punktów, autor, liczba odpowiedzi, przycisk obserwowania i pierwsze linijki posta.",
+      "integrations": "Ekran integracji z kartami stanu AI, WebSocketu, Redisa, poczty, magazynu plików, zadań cron, podglądu treści i kolejki.",
+      "login": "Publiczna strona logowania z polami e-mail i hasło oraz przyciskami Discord, Google i Facebook.",
+      "profile": "Profil użytkownika ze zdjęciem w tle, awatarem, rolą, datą dołączenia i reputacją, obok osi czasu z ostatnimi reakcjami i komentarzami.",
+      "roles": "Ekran ról z moderatorem, administratorem, użytkownikiem i gościem, liczbą osób w każdej roli i datami zmian.",
+      "shop": "Strona demo płatności z jednym produktem w stałej cenie, zestawem naklejek za 5 dolarów, i przyciskiem zakupu, który otwiera płatność."
+    },
+    "plugins": {
+      "blog": {
+        "add": {
+          "title": "Dodaj Blog. <mark>Napisz pierwszy wpis.</mark>",
+          "caption": "Kliknij Kiti, a wyda drugą opinię o tym szkicu.",
+          "first_step": "W AdminCP otwórz Blog → Kategorie, a potem opublikuj pierwszy artykuł.",
+          "text": "Zacznij z agentem AI albo przejdź kroki samodzielnie.",
+          "faq": {
+            "authors": {
+              "question": "Czy dwie osoby mogą podpisać artykuł?",
+              "answer": "Tak. Dodaj współautorów do tego samego artykułu, żeby nikogo nie pominąć."
+            },
+            "drafts": {
+              "question": "Czy mogę sprawdzić wpis przed publikacją?",
+              "answer": "Tak. Zapisz szkic i poproś redaktora o sprawdzenie go przed publikacją."
+            },
+            "schedule": {
+              "question": "Czy muszę być online, żeby opublikować?",
+              "answer": "Nie. Zaplanuj artykuł na później. Upewnij się tylko, że w Twojej aplikacji działają zaplanowane zadania."
+            }
+          }
+        },
+        "hero": {
+          "install": "Zainstaluj Blog",
+          "lead": "Piszcie razem szkice, sprawdzajcie tłumaczenia AI i planujcie każde wydanie w VitNode. Plik final_final_v7.docx może iść na emeryturę.",
+          "line1": "Prowadź blog",
+          "line2": "w wielu językach.",
+          "live": "Czytaj blog"
+        },
+        "included": {
+          "title": "Co Blog dostaje od VitNode",
+          "text": "Blog korzysta z tych samych kont, uprawnień i wyszukiwarki co reszta aplikacji.",
+          "items": {
+            "seo": {
+              "title": "Linki językowe",
+              "text": "Wskaż wyszukiwarkom, która wersja artykułu odpowiada któremu językowi."
+            },
+            "redirects": {
+              "title": "Przekierowania",
+              "text": "Gdy zmienisz adres artykułu, stary link nadal działa."
+            },
+            "paywall": {
+              "title": "Wpisy dla wybranych",
+              "text": "Ogranicz kategorie do wybranych ról i podłącz Stripe, żeby sprzedawać dostęp."
+            },
+            "sso": {
+              "title": "Logowanie",
+              "text": "Czytelnicy użyją klucza dostępu albo włączonego przez Ciebie dostawcy logowania."
+            },
+            "history": {
+              "title": "Historia wersji",
+              "text": "Przejrzyj zmiany i przywróć starszy szkic, jeśli wczorajszy nagłówek był lepszy."
+            },
+            "agents": {
+              "title": "Własne pola",
+              "text": "Poproś agenta, by w Content Engine dodał kartę przepisu albo link do produktu."
+            }
+          }
+        },
+        "migration": {
+          "title": "Zatrzymaj czytelników na <mark>swojej stronie</mark>",
+          "alternative": "Osobne narzędzia do publikowania",
+          "vitnode": "VitNode Blog",
+          "lead": "Czytelnik znajduje poradnik, zadaje pytanie i wypróbowuje funkcję. Nie musi wychodzić z Twojej strony ani zakładać drugiego konta.",
+          "rows": {
+            "0": {
+              "criterion": "Dostęp czytelników",
+              "alternative": "Blog może wymagać od klientów ponownej rejestracji, żeby skomentować.",
+              "vitnode": "Zalogowani klienci od razu dołączają do dyskusji."
+            },
+            "1": {
+              "criterion": "Odkrywanie",
+              "alternative": "Najlepszych poradników może brakować w wyszukiwarce aplikacji.",
+              "vitnode": "Opublikowane teksty trafiają do wyszukiwarki i mają link w każdym języku."
+            },
+            "2": {
+              "criterion": "Czas redakcji",
+              "alternative": "Redaktorzy przenoszą poprawki między dokumentami a narzędziami do tłumaczeń.",
+              "vitnode": "Pracujesz w jednym szkicu, a AI uzupełnia brakujące tłumaczenia."
+            },
+            "3": {
+              "criterion": "Koszty utrzymania",
+              "alternative": "Osobny CMS może oznaczać hosting, opłaty za osobę i płatne rozszerzenia.",
+              "vitnode": "VitNode nie pobiera opłat za redaktora ani za artykuł."
+            }
+          }
+        },
+        "other": {
+          "line": "Daj czytelnikom miejsce na pytania, które zasługują na cały wątek.",
+          "link": "Poznaj Forum"
+        },
+        "pair": {
+          "eyebrow": "Po kliknięciu „Opublikuj”",
+          "title": "Jedna rozmowa. <mark>W wielu językach.</mark>",
+          "text": "Poradnik może rozpocząć dyskusję po angielsku, polsku i niemiecku bez dzielenia czytelników.",
+          "cards": {
+            "talk": {
+              "eyebrow": "Pod każdym artykułem",
+              "title": "Nowe komentarze. <mark>To samo konto.</mark>",
+              "lead": "Czytelnicy dopytają tuż pod tekstem z konta, które już mają.",
+              "features": {
+                "comments": {
+                  "title": "Zacytuj fragment",
+                  "text": "Zaznacz zdanie i zacytuj je w odpowiedzi. Nawet długa debata nie gubi kontekstu."
+                },
+                "reactions": {
+                  "title": "Najpierw pomocne odpowiedzi",
+                  "text": "Sortuj według punktów z reakcji i sprawdzaj zmiany w edytowanych komentarzach."
+                },
+                "translated": {
+                  "title": "Jedna dyskusja",
+                  "text": "Komentarze są wspólne dla wszystkich tłumaczeń tego samego tekstu."
+                }
+              }
+            },
+            "languages": {
+              "eyebrow": "Języki i AI",
+              "title": "Napisz raz. <mark>Udostępnij lokalnie.</mark>",
+              "lead": "Trzymaj wszystkie wersje w jednym szkicu. Czytelnicy udostępniają link we własnym języku.",
+              "demo": {
+                "byline": "Poradniki",
+                "note": "Każde tłumaczenie ma własny adres. Wybierz inny język.",
+                "switch": "Język artykułu"
+              },
+              "features": {
+                "fields": {
+                  "title": "Lokalne szczegóły",
+                  "text": "Zmień tytuł, adres, treść i opis okładki osobno dla każdego języka."
+                },
+                "fill": {
+                  "title": "Tłumaczenia AI",
+                  "text": "Uzupełnij brakujące tłumaczenia albo odśwież nieaktualne bez utraty formatowania."
+                },
+                "budget": {
+                  "title": "Limity wydatków",
+                  "text": "Wybierz miesięczny budżet AI i ustal pulę dla każdej roli."
+                }
+              }
+            }
+          }
+        },
+        "stage": {
+          "overview": "Wybierz widok i prześledź drogę tekstu od edytora do strony głównej.",
+          "highlights": {
+            "article": {
+              "label": "Artykuł",
+              "caption": "Pokaż, kto napisał tekst, ile zajmie czytanie i jak przejść do wybranej części."
+            },
+            "front": {
+              "label": "Lista",
+              "caption": "Najnowsze teksty trafiają na stronę główną. Resztę szybko znajdzie wyszukiwarka."
+            },
+            "editor": {
+              "label": "Edytor",
+              "caption": "Zmień nagłówek, adres i treść w każdym języku, nie wychodząc ze szkicu."
+            },
+            "list": {
+              "label": "Wpisy",
+              "caption": "Zobacz, co jest jeszcze szkicem, co czeka na publikację i co czytelnicy widzą teraz."
+            }
+          }
+        },
+        "cuts": {
+          "header": "Góra strony artykułu: kategorie, tytuł o sezonie na cold brew, autor, data i minuta czytania.",
+          "table": "Sześć wierszy listy artykułów w panelu administracyjnym: okładka, tytuł, autorzy i status.",
+          "card": "Karta artykułu na blogu: zdjęcie latte, kategoria, tytuł, dwoje autorów i data.",
+          "form": "Karta edytora artykułu z polami tytułu, przyjaznego adresu i treści. Każde pole ma własny wybór języka.",
+          "toc": "Spis treści artykułu z zaznaczoną częścią, którą ktoś właśnie czyta.",
+          "search": "Pole wyszukiwania na stronie ze skrótem klawiszowym.",
+          "translated": "Dopisek pod tekstem o automatycznym tłumaczeniu, z linkiem do oryginału.",
+          "reactions": "Dwa liczniki reakcji pod artykułem: sześć kciuków w górę i dwie zaskoczone buźki.",
+          "sort": "Przełącznik kolejności komentarzy: najstarsze, najnowsze i najwyżej punktowane.",
+          "actions": "Przyciski edytora artykułu: powrót do artykułów, zapis szkicu i publikacja."
+        },
+        "chapters": {
+          "0": {
+            "label": "Recenzja AI",
+            "headline": "Daj recenzentowi AI swój przewodnik po stylu.",
+            "body": "Twój zespół pisze poradniki o parzeniu kawy. Przepis bez temperatury wody na pewno wywoła pytania. Niech recenzent wyłapie to przed czytelnikiem.",
+            "link": "Ustaw pomocników AI",
+            "recording": "Dodawanie wskazówek redakcyjnych do recenzji artykułu na blogu",
+            "details": {
+              "0": {
+                "title": "Wskazówki wpisz raz.",
+                "text": "Dodaj w AdminCP, w instrukcjach recenzji artykułu, szczegóły do sprawdzenia."
+              },
+              "1": {
+                "title": "Ostatnie słowo masz Ty.",
+                "text": "Autorzy czytają uwagi w edytorze i sami decydują, co zmienić."
+              }
+            }
+          },
+          "1": {
+            "label": "Autorzy",
+            "headline": "Podpisz wszystkich, którzy pomogli.",
+            "body": "Jedna osoba sprawdziła przepis, druga zrobiła zdjęcia. Dodaj obie jako autorów, wybierz okładkę i wrzuć tekst do Poradników, żeby łatwo było do niego wrócić.",
+            "link": "Dodaj autorów artykułu"
+          },
+          "2": {
+            "label": "Szkice",
+            "headline": "Popraw przepis, gdy wciąż jest na stronie.",
+            "body": "Zmień opublikowany poradnik w szkicu. Czytelnicy widzą obecną wersję, a zespół sprawdza poprawki. Z włączoną historią porównasz wersje i przywrócisz wcześniejszą.",
+            "link": "Poznaj historię wersji"
+          },
+          "3": {
+            "label": "Komentarze",
+            "headline": "Twoi czytelnicy mają już konto.",
+            "body": "Ktoś wypróbował przepis z mlekiem owsianym i ma pytanie. Zadaje je pod artykułem z profilu, którego używa w całej aplikacji. Odpowiedz tam, gdzie zobaczy to następny czytelnik.",
+            "link": "Poznaj komentarze pod artykułami"
+          },
+          "4": {
+            "label": "Tłumaczenia",
+            "headline": "Jeden artykuł. Nagłówek w każdym języku.",
+            "body": "Polskie wydanie zasługuje na lepszy tytuł niż dosłowny przekład. Otwórz ten sam artykuł, zmień język i napisz po swojemu.",
+            "link": "Przetłumacz artykuł",
+            "recording": "Wpisywanie polskiego tytułu i sprawdzanie postępu tłumaczenia",
+            "details": {
+              "0": {
+                "title": "Pisz dla konkretnych czytelników.",
+                "text": "Zmień przetłumaczony tytuł, adres i treść bez tworzenia drugiego artykułu."
+              },
+              "1": {
+                "title": "Sprawdź, co zostało.",
+                "text": "Zobacz postęp tłumaczenia, zanim wyślesz link czytelnikom."
+              }
+            }
+          }
+        }
+      },
+      "forum": {
+        "add": {
+          "title": "Dodaj Forum do <mark>aplikacji VitNode</mark>",
+          "caption": "Zostaw Kiti reakcję. Cały dzień odpowiada na pytania.",
+          "first_step": "W AdminCP otwórz Fora i utwórz pierwsze z nich.",
+          "text": "Wybierz punkt startowy. Poproś agenta AI albo przejdź kroki samodzielnie.",
+          "faq": {
+            "accounts": {
+              "question": "Czy użytkownicy potrzebują drugiego konta?",
+              "answer": "Nie. Piszą z konta VitNode, którego już używają w Twojej aplikacji."
+            },
+            "private": {
+              "question": "Czy forum może być prywatne?",
+              "answer": "Tak. Wybierz, które role mogą czytać i pisać na każdym forum. Zanim udostępnisz link, sprawdź dostęp jako gość."
+            },
+            "ai": {
+              "question": "Czy potrzebuję dostawcy AI?",
+              "answer": "Nie. Zakładanie tematów i odpowiadanie działa bez AI. Podłącz dostawcę, jeśli chcesz mieć na przykład tłumaczenia."
+            }
+          }
+        },
+        "hero": {
+          "install": "Zainstaluj Forum",
+          "lead": "Daj ludziom miejsce, w którym zapytają i znajdą wcześniejsze odpowiedzi. Twój support odpocznie od Ctrl+C i Ctrl+V.",
+          "line1": "Forum dla",
+          "line2": "Twoich klientów.",
+          "live": "Wypróbuj forum"
+        },
+        "included": {
+          "title": "Co Forum dostaje od VitNode",
+          "text": "Forum korzysta z kont, uprawnień i wyszukiwarki, które już masz w aplikacji VitNode.",
+          "items": {
+            "seo": {
+              "title": "Mapa strony",
+              "text": "Publiczne tematy trafiają do mapy strony, więc wyszukiwarki mogą je znaleźć."
+            },
+            "account": {
+              "title": "Logowanie",
+              "text": "Użytkownicy logują się kluczem dostępu albo przez włączonego przez Ciebie dostawcę."
+            },
+            "vip": {
+              "title": "Prywatne fora",
+              "text": "Otwieraj fora klientom lub subskrybentom według roli. Do płatności podłącz Stripe."
+            },
+            "live": {
+              "title": "Odpowiedzi na żywo",
+              "text": "Można obserwować tematy i dostawać nowości bez męczenia klawisza F5."
+            },
+            "compliance": {
+              "title": "Historia aktywności",
+              "text": "Sprawdź poprzednie wersje i zobacz, który moderator zmienił dyskusję."
+            },
+            "agents": {
+              "title": "Własne pola",
+              "text": "Poproś agenta, by w Content Engine dodał do tematów pomocy pole z nazwą produktu."
+            }
+          }
+        },
+        "migration": {
+          "title": "Daj skrzynce supportu <mark>odpocząć</mark>",
+          "alternative": "Osobny czat lub forum",
+          "vitnode": "VitNode Forum",
+          "lead": "Klient pyta, jak zresetować urządzenie. Twój zespół odpowiada raz. Następny klient znajdzie tę odpowiedź, zanim wyśle zgłoszenie.",
+          "rows": {
+            "0": {
+              "criterion": "Czas supportu",
+              "alternative": "To samo pytanie ląduje na różnych kanałach.",
+              "vitnode": "Podobne tematy pojawiają się już podczas wpisywania pytania."
+            },
+            "1": {
+              "criterion": "Widoczność",
+              "alternative": "Dobra odpowiedź z prywatnego czatu tam zostaje.",
+              "vitnode": "Publikujesz przydatne dyskusje na swojej domenie, a fora klientów pozostają prywatne."
+            },
+            "2": {
+              "criterion": "Dostęp użytkowników",
+              "alternative": "Nowi klienci mogą potrzebować kolejnego zaproszenia i loginu.",
+              "vitnode": "To samo konto i te same role co w reszcie aplikacji."
+            },
+            "3": {
+              "criterion": "Koszty utrzymania",
+              "alternative": "Zewnętrzna społeczność może oznaczać kolejny miesięczny abonament.",
+              "vitnode": "Bez opłat licencyjnych VitNode, nawet gdy forum rośnie."
+            }
+          }
+        },
+        "other": {
+          "line": "Zamień świetną odpowiedź w poradnik. Użytkownicy skomentują go z tego samego konta.",
+          "link": "Poznaj Blog"
+        },
+        "pair": {
+          "eyebrow": "Narzędzia dla społeczności",
+          "title": "Niech rozmowa trwa. <mark>Nawet między językami.</mark>",
+          "text": "Daj moderatorom właściwe narzędzia, a użytkownikom odpowiedzi w ich języku.",
+          "cards": {
+            "moderation": {
+              "eyebrow": "Moderacja",
+              "title": "Podziel się pracą. <mark>Klucze zachowaj.</mark>",
+              "lead": "Niech stali bywalcy zadbają o swój kąt forum. Ty wybierasz, którymi forami mogą zarządzać.",
+              "features": {
+                "scope": {
+                  "title": "Moderatorzy z zakresem",
+                  "text": "Przypisz moderatora do jednego podforum albo całej gałęzi, bez oddawania kluczy do AdminCP."
+                },
+                "warnings": {
+                  "title": "Punkty ostrzeżeń i automatyczne blokady",
+                  "text": "Ustaw limit punktów ostrzeżeń i czas trwania blokady."
+                },
+                "pin": {
+                  "title": "Porządek w tematach",
+                  "text": "Włącz zatwierdzanie na wrażliwych forach, przypinaj ogłoszenia, zamykaj rozwiązane wątki i przenoś tematy na właściwe miejsce."
+                }
+              }
+            },
+            "languages": {
+              "eyebrow": "Tłumaczenia AI",
+              "title": "Jedna rozmowa. <mark>W Twoim języku.</mark>",
+              "lead": "Zmień język tej odpowiedzi. Wszyscy zostają w tej samej dyskusji.",
+              "demo": {
+                "note": "Z zapisanego tłumaczenia skorzysta też następny czytelnik.",
+                "switch": "Przeczytaj odpowiedź w języku"
+              },
+              "features": {
+                "translate": {
+                  "title": "Tłumaczenie na zapas",
+                  "text": "VitNode użyje zapisanego tłumaczenia, zamiast pytać AI od nowa przy każdym czytelniku."
+                },
+                "ask": {
+                  "title": "Quick Ask w edytorze",
+                  "text": "Zaznacz zdanie, a AI poprawi błędy, skróci je albo ostudzi pikantną odpowiedź przed wysłaniem."
+                },
+                "budget": {
+                  "title": "Limity wydatków",
+                  "text": "Ustaw miesięczny budżet i zdecyduj, ile punktów AI dostaje każda rola."
+                }
+              }
+            }
+          }
+        },
+        "stage": {
+          "overview": "Wybierz widok i poznaj forum, od pierwszego pytania do ostatniej odpowiedzi.",
+          "highlights": {
+            "feed": {
+              "label": "Lista",
+              "caption": "Sortuj według aktywności, nowości albo najpopularniejszych odpowiedzi tygodnia."
+            },
+            "tree": {
+              "label": "Fora",
+              "caption": "Grupuj pokrewne fora, żeby pytanie o espresso nigdy nie zginęło w cold brew."
+            },
+            "points": {
+              "label": "Tematy",
+              "caption": "Obserwuj pytanie, dołącz do dyskusji albo daj pomocnej odpowiedzi kilka punktów."
+            },
+            "door": {
+              "label": "Okładki",
+              "caption": "Daj każdemu forum własną okładkę i opis. Każdy obserwuje te, które go interesują."
+            }
+          }
+        },
+        "cuts": {
+          "topicHeader": "Nagłówek tematu w Cold brew: kawa mrożona z filtra kontra cold brew, 8 punktów, autor Jonas Berg, 6 odpowiedzi oraz przyciski udostępniania i obserwowania.",
+          "feedCard": "Karta tematu na liście: Roast log #3 w Home roasting, autor Dev Patel, 10 punktów i pierwsze linijki posta.",
+          "forumTree": "Drzewo forów obok listy: Community, Brewing, Gear oraz Beans & roasting z podforami i licznikiem w każdym wierszu.",
+          "feedSort": "Karty sortowania listy: gorące, nowe, aktywne i najlepsze, z wybranym bieżącym tygodniem.",
+          "forumHeader": "Nagłówek forum Espresso: zdjęcie w tle, ikona, opis, 5 tematów i 31 komentarzy oraz przyciski obserwowania i nowego tematu.",
+          "roles": "Tabela ról w panelu administracyjnym: moderator, administrator, użytkownik i gość, z liczbą osób w każdej.",
+          "adminNav": "Grupa Core w menu panelu administracyjnego: pulpit, system, użytkownicy, zespół, moderacja i sztuczna inteligencja."
+        },
+        "chapters": {
+          "0": {
+            "label": "Odpowiedzi",
+            "headline": "Zaproś do wątku właściwą osobę.",
+            "body": "Klient pyta, dlaczego jego pierwsze espresso jest kwaśne. Znasz kogoś, kto w zeszłym tygodniu testował dokładnie ten młynek.",
+            "link": "Zobacz, jak działają odpowiedzi",
+            "recording": "Wzmianka o użytkowniku w odpowiedzi na komentarz",
+            "details": {
+              "0": {
+                "title": "Wpisz @ i zacznij imię.",
+                "text": "Wybierz osobę z podpowiedzi, nie wychodząc z odpowiedzi."
+              },
+              "1": {
+                "title": "Odpowiedź zostaje na miejscu.",
+                "text": "Znajdziesz ją pod komentarzem, którego dotyczy. Skorzysta też następna osoba z tym samym młynkiem."
+              }
+            }
+          },
+          "1": {
+            "label": "Odkrywanie",
+            "headline": "Które pytania potrzebują Cię dziś?",
+            "body": "Zacznij od Nowych, żeby wyłapać świeże pytanie. Przełącz na Gorące i zobacz, gdzie przybywa reakcji i odpowiedzi. Każdy może też obserwować jedno forum z tematami, które go interesują.",
+            "link": "Poznaj listę tematów"
+          },
+          "2": {
+            "label": "Dostęp",
+            "headline": "Publiczna pomoc i prywatna beta.",
+            "body": "Rozwiązywanie problemów zostaw otwarte dla wszystkich. Testerom bety daj osobne forum na zrzuty ekranu i pierwsze opinie. Ustaw dostęp na forum nadrzędnym, a nowe dyskusje odziedziczą te same zasady.",
+            "link": "Utwórz prywatne forum"
+          },
+          "3": {
+            "label": "Moderatorzy",
+            "headline": "Niech eksperci rządzą w swoim kącie.",
+            "body": "Poproś stałego bywalca o moderowanie forum o paleniu kawy. Wybierz, co może tam robić, a resztę strony zostaw w rękach zespołu.",
+            "link": "Wyznacz moderatora"
+          },
+          "4": {
+            "label": "Zgłoszenia",
+            "headline": "Ktoś podmienił dowody. Co teraz?",
+            "body": "Użytkownik zgłasza reklamę ukrytą w odpowiedzi. Autor zmienia ją, zanim Twój zespół zdąży zajrzeć.",
+            "link": "Sprawdź zgłoszenie",
+            "recording": "Podgląd zapisanej migawki zgłoszonego komentarza",
+            "details": {
+              "0": {
+                "title": "Otwórz migawkę.",
+                "text": "Przeczytaj komentarz w wersji z chwili zgłoszenia."
+              },
+              "1": {
+                "title": "Zostaw notatkę.",
+                "text": "Napisz kolejnemu moderatorowi, co się zmieniło i kto się tym zajmuje."
+              }
+            }
+          }
+        }
+      },
+      "hub": {
+        "hero": {
+          "line1": "Wtyczki VitNode",
+          "line2": "do Twojej aplikacji.",
+          "lead": "Forum i Blog korzystają z Twoich kont i panelu administracyjnego. Kolejną wtyczkę zbudujesz z agentem AI.",
+          "browse": "Przeglądaj wtyczki",
+          "build": "Zbuduj własną",
+          "official": "Oficjalne wtyczki",
+          "install": "Zainstaluj {name}"
+        },
+        "what": {
+          "title": "Co się zmieni, gdy zainstalujesz Blog?",
+          "parts_label": "Co dostajesz z wtyczką",
+          "parts": {
+            "pages": {
+              "title": "Strony publiczne",
+              "text": "Dodaj Blog do menu. Czytelnicy przeglądają kategorie i otwierają artykuły.",
+              "chip": "Blog w menu"
+            },
+            "publishing": {
+              "title": "Narzędzia do publikowania",
+              "text": "Redaktorzy piszą szkice i planują wpisy w sekcji Blog w AdminCP.",
+              "chip": "Jedna sekcja na wtyczkę"
+            },
+            "profiles": {
+              "title": "Profile użytkowników",
+              "text": "Ludzie komentują z tego samego profilu, którego używają na forum.",
+              "chip": "Jeden profil"
+            }
+          }
+        },
+        "integrations": {
+          "title": "Wybierz dostawców.",
+          "lead": "Skonfiguruj w VitNode płatności, pocztę, pliki i wyszukiwarkę. Każda wtyczka skorzysta z tych samych ustawień.",
+          "items": {
+            "stripe": "Przyjmuj jednorazowe płatności przez Stripe Checkout.",
+            "resend": "Wysyłaj linki do logowania z własnej domeny.",
+            "s3": "Trzymaj pliki w Amazon S3 lub Cloudflare R2.",
+            "elasticsearch": "Przeszukuj posty i artykuły."
+          }
+        },
+        "builder": {
+          "title": "Opowiedz agentowi o swojej wtyczce.",
+          "lead": "Wybierz przykład i zobacz podgląd. Zmień prompt dla agenta AI albo wygeneruj pliki wtyczki samodzielnie.",
+          "examples": "Przykładowe wtyczki",
+          "method": "Sposób tworzenia",
+          "ai_prompt": "Prompt AI",
+          "generator": "Generator",
+          "interactive": "Interaktywny przykład",
+          "edit_prompt": "Zmień swój prompt",
+          "copy_prompt": "Skopiuj prompt",
+          "prompt_copied": "Skopiowano",
+          "agent_docs": "Dokumentacja dla agentów",
+          "copy_manually": "Zaznacz prompt powyżej i skopiuj go ręcznie.",
+          "name": "Nazwa wtyczki",
+          "name_invalid": "Wpisz nazwę z liter lub cyfr.",
+          "generator_note": "Uruchom to w projekcie VitNode, żeby utworzyć startową wtyczkę. Funkcje dodajesz Ty.",
+          "first_plugin": "Zbuduj pierwszą wtyczkę",
+          "package_manager": "Menedżer pakietów",
+          "copied": "Skopiowano",
+          "copy_command": "Skopiuj komendę, która tworzy wtyczkę"
+        },
+        "ideas": {
+          "voting": {
+            "label": "Głosowanie",
+            "admin1": "Pomysły",
+            "admin2": "Statusy"
+          },
+          "events": {
+            "label": "Wydarzenia",
+            "admin1": "Wydarzenia",
+            "admin2": "Uczestnicy"
+          },
+          "jobs": {
+            "label": "Oferty pracy",
+            "admin1": "Oferty",
+            "admin2": "Do sprawdzenia"
+          },
+          "changelog": {
+            "label": "Lista zmian",
+            "admin1": "Wydania",
+            "admin2": "Obserwujący"
+          }
+        },
+        "sidebar": {
+          "dashboard": "Pulpit",
+          "system": "System",
+          "users": "Użytkownicy",
+          "staff": "Zespół",
+          "moderation": "Moderacja",
+          "ai": "Sztuczna inteligencja"
+        },
+        "preview": {
+          "label": "Podgląd",
+          "views": {
+            "public": "Strona publiczna",
+            "admin": "Panel"
+          },
+          "new": "Nowe",
+          "admin_label": "Przykładowy panel administracyjny z wtyczką „{name}”",
+          "staff_only": "Ten ekran widzą tylko osoby z uprawnieniami wtyczki.",
+          "status": {
+            "approved": "Zatwierdzone",
+            "draft": "Szkic",
+            "published": "Opublikowano",
+            "waiting": "Czeka"
+          },
+          "voting": {
+            "title": "Pomysły",
+            "sort": "Najpierw popularne",
+            "upvote": "Zagłosuj na: {title}",
+            "note": "Zagłosuj na pomysł, a potem przełącz na Panel i zobacz, jak zmienia się liczba głosów.",
+            "status": {
+              "planned": "W planach",
+              "in_progress": "W toku",
+              "shipped": "Gotowe"
+            },
+            "items": {
+              "offline": "Tryb offline w telefonie",
+              "emails": "Ciemny motyw e-maili",
+              "export": "Eksport kont do CSV"
+            }
+          },
+          "events": {
+            "month": "maj",
+            "meetup": "Wiosenny meetup",
+            "place": "Café Główna, Kraków · 18:00",
+            "seats": "Zajęte miejsca: {taken} z {seats}",
+            "in": "Idziesz",
+            "going": "Wezmę udział",
+            "workshop": "Warsztaty latte art",
+            "workshop_date": "2 cze",
+            "roasting": "Noc palenia kawy",
+            "roasting_date": "19 cze",
+            "note": "Kliknij „Wezmę udział” i przełącz na Panel. Liczba miejsc zmieni się od razu."
+          },
+          "jobs": {
+            "title": "Oferty pracy",
+            "approved_by": "Sprawdzone przez moderatorów",
+            "by": "dodaje {name}",
+            "save": "Zapisz ofertę: {title}",
+            "note": "Nowa oferta czeka w panelu administracyjnym, aż zatwierdzi ją moderator.",
+            "head_roaster": "Główny palacz kawy",
+            "approved_saved": "Zatwierdzone · zapisy: {count}",
+            "items": {
+              "trainer": {
+                "title": "Trener baristów",
+                "place": "Kraków · pełny etat"
+              },
+              "manager": {
+                "title": "Community manager",
+                "place": "Zdalnie · część etatu"
+              },
+              "assistant": {
+                "title": "Asystent w palarni",
+                "place": "Gdańsk · pełny etat"
+              }
+            }
+          },
+          "changelog": {
+            "date": "12 maja",
+            "title": "Szkice offline i szybsza wyszukiwarka",
+            "drafts": "Gdy zniknie internet, szkice zapisują się na urządzeniu.",
+            "search": "Wyszukiwarka odpowiada dwa razy szybciej.",
+            "react": "Zareaguj kciukiem w górę",
+            "follow": "Obserwuj",
+            "following": "Obserwujesz",
+            "fixes": "Poprawki błędów",
+            "fixes_date": "28 kwi",
+            "polls": "Ankiety w tematach",
+            "polls_date": "9 kwi",
+            "note": "Obserwujący dostają powiadomienie o każdym nowym wydaniu."
+          }
+        },
+        "install": {
+          "title": "Zainstaluj wtyczkę",
+          "pick": "Wtyczka do zainstalowania",
+          "agent": "Poproś agenta AI",
+          "agent_lead": "Otwórz projekt VitNode w swoim agencie. Wklej ten prompt i sprawdź zmiany.",
+          "copy_prompt": "Skopiuj prompt",
+          "manual": "Skonfiguruj ręcznie",
+          "copy": "Skopiuj {command}",
+          "guide": "Przewodnik: {name}",
+          "steps": {
+            "install": "Zainstaluj paczkę w aplikacji.",
+            "register": "Zarejestruj {name} w konfiguracji strony i API.",
+            "generate": "Wygeneruj migrację w projekcie API.",
+            "review": "Sprawdź migrację i zastosuj ją.",
+            "restart": "Uruchom aplikację ponownie i otwórz AdminCP."
+          }
+        },
+        "benefits": {
+          "title": "Kto przeczyta wpis Kiti?",
+          "lead": "O dostępie decydują role użytkowników w Twojej aplikacji. Czytelnicy przetłumaczą wpis bez wychodzenia ze strony.",
+          "guide": "Przewodnik po wtyczkach",
+          "members": "Widoczne po zalogowaniu",
+          "everyone": "Widoczne dla wszystkich",
+          "members_only": "Tylko dla zalogowanych",
+          "translate": "Przetłumacz",
+          "show_original": "Pokaż oryginał",
+          "post": {
+            "original": "The cat is in charge.",
+            "original_lang": "en",
+            "translated": "Kot tu rządzi.",
+            "translated_lang": "pl"
+          }
+        }
+      },
+      "page": {
+        "stage": {
+          "label": "Zrzuty ekranu wtyczki",
+          "all": "Wszystko",
+          "preview": "Podgląd: {name}",
+          "all_plugins": "Wszystkie wtyczki",
+          "why": "Dlaczego warto przejść na VitNode?"
+        },
+        "compare": {
+          "changes": "Co się zmienia",
+          "fees": "VitNode nie pobiera opłat licencyjnych ani prowizji od sprzedaży. Hosting, obsługa płatności i opcjonalne usługi AI są płatne osobno.",
+          "steps": "Zobacz kroki instalacji"
+        },
+        "languages": {
+          "show_original": "Pokaż oryginał",
+          "time": "2 godziny temu",
+          "written": "Język oryginału: {language}",
+          "translated": "Przetłumaczono automatycznie, oryginał: {language}",
+          "original": "Oryginał, język: {language}",
+          "default": "Język domyślny, x-default",
+          "own_address": "Własny adres"
+        },
+        "pets": {
+          "knock": "Niech Kiti strąci szkic z przycisków",
+          "react": "Pogłaszcz Kiti i zostaw tej stronie reakcję",
+          "reactions": "Reakcje: {count}"
+        },
+        "add": {
+          "eyebrow": "Jak zainstalować",
+          "scenario": "Punkt startowy",
+          "paths": {
+            "existing": "Istniejąca aplikacja",
+            "new": "Nowa aplikacja"
+          },
+          "agent": "Poproś agenta AI",
+          "copy_prompt": "Skopiuj prompt",
+          "manual": "Ręczna konfiguracja",
+          "copied": "Skopiowano komendę",
+          "copy": "Skopiuj {command}",
+          "create": "Utwórz aplikację i otwórz jej folder.",
+          "open": "Otwórz projekt VitNode. Zanim zmienisz bazę danych, zrób jej kopię.",
+          "install": "Zainstaluj wtyczkę w aplikacji strony i w osobnej aplikacji API, jeśli ją masz.",
+          "register": "<guide>Zarejestruj wtyczki strony i API</guide> w ich plikach konfiguracyjnych.",
+          "generate": "Wygeneruj migrację w projekcie API.",
+          "review": "Sprawdź ją, zanim ją zastosujesz.",
+          "restart": "Uruchom aplikację ponownie.",
+          "guide": "Przewodnik: {name}",
+          "source": "Kod na GitHubie"
+        },
+        "similar": {
+          "title": "Czy ktoś już o to pytał?",
+          "lead": "Zacznij pisać temat albo wybierz przykład. Użytkownicy widzą podobne dyskusje, zanim zadadzą to samo pytanie po raz drugi.",
+          "presets_label": "Przykładowe pytania",
+          "presets": {
+            "stripe": "stripe rola vip",
+            "sso": "microsoft sso",
+            "cold_brew": "cold brew proporcje"
+          },
+          "visit": "Odwiedź forum",
+          "field": "Tytuł nowego tematu",
+          "placeholder": "Wpisz pytanie, np. stripe rola vip…",
+          "found_title": "Podobne tematy",
+          "found": "Znaleziono",
+          "points": "{count, plural, one {+# punkt} few {+# punkty} many {+# punktów} other {+# punktu}}",
+          "empty": "Nic podobnego. Rozpocznij nową dyskusję.",
+          "empty_hint": "Spróbuj „stripe”, „microsoft”, „role” albo „cold brew”.",
+          "topics": {
+            "stripe": {
+              "title": "Automatyczny dostęp do podforum VIP po płatności w Stripe",
+              "forum": "Płatności i Stripe",
+              "keywords": "stripe webhook rola vip płatność checkout prowizja",
+              "solved": "Rozwiązano 2 tygodnie temu"
+            },
+            "cold_brew": {
+              "title": "Mrożony przelew czy cold brew: jakie mielenie i proporcje?",
+              "forum": "Cold brew",
+              "keywords": "cold brew proporcje mielenie filtr mrożona kawa",
+              "solved": "Odpowiedź sprzed 3 tygodni"
+            },
+            "sso": {
+              "title": "Logowanie przez Microsoft, Slack i Discord obok kluczy dostępu",
+              "forum": "SSO i klucze dostępu",
+              "keywords": "sso microsoft slack discord passkey klucz logowanie",
+              "solved": "Rozwiązano w zeszłym tygodniu"
+            },
+            "moderators": {
+              "title": "Uprawnienia moderatora i punkty ostrzeżeń tylko w jednym podforum",
+              "forum": "Moderacja",
+              "keywords": "rola role moderator uprawnienia zatwierdzanie spam",
+              "solved": "Odpowiedź sprzed miesiąca"
+            }
+          }
+        },
+        "editor": {
+          "title": "Sprawdź szkic, zanim trafi na stronę.",
+          "lead": "Wypróbuj poprawkę AI albo przetłumacz tytuł w przykładowym artykule.",
+          "read_blog": "Czytaj blog",
+          "tools": "Narzędzie redakcyjne",
+          "tabs": {
+            "review": "Recenzja",
+            "translate": "Tłumaczenie",
+            "checks": "Kontrola"
+          },
+          "review": {
+            "title": "Krótszy początek",
+            "applied": "Zastosowano",
+            "suggestion": "Sugestia",
+            "before": "„W celu przygotowania cold brew konieczne jest pozostawienie kawy w lodówce na okres dwunastu godzin.”",
+            "after": "„Na cold brew zostaw kawę w lodówce na dwanaście godzin.”",
+            "note": "Twój szkic, Twoja decyzja.",
+            "apply": "Zastosuj poprawkę",
+            "undo": "Cofnij poprawkę"
+          },
+          "translate": {
+            "title": "Cold brew season",
+            "saved": "Zapisane tłumaczenia",
+            "base": "Oryginał",
+            "missing_title": "Brak tytułu",
+            "changed": "Oryginał się zmienił",
+            "ready": "Gotowe",
+            "missing": "Brakuje",
+            "outdated": "Nieaktualne",
+            "note": "Czytelnicy widzą zapisane tłumaczenie.",
+            "simulate": "Zasymuluj zmianę",
+            "run": "Przetłumacz"
+          },
+          "checks": {
+            "title": "Przed publikacją",
+            "needs_review": "Do sprawdzenia",
+            "headline": "Nagłówek ma zalecaną długość.",
+            "cover": "Artykuł ma okładkę.",
+            "alt": "Okładka ma opis w każdym języku.",
+            "up_to_date": "Wszystkie tłumaczenia są aktualne.",
+            "stale": "Brakuje polskiego tytułu. Niemiecki wymaga odświeżenia.",
+            "next_review": "Sprawdź przetłumaczone tytuły, zanim zaplanujesz publikację.",
+            "next_translate": "Otwórz Tłumaczenie i uzupełnij brakujące pola."
+          }
+        }
+      }
+    },
+    "solutions": {
+      "names": {
+        "ai": "AI w aplikacjach społecznościowych",
+        "security": "Bezpieczeństwo społeczności",
+        "moderation": "Moderacja treści",
+        "deployment": "Wdrożenie i hosting",
+        "members": "Konta i profile użytkowników",
+        "gaming-guild": "Strona gildii graczy",
+        "help-center": "Centrum pomocy",
+        "membership-site": "Serwis dla subskrybentów",
+        "multilingual-magazine": "Wielojęzyczny magazyn",
+        "open-source-hub": "Strona projektu open source"
+      },
+      "meta": {
+        "descriptions": {
+          "ai": "Buduj wtyczki VitNode z agentem AI. Daj redaktorom narzędzia do pisania, tłumacz publiczne wpisy raz na język i ustaw miesięczne limity wydatków na modele.",
+          "security": "Zobacz, jak VitNode rozdziela sesje użytkowników i administratorów, obsługuje klucze dostępu i daje moderatorom oraz redaktorom tylko potrzebne narzędzia.",
+          "moderation": "Filtruj niechciane wpisy przed publikacją, sprawdzaj zgłoszenia z oryginalną treścią i dawaj moderatorom dostęp do obszarów, którymi się zajmują.",
+          "deployment": "Zaplanuj wdrożenie VitNode z Dockerem, Node.js, Bunem lub Cloudflare. Wybierz miejsce dla aplikacji i plików, a przed startem sprawdź usługi.",
+          "members": "Połącz profile, wzmianki, obserwowanie i preferencje powiadomień we wszystkich wtyczkach VitNode za pomocą jednego konta.",
+          "gaming-guild": "Zbuduj stronę gildii lub klanu na VitNode: logowanie Discordem, rangi jako role, ogłoszenia na żywo, wydarzenia jako wtyczka i wielojęzyczny skład. Open source.",
+          "help-center": "Zbuduj centrum pomocy na VitNode: artykuły jako typy treści, wyszukiwarka na całej stronie, role redaktorów i recenzentów, aktualizacje na żywo i SSO. Open source.",
+          "membership-site": "Zbuduj serwis dla subskrybentów na VitNode: wpisy na blogu, poziomy jako role, treści tylko dla wybranych, logowanie społecznościowe i własna domena. Open source.",
+          "multilingual-magazine": "Prowadź wielojęzyczny magazyn na VitNode: tłumaczenie każdego pola, role redakcyjne, planowanie publikacji, hreflang, mapy strony i wyszukiwarka w każdym języku.",
+          "open-source-hub": "Zbuduj dom dla projektu open source na VitNode: informacje o wydaniach, poradniki, role współtwórców, logowanie Discordem i dokumentacja czytelna dla agentów."
+        },
+        "title": "{name} - Rozwiązania"
+      },
+      "tours": {
+        "help-center": {
+          "label": "Obsługa klienta",
+          "title": "Odpowiedz raz. Pomóż setce następnych.",
+          "body": "Zamień świetną odpowiedź w poradnik. Kolejny klient znajdzie rozwiązanie, zanim wyśle zgłoszenie.",
+          "steps": {
+            "0": "Zauważ powtarzające się pytanie",
+            "1": "Napisz poradnik",
+            "2": "Udostępnij link"
+          }
+        },
+        "membership-site": {
+          "label": "Subskrypcje",
+          "title": "Niech stali bywalcy zobaczą to pierwsi.",
+          "body": "Otwórz zapowiedź wspierającym przed wszystkimi innymi. Ich rola działa jak wejściówka za kulisy.",
+          "steps": {
+            "0": "Zaloguj się",
+            "1": "Ustaw role użytkowników",
+            "2": "Pokaż rolę na profilu"
+          }
+        },
+        "open-source-hub": {
+          "label": "Opinie o produkcie",
+          "title": "Po premierze rozmowa trwa dalej.",
+          "body": "Publikuj informacje o wydaniach tam, gdzie można o nich porozmawiać. Zobacz, co zadziałało, co się zepsuło i co zbudować dalej.",
+          "steps": {
+            "0": "Przejrzyj szkice",
+            "1": "Opublikuj informacje o wydaniu",
+            "2": "Przeczytaj opinie"
+          }
+        },
+        "gaming-guild": {
+          "label": "Gry",
+          "title": "Niech rajd nie zginie w zalewie czatu.",
+          "body": "Gracze dołączają przez Discorda. Trzymaj plan w jednym miejscu i wyślij przypomnienie temu jednemu znajomemu, który zawsze się spóźnia.",
+          "steps": {
+            "0": "Zaloguj się przez Discorda",
+            "1": "Uporządkuj ogłoszenia",
+            "2": "Wyślij przypomnienie"
+          }
+        },
+        "multilingual-magazine": {
+          "label": "Publikowanie",
+          "title": "Jedna redakcja. Wszystkie języki.",
+          "body": "Trzymaj tłumaczenia obok oryginału. Redaktorzy sprawdzają szkice i publikują artykuły, zamiast szukać plików po skrzynkach.",
+          "steps": {
+            "0": "Zmień język",
+            "1": "Sprawdź szkice",
+            "2": "Przeczytaj opublikowany artykuł"
+          }
+        }
+      },
+      "pages": {
+        "ai": {
+          "title1": "Twój agent ma",
+          "title2": "lepsze rzeczy do roboty.",
+          "lead": "Daj agentowi mniejsze zadanie. Zacznij od kont, uprawnień i narzędzi do publikowania z VitNode, a potem poproś go o zbudowanie wtyczki.",
+          "action": "Ułóż prompt",
+          "lab": "Co może pominąć Twój agent?",
+          "questions": {
+            "0": {
+              "question": "Czy VitNode płaci za mojego agenta?",
+              "answer": "Agent do programowania ma własny rachunek. Budżety w AdminCP obejmują akcje AI, które Twoja aplikacja uruchamia przez VitNode."
+            },
+            "1": {
+              "question": "Ile tokenów zaoszczędzę?",
+              "answer": "Strona główna pokazuje przykład z Content Engine: 2800 linii pisanych od zera albo 35 linii konfiguracji wtyczki. Przy dziesięciu tokenach na linię i 2700 tokenach wspólnego kontekstu wychodzi 30 700 wobec 3050. To wyliczony przykład, a nie pomiar pracy agenta. Nie obejmuje stron publicznych, powtórzeń ani wyników narzędzi."
+            },
+            "2": {
+              "question": "Czy mogę wystartować bez dostawcy AI?",
+              "answer": "Tak. Konta, typy treści i panel administracyjny działają bez modelu. Dostawcę podłącz dopiero wtedy, gdy chcesz uruchamiać w aplikacji akcje AI."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Akcje AI",
+              "headline": "Naucz edytor zasad swojej redakcji.",
+              "body": "Poproś agenta o zbudowanie funkcji raz. Instrukcje niech dopracują w AdminCP ludzie, którzy z niej korzystają. Blog ma już wbudowaną recenzję artykułów przez AI.",
+              "link": "Skonfiguruj akcję AI",
+              "recording": "Dodawanie wskazówek redakcyjnych do recenzji artykułu na blogu",
+              "details": {
+                "0": {
+                  "title": "Wybierz zadanie.",
+                  "text": "Otwórz akcję recenzji i wskaż redakcji model główny oraz zapasowy."
+                },
+                "1": {
+                  "title": "Powiedz, czego szukać.",
+                  "text": "Niech recenzent wyłapie brakujące źródła i niejasne tezy, zanim artykuł trafi do czytelników."
+                }
+              }
+            },
+            "1": {
+              "label": "Pisanie",
+              "headline": "Porównaj zmiany, zanim je przyjmiesz.",
+              "body": "Daj redaktorom dostęp do Quick Ask. Zaznaczają akapit, proszą o jaśniejszą wersję i porównują ją z oryginałem, mając resztę szkicu przed oczami. Nawet dobre żarty mają przycisk „Cofnij”.",
+              "link": "Włącz Quick Ask"
+            },
+            "2": {
+              "label": "Tłumaczenia",
+              "headline": "Jedno tłumaczenie, wielu czytelników.",
+              "body": "Gdy ktoś przetłumaczy publiczny wpis na polski, VitNode może zapisać wynik. Następna osoba dostanie ten sam przekład bez kolejnego zapytania do modelu, chyba że wpis się zmieni.",
+              "link": "Zobacz, jak działają tłumaczenia"
+            },
+            "3": {
+              "label": "Zużycie",
+              "headline": "Która funkcja zjadła budżet?",
+              "body": "Sprawdź, jakie akcje uruchamia Twoja aplikacja. Porównaj koszt recenzowania szkiców z tłumaczeniem wpisów, a potem znajdź w historii miejsca, w których wystarczy mniejszy model.",
+              "link": "Poznaj raporty zużycia"
+            },
+            "4": {
+              "label": "Budżety",
+              "headline": "Gorący tydzień też zmieści się w budżecie.",
+              "body": "Ustaw miesięczny limit na akcje AI, które Twoja aplikacja uruchamia przez VitNode. Agent do programowania ma osobny rachunek.",
+              "link": "Zaplanuj budżet AI",
+              "recording": "Ustawianie miesięcznego budżetu strony w ustawieniach AI",
+              "details": {
+                "0": {
+                  "title": "Rezerwacja przed zapytaniem.",
+                  "text": "VitNode najpierw sprawdza maksymalny koszt, a po odpowiedzi dostawcy rozlicza ten rzeczywisty."
+                },
+                "1": {
+                  "title": "Osobny limit na tłumaczenia.",
+                  "text": "Gdy się skończy, czytelnicy nadal otworzą tłumaczenia, za które już zapłacono."
+                }
+              }
+            }
+          }
+        },
+        "security": {
+          "title1": "Daj zespołowi",
+          "title2": "właściwe klucze.",
+          "lead": "Redaktorzy publikują, moderatorzy rozwiązują zgłoszenia, a użytkownicy logują się kluczem dostępu. Ty decydujesz, kto wejdzie do AdminCP.",
+          "action": "Wypróbuj role",
+          "lab": "Kto co może?",
+          "questions": {
+            "0": {
+              "question": "A jeśli ktoś zgubi laptopa?",
+              "answer": "Odbierz dostęp zgubionemu urządzeniu na liście urządzeń. Na telefonie można pozostać zalogowanym."
+            },
+            "1": {
+              "question": "Czy logowanie społecznościowe otworzy AdminCP?",
+              "answer": "Nie. Takie logowanie tworzy sesję na publicznej stronie. Wejście do AdminCP wymaga osobnego logowania administratora."
+            },
+            "2": {
+              "question": "Czy te przykładowe role pasują do mojej strony?",
+              "answer": "Podgląd pokazuje jeden z możliwych układów. Role i uprawnienia konfigurujesz pod to, czym Twój zespół naprawdę się zajmuje."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Klucze dostępu",
+              "headline": "Niech blokada ekranu zrobi swoje.",
+              "body": "Klient wraca, żeby sprawdzić zamówienie. Doskonale pamięta, co kupił. Hasło? Już nie bardzo.",
+              "link": "Wypróbuj klucz dostępu",
+              "recording": "Opcja klucza dostępu w ustawieniach bezpieczeństwa",
+              "details": {
+                "0": {
+                  "title": "Wystarczy ustawić raz.",
+                  "text": "Użytkownik dodaje klucz dostępu w ustawieniach bezpieczeństwa i potwierdza go na swoim urządzeniu."
+                },
+                "1": {
+                  "title": "Potem tylko wraca.",
+                  "text": "Do konta wpuści go odcisk palca, skan twarzy albo PIN urządzenia."
+                }
+              }
+            },
+            "1": {
+              "label": "Role",
+              "headline": "Zacznij od zakresu obowiązków.",
+              "body": "Autor może też prowadzić kurs. Daj mu rolę główną i dołóż te dodatkowe, których potrzebuje. Uprawnienia zespołu wybierz osobno, gdy przyjdzie czas na zarządzanie cudzą pracą.",
+              "link": "Zobacz, jak łączą się role"
+            },
+            "2": {
+              "label": "Dostęp zespołu",
+              "headline": "Redaktor potrzebuje kluczy do redakcji.",
+              "body": "Zdecyduj, które narzędzia otworzy każdy administrator. Redaktor zajmie się artykułami, a ktoś inny kontami. AdminCP wymaga osobnego logowania, nawet od osoby, która już przegląda stronę.",
+              "link": "Ustaw uprawnienia zespołu"
+            },
+            "3": {
+              "label": "Moderatorzy",
+              "headline": "Oddaj wolontariuszowi jeden pokój.",
+              "body": "Moderator może obsługiwać zgłoszenia z działu opinii o produkcie prosto na stronie. Ogranicz jego uprawnienia do wybranych kategorii, a prywatnymi rozmowami zajmie się drugi zespół.",
+              "link": "Ogranicz zakres moderatora"
+            },
+            "4": {
+              "label": "Urządzenia",
+              "headline": "Laptop zginął. A telefon jest?",
+              "body": "Zakończ sesje zgubionego laptopa z innego urządzenia. Telefon zostaje zalogowany, więc można dalej pracować.",
+              "link": "Zrozum, jak działają sesje",
+              "recording": "Potwierdzenie wylogowania jednego urządzenia",
+              "details": {
+                "0": {
+                  "title": "Jedno urządzenie naraz.",
+                  "text": "Odebranie dostępu urządzeniu kończy jego sesje na stronie i w AdminCP."
+                },
+                "1": {
+                  "title": "Osobne logowania.",
+                  "text": "Konto społecznościowe otwiera stronę. Żeby zarządzać aplikacją, administrator loguje się jeszcze raz."
+                }
+              }
+            }
+          }
+        },
+        "moderation": {
+          "title1": "Zatrzymaj spam,",
+          "title2": "zanim ktoś go zobaczy.",
+          "lead": "Podejrzane wpisy czekają na sprawdzenie. Moderator czyta oryginalne zgłoszenie obok dyskusji i decyduje, co opublikować.",
+          "action": "Sprawdź kolejkę",
+          "lab": "Czy pozwolisz Kiti to opublikować?",
+          "questions": {
+            "0": {
+              "question": "Czy mogę sprawdzić wpis, zanim ktokolwiek go zobaczy?",
+              "answer": "Tak. Pasująca reguła filtra może wysłać wpis do kolejki zatwierdzania. Moderator decyduje, czy go przyjąć, czy odrzucić."
+            },
+            "1": {
+              "question": "A jeśli autor zmieni wpis?",
+              "answer": "Zgłoszenie przechowuje na serwerze migawkę oryginalnej treści razem z powodem zgłoszenia."
+            },
+            "2": {
+              "question": "Czy własna wtyczka może korzystać ze zgłoszeń?",
+              "answer": "Tak. Włącz zgłoszenia dla typu treści i ustaw uprawnienia moderatorów. Wtyczka skorzysta wtedy ze wspólnej obsługi zgłoszeń."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Filtry",
+              "headline": "„Rozdajemy krypto” może poczekać.",
+              "body": "Wklej przykładową odpowiedź do filtra słów. Zobaczysz, która fraza uruchamia regułę i czy wpis trafi do czytelników, czy do moderatora.",
+              "link": "Ustaw zasady publikowania",
+              "recording": "Sprawdzanie przykładowego wpisu w filtrze słów",
+              "details": {
+                "0": {
+                  "title": "Wybierz reakcję.",
+                  "text": "Zamaskuj frazę, zatrzymaj wpis do sprawdzenia albo odrzuć go od razu."
+                },
+                "1": {
+                  "title": "Nie strasz nowych.",
+                  "text": "Ogranicz im linki, ale pozwól zadawać zwykłe pytania."
+                }
+              }
+            },
+            "1": {
+              "label": "Zatwierdzanie",
+              "headline": "Dobre wpisy przepuść dalej.",
+              "body": "Otwórz oczekujący wpis i przeczytaj go w całości. Zatwierdź prawdziwe pytanie, żeby inni mogli odpowiedzieć, albo odrzuć je i napisz autorowi, co trzeba poprawić.",
+              "link": "Przejdź przez kolejkę"
+            },
+            "2": {
+              "label": "Praca zespołowa",
+              "headline": "Zacznij tam, gdzie skończyła poprzednia zmiana.",
+              "body": "Tablica oddziela nowe zgłoszenia od tych w toku. Przypisz zgłoszenie koledze i zostaw wewnętrzną notatkę, żeby wiedział, co już sprawdzono.",
+              "link": "Prześledź zgłoszenie"
+            },
+            "3": {
+              "label": "Ostrzeżenia",
+              "headline": "Powiedz jasno, co się stanie.",
+              "body": "Wybierz powód i zobacz skutki ostrzeżenia, zanim je wyślesz. Dołącz wiadomość dla użytkownika i osobną notatkę dla zespołu. Pomyłka? Moderator z uprawnieniami może je wycofać.",
+              "link": "Zobacz podgląd ostrzeżenia"
+            },
+            "4": {
+              "label": "Migawki",
+              "headline": "Edycja nie zmieni zgłoszenia.",
+              "body": "Ktoś zgłosił w komentarzach reklamę młynka do kawy. Zanim moderator tam zajrzy, autor mógł już zmienić treść.",
+              "link": "Zbadaj zgłoszenie",
+              "recording": "Podgląd zapisanej migawki zgłoszonego komentarza",
+              "details": {
+                "0": {
+                  "title": "Otwórz zgłoszenie.",
+                  "text": "Przeczytaj powód i zobacz, który komentarz wskazał czytelnik."
+                },
+                "1": {
+                  "title": "Sprawdź oryginał.",
+                  "text": "Pełna migawka zachowuje tekst z chwili zgłoszenia."
+                }
+              }
+            }
+          }
+        },
+        "deployment": {
+          "title1": "Gdzie zamieszka",
+          "title2": "Twoja aplikacja?",
+          "lead": "Wdróż VitNode na swoim serwerze albo na platformie zarządzanej. Zanim się zdecydujesz, zobacz, gdzie trafią aplikacja, baza i pliki.",
+          "action": "Zaplanuj wdrożenie",
+          "lab": "Gdzie będzie działać Twoja aplikacja?",
+          "questions": {
+            "0": {
+              "question": "Czy mogę użyć VPS-a, którego już mam?",
+              "answer": "Tak. Uruchom aplikację Node.js lub Bun na zgodnym serwerze albo użyj Dockera. Potrzebujesz też PostgreSQL, magazynu plików i planu kopii zapasowych."
+            },
+            "1": {
+              "question": "Czy potrzebuję Redisa?",
+              "answer": "Pojedyncza instancja na własnym serwerze działa bez Redisa. Wymagania wspólnej pamięci podręcznej zależą od platformy i liczby instancji."
+            },
+            "2": {
+              "question": "Co się zmieni, gdy zmienię dostawcę?",
+              "answer": "Kod aplikacji i wtyczki zabierasz ze sobą. Zaplanuj przeniesienie danych i plików, zaplanowane zadania, zmienne środowiskowe oraz DNS dla nowego hosta."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Kontrola usług",
+              "headline": "Czy nowy serwer przyjmie plik?",
+              "body": "Przed startem otwórz Panel debugowania w AdminCP. Sprawdź, które wtyczki weszły do buildu i z jakich usług korzysta działająca aplikacja.",
+              "link": "Poznaj Panel debugowania",
+              "recording": "Przegląd zainstalowanych wtyczek i test magazynu plików",
+              "details": {
+                "0": {
+                  "title": "Przejrzyj instalację.",
+                  "text": "Sprawdź wersje wtyczek oraz to, czy poczta i magazyn plików są skonfigurowane."
+                },
+                "1": {
+                  "title": "Użyj prawdziwego pliku.",
+                  "text": "Otwórz test magazynu i wyślij przykładowe zdjęcie przez skonfigurowany adapter."
+                }
+              }
+            },
+            "1": {
+              "label": "Hosting",
+              "headline": "Niech wolny serwer zacznie pracować.",
+              "body": "Zacznij od zgodnego VPS-a, PostgreSQL i reverse proxy. Uruchom aplikację na Node.js lub Bunie albo spakuj ją w Dockera. Zadbaj, by baza i pliki przetrwały każde wydanie.",
+              "link": "Wdróż na swoim serwerze"
+            },
+            "2": {
+              "label": "Wydania",
+              "headline": "Przeprowadź prawdziwy szkic przez wydanie.",
+              "body": "Uruchom migracje na bazie testowej. Zapisz artykuł z okładką, wdróż świeży build i otwórz artykuł ponownie. Tak szybko wykryjesz brakującą tabelę albo plik zostawiony na dysku tymczasowym.",
+              "link": "Przeczytaj przewodnik po Dockerze"
+            },
+            "3": {
+              "label": "Integracje",
+              "headline": "Sprawdź pierwszy e-mail przed startem.",
+              "body": "Podłącz adapter poczty i wyślij wiadomość testową z wdrożonego środowiska. Przejdź rejestrację na prawdziwej skrzynce, żeby wyłapać problemy z nadawcą lub dostarczaniem, póki na stronie jest spokojnie.",
+              "link": "Skonfiguruj wysyłkę e-maili"
+            },
+            "4": {
+              "label": "Pliki",
+              "headline": "Serwer się zmienia, pliki zostają.",
+              "body": "Po wdrożeniu wyszukaj w Plikach znajome zdjęcie. Otwórz jego metadane, sprawdź wymiary i zobacz, który typ treści z niego korzysta.",
+              "link": "Podłącz bucket",
+              "recording": "Wyszukiwanie zdjęcia i podgląd jego metadanych",
+              "details": {
+                "0": {
+                  "title": "Na jednym serwerze.",
+                  "text": "Wskaż lokalnemu magazynowi trwały dysk i dodaj go do planu kopii zapasowych."
+                },
+                "1": {
+                  "title": "Na wielu instancjach.",
+                  "text": "Użyj adaptera S3 ze wspólnym bucketem w AWS S3 lub Cloudflare R2. Przeniesienie istniejących plików zaplanuj osobno."
+                }
+              }
+            }
+          }
+        },
+        "members": {
+          "title1": "Jeden profil",
+          "title2": "we wszystkich wtyczkach.",
+          "lead": "Ktoś komentuje artykuł, dostaje odpowiedź i wraca do rozmowy. Jedno konto VitNode towarzyszy mu w każdej wtyczce.",
+          "action": "Poznaj użytkownika",
+          "lab": "Co sprawia, że ktoś wraca?",
+          "questions": {
+            "0": {
+              "question": "Czy każda wtyczka wymaga nowego konta?",
+              "answer": "Nie. Forum i Blog korzystają z kont aplikacji. Twoja wtyczka może użyć tych samych użytkowników i ról."
+            },
+            "1": {
+              "question": "Czy mogę dodać do profilu portfolio?",
+              "answer": "Tak. Własna wtyczka może dodać kartę profilu i wczytać projekty, ogłoszenia lub kursy danej osoby."
+            },
+            "2": {
+              "question": "Czy użytkownicy dostaną każdy e-mail?",
+              "answer": "Sami wybierają preferencje powiadomień. Wtyczka określa, kto powinien dostać wiadomość, i musi respektować dostęp do treści."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Wzmianki",
+              "headline": "Znasz kogoś, kto pomoże?",
+              "body": "Czytelnik walczy z espresso. Otwórz odpowiedź, wpisz @Leo i wybierz z podpowiedzi Leo Martinsa. Zapytasz o mielenie, nie gubiąc wątku.",
+              "link": "Poznaj wzmianki",
+              "recording": "Wzmianka o czytelniku w odpowiedzi na komentarz",
+              "details": {
+                "0": {
+                  "title": "Wpisz imię.",
+                  "text": "W polu tekstowym wpisz @ i kilka pierwszych liter, a potem wybierz właściwą osobę."
+                },
+                "1": {
+                  "title": "Prywatne zostaje prywatne.",
+                  "text": "Wzmianka powiadamia tylko osobę, która może przeczytać wpis."
+                }
+              }
+            },
+            "1": {
+              "label": "Profile",
+              "headline": "Dobra robota zasługuje na swoje miejsce.",
+              "body": "Reputacja zaczyna się od pomocnej odpowiedzi. Pokaż na profilu aktywność autora i dodaj z własnej wtyczki kartę z kursami, artykułami lub portfolio.",
+              "link": "Dodaj kartę do profilu"
+            },
+            "2": {
+              "label": "Rozmowy",
+              "headline": "Daj dobremu pytaniu drugie życie.",
+              "body": "Pozwól czytelnikom obserwować dyskusję, gdy czekają na odpowiedź. Kiedy ktoś odpisze, powiadomienie zaprowadzi ich z powrotem. Następna osoba znajdzie całą wymianę zdań.",
+              "link": "Włącz obserwowanie"
+            },
+            "3": {
+              "label": "Preferencje",
+              "headline": "Jedna skrzynka na wszystkie wtyczki.",
+              "body": "Komentarz pod lekcją i odpowiedź w wątku pomocy mogą trafić pod ten sam dzwonek. Zarejestruj każdy typ powiadomienia, a użytkownicy sami wybiorą, co chcą dostawać.",
+              "link": "Poznaj ustawienia powiadomień"
+            },
+            "4": {
+              "label": "E-mail",
+              "headline": "Powód, żeby wrócić. We własnym tempie.",
+              "body": "Otwórz Wzmianki i zobacz, dokąd trafia powiadomienie. Przy włączonej poczcie każdy może ustawić inny rytm wysyłki dla wzmianek, odpowiedzi i nowych obserwujących.",
+              "link": "Skonfiguruj podsumowania",
+              "recording": "Kanały powiadomień dla wzmianek i obserwujących",
+              "details": {
+                "0": {
+                  "title": "Wyślij od razu.",
+                  "text": "Dostarcz odpowiedź natychmiast, gdy ktoś czeka na pomoc."
+                },
+                "1": {
+                  "title": "Zostaw na później.",
+                  "text": "Zbierz mniej pilne wiadomości w dzienne lub tygodniowe podsumowanie w strefie czasowej odbiorcy."
+                }
+              }
+            }
+          }
+        },
+        "gaming-guild": {
+          "title1": "Wieczór rajdowy.",
+          "title2": "Wszyscy wiedzą.",
+          "lead": "Gracze logują się przez Discorda, czytają plan i znajdują swój skład. Oficerowie mają prywatny kąt, żeby ustalić, kto zapomniał o healerze.",
+          "action": "Zobacz gildię",
+          "lab": "Od logowania Discordem do ogłoszenia rajdu",
+          "questions": {
+            "0": {
+              "question": "Czy możemy zostać przy Discordzie do rozmów?",
+              "answer": "Tak. Rozmawiajcie na Discordzie i linkujcie do stałego posta gildii z godziną, składem i strategią."
+            },
+            "1": {
+              "question": "Czy role z Discorda zsynchronizują się same?",
+              "answer": "Logowanie przez Discorda rozpoznaje gracza. Synchronizacja rang serwera z rolami VitNode wymaga osobnej integracji."
+            },
+            "2": {
+              "question": "Czy gracze mogą zarezerwować miejsce?",
+              "answer": "Mogą odpisać w temacie. Limity klas, listy rezerwowe i automatyczne zapisy wymagają wtyczki rajdowej."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Pokój oficerów",
+              "headline": "Strategia zostaje w gildii.",
+              "body": "Kandydaci mogą przeglądać ogłoszenia rekrutacyjne. Oficerowie, którzy układają skład na przyszły tydzień, potrzebują cichszego pokoju.",
+              "link": "Ustaw dostęp do forum",
+              "recording": "Zmiana uprawnień odczytu dla gości na forum",
+              "details": {
+                "0": {
+                  "title": "Wyznacz granicę.",
+                  "text": "Zanim wrzucisz plan, wybierz, kto może czytać forum."
+                },
+                "1": {
+                  "title": "Sprawdź widok gościa.",
+                  "text": "Zajrzyj tam po wylogowaniu i ze zwykłego konta gracza."
+                }
+              }
+            },
+            "1": {
+              "label": "Logowanie",
+              "headline": "Jedno hasło mniej w dniu rajdu.",
+              "body": "Dodaj logowanie przez Discorda. Gracze użyją konta, które już mają, a potem zbudują profil gildii na Twojej stronie.",
+              "link": "Podłącz Discorda"
+            },
+            "2": {
+              "label": "Rangi",
+              "headline": "Awans, który otwiera drzwi.",
+              "body": "Jedna rola dla składu, dodatkowa dla oficerów. Gdy ktoś rezygnuje z funkcji, odbierz mu dodatkową rolę i sprawdź, które pokoje nadal widzi.",
+              "link": "Zarządzaj rolami"
+            },
+            "3": {
+              "label": "Ogłoszenia",
+              "headline": "Plan tam, gdzie znajdą go spóźnialscy.",
+              "body": "Załóż temat ze strefą czasową, miejscem zbiórki i wolnymi miejscami. Każdy przeczyta aktualny plan i odpisze pod tym samym postem.",
+              "link": "Poznaj Forum"
+            },
+            "4": {
+              "label": "Przypomnienia",
+              "headline": "Sygnał przed następnym rajdem.",
+              "body": "Pozwól graczom obserwować dyskusję i wybrać, jak chcą dowiadywać się o odpowiedziach i wzmiankach.",
+              "link": "Poznaj preferencje powiadomień",
+              "recording": "Sposoby dostarczania wzmianek i powiadomień o obserwujących",
+              "details": {
+                "0": {
+                  "title": "Niech wybiorą sami.",
+                  "text": "Pokaż graczom, gdzie ustawią kanały powiadomień."
+                },
+                "1": {
+                  "title": "Alerty o czasie zaplanuj osobno.",
+                  "text": "Jeśli potrzebujesz sygnału dokładnie godzinę przed rajdem, dodaj zaplanowane przypomnienie we wtyczce."
+                }
+              }
+            }
+          }
+        },
+        "help-center": {
+          "title1": "Odpowiedz raz.",
+          "title2": "Pomóż następnym.",
+          "lead": "Zamień odpowiedź z supportu w poradnik, który da się wyszukać. Opublikuj go w języku klienta i zostaw miejsce na kolejne pytanie.",
+          "action": "Oszacuj oszczędność czasu",
+          "lab": "Ile czasu zabierają powtarzające się pytania?",
+          "questions": {
+            "0": {
+              "question": "Czy muszę instalować Forum?",
+              "answer": "Nie. Zacznij od artykułów na blogu. Dodaj Forum do rozmów z klientami albo zbuduj osobny typ Poradnik w Content Engine."
+            },
+            "1": {
+              "question": "Czy wystarczy przetłumaczyć odpowiedź raz?",
+              "answer": "Tak. Opublikuj tłumaczenie redakcyjne albo włącz automatyczne dla publicznych treści. Zapisany przekład może posłużyć kolejnym czytelnikom tej wersji."
+            },
+            "2": {
+              "question": "Czy połączy się z moim systemem zgłoszeń?",
+              "answer": "Synchronizacja zgłoszeń wymaga własnej integracji. Kalkulator powyżej liczy pytania, z którymi klienci radzą sobie sami, i nie łączy się z żadnym systemem."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Wyszukiwarka",
+              "headline": "Do rozwiązania prowadzi jedno słowo.",
+              "body": "Początkujący barista wpisuje „dialing” i znajduje poradnik o espresso krok po kroku, a obok rozmowy o tym samym problemie.",
+              "link": "Dodaj poradniki do wyszukiwarki",
+              "recording": "Wyszukiwanie poradnika o espresso na stronie",
+              "details": {
+                "0": {
+                  "title": "Zacznij od ich słów.",
+                  "text": "Weź sformułowania z prawdziwych zgłoszeń, a pod nimi opisz kolejne kroki."
+                },
+                "1": {
+                  "title": "Sprawdź wynik.",
+                  "text": "Zaindeksuj poradnik i wpisz to samo zapytanie z konta klienta."
+                }
+              }
+            },
+            "1": {
+              "label": "Pytania",
+              "headline": "Twoja skrzynka to gotowy plan redakcyjny.",
+              "body": "Gdy to samo pytanie wraca trzeci raz, masz już konspekt. Zapytaj, co pomogło, zostaw przydatne kroki, a dane konta usuń z publicznej odpowiedzi.",
+              "link": "Rozpocznij dyskusję o pomocy"
+            },
+            "2": {
+              "label": "Publikowanie",
+              "headline": "Zamień odpowiedź w poradnik, który łatwo poprawić.",
+              "body": "Zacznij od artykułu na blogu albo zdefiniuj typ Poradnik z produktem, wersją i krokami. Włącz historię wersji, a redaktor porówna zmiany i w razie potrzeby przywróci starszą odpowiedź.",
+              "link": "Zachowaj historię wersji"
+            },
+            "3": {
+              "label": "Odkrywanie",
+              "headline": "Pokaż drogę następnej osobie.",
+              "body": "Wstaw link do poradnika w pierwotnej dyskusji. Dodaj przydatny opis, żeby osoby szukające poza Twoją aplikacją wiedziały, której wersji produktu dotyczy odpowiedź.",
+              "link": "Ustaw metadane artykułu"
+            },
+            "4": {
+              "label": "Języki",
+              "headline": "Ten sam produkt. Lokalna instrukcja.",
+              "body": "Przełącz artykuł z angielskiego na polski. Napisz nowy tytuł, mając oryginał pod ręką, i patrz, jak lista tłumaczeń się wypełnia.",
+              "link": "Przetłumacz poradnik",
+              "recording": "Wpisywanie polskiego tytułu i sprawdzanie postępu tłumaczenia",
+              "details": {
+                "0": {
+                  "title": "Przetłumacz kroki.",
+                  "text": "Przygotuj tytuł i instrukcje w każdym obsługiwanym języku."
+                },
+                "1": {
+                  "title": "Fakty trzymaj razem.",
+                  "text": "Produkt i numer wydania zostaw w polach wspólnych, żeby każde tłumaczenie dotyczyło tej samej wersji."
+                }
+              }
+            }
+          }
+        },
+        "membership-site": {
+          "title1": "Daj stałym bywalcom",
+          "title2": "wejście za kulisy.",
+          "lead": "Role otwierają prywatne rozmowy, wczesne zapowiedzi albo pierwszeństwo przy kolejnej premierze.",
+          "action": "Zaprojektuj poziomy dostępu",
+          "lab": "Kto zobaczy to pierwszy?",
+          "questions": {
+            "0": {
+              "question": "Czy dostęp musi być płatny?",
+              "answer": "Nie. Nadaj rolę zaproszonym czytelnikom, współtwórcom lub testerom i wybierz treści, które mogą otworzyć."
+            },
+            "1": {
+              "question": "Czy mogę sprzedać jednorazową przepustkę?",
+              "answer": "VitNode obsługuje jednorazowe płatności na zewnętrznej stronie. Wtyczka musi sprawdzić potwierdzoną wpłatę i nadać dostęp. Subskrypcje wymagają osobnej logiki rozliczeń."
+            },
+            "2": {
+              "question": "Co się stanie, gdy ktoś straci poziom?",
+              "answer": "Odbierz rolę i sprawdź pozostałe uprawnienia tej osoby. Inna rola może nadal dawać jej dostęp do tych samych treści."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Wspierający",
+              "headline": "Daj wspierającym miesięczną pulę AI.",
+              "body": "Dodatkowa rola może otwierać coś więcej niż prywatne wpisy. Daj stałym bywalcom miesięczną pulę punktów na akcje AI, na przykład na drugą opinię o szkicu.",
+              "link": "Zobacz, jak działają punkty AI",
+              "recording": "Ustawianie miesięcznych punktów AI dla roli Supporter",
+              "details": {
+                "0": {
+                  "title": "Dodaj rolę.",
+                  "text": "Nadaj rolę Supporter jako dodatkową i zostaw dotychczasową rolę główną."
+                },
+                "1": {
+                  "title": "Ustal pulę.",
+                  "text": "Otwórz AI w edytorze roli i zastąp domyślne ustawienie strony miesięcznym limitem punktów."
+                }
+              }
+            },
+            "1": {
+              "label": "Zaproszenia",
+              "headline": "Pokaż, co jest za drzwiami.",
+              "body": "Niech goście widzą kategorię, a rozmowa zostanie dla wspierających. Jeśli nawet tytuł ma być prywatny, ogranicz widoczność całej kategorii.",
+              "link": "Porównaj Widoczność i Odczyt"
+            },
+            "2": {
+              "label": "Prywatne miejsca",
+              "headline": "Archiwum dla wszystkich. Jeden pokój dla stałych bywalców.",
+              "body": "Ustaw regułę na kategorii nadrzędnej, a nowe dyskusje ją odziedziczą. Publiczne archiwum i prywatna rozmowa działają na tym samym koncie.",
+              "link": "Skonfiguruj dostęp do kategorii"
+            },
+            "3": {
+              "label": "Pliki do pobrania",
+              "headline": "Przesłany link to nie darmowa przepustka.",
+              "body": "Trzymaj pliki dla wspierających w prywatnym magazynie. Udostępniaj je przez trasę VitNode, która sprawdza dostęp, więc przekazany dalej link nadal wymaga uprawnień.",
+              "link": "Zabezpiecz załączniki"
+            },
+            "4": {
+              "label": "Kontrola dostępu",
+              "headline": "Jeden pokój. Dwa widoki.",
+              "body": "Otwórz ustawienia dostępu forum Espresso. Goście widzą, że pokój istnieje, a zalogowani czytają dyskusje w środku.",
+              "link": "Sprawdź reguły dostępu",
+              "recording": "Ograniczanie odczytu dla gości na jednym forum",
+              "details": {
+                "0": {
+                  "title": "Ustaw lokalną regułę.",
+                  "text": "Wyłącz dziedziczenie odczytu i odznacz gości. Widoczności nie ruszaj."
+                },
+                "1": {
+                  "title": "Sprawdź różnicę.",
+                  "text": "Otwórz ten sam link jako gość i po zalogowaniu, żeby zobaczyć, co widzi każda z tych osób."
+                }
+              }
+            }
+          }
+        },
+        "multilingual-magazine": {
+          "title1": "Redakcja, która mówi",
+          "title2": "wieloma językami.",
+          "lead": "Trzymaj tłumaczenia obok oryginału, daj redaktorom czas na sprawdzenie szkicu i zaplanuj premierę. Plik finalny-final-v3 może iść na emeryturę.",
+          "action": "Zobacz redakcję",
+          "lab": "Zmień język i opublikuj artykuł",
+          "questions": {
+            "0": {
+              "question": "Czy tłumacze potrzebują osobnej strony?",
+              "answer": "Nie. Ten sam artykuł ma pola wspólne i tłumaczenie dla każdego języka. Redaktorzy przechodzą między językami w jednym miejscu."
+            },
+            "1": {
+              "question": "Czy AI pomoże z pierwszym szkicem?",
+              "answer": "Tak. Skonfiguruj dostawcę AI i ustawienia tłumaczeń. Przed publikacją niech redaktor sprawdzi nazwy, cytaty i lokalne zwroty."
+            },
+            "2": {
+              "question": "Czy czytelnicy mogą udostępnić przetłumaczony artykuł?",
+              "answer": "Tak. Daj każdemu językowi publiczny adres i przetłumaczone metadane, a czytelnicy udostępnią wersję, którą przeczytali."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Tłumaczenia",
+              "headline": "Zacznij od jednego dobrego nagłówka.",
+              "body": "Napisz oryginał, a potem otwórz inny język w tym samym artykule. Tłumacze mają cały kontekst i nikt nie kopiuje tekstu.",
+              "link": "Poznaj pola tłumaczone",
+              "recording": "Dodawanie polskiego nagłówka i sprawdzanie postępu tłumaczenia",
+              "details": {
+                "0": {
+                  "title": "Wspólne pola razem.",
+                  "text": "Okładkę ustaw raz, a tytuł i treść przetłumacz."
+                },
+                "1": {
+                  "title": "Śledź postęp.",
+                  "text": "Zanim oddasz tekst, sprawdź, które pola czekają jeszcze na tłumaczenie."
+                }
+              }
+            },
+            "1": {
+              "label": "Recenzja",
+              "headline": "Zobacz, co zmieniło się od wczoraj.",
+              "body": "Pracuj na szkicu, gdy obecna wersja pozostaje publiczna. Gdy poprawka wpada pięć minut przed publikacją, zajrzyj do historii wersji.",
+              "link": "Przejrzyj szkice i wersje"
+            },
+            "2": {
+              "label": "Planowanie",
+              "headline": "Publikuj, gdy redaktor śpi.",
+              "body": "Ustaw godzinę publikacji gotowego artykułu. Przed startem sprawdź kolejkę redakcyjną i upewnij się, że zaplanowane zadania działają.",
+              "link": "Zaplanuj publikację"
+            },
+            "3": {
+              "label": "Odkrywanie",
+              "headline": "Własny link dla każdego wydania.",
+              "body": "Na stronach publicznych używaj przetłumaczonych tytułów i opisów. Powiązania językowe łączą wersje, dzięki czemu wyszukiwarki trafiają na właściwą.",
+              "link": "Sprawdź SEO treści"
+            },
+            "4": {
+              "label": "Limity AI",
+              "headline": "Zostaw w budżecie miejsce na pilne newsy.",
+              "body": "Codzienną pracę oddaj narzędziom do tłumaczeń, a przed intensywnym tygodniem ustaw limit wydatków.",
+              "link": "Zarządzaj wydatkami na AI",
+              "recording": "Ustawianie miesięcznego budżetu AI w AdminCP",
+              "details": {
+                "0": {
+                  "title": "Wybierz limit strony.",
+                  "text": "Ustaw miesięczny limit dla akcji AI w VitNode."
+                },
+                "1": {
+                  "title": "Pilnuj kosztów tłumaczeń.",
+                  "text": "Przejrzyj zużycie, zanim dodasz kolejny język."
+                }
+              }
+            }
+          }
+        },
+        "open-source-hub": {
+          "title1": "Twoje wydania",
+          "title2": "zasługują na odpowiedzi.",
+          "lead": "Publikuj nowości, zbieraj opinie i zapraszaj współtwórców. Niech rozmowa toczy się obok wersji, od której się zaczęła.",
+          "action": "Zobacz wydanie",
+          "lab": "Od szkicu do opinii czytelników",
+          "questions": {
+            "0": {
+              "question": "Czy to zastąpi nasz issue tracker?",
+              "answer": "Błędy i pull requesty zostaw w repozytorium. VitNode wykorzystaj do informacji o wydaniach, poradników i dyskusji, a potem linkuj do właściwego zgłoszenia."
+            },
+            "1": {
+              "question": "Czy współtwórcy mogą pisać szkice?",
+              "answer": "Tak. Daj współtwórcom prawo do pisania, a publikowanie zostaw opiekunom, którzy sprawdzają ich pracę."
+            },
+            "2": {
+              "question": "Czy proces wydawniczy może utworzyć szkic?",
+              "answer": "Zbuduj integrację, która wysyła informacje o wydaniu do Content Engine. Daj jej tylko te uprawnienia, których potrzebuje."
+            }
+          },
+          "chapters": {
+            "0": {
+              "label": "Szkice",
+              "headline": "Zrób z changeloga opowieść.",
+              "body": "Programista naprawił błąd. Czytelnik chce wiedzieć, czy eksport znów działa. Niech recenzent AI sprawdzi informacje o wydaniu oczami czytelnika.",
+              "link": "Ustaw recenzenta AI",
+              "recording": "Własne instrukcje dla recenzenta na blogu",
+              "details": {
+                "0": {
+                  "title": "Powiedz, czego szukać.",
+                  "text": "Niech recenzent wyłapie brakujące kroki migracji i niewyjaśnione terminy techniczne."
+                },
+                "1": {
+                  "title": "Decyzja należy do Ciebie.",
+                  "text": "Przeczytaj sugestie i zdecyduj, co trafi do ogłoszenia."
+                }
+              }
+            },
+            "1": {
+              "label": "Współtwórcy",
+              "headline": "Daj debiutantom miejsce na start.",
+              "body": "Niech współtwórcy przygotowują szkice, a ostateczną publikację zostaw opiekunom projektu. Nowa osoba pomoże, nie dostając kluczy do całej strony.",
+              "link": "Wybierz uprawnienia zespołu"
+            },
+            "2": {
+              "label": "Informacje o wydaniu",
+              "headline": "Niech każdą wersję łatwo znaleźć.",
+              "body": "Daj każdemu wydaniu osobny artykuł. Zacznij od zmiany, którą ludzie zauważą, dodaj kroki aktualizacji i link do właściwego taga w repozytorium.",
+              "link": "Poznaj Blog"
+            },
+            "3": {
+              "label": "Dyskusja",
+              "headline": "Zachowaj dobre pytania.",
+              "body": "Komentarz o podchwytliwej migracji może oszczędzić komuś całe popołudnie. Dłuższe rozmowy przenieś do tematu na forum i podlinkuj go w wydaniu.",
+              "link": "Uruchom forum"
+            },
+            "4": {
+              "label": "Ciąg dalszy",
+              "headline": "Daj znać osobie, która zgłosiła błąd.",
+              "body": "Gdy poprawka wyjdzie, odpisz tam, gdzie pojawił się problem. Wspomnij osobę, która go zgłosiła, żeby mogła wypróbować rozwiązanie.",
+              "link": "Zobacz, jak działają wzmianki",
+              "recording": "Wzmianka o czytelniku w odpowiedzi na komentarz",
+              "details": {
+                "0": {
+                  "title": "Znajdź właściwą osobę.",
+                  "text": "Wybierz jej konto z podpowiedzi."
+                },
+                "1": {
+                  "title": "Podziel się poprawką.",
+                  "text": "Podlinkuj nowe wydanie i zapytaj, czy problem zniknął."
+                }
+              }
+            }
+          }
+        }
+      },
+      "overview": {
+        "title1": "Co zbudujesz",
+        "title2": "z VitNode?",
+        "lead": "Zobacz, jak zespoły wyłapują z VitNode spam, publikują w kilku językach i zamieniają odpowiedzi supportu w poradniki, które da się wyszukać.",
+        "explore": "Poznaj rozwiązania",
+        "all": "Wszystkie rozwiązania",
+        "platform": "Platforma",
+        "use_cases": "Zastosowania"
+      },
+      "player": {
+        "guide": "Przewodnik: {name}",
+        "walkthrough": "Prezentacja: {name}",
+        "play": "Odtwórz",
+        "pause": "Wstrzymaj",
+        "play_walkthrough": "Odtwórz prezentację: {name}",
+        "pause_walkthrough": "Wstrzymaj prezentację: {name}",
+        "enlarge_walkthrough": "Powiększ prezentację: {name}",
+        "close_walkthrough": "Zamknij prezentację",
+        "unavailable": "Film jest niedostępny"
+      },
+      "story": {
+        "contents": "Na tej stronie",
+        "read_guide": "Przeczytaj przewodnik",
+        "detail": "{label}: szczegół",
+        "brief_title": "Przekaż to agentowi.",
+        "brief_instructions": "Dołączone instrukcje projektu",
+        "questions_title": "Zanim zaczniesz.",
+        "explore": "Zobacz też: {name}",
+        "film": {
+          "enlarge": "Powiększ nagranie: {label}",
+          "play": "Odtwórz nagranie: {label}",
+          "pause": "Wstrzymaj nagranie: {label}",
+          "close": "Zamknij nagranie"
+        }
+      },
+      "demos": {
+        "ai": {
+          "examples_label": "Przykładowa wtyczka",
+          "handles": "VitNode załatwia",
+          "skip_label": "Praca, którą agent może pominąć",
+          "for_agent": "Dla agenta",
+          "edit": "Zmień prompt",
+          "reset": "Przywróć prompt",
+          "reset_label": "Przywróć prompt: {name}",
+          "placeholder": "Opisz wtyczkę, którą chcesz zbudować…",
+          "copy": "Skopiuj prompt dla agenta",
+          "skipped": {
+            "accounts": "Konta użytkowników",
+            "roles": "Uprawnienia ról",
+            "schema": "Schemat bazy danych",
+            "validation": "Walidacja pól"
+          },
+          "projects": {
+            "jobs": {
+              "name": "Oferty pracy",
+              "form": "Edytor ofert",
+              "feature": "Filtrowanie ofert po mieście"
+            },
+            "courses": {
+              "name": "Kursy",
+              "form": "Edytor kursów",
+              "feature": "Kursy według prowadzących"
+            },
+            "crm": {
+              "name": "CRM",
+              "form": "Edytor kontaktów",
+              "feature": "Sortowanie zadań po dacie"
+            }
+          }
+        },
+        "help": {
+          "title": "Praca supportu",
+          "reset": "Resetuj",
+          "hours": "pracy supportu miesięcznie",
+          "money": "szacowanego kosztu pracy",
+          "note": "Przykładowy szacunek na podstawie Twoich danych. Nie obejmuje czasu na pisanie i aktualizowanie poradników.",
+          "fields": {
+            "tickets": "Powtarzające się zgłoszenia na miesiąc",
+            "minutes": "Minuty na odpowiedź",
+            "cost": "Koszt godziny",
+            "resolved": "Rozwiązane dzięki poradnikowi"
+          },
+          "find": {
+            "title": "Zapytaj jak klient.",
+            "lead": "Wpisz „telefon”, „zdjęcie” albo „e-mail” w tym przykładowym centrum pomocy. Ktoś zgłosił też zaginięcie kota.",
+            "label": "Szukaj w przykładowych poradnikach",
+            "placeholder": "Szukaj poradników…",
+            "empty": "Brak pasujących poradników. Wpisz „Kiti”.",
+            "guides": {
+              "kiti": {
+                "title": "Gdzie jest Kiti?",
+                "answer": "W kartonie po nowym serwerze. Przed otwarciem prosimy zapukać."
+              },
+              "phone": {
+                "title": "Jak zalogować się na nowym telefonie?",
+                "answer": "Wybierz „Zaloguj się” i skorzystaj z dostępnej metody. Zalogowane urządzenia sprawdzisz w ustawieniach konta."
+              },
+              "photo": {
+                "title": "Czy mogę zmienić zdjęcie profilowe?",
+                "answer": "Otwórz ustawienia profilu i wybierz nowy awatar. Zmieni się od razu na blogu i na forum."
+              },
+              "email": {
+                "title": "Jak wyłączyć powiadomienia e-mail?",
+                "answer": "Otwórz preferencje powiadomień i wyłącz e-mail przy tych, które chcesz widzieć tylko na stronie."
+              }
+            }
+          }
+        },
+        "deployment": {
+          "label": "Miejsce wdrożenia",
+          "browser": "Przeglądarka",
+          "guide": "Przewodnik: {name}",
+          "targets": {
+            "docker": {
+              "title": "Cały zestaw na Twoim VPS-ie",
+              "detail": "Włącz Dockera przy tworzeniu aplikacji. Dodaj zmienne produkcyjne i uruchom Compose, który wystartuje Postgresa, Redisa, migracje i VitNode."
+            },
+            "node": {
+              "title": "Twój serwer, Twój proces",
+              "detail": "Podłącz Postgresa, zbuduj aplikację i uruchom migracje. Wystaw ją na Node.js za reverse proxy, na przykład Nginxem."
+            },
+            "bun": {
+              "title": "Jedno środowisko dla aplikacji i API",
+              "detail": "Wybierz Buna przy tworzeniu aplikacji. Skonfiguruj Postgresa, zbuduj projekt i uruchom migracje. Bun serwuje stronę, a osobne API uruchamia prosto z TypeScriptu."
+            },
+            "cloudflare": {
+              "title": "Jeden Worker blisko użytkownika",
+              "detail": "Wybierz Single App i plan Workers Paid. Podłącz Postgresa, pliki trzymaj w buckecie, a migracje uruchamiaj ze swojego komputera lub z CI."
+            },
+            "vercel": {
+              "title": "Wdrożenie z repozytorium Git",
+              "detail": "Podłącz zarządzanego Postgresa i bucket na pliki. Dodaj zmienne środowiskowe w Vercelu, a migracje uruchom osobno z CI."
+            }
+          }
+        },
+        "members": {
+          "label": "Poranek Kiti",
+          "question": "Czy uda się to z mlekiem owsianym?",
+          "moments": {
+            "profile": {
+              "title": "Profil",
+              "time": "8:03",
+              "action": "Przeczytaj poradnik"
+            },
+            "article": {
+              "title": "Blog",
+              "time": "8:06",
+              "action": "Dodaj komentarz"
+            },
+            "inbox": {
+              "title": "Skrzynka",
+              "time": "9:12",
+              "action": "Otwórz odpowiedź"
+            },
+            "reply": {
+              "title": "Odpowiedź",
+              "time": "9:13",
+              "action": "Od początku"
+            }
+          },
+          "profile": {
+            "joined": "@kiti · Konto od dziś",
+            "bio": "Główny inspektor mleka. Uczy się latte art."
+          },
+          "article": {
+            "title": "Latte art dla początkujących",
+            "by": "Sofia Berg · Coffee Club"
+          },
+          "inbox": {
+            "title": "Powiadomienia",
+            "loved": "Leo: serce dla Twojego komentarza.",
+            "replied": "Sofia: odpowiedź dla Ciebie."
+          },
+          "reply": {
+            "title": "Odpowiedź od: Sofia",
+            "quote": "„{question}”",
+            "answer": "Tak! Weź wersję barista. Pianka trzyma się znacznie dłużej."
+          }
+        },
+        "memberships": {
+          "edit": "Zmień dostęp",
+          "reset": "Resetuj",
+          "reset_label": "Przywróć dostęp: {role}",
+          "tier": "Poziom dostępu",
+          "access": "Dostęp: {role}",
+          "since": "Kiti · Z nami od 2026",
+          "preview": "Podgląd dostępu",
+          "included": "Dostępne",
+          "locked": "Zablokowane",
+          "roles": {
+            "free": "Darmowy",
+            "supporter": "Wspierający",
+            "insider": "VIP"
+          },
+          "perks": {
+            "articles": "Cotygodniowe artykuły",
+            "discussions": "Prywatne dyskusje",
+            "guides": "Poradniki parzenia",
+            "workshops": "Warsztaty na żywo"
+          }
+        },
+        "moderation": {
+          "title": "Zgłoszenia",
+          "open": "{count, plural, one {otwarte} few {otwarte} many {otwartych} other {otwartych}}",
+          "reset": "Przywróć przykładowe zgłoszenia",
+          "select": "Wybierz przykładowe zgłoszenie",
+          "status": {
+            "open": "otwarte",
+            "resolved": "rozwiązane"
+          },
+          "question": "Czy to powinno zostać na stronie?",
+          "hidden": "Ukryto.",
+          "kept": "Zostaje.",
+          "hide": "Ukryj",
+          "undo": "Cofnij",
+          "keep": "Zostaw",
+          "replay": "Od nowa",
+          "next": "Dalej",
+          "reports": {
+            "42": {
+              "reason": "Spam",
+              "title": "Praca zdalna z kartonu",
+              "source": "Forum · Projekty po godzinach",
+              "quote": "„Zarabiaj 10 000 przysmaków dziennie, nie wychodząc z kartonu. Zapytaj mnie jak!”",
+              "note": "To już trzeci taki wpis dzisiaj.",
+              "keep": "Interes Kiti znów się kręci.",
+              "hide": "Imperium przysmaków musi poczekać."
+            },
+            "43": {
+              "reason": "Nie na temat",
+              "title": "Pomoc z zamówieniem",
+              "source": "Blog · Poradniki o kawie",
+              "quote": "„Czy do kogoś dotarły już nowe filtry papierowe? Moje wciąż są w drodze.”",
+              "note": "To pytanie do obsługi klienta.",
+              "keep": "Inni nadal mogą odpowiedzieć Mai.",
+              "hide": "Czytelnicy nie widzą już pytania."
+            },
+            "44": {
+              "reason": "Reklama",
+              "title": "Darmowe młynki",
+              "source": "Forum · Recenzje sprzętu",
+              "quote": "„Darmowe młynki ręczne dla pierwszych dziesięciu klientów. Napisz do mnie po szczegóły.”",
+              "note": "W tej grupie nie ma miejsca na promocje.",
+              "keep": "Oferta zostaje w Recenzjach sprzętu.",
+              "hide": "Oferta zniknęła z publicznej listy."
+            }
+          }
+        },
+        "security": {
+          "label": "Podgląd dostępu według roli",
+          "pet": "Pogłaszcz Kiti na przepustce",
+          "pass": "Przepustka",
+          "secret": "Niezła próba. Przysmaki nie otwierają AdminCP.",
+          "secret_admin": "Kto dał kotu dostęp administratora?",
+          "permissions_title": "Przykładowe uprawnienia",
+          "permissions_label": "Uprawnienia: {role}",
+          "allowed": "Dozwolone",
+          "locked": "Zablokowane",
+          "roles": {
+            "guest": {
+              "title": "Gość",
+              "note": "Czyta publiczne teksty bez logowania."
+            },
+            "member": {
+              "title": "Użytkownik",
+              "note": "Dołącza do dyskusji ze swojego konta."
+            },
+            "editor": {
+              "title": "Redaktor",
+              "note": "Poprawia szkice we wtyczce do publikowania."
+            },
+            "moderator": {
+              "title": "Moderator",
+              "note": "Sprawdza zgłoszenia prosto na stronie."
+            },
+            "admin": {
+              "title": "Admin",
+              "note": "Otwiera AdminCP po osobnym logowaniu."
+            }
+          },
+          "permissions": {
+            "read": "Czytanie publicznych wpisów",
+            "reply": "Odpowiadanie w temacie",
+            "edit": "Edycja szkiców artykułów",
+            "reports": "Sprawdzanie zgłoszeń",
+            "admincp": "Logowanie do AdminCP"
+          }
+        }
+      }
+    },
+    "scenes": {
+      "scan_post": "Sprawdź z Kiti zgłoszony wpis jeszcze raz",
+      "unlock_castle": "Otwórz z Kiti bramę zamku",
+      "sort_reports": "Posortuj z Kiti zgłoszenia",
+      "launch_rocket": "Wystrzel rakietę Kiti",
+      "boat_heart": "Wyślij serce z łódki Kiti",
+      "lighthouse": "Włącz latarnię morską Kiti",
+      "lanterns": "Zapal z Kiti festiwalowe lampiony",
+      "guild_banner": "Podnieś z Kiti sztandar gildii",
+      "merge_branch": "Scal z Kiti gałąź",
+      "send_edition": "Wyślij z Kiti następne wydanie",
+      "balloon": "Wznieś balon Kiti wyżej",
+      "finish_build": "Dokończ z Kiti budowę",
+      "heart": "Wyślij serce od Kiti",
+      "first_story": "Opublikuj pierwszy tekst Kiti"
     }
   }
 }

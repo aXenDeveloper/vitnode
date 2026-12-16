@@ -961,7 +961,9 @@
           "unavailable": "This is no longer available. Pick another one.",
           "moderators_only": "Only moderators can post here.",
           "edit_window_closed": "The time to edit this has run out.",
-          "closed": "This discussion is closed to new comments."
+          "closed": "This discussion is closed to new comments.",
+          "filtered_word": "Remove: {words}",
+          "new_member_link": "New members can't post links yet. Remove the link, or post again once you've been here a little longer."
         },
         "conflict": {
           "title": "Someone else saved in the meantime",
@@ -1286,7 +1288,8 @@
           "min_length": "Username must be at least 3 characters long.",
           "max_length": "Username must be at most 32 characters long.",
           "exists": "Username already exists.",
-          "your_user_code": "Your user code: <code></code>"
+          "your_user_code": "Your user code: <code></code>",
+          "filtered": "This name isn't allowed. Try another one."
         },
         "email": {
           "label": "Email",
@@ -1506,7 +1509,8 @@
           "autoTranslateOn": "Content is translated automatically",
           "autoTranslateOnDesc": "Posts in other languages now appear in yours.",
           "autoTranslateOff": "Automatic translation is off",
-          "autoTranslateOffDesc": "Posts now appear as written. Use Translate under a post to read it in your language."
+          "autoTranslateOffDesc": "Posts now appear as written. Use Translate under a post to read it in your language.",
+          "filtered": "Remove: {words}"
         },
         "devices": {
           "title": "Devices",
@@ -3240,6 +3244,10 @@
               "stale_title": "The live version changed",
               "stale_desc": "Someone edited the record after this was proposed - reject it and ask the author to resubmit."
             }
+          },
+          "filter_reasons": {
+            "filtered_word": "Filtered word: {words}",
+            "new_member_link": "New member link"
           }
         },
         "reports": {
@@ -3758,6 +3766,25 @@
           "revoke_failed": "Could not revoke the warning",
           "lift_failed": "Could not lift the suspension"
         }
+      },
+      "spammer": {
+        "button": "Mark as spammer",
+        "button_author": "Mark author as spammer",
+        "title": "Mark {name} as a spammer?",
+        "desc": "Their account is suspended until a moderator lifts it, and their pending submissions are rejected.",
+        "hide_content": "Hide everything they posted",
+        "hide_content_desc": "Runs in the background. Each post can be unhidden again.",
+        "submit": "Mark as spammer",
+        "success": "{name} is marked as a spammer",
+        "success_desc": "{hidden, plural, =0 {Nothing to hide} one {# post is being hidden} other {# posts are being hidden}}, {rejected, plural, =0 {no pending submissions} one {# pending submission rejected} other {# pending submissions rejected}}.",
+        "error": "Could not mark the member",
+        "errors": {
+          "forbidden": "You can't suspend members.",
+          "not_found": "This member no longer exists.",
+          "protected": "Staff members can't be marked as spammers.",
+          "self": "You can't mark yourself.",
+          "unknown": "Something went wrong. Try again in a moment."
+        }
       }
     },
     "activity_logs": {
@@ -3984,6 +4011,11 @@
           "created": "Created warning action",
           "updated": "Updated warning action",
           "deleted": "Deleted warning action"
+        },
+        "word_filter": {
+          "created": "Added a word filter",
+          "updated": "Changed a word filter",
+          "deleted": "Deleted a word filter"
         }
       },
       "fields": {
@@ -4478,6 +4510,9 @@
         "updated": "Updated",
         "removed": "Removed"
       }
+    },
+    "errors": {
+      "content_filtered": "Some of what you wrote is not allowed here."
     }
   },
   "admin": {
@@ -4742,6 +4777,8 @@
       "nav": {
         "core": "Core",
         "dashboard": "Dashboard",
+        "documentation": "Documentation",
+        "whats_new": "What's new",
         "users": {
           "title": "Users",
           "list": "User List",
@@ -4757,7 +4794,8 @@
         "moderation": {
           "title": "Moderation",
           "report_reasons": "Report reasons",
-          "warnings": "Warnings"
+          "warnings": "Warnings",
+          "word_filter": "Word filter"
         },
         "user_bar": {
           "home_page": "Home Page",
@@ -4935,6 +4973,10 @@
           "legal": {
             "desc": "Versioned Terms of Service and Privacy Policy, announcements, emails and acceptances.",
             "keywords": "terms, terms of service, tos, privacy, privacy policy, gdpr, legal, consent, acceptance, policy, announcement"
+          },
+          "word_filter": {
+            "desc": "Words and phrases that are masked, held for approval or refused when members post.",
+            "keywords": "censor, profanity, bad words, blocklist"
           }
         }
       },
@@ -5548,28 +5590,28 @@
         "name": "Name",
         "color": "Color",
         "prefix": "Prefix",
-        "prefix_desc": "An emoji or icon shown before the name of every member of this role.",
+        "prefix_desc": "Emoji or icon shown before each member's name.",
         "upload": {
           "allow": "Allow upload files",
           "total_max_storage": "Total Max Storage",
           "max_storage_for_submit": "Max Storage for Submit",
-          "max_storage_for_submit_desc": "If you set 1000, user can upload only 1 file with size 1000kB or 2 files with size 500kB for each submit.",
+          "max_storage_for_submit_desc": "Total size of all files in one submit.",
           "in_unit": "in kB",
           "or": "or",
           "unlimited": "Unlimited"
         },
         "editor_uploads": {
           "image": "Upload images in editors",
-          "image_desc": "PNG, JPEG, WebP, GIF or AVIF, up to 10 MB each, in posts and other rich text.",
+          "image_desc": "PNG, JPEG, WebP, GIF or AVIF, up to 10 MB each.",
           "video": "Upload videos in editors",
-          "video_desc": "MP4 or WebM, up to 20 MB each, played right in the post.",
+          "video_desc": "MP4 or WebM, up to 20 MB each.",
           "attachment": "Attach documents in editors",
-          "attachment_desc": "PDF, Word, PowerPoint or ZIP, up to 20 MB each, as download cards."
+          "attachment_desc": "PDF, Word, PowerPoint or ZIP, up to 20 MB each."
         },
         "edit_own_content": {
           "allow": "Allow editing own content",
           "minutes": "Time to edit",
-          "minutes_desc": "How long after posting a member can still edit it.",
+          "minutes_desc": "How long after posting they can still edit.",
           "in_unit": "in minutes",
           "or": "or",
           "unlimited": "Unlimited"
@@ -5585,26 +5627,26 @@
         },
         "personal_info": {
           "allow_edit": "Allow editing personal information",
-          "allow_edit_desc": "Members of this role can set their first name, last name, headline, and choose which name their profile shows."
+          "allow_edit_desc": "They can change their first name, last name, headline and displayed name."
         },
         "images": {
           "in_unit": "kB",
           "avatar": {
             "allow": "Allow avatar upload",
             "max_size": "Maximum avatar size",
-            "max_size_desc": "The largest avatar a member of this role can upload, in kB. Cropped avatars are usually well under 200 kB."
+            "max_size_desc": "Largest avatar file they can upload."
           },
           "cover": {
             "allow": "Allow cover image upload",
             "max_size": "Maximum cover size",
-            "max_size_desc": "The largest cover image a member of this role can upload, in kB."
+            "max_size_desc": "Largest cover file they can upload."
           }
         },
         "ai": {
           "unlimited": "Unlimited points",
-          "unlimited_desc": "Members with this role are never stopped by their monthly allowance. The site budget still applies.",
+          "unlimited_desc": "No monthly limit on AI use. The site budget still applies.",
           "monthly_points": "Monthly points",
-          "monthly_points_desc": "Points every member with this role gets each month. A member with several roles gets the largest allowance, never the sum.",
+          "monthly_points_desc": "AI points each member gets every month.",
           "site_default": "Use the site default",
           "points_unit": "points",
           "or": "or",
@@ -5620,20 +5662,19 @@
         },
         "browse_anonymously": {
           "allow": "Allow browsing anonymously",
-          "allow_desc": "Members of this role can hide their online status and last activity from other members in their account settings.",
+          "allow_desc": "They can hide their online status and last activity.",
           "force": "Always browse anonymously",
-          "force_desc": "Hide the online status and last activity of every member of this role, whatever they chose. Wins over the setting above, and over any other role."
+          "force_desc": "Always hides their online status and last activity."
         },
         "reactions": {
           "allow": "Can react",
-          "allow_desc": "Members with this role can react to posts and comments.",
-          "per_reaction_note": "Choose which reactions it can use, and their daily limits, on the <link>Reactions</link> page.",
+          "per_reaction_note": "They can react to posts and comments. Pick which reactions on the <link>Reactions</link> page.",
           "allow_own": "Can react to own content",
-          "allow_own_desc": "Reactions to their own posts and comments never earn them reputation.",
+          "allow_own_desc": "They can react to their own posts and comments. Earns no reputation.",
           "per_item": "Reactions per item",
-          "per_item_desc": "How many different reactions a member can leave on one item. At 1, a new pick replaces the old one.",
+          "per_item_desc": "How many different reactions they can leave on one post or comment.",
           "per_day": "Reactions per day",
-          "per_day_desc": "Covers every reaction a member gives. The count resets at midnight in their time zone.",
+          "per_day_desc": "How many reactions they can give in a day.",
           "unlimited": "Unlimited",
           "or": "or",
           "per_day_unit": "per day",
@@ -5643,23 +5684,34 @@
         },
         "delete_account": {
           "allow": "Allow deleting own account",
-          "allow_desc": "Members of this role can delete their account in Settings → Privacy & data. Staff can always delete an account in the AdminCP."
+          "allow_desc": "They can delete their account in their settings."
         },
         "mentions": {
           "allow": "Allow mentioning members",
-          "allow_desc": "Typing @ in the editor offers members to mention, and they get a notification.",
+          "allow_desc": "They can tag members with @, which sends a notification.",
           "max_per_item": "Members notified per post",
-          "max_per_item_desc": "How many mentioned members one post can notify. Extra mentions still show, without a notification.",
+          "max_per_item_desc": "How many people one post can notify.",
           "in_unit": "members",
           "or": "or",
           "unlimited": "Unlimited"
         },
         "member_follows": {
           "max_following": "Members one member can follow",
-          "max_following_desc": "How many members someone with this role can follow at once. With several roles, the highest limit counts.",
+          "max_following_desc": "How many members they can follow at once.",
           "in_unit": "members",
           "or": "or",
           "unlimited": "Unlimited"
+        },
+        "new_member_links": {
+          "label": "Links from new members",
+          "desc": "What happens when a member who isn't trusted yet posts a link.",
+          "allow": "Allow",
+          "moderate": "Send to approval",
+          "reject": "Reject"
+        },
+        "word_filter": {
+          "bypass": "Skip the word filter",
+          "bypass_desc": "Their posts, names and headlines aren't checked for filtered words."
         }
       },
       "settings": {
@@ -5685,19 +5737,21 @@
         "sections": {
           "identity": "Identity",
           "own_content": "Their own content",
-          "own_content_desc": "What members can do with posts and topics they already published.",
+          "own_content_desc": "What they can do with posts and topics they already published.",
           "in_editors": "In editors",
-          "in_editors_desc": "What members can add to posts and other rich text.",
+          "in_editors_desc": "What they can add to posts and other rich text.",
           "file_storage": "File storage",
           "profile": "Profile",
           "privacy": "Privacy",
           "account": "Account",
           "mentions": "Mentions",
           "following": "Following",
+          "links": "Links",
           "reactions": "Reactions",
           "allowance": "Allowance",
           "actions": "Actions",
-          "actions_desc": "Default follows each action’s own setting in <link>AI settings</link>."
+          "actions_desc": "Which AI actions they can use. Default follows <link>AI settings</link>.",
+          "word_filter": "Word filter"
         }
       }
     },
@@ -6007,6 +6061,164 @@
           "error_desc": "Check the fields and try again.",
           "duplicate_points": "Another enabled action already uses this number of points.",
           "limit_reached": "You can have up to {max} actions."
+        }
+      },
+      "word_filter": {
+        "title": "Word filter",
+        "desc": "Checked on every post. Roles can be set to skip it.",
+        "create": "Add filter",
+        "limit": "You can have up to {max} filters. Delete one to add another.",
+        "empty": "No word filters yet",
+        "empty_desc": "Add a word or phrase to mask it, hold posts with it for approval, or refuse them.",
+        "disabled": "Off",
+        "profiles": "Profiles too",
+        "mask_default": "****",
+        "columns": {
+          "pattern": "Word or phrase",
+          "match": "Match",
+          "action": "Action",
+          "hits": "Hits",
+          "enabled": "On",
+          "status": "Status"
+        },
+        "match": {
+          "word": "Whole word",
+          "word_desc": "“damn” hits “damn!” but not “damnation”.",
+          "contains": "Anywhere",
+          "contains_desc": "Matches inside longer words too."
+        },
+        "action": {
+          "replace": "Replace",
+          "replace_desc": "Saves the post with the match masked.",
+          "moderate": "Send to approval",
+          "moderate_desc": "Saves the post, but it waits for a moderator in the approval queue.",
+          "reject": "Reject",
+          "reject_desc": "Refuses the save and tells the member which words to remove."
+        },
+        "actions": {
+          "label": "Actions for {pattern}",
+          "edit": "Edit",
+          "delete": "Delete",
+          "turn_on": "Turn on",
+          "turn_off": "Turn off",
+          "enabled_label": "On: {pattern}"
+        },
+        "form": {
+          "create_title": "Add word filter",
+          "edit_title": "Edit word filter",
+          "sheet_desc": "Applies to the next post.",
+          "pattern": "Word or phrase",
+          "pattern_desc": "Plain text, not case-sensitive. Use * for any letters: “casino*” also hits “casinos”. Look-alikes like “0” for “o” are caught too.",
+          "pattern_invalid": "Enter some letters or digits, with at most {max} * wildcards.",
+          "match": "Match",
+          "action": "Action",
+          "replacement": "Replacement",
+          "replacement_desc": "Leave empty to mask each character with *.",
+          "apply_to_profiles": "Also block in names and headlines",
+          "apply_to_profiles_desc": "Refuses names and headlines that match, at sign-up and in profile settings.",
+          "enabled": "Filter is on",
+          "submit_create": "Add filter",
+          "submit_edit": "Save changes",
+          "created": "Filter added",
+          "created_desc": "“{pattern}” is checked from the next post.",
+          "updated": "Filter saved",
+          "updated_desc": "“{pattern}” applies to the next post.",
+          "error": "Could not save the filter",
+          "error_desc": "Check the fields and try again.",
+          "exists": "A filter with the same word and match already exists."
+        },
+        "delete": {
+          "title": "Delete “{pattern}”?",
+          "desc": "Members can post it again. Posts saved earlier stay as they are.",
+          "confirm": "Delete filter",
+          "success": "Filter deleted",
+          "success_desc": "“{pattern}” is no longer checked.",
+          "error": "Could not delete the filter",
+          "error_desc": "Something went wrong. Try again in a moment."
+        },
+        "test": {
+          "title": "Test text",
+          "desc": "Type a sample to see what the enabled filters would do. Nothing is saved.",
+          "label": "Sample text",
+          "placeholder": "Best casinos online, buy followers cheap…",
+          "empty": "The result shows here as you type.",
+          "no_match": "No filter matches. This would be saved as written.",
+          "verdict": {
+            "replace": "Saved with the matches masked:",
+            "moderate": "Saved, but held in the approval queue.",
+            "reject": "Refused: the member is asked to remove the words."
+          }
+        },
+        "search": "Search words",
+        "status": {
+          "on": "On",
+          "off": "Off"
+        },
+        "action_short": {
+          "replace": "Replace",
+          "moderate": "Approval",
+          "reject": "Reject"
+        },
+        "toggled": {
+          "on": "Filter on",
+          "on_desc": "“{pattern}” is checked again.",
+          "off": "Filter off",
+          "off_desc": "“{pattern}” is no longer checked."
+        },
+        "bulk": {
+          "turned_on": "Filters on",
+          "turned_off": "Filters off",
+          "action_set": {
+            "replace": "Set to Replace",
+            "moderate": "Set to Send to approval",
+            "reject": "Set to Reject"
+          },
+          "updated_desc": "{count, plural, one {# filter} other {# filters}} updated.",
+          "deleted_desc": "{count, plural, one {# filter is} other {# filters are}} no longer checked.",
+          "delete_title": "Delete {count, plural, one {# filter} other {# filters}}?",
+          "delete_confirm": "Delete {count, plural, one {# filter} other {# filters}}",
+          "error": "Could not update the filters",
+          "error_desc": "Something went wrong. Try again in a moment.",
+          "deleted": "Filters deleted"
+        },
+        "io": {
+          "menu": "Import / export",
+          "import": "Import…",
+          "export": "Export",
+          "export_all": "Export all ({count})",
+          "export_shown": "Export shown ({count})",
+          "exported": "Export ready",
+          "exported_desc": "{count, plural, one {# filter} other {# filters}} saved as {format}."
+        },
+        "import": {
+          "title": "Import filters",
+          "desc": "Paste words, one per line, or drop a CSV, JSON or TXT file.",
+          "label": "Words to import",
+          "choose_file": "Choose file",
+          "drop_hint": "or drop it on the box",
+          "defaults": "New words get",
+          "count_new": "<b>{count}</b> new",
+          "count_exists": "<b>{count}</b> already there",
+          "count_skipped": "<b>{count}</b> skipped",
+          "overwrite": "Update existing",
+          "status": {
+            "new": "New",
+            "exists": "Exists",
+            "update": "Update",
+            "duplicate": "Repeated",
+            "invalid": "Invalid"
+          },
+          "saved_as": "saved as {pattern}",
+          "cancel": "Cancel",
+          "submit": "{count, plural, =0 {Import} other {Import #}}",
+          "success": "Filters imported",
+          "success_desc": "Added {created}, updated {updated}.",
+          "undo": "Undo",
+          "undone": "Import undone",
+          "undone_desc": "The filters are back as they were.",
+          "error": "Could not import the filters",
+          "error_desc": "Check the file and try again.",
+          "preview_empty": "Each line shows here with what it becomes."
         }
       }
     },
@@ -7866,5 +8078,8 @@
   "@vitnode/core:warning_settings": "Warning settings",
   "@vitnode/core:warning_settings:can_view": "View warning reasons and actions",
   "@vitnode/core:warning_settings:can_manage": "Manage warning reasons and actions",
-  "@vitnode/core:moderation:can_warn": "Warn authors of this content"
+  "@vitnode/core:moderation:can_warn": "Warn authors of this content",
+  "@vitnode/core:word_filters": "Word filter",
+  "@vitnode/core:word_filters:can_view": "View the word filter",
+  "@vitnode/core:word_filters:can_manage": "Add, edit and delete word filters"
 }

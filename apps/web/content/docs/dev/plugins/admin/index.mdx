@@ -271,7 +271,7 @@ export const adminNav = {
 } satisfies AdminNavPluginSource;
 ```
 
-`permission` hides the link from administrators without it. It takes an admin reference from `src/staff-permissions.ts`, and `vitnode plugin validate` fails when the plugin does not register that permission with `buildApiPlugin({ permissionStaff })`.
+`permission` hides the link from administrators without it. It takes an admin reference from `src/staff-permissions.ts`, and `vitnode plugin validate` fails when the plugin does not register that permission with `buildApiPlugin({ permissionStaff })`. If you group links under `items`, set `icon` on each nested link to show it in the sidebar and AdminCP search results.
 
 </Step>
 

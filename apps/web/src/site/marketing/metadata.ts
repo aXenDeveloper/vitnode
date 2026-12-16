@@ -1,15 +1,12 @@
-import type { QueryClient } from '@tanstack/react-query'
-import type { AbstractIntlMessages } from 'use-intl'
-
-import { intlQueryOptions } from '@vitnode/core/tanstack/i18n'
+import { getIntlRuntime } from '@vitnode/core/tanstack/i18n'
 import { pageHead } from '@vitnode/core/tanstack/metadata'
 
 import { withoutHmrTimestamp } from '@/lib/without-hmr-timestamp'
-import { isEnglishOnlyPath } from '@/site/english-only'
 import { HOME_DESCRIPTION, HOME_TITLE } from '@/site/home/metadata'
 import { vitNodeConfig } from '@/vitnode.config'
 
-import type { Screen } from './screens'
+import type { MessagesContext } from './messages'
+import type { ScreenKey } from './screens'
 
 import {
   AUTHOR_NAME,
@@ -18,6 +15,7 @@ import {
   REPOSITORY_URL,
   SITE_ORIGIN,
 } from './links'
+import { loadSiteTranslator } from './messages'
 import { SCREEN_SIZE, SCREENS } from './screens'
 
 const BRAND_BLUE = '#3261bf'
@@ -27,30 +25,30 @@ export const stylesheetLink = (href: string) => ({
   rel: 'stylesheet',
 })
 
-export interface MarketingCrumb {
-  name: string
-  path: string
-}
-
 export interface MarketingPageMeta {
-  breadcrumbs?: MarketingCrumb[]
+  /** The path of every page from the home page's child down to this one. */
+  breadcrumbs?: readonly string[]
   description: string
   /**
    * A real screen for the social card, in its light theme. Without one the
    * page gets the site's generated card.
    */
-  ogImage?: Screen
+  ogImage?: ScreenKey
   path: string
   title: string
 }
 
+/** A page's head in the visitor's language, from its route's loader. */
 export interface MarketingPageText {
+  /** The home page's name, then one for each path in `breadcrumbs`. */
+  breadcrumbs?: readonly string[]
   description: string
+  imageAlt?: string
   locale: string
   title: string
 }
 
-const MARKETING_META_NAMESPACE = 'site.meta'
+const MARKETING_META_NAMESPACES = ['site.meta', 'site.menu', 'site.screens']
 
 type TranslatedMarketingPage =
   | 'home'
@@ -59,35 +57,25 @@ type TranslatedMarketingPage =
   | 'plugins'
   | 'solutions'
 
-const messageAt = (
-  messages: AbstractIntlMessages,
-  path: readonly string[],
-): string | undefined => {
-  let node: AbstractIntlMessages | string | undefined = messages
-  for (const segment of path) {
-    if (typeof node !== 'object') return undefined
-    node = node[segment]
-  }
-
-  return typeof node === 'string' ? node : undefined
-}
-
 export const loadMarketingPageText = async (
-  { locale, queryClient }: { locale: string; queryClient: QueryClient },
+  context: MessagesContext,
   page: TranslatedMarketingPage,
 ): Promise<MarketingPageText> => {
-  const { messages } = await queryClient.query({
-    ...intlQueryOptions({ locale, namespaces: [MARKETING_META_NAMESPACE] }),
-    staleTime: 'static',
-  })
-  const pagePath = [...MARKETING_META_NAMESPACE.split('.'), page]
-  const fallback = MARKETING_PAGES[page]
+  const t = await loadSiteTranslator(context, MARKETING_META_NAMESPACES)
+  const meta: MarketingPageMeta = MARKETING_PAGES[page]
 
   return {
-    description:
-      messageAt(messages, [...pagePath, 'description']) ?? fallback.description,
-    locale,
-    title: messageAt(messages, [...pagePath, 'title']) ?? fallback.title,
+    breadcrumbs: meta.breadcrumbs && [
+      t('menu.home'),
+      // Each path's last segment is also its name's key in the menu.
+      ...meta.breadcrumbs.map((path) =>
+        t(`menu.${path.slice(path.lastIndexOf('/') + 1)}`),
+      ),
+    ],
+    description: t(`meta.${page}.description`),
+    imageAlt: meta.ogImage && t(`screens.${meta.ogImage}`),
+    locale: context.locale,
+    title: t(`meta.${page}.title`),
   }
 }
 
@@ -97,41 +85,35 @@ const everyLocale = (path: string) =>
 export const MARKETING_PAGES = {
   home: { description: HOME_DESCRIPTION, path: '/', title: HOME_TITLE },
   plugin_blog: {
-    breadcrumbs: [
-      { name: 'Plugins', path: '/plugins' },
-      { name: 'Blog', path: '/plugins/blog' },
-    ],
-    ogImage: SCREENS.blogIndex,
+    breadcrumbs: ['/plugins', '/plugins/blog'],
+    ogImage: 'blogIndex',
     description:
       'The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens.',
     path: '/plugins/blog',
     title: 'Blog Plugin - Drafts, Scheduling and Translations',
   },
   plugin_forum: {
-    breadcrumbs: [
-      { name: 'Plugins', path: '/plugins' },
-      { name: 'Forum', path: '/plugins/forum' },
-    ],
-    ogImage: SCREENS.forumFeed,
+    breadcrumbs: ['/plugins', '/plugins/forum'],
+    ogImage: 'forumFeed',
     description:
       'The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens.',
     path: '/plugins/forum',
     title: 'Forum Plugin - Topics, Replies, Reactions and Points',
   },
   plugins: {
-    breadcrumbs: [{ name: 'Plugins', path: '/plugins' }],
-    ogImage: SCREENS.adminArticles,
+    breadcrumbs: ['/plugins'],
+    ogImage: 'adminArticles',
     description:
       'One plugin adds one whole feature. The blog and the forum each bring their own pages, admin screens and AI features. Or build a plugin of your own.',
     path: '/plugins',
     title: 'Plugins - Blog, Forum, AI and Features of Your Own',
   },
   solutions: {
-    breadcrumbs: [{ name: 'Solutions', path: '/solutions' }],
+    breadcrumbs: ['/solutions'],
     description:
-      'Five sites built with VitNode: a help center, a membership site, an open-source hub, a gaming guild hub and a multilingual magazine, with roles and screens.',
+      'Explore VitNode with interactive demos and app recordings. See AI tools, security, moderation, deployment, member accounts and five ways to use them.',
     path: '/solutions',
-    title: 'Solutions - Five Sites Built with VitNode',
+    title: 'Solutions for Business and Community Apps',
   },
 } satisfies Record<string, MarketingPageMeta>
 
@@ -148,23 +130,29 @@ const softwareNode = {
   version: '2.0 canary',
 }
 
-const breadcrumbNode = (crumbs: MarketingCrumb[]) => ({
+const breadcrumbNode = (
+  paths: readonly string[],
+  names: readonly string[],
+  url: string,
+  locale: string,
+) => ({
   '@type': 'BreadcrumbList',
-  itemListElement: [
-    { '@type': 'ListItem', item: `${SITE_ORIGIN}/`, name: 'Home', position: 1 },
-    ...crumbs.map(({ name, path }, index) => ({
-      '@type': 'ListItem',
-      item: new URL(path, SITE_ORIGIN).href,
-      name,
-      position: index + 2,
-    })),
-  ],
+  itemListElement: ['/', ...paths].map((path, index) => ({
+    '@type': 'ListItem',
+    item: new URL(
+      getIntlRuntime().localeRouting.localizePathname(path, locale),
+      url,
+    ).href,
+    name: names[index],
+    position: index + 1,
+  })),
 })
 
 const structuredData = (
   page: MarketingPageMeta,
   url: string,
   locale: string,
+  crumbNames: readonly string[] | undefined,
 ) => ({
   '@context': 'https://schema.org',
   '@graph': [
@@ -186,7 +174,9 @@ const structuredData = (
       url,
     },
     softwareNode,
-    ...(page.breadcrumbs ? [breadcrumbNode(page.breadcrumbs)] : []),
+    ...(page.breadcrumbs && crumbNames
+      ? [breadcrumbNode(page.breadcrumbs, crumbNames, url, locale)]
+      : []),
   ],
 })
 
@@ -201,20 +191,17 @@ export const marketingHead = (
   const locale = text?.locale ?? vitNodeConfig.i18n.defaultLocale
   const socialTitle = `${title} - VitNode`
   const head = pageHead({
-    // English-only pages have no Polish version to point to.
-    alternates: isEnglishOnlyPath(page.path)
-      ? { [vitNodeConfig.i18n.defaultLocale]: page.path }
-      : everyLocale(page.path),
+    alternates: everyLocale(page.path),
     description,
     home: page.path === '/',
     locale,
     openGraph: {
       description,
       image: page.ogImage && {
-        alt: page.ogImage.alt,
+        alt: text?.imageAlt ?? '',
         height: SCREEN_SIZE.height,
         type: 'image/webp',
-        url: page.ogImage.light.large,
+        url: SCREENS[page.ogImage].light.large,
         width: SCREEN_SIZE.width,
       },
       title: socialTitle,
@@ -233,7 +220,12 @@ export const marketingHead = (
     scripts: [
       {
         children: JSON.stringify(
-          structuredData({ ...page, description, title }, url, locale),
+          structuredData(
+            { ...page, description, title },
+            url,
+            locale,
+            text?.breadcrumbs,
+          ),
         ).replaceAll('<', '\\u003c'),
         type: 'application/ld+json',
       },

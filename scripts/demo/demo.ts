@@ -2,7 +2,8 @@
  * Fills a running VitNode install with demo content that reads like a real
  * community: people with profiles, avatars and covers (`profiles.ts`) and
  * roles (`roles.ts`), and per area (forum, blog) the conversations they
- * have, with the reports and warnings (`warnings.ts`) moderators deal with.
+ * have, with the reports and warnings (`warnings.ts`) moderators deal with
+ * and the word filters (`filters.ts`) some posts run into.
  * Everything goes through the same HTTP APIs the site uses, so events,
  * notifications, search and caches behave as they would for real members.
  *
@@ -26,6 +27,7 @@ import { parseArgs } from "node:util";
 import type { DemoContext, DemoMember, DemoModule } from "./types";
 
 import { blogDemo } from "./blog";
+import { cleanupDemoWordFilters, seedDemoWordFilters } from "./filters";
 import { forumDemo } from "./forum";
 import { legalDemo } from "./legal";
 import { api, Client, CORE_PLUGIN } from "./lib/client";
@@ -146,6 +148,8 @@ interface Manifest {
   users: number[];
   /** Warning reasons this run created or turned on; turned off on cleanup. */
   warningReasons?: number[];
+  /** Word filters this run added; deleted on cleanup. */
+  wordFilters?: number[];
 }
 
 const manifestPath = (runId: string) => join(RUNS_DIR, `${runId}.json`);
@@ -225,6 +229,50 @@ const acceptCurrentTerms = async (members: DemoMember[]) => {
   if (accepted > 0) log(`terms accepted for ${String(accepted)} members`);
 };
 
+/** Runs recorded for this install and not cleaned up yet, oldest first. */
+const activeRuns = async (): Promise<Manifest[]> => {
+  const names = (await readdir(RUNS_DIR).catch(() => []))
+    .filter(name => name.endsWith(".json"))
+    .sort();
+  const runs = await Promise.all(
+    names.map(
+      async name =>
+        JSON.parse(await readFile(join(RUNS_DIR, name), "utf8")) as Manifest,
+    ),
+  );
+
+  return runs.filter(run => run.base === base.origin);
+};
+
+/** Stops before anything is created when an earlier run's content is in the way. */
+const assertNoConflicts = async (admin: Client, modules: DemoModule[]) => {
+  const runs = await activeRuns();
+  for (const module of modules) {
+    const conflict = await module.conflict?.(
+      admin,
+      runs.flatMap(({ modules: states, runId }) => {
+        const state = states[module.id];
+
+        return state ? [{ runId, state }] : [];
+      }),
+    );
+    if (!conflict) continue;
+    const { runId: owner, what } = conflict;
+    const others = MODULES.filter(m => m.id !== module.id).map(m => m.id);
+    // Later runs reuse the accounts of earlier ones, so they go first.
+    const steps = owner
+      ? `Clean up the earlier demo first, newest run first:\n${runs
+          .filter(run => run.runId >= owner)
+          .reverse()
+          .map(run => `  bun run demo:seed --cleanup ${run.runId}`)
+          .join("\n")}`
+      : "No recorded demo run made them, so rename or delete them in the AdminCP.";
+    throw new Error(
+      `Nothing was created: ${what}.\n${steps}\nOr leave ${module.id} out: bun run demo:seed --only ${others.join(",")}`,
+    );
+  }
+};
+
 const seed = async () => {
   const only = args.only?.split(",").map(id => id.trim());
   const modules = only ? MODULES.filter(m => only.includes(m.id)) : MODULES;
@@ -241,11 +289,13 @@ const seed = async () => {
     startedAt: new Date().toISOString(),
     users: [],
     warningReasons: [],
+    wordFilters: [],
   };
   console.log(
     `Demo run ${runId} against ${base.origin}${apiBase.origin === base.origin ? "" : ` (API ${apiBase.origin})`}`,
   );
   const admin = await signInAdmin();
+  await assertNoConflicts(admin, modules);
 
   // The admin's own user session posts as the site's staff.
   const staffClient = await signIn(
@@ -334,6 +384,16 @@ const seed = async () => {
     log,
     onEnabled: async id => {
       manifest.warningReasons?.push(id);
+      await saveManifest(manifest);
+    },
+  });
+
+  // Before the forum, whose filtered posts are written to meet them.
+  await seedDemoWordFilters({
+    admin,
+    log,
+    onCreated: async ids => {
+      manifest.wordFilters?.push(...ids);
       await saveManifest(manifest);
     },
   });
@@ -552,6 +612,7 @@ const cleanup = async (which: string) => {
   // After the accounts, so few members still hold a demo role.
   await cleanupDemoRoles(admin, manifest.roles ?? [], log);
   await cleanupDemoWarningReasons(admin, manifest.warningReasons ?? [], log);
+  await cleanupDemoWordFilters(admin, manifest.wordFilters ?? [], log);
 
   await rename(
     manifestPath(runId),

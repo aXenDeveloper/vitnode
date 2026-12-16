@@ -41,8 +41,8 @@ rounded corners.
 
 <Preview name="card-size" />
 
-`size="sm"` drops the spacing from 24px to 16px and shrinks the title. Use it in
-dense grids and sidebars.
+Use `size="sm"` in dense grids and sidebars. It reduces the spacing from 20px
+to 16px while keeping the title the same size.
 
 ```tsx
 <Card size="sm">...</Card>
@@ -111,7 +111,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 <TypeTable
   type={{
     size: {
-      description: 'Spacing inside the card: 24px or 16px.',
+      description: 'The default spacing is 20px. Small cards use 16px.',
       type: 'default | sm',
       default: 'default',
     },

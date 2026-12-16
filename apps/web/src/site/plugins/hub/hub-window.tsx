@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { useTranslations } from 'use-intl'
 
 import type { ScreenKey } from '@/site/marketing/screens'
 
@@ -25,17 +26,25 @@ const Shots = ({
   isDecorative: boolean
   priority: boolean
   screens: readonly ScreenKey[]
-}) =>
-  screens.map((key) => (
+}) => {
+  const t = useTranslations('site.screens')
+
+  return screens.map((key) => (
     <div
       aria-hidden={isDecorative || key !== active}
       className="mk-swap"
       data-active={key === active ? '' : undefined}
       key={key}
     >
-      <ScreenShot priority={priority && key === active} screen={SCREENS[key]} />
+      <ScreenShot
+        alt={isDecorative ? '' : t(key)}
+        priority={priority && key === active}
+        screen={SCREENS[key]}
+        zoom={!isDecorative && key === active}
+      />
     </div>
   ))
+}
 
 /** Where the label of a bright region stands: above it, below it or in its corner. */
 const chipPlace = (spot: Spot) => {

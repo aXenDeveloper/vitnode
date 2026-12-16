@@ -116,10 +116,10 @@ const ForumsPage = ({
   // and below the forum list.
   return (
     <PageWidgets page={forumHomePage}>
-      <div className="container mx-auto grid max-w-7xl gap-6 px-4 py-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6 md:gap-8">
+      <div className="container mx-auto grid max-w-7xl gap-5 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
           <header className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
+            <h1 className="text-foreground text-xl font-semibold tracking-tight text-balance">
               {t("title")}
             </h1>
             <HrefLink className={buttonVariants()} href={topicNewHref()}>

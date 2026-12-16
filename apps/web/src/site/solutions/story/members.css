@@ -1,0 +1,175 @@
+.sm-journey {
+  container-type: inline-size;
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--card) 76%, oklch(0.82 0.13 64)),
+    color-mix(in oklab, var(--card) 69%, oklch(0.82 0.11 26))
+  );
+  color: var(--card-foreground);
+  border-radius: 1.75rem;
+  text-align: left;
+  font-size: 1rem;
+}
+.sm-journey-stage {
+  display: grid;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: minmax(0, 27rem);
+  gap: 1rem;
+  padding: clamp(0.75rem, 5cqi, 3rem);
+}
+.sm-journey-path {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+.sm-journey button {
+  touch-action: manipulation;
+}
+.sm-journey-path button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 0.875rem;
+  padding: 0.625rem 0.25rem;
+  cursor: pointer;
+  font-weight: 550;
+  font-size: 0.875rem;
+}
+.sm-journey-path button span {
+  display: none;
+}
+.sm-journey-path button svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.sm-journey button:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.sm-journey-path button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 2px 6px oklch(0.22 0.03 38 / 0.07);
+}
+.sm-journey-screen {
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 1px 3px oklch(0.22 0.03 38 / 0.06),
+    0 16px 40px -12px oklch(0.22 0.03 38 / 0.23);
+}
+.sm-journey-cover {
+  display: grid;
+  justify-items: center;
+}
+.sm-journey-cover .sm-journey-sky {
+  grid-area: 1/1;
+  width: 100%;
+  height: 8rem;
+}
+.sm-journey-cover .sm-journey-cat {
+  grid-area: 1/1;
+  width: 6.5rem;
+  height: 7.5rem;
+  align-self: end;
+  transform: translateY(1.125rem);
+}
+.sm-journey-body {
+  display: grid;
+  gap: 1.25rem;
+  padding: 2rem clamp(1rem, 4cqi, 1.75rem) 1.5rem;
+}
+.sm-journey-message {
+  grid-area: 1/1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  align-items: center;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  gap: 0.5rem;
+  text-wrap: pretty;
+}
+.sm-journey-message[aria-hidden='true'] {
+  visibility: hidden;
+}
+.sm-journey-message strong {
+  font-size: 1.375rem;
+  font-weight: 625;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.sm-journey-message span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sm-journey-message span:nth-child(2) {
+  color: var(--muted-foreground);
+}
+.sm-journey-message span svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.sm-journey-draft {
+  background: var(--muted);
+  color: var(--foreground);
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+}
+@container (width >= 40rem) {
+  .sm-journey-stage {
+    grid-template-columns: minmax(14rem, 17rem) minmax(0, 27rem);
+    gap: clamp(1.5rem, 5cqi, 4rem);
+  }
+  .sm-journey-path {
+    grid-template-columns: 1fr;
+    gap: 0.375rem;
+  }
+  .sm-journey-path button {
+    flex-direction: row;
+    font-size: 1rem;
+    gap: 0.875rem;
+    padding: 1.25rem;
+  }
+  .sm-journey-path button span {
+    display: block;
+    margin-inline-start: auto;
+    color: inherit;
+    font-size: 0.875rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .sm-journey-path button[aria-pressed='false']:hover {
+    background: color-mix(in oklab, var(--card) 55%, transparent);
+    color: var(--card-foreground);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sm-journey-message[aria-hidden='false'] {
+    animation: sm-journey-arrive 240ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .sm-journey-path button {
+    transition:
+      background-color 160ms ease-out,
+      transform 150ms ease-out;
+  }
+  .sm-journey-path button:active {
+    transform: scale(0.97);
+  }
+  @keyframes sm-journey-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}

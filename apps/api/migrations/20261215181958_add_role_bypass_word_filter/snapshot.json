@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "45779c6a-b9d1-4803-a592-ef1b367f5301",
+  "prevIds": [
+    "384f1b15-e938-4426-89b3-185662ea7579"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_roles",
+        "bypassWordFilter"
+      ],
+      "writes": [
+        "s|col|public.core_roles.bypassWordFilter",
+        "n|col|public.core_roles.bypassWordFilter",
+        "e|col|public.core_roles.bypassWordFilter"
+      ],
+      "reads": [
+        "n|tbl|public.core_roles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_roles",
+        "name": "bypassWordFilter",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

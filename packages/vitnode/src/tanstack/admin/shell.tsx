@@ -82,7 +82,7 @@ const AdminShellFrame = ({
   const [defaultSidebarOpen] = React.useState(readAdminSidebarOpen);
 
   return (
-    <SidebarProvider defaultOpen={defaultSidebarOpen}>
+    <SidebarProvider data-admin-shell="" defaultOpen={defaultSidebarOpen}>
       <SkipToContent />
       <SidebarAdminContent userBar={<AdminUserBar />}>
         <AdminUpdateNavBadges>
@@ -90,7 +90,7 @@ const AdminShellFrame = ({
         </AdminUpdateNavBadges>
       </SidebarAdminContent>
 
-      <SidebarInset className="transition-[margin] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] [--admin-aside-width:clamp(18rem,26vw,24rem)] motion-reduce:transition-none md:has-data-[admin-aside=open]:me-[calc(var(--admin-aside-width)+1rem)]">
+      <SidebarInset className="min-w-0 transition-[margin] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] [--admin-aside-width:clamp(18rem,26vw,24rem)] motion-reduce:transition-none md:has-data-[admin-aside=open]:me-[calc(var(--admin-aside-width)+1rem)]">
         <header className="flex h-16 shrink-0 items-center border-b px-4">
           <TopbarSidebarToggle withSeparator={breadcrumb != null} />
           <div className="min-w-0 flex-1">{breadcrumb}</div>
@@ -114,7 +114,7 @@ const TopbarSidebarToggle = ({ withSeparator }: { withSeparator: boolean }) => {
 
   return (
     <div
-      className="group/topbar-toggle flex w-12 shrink-0 transition-[width] duration-200 ease-in-out motion-reduce:transition-none md:data-[state=expanded]:w-0"
+      className="group/topbar-toggle ease-fluid flex w-12 shrink-0 transition-[width] duration-300 motion-reduce:transition-none md:data-[state=expanded]:w-0"
       data-state={state}
     >
       <div className="ease-fluid flex shrink-0 items-center gap-2 transition-[opacity,visibility] delay-100 duration-150 motion-reduce:transition-none md:group-data-[state=expanded]/topbar-toggle:invisible md:group-data-[state=expanded]/topbar-toggle:opacity-0 md:group-data-[state=expanded]/topbar-toggle:delay-0 md:group-data-[state=expanded]/topbar-toggle:duration-100">

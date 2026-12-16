@@ -1,13 +1,13 @@
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
-import { buttonVariants } from '@vitnode/core/components/ui/button'
-import { cn } from 'cn'
 import { ArrowDown, ArrowLeft, Eye, LayoutGrid } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslations } from 'use-intl'
 
 import type { PluginEntry } from '@/site/plugins/catalog'
 
 import type { PluginPageContent, StageSpec } from './types'
 
+import { PluginHero } from '../hero'
 import { Collage, useLean } from './collage'
 import { Layer, Segmented, Stack } from './parts'
 
@@ -19,12 +19,13 @@ const OVERVIEW = 'overview'
  * forward when a pill or fragment is clicked without shifting layout.
  */
 const Stage = ({ spec }: { spec: StageSpec }) => {
+  const t = useTranslations('site.plugins.page.stage')
   const lean = useLean<HTMLDivElement>()
   const [active, setActive] = useState(OVERVIEW)
   const highlight = spec.highlights.find((item) => item.key === active)
 
   return (
-    <div className="mk-plugin-stage-in flex w-full min-w-0 flex-col items-center gap-4">
+    <div className="flex w-full min-w-0 flex-col items-center gap-4">
       <div className="mk-plugin-stage-shell" {...lean}>
         <Collage
           focus={highlight?.pieces}
@@ -42,10 +43,10 @@ const Stage = ({ spec }: { spec: StageSpec }) => {
       </div>
       <Segmented
         className="mx-auto flex-wrap justify-center"
-        label="Plugin screenshots"
+        label={t('label')}
         onChange={setActive}
         options={[
-          { Icon: LayoutGrid, label: 'All', value: OVERVIEW },
+          { Icon: LayoutGrid, label: t('all'), value: OVERVIEW },
           ...spec.highlights.map((item) => ({
             Icon: item.Icon,
             label: item.label,
@@ -69,11 +70,6 @@ const Stage = ({ spec }: { spec: StageSpec }) => {
   )
 }
 
-/**
- * Hero styled directly after `/plugins` (`ps-intro`, fanned 7-tile 3D `.ps-dock`,
- * `.ps-copy` tight display H1 with muted second line, and `.ps-action` pill CTAs),
- * while keeping the real overlapping UI screenshot cutouts right in the hero.
- */
 export const StageHero = ({
   content,
   plugin,
@@ -81,74 +77,45 @@ export const StageHero = ({
   content: PluginPageContent
   plugin: PluginEntry
 }) => {
-  const [first, second] = content.hero.lines
-  const dockTiles = [
-    ...content.hero.dock.slice(0, 3),
-    { Icon: plugin.Icon, key: plugin.slug, tone: `ps-${plugin.slug}` },
-    ...content.hero.dock.slice(3),
-  ]
-
+  const t = useTranslations('site.plugins.page.stage')
   return (
-    <section
-      aria-labelledby="plugin-title"
-      className="ps-intro mk-plugin-hero"
-      id="hero"
-    >
-      <div className="ps-wrap ps-center">
-        <div aria-hidden className="ps-dock">
-          {dockTiles.map(({ Icon, key, tone }, index) => (
-            <span
-              className={cn(
-                tone,
-                key === plugin.slug && 'mk-plugin-dock-featured',
-              )}
-              key={key}
-              style={{ animationDelay: `${Math.abs(3 - index) * 55}ms` }}
-            >
-              <Icon />
-            </span>
-          ))}
-        </div>
-
-        <div className="ps-copy">
-          <h1 id="plugin-title">
-            {first} <span className="block">{second}</span>
-          </h1>
-          <p>{content.hero.lead}</p>
-          <div className="flex flex-wrap gap-3">
-            <a
-              className={cn(buttonVariants({ size: 'lg' }), 'ps-action')}
-              href="#add"
-            >
-              <ArrowDown aria-hidden />
-              {content.hero.installLabel}
-            </a>
-            <Link<RegisteredRouter, string, string>
-              className={cn(
-                buttonVariants({ size: 'lg', variant: 'outline' }),
-                'ps-action bg-card',
-              )}
-              href={plugin.live}
-            >
-              <Eye aria-hidden />
-              {content.hero.live}
-            </Link>
-          </div>
-        </div>
-
+    <div className="sp-opening">
+      <PluginHero
+        lead={content.hero.lead}
+        lines={content.hero.lines}
+        slug={plugin.slug}
+      >
+        <a className="sp-button" href="#add">
+          <ArrowDown aria-hidden size={18} />
+          {content.hero.installLabel}
+        </a>
+        <Link<RegisteredRouter, string, string>
+          className="sp-link"
+          href={plugin.live}
+        >
+          <Eye aria-hidden size={18} />
+          {content.hero.live}
+        </Link>
+      </PluginHero>
+      <section
+        aria-label={t('preview', { name: plugin.name })}
+        className="sp-story-demo sp-container mk-plugin-hero grid gap-4"
+      >
         <Stage spec={content.stage} />
         <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-1">
           <Link
             className="ps-link text-muted-foreground hover:text-foreground"
             to="/plugins"
           >
-            <ArrowLeft aria-hidden /> All plugins
+            <ArrowLeft aria-hidden />
+            {t('all_plugins')}
           </Link>
           <a className="ps-link" href="#migrate">
-            <ArrowDown aria-hidden /> Why switch to VitNode?
+            <ArrowDown aria-hidden />
+            {t('why')}
           </a>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   )
 }

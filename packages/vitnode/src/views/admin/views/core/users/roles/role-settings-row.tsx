@@ -80,14 +80,16 @@ const useFieldChanged = (name: string) => {
 };
 
 /**
- * The amber edge bar of a changed row. A transition, not a keyframe, so
+ * The amber bar beside a changed row. It sits in the card's padding and is as
+ * tall as the row's content, so it never meets the card's rounded corners or a
+ * divider. A transition, not a keyframe, so
  * flipping a switch back mid-animation reverses smoothly; it grows in from
  * half height and leaves a little faster than it came.
  */
 const ChangeBar = ({ on }: { on: boolean }) => (
   <span
     aria-hidden
-    className="ease-fluid pointer-events-none absolute inset-y-1 -start-4 w-0.5 origin-center scale-y-50 rounded-full bg-amber-500 opacity-0 transition-[opacity,scale] duration-150 data-on:scale-y-100 data-on:opacity-100 data-on:duration-200 motion-reduce:scale-y-100 sm:-start-5"
+    className="ease-fluid pointer-events-none absolute inset-y-4 -start-2 w-0.5 origin-center scale-y-50 rounded-full bg-amber-500 opacity-0 transition-[opacity,scale] duration-150 data-on:scale-y-100 data-on:opacity-100 data-on:duration-200 motion-reduce:scale-y-100 sm:-start-2.5"
     data-on={on ? "" : undefined}
   />
 );
@@ -95,7 +97,7 @@ const ChangeBar = ({ on }: { on: boolean }) => (
 /**
  * One settings row: label and description on the left, the control on the
  * right, the field's error under both, and the fields a switch unlocks below
- * it, indented. A changed value draws the amber bar on the row's edge.
+ * it, indented. A changed value draws the amber bar beside the row.
  */
 const SettingRow = ({
   children,
@@ -162,7 +164,7 @@ const SettingRow = ({
       {children}
       {message && <FormMessage className="pb-3" />}
       {nested && (
-        // The negative horizontal bleed keeps the row's edge change-bar and
+        // The negative horizontal bleed keeps the row's change bar and
         // focus rings unclipped while the panel animates.
         <Collapsible open={nestedOpen}>
           <CollapsibleContent className="group/nested ease-fluid -mx-4 h-(--collapsible-panel-height) overflow-hidden px-4 transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none sm:-mx-5 sm:px-5">

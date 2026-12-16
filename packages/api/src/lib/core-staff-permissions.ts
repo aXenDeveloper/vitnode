@@ -112,6 +112,10 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       "can_view",
       { permission: "can_manage", dependsOn: ["can_view"] },
     ],
+    word_filters: [
+      "can_view",
+      { permission: "can_manage", dependsOn: ["can_view"] },
+    ],
     staff_moderators: [
       "can_view",
       { permission: "can_create", dependsOn: ["can_view"] },

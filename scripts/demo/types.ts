@@ -63,6 +63,16 @@ export interface DemoModule<TState extends object = object> {
     state: TState,
     log: (line: string) => void,
   ) => Promise<void>;
+  /**
+   * Looks for content that would make `seed` fail, before the run creates
+   * anything. `runs` are the earlier runs not cleaned up yet, oldest first,
+   * that filled this module. Returns what is in the way, and the run that
+   * made it when one did.
+   */
+  conflict?: (
+    admin: Client,
+    runs: readonly { runId: string; state: TState }[],
+  ) => Promise<null | { runId?: string; what: string }>;
   description: string;
   id: string;
   initialState: () => TState;

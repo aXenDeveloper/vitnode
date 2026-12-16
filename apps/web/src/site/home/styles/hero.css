@@ -1,0 +1,279 @@
+/* Keep the scene at the viewport edge while the devices follow the copy. */
+.vn-hero {
+  --coast-sky: oklch(0.89 0.065 236);
+  --nav-clearance: calc(4.5rem + max(env(safe-area-inset-bottom), 1rem));
+  --preview: 94vw;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  min-height: 100svh;
+  align-content: center;
+  row-gap: clamp(1.25rem, 3.5svh, 3rem);
+  padding-block: calc(3.5rem + clamp(2.5rem, 6svh, 4rem))
+    calc(3rem + var(--nav-clearance));
+}
+.dark .vn-hero {
+  --coast-sky: oklch(0.36 0.1 259);
+}
+.vn-harbor {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  background: linear-gradient(
+    180deg,
+    var(--background) 28%,
+    var(--coast-sky) 69%,
+    oklch(0.98 0.055 82) 89%
+  );
+  color: var(--foreground);
+}
+.vn-opening {
+  max-width: calc(100% - 2rem);
+  gap: clamp(0.875rem, 2.35svh, 1.625rem);
+}
+.vn-hero h1 {
+  font-size: min(9.55vw, 4.5rem);
+  letter-spacing: -0.06em;
+  font-weight: 620;
+  line-height: 1.025;
+  text-wrap: balance;
+  font-optical-sizing: auto;
+}
+.vn-hero h1 span {
+  color: var(--primary);
+}
+.vn-opening > p {
+  max-width: 48ch;
+  font-size: clamp(1.0625rem, 1.48vw, 1.3125rem);
+  line-height: 1.55;
+  letter-spacing: -0.018em;
+  color: color-mix(in oklch, var(--foreground) 78%, var(--background));
+  text-wrap: balance;
+}
+.vn-hero :is(a, button) {
+  touch-action: manipulation;
+}
+.vn-hero .vn-actions .vn-action {
+  min-height: 3rem;
+  border-radius: 999px;
+  padding-inline: 1.25rem;
+}
+.vn-hero .vn-action svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.vn-hero-links {
+  gap: clamp(0rem, 1.5svh, 1.25rem);
+}
+.vn-hero-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  text-underline-offset: 0.25rem;
+}
+.vn-hero-links a:hover {
+  text-decoration: underline;
+}
+.vn-hero-links svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+.vn-author {
+  color: color-mix(in srgb, var(--foreground) 78%, transparent);
+}
+
+.vn-hero .vn-pause {
+  bottom: calc(var(--nav-clearance) + 0.5rem);
+  right: 0.75rem;
+}
+.vn-coastline {
+  position: absolute;
+  bottom: max(0px, var(--nav-clearance) - 1.25rem);
+  right: -9%;
+  width: 120%;
+  aspect-ratio: 2.7;
+  max-height: 34rem;
+  z-index: -1;
+  pointer-events: none;
+}
+.vn-coastline > svg {
+  width: 100%;
+  height: 100%;
+  /* Let the foreground continue behind the floating mobile navigation. */
+  overflow: visible;
+}
+.dark .vn-coastline > svg {
+  filter: brightness(0.7) saturate(0.9);
+}
+.vn-skipper {
+  position: absolute;
+  left: 31%;
+  bottom: 16%;
+  width: max(4.5rem, 11%);
+  display: grid;
+  justify-items: center;
+}
+.vn-skipper[data-away='true'] {
+  transform: translateX(125%);
+}
+.vn-skipper > svg {
+  width: 100%;
+}
+.vn-boat-kiti {
+  position: relative;
+  pointer-events: auto;
+  width: 52%;
+  aspect-ratio: 7/8;
+  translate: 0 6%;
+}
+.vn-boat-kiti::after {
+  content: '';
+  position: absolute;
+  inset: -0.5rem;
+}
+@media (width >= 40rem) {
+  .vn-hero {
+    --preview: 92vw;
+    --nav-clearance: 0px;
+    padding-bottom: 8rem;
+    padding-top: calc(4rem + clamp(3rem, 8svh, 6rem));
+  }
+  .vn-coastline {
+    width: 100%;
+    right: 0;
+    aspect-ratio: 2.92;
+  }
+}
+@media (width >= 55rem) {
+  .vn-hero {
+    --preview: min(69vw, 71rem);
+    padding-bottom: clamp(1rem, 1.5vw, 2rem);
+  }
+  .vn-harbor {
+    height: max(33rem, 100svh);
+  }
+  .vn-hero h1 {
+    font-size: clamp(3.75rem, min(6.6vw, 9.5svh), 6.25rem);
+  }
+  .vn-coastline {
+    aspect-ratio: 1600/490;
+    max-height: min(34rem, 68svh);
+  }
+  .vn-hero .vn-pause {
+    bottom: 1.25rem;
+    right: 1.25rem;
+  }
+  .vn-coastline .harbor-pines {
+    transform: scaleX(0.45);
+  }
+  .vn-coastline .harbor-sun {
+    transform: translate(-188px, -95px);
+  }
+  .vn-coastline .sun-path {
+    transform: translateX(-182px);
+  }
+  .vn-coastline .harbor-cape {
+    transform: translateX(96px);
+  }
+  .vn-skipper {
+    width: clamp(4.5rem, 7%, min(8rem, 15svh));
+    left: 8.25%;
+    bottom: 5%;
+  }
+  .vn-skipper[data-away='true'] {
+    transform: translate(-44%, -24%) rotate(-4deg);
+  }
+}
+@media (width >= 55rem) and (aspect-ratio <= 4/5) {
+  .vn-hero {
+    --preview: min(84vw, 71rem);
+    padding-bottom: 12svh;
+  }
+}
+@media (width >= 55rem) and (height < 39rem) {
+  .vn-hero {
+    padding-top: 6rem;
+  }
+  .vn-opening {
+    gap: 0.75rem;
+  }
+  .vn-hero h1 {
+    font-size: 3rem;
+  }
+  .vn-hero-links {
+    flex-direction: row;
+    gap: 1.5rem;
+  }
+  .vn-coastline {
+    max-height: 51svh;
+  }
+}
+@media (width < 40rem) {
+  .vn-hero {
+    row-gap: 1rem;
+  }
+  .vn-opening {
+    gap: 0.875rem;
+  }
+  .vn-opening > p {
+    font-size: 1rem;
+  }
+}
+@media (width < 55rem) {
+  .vn-hero-links {
+    gap: 0;
+  }
+  .vn-hero .vn-actions {
+    gap: 0.5rem;
+  }
+  .vn-hero .vn-actions .vn-action {
+    font-size: 0.875rem;
+    min-height: 3rem;
+    padding-inline: 0.875rem;
+  }
+}
+@media (width < 23rem) {
+  .vn-hero .vn-actions .vn-action {
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+  .vn-hero .vn-action svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vn-coastline .ripples {
+    animation: vn-swash 2.8s ease-in-out infinite alternate;
+  }
+  .vn-skipper > svg,
+  .vn-skipper .mk-pet-pose {
+    animation: vn-keel 3.8s ease-in-out infinite alternate;
+  }
+  .vn-skipper {
+    transition: transform 1.8s cubic-bezier(0.44, 0.03, 0.24, 0.99);
+  }
+  .vn-hero:is([data-offscreen], [data-paused='true']) .vn-coastline * {
+    animation-play-state: paused !important;
+  }
+}
+@keyframes vn-swash {
+  to {
+    transform: translateX(15px);
+    opacity: 0.52;
+  }
+}
+@keyframes vn-keel {
+  from {
+    rotate: 3deg;
+    translate: 0 2px;
+  }
+  to {
+    rotate: -3deg;
+    translate: 0 -2px;
+  }
+}

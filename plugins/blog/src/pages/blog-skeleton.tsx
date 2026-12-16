@@ -47,21 +47,21 @@ const SidebarSkeleton = () => (
 const BlogSkeleton = ({ isCategory }: { isCategory: boolean }) => (
   <div
     aria-busy="true"
-    className="container mx-auto flex max-w-7xl flex-col px-4 py-8 md:py-12"
+    className="container mx-auto flex max-w-7xl flex-col px-4 py-6"
     data-slot="route-pending"
   >
     <span className="sr-only" role="status">
       Loading
     </span>
-    <div aria-hidden="true" className="flex flex-col gap-8">
+    <div aria-hidden="true" className="flex flex-col gap-5">
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3 md:gap-4">
+        <div className="flex items-center gap-2">
           {isCategory ? (
-            <Skeleton className="size-6 shrink-0 rounded-md md:size-9 md:rounded-lg" />
+            <Skeleton className="size-5 shrink-0 rounded-md" />
           ) : null}
-          <Skeleton className="h-9 w-40 md:h-12 md:w-56" />
+          <Skeleton className="h-7 w-40" />
         </div>
-        <Skeleton className="h-5 w-72 max-w-full md:h-6 md:w-md" />
+        <Skeleton className="h-6 w-72 max-w-full md:w-md" />
       </div>
 
       {isCategory ? null : (

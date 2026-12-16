@@ -243,9 +243,6 @@
   border-block: 1px solid var(--vn-rule);
   padding-block: 0.25rem;
 }
-.biz-settings[open] {
-  padding-bottom: 1rem;
-}
 .biz-settings summary {
   list-style: none;
 }
@@ -319,9 +316,6 @@
   }
   .biz-settings summary svg:last-child {
     transition: rotate 200ms var(--vn-ease);
-  }
-  .biz-settings[open] > div {
-    animation: vn-rise 240ms var(--vn-ease);
   }
 
   .biz-fire path {

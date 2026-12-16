@@ -198,7 +198,7 @@ export const SiteFooter = () => {
             })}
           </p>
           <nav
-            aria-label="Legal"
+            aria-label={t('legal')}
             className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
           >
             <LegalLinks />

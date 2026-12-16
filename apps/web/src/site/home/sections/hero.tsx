@@ -1,37 +1,133 @@
-import { Pause, Play } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
+import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { cn } from 'cn'
+import {
+  ArrowDown,
+  ArrowRight,
+  BadgeCheck,
+  CodeXml,
+  Images,
+  Pause,
+  Play,
+  Scale,
+} from 'lucide-react'
+import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
-import { HeroWall, HeroWallBand } from '@/site/home/illustrations/hero-wall'
+import { AppPreview } from '@/site/home/illustrations/app-preview'
+import { Coast } from '@/site/home/illustrations/coast'
+import { tokenEstimate } from '@/site/home/token-estimate'
+import {
+  AUTHOR_AVATAR_URL,
+  AUTHOR_HANDLE,
+  AUTHOR_X_URL,
+  LICENSE_URL,
+  REPOSITORY_URL,
+} from '@/site/marketing/links'
+import { GitHubIcon } from '@/site/marketing/shared'
 
-export const Hero = ({ children }: { children: ReactNode }) => {
+const HeroLinks = () => {
+  const t = useTranslations('site.home.hero')
+  return (
+    <div className="vn-hero-links flex flex-col items-center text-sm font-medium">
+      <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-6">
+        <a href={LICENSE_URL} rel="noopener noreferrer" target="_blank">
+          <Scale aria-hidden />
+          MIT
+        </a>
+        <a href={REPOSITORY_URL} rel="noopener noreferrer" target="_blank">
+          <GitHubIcon />
+          {t('steal_code')}
+        </a>
+        <a href="#plugins">
+          <CodeXml aria-hidden />
+          {t('fewer_tokens', { percent: tokenEstimate.percent })}
+          <ArrowDown aria-hidden />
+        </a>
+      </div>
+      <a
+        className="vn-author"
+        href={AUTHOR_X_URL}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        <img
+          alt=""
+          className="size-6 rounded-full"
+          height={24}
+          src={AUTHOR_AVATAR_URL}
+          width={24}
+        />
+        <span>
+          {t.rich('made_by', {
+            author: (chunks) => (
+              <strong className="text-foreground font-semibold">
+                {chunks}
+              </strong>
+            ),
+            name: AUTHOR_HANDLE,
+          })}
+        </span>
+        <BadgeCheck aria-hidden className="text-primary" />
+      </a>
+    </div>
+  )
+}
+
+export const Hero = () => {
   const t = useTranslations('site.home.hero')
   const [paused, setPaused] = useState(false)
   return (
-    // The hero slides under the sticky header, except when legal notices
-    // sit between them.
     <section
-      className="vn-hero relative isolate -mt-14 flex min-h-svh flex-col justify-center overflow-hidden sm:-mt-16 [body:has([data-legal-banners])_&]:mt-0"
-      data-enter=""
+      className="vn-hero relative isolate -mt-14 sm:-mt-16 [body:has([data-legal-banners])_&]:mt-0"
       data-paused={paused}
     >
-      <HeroWall />
-      <div className="vn-wrap vn-opening flex flex-col items-center text-center">
-        {children}
+      <div className="vn-opening flex min-w-0 flex-col items-center text-center">
+        <h1>
+          {t('title_line1')} <span className="block">{t('title_line2')}</span>
+        </h1>
+        <p>{t('description')}</p>
+        <div className="vn-actions flex flex-wrap items-center justify-center gap-3">
+          <Link
+            className={cn(buttonVariants({ size: 'lg' }), 'vn-action')}
+            params={{ _splat: 'dev/setup' }}
+            to="/docs/$"
+          >
+            <ArrowRight aria-hidden />
+            {t('start')}
+          </Link>
+          <a
+            className={cn(
+              buttonVariants({ size: 'lg', variant: 'outline' }),
+              'vn-action bg-card text-card-foreground',
+            )}
+            href="#screens"
+          >
+            <Images aria-hidden />
+            {t('see_app')}
+          </a>
+        </div>
+        <HeroLinks />
       </div>
-      <HeroWallBand />
-      <button
-        aria-label={paused ? t('play_background') : t('pause_background')}
-        className="vn-pause bg-card text-card-foreground absolute right-4 bottom-6 grid size-11 cursor-pointer place-items-center rounded-full border motion-reduce:hidden"
-        onClick={() => setPaused(!paused)}
-        type="button"
-      >
-        {paused ? (
-          <Play aria-hidden className="size-4" />
-        ) : (
-          <Pause aria-hidden className="size-4" />
-        )}
-      </button>
+      <div className="vn-harbor">
+        <Coast />
+        <button
+          aria-label={paused ? t('play_background') : t('pause_background')}
+          className="vn-pause absolute bg-card text-card-foreground grid size-11 cursor-pointer place-items-center rounded-full border shadow-sm motion-reduce:hidden"
+          onClick={() => setPaused(!paused)}
+          type="button"
+        >
+          <ActionSwapIcon value={paused ? 'play' : 'pause'}>
+            {paused ? (
+              <Play aria-hidden className="size-4" />
+            ) : (
+              <Pause aria-hidden className="size-4" />
+            )}
+          </ActionSwapIcon>
+        </button>
+      </div>
+      <AppPreview />
     </section>
   )
 }

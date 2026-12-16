@@ -2,13 +2,19 @@ const ITEM_SELECTOR =
   '[data-sidebar="menu-button"], [data-sidebar="menu-sub-button"]';
 const ANIMATING_PANEL_SELECTOR = "[data-starting-style], [data-ending-style]";
 
-const isShown = (item: Element) =>
-  item.getClientRects().length > 0 && !item.closest(ANIMATING_PANEL_SELECTOR);
+// Only panels inside the area count: on mobile the whole sidebar sits in a sheet
+// that carries the same attributes while it slides in.
+const isShown = (area: HTMLElement, item: Element) => {
+  if (item.getClientRects().length === 0) return false;
+  const panel = item.closest(ANIMATING_PANEL_SELECTOR);
+
+  return !panel || !area.contains(panel);
+};
 
 const findActiveItem = (area: HTMLElement) => {
   const activeItems = [
     ...area.querySelectorAll(`:is(${ITEM_SELECTOR})[data-active]`),
-  ].filter(isShown);
+  ].filter(item => isShown(area, item));
 
   return (
     activeItems.find(item =>
@@ -30,7 +36,8 @@ const itemAt = (area: HTMLElement, x: number, y: number) => {
 
   return (
     [...area.querySelectorAll(ITEM_SELECTOR)].find(
-      item => isShown(item) && contains(item.getBoundingClientRect(), x, y),
+      item =>
+        isShown(area, item) && contains(item.getBoundingClientRect(), x, y),
     ) ?? null
   );
 };

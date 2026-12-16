@@ -4,12 +4,11 @@ import type { PairCard, PluginPageContent } from './types'
 
 import { Collage } from './collage'
 import { LanguageCard } from './languages'
-import { BlockEyebrow, FeatureMark, FeatureText, Marked } from './parts'
+import { BlockEyebrow, FeatureText } from './parts'
 
 const TONE: Record<PairCard['tone'], string> = {
   dark: 'dark bg-background text-foreground border',
   light: 'ps-sheet',
-  night: 'dark mk-plugin-night text-foreground border',
 }
 
 /**
@@ -19,7 +18,6 @@ const TONE: Record<PairCard['tone'], string> = {
  */
 const Card = ({ card }: { card: PairCard }) => {
   const titleId = `plugin-${card.id}`
-  const isOnDark = card.tone !== 'light'
 
   return (
     <article
@@ -35,7 +33,7 @@ const Card = ({ card }: { card: PairCard }) => {
           className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl"
           id={titleId}
         >
-          <Marked mark={card.mark} title={card.title} />
+          {card.title}
         </h3>
         <p className="text-muted-foreground leading-relaxed text-pretty">
           {card.lead}
@@ -51,7 +49,10 @@ const Card = ({ card }: { card: PairCard }) => {
       <ul className="flex flex-col gap-5 border-t pt-6">
         {card.features.map((feature) => (
           <li className="flex items-start gap-4" key={feature.key}>
-            <FeatureMark Icon={feature.Icon} isOnDark={isOnDark} />
+            <feature.Icon
+              aria-hidden
+              className="text-muted-foreground size-5 shrink-0"
+            />
             <FeatureText as="h4" feature={feature} />
           </li>
         ))}
@@ -62,15 +63,10 @@ const Card = ({ card }: { card: PairCard }) => {
 
 /** A `/plugins`-styled heading over two aligned cards side by side. */
 export const PairSection = ({ pair }: { pair: PluginPageContent['pair'] }) => (
-  <section
-    aria-labelledby="plugin-pair"
-    className="ps-wrap ps-block py-16 sm:py-24"
-  >
+  <section aria-labelledby="plugin-pair" className="ps-wrap ps-block">
     <div className="ps-copy">
       <BlockEyebrow>{pair.eyebrow}</BlockEyebrow>
-      <h2 id="plugin-pair">
-        <Marked mark={pair.mark} title={pair.title} />
-      </h2>
+      <h2 id="plugin-pair">{pair.title}</h2>
       <p>{pair.text}</p>
     </div>
     <div className="grid gap-6 lg:grid-cols-2">

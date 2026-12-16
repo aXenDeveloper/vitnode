@@ -48,6 +48,10 @@ import type {
   ContentVisibilityMembers,
 } from "./visibility";
 
+import {
+  cancelCascadedContentSubmissions,
+  findCascadedContentSubmissions,
+} from "../approvals/server/cascade";
 import { cancelContentSubmissions } from "../approvals/server/submissions";
 import {
   CONTENT_EDITORIAL_FIELDS,
@@ -1178,6 +1182,13 @@ export const createContentEditorialService = <
           ? await auditLabel(tx, id, null)
           : null;
 
+        const cascaded = await findCascadedContentSubmissions(
+          c,
+          tx,
+          { columns, definition, table },
+          id,
+        );
+
         // Same guard as `guardedWrite`, in a `DELETE` - the version has to be
         // part of the statement that removes the row, not checked before it.
         const [row] = await tx
@@ -1233,6 +1244,7 @@ export const createContentEditorialService = <
           itemId: id,
         });
         await cancelContentSubmissions(tx, definition, id);
+        await cancelCascadedContentSubmissions(c, tx, cascaded);
         await deleteContentFollows(tx, definition, id);
         await deleteContentViews(tx, definition, id);
         await recordContentNotificationCleanup(c, tx, {

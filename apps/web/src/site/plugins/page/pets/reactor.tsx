@@ -13,6 +13,7 @@ import {
 import { PET_CSS } from '@vitnode/core/components/pet/styles'
 import { cn } from 'cn'
 import { useState } from 'react'
+import { useTranslations } from 'use-intl'
 
 import { HomePet } from '@/site/home/home-pet'
 
@@ -87,6 +88,7 @@ export const ReactorPet = ({
   /** Size it here; keep roughly 7:8, for example `h-40 w-35`. */
   className?: string
 }) => {
+  const t = useTranslations('site.plugins.page.pets')
   const reactions = useReactions(celebrateKey)
   const [count, setCount] = useState(START)
 
@@ -95,7 +97,7 @@ export const ReactorPet = ({
       <HomePet
         burst={reactions.burst}
         className="size-full"
-        label="Pet Tabby to give this page a reaction"
+        label={t('react')}
         onPress={() => {
           setCount((value) => value + 1)
           reactions.pet()
@@ -139,7 +141,7 @@ export const ReactorPet = ({
         </text>
       </svg>
       <span aria-live="polite" className="sr-only">
-        {count === START ? '' : `Reactions: ${count}`}
+        {count === START ? '' : t('reactions', { count })}
       </span>
     </div>
   )

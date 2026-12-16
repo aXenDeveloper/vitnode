@@ -1,0 +1,199 @@
+.sa-demo {
+  container: sa / inline-size;
+  min-width: 0;
+  width: 100%;
+  color: var(--foreground);
+  text-align: left;
+}
+.sa-workspace {
+  --sa-pad: clamp(0.75rem, 3.5cqi, 2rem);
+  display: grid;
+  padding: var(--sa-pad);
+  gap: var(--sa-pad);
+  background: linear-gradient(
+    132deg,
+    color-mix(in oklch, var(--color-emerald-400) 22%, var(--muted)),
+    color-mix(in oklch, var(--color-blue-500) 24%, var(--muted))
+  );
+  border-radius: calc(1.25rem + var(--sa-pad));
+}
+.sa-options,
+.sa-options button,
+.sa-heading,
+.sa-heading button,
+.sa-heading label,
+.sa-sheet li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sa-options {
+  justify-content: center;
+  justify-self: center;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  background: color-mix(in srgb, var(--card) 58%, transparent);
+  color: var(--card-foreground);
+  border-radius: 999px;
+}
+.sa-options button,
+.sa-heading button {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  cursor: pointer;
+  justify-content: center;
+  border-radius: 999px;
+  touch-action: manipulation;
+}
+.sa-options button {
+  font-size: 0.875rem;
+  font-weight: 550;
+  padding-inline: clamp(0.5rem, 2cqi, 1.25rem);
+}
+.sa-options [aria-pressed='true'] {
+  background: var(--foreground);
+  color: var(--background);
+}
+.sa-split {
+  display: grid;
+  min-width: 0;
+  gap: var(--sa-pad);
+}
+.sa-sheet,
+.sa-editor {
+  display: grid;
+  padding: clamp(1rem, 3cqi, 1.75rem);
+  min-width: 0;
+  gap: 0.75rem;
+  grid-template-rows: auto 1fr auto;
+  border-radius: 1.25rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 0.5rem 1.5rem -0.875rem
+    color-mix(in srgb, var(--foreground) 25%, transparent);
+}
+.sa-heading {
+  justify-content: space-between;
+  letter-spacing: -0.03em;
+  font-size: clamp(1rem, 2cqi, 1.25rem);
+  font-weight: 600;
+}
+.sa-heading strong,
+.sa-task strong {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.sa-heading button {
+  color: var(--muted-foreground);
+}
+.sa-heading button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sa-sheet ul {
+  display: grid;
+  min-height: 10.625rem;
+}
+.sa-sheet li {
+  font-size: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.sa-sheet li span {
+  position: relative;
+}
+.sa-sheet li span::after {
+  content: '';
+  position: absolute;
+  inset: 50% -0.125rem auto;
+  background: var(--success);
+  height: 1.5px;
+  transform-origin: left;
+  transform: rotate(-1deg);
+  opacity: 0.8;
+}
+.sa-task {
+  display: grid;
+  gap: 0.25rem;
+}
+.sa-task span {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.sa-task strong {
+  font-size: clamp(1.125rem, 2.4cqi, 1.5rem);
+  letter-spacing: -0.035em;
+}
+.sa-editor textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  min-height: 14rem;
+  border-radius: 0.625rem;
+  font-size: 1rem;
+  color: var(--card-foreground);
+  background: transparent;
+  line-height: 1.55;
+}
+.sa-editor [data-slot='copy-button'] {
+  justify-self: end;
+}
+.sa-demo :is(button, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+@container sa (min-width:42rem) {
+  .sa-split {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+  .sa-sheet {
+    rotate: -1.5deg;
+  }
+}
+@container sa (max-width:22rem) {
+  .sa-options button svg {
+    display: none;
+  }
+  .sa-editor [data-slot='copy-button'] {
+    width: 100%;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .sa-options button[aria-pressed='false']:hover,
+  .sa-heading button:enabled:hover {
+    color: var(--accent-foreground);
+    background: var(--accent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sa-demo button {
+    transition:
+      transform 150ms ease-out,
+      background-color 160ms ease-out,
+      color 160ms ease-out;
+  }
+  .sa-demo button:enabled:active {
+    transform: scale(0.97);
+  }
+  .sa-sheet li span {
+    animation-delay: inherit;
+  }
+  .sa-sheet li span::after {
+    animation: sa-check 250ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+    animation-delay: inherit;
+  }
+  .sa-editor textarea {
+    animation: sa-enter 200ms ease-out;
+  }
+}
+@keyframes sa-check {
+  from {
+    transform: rotate(-1deg) scaleX(0.05);
+    opacity: 0;
+  }
+}
+@keyframes sa-enter {
+  from {
+    transform: translateY(0.25rem);
+    opacity: 0;
+  }
+}

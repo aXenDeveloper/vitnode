@@ -1,8 +1,9 @@
 @import "tailwindcss";
 @import "shadcn/tailwind.css";
 @import "tw-animate-css";
-@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/geist/wght.css";
 @import "@fontsource-variable/geist-mono/wght.css";
+@import "@fontsource-variable/inter/wght.css";
 @import "./theme.css";
 @import "@vitnode/core/styles/tiptap.css";
 @import "@vitnode/core/styles/view-transitions.css";
@@ -136,6 +137,10 @@
 
   body {
     @apply bg-background text-foreground antialiased wrap-break-word;
+  }
+
+  body:has([data-admin-shell]) {
+    font-family: "Inter Variable", var(--font-sans);
   }
 
   /* No gray flash on tap: controls show their own pressed state. */

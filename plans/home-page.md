@@ -1,5 +1,18 @@
 # Home page and marketing subpages plan
 
+## Homepage decisions, 2026-12-15
+
+The four prototype rounds supersede the December 6 layout below.
+
+- **Coast** puts the AdminCP and mobile blog just below the buttons, across the waterline. Bridge pushed the product farther down. The illustrated harbor keeps Kiti's boat without the extra hero controls from Orbit.
+- **Flow** connects three sample plugins to storage, the Content Engine and admin forms. The brief follows the selected example. The permissions demo was too narrow to show what VitNode builds for an agent.
+- **Gallery** keeps five real screens. **Ink** groups six working demos around checkout, with more room to click. The brighter Canvas artwork obscured the connection to the app.
+- **Bill** keeps the animated cost comparison. The examples use editable assumptions.
+- **Posters** shows Blog and Forum in two columns with short previews. Two installable plugins fit together without a carousel. Custom projects belong in Flow and the FAQ.
+- **Fold** includes supporting links and Kiti's tips. **Space** and **Classic** keep the existing setup command and footer navigation.
+
+## Earlier plan, 2026-12-06
+
 Status: home page built on 2026-12-06 (Phase 0 and a revised Phase 1). Of the
 subpages, `/plugins/forum` and `/plugins/blog` exist in a first, lean form; the
 rest are not started. Written 2026-12-06 from a scan of the repository and

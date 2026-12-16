@@ -68,7 +68,7 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
     <span
       aria-current="page"
       aria-disabled="true"
-      className={cn("text-foreground min-w-0 font-normal", className)}
+      className={cn("text-foreground min-w-0 font-medium", className)}
       data-slot="breadcrumb-page"
       role="link"
       {...props}

@@ -302,7 +302,10 @@ export const useScreenStrip = ({
 
         const track = trackRef.current
 
-        if (!track || event.pointerType !== 'mouse' || event.button !== 0) {
+        // Pointer events from the lightbox portal also bubble through the strip.
+        if (!(event.target instanceof Node) || !track?.contains(event.target))
+          return
+        if (event.pointerType !== 'mouse' || event.button !== 0) {
           return
         }
 

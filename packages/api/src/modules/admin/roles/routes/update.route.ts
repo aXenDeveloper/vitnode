@@ -9,6 +9,7 @@ import { multiLangAuditLabel, roleAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
+import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { saveLanguageWords } from "@/lib/save-language-words";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 
@@ -46,6 +47,8 @@ export const zodUpdateRoleAdminSchema = z
     allowMentions: z.boolean(),
     maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema,
     maxFollowing: zodRoleMaxFollowingSchema,
+    newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES),
+    bypassWordFilter: z.boolean(),
     maxAvatarSize: zodRoleImageSizeSchema,
     allowUploadCover: z.boolean(),
     maxCoverSize: zodRoleImageSizeSchema,
@@ -176,6 +179,12 @@ export const updateRoleAdminRoute = buildRoute({
     }
     if (body.maxFollowing !== undefined) {
       values.maxFollowing = body.maxFollowing;
+    }
+    if (body.newMemberLinks !== undefined) {
+      values.newMemberLinks = body.newMemberLinks;
+    }
+    if (body.bypassWordFilter !== undefined) {
+      values.bypassWordFilter = body.bypassWordFilter;
     }
 
     if (body.allowUploadAvatar !== undefined) {

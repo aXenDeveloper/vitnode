@@ -1,4 +1,5 @@
 import type { DemoReaction, DemoReactions } from "../forum/conversations";
+import type { WrittenRecord } from "../lib/moderation";
 import type { PostMedia } from "../lib/post-document";
 import type { DemoMember } from "../types";
 import type { DemoArticle } from "./articles";
@@ -7,12 +8,13 @@ import {
   backdateFollows,
   backdateReactions,
   backdateReports,
+  backdateSubmissions,
   backdateWarnings,
   deleteSlugHistory,
 } from "../lib/backdate";
 import { api, CORE_PLUGIN } from "../lib/client";
 import { ADMIN_EDITOR_UPLOAD } from "../lib/images";
-import { reportReason } from "../lib/moderation";
+import { approveHeld, isHeld, reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
 import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
@@ -93,6 +95,27 @@ export const blogDemo = defineDemoModule<BlogState>({
     `vitnode:cache-entry:${BLOG_PLUGIN}:`,
     `vitnode:cache:${BLOG_PLUGIN}:`,
   ],
+
+  // Category names are unique, so a second blog cannot sit next to the first.
+  conflict: async (admin, runs) => {
+    const { edges } = await admin.send<{
+      edges: { id: number; localizedValues?: { name?: string } }[];
+    }>(`${CATEGORIES_ADMIN}?first=100`);
+    const names = new Set(
+      DEMO_BLOG_CATEGORIES.flatMap(({ name, namePl }) => [name, namePl]),
+    );
+    const taken = edges.filter(({ localizedValues }) =>
+      names.has(localizedValues?.name ?? ""),
+    );
+    if (taken.length === 0) return null;
+
+    return {
+      runId: runs.find(({ state }) =>
+        taken.some(({ id }) => state.categories.includes(id)),
+      )?.runId,
+      what: `blog categories already exist (${taken.map(({ localizedValues }) => localizedValues?.name).join(", ")})`,
+    };
+  },
 
   seed: async (context, state) => {
     const { admin, log, member, members, now, random } = context;
@@ -385,7 +408,7 @@ export const blogDemo = defineDemoModule<BlogState>({
 
         const who = member(comment.by);
         const commentMedia = newPostMedia();
-        const result = await who.client.send<Created>(COMMENTS, {
+        const result = await who.client.send<WrittenRecord>(COMMENTS, {
           body: {
             values: {
               article: created.id,
@@ -400,6 +423,14 @@ export const blogDemo = defineDemoModule<BlogState>({
           },
           method: "POST",
         });
+        const version = isHeld(result)
+          ? await approveHeld(context, {
+              author: who.client,
+              contentTypeId: COMMENT_TYPE,
+              id: result.id,
+              path: COMMENTS,
+            })
+          : (result.version ?? 1);
         const commentStamp: Stamp = {
           at: commentAt.toISOString(),
           edits: [],
@@ -411,7 +442,7 @@ export const blogDemo = defineDemoModule<BlogState>({
           id: result.id,
           media: commentMedia,
           stamp: commentStamp,
-          version: result.version ?? 1,
+          version,
         });
         timeline.comments.push(commentStamp);
         await context.save();
@@ -507,7 +538,7 @@ export const blogDemo = defineDemoModule<BlogState>({
             (change.append
               ? `${post.current}\n\n${change.append}`
               : post.current);
-          const result = await who.client.send<{ version?: number }>(
+          const result = await who.client.send<WrittenRecord>(
             `${COMMENTS}/${String(post.id)}`,
             {
               body: {
@@ -525,7 +556,14 @@ export const blogDemo = defineDemoModule<BlogState>({
             },
           );
           post.current = text;
-          post.version = result.version ?? post.version + 1;
+          post.version = isHeld(result)
+            ? await approveHeld(context, {
+                author: who.client,
+                contentTypeId: COMMENT_TYPE,
+                id: post.id,
+                path: COMMENTS,
+              })
+            : (result.version ?? post.version + 1);
           let editedAt = editAt(post.at, change.after, lastComment);
           if (editedAt <= previous) {
             editedAt = clamp(new Date(previous.getTime() + MINUTE));
@@ -661,6 +699,7 @@ export const blogDemo = defineDemoModule<BlogState>({
         `update core_content_revisions set "createdAt" = $1::timestamp where "contentTypeId" = $2 and "itemId" = $3 and operation <> 'update'`,
         [post.at, type, itemId],
       );
+      await backdateSubmissions(sql, type, post.id, post.at, updatedAt);
       const updates = await sql(
         `select id from core_content_revisions where "contentTypeId" = $1 and "itemId" = $2 and operation = 'update' order by id`,
         [type, itemId],

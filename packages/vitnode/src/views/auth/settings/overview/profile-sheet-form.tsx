@@ -23,7 +23,7 @@ import { AutoFormCombobox } from "@/components/form/fields/combobox";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { Button } from "@/components/ui/button";
-import { useFormApi } from "@/components/ui/form";
+import { setFormFieldError, useFormApi } from "@/components/ui/form";
 import { InputGroupAddon } from "@/components/ui/input-group";
 
 import type { UpdatePersonalInformation } from "./personal-update";
@@ -127,7 +127,10 @@ export const ProfileSheetForm = ({
     timeZone: z.enum(zones as [string, ...string[]]).default(initialTimeZone),
   });
 
-  const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
+  const onSubmit: AutoFormOnSubmit<typeof formSchema> = async (
+    values,
+    form,
+  ) => {
     const changes = profileChanges({
       canEdit,
       fields,
@@ -141,6 +144,19 @@ export const ProfileSheetForm = ({
         ? null
         : onTimeZoneUpdate(changes.timeZone),
     ]);
+
+    const [personal] = results;
+    const filtered =
+      personal?.error?.status === 422 ? personal.error : undefined;
+    if (filtered?.field) {
+      setFormFieldError(
+        form,
+        filtered.field,
+        t("filtered", { words: filtered.words?.join(", ") ?? "" }),
+      );
+
+      return;
+    }
 
     if (results.some(result => result?.error)) {
       toast.error(tError("title"), {

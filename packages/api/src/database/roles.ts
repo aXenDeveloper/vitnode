@@ -1,5 +1,6 @@
 import { camelCase, index } from "drizzle-orm/pg-core";
 
+import type { NewMemberLinkPolicy } from "@/lib/moderation/spam/const";
 import type { EditorUploadKind } from "@/lib/shared/editor-uploads";
 
 import { ROLE_DEFAULT_MAX_FOLLOWING } from "@/lib/member-follows/limits";
@@ -59,6 +60,14 @@ export const core_roles = camelCase.table.withRLS(
     maxMentionsPerItem: t.integer().default(ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM),
     // Members one member of this role may follow; null = unlimited.
     maxFollowing: t.integer().default(ROLE_DEFAULT_MAX_FOLLOWING),
+    /** Posts with links from members below the trust threshold: allow | moderate | reject. */
+    newMemberLinks: t
+      .varchar({ length: 16 })
+      .$type<NewMemberLinkPolicy>()
+      .notNull()
+      .default("moderate"),
+    /** The word filter leaves this role's posts, names and headlines alone. */
+    bypassWordFilter: t.boolean().notNull().default(false),
   }),
   t => [index("core_roles_updated_at_id_idx").on(t.updatedAt, t.id)],
 );

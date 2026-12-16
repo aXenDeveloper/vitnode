@@ -8,7 +8,7 @@ import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
 import { docsPrerenderPaths } from './src/docs/prerender.ts'
-import { ENGLISH_ONLY_PATHS, PRERENDERED_PATHS } from './src/site/prerender.ts'
+import { PRERENDERED_PATHS } from './src/site/prerender.ts'
 import { vitNodeConfig } from './src/vitnode.config.ts'
 
 // `bun run build:cloudflare` sets this: one Cloudflare Worker serves the site,
@@ -32,15 +32,13 @@ const config = defineConfig({
       preset: CLOUDFLARE ? 'cloudflare-module' : 'bun',
       prerender: {
         failOnError: true,
-        // Docs and the plugins and solutions pages are English-only:
-        // `/pl/...` redirects in `src/server.ts`, so only the unprefixed URLs
-        // are prerendered.
+        // Docs are English-only: `/pl/docs/...` redirects in `src/server.ts`,
+        // so only the unprefixed URLs are prerendered.
         routes: [
           ...prerenderRoutes({
             i18n: vitNodeConfig.i18n,
             paths: PRERENDERED_PATHS,
           }),
-          ...ENGLISH_ONLY_PATHS,
           ...docsPrerenderPaths(),
         ],
       },

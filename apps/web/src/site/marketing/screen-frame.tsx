@@ -1,3 +1,4 @@
+import { LightboxImage } from '@vitnode/core/components/ui/lightbox'
 import { cn } from 'cn'
 
 import type { Screen, ScreenImage } from './screens'
@@ -11,25 +12,40 @@ const ScreenImg = ({
   className,
   image,
   priority,
+  zoom,
 }: {
   alt: string
   className: string
   image: ScreenImage
   priority: boolean
-}) => (
-  <img
-    alt={alt}
-    className={className}
-    decoding="async"
-    fetchPriority={priority ? 'high' : undefined}
-    height={SCREEN_SIZE.height}
-    loading={priority ? 'eager' : 'lazy'}
-    sizes={SIZES}
-    src={image.large}
-    srcSet={`${image.small} ${SCREEN_SMALL_WIDTH}w, ${image.large} ${SCREEN_SIZE.width}w`}
-    width={SCREEN_SIZE.width}
-  />
-)
+  zoom: boolean
+}) => {
+  const source = {
+    alt,
+    height: SCREEN_SIZE.height,
+    sizes: SIZES,
+    src: image.large,
+    srcSet: `${image.small} ${SCREEN_SMALL_WIDTH}w, ${image.large} ${SCREEN_SIZE.width}w`,
+    width: SCREEN_SIZE.width,
+  }
+  return zoom ? (
+    <LightboxImage
+      {...source}
+      className={cn('size-full rounded-[inherit]', className)}
+      draggable={false}
+      imageClassName="size-full rounded-[inherit] object-cover object-top"
+      priority={priority}
+    />
+  ) : (
+    <img
+      {...source}
+      className={cn('size-full object-cover object-top', className)}
+      decoding="async"
+      fetchPriority={priority ? 'high' : undefined}
+      loading={priority ? 'eager' : 'lazy'}
+    />
+  )
+}
 
 /** The three muted dots at the start of a browser window's top bar. */
 export const WindowDots = ({ className }: { className?: string }) => (
@@ -44,65 +60,31 @@ export const ScreenShot = ({
   alt,
   priority = false,
   screen,
+  zoom = false,
 }: {
-  /** Replaces the screen's English `alt`, for a page shown in another language. */
-  alt?: string
+  /** The message `site.screens.<key>`, or `""` for a decorative copy. */
+  alt: string
   priority?: boolean
   screen: Screen
+  zoom?: boolean
 }) => (
   <div
     className="w-full"
     style={{ aspectRatio: `${SCREEN_SIZE.width} / ${SCREEN_SIZE.height}` }}
   >
     <ScreenImg
-      alt={alt ?? screen.alt}
-      className="block size-full object-cover object-top dark:hidden"
+      alt={alt}
+      className="block dark:hidden"
       image={screen.light}
       priority={priority}
+      zoom={zoom}
     />
     <ScreenImg
-      alt={alt ?? screen.alt}
-      className="hidden size-full object-cover object-top dark:block"
+      alt={alt}
+      className="hidden dark:block"
       image={screen.dark}
       priority={priority}
+      zoom={zoom}
     />
-  </div>
-)
-
-export const ScreenFrame = ({
-  className,
-  note,
-  priority = false,
-  screen,
-}: {
-  className?: string
-  note?: string
-  priority?: boolean
-  screen: Screen
-}) => (
-  <div
-    className={cn(
-      'bg-card relative min-w-0 overflow-hidden rounded-3xl border shadow-xl',
-      className,
-    )}
-  >
-    <div className="bg-muted/60 flex items-center gap-2 border-b px-4 py-3">
-      <span aria-hidden className="flex gap-1.5">
-        <span className="size-3 rounded-full bg-red-400/80" />
-        <span className="size-3 rounded-full bg-amber-400/80" />
-        <span className="size-3 rounded-full bg-emerald-400/80" />
-      </span>
-      <span className="bg-background text-muted-foreground mx-auto min-w-0 truncate rounded-md px-3 py-1 font-mono text-xs">
-        {screen.url}
-      </span>
-    </div>
-
-    <ScreenShot priority={priority} screen={screen} />
-
-    {note ? (
-      <span className="bg-background/90 text-muted-foreground absolute right-3 bottom-3 rounded-full border px-2.5 py-1 text-xs font-medium backdrop-blur">
-        {note}
-      </span>
-    ) : null}
   </div>
 )

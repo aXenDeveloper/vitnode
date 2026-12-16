@@ -1,41 +1,46 @@
-import { RouteMessages } from '@vitnode/core/tanstack/i18n'
 import { cn } from 'cn'
 
 import { FinalCtaSection } from '@/site/home/sections/final-cta'
 import { MarketingPage } from '@/site/marketing/marketing-page'
+import { Chapters } from '@/site/solutions/story/story-chapters'
 
 import type { PluginEntry } from './catalog'
+import type { PluginSlug } from './slugs'
 
 import { AddSection } from './page/add-section'
 import { BlogEditorAiDemo } from './page/blog-ai-demo'
-import { PLUGIN_PAGE_CONTENT } from './page/content'
+import { pluginChapters } from './page/chapters'
+import { usePluginPageContent } from './page/content'
 import { ForumDuplicateDemo } from './page/duplicate-demo'
 import { IncludedSection } from './page/included'
 import { PairSection } from './page/pair'
-import { SplitSection } from './page/split-block'
 import { StageHero } from './page/stage-hero'
 
-/**
- * What the shared final call to action and Tabby read. The page's own copy
- * is English only and lives in `page/content`.
- */
-export const PLUGIN_PAGE_NAMESPACES = [
+/** What a plugin's page reads: its route warms them and wraps the page in them. */
+export const pluginPageNamespaces = (slug: PluginSlug): readonly string[] => [
   'core.global',
-  'site.home.hero',
   'site.home.cta',
+  'site.home.hero',
   'site.home.pet',
-] as const
+  'site.plugins.hub.builder',
+  'site.plugins.page',
+  'site.scenes',
+  'site.screens',
+  'site.solutions.story',
+  `site.plugins.${slug}`,
+]
 
 export const PluginPage = ({ plugin }: { plugin: PluginEntry }) => {
-  const content = PLUGIN_PAGE_CONTENT[plugin.slug]
-  const [first, second] = content.splits
+  const content = usePluginPageContent(plugin.slug)
 
   return (
-    <RouteMessages namespaces={PLUGIN_PAGE_NAMESPACES}>
-      <MarketingPage className={cn('ps-store', `ps-${plugin.slug}`)}>
+    <div className="sp-stage" data-page={plugin.slug}>
+      <MarketingPage className={cn('sp-page ps-store', `ps-${plugin.slug}`)}>
         <StageHero content={content} plugin={plugin} />
-        <SplitSection block={first} />
-        <SplitSection block={second} isFlipped />
+        <Chapters
+          items={pluginChapters[plugin.slug]}
+          namespace={`site.plugins.${plugin.slug}.chapters`}
+        />
         {plugin.slug === 'forum' ? (
           <ForumDuplicateDemo />
         ) : (
@@ -46,6 +51,6 @@ export const PluginPage = ({ plugin }: { plugin: PluginEntry }) => {
         <AddSection content={content} plugin={plugin} />
         <FinalCtaSection />
       </MarketingPage>
-    </RouteMessages>
+    </div>
   )
 }

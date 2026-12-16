@@ -86,6 +86,7 @@ export type SignUpMutationResult =
         | "email_exists"
         | "Internal Server Error"
         | "name_exists"
+        | "name_filtered"
         | "terms_changed";
     };
 
@@ -97,6 +98,7 @@ export const signUpFormOutcome = (
 ):
   | null
   | { email: string; kind: "confirmation" }
+  | { field: "name"; kind: "filtered" }
   | { field: SignUpConflictField; kind: "field" }
   | { kind: "terms_changed" }
   | { kind: "toast" } => {
@@ -110,6 +112,9 @@ export const signUpFormOutcome = (
     return { field: "email", kind: "field" };
   }
   if (result.message === "name_exists") return { field: "name", kind: "field" };
+  if (result.message === "name_filtered") {
+    return { field: "name", kind: "filtered" };
+  }
   if (result.message === "terms_changed") return { kind: "terms_changed" };
 
   return { kind: "toast" };

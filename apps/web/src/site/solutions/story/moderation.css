@@ -1,0 +1,188 @@
+.review-demo {
+  container-type: inline-size;
+  background: color-mix(
+    in oklab,
+    var(--color-amber-500) 13%,
+    var(--background)
+  );
+  color: var(--foreground);
+  padding-block: clamp(0.75rem, 2.5vw, 2rem);
+  border-radius: 1.75rem;
+  display: grid;
+  min-width: 0;
+  text-align: left;
+  justify-items: center;
+}
+.review-panel {
+  width: min(52rem, 100% - clamp(1.5rem, 7cqi, 6rem));
+  border-radius: 1.125rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent),
+    0 0.75rem 2rem -0.75rem color-mix(in oklab, var(--warn) 14%, transparent);
+}
+.review-demo button {
+  touch-action: manipulation;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+.review-demo button:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.review-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.review-reset {
+  margin-inline-start: auto;
+  width: 2.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.review-grid {
+  display: grid;
+}
+.review-queue {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0.625rem;
+  gap: 0.375rem;
+  align-content: start;
+}
+.review-queue button {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.review-queue strong {
+  display: none;
+}
+.review-queue button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--color-amber-500) 16%, var(--card));
+  color: var(--card-foreground);
+}
+.review-main {
+  display: grid;
+  padding: 0.5rem clamp(1rem, 3cqi, 1.75rem) clamp(1rem, 3cqi, 1.75rem);
+}
+.review-item {
+  display: grid;
+  gap: 1rem;
+  grid-template-rows: 3.5rem 1fr auto;
+}
+.review-post {
+  font-size: clamp(1rem, 2.7cqi, 1.375rem);
+  font-weight: 520;
+  letter-spacing: -0.025em;
+  line-height: 1.4;
+  text-wrap: pretty;
+  min-height: 4.2em;
+}
+.review-reason {
+  display: grid;
+  gap: 0.25rem;
+  line-height: 1.5;
+  font-size: 0.875rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.review-result {
+  display: grid;
+  align-items: center;
+  min-height: 3.75rem;
+  font-size: 0.875rem;
+}
+.review-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+}
+.review-actions button {
+  border-radius: 0.75rem;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.9375rem;
+  font-weight: 550;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+.review-actions button:last-child {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.review-actions button svg {
+  width: 1rem;
+  height: 1rem;
+}
+@container (width >= 40rem) {
+  .review-grid {
+    grid-template-columns: minmax(12rem, 31%) 1fr;
+  }
+  .review-queue {
+    grid-template-columns: 1fr;
+    padding: 0.75rem;
+    border-inline-end: 1px solid var(--border);
+  }
+  .review-queue button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.5rem;
+    text-align: left;
+    padding: 1rem;
+  }
+  .review-queue strong {
+    display: block;
+    grid-column: span 2;
+    font-weight: 550;
+    text-wrap: pretty;
+  }
+  .review-main {
+    padding-top: 1.5rem;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .review-reset:hover,
+  .review-queue button[aria-pressed='false']:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .review-actions button:hover {
+    filter: brightness(0.94);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-demo button {
+    transition:
+      scale 150ms ease-out,
+      filter 150ms ease-out;
+  }
+  .review-demo button:active {
+    scale: 0.97;
+  }
+  .review-item,
+  .review-result > span {
+    animation: review-open 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+@keyframes review-open {
+  from {
+    opacity: 0;
+    transform: translateX(0.375rem);
+  }
+}

@@ -12,14 +12,14 @@ import {
 
 import { WindowDots } from '@/site/marketing/screen-frame'
 
-/** The built-in sections, as the real sidebar lists them. */
+/** The built-in sections, as the real sidebar lists them; named by `site.plugins.hub.sidebar.<key>`. */
 export const CORE_ITEMS = [
-  { Icon: LayoutDashboard, label: 'Dashboard' },
-  { Icon: Server, label: 'System' },
-  { Icon: Users, label: 'Users' },
-  { Icon: ShieldCheck, label: 'Staff' },
-  { Icon: Flag, label: 'Moderation' },
-  { Icon: Sparkles, label: 'Artificial Intelligence' },
+  { Icon: LayoutDashboard, key: 'dashboard' },
+  { Icon: Server, key: 'system' },
+  { Icon: Users, key: 'users' },
+  { Icon: ShieldCheck, key: 'staff' },
+  { Icon: Flag, key: 'moderation' },
+  { Icon: Sparkles, key: 'ai' },
 ] as const
 
 const SIDEBAR_ROW =

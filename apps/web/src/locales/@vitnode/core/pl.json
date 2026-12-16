@@ -650,6 +650,8 @@
       "nav": {
         "core": "Rdzeń",
         "dashboard": "Pulpit",
+        "documentation": "Dokumentacja",
+        "whats_new": "Co nowego",
         "staff": {
           "admins": "Administratorzy",
           "moderators": "Moderatorzy",
@@ -658,7 +660,8 @@
         "moderation": {
           "title": "Moderacja",
           "report_reasons": "Powody zgłoszeń",
-          "warnings": "Ostrzeżenia"
+          "warnings": "Ostrzeżenia",
+          "word_filter": "Filtr słów"
         },
         "system": {
           "files": "Pliki",
@@ -838,6 +841,10 @@
           "legal": {
             "desc": "Wersjonowany Regulamin i Polityka prywatności, ogłoszenia, e-maile i akceptacje.",
             "keywords": "regulamin, warunki korzystania, prywatność, polityka prywatności, rodo, gdpr, prawne, zgoda, akceptacja, polityka, ogłoszenie, terms, privacy"
+          },
+          "word_filter": {
+            "desc": "Słowa i frazy, które są maskowane, kierowane do zatwierdzenia lub odrzucane, gdy członkowie publikują.",
+            "keywords": "cenzura, wulgaryzmy, zakazane słowa, czarna lista"
           }
         },
         "placeholder": "Szukaj ustawień, stron i użytkowników…",
@@ -907,20 +914,20 @@
           "avatar": {
             "allow": "Zezwól na przesyłanie awatara",
             "max_size": "Maksymalny rozmiar awatara",
-            "max_size_desc": "Największy awatar, jaki członek tej roli może przesłać, w kB. Przycięte awatary mają zwykle dużo poniżej 200 kB."
+            "max_size_desc": "Największy plik awatara, jaki mogą przesłać."
           },
           "cover": {
             "allow": "Zezwól na przesyłanie obrazu tła",
             "max_size": "Maksymalny rozmiar obrazu tła",
-            "max_size_desc": "Największy obraz tła, jaki członek tej roli może przesłać, w kB."
+            "max_size_desc": "Największy plik obrazu tła, jaki mogą przesłać."
           },
           "in_unit": "kB"
         },
         "mentions": {
           "allow": "Zezwalaj na wspominanie osób",
-          "allow_desc": "Wpisanie @ w edytorze podpowiada osoby do wspomnienia, a one dostają powiadomienie.",
+          "allow_desc": "Mogą oznaczać osoby przez @, co wysyła powiadomienie.",
           "max_per_item": "Powiadomione osoby na wpis",
-          "max_per_item_desc": "Ile wspomnianych osób może powiadomić jeden wpis. Dalsze wzmianki nadal się wyświetlają, ale bez powiadomienia.",
+          "max_per_item_desc": "Ile osób może powiadomić jeden wpis.",
           "in_unit": "osób",
           "or": "lub",
           "unlimited": "Bez limitu"
@@ -928,31 +935,31 @@
         "name": "Nazwa",
         "personal_info": {
           "allow_edit": "Zezwalaj na edycję informacji osobistych",
-          "allow_edit_desc": "Członkowie tej roli mogą ustawić imię, nazwisko i nagłówek oraz wybrać, którą nazwę pokazuje ich profil."
+          "allow_edit_desc": "Mogą zmienić imię, nazwisko, nagłówek i wyświetlaną nazwę."
         },
         "prefix": "Prefiks",
-        "prefix_desc": "Emoji lub ikona wyświetlana przed nazwą każdego użytkownika w tej roli.",
+        "prefix_desc": "Emoji lub ikona przed nazwą każdej osoby z tą rolą.",
         "upload": {
           "allow": "Zezwól na przesyłanie plików",
           "in_unit": "w kB",
           "max_storage_for_submit": "Maks. rozmiar pamięci dla przesłania",
-          "max_storage_for_submit_desc": "Jeśli ustawisz 1000, użytkownik może przesłać tylko 1 plik o rozmiarze 1000 kB lub 2 pliki o rozmiarze 500 kB dla każdego przesłania.",
+          "max_storage_for_submit_desc": "Łączny rozmiar plików w jednym przesłaniu.",
           "or": "lub",
           "total_max_storage": "Całkowity maks. rozmiar pamięci",
           "unlimited": "Bez limitu"
         },
         "editor_uploads": {
           "image": "Przesyłanie obrazów w edytorach",
-          "image_desc": "PNG, JPEG, WebP, GIF lub AVIF, do 10 MB każdy, we wpisach i innych tekstach.",
+          "image_desc": "PNG, JPEG, WebP, GIF lub AVIF, do 10 MB każdy.",
           "video": "Przesyłanie filmów w edytorach",
-          "video_desc": "MP4 lub WebM, do 20 MB każdy, odtwarzane bezpośrednio we wpisie.",
+          "video_desc": "MP4 lub WebM, do 20 MB każdy.",
           "attachment": "Załączanie dokumentów w edytorach",
-          "attachment_desc": "PDF, Word, PowerPoint lub ZIP, do 20 MB każdy, jako karty do pobrania."
+          "attachment_desc": "PDF, Word, PowerPoint lub ZIP, do 20 MB każdy."
         },
         "edit_own_content": {
           "allow": "Zezwól na edycję własnych treści",
           "minutes": "Czas na edycję",
-          "minutes_desc": "Jak długo po opublikowaniu członek może jeszcze edytować treść.",
+          "minutes_desc": "Jak długo po publikacji mogą jeszcze edytować.",
           "in_unit": "w minutach",
           "or": "lub",
           "unlimited": "Bez limitu"
@@ -968,9 +975,9 @@
         },
         "ai": {
           "unlimited": "Punkty bez limitu",
-          "unlimited_desc": "Użytkowników z tą rolą nie zatrzyma miesięczny limit. Budżet strony nadal obowiązuje.",
+          "unlimited_desc": "Brak miesięcznego limitu AI. Budżet strony nadal obowiązuje.",
           "monthly_points": "Punkty miesięczne",
-          "monthly_points_desc": "Punkty, które co miesiąc dostaje każdy użytkownik z tą rolą. Przy kilku rolach liczy się największy przydział, nigdy suma.",
+          "monthly_points_desc": "Punkty AI, które każda osoba dostaje co miesiąc.",
           "site_default": "Domyślne strony",
           "points_unit": "pkt",
           "or": "lub",
@@ -986,30 +993,47 @@
         },
         "browse_anonymously": {
           "allow": "Zezwalaj na anonimowe przeglądanie",
-          "allow_desc": "Członkowie tej roli mogą w ustawieniach konta ukryć przed innymi członkami swój status online i ostatnią aktywność.",
+          "allow_desc": "Mogą ukryć swój status online i ostatnią aktywność.",
           "force": "Zawsze przeglądaj anonimowo",
-          "force_desc": "Ukrywa status online i ostatnią aktywność każdego członka tej roli, niezależnie od jego wyboru. Ma pierwszeństwo przed ustawieniem powyżej i przed każdą inną rolą."
+          "force_desc": "Zawsze ukrywa ich status online i ostatnią aktywność."
         },
         "delete_account": {
           "allow": "Zezwalaj na usuwanie własnego konta",
-          "allow_desc": "Użytkownicy z tą rolą mogą usunąć konto w Ustawienia → Prywatność i dane. Administracja zawsze może usunąć konto w AdminCP."
+          "allow_desc": "Mogą usunąć swoje konto w ustawieniach."
         },
         "reactions": {
           "allow": "Może reagować",
-          "allow_desc": "Użytkownicy z tą rolą mogą reagować na posty i komentarze.",
-          "per_reaction_note": "Wybierz, których reakcji może używać, oraz ich dzienne limity, na stronie <link>Reakcje</link>.",
+          "per_reaction_note": "Mogą reagować na posty i komentarze. Dostępne reakcje wybierzesz na stronie <link>Reakcje</link>.",
           "allow_own": "Może reagować na własne treści",
-          "allow_own_desc": "Reakcje na ich własne posty i komentarze nigdy nie przynoszą im reputacji.",
+          "allow_own_desc": "Mogą reagować na własne posty i komentarze. Nie daje to reputacji.",
           "per_item": "Reakcje na element",
-          "per_item_desc": "Ile różnych reakcji użytkownik może zostawić pod jednym elementem. Przy wartości 1 nowy wybór zastępuje poprzedni.",
+          "per_item_desc": "Ile różnych reakcji mogą dać pod jednym postem lub komentarzem.",
           "per_day": "Reakcje dziennie",
-          "per_day_desc": "Obejmuje każdą reakcję, którą daje użytkownik. Licznik zeruje się o północy w jego strefie czasowej.",
+          "per_day_desc": "Ile reakcji mogą dać w ciągu dnia.",
           "unlimited": "Bez limitu",
           "or": "lub",
           "per_day_unit": "dziennie",
           "per_item_unit": "na element",
           "save_error": "Rola została zapisana, ale jej ustawienia reakcji nie",
           "load_error": "Nie udało się wczytać ustawień reakcji. Zamknij okno i spróbuj ponownie."
+        },
+        "new_member_links": {
+          "label": "Linki od nowych członków",
+          "desc": "Co się dzieje, gdy osoba bez zaufania publikuje link.",
+          "allow": "Zezwalaj",
+          "moderate": "Wyślij do zatwierdzenia",
+          "reject": "Odrzuć"
+        },
+        "word_filter": {
+          "bypass": "Pomijaj filtr słów",
+          "bypass_desc": "Ich posty, nazwy i nagłówki nie są sprawdzane pod kątem filtrowanych słów."
+        },
+        "member_follows": {
+          "max_following": "Limit obserwowanych osób",
+          "max_following_desc": "Ile osób mogą obserwować jednocześnie.",
+          "in_unit": "osób",
+          "or": "lub",
+          "unlimited": "Bez limitu"
         }
       },
       "list": {
@@ -1047,19 +1071,21 @@
         "sections": {
           "identity": "Wygląd",
           "own_content": "Własne treści",
-          "own_content_desc": "Co użytkownicy mogą zrobić z postami i tematami, które już opublikowali.",
+          "own_content_desc": "Co mogą zrobić z postami i tematami, które już opublikowali.",
           "in_editors": "W edytorach",
-          "in_editors_desc": "Co użytkownicy mogą dodawać do postów i innych tekstów.",
+          "in_editors_desc": "Co mogą dodawać do postów i innych tekstów.",
           "file_storage": "Miejsce na pliki",
           "profile": "Profil",
           "privacy": "Prywatność",
           "account": "Konto",
           "mentions": "Wzmianki",
           "following": "Obserwowanie",
+          "links": "Linki",
           "reactions": "Reakcje",
           "allowance": "Limit",
           "actions": "Akcje",
-          "actions_desc": "Domyślnie obowiązuje ustawienie danej akcji w <link>ustawieniach AI</link>."
+          "actions_desc": "Których akcji AI mogą używać. Domyślnie obowiązują <link>ustawienia AI</link>.",
+          "word_filter": "Filtr słów"
         }
       }
     },
@@ -1369,6 +1395,164 @@
           "error_desc": "Sprawdź pola i spróbuj ponownie.",
           "duplicate_points": "Inna włączona akcja używa już tej liczby punktów.",
           "limit_reached": "Możesz mieć maksymalnie {max} akcji."
+        }
+      },
+      "word_filter": {
+        "title": "Filtr słów",
+        "desc": "Sprawdzane przy każdym poście. Wybrane role mogą je pomijać.",
+        "create": "Dodaj filtr",
+        "limit": "Możesz mieć najwyżej {max} filtrów. Usuń jeden, aby dodać kolejny.",
+        "empty": "Brak filtrów słów",
+        "empty_desc": "Dodaj słowo lub frazę, aby ją maskować, kierować posty z nią do zatwierdzenia albo je odrzucać.",
+        "disabled": "Wyłączony",
+        "profiles": "Także profile",
+        "mask_default": "****",
+        "columns": {
+          "pattern": "Słowo lub fraza",
+          "match": "Dopasowanie",
+          "action": "Akcja",
+          "hits": "Trafienia",
+          "enabled": "Wł.",
+          "status": "Status"
+        },
+        "match": {
+          "word": "Całe słowo",
+          "word_desc": "„kurde” trafi „kurde!”, ale nie „kurdesz”.",
+          "contains": "Gdziekolwiek",
+          "contains_desc": "Dopasowuje także wewnątrz dłuższych słów."
+        },
+        "action": {
+          "replace": "Zamień",
+          "replace_desc": "Zapisuje post z zamaskowanym dopasowaniem.",
+          "moderate": "Wyślij do zatwierdzenia",
+          "moderate_desc": "Zapisuje post, ale czeka on na moderatora w kolejce zatwierdzeń.",
+          "reject": "Odrzuć",
+          "reject_desc": "Odrzuca zapis i pokazuje użytkownikowi, które słowa usunąć."
+        },
+        "actions": {
+          "label": "Akcje dla {pattern}",
+          "edit": "Edytuj",
+          "delete": "Usuń",
+          "turn_on": "Włącz",
+          "turn_off": "Wyłącz",
+          "enabled_label": "Włączony: {pattern}"
+        },
+        "form": {
+          "create_title": "Dodaj filtr słów",
+          "edit_title": "Edytuj filtr słów",
+          "sheet_desc": "Działa od następnego posta.",
+          "pattern": "Słowo lub fraza",
+          "pattern_desc": "Zwykły tekst, bez rozróżniania wielkości liter. Użyj * dla dowolnych liter: „kasyn*” trafi też „kasyna”. Podobne znaki, np. „0” zamiast „o”, też są wyłapywane.",
+          "pattern_invalid": "Wpisz litery lub cyfry, z najwyżej {max} symbolami *.",
+          "match": "Dopasowanie",
+          "action": "Akcja",
+          "replacement": "Zamiennik",
+          "replacement_desc": "Zostaw puste, by zamaskować każdy znak gwiazdką.",
+          "apply_to_profiles": "Blokuj też w nazwach i nagłówkach",
+          "apply_to_profiles_desc": "Odrzuca pasujące nazwy i nagłówki przy rejestracji i w ustawieniach profilu.",
+          "enabled": "Filtr włączony",
+          "submit_create": "Dodaj filtr",
+          "submit_edit": "Zapisz zmiany",
+          "created": "Dodano filtr",
+          "created_desc": "„{pattern}” jest sprawdzane od następnego postu.",
+          "updated": "Zapisano filtr",
+          "updated_desc": "„{pattern}” obowiązuje od następnego postu.",
+          "error": "Nie udało się zapisać filtra",
+          "error_desc": "Sprawdź pola i spróbuj ponownie.",
+          "exists": "Filtr z tym samym słowem i dopasowaniem już istnieje."
+        },
+        "delete": {
+          "title": "Usunąć „{pattern}”?",
+          "desc": "Użytkownicy znów będą mogli to publikować. Wcześniej zapisane posty pozostaną bez zmian.",
+          "confirm": "Usuń filtr",
+          "success": "Usunięto filtr",
+          "success_desc": "„{pattern}” nie jest już sprawdzane.",
+          "error": "Nie udało się usunąć filtra",
+          "error_desc": "Coś poszło nie tak. Spróbuj ponownie za chwilę."
+        },
+        "test": {
+          "title": "Testuj tekst",
+          "desc": "Wpisz przykład, aby zobaczyć, co zrobią włączone filtry. Nic nie jest zapisywane.",
+          "label": "Przykładowy tekst",
+          "placeholder": "Najlepsze kasyna online, kup obserwujących tanio…",
+          "empty": "Wynik pojawi się tutaj w trakcie pisania.",
+          "no_match": "Żaden filtr nie pasuje. Tekst zostałby zapisany tak, jak napisano.",
+          "verdict": {
+            "replace": "Zapisane z zamaskowanymi dopasowaniami:",
+            "moderate": "Zapisane, ale zatrzymane w kolejce zatwierdzeń.",
+            "reject": "Odrzucone: użytkownik zostanie poproszony o usunięcie słów."
+          }
+        },
+        "search": "Szukaj słów",
+        "status": {
+          "on": "Włączone",
+          "off": "Wyłączone"
+        },
+        "action_short": {
+          "replace": "Zamień",
+          "moderate": "Do zatwierdzenia",
+          "reject": "Odrzuć"
+        },
+        "toggled": {
+          "on": "Filtr włączony",
+          "on_desc": "„{pattern}” jest znów sprawdzane.",
+          "off": "Filtr wyłączony",
+          "off_desc": "„{pattern}” nie jest już sprawdzane."
+        },
+        "bulk": {
+          "turned_on": "Włączono filtry",
+          "turned_off": "Wyłączono filtry",
+          "action_set": {
+            "replace": "Ustawiono: Zamień",
+            "moderate": "Ustawiono: Wyślij do zatwierdzenia",
+            "reject": "Ustawiono: Odrzuć"
+          },
+          "updated_desc": "Zaktualizowano: {count, plural, one {# filtr} few {# filtry} many {# filtrów} other {# filtra}}.",
+          "deleted_desc": "{count, plural, one {# filtr nie jest już sprawdzany} few {# filtry nie są już sprawdzane} many {# filtrów nie jest już sprawdzanych} other {# filtra nie jest już sprawdzane}}.",
+          "delete_title": "Usunąć {count, plural, one {# filtr} few {# filtry} many {# filtrów} other {# filtra}}?",
+          "delete_confirm": "Usuń {count, plural, one {# filtr} few {# filtry} many {# filtrów} other {# filtra}}",
+          "error": "Nie udało się zaktualizować filtrów",
+          "error_desc": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
+          "deleted": "Usunięto filtry"
+        },
+        "io": {
+          "menu": "Import / eksport",
+          "import": "Importuj…",
+          "export": "Eksportuj",
+          "export_all": "Eksportuj wszystkie ({count})",
+          "export_shown": "Eksportuj widoczne ({count})",
+          "exported": "Eksport gotowy",
+          "exported_desc": "Zapisano {count, plural, one {# filtr} few {# filtry} many {# filtrów} other {# filtra}} jako {format}."
+        },
+        "import": {
+          "title": "Importuj filtry",
+          "desc": "Wklej słowa, jedno w linii, albo upuść plik CSV, JSON lub TXT.",
+          "label": "Słowa do importu",
+          "choose_file": "Wybierz plik",
+          "drop_hint": "albo upuść go na pole",
+          "defaults": "Nowe słowa dostaną",
+          "count_new": "Nowe: <b>{count}</b>",
+          "count_exists": "Już są: <b>{count}</b>",
+          "count_skipped": "Pominięte: <b>{count}</b>",
+          "overwrite": "Aktualizuj istniejące",
+          "status": {
+            "new": "Nowy",
+            "exists": "Już jest",
+            "update": "Aktualizacja",
+            "duplicate": "Powtórzony",
+            "invalid": "Błędny"
+          },
+          "saved_as": "zapisze się jako {pattern}",
+          "cancel": "Anuluj",
+          "submit": "{count, plural, =0 {Importuj} other {Importuj (#)}}",
+          "success": "Zaimportowano filtry",
+          "success_desc": "Dodano: {created}, zaktualizowano: {updated}.",
+          "undo": "Cofnij",
+          "undone": "Cofnięto import",
+          "undone_desc": "Filtry wróciły do poprzedniego stanu.",
+          "error": "Nie udało się zaimportować filtrów",
+          "error_desc": "Sprawdź plik i spróbuj ponownie.",
+          "preview_empty": "Tu zobaczysz każdą linię i to, czym się stanie."
         }
       }
     },
@@ -3540,7 +3724,8 @@
           "autoTranslateOn": "Treści są tłumaczone automatycznie",
           "autoTranslateOnDesc": "Posty w innych językach będą teraz wyświetlane w Twoim języku.",
           "autoTranslateOff": "Automatyczne tłumaczenie jest wyłączone",
-          "autoTranslateOffDesc": "Posty są teraz wyświetlane tak, jak je napisano. Użyj opcji Tłumacz pod postem, aby przeczytać go w swoim języku."
+          "autoTranslateOffDesc": "Posty są teraz wyświetlane tak, jak je napisano. Użyj opcji Tłumacz pod postem, aby przeczytać go w swoim języku.",
+          "filtered": "Usuń: {words}"
         },
         "passkeys": {
           "add": "Dodaj klucz dostępu",
@@ -4127,7 +4312,8 @@
           "label": "Nazwa użytkownika",
           "max_length": "Nazwa użytkownika może mieć najwyżej 32 znaki.",
           "min_length": "Nazwa użytkownika musi mieć co najmniej 3 znaki.",
-          "your_user_code": "Twój kod użytkownika: <code></code>"
+          "your_user_code": "Twój kod użytkownika: <code></code>",
+          "filtered": "Ta nazwa jest niedozwolona. Wybierz inną."
         }
       },
       "sso": {
@@ -5248,7 +5434,9 @@
           "unavailable": "To nie jest już dostępne. Wybierz coś innego.",
           "moderators_only": "Tylko moderatorzy mogą tu publikować.",
           "edit_window_closed": "Czas na edycję minął.",
-          "closed": "Ta dyskusja jest zamknięta dla nowych komentarzy."
+          "closed": "Ta dyskusja jest zamknięta dla nowych komentarzy.",
+          "filtered_word": "Usuń: {words}",
+          "new_member_link": "Nowi członkowie nie mogą jeszcze publikować linków. Usuń link albo spróbuj ponownie, gdy będziesz tu nieco dłużej."
         },
         "conflict": {
           "title": "Ktoś inny zapisał zmiany w międzyczasie",
@@ -6521,6 +6709,10 @@
               "stale_title": "Obecna wersja się zmieniła",
               "stale_desc": "Ktoś edytował rekord po złożeniu tej propozycji - odrzuć ją i poproś autora o ponowne przesłanie."
             }
+          },
+          "filter_reasons": {
+            "filtered_word": "Filtrowane słowo: {words}",
+            "new_member_link": "Link nowego członka"
           }
         },
         "reports": {
@@ -7039,6 +7231,25 @@
           "revoke_failed": "Nie udało się cofnąć ostrzeżenia",
           "lift_failed": "Nie udało się zdjąć zawieszenia"
         }
+      },
+      "spammer": {
+        "button": "Oznacz jako spamera",
+        "button_author": "Oznacz autora jako spamera",
+        "title": "Oznaczyć {name} jako spamera?",
+        "desc": "Konto zostanie zawieszone, dopóki moderator tego nie cofnie, a oczekujące zgłoszenia treści zostaną odrzucone.",
+        "hide_content": "Ukryj wszystko, co opublikował",
+        "hide_content_desc": "Działa w tle. Każdy post można później przywrócić.",
+        "submit": "Oznacz jako spamera",
+        "success": "{name} oznaczono jako spamera",
+        "success_desc": "{hidden, plural, =0 {Nie ma nic do ukrycia} one {Ukrywanie # posta} few {Ukrywanie # postów} other {Ukrywanie # postów}}, {rejected, plural, =0 {brak oczekujących zgłoszeń} one {odrzucono # oczekujące zgłoszenie} few {odrzucono # oczekujące zgłoszenia} other {odrzucono # oczekujących zgłoszeń}}.",
+        "error": "Nie udało się oznaczyć członka",
+        "errors": {
+          "forbidden": "Nie możesz zawieszać członków.",
+          "not_found": "Ten członek już nie istnieje.",
+          "protected": "Członków zespołu nie można oznaczyć jako spamerów.",
+          "self": "Nie możesz oznaczyć samego siebie.",
+          "unknown": "Coś poszło nie tak. Spróbuj ponownie za chwilę."
+        }
       }
     },
     "activity_logs": {
@@ -7264,6 +7475,11 @@
         },
         "queue": {
           "cleaned": "Wyczyszczono kolejkę"
+        },
+        "word_filter": {
+          "created": "Dodano filtr słów",
+          "updated": "Zmieniono filtr słów",
+          "deleted": "Usunięto filtr słów"
         }
       },
       "fields": {
@@ -7755,6 +7971,9 @@
         "updated": "Zmieniona",
         "removed": "Usunięta"
       }
+    },
+    "errors": {
+      "content_filtered": "Część tego, co napisano, jest tu niedozwolona."
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",
@@ -7814,5 +8033,8 @@
   "@vitnode/core:legal:can_edit": "Edycja szkiców i podgląd ich e-maili",
   "@vitnode/core:legal:can_publish": "Ogłaszanie nowej wersji i wysyłka e-maila do wszystkich członków",
   "@vitnode/core:legal:can_view_records": "Wgląd w wysyłki e-maili i akceptacje Regulaminu poszczególnych członków",
-  "@vitnode/core:legal:can_retry_deliveries": "Ponawianie nieudanych e-maili z ogłoszeniem"
+  "@vitnode/core:legal:can_retry_deliveries": "Ponawianie nieudanych e-maili z ogłoszeniem",
+  "@vitnode/core:word_filters": "Filtr słów",
+  "@vitnode/core:word_filters:can_view": "Wyświetlanie filtra słów",
+  "@vitnode/core:word_filters:can_manage": "Dodawanie, edytowanie i usuwanie filtrów słów"
 }

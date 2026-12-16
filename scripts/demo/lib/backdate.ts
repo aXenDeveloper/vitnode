@@ -80,6 +80,28 @@ export const backdateReports = async (
 };
 
 /**
+ * Dates a post's approval queue entries to the post (`at`) and its edits to
+ * `editedAt`. Decided ones count as decided at the same moment.
+ */
+export const backdateSubmissions = async (
+  sql: DemoSql,
+  contentTypeId: string,
+  itemId: number,
+  at: string,
+  editedAt: string,
+): Promise<void> => {
+  for (const [kind, when] of [
+    ["create", at],
+    ["edit", editedAt],
+  ] as const) {
+    await sql(
+      `update core_content_submissions set "createdAt" = $1::timestamp, "updatedAt" = $1::timestamp, "decidedAt" = case when "decidedAt" is null then null else $1::timestamp end where "contentTypeId" = $2 and "itemId" = $3 and kind = $4`,
+      [when, contentTypeId, String(itemId), kind],
+    );
+  }
+};
+
+/**
  * Deleted posts keep their slugs for redirects, which would stop the next
  * demo run from posting the same titles. Removes the slug history of the
  * demo's own posts in `ids` whose row in `table` is gone.

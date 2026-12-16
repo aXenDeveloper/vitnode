@@ -85,6 +85,12 @@ export const useSignUpForm = ({
       return;
     }
 
+    if (outcome.kind === "filtered") {
+      setFormFieldError(form, outcome.field, t("username.filtered"));
+
+      return;
+    }
+
     if (outcome.kind === "field") {
       setFormFieldError(
         form,

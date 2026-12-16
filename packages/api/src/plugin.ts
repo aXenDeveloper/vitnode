@@ -21,6 +21,7 @@ import { queueEventDefinitions } from "./events/queue";
 import { reactionEventDefinitions } from "./events/reactions";
 import { roleEventDefinitions } from "./events/roles";
 import { siteEventDefinitions } from "./events/site";
+import { spamEventDefinitions } from "./events/spam";
 import { userBlockEventDefinitions } from "./events/user-blocks";
 import { userEventDefinitions } from "./events/users";
 import { corePersonalData } from "./lib/account-deletion/core-personal-data";
@@ -80,6 +81,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     ...roleEventDefinitions,
     ...siteEventDefinitions,
     ...userBlockEventDefinitions,
+    ...spamEventDefinitions,
     ...userEventDefinitions,
   ],
   modules: [

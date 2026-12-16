@@ -1,4 +1,4 @@
-import { createLink, Link } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { badgeVariants } from '@vitnode/core/components/ui/badge'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
@@ -6,13 +6,13 @@ import { ArrowRight, TriangleAlert } from 'lucide-react'
 
 import { REPOSITORY_URL } from './links'
 
-export const BUTTON = 'h-11 rounded-xl px-5 text-base'
+export const BUTTON = 'h-11 rounded-lg px-5 text-base'
 
 export const SURFACE = {
-  dark: 'dark bg-background text-foreground rounded-3xl border',
-  primary: 'bg-primary text-primary-foreground rounded-3xl',
-  soft: 'bg-muted/60 rounded-3xl',
-  tint: 'bg-primary/5 rounded-3xl',
+  dark: 'dark bg-background text-foreground rounded-xl border',
+  primary: 'bg-primary text-primary-foreground rounded-xl',
+  soft: 'bg-muted/60 rounded-xl',
+  tint: 'bg-primary/5 rounded-xl',
 } as const
 
 export type Surface = keyof typeof SURFACE
@@ -135,50 +135,6 @@ export const MarketingSection = ({
     {children}
   </section>
 )
-
-const TextLinkAnchor = ({
-  children,
-  className,
-  target,
-  ...props
-}: React.ComponentProps<'a'>) => (
-  <a
-    className={cn(
-      'group text-primary relative inline-flex w-fit items-center gap-1 text-base font-medium underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5',
-      className,
-    )}
-    rel={target === '_blank' ? 'noopener noreferrer' : undefined}
-    target={target}
-    {...props}
-  >
-    {children}
-    <ArrowRight
-      aria-hidden
-      className="size-4 transition-transform group-hover:translate-x-0.5"
-    />
-  </a>
-)
-
-export const TextLink = createLink(TextLinkAnchor)
-
-const ActionLinkAnchor = ({
-  children,
-  className,
-  target,
-  variant = 'default',
-  ...props
-}: React.ComponentProps<'a'> & { variant?: 'default' | 'outline' }) => (
-  <a
-    className={cn(buttonVariants({ size: 'lg', variant }), BUTTON, className)}
-    rel={target === '_blank' ? 'noopener noreferrer' : undefined}
-    target={target}
-    {...props}
-  >
-    {children}
-  </a>
-)
-
-export const ActionLink = createLink(ActionLinkAnchor)
 
 export const MarketingActions = ({ className }: { className?: string }) => (
   <div className={cn('flex flex-wrap items-center gap-3', className)}>

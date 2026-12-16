@@ -2,7 +2,8 @@
  * What the demo forum holds: a coffee community with announcements, welcomes,
  * help threads that get solved, a debate that gets heated, recipes, a weekly
  * thread and one spam post the members report. Staff warn the spammer and the
- * member who crossed the line in the debate. Posts use the Markdown-like
+ * member who crossed the line in the debate. Some posts run into the word
+ * filters (`filters.ts`): words masked, posts held for approval, spam refused. Posts use the Markdown-like
  * syntax of `lib/rich-text.ts`; `@handle` mentions a member from `people.ts`.
  */
 import type { DemoWarning } from "../warnings";
@@ -33,6 +34,23 @@ export interface DemoForum {
   namePl: string;
 }
 
+/**
+ * What the word filters (`filters.ts`) do to a post, for the seeder. Masking
+ * needs nothing here; it just happens.
+ */
+export interface DemoFiltered {
+  /**
+   * Held for approval and left in Moderator CP → Approvals. Unset: staff
+   * approve a held post at once, like any post the link rules hold.
+   */
+  keepInQueue?: boolean;
+  /**
+   * Refused (`422`): the author tries again with this. Refused again, they
+   * give up and the post is never saved.
+   */
+  retry?: { text: string; title?: string };
+}
+
 /** The author comes back to a post: a new title, new text or a note added. */
 export interface DemoEdit {
   /**
@@ -51,6 +69,7 @@ export interface DemoEdit {
 export interface DemoReply {
   by: string;
   edits?: DemoEdit[];
+  filtered?: DemoFiltered;
   /** Index of an earlier reply in the same topic this one answers. */
   re?: number;
   /** How many members react, and how. Unset: a few likes, at random. */
@@ -67,6 +86,7 @@ export interface DemoTopic {
   /** When it was posted, in days before now on a 42-day timeline (`--days` scales it). */
   daysAgo: number;
   edits?: DemoEdit[];
+  filtered?: DemoFiltered;
   /** Members who follow without replying. */
   followers?: string[];
   forum: string;
@@ -1799,6 +1819,134 @@ Visit our shop and order now, free delivery, best deals every day. Contact us fo
         by: "oliver",
         text: "80% off a new machine is not a deal, it is a warning sign. Reported.",
         react: { like: 6 },
+      },
+    ],
+  },
+  // The word filters at work (`filters.ts`): masked words in a friendly
+  // thread, a fair post held and approved, spam held or refused outright.
+  {
+    forum: "grinders",
+    by: "jonas",
+    title: "Is a hand grinder enough for espresso?",
+    daysAgo: 6.5,
+    text: "Thinking of skipping the electric grinder and going manual for espresso. Realistic, or will I regret it every single morning?",
+    replies: [
+      {
+        by: "leo",
+        text: "Totally realistic. Mine does espresso fine, it just takes a minute of cranking.",
+        react: { like: 3 },
+      },
+      {
+        // "noob" is masked as "newcomer".
+        by: "dev",
+        text: "Ask any noob what they regret and it is the blade grinder, never the hand grinder. Buy once, cry once.",
+        react: { like: 2 },
+      },
+      {
+        // "Damn" is masked as "****".
+        by: "priya",
+        re: 1,
+        text: 'Damn, "buy once, cry once" is exactly what my wallet needed to hear.',
+        react: { haha: 2 },
+      },
+      {
+        // "idiot" becomes "friend".
+        by: "oliver",
+        text: "Go electric, you idiot 😄 Your arms will thank you at 6am.",
+        react: { haha: 3 },
+      },
+      {
+        by: "jonas",
+        text: "Ordered a hand grinder anyway. Report back next week!",
+        react: { thanks: 2 },
+      },
+    ],
+  },
+  {
+    // "promo code" holds it for approval; staff read it and let it through.
+    forum: "roasting",
+    by: "sofia",
+    title: "Our local roaster gave the forum a discount",
+    daysAgo: 5.5,
+    text: `Talked to the folks at Hill Street Roasters on Saturday. They offered everyone here 10% off whole beans for a month, promo code **FORUM10** at the counter.
+
+No affiliation, I just like their washed Ethiopians.`,
+    react: { like: 4 },
+    replies: [
+      {
+        by: "maya",
+        text: "Used it yesterday, the Yirgacheffe is lovely. Thanks Sofia!",
+        react: { like: 2 },
+      },
+      {
+        by: "oliver",
+        text: "Nice of them. And nice of the mods to let this one through.",
+        react: { haha: 2 },
+      },
+    ],
+  },
+  {
+    // Two held words at once; it waits in Approvals for a moderator.
+    forum: "offtopic",
+    by: "deals",
+    title: "Crypto giveaway for coffee lovers ☕💰",
+    daysAgo: 2.2,
+    text: `Celebrating our launch with a **crypto giveaway**! Send a small amount to verify your wallet and get 10x back.
+
+DM me on Telegram for details.`,
+    filtered: { keepInQueue: true },
+    replies: [],
+  },
+  {
+    // Refused, and refused again: look-alikes count as the word.
+    forum: "offtopic",
+    by: "deals",
+    title: "FREE ROBUX for every member",
+    daysAgo: 1.6,
+    text: "Get free robux today, no survey needed!",
+    filtered: {
+      retry: {
+        title: "FR33 R0BUX for every member",
+        text: "Get FR33 R0BUX today, no survey needed!!",
+      },
+    },
+    replies: [],
+  },
+  {
+    forum: "coldbrew",
+    by: "hana",
+    title: "Cold brew ratio for a 1 litre jar?",
+    daysAgo: 3.5,
+    text: "Making my first batch this weekend. What ratio do you use for a 1 litre jar, and how long do you steep it?",
+    replies: [
+      {
+        by: "ines",
+        text: "1:8 with a coarse grind, 16 hours in the fridge, then dilute 1:1 with water or milk. Hard to mess up.",
+        react: { like: 4, thanks: 1 },
+      },
+      {
+        // "c4sin0" is "casino": held, and left for the moderators.
+        by: "deals",
+        text: "While it steeps, try the best c4sin0 bonuses of the week, link in my profile!",
+        filtered: { keepInQueue: true },
+      },
+      {
+        // Refused: the spammer does not try again.
+        by: "deals",
+        text: "Want more people to see your cold brew? Buy followers from us, cheap!",
+        filtered: {},
+      },
+      {
+        by: "hana",
+        re: 0,
+        text: "16 hours it is. Thanks Inês, starting it tonight.",
+        react: { like: 2 },
+      },
+      {
+        // "Crap" is masked as "****".
+        by: "tomasz",
+        text: "Crap, I always forget to dilute it and end up wide awake until 3am.",
+        react: { haha: 3 },
       },
     ],
   },

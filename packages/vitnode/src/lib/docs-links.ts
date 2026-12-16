@@ -14,6 +14,8 @@ export const DOCS_URLS = {
 };
 
 export const VITNODE_WEBSITE_URL = "https://vitnode.com/";
+export const VITNODE_RELEASES_URL =
+  "https://github.com/aXenDeveloper/vitnode/releases";
 export const VITNODE_ISSUES_URL =
   "https://github.com/aXenDeveloper/vitnode/issues";
 export const VITNODE_DOCS_URL = "https://vitnode.com/docs";

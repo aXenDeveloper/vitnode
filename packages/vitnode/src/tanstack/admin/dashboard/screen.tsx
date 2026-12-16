@@ -121,6 +121,10 @@ const AdminDashboardBoard = ({
   );
 
   const actions = useDashboardActions(widgets);
+  // A widget can save its settings before the admin ever edits the grid.
+  const defaultLayout = saved.every(
+    item => item.span === undefined && item.rows === undefined && !item.hidden,
+  );
 
   return (
     <DashboardBoardProvider
@@ -131,6 +135,7 @@ const AdminDashboardBoard = ({
       managedIds={managedIds}
     >
       <PageTitle
+        className="[&_h1]:flex [&_h1]:flex-wrap [&_h1]:items-center [&_h1]:gap-2"
         desc={
           vitnodeVersion ? (
             <span className="flex flex-wrap items-center gap-2">
@@ -144,7 +149,7 @@ const AdminDashboardBoard = ({
             <span>VitNode</span>
             {CONFIG.node_development && (
               <Badge
-                className="ml-2 bg-yellow-500 text-black hover:bg-yellow-500 dark:bg-yellow-500 dark:hover:bg-yellow-500"
+                className="bg-yellow-500 text-black hover:bg-yellow-500 dark:bg-yellow-500 dark:hover:bg-yellow-500"
                 variant="destructive"
               >
                 <AlertTriangleIcon className="size-4" /> {t("dev_mode")}
@@ -156,7 +161,7 @@ const AdminDashboardBoard = ({
         <DashboardEditActions />
       </PageTitle>
 
-      <DashboardGrid />
+      <DashboardGrid defaultLayout={defaultLayout} />
     </DashboardBoardProvider>
   );
 };

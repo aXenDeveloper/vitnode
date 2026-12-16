@@ -1,4 +1,4 @@
-export const HOME_TITLE = 'Open-Source Community Framework'
+export const HOME_TITLE = 'Open-Source App Framework for AI Coding Agents'
 
 export const HOME_DESCRIPTION =
-  'VitNode is an open-source community framework with plugins, a Content Engine, AdminCP, real-time updates, AI building blocks and search.'
+  'Build web apps with your AI coding agent. Use VitNode accounts, payments and admin tools, install Blog or Forum, or create your own plugin.'

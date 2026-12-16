@@ -183,18 +183,17 @@ const CostSlider = ({ model, field }: { field: Field; model: Costs }) => {
   const [max, step] = RANGES[field]
   const value = values[field]
   const label = t(field)
-  const display =
-    field === 'rate'
-      ? `${value}%`
-      : field === 'seats'
-        ? `${value}`
-        : formatUsd(locale, value)
-
+  const formatter = useMemo(
+    () => new Intl.NumberFormat(locale, fieldFormat(field)),
+    [field, locale],
+  )
   return (
     <div className="grid content-end text-sm font-medium">
       <span className="flex items-end justify-between gap-2">
         {label}
-        <strong className="tabular-nums">{display}</strong>
+        <strong className="tabular-nums">
+          <SlidingNumber formatter={formatter} value={value} />
+        </strong>
       </span>
       <Slider
         aria-label={label}
@@ -387,57 +386,61 @@ const Assumptions = ({ model }: { model: Costs }) => {
   }
 
   return (
-    <details className="biz-settings text-sm leading-relaxed">
+    <details className="mk-fold biz-settings text-sm leading-relaxed">
       <summary>
         <SlidersHorizontal aria-hidden />
         {t('settings.summary')}
         <ChevronDown aria-hidden className="ml-auto" />
       </summary>
-      <div className="grid gap-5 pt-4">
-        <p>{t('settings.intro')}</p>
-        <div className="grid gap-x-9 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-          {FIELDS.filter((field) => field !== 'sales' && field !== 'ops').map(
-            (field) => (
-              <CostSlider field={field} key={field} model={model} />
-            ),
-          )}
-        </div>
-        <div className="grid gap-1 tabular-nums">
-          <strong>
-            SaaS: {usd(plans)} + {usd(help)} ({t('settings.support')}) +{' '}
-            {usd(fee)} ({values.rate}% × {usd(values.sales)}) = {usd(stack)}
-          </strong>
-          <strong>
-            VitNode: {usd(values.server)} + {usd(values.ops)} + {usd(help)} (
-            {t('settings.support')}) = {usd(vitnode)}
-          </strong>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-          <button onClick={() => setValues(DEFAULTS)} type="button">
-            <RotateCcw aria-hidden />
-            {t('settings.reset')}
-          </button>
-          <button onClick={() => void copy()} type="button">
-            <Copy aria-hidden />
-            {t('settings.copy')}
-          </button>
-          <span role="status">{notice?.for === values ? notice.text : ''}</span>
-        </div>
-        <p>{t('settings.note')}</p>
-        <p>{t('settings.sources')}</p>
-        <div className="flex flex-wrap gap-x-5">
-          {SOURCES.map(([label, url]) => (
-            <a
-              className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline"
-              href={url}
-              key={label}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {label}
-              <ArrowUpRight aria-hidden />
-            </a>
-          ))}
+      <div>
+        <div className="grid gap-5 pt-4 pb-3">
+          <p>{t('settings.intro')}</p>
+          <div className="grid gap-x-9 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+            {FIELDS.filter((field) => field !== 'sales' && field !== 'ops').map(
+              (field) => (
+                <CostSlider field={field} key={field} model={model} />
+              ),
+            )}
+          </div>
+          <div className="grid gap-1 tabular-nums">
+            <strong>
+              SaaS: {usd(plans)} + {usd(help)} ({t('settings.support')}) +{' '}
+              {usd(fee)} ({values.rate}% × {usd(values.sales)}) = {usd(stack)}
+            </strong>
+            <strong>
+              VitNode: {usd(values.server)} + {usd(values.ops)} + {usd(help)} (
+              {t('settings.support')}) = {usd(vitnode)}
+            </strong>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <button onClick={() => setValues(DEFAULTS)} type="button">
+              <RotateCcw aria-hidden />
+              {t('settings.reset')}
+            </button>
+            <button onClick={() => void copy()} type="button">
+              <Copy aria-hidden />
+              {t('settings.copy')}
+            </button>
+            <span role="status">
+              {notice?.for === values ? notice.text : ''}
+            </span>
+          </div>
+          <p>{t('settings.note')}</p>
+          <p>{t('settings.sources')}</p>
+          <div className="flex flex-wrap gap-x-5">
+            {SOURCES.map(([label, url]) => (
+              <a
+                className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline"
+                href={url}
+                key={label}
+                rel="noreferrer"
+                target="_blank"
+              >
+                {label}
+                <ArrowUpRight aria-hidden />
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </details>
@@ -464,7 +467,6 @@ export const Business = () => {
         <div className="biz-split">
           <div className="biz-lead">
             <div className="vn-copy">
-              <span className="vn-kicker">{t('kicker')}</span>
               <h2 id="business-title">
                 {t('title')} <span>{t('accent')}</span>
               </h2>

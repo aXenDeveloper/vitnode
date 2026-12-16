@@ -52,7 +52,11 @@ export type UpdatePersonalInformationInput = Partial<UserPersonalInformation>;
 
 export interface UpdatePersonalInformationResult {
   data?: true;
-  error?: { status: number };
+  /**
+   * With `422`, a word filter refused `field`; `words` are the parts to
+   * remove.
+   */
+  error?: { field?: string; status: number; words?: string[] };
 }
 
 export type UpdatePersonalInformation = (
@@ -71,9 +75,14 @@ export const updatePersonalInformationInBrowser: UpdatePersonalInformation =
         path: "/me",
       });
 
-      return response.ok
-        ? { data: true }
-        : { error: { status: response.status } };
+      if (response.ok) return { data: true };
+      if (response.status === 422) {
+        const { field, words } = await response.json();
+
+        return { error: { field, status: 422, words } };
+      }
+
+      return { error: { status: response.status } };
     } catch {
       return { error: { status: 500 } };
     }

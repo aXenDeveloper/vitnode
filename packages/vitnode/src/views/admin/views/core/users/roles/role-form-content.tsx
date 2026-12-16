@@ -11,6 +11,10 @@ import {
   ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM,
   ROLE_MAX_MENTIONS_PER_ITEM,
 } from "@vitnode/api/lib/mentions/limits";
+import {
+  NEW_MEMBER_LINK_POLICIES,
+  type NewMemberLinkPolicy,
+} from "@vitnode/api/lib/moderation/spam/const";
 import { ROLE_EDIT_OWN_CONTENT_MAX_MINUTES } from "@vitnode/api/lib/own-content";
 import {
   EDITOR_DEFAULT_UPLOAD_KINDS,
@@ -108,6 +112,8 @@ export interface AdminRoleFormValues {
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
+  /** The word filter leaves this role's posts, names and headlines alone. */
+  bypassWordFilter: boolean;
   color: string;
   /** What members may upload into editors. */
   editorUploadKinds: EditorUploadKind[];
@@ -120,6 +126,8 @@ export interface AdminRoleFormValues {
   maxMentionsPerItem: null | number;
   maxStorageForSubmit: null | number;
   name: { languageCode: string; value: string }[];
+  /** Links from members below the trust threshold: allow, moderate or reject. */
+  newMemberLinks: NewMemberLinkPolicy;
   prefix: string;
   /** The Reactions tab, saved with `PUT /admin/reactions/roles/{roleId}`. */
   reactions?: AdminRoleReactionsInput;
@@ -139,6 +147,7 @@ export interface AdminRoleFormData {
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
+  bypassWordFilter?: boolean;
   color: null | string;
   editorUploadKinds: string[];
   editOwnContentMinutes: null | number;
@@ -150,6 +159,7 @@ export interface AdminRoleFormData {
   maxMentionsPerItem: null | number;
   maxStorageForSubmit: null | number;
   name: { languageCode: string; name: string }[];
+  newMemberLinks?: NewMemberLinkPolicy;
   prefix: null | string;
   totalMaxStorage: null | number;
 }
@@ -399,6 +409,10 @@ export const AdminRoleFormContent = ({
       .nullable()
       .default(data ? data.maxFollowing : ROLE_DEFAULT_MAX_FOLLOWING)
       .describe(t("form.member_follows.max_following_desc")),
+    newMemberLinks: z
+      .enum(NEW_MEMBER_LINK_POLICIES)
+      .default(data?.newMemberLinks ?? "moderate"),
+    bypassWordFilter: z.boolean().default(data?.bypassWordFilter ?? false),
     allowEditPersonalInfo: z
       .boolean()
       .default(data?.allowEditPersonalInfo ?? true),
@@ -495,6 +509,8 @@ export const AdminRoleFormContent = ({
     allowDeleteOwnContent: t("form.delete_own_content.allow"),
     allowHideOwnContent: t("form.hide_own_content.allow"),
     allowCloseOwnContent: t("form.close_own_content.allow"),
+    newMemberLinks: `${t("form.new_member_links.label")} ${t("form.new_member_links.desc")}`,
+    bypassWordFilter: `${t("form.word_filter.bypass")} ${t("form.word_filter.bypass_desc")}`,
     ...Object.fromEntries(
       EDITOR_UPLOAD_KINDS.map(kind => [
         EDITOR_UPLOAD_FIELD_IDS[kind],
@@ -510,7 +526,7 @@ export const AdminRoleFormContent = ({
     allowDeleteAccount: `${t("form.delete_account.allow")} ${t("form.delete_account.allow_desc")}`,
     allowMentions: `${t("form.mentions.allow")} ${t("form.mentions.allow_desc")} ${t("form.mentions.max_per_item")} ${t("form.mentions.max_per_item_desc")}`,
     maxFollowing: `${t("form.member_follows.max_following")} ${t("form.member_follows.max_following_desc")}`,
-    reactAllow: `${t("form.reactions.allow")} ${t("form.reactions.allow_desc")} ${t("form.reactions.allow_own")} ${t("form.reactions.allow_own_desc")} ${t("form.reactions.per_item")} ${t("form.reactions.per_item_desc")} ${t("form.reactions.per_day")} ${t("form.reactions.per_day_desc")}`,
+    reactAllow: `${t("form.reactions.allow")} ${t("form.reactions.allow_own")} ${t("form.reactions.allow_own_desc")} ${t("form.reactions.per_item")} ${t("form.reactions.per_item_desc")} ${t("form.reactions.per_day")} ${t("form.reactions.per_day_desc")}`,
     aiUnlimited: `${t("form.ai.unlimited")} ${t("form.ai.unlimited_desc")} ${t("form.ai.monthly_points")} ${t("form.ai.monthly_points_desc")}`,
     ...Object.fromEntries(
       (ai?.permissions ?? []).map((permission, index) => [
@@ -550,6 +566,14 @@ export const AdminRoleFormContent = ({
           ],
           nested: ["editOwnContentMinutes"],
           title: t("settings.sections.own_content"),
+        },
+        {
+          fields: ["newMemberLinks"],
+          title: t("settings.sections.links"),
+        },
+        {
+          fields: ["bypassWordFilter"],
+          title: t("settings.sections.word_filter"),
         },
       ],
     },
@@ -781,6 +805,27 @@ export const AdminRoleFormContent = ({
             t("form.mentions.allow_desc"),
           ),
           id: "allowMentions",
+        },
+        {
+          component: props => (
+            <RoleSelectField
+              {...props}
+              description={t("form.new_member_links.desc")}
+              items={NEW_MEMBER_LINK_POLICIES.map(value => ({
+                label: t(`form.new_member_links.${value}`),
+                value,
+              }))}
+              label={t("form.new_member_links.label")}
+            />
+          ),
+          id: "newMemberLinks",
+        },
+        {
+          component: switchField(
+            t("form.word_filter.bypass"),
+            t("form.word_filter.bypass_desc"),
+          ),
+          id: "bypassWordFilter",
         },
         {
           component: switchField(

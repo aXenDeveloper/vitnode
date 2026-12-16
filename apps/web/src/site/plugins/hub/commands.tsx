@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { useTranslations } from 'use-intl'
 
 import { InstallCommand } from '@/site/marketing/install-command'
 import {
@@ -19,11 +20,12 @@ export const segmentClass = (isActive: boolean) =>
 
 /** The package manager for every command on the site; picking one changes them all. */
 export const ManagerSwitch = ({ className }: { className?: string }) => {
+  const t = useTranslations('site.plugins.hub.builder')
   const [manager, setManager] = usePackageManager()
 
   return (
     <div
-      aria-label="Package manager"
+      aria-label={t('package_manager')}
       className={cn('bg-muted flex w-fit gap-0.5 rounded-xl p-1', className)}
       role="group"
     >
@@ -58,14 +60,15 @@ export const MakeCommand = ({
   name: string
   onCopy?: () => void
 }) => {
+  const t = useTranslations('site.plugins.hub.builder')
   const [manager] = usePackageManager()
 
   return (
     <InstallCommand
       className={cn(COMMAND_CLASS, className)}
       command={makeCommand(manager, name)}
-      copiedLabel="Copied"
-      copyLabel="Copy the command that creates the plugin"
+      copiedLabel={t('copied')}
+      copyLabel={t('copy_command')}
       isMultiline
       onCopy={onCopy}
     />

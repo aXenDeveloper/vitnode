@@ -5,6 +5,7 @@ import { buildRoute } from "@/builders";
 import { core_languages_words } from "@/database/languages";
 import { core_roles } from "@/database/roles";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 
 const roleAdminSchema = z.object({
@@ -40,6 +41,8 @@ const roleAdminSchema = z.object({
   allowMentions: z.boolean(),
   maxMentionsPerItem: z.number().nullable(),
   maxFollowing: z.number().nullable(),
+  newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES),
+  bypassWordFilter: z.boolean(),
   maxAvatarSize: z.number(),
   allowUploadCover: z.boolean(),
   maxCoverSize: z.number(),
@@ -116,6 +119,8 @@ export const showRoleAdminRoute = buildRoute({
         allowMentions: core_roles.allowMentions,
         maxMentionsPerItem: core_roles.maxMentionsPerItem,
         maxFollowing: core_roles.maxFollowing,
+        newMemberLinks: core_roles.newMemberLinks,
+        bypassWordFilter: core_roles.bypassWordFilter,
         maxAvatarSize: core_roles.maxAvatarSize,
         allowUploadCover: core_roles.allowUploadCover,
         maxCoverSize: core_roles.maxCoverSize,

@@ -52,6 +52,11 @@ import type {
 } from "./visibility";
 
 import { withPagination } from "../../lib/with-pagination";
+import {
+  cancelCascadedContentSubmissions,
+  findCascadedContentSubmissions,
+  hasCascadingContent,
+} from "../approvals/server/cascade";
 import { cancelContentSubmissions } from "../approvals/server/submissions";
 import {
   CONTENT_DEFAULT_PAGE_SIZE,
@@ -1115,6 +1120,12 @@ export const createContentService = <
           auditing && definition.localization.enabled
             ? await auditLabel(database, id, null)
             : null;
+        const cascaded = await findCascadedContentSubmissions(
+          c,
+          database,
+          { columns, definition, table },
+          id,
+        );
         const [row] = await database
           .delete(table)
           .where(eq(primaryCursor, id))
@@ -1122,6 +1133,7 @@ export const createContentService = <
         if (!row) return null;
 
         await cancelContentSubmissions(database, definition, id);
+        await cancelCascadedContentSubmissions(c, database, cascaded);
         await deleteContentFollows(database, definition, id);
         await deleteContentViews(database, definition, id);
         await recordContentNotificationCleanup(c, database, {
@@ -1140,8 +1152,9 @@ export const createContentService = <
 
       // The cleanup intent must commit with the delete, so a type with
       // content notifications always deletes in a transaction.
-      // So must the follow cleanup.
+      // So must the follow cleanup, and the submissions of cascaded content.
       return hasContentNotificationDependents(c, definition) ||
+        hasCascadingContent(c, definition) ||
         definition.follow.enabled
         ? await inTransaction(options, remove)
         : await auditedTransaction(options, remove);

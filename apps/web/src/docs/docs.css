@@ -24,7 +24,7 @@
 
 @media (width >= 48rem) {
   #nd-page-panel {
-    border-radius: var(--radius-2xl);
+    border-radius: var(--radius-xl);
   }
 
   #nd-sidebar > div > div:first-child,

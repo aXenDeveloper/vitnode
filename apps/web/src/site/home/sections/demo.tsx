@@ -1,14 +1,32 @@
-import { useTranslations } from 'use-intl'
+import { ChevronDown } from 'lucide-react'
 
-import { AgentCopy, More } from '@/site/home/sections/actions'
+import { AgentCopy } from '@/site/home/sections/actions'
 
-export const Brief = ({ task }: { task: string }) => {
-  const t = useTranslations('site.home')
-  const prompt = `${task} Use the VitNode Content Engine. Show which fields and editorial features you will enable. See https://vitnode.com/docs/content-engine.`
+export const Brief = ({ request, task }: { request: string; task: string }) => {
+  const instructions = [
+    "Read the project's AGENTS.md if present. Use https://vitnode.com/llms.txt to find the docs you need. If needed, create a VitNode app with create-vitnode-app@canary and Turborepo enabled. Follow https://vitnode.com/docs/dev/plugins/create.",
+    'Use the VitNode Content Engine (https://vitnode.com/docs/content-engine). Reuse VitNode accounts and permissions. Show me your plan before editing.',
+    task,
+    'Run the app locally and explain how to verify the result.',
+  ].join('\n\n')
+
   return (
-    <div className="vn-brief-links flex flex-wrap items-center gap-x-6 gap-y-2">
-      <AgentCopy key={prompt} task={prompt} />
-      <More href="/docs/content-engine">{t('studio.explore')}</More>
+    <div className="vn-brief-links">
+      <details className="mk-fold min-w-0" lang="en">
+        <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-mono text-sm font-medium sm:text-base [&::-webkit-details-marker]:hidden">
+          <ChevronDown
+            aria-hidden
+            className="size-4 shrink-0 motion-safe:transition-transform in-open:rotate-180"
+          />
+          {request}
+        </summary>
+        <div>
+          <p className="text-muted-foreground pb-3 text-sm leading-relaxed whitespace-pre-line wrap-anywhere">
+            {instructions}
+          </p>
+        </div>
+      </details>
+      <AgentCopy key={request} prompt={`${request}\n\n${instructions}`} />
     </div>
   )
 }

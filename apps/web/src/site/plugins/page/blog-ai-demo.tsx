@@ -12,21 +12,18 @@ import {
   Languages,
   RotateCcw,
   SearchCheck,
-  Sparkles,
 } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslations } from 'use-intl'
 
-import { BlockEyebrow, Layer, Marked, Segmented, Stack } from './parts'
+import { Layer, Segmented, Stack } from './parts'
 
 type Tab = 'checks' | 'review' | 'translate'
 
-const CHECKS = [
-  'The headline fits the recommended length.',
-  'The article has a cover image.',
-  'The cover has a description in each language.',
-] as const
+const CHECKS = ['headline', 'cover', 'alt'] as const
 
 export const BlogEditorAiDemo = () => {
+  const t = useTranslations('site.plugins.page.editor')
   const [tab, setTab] = useState<Tab>('review')
   const [isApplied, setIsApplied] = useState(false)
   const [isTranslated, setIsTranslated] = useState(false)
@@ -40,14 +37,8 @@ export const BlogEditorAiDemo = () => {
     >
       <div className="ps-wrap ps-split">
         <div className="ps-copy">
-          <BlockEyebrow Icon={Sparkles}>Try the editor</BlockEyebrow>
-          <h2 id="blog-editor-demo">
-            <Marked mark="You decide." title="AI suggests. {mark}" />
-          </h2>
-          <p>
-            Try a rewrite, fill in a translation or check a story before it goes
-            live. Nothing in this demo changes your real articles.
-          </p>
+          <h2 id="blog-editor-demo">{t('title')}</h2>
+          <p>{t('lead')}</p>
 
           <Link<RegisteredRouter, string, string>
             className={cn(
@@ -57,7 +48,7 @@ export const BlogEditorAiDemo = () => {
             href="/blog"
           >
             <Eye aria-hidden />
-            Read the blog
+            {t('read_blog')}
           </Link>
         </div>
 
@@ -65,18 +56,22 @@ export const BlogEditorAiDemo = () => {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Segmented<Tab>
               className="mk-three-way flex-wrap"
-              label="Editorial tool"
+              label={t('tools')}
               onChange={setTab}
               options={[
-                { Icon: ClipboardCheck, label: 'Review', value: 'review' },
+                {
+                  Icon: ClipboardCheck,
+                  label: t('tabs.review'),
+                  value: 'review',
+                },
                 {
                   Icon: Languages,
-                  label: 'Translate',
+                  label: t('tabs.translate'),
                   value: 'translate',
                 },
                 {
                   Icon: SearchCheck,
-                  label: 'Checks',
+                  label: t('tabs.checks'),
                   value: 'checks',
                 },
               ]}
@@ -92,10 +87,10 @@ export const BlogEditorAiDemo = () => {
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-semibold">
-                    A shorter opening
+                    {t('review.title')}
                   </span>
                   <Badge variant={isApplied ? 'success' : 'secondary'}>
-                    {isApplied ? 'Applied' : 'Suggestion'}
+                    {t(isApplied ? 'review.applied' : 'review.suggestion')}
                   </Badge>
                 </div>
 
@@ -107,19 +102,17 @@ export const BlogEditorAiDemo = () => {
                         : 'text-foreground',
                     )}
                   >
-                    &ldquo;In order to prepare cold brew, it is necessary to
-                    leave the coffee in the fridge for twelve hours.&rdquo;
+                    {t('review.before')}
                   </p>
                   <p className="font-medium text-emerald-700 dark:text-emerald-300">
-                    &ldquo;For cold brew, steep the coffee in the fridge for
-                    twelve hours.&rdquo;
+                    {t('review.after')}
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
                 <span className="text-muted-foreground text-sm">
-                  Your draft, your call.
+                  {t('review.note')}
                 </span>
                 <ActionSwapButton
                   className="pointer-coarse:min-h-11"
@@ -127,12 +120,12 @@ export const BlogEditorAiDemo = () => {
                     {
                       icon: <Check aria-hidden />,
                       id: 'apply',
-                      label: 'Apply rewrite',
+                      label: t('review.apply'),
                     },
                     {
                       icon: <RotateCcw aria-hidden />,
                       id: 'undo',
-                      label: 'Undo fix',
+                      label: t('review.undo'),
                     },
                   ]}
                   onValueChange={(id) => {
@@ -152,9 +145,9 @@ export const BlogEditorAiDemo = () => {
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-semibold">
-                    Cold brew season
+                    {t('translate.title')}
                   </span>
-                  <Badge variant="outline">Saved translations</Badge>
+                  <Badge variant="outline">{t('translate.saved')}</Badge>
                 </div>
 
                 <ul className="grid gap-2 text-sm">
@@ -162,24 +155,32 @@ export const BlogEditorAiDemo = () => {
                     <span className="min-w-0 wrap-anywhere">
                       <strong>EN</strong> · Cold brew season
                     </span>
-                    <Badge variant="success">Base</Badge>
+                    <Badge variant="success">{t('translate.base')}</Badge>
                   </li>
                   <li className="bg-muted/40 flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5">
                     <span className="min-w-0 wrap-anywhere">
                       <strong>PL</strong> ·{' '}
-                      {isTranslated ? 'Sezon na cold brew' : 'Missing title'}
+                      {isTranslated
+                        ? 'Sezon na cold brew'
+                        : t('translate.missing_title')}
                     </span>
                     <Badge variant={isTranslated ? 'success' : 'secondary'}>
-                      {isTranslated ? 'Ready' : 'Missing'}
+                      {t(
+                        isTranslated ? 'translate.ready' : 'translate.missing',
+                      )}
                     </Badge>
                   </li>
                   <li className="bg-muted/40 flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5">
                     <span className="min-w-0 wrap-anywhere">
                       <strong>DE</strong> ·{' '}
-                      {isTranslated ? 'Cold-Brew-Saison' : 'Original changed'}
+                      {isTranslated
+                        ? 'Cold-Brew-Saison'
+                        : t('translate.changed')}
                     </span>
                     <Badge variant={isTranslated ? 'success' : 'secondary'}>
-                      {isTranslated ? 'Ready' : 'Outdated'}
+                      {t(
+                        isTranslated ? 'translate.ready' : 'translate.outdated',
+                      )}
                     </Badge>
                   </li>
                 </ul>
@@ -187,7 +188,7 @@ export const BlogEditorAiDemo = () => {
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
                 <span className="text-muted-foreground text-sm">
-                  Readers see the saved translation.
+                  {t('translate.note')}
                 </span>
                 <ActionSwapButton
                   className="pointer-coarse:min-h-11"
@@ -195,12 +196,12 @@ export const BlogEditorAiDemo = () => {
                     {
                       icon: <RotateCcw aria-hidden />,
                       id: 'simulate',
-                      label: 'Simulate edit',
+                      label: t('translate.simulate'),
                     },
                     {
-                      icon: <Sparkles aria-hidden />,
+                      icon: <Languages aria-hidden />,
                       id: 'translate',
-                      label: 'Translate',
+                      label: t('translate.run'),
                     },
                   ]}
                   onValueChange={(id) => {
@@ -220,24 +221,26 @@ export const BlogEditorAiDemo = () => {
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-semibold">
-                    Before publishing
+                    {t('checks.title')}
                   </span>
                   <Badge variant={isTranslated ? 'success' : 'secondary'}>
-                    {isTranslated ? 'Ready' : 'Needs review'}
+                    {t(
+                      isTranslated ? 'translate.ready' : 'checks.needs_review',
+                    )}
                   </Badge>
                 </div>
 
                 <ul className="grid gap-2 text-sm">
-                  {CHECKS.map((label) => (
+                  {CHECKS.map((check) => (
                     <li
                       className="flex items-start gap-2.5 leading-snug"
-                      key={label}
+                      key={check}
                     >
                       <CheckCircle2
                         aria-hidden
                         className="text-success mt-0.5 size-4 shrink-0"
                       />
-                      <span>{label}</span>
+                      <span>{t(`checks.${check}`)}</span>
                     </li>
                   ))}
                   <li className="flex items-start gap-2.5 leading-snug">
@@ -248,17 +251,15 @@ export const BlogEditorAiDemo = () => {
                         isTranslated ? 'text-success' : 'text-warn',
                       )}
                     />
-                    {isTranslated
-                      ? 'All translations are up to date.'
-                      : 'The Polish title is missing. German needs an update.'}
+                    {t(isTranslated ? 'checks.up_to_date' : 'checks.stale')}
                   </li>
                 </ul>
               </div>
 
               <p className="text-muted-foreground border-t pt-3 text-sm leading-relaxed">
-                {isTranslated
-                  ? 'Review the translated titles before scheduling your story.'
-                  : 'Open Translate to fill in the missing fields.'}
+                {t(
+                  isTranslated ? 'checks.next_review' : 'checks.next_translate',
+                )}
               </p>
             </Layer>
           </Stack>

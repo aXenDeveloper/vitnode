@@ -51,7 +51,10 @@ export const WidgetFrameContent = ({
   return (
     <>
       <FrameHeader>
-        <FrameTitle className="flex min-w-0 items-center gap-2" render={<h2 />}>
+        <FrameTitle
+          className="flex min-w-0 items-center gap-2 text-base tracking-normal"
+          render={<h2 />}
+        >
           {!!widget.icon && (
             <span
               aria-hidden="true"
@@ -66,7 +69,7 @@ export const WidgetFrameContent = ({
         {action}
       </FrameHeader>
 
-      <FramePanel>
+      <FramePanel className="rounded-md">
         <div className={cn("flex flex-1 flex-col", !widget.flush && "p-4")}>
           {isEditing ? (
             <div
@@ -163,7 +166,7 @@ export const WidgetCard = ({
   return (
     <Frame
       className={cn(
-        "group/widget relative transition-[box-shadow,background-color,outline-color] duration-150 ease-out motion-reduce:transition-none",
+        "group/widget relative rounded-lg transition-[box-shadow,background-color,outline-color] duration-150 ease-out motion-reduce:transition-none",
         spanClasses[widget.span],
         rowsClasses[widget.rows],
         isEditing &&

@@ -1,0 +1,110 @@
+.vn-duo {
+  position: relative;
+  width: var(--preview);
+  aspect-ratio: 1.73;
+  isolation: isolate;
+}
+/* The bezel clips the screen at its inner edge. Repeating its outer
+   radius on the zoom button exposes the metal underneath. */
+.vn-duo button {
+  border-radius: 0;
+}
+.vn-duo-panel,
+.vn-duo-phone {
+  --shell: linear-gradient(
+    112deg,
+    #768293,
+    #e2e8ee 5%,
+    #474c51 12%,
+    #979ea4 31%,
+    #f4f6fa 66%,
+    #6a7683 92%,
+    #e0e5e8 97%,
+    #393f46
+  );
+  position: absolute;
+  display: block;
+  border: 1px solid #252a35;
+  background: var(--shell);
+  box-shadow:
+    0 0 0 1px #ffffff90 inset,
+    0 1px 3px #020f2c5c,
+    0 16px 30px -12px #11284d4d,
+    0 40px 86px -25px #0e28674d;
+}
+.vn-duo-panel {
+  top: 0;
+  left: 1%;
+  width: 89%;
+  padding: 0.35%;
+  border-radius: 3% / 5.4%;
+}
+.vn-duo-panel > div {
+  border: clamp(4px, 0.68vw, 12px) solid #111319;
+  background: #111319;
+  color: white;
+  overflow: hidden;
+  border-radius: 2.7% / 5%;
+}
+.vn-duo-phone {
+  top: 10%;
+  right: 0;
+  width: 24%;
+  padding: 0.35%;
+  border-radius: 16% / 8%;
+  container-type: inline-size;
+}
+.vn-duo-glass {
+  display: block;
+  position: relative;
+  border: 2.5cqw solid #090a0d;
+  overflow: hidden;
+  border-radius: 15% / 7.5%;
+  background: var(--card);
+  padding-top: 8.5cqw;
+}
+.vn-duo-lens {
+  position: absolute;
+  background: #06080c;
+  top: 2cqw;
+  left: 50%;
+  translate: -50% 0;
+  width: 26%;
+  height: 6cqw;
+  border-radius: 999px;
+}
+.vn-duo-lens::after {
+  content: '';
+  position: absolute;
+  inset: 23% 10% 23% auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 65% 30%,
+    #6980a5,
+    #141723 27%,
+    #293353 65%,
+    #0e1221
+  );
+}
+@media (width >= 55rem) {
+  .vn-duo {
+    aspect-ratio: 1.76;
+  }
+  .vn-duo-phone {
+    top: 20%;
+    width: 21%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vn-duo-panel,
+  .vn-duo-phone {
+    transition: translate 230ms var(--vn-ease);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .vn-duo-phone:hover,
+  .vn-duo-panel:hover {
+    translate: 0 -1%;
+  }
+}

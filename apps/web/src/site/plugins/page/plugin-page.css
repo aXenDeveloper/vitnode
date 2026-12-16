@@ -28,47 +28,30 @@
   }
 }
 
-.mk-plugin-hero.ps-intro {
-  padding-top: clamp(3rem, 5vw, 5rem);
-}
-.mk-plugin-hero .ps-center {
-  grid-template-columns: minmax(0, 1fr);
-}
-.mk-plugin-hero .ps-copy > p {
-  max-width: 48ch;
-}
 .mk-plugin-hero .mk-plugin-seg {
   padding-inline: 0.75rem;
 }
 @media (width < 40rem) {
-  .mk-three-way {
+  .mk-three-way,
+  .mk-plugin-hero .mk-plugin-scroll {
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
-  .mk-three-way .mk-plugin-seg {
+  .mk-three-way .mk-plugin-seg,
+  .mk-plugin-hero .mk-plugin-seg {
     flex-direction: column;
     padding: 0.5rem 0.25rem;
     white-space: normal;
     text-wrap: balance;
   }
-  .mk-plugin-hero .ps-copy h1 {
-    font-size: clamp(2.25rem, 10vw, 3.75rem);
-  }
   .mk-plugin-hero .mk-plugin-seg {
-    padding-inline: 0.5rem;
+    padding-inline: 0;
+    letter-spacing: -0.02em;
   }
 }
 
-/* The center featured tile in a plugin subpage's `.ps-dock`: keeps the plugin's
-   own palette (`ps-forum` or `ps-blog`) at the larger middle scale. */
-.ps-dock .mk-plugin-dock-featured {
-  width: 17cqw;
-  translate: 0 -16%;
-}
-
-/* Tonal hero stage carrying the real UI screenshot fragments under the /plugins
-   hero copy. Tinted gently with the plugin's own paper/tint tokens. */
 .mk-plugin-stage-shell {
   position: relative;
   isolation: isolate;
@@ -77,36 +60,8 @@
   border-radius: 1.75rem;
   border: 1px solid var(--ps-hairline);
   padding: clamp(0.875rem, 2.5vw, 2.5rem);
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--tint, var(--primary)) 32%, var(--card)),
-    color-mix(in srgb, var(--paper, var(--primary)) 26%, var(--card))
-  );
-  box-shadow:
-    0 2px 8px #1126460c,
-    0 2rem 4rem -2rem #11264638;
-}
-.dark .mk-plugin-stage-shell {
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--paper, var(--primary)) 16%, var(--card)),
-    color-mix(in srgb, var(--shade, var(--primary)) 18%, var(--background))
-  );
-}
-
-@keyframes mk-plugin-stage-in {
-  from {
-    opacity: 0;
-    translate: 0 22px;
-    scale: 0.975;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mk-plugin-stage-in {
-    transform-origin: 50% 100%;
-    animation: mk-plugin-stage-in 640ms var(--ps-ease) 120ms both;
-  }
+  background: color-mix(in oklab, var(--paper) 16%, var(--card));
+  color: var(--card-foreground);
 }
 
 @media (width < 64rem) {
@@ -117,17 +72,6 @@
     left: 50%;
     translate: -50% -50%;
   }
-}
-
-/* A dark card with the primary colour glowing at its top. */
-.mk-plugin-night {
-  background:
-    radial-gradient(
-      70% 60% at 50% 0%,
-      color-mix(in oklab, var(--primary) 30%, transparent),
-      transparent 70%
-    ),
-    var(--background);
 }
 
 /* A collage reserves its whole height; the pieces stand on it in percent. */
@@ -189,17 +133,7 @@
 }
 
 .mk-plugin-piece[data-focused] .mk-frag {
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.08),
-    0 2px 4px rgb(0 0 0 / 0.08),
-    0 18px 32px -12px rgb(0 0 0 / 0.26),
-    0 40px 72px -32px rgb(0 0 0 / 0.3);
-}
-
-.dark .mk-plugin-piece[data-focused] .mk-frag {
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.16),
-    0 32px 64px -24px rgb(0 0 0 / 0.9);
+  box-shadow: var(--shadow-xl);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -212,17 +146,7 @@
   }
 
   .mk-plugin-piece:hover .mk-frag {
-    box-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.08),
-      0 2px 4px rgb(0 0 0 / 0.08),
-      0 18px 32px -12px rgb(0 0 0 / 0.26),
-      0 40px 72px -32px rgb(0 0 0 / 0.3);
-  }
-
-  .dark .mk-plugin-piece:hover .mk-frag {
-    box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.16),
-      0 32px 64px -24px rgb(0 0 0 / 0.9);
+    box-shadow: var(--shadow-xl);
   }
 }
 
@@ -236,7 +160,7 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (width >= 64rem) {
   .mk-plugin-collage[data-mode='lean'] .mk-plugin-piece {
     translate: calc(var(--mk-plugin-px, 0) * var(--mk-plugin-depth, 0) * 1px)
       calc(

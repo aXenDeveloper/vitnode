@@ -49,6 +49,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/admin/core/debug/vitnode' },
   { path: '/admin/core/moderation/report-reasons' },
   { path: '/admin/core/moderation/warnings' },
+  { path: '/admin/core/moderation/word-filter' },
   { path: '/admin/core/staff/admins' },
   { path: '/admin/core/staff/moderators' },
   { path: '/admin/core/system/files' },

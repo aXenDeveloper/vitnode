@@ -1,4 +1,5 @@
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
+import { cn } from "cn";
 import { LayoutGridIcon, PencilIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -22,7 +23,11 @@ import { WidgetCard } from "./widget-card";
 import { WidgetPanel } from "./widget-panel";
 import { WidgetPropertiesPanel } from "./widget-properties";
 
-export const DashboardGrid = () => {
+export const DashboardGrid = ({
+  defaultLayout,
+}: {
+  defaultLayout: boolean;
+}) => {
   const t = useTranslations("admin.dashboard.widgets");
   const {
     addWidget,
@@ -38,6 +43,10 @@ export const DashboardGrid = () => {
     setIsEditing,
   } = useDashboardBoard();
 
+  // The built-in widgets all span two tracks. Pair them on a fresh board so
+  // the third track never sits empty. Editing always uses the actual spans.
+  const pairWidgets =
+    defaultLayout && !isEditing && placed.every(widget => widget.span === 2);
   const placedIds = placed.map(widget => widget.instanceId);
   const sortableIds = useStableIds(
     incoming === null
@@ -67,7 +76,15 @@ export const DashboardGrid = () => {
         </Empty>
       ) : (
         <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
-          <div className={gridClasses} ref={gridRef}>
+          <div
+            className={cn(
+              gridClasses,
+              // Reserve room for the summaries and chart while the data loads.
+              pairWidgets &&
+                "*:@container/widget *:min-h-104 sm:*:min-h-96 xl:grid-cols-4 xl:*:odd:last:col-span-full",
+            )}
+            ref={gridRef}
+          >
             {placed.map((widget, index) => (
               <React.Fragment key={widget.instanceId}>
                 {incoming?.index === index ? incomingSlot : null}

@@ -1,0 +1,177 @@
+.vn-page .vn-section.vn-ink h2 {
+  max-width: none;
+}
+.vn-ink-grid {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+.vn-ink-blue {
+  --ink-wash: var(--color-blue-500);
+}
+.vn-ink-mint {
+  --ink-wash: var(--color-emerald-500);
+}
+.vn-ink-peach {
+  --ink-wash: oklch(0.73 0.157 45);
+}
+.vn-ink-tile {
+  --ink-base: oklch(0.19 0.015 255);
+  --ink-fg: oklch(0.98 0.003 255);
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.5rem, 3vw, 2rem);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: clamp(1.25rem, 2.4vw, 2rem);
+  padding: clamp(1.25rem, 2.5vw, 2.5rem);
+  color: var(--ink-fg);
+  background: color-mix(in oklab, var(--ink-wash) 26%, var(--ink-base));
+}
+.vn-ink-copy {
+  display: grid;
+  align-content: center;
+  gap: 0.625rem;
+  color: inherit;
+  touch-action: manipulation;
+}
+.vn-ink-copy > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  font-weight: 550;
+  text-underline-offset: 4px;
+  color: color-mix(in oklab, var(--ink-wash) 48%, var(--ink-fg));
+}
+.vn-ink-copy:hover > span {
+  text-decoration: underline;
+}
+/* The stretched link covers the card. Only the working demo sits above it. */
+.vn-ink-copy::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.vn-page .vn-ink-copy:focus-visible {
+  outline: none;
+}
+.vn-ink-tile:has(.vn-ink-copy:focus-visible) {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.vn-page .vn-ink .vn-ink-copy h3 {
+  font-size: clamp(1.65rem, 6.6cqw, 2.65rem);
+  letter-spacing: -0.05em;
+  line-height: 1.06;
+  font-weight: 625;
+}
+.vn-ink .vn-ink-copy p {
+  font-size: 1rem;
+  color: color-mix(in oklab, var(--ink-fg) 80%, var(--ink-base));
+  line-height: 1.625;
+  max-width: 42ch;
+}
+.vn-ink-scene {
+  flex: 1;
+  display: grid;
+  min-height: 19rem;
+  place-items: center;
+  min-width: 0;
+  position: relative;
+  pointer-events: none;
+}
+.vn-ink-back {
+  position: absolute;
+  width: 145%;
+  max-width: none;
+  left: -4%;
+  top: 0;
+  opacity: 0.85;
+  border-radius: 1rem;
+  mask-image:
+    linear-gradient(to bottom, #000 20%, transparent 100%),
+    linear-gradient(to right, #000 42%, transparent);
+  mask-composite: intersect;
+}
+.vn-ink-demo {
+  position: relative;
+  pointer-events: auto;
+  color: var(--foreground);
+  width: min(100%, 26rem);
+  min-width: 0;
+}
+.vn-ink-demo :is(button, input) {
+  min-height: 2.75rem;
+  touch-action: manipulation;
+}
+.vn-ink-demo button {
+  cursor: pointer;
+}
+.vn-ink-demo :is(button, input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.vn-ink-demo [role='group'] {
+  background: var(--muted);
+  border: 1px solid var(--border);
+}
+:is(.vn-ink-passkeys, .vn-ink-payments) .vn-ink-demo {
+  width: min(100%, 20rem);
+}
+.vn-ink-moderation .vn-ink-demo {
+  width: min(100%, 23rem);
+}
+@media (42rem <= width < 58rem) {
+  .vn-ink-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width >= 58rem) {
+  .vn-ink-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .vn-ink-tile {
+    grid-column: span 2;
+  }
+  .vn-ink-ai,
+  .vn-ink-moderation {
+    grid-column: span 3;
+  }
+  .vn-ink-payments {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 4fr 6fr;
+    align-items: center;
+    gap: 3rem;
+    padding: 3rem;
+  }
+  .vn-page .vn-ink .vn-ink-payments h3 {
+    font-size: clamp(2rem, 4vw, 3.8rem);
+  }
+  .vn-ink-payments .vn-ink-demo {
+    justify-self: end;
+    margin-inline-end: 4%;
+  }
+  .vn-ink-payments .vn-ink-back {
+    width: 125%;
+    mask-image:
+      linear-gradient(#000 45%, transparent 100%),
+      linear-gradient(to right, #000 39%, transparent 89%);
+    mask-composite: intersect;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .vn-ink-copy svg {
+    transition: transform 230ms var(--vn-ease);
+  }
+  .vn-ink-copy:hover svg {
+    transform: translate(2px, -2px);
+  }
+}
