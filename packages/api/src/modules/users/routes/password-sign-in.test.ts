@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 
+import { resolveAdminSessionPolicy } from "@/lib/admin-session-policy";
 import { PasswordModel } from "@/models/password";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
@@ -19,6 +20,9 @@ const authorization = (
   enabled: boolean,
 ): EnvVariablesVitNode["core"]["authorization"] => ({
   adminCookieExpires: 1000 * 60 * 60 * 24,
+  adminSession: resolveAdminSessionPolicy({
+    adminCookieExpires: 1000 * 60 * 60 * 24,
+  }),
   adminCookieName: "vitnode_auth_admin",
   cookieDomain: undefined,
   cookie_expires: 1000 * 60 * 60 * 24 * 90,

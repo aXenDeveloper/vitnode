@@ -17,6 +17,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { AdminMutationResult } from "../../shared/admin-mutation";
 import type { DeleteAdminUserResult } from "../deletions/deletions-mutations";
@@ -115,6 +116,7 @@ export const UserDeletionNotice = ({
               const result = await onRetry(pending.id);
               onClose();
               if (isAdminMutationError(result)) {
+                if (isAdminReauthDeclined(result.error)) return;
                 showError(result.error.status);
 
                 return;
@@ -150,6 +152,7 @@ export const UserDeletionNotice = ({
             const result = await onCancel(pending.id);
             onClose();
             if (isAdminMutationError(result)) {
+              if (isAdminReauthDeclined(result.error)) return;
               showError(result.error.status);
 
               return;

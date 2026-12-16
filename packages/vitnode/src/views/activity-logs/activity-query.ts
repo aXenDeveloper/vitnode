@@ -8,6 +8,7 @@ import {
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
+import { readAdminReauthRequired } from "@/lib/fetcher/admin-reauth";
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
 
@@ -201,6 +202,8 @@ export const downloadActivityExport = async (
     path: "/export",
   });
   if (!response.ok) {
+    // The administrator did not confirm their identity: no file, no error.
+    if ((await readAdminReauthRequired(response)) !== null) return;
     throw new ActivityRequestError(response.status, "the activity export");
   }
 

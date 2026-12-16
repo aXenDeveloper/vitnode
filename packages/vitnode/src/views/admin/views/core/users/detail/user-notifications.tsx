@@ -17,6 +17,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
 
 import type { AdminUserNotificationPatch } from "./user-account-mutations";
@@ -88,6 +89,7 @@ export const UserNotificationsPanel = ({
     });
 
     if ("error" in result) {
+      if (isAdminReauthDeclined(result.error)) return;
       queryClient.setQueryData(queryKey, previous);
       showFailure();
 

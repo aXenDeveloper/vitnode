@@ -6,6 +6,7 @@ import {
   openAccountDeletion,
   scheduleAccountDeletion,
 } from "@/lib/account-deletion/requests";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { writeAuditLogBestEffort } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 
@@ -81,6 +82,7 @@ export const deleteUserAdminRoute = buildRoute({
     }
 
     await assertCanEditAdminTarget(c, userId);
+    await assertRecentAdminAuth(c);
 
     if (!immediately) {
       const deletion = await scheduleAccountDeletion(c, {

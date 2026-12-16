@@ -15,6 +15,7 @@ import {
   core_sessions_known_devices,
 } from "@/database/sessions";
 import { core_users } from "@/database/users";
+import { resolveAdminSessionPolicy } from "@/lib/admin-session-policy";
 import { hashSessionToken } from "@/lib/session-token";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
@@ -25,6 +26,9 @@ import { createMemoryDb, type MemoryRow } from "./memory-db";
 
 export const SESSION_AUTHORIZATION = {
   adminCookieExpires: 1000 * 60 * 60,
+  adminSession: resolveAdminSessionPolicy({
+    adminCookieExpires: 1000 * 60 * 60,
+  }),
   adminCookieName: "vitnode_auth_admin",
   cookieDomain: undefined,
   cookie_expires: 1000 * 60 * 60 * 24 * 90,
@@ -148,8 +152,11 @@ export const createSessionWorld = async ({
       hashed
         .filter(({ kinds }) => kinds.includes("admin"))
         .map(({ adminHash, device, userId }) => ({
+          createdAt: new Date(),
           deviceId: device.id,
           expiresAt,
+          lastAuthenticatedAt: new Date(),
+          lastSeen: new Date(),
           token: adminHash,
           userId,
         })),

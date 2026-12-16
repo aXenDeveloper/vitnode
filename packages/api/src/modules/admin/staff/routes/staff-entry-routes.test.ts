@@ -11,11 +11,17 @@ import type {
 import type { buildRoute } from "@/lib/route";
 
 import { core_admin_permissions } from "@/database/admins";
+import { core_admin_sessions } from "@/database/admins";
 import { core_audit_logs } from "@/database/audit";
 import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { core_users_secondary_roles } from "@/database/users";
 import { normalizePermissionStaffModules } from "@/lib/permission-staff";
+import {
+  adminSessionRows,
+  STALE_ADMIN_SESSION,
+  useRecentAdminSession,
+} from "@/tests/admin-session";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
@@ -144,6 +150,7 @@ const appFor = async (
     ],
     [core_admin_permissions, entry ? [entry] : []],
     [core_moderators_permissions, entry ? [entry] : []],
+    [core_admin_sessions, [...adminSessionRows(CALLER.id)]],
   ]);
   const app = new OpenAPIHono();
 
@@ -154,6 +161,7 @@ const appFor = async (
     c.set("core", {
       permissionStaff: CATALOG,
     } as unknown as Context["var"]["core"]);
+    useRecentAdminSession(c);
     await next();
   });
   app.openapi(built.route, built.handler);
@@ -603,5 +611,72 @@ describe("creating a staff entry", () => {
       (await post(app, { roleId: CALLER.roleId }, "moderator")).status,
     ).toBe(403);
     expect(storedEntries("moderator")).toEqual([]);
+  });
+});
+
+describe("a staff entry change without a recent confirmation", () => {
+  const stale = async (
+    app: OpenAPIHono,
+    path: string,
+    method: string,
+    body?: object,
+  ) =>
+    await app.request(path, {
+      body: body ? JSON.stringify(body) : undefined,
+      headers: { "Content-Type": "application/json", ...STALE_ADMIN_SESSION },
+      method,
+    });
+
+  it.each([
+    [
+      "creating",
+      createStaffAdminRoute,
+      "/entry/admin",
+      "POST",
+      { roleId: TARGET_ROLE_ID },
+    ],
+    [
+      "updating",
+      updatePermissionsStaffAdminRoute,
+      "/entry/admin/5",
+      "PATCH",
+      { permissions: [VIEW_ADMINS], unrestricted: false },
+    ],
+    ["removing", deleteStaffAdminRoute, "/entry/admin/5", "DELETE", undefined],
+  ] as const)(
+    "asks before %s an entry, and stores nothing",
+    async (_, route, path, method, body) => {
+      const { app, auditEntries, storedEntries } = await appFor(route, {
+        ...(method === "POST" ? {} : { entry: entryFor() }),
+        grants: { admin: ROOT_STAFF_PERMISSIONS },
+      });
+      const before = storedEntries();
+
+      const res = await stale(app, path, method, body);
+
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ code: "ADMIN_REAUTH_REQUIRED" });
+      expect(storedEntries()).toEqual(before);
+      expect(
+        auditEntries().filter(
+          entry => entry.action !== "admin_session.reauth_required",
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("does not ask a caller without the permission, it refuses", async () => {
+    const { app } = await appFor(updatePermissionsStaffAdminRoute, {
+      entry: entryFor(),
+      grants: { admin: MANAGE_ADMINS },
+    });
+
+    const res = await stale(app, "/entry/admin/5", "PATCH", {
+      permissions: [VIEW_ADMINS, VIEW_USERS],
+      unrestricted: false,
+    });
+
+    expect(res.status).toBe(403);
+    expect(await res.text()).not.toContain("ADMIN_REAUTH_REQUIRED");
   });
 });

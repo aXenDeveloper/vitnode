@@ -83,6 +83,10 @@ Social SSO never issues an AdminCP session either. SSO providers only sign peopl
 
 Once signed in, an AdminCP session behaves like one started with a password: staff access is re-checked on every request, so revoking it ends the session on the next request.
 
+## Confirm a sensitive change
+
+A user-verified passkey also confirms identity before a [sensitive AdminCP change](/docs/dev/advanced/auth#confirm-identity-before-sensitive-changes), such as granting staff permissions or deleting an account. When the confirmation dialog opens, choose **Use a passkey**. The browser offers only this administrator's own passkeys, the challenge is bound to the current AdminCP session and expires after 2 minutes, and a successful confirmation counts for 5 minutes. It never signs anyone in: an expired AdminCP session still needs a full sign-in.
+
 ## Recovery
 
 - **Password stays.** The AdminCP password form is untouched. It's the way in for staff who haven't added a passkey yet, and the fallback when a passkey is lost.

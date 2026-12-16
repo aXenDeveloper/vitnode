@@ -42,6 +42,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 import {
   countGrantedStaffPermissions,
   isStaffPermissionLocked,
@@ -501,6 +502,7 @@ export const EditStaffFormContent = ({
     });
 
     if ("error" in result) {
+      if (isAdminReauthDeclined(result.error)) return;
       setIsLoading(false);
       const issues =
         result.error.status === 400

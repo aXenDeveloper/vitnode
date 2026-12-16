@@ -55,6 +55,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import type {
@@ -245,6 +246,7 @@ const DeleteRoleAction = ({
       });
 
       if ("error" in result) {
+        if (isAdminReauthDeclined(result.error)) return;
         toast.error(tError("title"), {
           description: tError("internal_server_error"),
         });

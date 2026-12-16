@@ -5,9 +5,15 @@ import { describe, expect, it } from "vitest";
 
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
+import { core_admin_sessions } from "@/database/admins";
 import { core_audit_logs } from "@/database/audit";
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
+import {
+  adminSessionRows,
+  STALE_ADMIN_SESSION,
+  useRecentAdminSession,
+} from "@/tests/admin-session";
 import { createTestCache } from "@/tests/cache";
 import { testCategoryContentType } from "@/tests/content-fixtures";
 import { createMemoryDb } from "@/tests/memory-db";
@@ -131,6 +137,10 @@ const harness = async () => {
     ],
     [core_roles, [{ color: null, id: MEMBER_ROLE, prefix: null }]],
     [core_audit_logs, ENTRIES],
+    [
+      core_admin_sessions,
+      [...Object.values(ADMIN_IDS).flatMap(id => adminSessionRows(id))],
+    ],
   ]);
 
   const app = new OpenAPIHono();
@@ -146,6 +156,7 @@ const harness = async () => {
         { model: { definition: testCategoryContentType }, pluginId: BLOG },
       ],
     } as unknown as Context["var"]["core"]);
+    useRecentAdminSession(c);
     await next();
   });
   for (const built of [
@@ -252,6 +263,18 @@ describe("Activity Logs admin routes", () => {
   );
 
   describe("export", () => {
+    it("asks for a recent confirmation first, and records no export", async () => {
+      const h = await harness();
+
+      const res = await h.request("exporter", "/export", {
+        headers: STALE_ADMIN_SESSION,
+      });
+
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ code: "ADMIN_REAUTH_REQUIRED" });
+      expect(h.audits("audit_logs.exported")).toEqual([]);
+    });
+
     it("escapes formulas, omits IP addresses without can_view_sensitive and records itself", async () => {
       const h = await harness();
 

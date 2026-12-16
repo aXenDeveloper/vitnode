@@ -9,11 +9,13 @@ import type {
   StaffPermissionSet,
 } from "@/lib/permission-staff";
 
+import { core_admin_sessions } from "@/database/admins";
 import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { core_users_secondary_roles } from "@/database/users";
 import { defineModerationScope } from "@/lib/moderation/scopes";
 import { normalizePermissionStaffModules } from "@/lib/permission-staff";
+import { adminSessionRows, useRecentAdminSession } from "@/tests/admin-session";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
@@ -118,6 +120,7 @@ const appFor = async (
     ],
     [core_users_secondary_roles, []],
     [core_moderators_permissions, [ENTRY]],
+    [core_admin_sessions, [...adminSessionRows(CALLER.id)]],
   ]);
   const app = new OpenAPIHono();
   app.use("*", async (c, next) => {
@@ -131,6 +134,7 @@ const appFor = async (
       },
       permissionStaff: CATALOG,
     } as unknown as Context["var"]["core"]);
+    useRecentAdminSession(c);
     await next();
   });
   app.openapi(

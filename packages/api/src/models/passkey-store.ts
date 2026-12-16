@@ -9,6 +9,7 @@ import {
 import { core_users, core_users_sso } from "@/database/users";
 
 export type PasskeyCeremony =
+  | "admin_reauth"
   | "admin_sign_in"
   | "authentication"
   | "registration";
@@ -36,6 +37,8 @@ export type NewPasskey = Omit<
 >;
 
 export interface PasskeyChallengeRecord {
+  /** The AdminCP session an `admin_reauth` challenge is bound to; else `null`. */
+  adminSessionId: null | number;
   ceremony: PasskeyCeremony;
   challenge: string;
   expiresAt: Date;
@@ -54,6 +57,8 @@ export type DeletePasskeyOutcome = "blocked" | "deleted" | "not_found";
 
 export interface PasskeyStore {
   consumeChallenge: (args: {
+    /** Must match the stored binding exactly; `null` matches only unbound rows. */
+    adminSessionId?: null | number;
     ceremony: PasskeyCeremony;
     now: Date;
     tokenHash: string;
@@ -94,6 +99,7 @@ const asChallenge = (
   row: typeof core_users_passkey_challenges.$inferSelect,
   ceremony: PasskeyCeremony,
 ): PasskeyChallengeRecord => ({
+  adminSessionId: row.adminSessionId,
   ceremony,
   challenge: row.challenge,
   expiresAt: row.expiresAt,
@@ -103,7 +109,13 @@ const asChallenge = (
 });
 
 export const drizzlePasskeyStore = (db: Db): PasskeyStore => ({
-  consumeChallenge: async ({ ceremony, now, tokenHash, userId }) => {
+  consumeChallenge: async ({
+    adminSessionId = null,
+    ceremony,
+    now,
+    tokenHash,
+    userId,
+  }) => {
     const [row] = await db
       .delete(core_users_passkey_challenges)
       .where(
@@ -114,6 +126,9 @@ export const drizzlePasskeyStore = (db: Db): PasskeyStore => ({
           userId === null
             ? isNull(core_users_passkey_challenges.userId)
             : eq(core_users_passkey_challenges.userId, userId),
+          adminSessionId === null
+            ? isNull(core_users_passkey_challenges.adminSessionId)
+            : eq(core_users_passkey_challenges.adminSessionId, adminSessionId),
         ),
       )
       .returning();

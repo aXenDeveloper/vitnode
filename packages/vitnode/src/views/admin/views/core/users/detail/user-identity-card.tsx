@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserCoverImage } from "@/components/user-cover-image";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { UpdateAdminUser } from "./user-fields-content";
 import type {
@@ -49,6 +50,7 @@ const VerifyEmailButton = ({
         startTransition(async () => {
           const result = await onVerifyEmail(user.id);
           if (result.error) {
+            if (isAdminReauthDeclined(result.error)) return;
             toast.error(tError("title"), {
               description: tError("internal_server_error"),
             });

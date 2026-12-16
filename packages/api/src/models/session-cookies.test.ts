@@ -8,6 +8,7 @@ import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 import { core_admin_permissions } from "@/database/admins";
 import { core_sessions_known_devices } from "@/database/sessions";
 import { core_users } from "@/database/users";
+import { resolveAdminSessionPolicy } from "@/lib/admin-session-policy";
 import { parseSetCookies } from "@/lib/fetcher/set-cookie";
 
 import { DeviceModel } from "./device";
@@ -18,6 +19,9 @@ type Authorization = EnvVariablesVitNode["core"]["authorization"];
 
 const AUTHORIZATION: Authorization = {
   adminCookieExpires: 1000 * 60 * 60 * 24,
+  adminSession: resolveAdminSessionPolicy({
+    adminCookieExpires: 1000 * 60 * 60 * 24,
+  }),
   adminCookieName: "vitnode_auth_admin",
   cookieDomain: undefined,
   cookie_expires: 1000 * 60 * 60 * 24 * 90,

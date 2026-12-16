@@ -10,6 +10,7 @@ import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { core_sessions_known_devices } from "@/database/sessions";
 import { core_users, core_users_secondary_roles } from "@/database/users";
+import { resolveAdminSessionPolicy } from "@/lib/admin-session-policy";
 import { hashSessionToken } from "@/lib/session-token";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb, type MemoryRow } from "@/tests/memory-db";
@@ -22,6 +23,9 @@ const IDLE_TIMEOUT_MS = 1000 * 60 * 60;
 
 const AUTHORIZATION = {
   adminCookieExpires: IDLE_TIMEOUT_MS,
+  adminSession: resolveAdminSessionPolicy({
+    adminCookieExpires: IDLE_TIMEOUT_MS,
+  }),
   adminCookieName: "vitnode_auth_admin",
   cookieDomain: undefined,
   cookie_expires: 1000 * 60 * 60 * 24 * 90,
@@ -41,6 +45,19 @@ interface AdminSessionUpdate {
 
 const fakeDb = ({ sessionExpiresAt }: { sessionExpiresAt: Date | null }) => {
   const adminSessionUpdates: AdminSessionUpdate[] = [];
+  // A row last seen one idle window before its stored expiry, as an
+  // extension leaves it.
+  const sessionRow = sessionExpiresAt
+    ? {
+        createdAt: new Date(Date.now() - 60_000),
+        deviceId: 3,
+        expiresAt: sessionExpiresAt,
+        id: 41,
+        lastAuthenticatedAt: null,
+        lastSeen: new Date(sessionExpiresAt.getTime() - IDLE_TIMEOUT_MS),
+        userId: 7,
+      }
+    : null;
 
   const chain = (kind: string, table: unknown) => {
     const op: { kind: string; table: unknown; values?: unknown } = {
@@ -51,15 +68,13 @@ const fakeDb = ({ sessionExpiresAt }: { sessionExpiresAt: Date | null }) => {
       if (op.kind === "update" && op.table === core_admin_sessions) {
         adminSessionUpdates.push(op.values as AdminSessionUpdate);
 
-        return [];
+        return sessionRow ? [{ ...sessionRow, ...(op.values as object) }] : [];
       }
       if (op.kind !== "select") return [];
       if (op.table === core_sessions_known_devices) return [{ id: 3 }];
       if (op.table === core_admin_permissions) return [{ id: 1 }];
       if (op.table === core_admin_sessions) {
-        return sessionExpiresAt
-          ? [{ expiresAt: sessionExpiresAt, userId: 7 }]
-          : [];
+        return sessionRow ? [sessionRow] : [];
       }
       if (op.table === core_users) {
         return [
@@ -78,6 +93,7 @@ const fakeDb = ({ sessionExpiresAt }: { sessionExpiresAt: Date | null }) => {
       },
       leftJoin: () => self,
       limit: () => self,
+      returning: () => self,
       set: (values: unknown) => {
         op.values = values;
 
@@ -338,8 +354,12 @@ describe("who may hold an AdminCP session", () => {
       core_admin_sessions,
       [
         {
+          createdAt: new Date(),
           deviceId: DEVICE_ID,
           expiresAt: new Date(Date.now() + 10 * 60_000),
+          id: 1,
+          lastAuthenticatedAt: new Date(),
+          lastSeen: new Date(),
           token: await hashSessionToken("token"),
           userId: USER_ID,
         },

@@ -8,6 +8,7 @@ import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 
 import { buildModule } from "@/builders";
 import { core_admin_permissions } from "@/database/admins";
+import { core_admin_sessions } from "@/database/admins";
 import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
@@ -16,6 +17,11 @@ import {
   userPasskeyUpdatedEvent,
 } from "@/events/users";
 import { PasskeyModel } from "@/models/passkey";
+import {
+  adminSessionRows,
+  STALE_ADMIN_SESSION,
+  useRecentAdminSession,
+} from "@/tests/admin-session";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
@@ -119,6 +125,7 @@ const harness = async ({
         },
       ],
     ],
+    [core_admin_sessions, [...adminSessionRows(EDITOR.id)]],
   ]);
   const emit = vi.fn(async () => Promise.resolve(undefined));
 
@@ -139,6 +146,7 @@ const harness = async ({
     c.set("cache", cache);
     c.set("db", memoryDb.db as unknown as Context["var"]["db"]);
     c.set("events", { emit } as unknown as Context["var"]["events"]);
+    useRecentAdminSession(c);
     await next();
   });
   app.route(
@@ -156,15 +164,25 @@ const harness = async ({
   const list = async (userId: number) =>
     await app.request(`/${userId}/passkeys`);
 
-  const rename = async (userId: number, passkeyId: number, name: string) =>
+  const rename = async (
+    userId: number,
+    passkeyId: number,
+    name: string,
+    headers: Record<string, string> = {},
+  ) =>
     await app.request(`/${userId}/passkeys/${passkeyId}`, {
       body: JSON.stringify({ name }),
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       method: "PATCH",
     });
 
-  const remove = async (userId: number, passkeyId: number) =>
+  const remove = async (
+    userId: number,
+    passkeyId: number,
+    headers: Record<string, string> = {},
+  ) =>
     await app.request(`/${userId}/passkeys/${passkeyId}`, {
+      headers,
       method: "DELETE",
     });
 
@@ -347,5 +365,39 @@ describe("DELETE /admin/users/{id}/passkeys/{passkeyId}", () => {
       403,
     );
     expect(h.passkeys.has(h.keys.moderator.id)).toBe(true);
+  });
+});
+
+describe("DELETE /admin/users/{id}/passkeys/{passkeyId} - recent confirmation", () => {
+  it("asks first and keeps the passkey", async () => {
+    const h = await harness({ editor: [CAN_EDIT] });
+
+    const response = await h.remove(
+      TARGET_ID,
+      h.keys.target.id,
+      STALE_ADMIN_SESSION,
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "ADMIN_REAUTH_REQUIRED",
+    });
+    expect(h.passkeys.has(h.keys.target.id)).toBe(true);
+    expect(h.emit).not.toHaveBeenCalled();
+  });
+
+  it("lets a rename through without asking", async () => {
+    const h = await harness({ editor: [CAN_EDIT] });
+
+    expect(
+      (
+        await h.rename(
+          TARGET_ID,
+          h.keys.target.id,
+          "Work key",
+          STALE_ADMIN_SESSION,
+        )
+      ).status,
+    ).toBe(200);
   });
 });

@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { PasskeyModel } from "@/models/passkey";
 import { passkeyFailure } from "@/modules/users/passkeys/lib/failure";
@@ -52,6 +53,7 @@ export const deleteUserPasskeyAdminRoute = buildRoute({
     if (userId === null) return c.json(USER_NOT_FOUND, 404);
 
     await assertCanEditAdminTarget(c, userId);
+    await assertRecentAdminAuth(c);
 
     try {
       await new PasskeyModel(c).deletePasskey({

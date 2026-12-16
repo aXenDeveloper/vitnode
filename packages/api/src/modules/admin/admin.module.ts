@@ -10,6 +10,7 @@ import { legalAdminModule } from "./legal/legal.module";
 import { notificationsAdminModule } from "./notifications/notifications.module";
 import { pluginsAdminModule } from "./plugins/plugins.module";
 import { reactionsAdminModule } from "./reactions/reactions.module";
+import { reauthAdminModule } from "./reauth/reauth.module";
 import { reportReasonsAdminModule } from "./report-reasons/report-reasons.module";
 import { rolesAdminModule } from "./roles/roles.module";
 import { sessionAdminRoute } from "./routes/session.route";
@@ -40,6 +41,7 @@ export const adminModule = buildModule({
     siteAdminModule,
     legalAdminModule,
     wordFiltersAdminModule,
+    reauthAdminModule,
   ],
   cronJobs: [],
 });

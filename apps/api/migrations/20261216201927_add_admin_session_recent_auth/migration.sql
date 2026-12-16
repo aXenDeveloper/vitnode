@@ -1,0 +1,3 @@
+ALTER TABLE "core_admin_sessions" ADD COLUMN "lastAuthenticatedAt" timestamp;--> statement-breakpoint
+ALTER TABLE "core_users_passkey_challenges" ADD COLUMN "adminSessionId" integer;--> statement-breakpoint
+ALTER TABLE "core_users_passkey_challenges" ADD CONSTRAINT "core_users_passkey_challenges_sgr6Ye2ouShV_fkey" FOREIGN KEY ("adminSessionId") REFERENCES "core_admin_sessions"("id") ON DELETE CASCADE;

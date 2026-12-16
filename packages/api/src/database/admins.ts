@@ -51,6 +51,10 @@ export const core_admin_sessions = camelCase.table.withRLS(
     createdAt: t.timestamp().notNull().defaultNow(),
     lastSeen: t.timestamp().notNull().defaultNow(),
     expiresAt: t.timestamp().notNull(),
+    // The last successful credential check on this session: the sign-in itself
+    // or an AdminCP confirmation. Null for rows created before it existed,
+    // which therefore start with no recent authentication.
+    lastAuthenticatedAt: t.timestamp(),
     deviceId: t
       .integer()
       .references(() => core_sessions_known_devices.id, {

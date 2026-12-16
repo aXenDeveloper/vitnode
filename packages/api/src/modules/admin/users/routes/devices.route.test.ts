@@ -16,6 +16,11 @@ import {
 import { core_users, core_users_secondary_roles } from "@/database/users";
 import { userSessionsRevokedEvent } from "@/events/users";
 import { adminSessionCacheKey, sessionCacheKey } from "@/models/session-cache";
+import {
+  adminSessionRows,
+  STALE_ADMIN_SESSION,
+  useRecentAdminSession,
+} from "@/tests/admin-session";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
@@ -108,7 +113,11 @@ const harness = async (editor: PermissionsStaffArgs[]) => {
     ],
     [
       core_admin_sessions,
-      [session(TARGET_ID, PHONE.id), session(TARGET_ID, OFFICE.id)],
+      [
+        session(TARGET_ID, PHONE.id),
+        session(TARGET_ID, OFFICE.id),
+        ...adminSessionRows(EDITOR.id),
+      ],
     ],
   ]);
 
@@ -130,6 +139,7 @@ const harness = async (editor: PermissionsStaffArgs[]) => {
     c.set("cache", cache);
     c.set("db", memory.db as unknown as Context["var"]["db"]);
     c.set("events", { emit } as unknown as Context["var"]["events"]);
+    useRecentAdminSession(c);
     await next();
   });
   app.route(
@@ -166,8 +176,11 @@ const harness = async (editor: PermissionsStaffArgs[]) => {
       )) !== null,
   });
 
-  const request = async (path: string, method = "GET") =>
-    await app.request(path, { method });
+  const request = async (
+    path: string,
+    method = "GET",
+    headers: Record<string, string> = {},
+  ) => await app.request(path, { headers, method });
 
   return { emit, isCached, request, sessionsOf };
 };
@@ -335,5 +348,37 @@ describe("DELETE /admin/users/{id}/devices", () => {
       403,
     );
     expect(h.sessionsOf(MODERATOR_ID).user).toEqual([PHONE.id]);
+  });
+});
+
+describe("device revocation - recent confirmation", () => {
+  it("asks before signing a user out of every device, and ends nothing", async () => {
+    const h = await harness([CAN_EDIT]);
+    const before = h.sessionsOf(TARGET_ID);
+
+    const response = await h.request(
+      `/${TARGET_ID}/devices`,
+      "DELETE",
+      STALE_ADMIN_SESSION,
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "ADMIN_REAUTH_REQUIRED",
+    });
+    expect(h.sessionsOf(TARGET_ID)).toEqual(before);
+    expect(h.emit).not.toHaveBeenCalled();
+  });
+
+  it("signs out a single device without asking", async () => {
+    const h = await harness([CAN_EDIT]);
+
+    const response = await h.request(
+      `/${TARGET_ID}/devices/${PHONE.publicId}`,
+      "DELETE",
+      STALE_ADMIN_SESSION,
+    );
+
+    expect(response.status).toBe(200);
   });
 });

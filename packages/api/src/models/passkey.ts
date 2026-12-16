@@ -20,6 +20,7 @@ import {
   userPasskeyDeletedEvent,
   userPasskeyUpdatedEvent,
 } from "@/events/users";
+import { ADMIN_REAUTH_CHALLENGE_TTL_MS } from "@/lib/admin-session-policy";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { isStaff } from "@/lib/check-staff-permission";
 import { CONFIG } from "@/lib/config";
@@ -44,12 +45,16 @@ export const PASSKEY_CHALLENGE_TTL_MS = 5 * 60_000;
 export const PASSKEY_ADMIN_CHALLENGE_TTL_MS = 2 * 60_000;
 
 const CHALLENGE_TTL_MS: Record<PasskeyCeremony, number> = {
+  admin_reauth: ADMIN_REAUTH_CHALLENGE_TTL_MS,
   admin_sign_in: PASSKEY_ADMIN_CHALLENGE_TTL_MS,
   authentication: PASSKEY_CHALLENGE_TTL_MS,
   registration: PASSKEY_CHALLENGE_TTL_MS,
 };
 
-export type PasskeySignInCeremony = Exclude<PasskeyCeremony, "registration">;
+export type PasskeySignInCeremony = Exclude<
+  PasskeyCeremony,
+  "admin_reauth" | "registration"
+>;
 
 const ZERO_AAGUID = "00000000-0000-0000-0000-000000000000";
 
@@ -145,6 +150,7 @@ export class PasskeyModel {
   private async consumeChallenge(
     ceremony: PasskeyCeremony,
     userId: null | number,
+    adminSessionId: null | number = null,
   ) {
     const cookieName = passkeyChallengeCookieName(this.c, ceremony);
     const token = getCookie(this.c, cookieName);
@@ -153,6 +159,7 @@ export class PasskeyModel {
     if (!token) throw new PasskeyError("invalid_challenge", 400);
 
     const challenge = await this.store.consumeChallenge({
+      adminSessionId,
       ceremony,
       now: new Date(),
       tokenHash: await hashSessionToken(token),
@@ -172,12 +179,14 @@ export class PasskeyModel {
   }
 
   private async issueChallenge({
+    adminSessionId = null,
     ceremony,
     challenge,
     now,
     userId,
     webauthnUserId,
   }: {
+    adminSessionId?: null | number;
     ceremony: PasskeyCeremony;
     challenge: string;
     now: Date;
@@ -193,6 +202,7 @@ export class PasskeyModel {
     const expiresAt = new Date(now.getTime() + CHALLENGE_TTL_MS[ceremony]);
 
     await store.saveChallenge({
+      adminSessionId,
       ceremony,
       challenge,
       expiresAt,
@@ -267,6 +277,48 @@ export class PasskeyModel {
     const passkeys = await this.store.listPasskeys(userId);
 
     return passkeys.map(toPublicPasskey);
+  }
+
+  /**
+   * Request options to confirm the identity of an administrator on one AdminCP
+   * session: only their own credentials are allowed, user verification is
+   * required, and the single-use challenge is bound to that user and session
+   * for two minutes. Separate from every sign-in ceremony.
+   */
+  async reauthenticationOptions({
+    adminSessionId,
+    userId,
+  }: {
+    adminSessionId: number;
+    userId: number;
+  }) {
+    const { rpId } = this.enabledConfig();
+    const now = new Date();
+    await this.store.deleteExpiredChallenges(now);
+
+    const passkeys = await this.store.listPasskeys(userId);
+    if (passkeys.length === 0) throw new PasskeyError("not_found", 404);
+
+    const options = await generateAuthenticationOptions({
+      allowCredentials: passkeys.map(passkey => ({
+        id: passkey.credentialId,
+        transports: passkey.transports.filter(isTransport),
+      })),
+      rpID: rpId,
+      timeout: CHALLENGE_TTL_MS.admin_reauth,
+      userVerification: "required",
+    });
+
+    await this.issueChallenge({
+      adminSessionId,
+      ceremony: "admin_reauth",
+      challenge: options.challenge,
+      now,
+      userId,
+      webauthnUserId: passkeys[0]?.webauthnUserId ?? null,
+    });
+
+    return options;
   }
 
   async registrationOptions(user: { email: string; id: number; name: string }) {
@@ -389,6 +441,67 @@ export class PasskeyModel {
     if (!recorded) throw denied;
 
     return { userId: passkey.userId };
+  }
+
+  /**
+   * Verifies an `admin_reauth` assertion: the challenge must have been issued
+   * to this user and session and not yet used, the credential must belong to
+   * this user, and origin, RP ID, user verification, user handle and counter
+   * are checked as for a sign-in. Consuming the challenge is not proof by
+   * itself: every check after it must pass too.
+   *
+   * @throws {PasskeyError} `verification_failed` (403) or `invalid_challenge` (400).
+   */
+  async verifyReauthentication(
+    response: AuthenticationResponseJSON,
+    { adminSessionId, userId }: { adminSessionId: number; userId: number },
+  ): Promise<void> {
+    const { origins, rpId } = this.enabledConfig();
+    const challenge = await this.consumeChallenge(
+      "admin_reauth",
+      userId,
+      adminSessionId,
+    );
+    const denied = new PasskeyError("verification_failed", 403);
+
+    const passkey = await this.store.findPasskeyByCredentialId(response.id);
+    if (passkey?.userId !== userId) throw denied;
+
+    const { userHandle } = response.response;
+    if (userHandle !== undefined && userHandle !== passkey.webauthnUserId) {
+      throw denied;
+    }
+
+    const verification = await verifyAuthenticationResponse({
+      credential: {
+        counter: passkey.counter,
+        id: passkey.credentialId,
+        publicKey: isoBase64URL.toBuffer(passkey.publicKey),
+        transports: passkey.transports.filter(isTransport),
+      },
+      expectedChallenge: challenge.challenge,
+      expectedOrigin: origins,
+      expectedRPID: rpId,
+      requireUserVerification: true,
+      response,
+    }).catch((error: unknown) => {
+      this.warnInDevelopment("admin_reauth", error);
+
+      return null;
+    });
+    if (!verification?.verified) throw denied;
+
+    const { credentialBackedUp, credentialDeviceType, newCounter } =
+      verification.authenticationInfo;
+    const recorded = await this.store.recordSignIn({
+      backedUp: credentialBackedUp,
+      counter: newCounter,
+      deviceType: credentialDeviceType,
+      id: passkey.id,
+      previousCounter: passkey.counter,
+      usedAt: new Date(),
+    });
+    if (!recorded) throw denied;
   }
 
   async verifyRegistration({

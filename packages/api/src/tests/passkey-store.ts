@@ -17,12 +17,19 @@ export const createMemoryPasskeyStore = (
   let nextId = 1;
 
   const store: PasskeyStore = {
-    consumeChallenge: async ({ ceremony, now, tokenHash, userId }) => {
+    consumeChallenge: async ({
+      adminSessionId = null,
+      ceremony,
+      now,
+      tokenHash,
+      userId,
+    }) => {
       const row = challenges.get(tokenHash);
       const matches =
         row?.ceremony === ceremony &&
         row.expiresAt > now &&
-        row.userId === userId;
+        row.userId === userId &&
+        (row.adminSessionId ?? null) === adminSessionId;
       if (!matches) return Promise.resolve(null);
       challenges.delete(tokenHash);
 

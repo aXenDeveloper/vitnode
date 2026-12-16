@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { AdminMutationResult } from "../../shared/admin-mutation";
 
@@ -42,6 +43,7 @@ export const AccountDeletionActions = ({
           const result = await onErase(deletionId);
           onClose();
           if (isAdminMutationError(result)) {
+            if (isAdminReauthDeclined(result.error)) return;
             toast.error(tErrors("title"), {
               description: tErrors("internal_server_error"),
             });
@@ -84,6 +86,7 @@ export const AccountDeletionActions = ({
           const result = await onCancel(deletionId);
           onClose();
           if (isAdminMutationError(result)) {
+            if (isAdminReauthDeclined(result.error)) return;
             toast.error(tErrors("title"), {
               description: tErrors("internal_server_error"),
             });

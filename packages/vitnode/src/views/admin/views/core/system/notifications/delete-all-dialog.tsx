@@ -17,6 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 
@@ -110,6 +111,15 @@ export const DeleteAllDialog = ({
             setIsDeleting(false);
 
             if (mutation.error !== undefined) {
+              // Not confirmed in the identity dialog: nothing was deleted.
+              if (
+                isAdminReauthDeclined({
+                  message: mutation.error,
+                  status: mutation.status,
+                })
+              ) {
+                return;
+              }
               toast.error(tError("title"), {
                 description: tError("internal_server_error"),
               });

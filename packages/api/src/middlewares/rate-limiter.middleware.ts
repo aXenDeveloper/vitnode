@@ -85,6 +85,9 @@ const AUTH_RATE_LIMITED_PATHS = [
   "/@vitnode/core/users/passkeys/sign-in",
   "/@vitnode/core/users/passkeys/admin-sign-in",
   "/@vitnode/core/users/me/account-deletion",
+  "/@vitnode/core/admin/reauth/password",
+  "/@vitnode/core/admin/reauth/passkey/options",
+  "/@vitnode/core/admin/reauth/passkey/verify",
 ] as const;
 
 const AUTH_RATE_LIMITED_PATTERNS = [

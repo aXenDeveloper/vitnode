@@ -28,6 +28,13 @@ import { createContentNotificationRegistry } from "@/content/server/notification
 import { warnAboutContentPreviewConfig } from "@/content/server/preview-config";
 import { ensureContentPreviewSecret } from "@/content/server/preview-secret";
 import { resolvePrivacySettings } from "@/lib/account-deletion/settings";
+import {
+  adminFreshUntil,
+  adminSessionAbsoluteEnd,
+  adminSessionEnd,
+  type AdminSessionPolicy,
+  resolveAdminSessionPolicy,
+} from "@/lib/admin-session-policy";
 import { runAfterResponse } from "@/lib/after-response";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { CacheModel, domainCacheOf } from "@/lib/cache";
@@ -156,6 +163,19 @@ export interface EnvVitNode extends Env {
  * },
  * ```
  */
+/** See `EnvVariablesVitNode.adminSession`. */
+export interface AdminSessionState {
+  /** `createdAt + adminSessionMaxAgeMs`; activity never moves it. */
+  absoluteExpiresAt: Date;
+  deviceId: number;
+  /** The effective end: the earliest of idle, absolute and stored expiry. */
+  expiresAt: Date;
+  /** Until when the last credential check counts as recent; `null` for none. */
+  freshUntil: Date | null;
+  /** The `core_admin_sessions` row. Server-only. */
+  id: number;
+}
+
 export interface EnvVariablesVitNode {
   /**
    * The signed-in admin, on paths containing `/admin/` only - such a request
@@ -186,6 +206,12 @@ export interface EnvVariablesVitNode {
       timeZone: null | string;
     };
   };
+  /**
+   * The current AdminCP session, server-side: row id and device for
+   * authoritative re-reads, and its deadlines. `null` outside `/admin/` paths.
+   * Never send it to a browser as is.
+   */
+  adminSession: AdminSessionState | null;
   /** When the admin session expires; `null` outside `/admin/` paths. */
   adminSessionExpiresAt: Date | null;
   /** The AI model registry and action runner: see {@link AIModel}. */
@@ -214,8 +240,11 @@ export interface EnvVariablesVitNode {
     /** Days an Activity Logs entry is kept (`activityLogs.retentionDays`); `0` keeps everything. */
     auditRetentionDays: number;
     authorization: {
+      /** The effective idle timeout, `adminSession.idleMs`. */
       adminCookieExpires: number;
       adminCookieName: string;
+      /** Idle, absolute and recent-authentication windows, resolved and clamped. */
+      adminSession: AdminSessionPolicy;
       cookie_expires: number;
       /** Unset means host-only cookies; see `VitNodeApiConfig`. */
       cookieDomain: string | undefined;
@@ -703,6 +732,10 @@ export const globalMiddleware = ({
 
   // Everything in `core` but the two values below is fixed once the plugins are
   // in, so it is built once here - adapters, nested config objects and all.
+  // Validated here, while the API is being built: a duration in the wrong
+  // unit fails the start, not the first sign-in.
+  const adminSessionPolicy = resolveAdminSessionPolicy(authorization);
+
   const staticCore: Omit<CoreVariables, "contentPreviewSecret"> = {
     ai,
     aiActions: aiActionsMetadata,
@@ -728,7 +761,8 @@ export const globalMiddleware = ({
       deviceCookieExpires:
         authorization?.deviceCookieExpires ?? 1000 * 60 * 60 * 24 * 365, // 1 year,
       adminCookieName: authorization?.adminCookieName ?? "vitnode_auth_admin",
-      adminCookieExpires: authorization?.adminCookieExpires ?? 1000 * 60 * 60,
+      adminCookieExpires: adminSessionPolicy.idleMs,
+      adminSession: adminSessionPolicy,
       cookieSecure: authorization?.cookieSecure ?? true,
       // No default on purpose: absent means host-only, which is correct on
       // localhost, on a generated preview hostname and in production alike.
@@ -850,6 +884,7 @@ export const globalMiddleware = ({
         : null,
     );
     c.set("admin", null);
+    c.set("adminSession", null);
     c.set("adminSessionExpiresAt", null);
     c.set("log", loggerMiddleware(c));
 
@@ -886,10 +921,19 @@ export const globalAdminMiddleware = () => {
     if (await findActiveSuspension(c, session.user.id)) {
       throw new HTTPException(403);
     }
+    const policy = c.get("core").authorization.adminSession;
+    const expiresAt = adminSessionEnd(session, policy);
     c.set("admin", {
       user: session.user,
     });
-    c.set("adminSessionExpiresAt", session.expiresAt);
+    c.set("adminSession", {
+      absoluteExpiresAt: adminSessionAbsoluteEnd(session, policy),
+      deviceId: session.deviceId,
+      expiresAt,
+      freshUntil: adminFreshUntil(session, policy),
+      id: session.id,
+    });
+    c.set("adminSessionExpiresAt", expiresAt);
 
     await next();
   };

@@ -44,11 +44,27 @@ export interface VitNodeApiConfig {
   authorization?: {
     /**
      * How long an AdminCP session lasts without activity, in milliseconds;
-     * activity extends it. Defaults to one hour.
+     * activity extends it, never past `adminSessionMaxAgeMs`. Defaults to 15
+     * minutes (one hour before 2.0's session cap). Between one minute and
+     * seven days, or the API refuses to start.
      */
     adminCookieExpires?: number;
     /** Defaults to `vitnode_auth_admin`. */
     adminCookieName?: string;
+    /**
+     * How long a full AdminCP sign-in or a confirmation of identity counts as
+     * recent, in milliseconds. Sensitive AdminCP changes (staff grants,
+     * privileged roles, another user's credentials, account deletion) need a
+     * recent one. Defaults to 5 minutes; between 30 seconds and one hour, and
+     * never longer than the session itself.
+     */
+    adminRecentAuthMs?: number;
+    /**
+     * The absolute lifetime of an AdminCP session from its sign-in, in
+     * milliseconds. Activity never extends it: an administrator signs in again
+     * after this long. Defaults to 8 hours; between 5 minutes and 7 days.
+     */
+    adminSessionMaxAgeMs?: number;
 
     /**
      * The `Domain` of the auth cookies, to share a session across subdomains.

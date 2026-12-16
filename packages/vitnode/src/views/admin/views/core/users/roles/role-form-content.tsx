@@ -62,6 +62,7 @@ import {
   toAiDecimal,
 } from "@/views/admin/views/core/ai/ai-decimal";
 import { adminRoleReactionsQueryOptions } from "@/views/admin/views/core/reactions/reactions-query";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 
 import {
   roleReactionsFields,
@@ -487,6 +488,7 @@ export const AdminRoleFormContent = ({
     });
 
     if ("error" in result) {
+      if (isAdminReauthDeclined(result.error)) return;
       toast.error(tCore("title"), {
         description: tCore("internal_server_error"),
       });

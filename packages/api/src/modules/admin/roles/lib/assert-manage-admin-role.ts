@@ -15,7 +15,14 @@ import {
   assertNotOwnStaffEntry,
 } from "@/modules/admin/staff/lib/staff-entry-guards";
 
-const isStaffRole = async (c: Context, roleId: number): Promise<boolean> => {
+/**
+ * Whether holding this role makes a member staff: a root role, or a role with
+ * an administrator or moderator permission entry (even an empty one).
+ */
+export const isStaffRole = async (
+  c: Context,
+  roleId: number,
+): Promise<boolean> => {
   const db = c.get("db");
 
   const [rootRoles, adminEntries, moderatorEntries] = await Promise.all([

@@ -5,6 +5,7 @@ import { HTTPException } from "hono/http-exception";
 import { buildRoute } from "@/builders";
 import { core_admin_permissions } from "@/database/admins";
 import { core_moderators_permissions } from "@/database/moderators";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import {
   staffEntryAuditLabel,
   staffGrantsAuditDelta,
@@ -97,6 +98,7 @@ export const deleteStaffAdminRoute = buildRoute({
       "You cannot remove your own staff permissions.",
     );
     await assertCanManageStaffEntry(c, { type, entry });
+    await assertRecentAdminAuth(c);
 
     const label = await staffEntryAuditLabel(c, entry);
     await c.get("db").transaction(async tx => {

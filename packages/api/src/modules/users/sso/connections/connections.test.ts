@@ -15,6 +15,7 @@ import {
   userSsoProfileSyncedEvent,
   userSsoUnlinkedEvent,
 } from "@/events/users";
+import { resolveAdminSessionPolicy } from "@/lib/admin-session-policy";
 import { pkceChallengeS256 } from "@/lib/sso-protocol";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
@@ -145,6 +146,9 @@ const harness = ({
 
   const authorization = (): Authorization => ({
     adminCookieExpires: 1000 * 60 * 60 * 24,
+    adminSession: resolveAdminSessionPolicy({
+      adminCookieExpires: 1000 * 60 * 60 * 24,
+    }),
     adminCookieName: "vitnode_auth_admin",
     cookieDomain: undefined,
     cookie_expires: 1000 * 60 * 60 * 24 * 90,

@@ -14,6 +14,7 @@ import {
   userPasskeyDeletedEvent,
   userPasskeyUpdatedEvent,
 } from "@/events/users";
+import { resolveAdminSessionPolicy } from "@/lib/admin-session-policy";
 import { PasskeyModel } from "@/models/passkey";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
@@ -44,6 +45,9 @@ const GITHUB: Authorization["ssoAdapters"][number] = {
 
 const AUTHORIZATION: Authorization = {
   adminCookieExpires: 1000 * 60 * 60 * 24,
+  adminSession: resolveAdminSessionPolicy({
+    adminCookieExpires: 1000 * 60 * 60 * 24,
+  }),
   adminCookieName: "vitnode_auth_admin",
   cookieDomain: undefined,
   cookie_expires: 1000 * 60 * 60 * 24 * 90,

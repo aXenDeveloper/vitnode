@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import type { AdminUserRow, AdminUsersPage } from "./users-query";
@@ -124,6 +125,7 @@ const VerifyEmailButton = ({
             const result = await onVerifyEmail(id);
 
             if (result.error) {
+              if (isAdminReauthDeclined(result.error)) return;
               toast.error(tError("title"), {
                 description: tError("internal_server_error"),
               });

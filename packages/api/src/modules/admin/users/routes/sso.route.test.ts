@@ -8,6 +8,7 @@ import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 import type { SSOApiPlugin } from "@/models/sso";
 
 import { core_admin_permissions } from "@/database/admins";
+import { core_admin_sessions } from "@/database/admins";
 import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
@@ -16,6 +17,11 @@ import {
   userSsoUnlinkedEvent,
 } from "@/events/users";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import {
+  adminSessionRows,
+  STALE_ADMIN_SESSION,
+  useRecentAdminSession,
+} from "@/tests/admin-session";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
@@ -130,6 +136,7 @@ const harness = async ({
     ],
     [core_admin_permissions, []],
     [core_moderators_permissions, []],
+    [core_admin_sessions, [...adminSessionRows(EDITOR.id)]],
   ]);
 
   const sso = createMemorySsoConnectionStore([account(EDITOR.id), target]);
@@ -154,6 +161,7 @@ const harness = async ({
     } as unknown as EnvVariablesVitNode["core"]);
     c.set("db", memory.db as unknown as Context["var"]["db"]);
     c.set("events", { emit } as unknown as Context["var"]["events"]);
+    useRecentAdminSession(c);
     await next();
   });
   for (const { handler, route } of [
@@ -364,5 +372,24 @@ describe("PUT /admin/users/{id}/sso/preferences", () => {
 
     expect(response.status).toBe(403);
     expect(h.sso.connections[0]?.syncOnSignIn).toBe(false);
+  });
+});
+
+describe("DELETE /admin/users/{id}/sso/{providerId} - recent confirmation", () => {
+  it("asks first and keeps the connection", async () => {
+    const h = await harness();
+    h.sso.connect(TARGET_ID, "google", "g-7");
+
+    const response = await h.request(`/${TARGET_ID}/sso/google`, {
+      headers: STALE_ADMIN_SESSION,
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "ADMIN_REAUTH_REQUIRED",
+    });
+    expect(h.sso.connections).toHaveLength(1);
+    expect(h.emit).not.toHaveBeenCalled();
   });
 });

@@ -15,6 +15,24 @@ export const isAdminMutationError = <TData>(
 ): result is { error: AdminMutationError } => "error" in result;
 
 /**
+ * Whether a refused change is one the administrator chose not to confirm in
+ * the AdminCP confirmation dialog (or could not: no method, session ended).
+ * Nothing was saved, and the dialog already said why - so the screen shows no
+ * error of its own and keeps the form as it was.
+ */
+export const isAdminReauthDeclined = (error: unknown): boolean => {
+  if (typeof error !== "object" || error === null) return false;
+  const { message, status } = error as Partial<AdminMutationError>;
+
+  return (
+    status === 403 &&
+    typeof message === "string" &&
+    adminErrorBodyOf<{ code: string }>(message)?.code ===
+      "ADMIN_REAUTH_REQUIRED"
+  );
+};
+
+/**
  * Reads the JSON error body of a refused request (`AdminMutationError.message`),
  * or `null` when it has none. Trusts the route's documented error schema.
  */

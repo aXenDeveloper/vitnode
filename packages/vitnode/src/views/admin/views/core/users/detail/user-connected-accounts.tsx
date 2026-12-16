@@ -35,6 +35,7 @@ import {
   TooltipTrigger,
   TooltipWithContent,
 } from "@/components/ui/tooltip";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 import {
   SETTINGS_ROW,
   SettingsGroup,
@@ -188,6 +189,7 @@ const EditSsoDialog = ({
                         { sources: {}, sync: { [provider.id]: checked } },
                       );
                       if ("error" in result) {
+                        if (isAdminReauthDeclined(result.error)) return;
                         showFailure();
 
                         return;
@@ -397,6 +399,7 @@ export const UserConnectedAccountsCard = ({
                         provider.id,
                       );
                       if ("error" in result) {
+                        if (isAdminReauthDeclined(result.error)) return;
                         if (result.error.status === 409) {
                           toast.error(t("lastMethod"), {
                             description: t("lastMethodDesc"),

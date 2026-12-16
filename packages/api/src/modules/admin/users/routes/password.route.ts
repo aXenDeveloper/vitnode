@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
 import { userPasswordUpdatedEvent } from "@/events/users";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
@@ -89,6 +90,7 @@ export const setPasswordUserAdminRoute = buildRoute({
     }
 
     await assertCanEditAdminTarget(c, user.id);
+    await assertRecentAdminAuth(c);
 
     const hashedPassword = await new PasswordModel().encryptPassword(password);
     await db.transaction(async tx => {

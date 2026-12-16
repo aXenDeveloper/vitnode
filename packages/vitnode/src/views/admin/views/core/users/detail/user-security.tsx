@@ -37,6 +37,7 @@ import {
   TooltipTrigger,
   TooltipWithContent,
 } from "@/components/ui/tooltip";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { AdminUserPasskey } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -172,6 +173,7 @@ const PasskeyRow = ({
                     passkey.id,
                   );
                   if ("error" in result) {
+                    if (isAdminReauthDeclined(result.error)) return;
                     if (result.error.status === 409) {
                       toast.error(t("lastMethod"), {
                         description: t("lastMethodDesc"),

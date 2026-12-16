@@ -24,6 +24,12 @@ const ALLOWLIST = [
   "POST /admin/ai/assist/runs/:id/feedback",
   "GET /admin/ai/translation-sources",
   "PUT /admin/ai/translation-sources",
+  // An administrator confirming their own session: session-only by design, so
+  // a restricted administrator can confirm before a change they may make.
+  // Covered by `modules/admin/reauth/reauth.test.ts`.
+  "POST /admin/reauth/password",
+  "POST /admin/reauth/passkey/options",
+  "POST /admin/reauth/passkey/verify",
 ];
 
 const ok = {

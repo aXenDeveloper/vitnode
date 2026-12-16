@@ -886,6 +886,40 @@
           "load_error": "Nie udało się wczytać listy aktualizacji. Strona Wtyczki nadal pokazuje wszystkie wyniki.",
           "open_plugins": "Otwórz Wtyczki"
         }
+      },
+      "reauth": {
+        "title": "Potwierdź, że to Ty",
+        "desc": "Ta zmiana wymaga niedawnego zalogowania. Potwierdź tożsamość, aby kontynuować. Nic jeszcze nie zostało zmienione.",
+        "change": "Zmiana: {action}",
+        "target": "Cel: #{id}",
+        "actions": {
+          "staff": "uprawnienia zespołu",
+          "roles": "rola zespołu",
+          "user_password": "ustawienie nowego hasła użytkownika",
+          "user_passkey": "usunięcie klucza dostępu użytkownika",
+          "user_sso": "odłączenie dostawcy logowania użytkownika",
+          "user_verify_email": "weryfikacja adresu e-mail użytkownika",
+          "user_delete": "usunięcie konta",
+          "user_devices": "wylogowanie użytkownika ze wszystkich urządzeń",
+          "user_update": "zmiana ról lub adresu e-mail użytkownika",
+          "notifications_delete": "usunięcie wszystkich powiadomień",
+          "activity_export": "eksport dziennika aktywności",
+          "other": "zmiana wrażliwa"
+        },
+        "password": "Twoje hasło",
+        "password_required": "Wpisz hasło",
+        "confirm_password": "Potwierdź hasłem",
+        "use_passkey": "Użyj klucza dostępu",
+        "or": "lub",
+        "failed": "Nie udało się. Sprawdź hasło lub spróbuj ponownie kluczem dostępu.",
+        "passkey_cancelled": "Okno klucza dostępu zostało zamknięte przed zakończeniem.",
+        "passkey_unsupported": "Ta przeglądarka nie obsługuje tutaj kluczy dostępu.",
+        "throttled": "Zbyt wiele prób. Spróbuj ponownie za {seconds, plural, one {# sekundę} few {# sekundy} many {# sekund} other {# sekundy}}.",
+        "no_method": "Twoje konto nie ma hasła ani klucza dostępu do potwierdzenia. Dodaj je w ustawieniach konta lub poproś innego administratora o wprowadzenie tej zmiany.",
+        "expired": "Twoja sesja AdminCP wygasła. Zaloguj się ponownie, aby wprowadzić tę zmianę.",
+        "apply_title": "Tożsamość potwierdzona",
+        "apply_desc": "Zastosować zmianę teraz? Twoje bieżące uprawnienia zostaną ponownie sprawdzone przed zapisem.",
+        "apply": "Zastosuj zmianę"
       }
     },
     "role": {
@@ -7403,6 +7437,11 @@
           "deleted": "Usunięto konto",
           "deletion_scheduled": "Zaplanowano usunięcie konta",
           "deletion_cancelled": "Anulowano usunięcie konta"
+        },
+        "admin_session": {
+          "reauthenticated": "Potwierdzono tożsamość dla zmian wrażliwych",
+          "reauth_failed": "Nie udało się potwierdzić tożsamości",
+          "reauth_required": "Poproszono o potwierdzenie tożsamości"
         },
         "settings": {
           "updated": "Zaktualizowano ustawienia"

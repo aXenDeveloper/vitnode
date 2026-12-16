@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { buildRoute } from "@/builders";
 import { core_users, core_users_confirm_emails } from "@/database/users";
 import { userEmailVerifiedEvent } from "@/events/users";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
@@ -68,6 +69,9 @@ export const verifyEmailUserAdminRoute = buildRoute({
     }
 
     await assertCanEditAdminTarget(c, userId);
+    // Only an actual change needs a confirmation: re-verifying a verified
+    // address writes nothing an attacker could use.
+    if (!user.emailVerified) await assertRecentAdminAuth(c);
 
     const updated = await db.transaction(async tx => {
       const [row] = await tx

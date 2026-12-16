@@ -3,6 +3,7 @@ import { camelCase, index } from "drizzle-orm/pg-core";
 
 import { PASSKEY_NAME_MAX_LENGTH } from "@/lib/passkey";
 
+import { core_admin_sessions } from "./admins";
 import { core_users } from "./users";
 
 export const core_users_passkeys = camelCase.table.withRLS(
@@ -53,6 +54,11 @@ export const core_users_passkey_challenges = camelCase.table.withRLS(
       onDelete: "cascade",
     }),
     webauthnUserId: t.varchar({ length: 128 }),
+    // An AdminCP confirmation challenge is valid only for the session that
+    // asked for it, and goes when that session does.
+    adminSessionId: t.integer().references(() => core_admin_sessions.id, {
+      onDelete: "cascade",
+    }),
     createdAt: t.timestamp().notNull().defaultNow(),
     expiresAt: t.timestamp().notNull(),
   }),

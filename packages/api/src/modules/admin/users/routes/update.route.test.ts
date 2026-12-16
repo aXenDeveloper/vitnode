@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
 import { core_admin_permissions } from "@/database/admins";
+import { core_admin_sessions } from "@/database/admins";
 import { core_languages } from "@/database/languages";
 import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
@@ -17,6 +18,11 @@ import {
 } from "@/database/users";
 import { userUpdatedEvent } from "@/events/users";
 import { sessionCacheKey } from "@/models/session-cache";
+import {
+  adminSessionRows,
+  STALE_ADMIN_SESSION,
+  useRecentAdminSession,
+} from "@/tests/admin-session";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
@@ -125,6 +131,7 @@ const harness = async ({
         { field: "lastName", providerId: "github", userId: TARGET_ID },
       ],
     ],
+    [core_admin_sessions, [...adminSessionRows(EDITOR.id)]],
   ]);
   const emit = vi.fn(async () => Promise.resolve());
 
@@ -134,14 +141,19 @@ const harness = async ({
     c.set("cache", cache);
     c.set("db", memory.db as unknown as Context["var"]["db"]);
     c.set("events", { emit } as unknown as Context["var"]["events"]);
+    useRecentAdminSession(c);
     await next();
   });
   app.openapi(updateUserAdminRoute.route, updateUserAdminRoute.handler);
 
-  const patch = async (userId: number, body: Record<string, unknown>) =>
+  const patch = async (
+    userId: number,
+    body: Record<string, unknown>,
+    headers: Record<string, string> = {},
+  ) =>
     await app.request(`/${userId}`, {
       body: JSON.stringify(body),
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       method: "PATCH",
     });
 
@@ -394,5 +406,67 @@ describe("PATCH /admin/users/{id} - personal information and preferences", () =>
     expect(response.status).toBe(403);
     expect(h.userRow(TARGET_ID)?.firstName).toBeUndefined();
     expect(h.ssoSourcesOf(TARGET_ID)).toEqual(["firstName", "lastName"]);
+  });
+});
+
+describe("PATCH /admin/users/{id} - recent confirmation", () => {
+  it.each([
+    ["a root secondary role", { secondaryRoleIds: [ROOT_ROLE] }],
+    ["a root primary role", { roleId: ROOT_ROLE }],
+    ["a new email address", NEW_EMAIL],
+  ])("asks before granting %s and writes nothing", async (_, body) => {
+    const h = await harness({ editor: ROOT_STAFF_PERMISSIONS });
+    const before = { ...h.userRow(TARGET_ID) };
+
+    const response = await h.patch(TARGET_ID, body, STALE_ADMIN_SESSION);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "ADMIN_REAUTH_REQUIRED",
+    });
+    expect(h.userRow(TARGET_ID)).toEqual(before);
+    expect(h.secondaryRoleIdsOf(TARGET_ID)).toEqual([]);
+    expect(h.emit).not.toHaveBeenCalled();
+  });
+
+  it("asks before taking away a staff role", async () => {
+    const h = await harness({
+      editor: ROOT_STAFF_PERMISSIONS,
+      target: "root via a secondary role",
+    });
+
+    const response = await h.patch(
+      TARGET_ID,
+      { secondaryRoleIds: [] },
+      STALE_ADMIN_SESSION,
+    );
+
+    expect(response.status).toBe(403);
+    expect(h.secondaryRoleIdsOf(TARGET_ID)).toEqual([ROOT_ROLE]);
+  });
+
+  it("lets an ordinary profile edit through without asking", async () => {
+    const h = await harness({ editor: [CAN_EDIT] });
+
+    const response = await h.patch(
+      TARGET_ID,
+      { headline: "Editor" },
+      STALE_ADMIN_SESSION,
+    );
+
+    expect(response.status).toBe(200);
+    expect(h.userRow(TARGET_ID)).toMatchObject({ headline: "Editor" });
+  });
+
+  it("lets the same primary role through without asking", async () => {
+    const h = await harness({ editor: ROOT_STAFF_PERMISSIONS });
+
+    const response = await h.patch(
+      TARGET_ID,
+      { roleId: MEMBER_ROLE },
+      STALE_ADMIN_SESSION,
+    );
+
+    expect(response.status).toBe(200);
   });
 });

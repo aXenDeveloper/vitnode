@@ -19,6 +19,7 @@ import { AutoFormSelect } from "@/components/form/fields/select";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { useLanguages } from "@/components/languages-provider";
 import { useDialog } from "@/components/ui/dialog";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 import {
   supportedTimeZones,
   timeZoneLabel,
@@ -91,6 +92,7 @@ export const PersonalForm = ({
     });
 
     if ("error" in result) {
+      if (isAdminReauthDeclined(result.error)) return;
       showFailure();
 
       return;
@@ -208,6 +210,7 @@ export const PreferencesForm = ({
     });
 
     if ("error" in result) {
+      if (isAdminReauthDeclined(result.error)) return;
       showFailure();
 
       return;

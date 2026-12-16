@@ -3,11 +3,17 @@ import type { Context } from "hono";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it, vi } from "vitest";
 
-import { core_admin_sessions } from "@/database/admins";
+import { core_admin_permissions, core_admin_sessions } from "@/database/admins";
+import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { core_sessions } from "@/database/sessions";
 import { core_users, core_users_secondary_roles } from "@/database/users";
 import { adminSessionCacheKey, sessionCacheKey } from "@/models/session-cache";
+import {
+  adminSessionRows,
+  STALE_ADMIN_SESSION,
+  useRecentAdminSession,
+} from "@/tests/admin-session";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
@@ -37,7 +43,7 @@ const userKey = (userId: number) =>
 const adminKey = (userId: number) =>
   adminSessionCacheKey(session(userId).token, session(userId).deviceId);
 
-const harness = async () => {
+const harness = async ({ staffRole = false }: { staffRole?: boolean } = {}) => {
   const cache = createTestCache();
   await grantStaffPermissions(cache, {
     permissions: ROOT_STAFF_PERMISSIONS,
@@ -74,7 +80,26 @@ const harness = async () => {
       core_sessions,
       [session(PRIMARY_HOLDER), session(SECONDARY_HOLDER), session(BYSTANDER)],
     ],
-    [core_admin_sessions, [session(SECONDARY_HOLDER)]],
+    [
+      core_admin_sessions,
+      [session(SECONDARY_HOLDER), ...adminSessionRows(CALLER.id)],
+    ],
+    [
+      core_admin_permissions,
+      staffRole
+        ? [
+            {
+              id: 30,
+              permissions: [],
+              protected: false,
+              roleId: DOOMED_ROLE,
+              unrestricted: false,
+              userId: null,
+            },
+          ]
+        : [],
+    ],
+    [core_moderators_permissions, []],
   ]);
 
   const app = new OpenAPIHono();
@@ -85,12 +110,14 @@ const harness = async () => {
     c.set("events", {
       emit: vi.fn(async () => Promise.resolve()),
     } as unknown as Context["var"]["events"]);
+    useRecentAdminSession(c);
     await next();
   });
   app.openapi(deleteRoleAdminRoute.route, deleteRoleAdminRoute.handler);
 
-  const remove = async () =>
+  const remove = async (headers: Record<string, string> = {}) =>
     await app.request(`/${DOOMED_ROLE}?moveToRoleId=${MEMBER_ROLE}`, {
+      headers,
       method: "DELETE",
     });
 
@@ -130,5 +157,27 @@ describe("DELETE /admin/roles/{id} - session caches", () => {
     expect(h.memory.rows(core_roles).some(row => row.id === DOOMED_ROLE)).toBe(
       false,
     );
+  });
+});
+
+describe("DELETE /admin/roles/{id} - recent confirmation", () => {
+  it("asks before deleting a role that makes its members staff, and deletes nothing", async () => {
+    const h = await harness({ staffRole: true });
+
+    const response = await h.remove(STALE_ADMIN_SESSION);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "ADMIN_REAUTH_REQUIRED",
+    });
+    expect(h.memory.rows(core_roles).map(role => role.id)).toContain(
+      DOOMED_ROLE,
+    );
+  });
+
+  it("deletes an ordinary role without asking", async () => {
+    const h = await harness();
+
+    expect((await h.remove(STALE_ADMIN_SESSION)).status).toBe(200);
   });
 });

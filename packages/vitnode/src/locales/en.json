@@ -3936,6 +3936,11 @@
           "deletion_scheduled": "Scheduled an account for deletion",
           "deletion_cancelled": "Cancelled an account deletion"
         },
+        "admin_session": {
+          "reauthenticated": "Confirmed identity for sensitive changes",
+          "reauth_failed": "Failed to confirm identity",
+          "reauth_required": "Asked to confirm identity"
+        },
         "settings": {
           "updated": "Updated settings"
         },
@@ -5009,6 +5014,40 @@
           "load_error": "Could not load the update list. The Plugins page still shows every result.",
           "open_plugins": "Open Plugins"
         }
+      },
+      "reauth": {
+        "title": "Confirm it's you",
+        "desc": "This change needs a recent sign-in. Confirm your identity to continue. Nothing has been changed yet.",
+        "change": "Change: {action}",
+        "target": "Target: #{id}",
+        "actions": {
+          "staff": "staff permissions",
+          "roles": "a staff role",
+          "user_password": "set a new password for a user",
+          "user_passkey": "remove a user's passkey",
+          "user_sso": "disconnect a user's sign-in provider",
+          "user_verify_email": "verify a user's email address",
+          "user_delete": "delete an account",
+          "user_devices": "sign a user out of every device",
+          "user_update": "change a user's roles or email",
+          "notifications_delete": "delete every notification",
+          "activity_export": "export Activity Logs",
+          "other": "a sensitive change"
+        },
+        "password": "Your password",
+        "password_required": "Enter your password",
+        "confirm_password": "Confirm with password",
+        "use_passkey": "Use a passkey",
+        "or": "or",
+        "failed": "That didn't work. Check your password, or try your passkey again.",
+        "passkey_cancelled": "The passkey prompt was closed before it finished.",
+        "passkey_unsupported": "This browser can't use passkeys here.",
+        "throttled": "Too many attempts. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+        "no_method": "Your account has no password or passkey to confirm with. Add one in your account settings, or ask another administrator to make this change.",
+        "expired": "Your AdminCP session has ended. Sign in again to make this change.",
+        "apply_title": "Identity confirmed",
+        "apply_desc": "Apply the change now? Your current permissions are checked again before anything is saved.",
+        "apply": "Apply change"
       }
     },
     "advanced": {

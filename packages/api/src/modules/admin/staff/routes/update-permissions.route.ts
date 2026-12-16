@@ -7,6 +7,7 @@ import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 import { buildRoute } from "@/builders";
 import { core_admin_permissions } from "@/database/admins";
 import { core_moderators_permissions } from "@/database/moderators";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { auditDiff } from "@/lib/audit/diff";
 import {
   staffEntryAuditLabel,
@@ -150,6 +151,8 @@ export const updatePermissionsStaffAdminRoute = buildRoute({
       },
       requested: { unrestricted, permissions },
     });
+
+    await assertRecentAdminAuth(c);
 
     const sanitized: PermissionsStaffArgs[] = unrestricted
       ? []

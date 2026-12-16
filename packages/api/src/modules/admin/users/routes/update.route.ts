@@ -6,6 +6,7 @@ import { core_languages } from "@/database/languages";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
 import { userUpdatedEvent } from "@/events/users";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { canonicalizeEmail } from "@/lib/email-canonical";
@@ -23,6 +24,7 @@ import {
 } from "@/lib/user-personal-information";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { isStaffRole } from "@/modules/admin/roles/lib/assert-manage-admin-role";
 
 import {
   assertCanAssignRoles,
@@ -337,6 +339,32 @@ export const updateUserAdminRoute = buildRoute({
               .from(core_users_secondary_roles)
               .where(eq(core_users_secondary_roles.userId, user.id))
           ).map(row => row.roleId);
+
+    // A confirmation of identity only for the changes that matter: a role
+    // change that grants or ends staff access (primary or secondary), or a new
+    // email address, which is where account recovery goes. Routine profile
+    // edits go straight through.
+    const changedRoleIds = new Set<number>();
+    if (body.roleId !== undefined && body.roleId !== user.roleId) {
+      changedRoleIds.add(body.roleId).add(user.roleId);
+    }
+    if (secondaryRoleIds !== undefined) {
+      const before = new Set(previousSecondaryRoleIds);
+      const after = new Set(secondaryRoleIds);
+      for (const roleId of before)
+        if (!after.has(roleId)) changedRoleIds.add(roleId);
+      for (const roleId of after)
+        if (!before.has(roleId)) changedRoleIds.add(roleId);
+    }
+    const privilegedRoleChange = (
+      await Promise.all(
+        [...changedRoleIds].map(async roleId => await isStaffRole(c, roleId)),
+      )
+    ).some(Boolean);
+    const emailChange =
+      values.email !== undefined &&
+      values.email !== canonicalizeEmail(user.email);
+    if (privilegedRoleChange || emailChange) await assertRecentAdminAuth(c);
 
     // The role writes, the profile write and their audit entry commit together:
     // a role change is exactly what an audit trail is for.

@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/empty";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { AdminUserDevice } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -142,6 +143,7 @@ export const UserDevicesCard = ({
   const revokeDevice = async (device: AdminUserDevice) => {
     const result = await revokeAdminUserDevice(user.id, device.publicId);
     if ("error" in result) {
+      if (isAdminReauthDeclined(result.error)) return;
       showFailure();
 
       return;
@@ -155,6 +157,7 @@ export const UserDevicesCard = ({
   const signOutAll = async () => {
     const result = await revokeAdminUserDevices(user.id);
     if ("error" in result) {
+      if (isAdminReauthDeclined(result.error)) return false;
       showFailure();
 
       return false;

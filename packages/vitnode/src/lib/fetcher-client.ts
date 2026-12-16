@@ -8,6 +8,7 @@ import type {
   ResponseFor,
 } from "./fetcher/types";
 
+import { withAdminReauth } from "./fetcher/admin-reauth";
 import { coreFetcher } from "./fetcher/core";
 import { isRateLimited, notifyRateLimited } from "./fetcher/rate-limit";
 import { rawApiFetch } from "./fetcher/raw";
@@ -43,7 +44,10 @@ export type FetcherClientOptions = Omit<
  * TanStack Start uses `fetcher` from `@vitnode/core/tanstack/fetcher`.
  *
  * Sends `credentials: "include"` (the API may live on another origin) and
- * dispatches a `vitnode:rate-limit` window event on a `429`.
+ * dispatches a `vitnode:rate-limit` window event on a `429`. An AdminCP
+ * request refused with `ADMIN_REAUTH_REQUIRED` opens the AdminCP confirmation
+ * dialog, when one is mounted, and is sent once more only after the
+ * administrator confirms their identity and approves the change.
  *
  * Resolves with the `Response` for every status except `500` - check `res.ok`
  * or `res.status` before reading the body; any other `4xx` or `5xx` is also
@@ -74,17 +78,35 @@ export async function fetcherClient<
     additionalHeaders[CAPTCHA_TOKEN_HEADER] = captchaToken;
   }
 
-  const response = await coreFetcher<P, M, Path, Method>({
-    additionalHeaders,
-    args,
-    formData,
-    method,
-    module,
-    options: { credentials: "include", ...options },
-    path,
-    plugin,
-    withPagination,
-  } as FetcherCall<P, M, Path, Method, FetcherRequestOptions>);
+  const send = async () =>
+    await coreFetcher<P, M, Path, Method>({
+      additionalHeaders,
+      args,
+      formData,
+      method,
+      module,
+      options: { credentials: "include", ...options },
+      path,
+      plugin,
+      withPagination,
+    } as FetcherCall<P, M, Path, Method, FetcherRequestOptions>);
+
+  // A sensitive AdminCP change refused for want of a recent confirmation is
+  // confirmed in the AdminCP dialog and sent once more; anything else passes
+  // straight through.
+  const response = (
+    module.startsWith("admin")
+      ? await withAdminReauth(send, () => ({
+          method,
+          module,
+          params:
+            (args as undefined | { params?: Record<string, unknown> })
+              ?.params ?? {},
+          path,
+          plugin,
+        }))
+      : await send()
+  ) as Awaited<ReturnType<typeof send>>;
 
   if (isRateLimited(response)) {
     notifyRateLimited(response);

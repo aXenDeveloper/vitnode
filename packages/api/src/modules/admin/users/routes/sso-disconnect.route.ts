@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { SsoConnectionModel } from "@/models/sso-connection";
 import {
@@ -58,6 +59,7 @@ export const disconnectUserSsoAdminRoute = buildRoute({
     }
 
     await assertCanEditAdminTarget(c, userId);
+    await assertRecentAdminAuth(c);
 
     try {
       await new SsoConnectionModel(c).disconnect({ providerId, userId });

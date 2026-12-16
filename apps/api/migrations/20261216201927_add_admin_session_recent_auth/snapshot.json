@@ -1,0 +1,124 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1daaca21-77f3-4440-a215-e3c80785ba39",
+  "prevIds": [
+    "82c81396-8252-4da6-824b-116f85e2b2f5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_admin_sessions",
+        "lastAuthenticatedAt"
+      ],
+      "writes": [
+        "s|col|public.core_admin_sessions.lastAuthenticatedAt",
+        "n|col|public.core_admin_sessions.lastAuthenticatedAt",
+        "e|col|public.core_admin_sessions.lastAuthenticatedAt"
+      ],
+      "reads": [
+        "n|tbl|public.core_admin_sessions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_users_passkey_challenges",
+        "adminSessionId"
+      ],
+      "writes": [
+        "s|col|public.core_users_passkey_challenges.adminSessionId",
+        "n|col|public.core_users_passkey_challenges.adminSessionId",
+        "e|col|public.core_users_passkey_challenges.adminSessionId"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_passkey_challenges",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_users_passkey_challenges"
+      ],
+      "writes": [
+        "s|fk|public.core_users_passkey_challenges.core_users_passkey_challenges_sgr6Ye2ouShV_fkey",
+        "n|fk|public.core_users_passkey_challenges.core_users_passkey_challenges_sgr6Ye2ouShV_fkey",
+        "e|fk|public.core_users_passkey_challenges.core_users_passkey_challenges_sgr6Ye2ouShV_fkey",
+        "n|con|public.core_users_passkey_challenges.core_users_passkey_challenges_sgr6Ye2ouShV_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_users_passkey_challenges",
+        "n|sch|public",
+        "n|tbl|public.core_admin_sessions",
+        "n|sch|public",
+        "n|col|public.core_users_passkey_challenges.adminSessionId",
+        "n|col|public.core_admin_sessions.id",
+        "e|uniqueness|public.core_admin_sessions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_admin_sessions",
+        "name": "lastAuthenticatedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_passkey_challenges",
+        "name": "adminSessionId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_users_passkey_challenges",
+        "name": "core_users_passkey_challenges_sgr6Ye2ouShV_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "adminSessionId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_admin_sessions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

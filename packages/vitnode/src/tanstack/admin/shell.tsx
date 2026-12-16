@@ -16,6 +16,7 @@ import { AdminUpdateNavBadges } from "@/views/admin/layouts/sidebar/nav/update-n
 import { SidebarAdminContent } from "@/views/admin/layouts/sidebar/sidebar-content";
 import { AdminSidebarToggle } from "@/views/admin/layouts/sidebar/sidebar-toggle";
 import { AdminUpdateSecurityPill } from "@/views/admin/layouts/update-security-pill";
+import { AdminReauthHost } from "@/views/admin/reauth/reauth-host";
 
 import { RouteMessages } from "../i18n/route-messages";
 import { RouteGuardPending } from "../pending/guard-pending";
@@ -49,6 +50,7 @@ export const AdminShellContent = ({
     <RouteMessages namespaces={namespaces}>
       <AdminPermissionsProvider>
         <AdminSessionGuard />
+        <AdminReauthHost />
         <AdminNavProvider
           dashboardWidgets={nav?.dashboardWidgets}
           declarations={nav?.declarations}

@@ -19,6 +19,7 @@ import { Avatar } from "@/components/avatar";
 import { AsyncPicker } from "@/components/form/common/async-picker";
 import { resolveRoleName } from "@/components/role-name";
 import { Button } from "@/components/ui/button";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { SelectableCard } from "../selectable-card";
 
@@ -63,6 +64,7 @@ export const CreateStaffFormContent = ({
     const result = await onCreate({ type, ...payload });
 
     if ("error" in result) {
+      if (isAdminReauthDeclined(result.error)) return;
       setIsLoading(false);
       // `409` is the one refusal with a cause worth naming: that role or user is
       // already in this staff group, and the fix is to edit the existing entry.

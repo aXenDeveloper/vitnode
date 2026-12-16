@@ -7,6 +7,7 @@ import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { useDialog } from "@/components/ui/dialog";
+import { isAdminReauthDeclined } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { UserDeleteCardProps } from "./user-delete-card";
 
@@ -57,6 +58,7 @@ export const UserDeleteForm = ({
       onSubmit={async ({ immediately }) => {
         const result = await onDelete({ immediately });
         if (isAdminMutationError(result)) {
+          if (isAdminReauthDeclined(result.error)) return;
           onFailure(result.error.status);
 
           return;

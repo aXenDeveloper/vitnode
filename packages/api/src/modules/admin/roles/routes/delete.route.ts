@@ -6,6 +6,7 @@ import { core_languages_words } from "@/database/languages";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
 import { roleDeletedEvent } from "@/events/roles";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { roleAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
@@ -16,6 +17,7 @@ import { assertCanAssignPrimaryRole } from "@/modules/admin/users/lib/assert-edi
 import {
   assertCanManageAdminRole,
   assertCanRemoveRoleStaffEntries,
+  isStaffRole,
 } from "../lib/assert-manage-admin-role";
 
 export const deleteRoleAdminRoute = buildRoute({
@@ -134,6 +136,15 @@ export const deleteRoleAdminRoute = buildRoute({
       }
 
       await assertCanAssignPrimaryRole(c, targetRoleId);
+    }
+
+    // Removing a staff role ends someone's staff access; moving its members
+    // into a staff role grants it. Either is a privileged change.
+    if (
+      (await isStaffRole(c, roleId)) ||
+      (targetRoleId !== null && (await isStaffRole(c, targetRoleId)))
+    ) {
+      await assertRecentAdminAuth(c);
     }
 
     const label = await roleAuditLabel(c, roleId);

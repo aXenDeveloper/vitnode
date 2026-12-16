@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { writeAuditLogBestEffort } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { revokeSessions } from "@/models/session-revoke";
@@ -44,6 +45,7 @@ export const revokeUserDevicesAdminRoute = buildRoute({
     if (userId === null) return c.json(USER_NOT_FOUND, 404);
 
     await assertCanEditAdminTarget(c, userId);
+    await assertRecentAdminAuth(c);
 
     await revokeSessions(c, { userId });
     await writeAuditLogBestEffort(c, {

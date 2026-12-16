@@ -16,10 +16,11 @@ Customize session parameters in `apps/api/src/vitnode.api.config.ts`:
 import { buildApiConfig } from "@vitnode/api/vitnode.config"
 
 export const vitNodeApiConfig = buildApiConfig({
-  // [!code ++:6]
+  // [!code ++:7]
   authorization: {
     cookieExpires: 1000 * 60 * 60 * 24 * 30, // 30 days for public users
     adminCookieExpires: 1000 * 60 * 30, // sign staff out after 30 idle minutes
+    adminSessionMaxAgeMs: 1000 * 60 * 60 * 8, // and 8 hours after sign-in
     cookieDomain: ".yourdomain.com", // Optional cross-subdomain sharing
   },
 })
@@ -32,7 +33,7 @@ export const vitNodeApiConfig = buildApiConfig({
 | Session | Cookie name | Default lifetime | Table | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
 | **Public session** | `vitnode_auth` | 90 days | `core_sessions` | Frontend member authentication |
-| **Admin session** | `vitnode_auth_admin` | 1 hour of inactivity | `core_admin_sessions` | High-privilege AdminCP access |
+| **Admin session** | `vitnode_auth_admin` | 15 minutes of inactivity, 8 hours at most | `core_admin_sessions` | High-privilege AdminCP access |
 | **Known device** | `vitnode_device` | 1 year | `core_sessions_known_devices` | Device authorization tracking |
 
 <Callout type="info" title="Sessions are isolated">
@@ -45,12 +46,53 @@ export const vitNodeApiConfig = buildApiConfig({
 
 The AdminCP is the keys to the kingdom, so its session is deliberately short-lived. Staff are asked to sign in again when:
 
-- **They go quiet for an hour.** Every AdminCP request pushes the expiry an hour ahead, so an admin who keeps working is never interrupted. Leave the tab alone for an hour and it signs itself out and lands on the sign-in page, with a toast explaining why. Tune the window with `adminCookieExpires`.
+- **They go quiet for 15 minutes.** Every AdminCP request pushes the expiry 15 minutes ahead. Leave the tab alone that long and it signs itself out and lands on the sign-in page, with a toast explaining why. Tune the window with `adminCookieExpires`.
+- **Eight hours pass since they signed in.** Activity never extends an AdminCP session past `adminSessionMaxAgeMs` from its sign-in, so even an administrator who keeps working signs in again. Background reads such as the session check (`?passive=true`) never extend anything.
 - **They close every AdminCP tab for an hour.** Open AdminCP tabs keep a heartbeat going. Open the AdminCP again more than an hour after the last tab was closed and VitNode ends the old session instead of letting it back in. A page reload, or opening one more AdminCP tab while another is still open, is not affected. This check is skipped when `cookieDomain` is set: a browser can only see tabs on its own origin, so an AdminCP tab open on another subdomain would look closed.
 - **They close the browser.** The `vitnode_auth_admin` cookie has no expiry date, so the browser drops it when it shuts down.
 
 <Callout type="info" title="Leaving the AdminCP counts as closing it">
   Moving from the AdminCP to the public site in your only AdminCP tab stops the heartbeat. Come back within an hour and you are still signed in; any later and you sign in again. Background tabs the browser throttles or freezes count as open for the same hour.
+</Callout>
+
+---
+
+## Confirm identity before sensitive changes
+
+A valid AdminCP session is not enough for the changes that hand out or take away access. For these, the administrator must have signed in, or confirmed their identity, within the last 5 minutes (`adminRecentAuthMs`) on the same AdminCP session:
+
+| Area | Changes that ask for a confirmation |
+| :--- | :--- |
+| Staff | Adding, changing or removing an administrator or moderator permission entry |
+| Roles | Editing or deleting a role that makes its members staff, or deleting a role whose members move into one |
+| Users | A primary or secondary role change that grants or ends staff access, a new email address, setting a password, removing a passkey, disconnecting an SSO provider, manually verifying an email address, deleting or scheduling deletion of an account, signing out every device |
+| Notifications | Deleting every member's notifications |
+| Activity Logs | Exporting the logs as CSV |
+
+When the last confirmation is older, the API writes nothing and answers `403` with `{ "code": "ADMIN_REAUTH_REQUIRED", "methods": ["password", "passkey"] }`. The AdminCP keeps the form as it was and opens a dialog: the administrator enters their password or uses one of their passkeys, then chooses **Apply change**, and the same change is sent once more. Permissions and every other rule are checked again at that point. Cancelling saves nothing and shows no error. A confirmation counts for the whole session for 5 minutes, so several changes in a row ask once.
+
+- Activity on the page never counts as a confirmation, and neither does a public sign-in or SSO.
+- The confirmation grants no permission. An administrator without permission for a change is refused before being asked to confirm.
+- A confirmation never starts, extends or restarts a session. It is bound to the session that asked for it, and a passkey challenge is single-use and expires after 2 minutes.
+- Five failed confirmations within 15 minutes pause further attempts for that administrator, with `429` and `Retry-After`. Attempts also count toward the [rate limiter](/docs/dev/advanced/rate-limiter)'s `auth` budget.
+- Successful, failed and required confirmations appear in the [Activity Logs](/docs/dev/audit-logs).
+
+The endpoints are `POST /api/@vitnode/core/admin/reauth/password` (`{ password }`), `POST .../admin/reauth/passkey/options` and `POST .../admin/reauth/passkey/verify` (`{ response }`). Each answers `{ freshUntil }` on success, or `403 { "code": "ADMIN_REAUTH_FAILED" }`.
+
+To protect a route of your own, call `assertRecentAdminAuth(c)` from `@vitnode/api/lib/admin-recent-auth` after the route's permission and target checks and before its first write:
+
+```ts title="plugins/your-plugin/src/api/modules/admin/routes/rotate-key.route.ts"
+import { assertRecentAdminAuth } from "@vitnode/api/lib/admin-recent-auth";
+
+handler: async c => {
+  // ...validate the input and load the target first
+  await assertRecentAdminAuth(c);
+  // ...then write
+},
+```
+
+<Callout type="warn" title="Upgrading from 1 hour idle sessions">
+  The idle timeout dropped from one hour to 15 minutes, and sessions now end 8 hours after sign-in. An explicit `adminCookieExpires` is still honored, but never beyond `adminSessionMaxAgeMs`. Sessions that were open before the upgrade have no recorded confirmation, so their first sensitive change asks for one.
 </Callout>
 
 ---
@@ -115,8 +157,18 @@ The rules are per-provider, because they are only true per-provider:
       type: "number",
     },
     adminCookieExpires: {
-      default: "1 hour",
-      description: "How long an AdminCP session survives without any AdminCP activity, in milliseconds. Each request extends it.",
+      default: "15 minutes",
+      description: "How long an AdminCP session survives without any AdminCP activity, in milliseconds. Each request extends it, never past adminSessionMaxAgeMs. Between 1 minute and 7 days, or the API refuses to start.",
+      type: "number",
+    },
+    adminSessionMaxAgeMs: {
+      default: "8 hours",
+      description: "The absolute lifetime of an AdminCP session from sign-in, in milliseconds. Activity never extends it. Between 5 minutes and 7 days.",
+      type: "number",
+    },
+    adminRecentAuthMs: {
+      default: "5 minutes",
+      description: "How long a sign-in or a confirmation of identity counts as recent for sensitive AdminCP changes, in milliseconds. Between 30 seconds and 1 hour, never longer than the session.",
       type: "number",
     },
     cookieSecure: {

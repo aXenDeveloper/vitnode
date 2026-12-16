@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { AUDIT_PERMISSIONS, canAdminAudit } from "@/lib/audit/access";
 import { AUDIT_EXPORT_MAX_ROWS } from "@/lib/audit/const";
 import { toCsv } from "@/lib/audit/csv";
@@ -23,6 +24,8 @@ export const exportActivityLogsAdminRoute = buildRoute({
     },
   },
   handler: async c => {
+    // A copy of the history leaving the system: confirm who is taking it.
+    await assertRecentAdminAuth(c);
     const filters = c.req.valid("query");
     const sensitive = await canAdminAudit(c, AUDIT_PERMISSIONS.viewSensitive);
     const rows = await exportAuditLogs(c, {

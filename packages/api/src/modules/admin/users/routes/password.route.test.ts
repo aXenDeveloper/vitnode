@@ -16,6 +16,11 @@ import {
 } from "@/events/users";
 import { PasswordModel } from "@/models/password";
 import { adminSessionCacheKey, sessionCacheKey } from "@/models/session-cache";
+import {
+  adminSessionRows,
+  STALE_ADMIN_SESSION,
+  useRecentAdminSession,
+} from "@/tests/admin-session";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
@@ -76,7 +81,10 @@ const harness = async ({
         session(3, OTHER_ID, 12),
       ],
     ],
-    [core_admin_sessions, [session(4, TARGET_ID, 10)]],
+    [
+      core_admin_sessions,
+      [session(4, TARGET_ID, 10), ...adminSessionRows(EDITOR.id)],
+    ],
     [
       core_moderators_permissions,
       targetIsModerator
@@ -107,6 +115,7 @@ const harness = async ({
     } as unknown as EnvVariablesVitNode["core"]);
     c.set("db", memory.db as unknown as Context["var"]["db"]);
     c.set("events", { emit } as unknown as Context["var"]["events"]);
+    useRecentAdminSession(c);
     await next();
   });
   app.openapi(
@@ -114,10 +123,14 @@ const harness = async ({
     setPasswordUserAdminRoute.handler,
   );
 
-  const put = async (userId: number | string, password: string) =>
+  const put = async (
+    userId: number | string,
+    password: string,
+    headers: Record<string, string> = {},
+  ) =>
     await app.request(`/${userId}/password`, {
       body: JSON.stringify({ password }),
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       method: "PUT",
     });
 
@@ -127,8 +140,12 @@ const harness = async ({
   const sessionUserIds = () =>
     memory.rows(core_sessions).map(row => row.userId);
 
+  // The editor's own AdminCP session is not what these tests watch.
   const adminSessionUserIds = () =>
-    memory.rows(core_admin_sessions).map(row => row.userId);
+    memory
+      .rows(core_admin_sessions)
+      .map(row => row.userId)
+      .filter(userId => userId !== EDITOR.id);
 
   return {
     adminSessionUserIds,
@@ -235,5 +252,21 @@ describe("PUT /admin/users/{id}/password", () => {
 
     expect(response.status).toBe(400);
     expect(h.storedHash(TARGET_ID)).toBe(OLD_HASH);
+  });
+});
+
+describe("PUT /admin/users/{id}/password - recent confirmation", () => {
+  it("asks first, and changes, revokes and emits nothing", async () => {
+    const h = await harness({ editor: [CAN_EDIT] });
+
+    const response = await h.put(TARGET_ID, NEW_PASSWORD, STALE_ADMIN_SESSION);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "ADMIN_REAUTH_REQUIRED",
+    });
+    expect(h.storedHash(TARGET_ID)).toBe(OLD_HASH);
+    expect(h.sessionUserIds()).toContain(TARGET_ID);
+    expect(h.emit).not.toHaveBeenCalled();
   });
 });

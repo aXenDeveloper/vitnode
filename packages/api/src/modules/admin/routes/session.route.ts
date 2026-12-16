@@ -45,7 +45,14 @@ export const sessionAdminRoute = buildRoute({
                 ),
               }),
               vitnode_version: z.string(),
+              // When the session ends: the earliest of the idle timeout and
+              // the absolute lifetime. Activity moves only the first.
               expiresAt: z.date(),
+              // The absolute end, which no activity moves.
+              absoluteExpiresAt: z.date(),
+              // Until when a sensitive change needs no confirmation of
+              // identity; `null` when one is needed now.
+              recentAuthUntil: z.date().nullable(),
               signOutWhenTabsClose: z.boolean(),
             }),
           },
@@ -59,8 +66,8 @@ export const sessionAdminRoute = buildRoute({
   },
   handler: async c => {
     const user = c.get("admin")?.user;
-    const expiresAt = c.get("adminSessionExpiresAt");
-    if (!(user && expiresAt)) throw new HTTPException(403);
+    const session = c.get("adminSession");
+    if (!(user && session)) throw new HTTPException(403);
 
     const permissions = await resolveStaffPermissions(c, {
       type: "admin",
@@ -71,7 +78,12 @@ export const sessionAdminRoute = buildRoute({
       user,
       permissions,
       vitnode_version: manifest.version,
-      expiresAt,
+      expiresAt: session.expiresAt,
+      absoluteExpiresAt: session.absoluteExpiresAt,
+      recentAuthUntil:
+        session.freshUntil && session.freshUntil.getTime() > Date.now()
+          ? session.freshUntil
+          : null,
       signOutWhenTabsClose:
         c.get("core").authorization.cookieDomain === undefined,
     });

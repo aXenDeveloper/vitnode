@@ -106,6 +106,8 @@ export const createSoftwareAuthenticator = ({
 
   return {
     credentialId: id,
+    /** The COSE public key as base64url, as `core_users_passkeys` stores it. */
+    publicKey: isoBase64URL.fromBuffer(cosePublicKey),
 
     setCounter: (value: number) => {
       counter = value;

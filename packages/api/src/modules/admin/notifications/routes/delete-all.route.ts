@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { deleteAllNotifications } from "@/models/notifications/danger";
 
 import {
@@ -22,6 +23,7 @@ export const deleteAllNotificationsRoute = buildRoute({
     ),
   },
   handler: async c => {
+    await assertRecentAdminAuth(c);
     const result = await deleteAllNotifications(c);
     await auditDanger(c, "all_deleted");
 

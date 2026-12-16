@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { buildRoute } from "@/builders";
 import { core_roles } from "@/database/roles";
 import { roleUpdatedEvent } from "@/events/roles";
+import { assertRecentAdminAuth } from "@/lib/admin-recent-auth";
 import { auditDiff } from "@/lib/audit/diff";
 import { multiLangAuditLabel, roleAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
@@ -13,7 +14,10 @@ import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { saveLanguageWords } from "@/lib/save-language-words";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 
-import { assertCanManageAdminRole } from "../lib/assert-manage-admin-role";
+import {
+  assertCanManageAdminRole,
+  isStaffRole,
+} from "../lib/assert-manage-admin-role";
 import {
   zodRoleEditorUploadKindsSchema,
   zodRoleEditOwnContentMinutesSchema,
@@ -121,6 +125,9 @@ export const updateRoleAdminRoute = buildRoute({
 
     // Editing a role that grants admin access requires the elevated permission.
     await assertCanManageAdminRole(c, { roleId, permission: "can_edit_admin" });
+    // A role that makes its members staff is a privilege, whatever field
+    // changes on it.
+    if (await isStaffRole(c, roleId)) await assertRecentAdminAuth(c);
 
     const values: Partial<typeof core_roles.$inferInsert> = {
       updatedAt: new Date(),
