@@ -4,9 +4,11 @@ import { buildRoute } from "@/builders";
 import { contentAnyIdSchema } from "@/content/ids";
 import { core_ai_translation_sources } from "@/database/ai";
 
+import { aiTranslationSourcesAccess } from "../lib/admin-access";
 import { assertCanEditContentItem } from "../lib/assert-can-edit-content-item";
 
 export const saveTranslationSourcesAdminRoute = buildRoute({
+  adminAccess: aiTranslationSourcesAccess("json"),
   route: {
     method: "put",
     description:

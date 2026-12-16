@@ -4,7 +4,10 @@ import { buildRoute } from "@/builders";
 import { zodAiRunBody } from "@/lib/ai/run.schema";
 import { AI_NDJSON_HEADERS, aiNdjsonStream } from "@/lib/ai/stream-response";
 
+import { aiAssistAccess } from "../lib/admin-access";
+
 export const assistStreamAiAdminRoute = buildRoute({
+  adminAccess: aiAssistAccess,
   route: {
     method: "post",
     description: "Stream a registered AI text action for the signed-in admin.",

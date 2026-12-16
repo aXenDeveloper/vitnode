@@ -70,10 +70,14 @@ const built = (definition: string) => {
   (globalThis.__vitnodeHandlerCalls ??= []).push(name);
   throw new Error(\`\${name} must not run\`);
 };
-const route = (method, path, permissions) => {
+const route = (method, path, permissions, access) => {
   const built = { route: { method, path }, handler: handler(\`\${method} \${path}\`) };
   if (permissions) {
     Object.defineProperty(built, Symbol.for("vitnode.route.staffPermissions"), { value: permissions });
+  }
+  const policy = access ?? (permissions?.admin ? { kind: "permission", permission: permissions.admin, version: 1 } : undefined);
+  if (policy) {
+    Object.defineProperty(built, Symbol.for("vitnode.route.adminAccess"), { value: policy });
   }
   return built;
 };
@@ -111,7 +115,7 @@ describe("vitnode doctor", () => {
 
     expect(code).toBe(0);
     expect(output).toContain(
-      "[OK] Staff permission guards (1 route with declared guards",
+      "[OK] AdminCP authorization (1 route with declared guards",
     );
     expect(output).toContain("[OK] Endpoints (1 route, no duplicates)");
     expect(output).toContain("[OK] Everything checked is fine");
@@ -130,7 +134,7 @@ describe("vitnode doctor", () => {
       "Run vitnode build in the plugin's folder (or pnpm build:plugins), then check again.",
     );
     expect(output).toContain(
-      "[BLOCKED] Staff permission guards (not run - Build output failed)",
+      "[BLOCKED] AdminCP authorization (not run - Build output failed)",
     );
     expect(errors).toContain("1 plugin with problems: @acme/notes");
   });
@@ -234,16 +238,13 @@ describe("vitnode doctor", () => {
     const { code, output } = await run("doctor");
 
     expect(code).toBe(1);
-    expect(output).toContain("[FAIL] Staff permission guards");
+    expect(output).toContain("[FAIL] AdminCP authorization");
     expect(output).toContain(message);
   });
 
-  it.each([
-    [[], 0],
-    [["--strict"], 1],
-  ])(
-    "warns on an unguarded /admin route: doctor %j exits %i",
-    async (flags, exitCode) => {
+  it.each([[[]], [["--strict"]]])(
+    "fails on an /admin route without a policy: doctor %j",
+    async flags => {
       source();
       built(
         `{ modules: [{ name: "admin", modules: [{ name: "notes", routes: [route("get", "/")] }] }] }`,
@@ -251,13 +252,25 @@ describe("vitnode doctor", () => {
 
       const { code, output } = await run("doctor", ...flags);
 
-      expect(code).toBe(exitCode);
-      expect(output).toContain("[WARN] Staff permission guards");
+      expect(code).toBe(1);
+      expect(output).toContain("[FAIL] AdminCP authorization");
       expect(output).toContain(
-        "GET /@acme/notes/admin/notes is under /admin but declares no adminStaffPermission, so any admin can call it.",
+        "GET /@acme/notes/admin/notes is under /admin but declares no AdminCP policy, so the API refuses to start.",
       );
     },
   );
+
+  it("passes an /admin route with a reviewed session policy", async () => {
+    source();
+    built(
+      `{ modules: [{ name: "admin", modules: [{ name: "notes", routes: [route("get", "/mine", undefined, { kind: "session", reason: "Your own notes", version: 1 })] }] }] }`,
+    );
+
+    const { code, output } = await run("doctor", "--strict");
+
+    expect(code).toBe(0);
+    expect(output).toContain("[OK] AdminCP authorization");
+  });
 
   it("skips the checks a plugin without an API has nothing for, without failing --strict", async () => {
     source({ api: false });
@@ -266,7 +279,7 @@ describe("vitnode doctor", () => {
 
     expect(code).toBe(0);
     expect(output).toContain(
-      "[SKIP] Staff permission guards (no API (no src/config.api.ts))",
+      "[SKIP] AdminCP authorization (no API (no src/config.api.ts))",
     );
     expect(output).toContain("[SKIP] API registration (no src/config.api.ts)");
     expect(output).toContain("[SKIP] App registration (no API to register)");

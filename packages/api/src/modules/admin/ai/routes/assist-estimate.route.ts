@@ -3,7 +3,10 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { zodAiRunBody } from "@/lib/ai/run.schema";
 
+import { aiAssistAccess } from "../lib/admin-access";
+
 export const estimateAiAdminRoute = buildRoute({
+  adminAccess: aiAssistAccess,
   route: {
     method: "post",
     description:

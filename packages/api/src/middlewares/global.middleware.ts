@@ -1,6 +1,7 @@
 import type { Context, Env, Next } from "hono";
 
 import { HTTPException } from "hono/http-exception";
+import { matchedRoutes } from "hono/route";
 
 import type { RegisteredContentType } from "@/content/registry";
 import type { RegisteredContentModel } from "@/content/server/model";
@@ -46,6 +47,7 @@ import { localeRoutingFromConfig } from "@/lib/i18n/locale-routing";
 import { buildApiMessagesSources } from "@/lib/i18n/sources";
 import { findActiveSuspension } from "@/lib/moderation/warnings/suspension";
 import { collectPersonalData } from "@/lib/personal-data";
+import { isAdminApiPath } from "@/lib/route-metadata";
 import { assertServiceSecretsForIntegrations } from "@/lib/service-secrets.server";
 import { resolvePersonalInformationFields } from "@/lib/user-personal-information";
 import { manifest as coreManifest } from "@/manifest";
@@ -906,8 +908,19 @@ export const globalMiddleware = ({
 };
 
 /**
+ * Whether a request reached an AdminCP route: one whose matched route
+ * template has an exact `admin` segment. The template, not the URL, so a
+ * public route whose dynamic value happens to be "admin" is not classified
+ * as one.
+ */
+export const isAdminRequest = (c: Context): boolean =>
+  matchedRoutes(c).some(
+    route => route.method !== "ALL" && isAdminApiPath(route.path),
+  );
+
+/**
  * Requires a valid admin session and sets `admin`. `VitNodeAPI` runs it for
- * every path containing `/admin/`; a passive request (`?passive=true`) reads
+ * every request {@link isAdminRequest} classifies; a passive request (`?passive=true`) reads
  * the session without extending it.
  *
  * @throws `HTTPException(403)` without a valid admin session.

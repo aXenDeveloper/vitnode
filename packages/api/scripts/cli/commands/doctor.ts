@@ -13,6 +13,7 @@ import type {
   ValidatedApi,
 } from "../plugins/validate";
 
+import { describeAdminRoutePolicyIssue } from "../../../src/lib/admin-route-policy";
 import { describeNestedRegistration } from "../../../src/lib/nested-registrations";
 import { isAdminApiPath } from "../../../src/lib/route-metadata";
 import { EXIT_CODE, UserError, ValidationError } from "../errors";
@@ -41,7 +42,7 @@ export interface DoctorOptions extends OutputOptions {
   strict?: boolean;
 }
 
-const PERMISSIONS_CHECK = "Staff permission guards";
+const PERMISSIONS_CHECK = "AdminCP authorization";
 const ENDPOINTS_CHECK = "Endpoints";
 const BACKGROUND_CHECK = "Background registrations";
 const METADATA_CHECKS = [PERMISSIONS_CHECK, ENDPOINTS_CHECK, BACKGROUND_CHECK];
@@ -53,7 +54,7 @@ const GUARD_OPTION = {
 
 const permissionsCheck = (
   id: string,
-  { permissionStaff, routes }: PluginApiMetadata,
+  { permissionStaff, policyIssues, routes }: PluginApiMetadata,
 ): PluginCheck => {
   const declares = (type: "admin" | "moderator", ref: InspectedPermissionRef) =>
     (permissionStaff[type][ref.module] ?? []).includes(ref.permission);
@@ -92,11 +93,23 @@ const permissionsCheck = (
           : `${label}: ${option} requires ${permission}, which ${id} does not declare in its defineStaffPermissions(manifest, { ${type} }).`,
       );
     }
-    if (isAdminApiPath(route.path) && route.admin === undefined) {
+    if (isAdminApiPath(route.path) && route.access === undefined) {
       unguarded.push(
-        `${label} is under /admin but declares no adminStaffPermission, so any admin can call it.`,
+        `${label} is under /admin but declares no AdminCP policy, so the API refuses to start. Add adminStaffPermission (e.g. staffPermissions.admin.<module>.<permission>), or adminAccess { kind: "root" | "session" | "custom" }.`,
       );
     }
+  }
+  // The mounted table catches what route metadata cannot: hand-registered
+  // handlers, duplicates, policies outside the admin tree. Undeclared routes
+  // already appear above.
+  for (const issue of policyIssues ?? []) {
+    if (
+      issue.problem === "undeclared" ||
+      issue.problem === "unknown_permission"
+    ) {
+      continue;
+    }
+    problems.push(describeAdminRoutePolicyIssue(issue));
   }
 
   const scope = `${plural(guarded, "route")} with declared guards; checks inside handlers or middleware not verified${
@@ -104,8 +117,10 @@ const permissionsCheck = (
       ? `; ${plural(foreign, "reference")} to other plugins' permissions not verified`
       : ""
   }`;
+  // An AdminCP route without a policy is an error, not a warning: the API
+  // refuses to start with one, so it fails without --strict too.
   const status: CheckStatus =
-    problems.length > 0 ? "error" : unguarded.length > 0 ? "warning" : "ok";
+    problems.length > 0 || unguarded.length > 0 ? "error" : "ok";
 
   return {
     details: [...problems, ...unguarded],

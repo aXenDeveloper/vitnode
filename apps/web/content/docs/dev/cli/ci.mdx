@@ -34,8 +34,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:plugins
       - run: pnpm --filter web exec vitnode plugin validate
+      - run: pnpm --filter web exec vitnode doctor --plain
       - run: pnpm --filter web exec vitnode build --plain
 ```
+
+`vitnode doctor` fails the job when an admin route has no [AdminCP policy](/docs/dev/plugins/api/admin-routes#choose-an-admincp-policy), and `vitnode build` refuses to build with one too, so a third-party plugin that is not ready stops the pipeline rather than the production start.
 
 `--filter web` runs `vitnode` in the `web` app's folder. Plugins are built first, because validation and the app build both read their `dist` output.
 

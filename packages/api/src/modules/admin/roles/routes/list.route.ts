@@ -69,6 +69,17 @@ const rolesAdminListSchema = z.object({
 });
 
 export const listRolesAdminRoute = buildRoute({
+  adminAccess: {
+    // Roles feed pickers on the users, staff and roles screens, so any of
+    // their readers may list them; see assertCanListRoles.
+    authorize: async c => {
+      await assertCanListRoles(c);
+
+      return true;
+    },
+    id: "roles.list",
+    kind: "custom",
+  },
   route: {
     method: "get",
     description: "Get list of all roles (Admin only)",

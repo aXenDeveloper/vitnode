@@ -161,7 +161,8 @@ export const resolveStaffPermissions = async (
 };
 
 /** The user's role ids - primary and secondary - in one query, or `null`. */
-const findStaffUserRoleIds = async (
+/** The user's primary and secondary role ids, or `null` for no such user. */
+export const findStaffUserRoleIds = async (
   c: Context,
   userId: number,
 ): Promise<null | number[]> => {

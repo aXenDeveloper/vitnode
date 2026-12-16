@@ -17,13 +17,15 @@ const ABSOLUTE_AT = new Date("2026-09-29T18:00:00.000Z");
 const readSession = async ({
   cookieDomain,
   freshUntil = null,
+  permissions = ROOT_STAFF_PERMISSIONS,
 }: {
   cookieDomain: string | undefined;
   freshUntil?: Date | null;
+  permissions?: Parameters<typeof grantStaffPermissions>[1]["permissions"];
 }) => {
   const cache = createTestCache();
   await grantStaffPermissions(cache, {
-    permissions: ROOT_STAFF_PERMISSIONS,
+    permissions,
     userId: 7,
   });
   const app = new OpenAPIHono();
@@ -99,6 +101,16 @@ describe("admin session", () => {
       "user",
       "vitnode_version",
     ]);
+  });
+
+  it("answers an administrator with no permissions at all", async () => {
+    const { body, status } = await readSession({
+      cookieDomain: undefined,
+      permissions: [],
+    });
+
+    expect(status).toBe(200);
+    expect(body.permissions).toMatchObject({ permissions: [], root: false });
   });
 
   it("ends with the last AdminCP tab when its cookie is host-only", async () => {

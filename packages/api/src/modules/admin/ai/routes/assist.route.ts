@@ -5,7 +5,10 @@ import {
   zodAiRunResponse,
 } from "@/lib/ai/run.schema";
 
+import { aiAssistAccess } from "../lib/admin-access";
+
 export const assistAiAdminRoute = buildRoute({
+  adminAccess: aiAssistAccess,
   route: {
     method: "post",
     description: "Run a registered AI action for the signed-in admin.",

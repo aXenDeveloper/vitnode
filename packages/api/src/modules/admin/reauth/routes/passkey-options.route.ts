@@ -10,6 +10,10 @@ import {
 import { noStore, REAUTH_ERROR_RESPONSES, throttledResponse } from "../lib";
 
 export const reauthPasskeyOptionsAdminRoute = buildRoute({
+  adminAccess: {
+    kind: "session",
+    reason: "An administrator confirms their own identity on their own session",
+  },
   route: {
     method: "post",
     description:

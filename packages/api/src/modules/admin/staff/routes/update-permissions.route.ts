@@ -19,6 +19,7 @@ import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { manifest } from "@/manifest";
 
 import { sanitizeStaffGrants } from "../lib/scoped-grants";
+import { staffEntryAccess } from "../lib/staff-entry-access";
 import {
   assertNotOwnStaffEntry,
   assertStaffAssignableRole,
@@ -37,6 +38,7 @@ const tableByType = {
 } as const;
 
 export const updatePermissionsStaffAdminRoute = buildRoute({
+  adminAccess: staffEntryAccess("staff.update-entry", "can_edit"),
   route: {
     method: "patch",
     description: "Update the granted permissions of a staff entry (Admin only)",

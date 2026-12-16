@@ -13,6 +13,7 @@ import {
   createBlockRegistry,
   setDefaultBlockRegistry,
 } from "@/blocks/registry";
+import { assertAdminRoutePolicies } from "@/lib/admin-route-policy-startup";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { createCacheClient } from "@/lib/cache-client";
 import { clientIpMiddleware } from "@/lib/client-ip";
@@ -41,6 +42,7 @@ import { bodyLimitMiddleware } from "./middlewares/body-limit.middleware";
 import {
   globalAdminMiddleware,
   globalMiddleware,
+  isAdminRequest,
 } from "./middlewares/global.middleware";
 import {
   exposeRateLimitHeaders,
@@ -281,7 +283,7 @@ export function VitNodeAPI({
   );
   app.use("*", rateLimiter.identified);
   app.use(async (c, next) => {
-    if (c.req.path.includes("/admin/")) {
+    if (isAdminRequest(c)) {
       return await globalAdminMiddleware()(c, next);
     }
 
@@ -324,6 +326,10 @@ export function VitNodeAPI({
   } else {
     void registerCron();
   }
+
+  // Before anything is served, every AdminCP route must declare a policy.
+  // Checked once over the installed tree, with the full permission catalog.
+  assertAdminRoutePolicies(plugins);
 
   plugins.map(root => {
     app.route(`/${root.pluginId}`, root.hono);

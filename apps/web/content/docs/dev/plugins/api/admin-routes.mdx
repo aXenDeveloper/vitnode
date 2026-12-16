@@ -128,6 +128,60 @@ It appends `"can_delete"` to `notes: [...]` in `src/staff-permissions.ts`, adds 
 
 To try the guard, reuse the `CheckNotes` button from [Generate an endpoint](/docs/dev/plugins/api/generate-route#call-it-from-a-page) with the call the generator printed for the create route: `method: "post"`, `module: "admin/notes"`, `path: "/"` and `args: { body: {} }`. Sign in to the AdminCP, open the page and press the button. An account holding **Create notes** gets `501`, because the route is not implemented yet. The restricted account gets `403`.
 
+## Choose an AdminCP policy
+
+Every route under an `admin` path segment declares exactly one AdminCP policy. An API with an undeclared admin route refuses to start, and `vitnode doctor` and `vitnode build` fail on it. Pick the narrowest one that fits:
+
+| Policy | Declare | Lets in |
+| :--- | :--- | :--- |
+| Permission | `adminStaffPermission: staffPermissions.admin.notes.canEdit` | Administrators holding that permission. The default for almost every route |
+| Root | `adminAccess: { kind: "root" }` | Holders of a real root role, primary or secondary. Unrestricted staff entries do not count |
+| Session | `adminAccess: { kind: "session", reason: "..." }` | Every administrator with an AdminCP session. Say why in `reason`; `vitnode inspect routes` shows it |
+| Custom | `adminAccess: { kind: "custom", id, authorize }` | Whoever `authorize(c)` returns `true` for, after request validation and before the handler |
+
+Before 2.0, an admin route could ship with no guard and any administrator could call it. Now give it a policy:
+
+```ts title="plugins/blog/src/api/modules/admin/posts/routes/stats.route.ts"
+export const postStatsRoute = buildRoute({
+  // [!code ++]
+  adminStaffPermission: staffPermissions.admin.posts.canView,
+  route: { method: "get", path: "/stats", responses },
+  handler: async c => c.json(await loadStats(c), 200),
+});
+```
+
+A rule that depends on the target belongs in a custom policy. `authorize` can read validated input, may throw an `HTTPException` to keep a `404` for an invisible record, and only an explicit `true` lets the request through. Keep the same predicate in the write itself, so a change between the check and the write cannot slip through:
+
+```ts title="plugins/forum/src/api/modules/admin/topics/routes/move.route.ts"
+export const moveTopicRoute = buildRoute({
+  adminAccess: {
+    kind: "custom",
+    id: "forum.move-topic",
+    authorize: async c => {
+      const { id } = c.req.valid("param");
+
+      return await canModerateTopic(c, id);
+    },
+  },
+  // ...
+});
+```
+
+An endpoint that only reads or changes the caller's own data uses a session policy:
+
+```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/mine.route.ts"
+export const myNotesRoute = buildRoute({
+  adminAccess: { kind: "session", reason: "Lists the signed-in administrator's own drafts" },
+  // ...
+});
+```
+
+These are separate from two other checks. A permission or policy decides who may call a route at all; whether they may touch one particular record is still the handler's job. A [recent confirmation of identity](/docs/dev/advanced/auth#confirm-identity-before-sensitive-changes), `assertRecentAdminAuth(c)`, runs after both, before the first write, and grants no permission of its own.
+
+<Callout type="warn" title="Upgrade third-party plugins first">
+  Run `vitnode doctor` against every installed plugin before upgrading a host. A plugin with an undeclared admin route stops the API from starting; there is no bypass flag. Disable it until it declares a policy, or roll back to a matched set of app and plugin versions.
+</Callout>
+
 ## Related
 
 <Cards>

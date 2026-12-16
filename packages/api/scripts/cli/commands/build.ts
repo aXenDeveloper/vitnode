@@ -9,6 +9,7 @@ import type { CommandContext, Env, OutputOptions } from "../context";
 import type { Project } from "../project/project";
 import type { Ui } from "../ui/ui";
 
+import { assertAdminPoliciesForBuild } from "../builder/admin-policies";
 import { analyzeChunks } from "../builder/analysis";
 import { runAppBuild } from "../builder/app-build";
 import {
@@ -48,6 +49,8 @@ export interface BuildOptions extends OutputOptions {
 
 export interface BuildDeps {
   appBuild?: Partial<Pick<AppBuildOptions, "captureOutput" | "loadVite">>;
+  /** Replaces the AdminCP policy check that runs before an app or API build. */
+  checkAdminPolicies?: (cwd: string) => Promise<void>;
   loadTsdown?: LoadTsdown;
   now?: () => number;
   runStep?: StepRunner;
@@ -195,12 +198,18 @@ export const runBuildCommand = async (
     project.kind === "api" &&
     detectRuntime(project.root, env) === "bun"
   ) {
+    await (deps.checkAdminPolicies ?? assertAdminPoliciesForBuild)(
+      project.root,
+    );
     // Bun runs the TypeScript entry as it is: there is no output to produce,
     // and `vitnode start` runs `src/index.ts` directly.
     ui.header("Production build");
     ui.success("Nothing to compile - Bun runs src/index.ts directly");
   } else if (project.kind === "api") {
     ui.header("Production build");
+    await (deps.checkAdminPolicies ?? assertAdminPoliciesForBuild)(
+      project.root,
+    );
     await runApiBuild({
       loadTsdown: deps.loadTsdown,
       project,
@@ -211,6 +220,9 @@ export const runBuildCommand = async (
     renderOutput(ui, listOutput(project, "dist"), { brotli: false });
   } else {
     ui.header("Production build");
+    await (deps.checkAdminPolicies ?? assertAdminPoliciesForBuild)(
+      project.root,
+    );
     const result = await runAppBuild({
       analyze,
       project,

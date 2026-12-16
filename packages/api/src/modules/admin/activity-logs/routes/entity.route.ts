@@ -32,6 +32,18 @@ const canReadEntityHistory = async (
 };
 
 export const activityLogEntityAdminRoute = buildRoute({
+  adminAccess: {
+    authorize: async c => {
+      const { pluginId, targetType } = c.req.valid("query" as never) as {
+        pluginId: string;
+        targetType: string;
+      };
+
+      return await canReadEntityHistory(c, { pluginId, targetType });
+    },
+    id: "activity-logs.entity",
+    kind: "custom",
+  },
   route: {
     method: "get",
     path: "/entity",

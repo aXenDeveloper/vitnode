@@ -985,6 +985,27 @@ export class AiRunner {
     return parsed.success ? { ok: true, output: parsed.data } : { ok: false };
   }
 
+  /**
+   * Whether the signed-in user may run this request: the same access checks a
+   * run makes first (actor, user policy, the action's own `authorize`), with
+   * no reservation, model call or usage write. Any problem other than access
+   * (unknown action, invalid input, AI switched off) is left to the run
+   * itself, which answers it with its own error.
+   */
+  async authorize(request: AiRunRequest): Promise<boolean> {
+    try {
+      await this.prepare(request, this.currentUser());
+
+      return true;
+    } catch (error) {
+      if (error instanceof AiError && error.code === "AI_UNAUTHORIZED") {
+        return false;
+      }
+
+      return true;
+    }
+  }
+
   async estimate(
     request: AiRunRequest,
   ): Promise<{ maxPoints: null | string; maxUsd: null | string }> {

@@ -12,6 +12,10 @@ import {
 } from "../lib";
 
 export const reauthPasskeyVerifyAdminRoute = buildRoute({
+  adminAccess: {
+    kind: "session",
+    reason: "An administrator confirms their own identity on their own session",
+  },
   route: {
     method: "post",
     description:

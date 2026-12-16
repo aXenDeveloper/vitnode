@@ -86,7 +86,7 @@ The AdminCP permission editor shows these names: **Site Notes** in its plugin li
 
 ### Guard the create route
 
-Admin endpoints live under an `admin` module, so their URLs contain `/admin/`. VitNode requires an AdminCP session for every such URL; `adminStaffPermission` adds the per-permission check. Create `src/api/modules/admin/notes/routes/create.route.ts`:
+Admin endpoints live under an `admin` module, so their URLs contain `/admin/`. VitNode requires an AdminCP session for every such URL, and every such route must declare an AdminCP policy: `adminStaffPermission` for a per-permission check, or one of the [other policies](/docs/dev/plugins/api/admin-routes#choose-an-admincp-policy). An undeclared admin route stops the API from starting. Create `src/api/modules/admin/notes/routes/create.route.ts`:
 
 ```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/create.route.ts"
 import { z } from "@hono/zod-openapi";

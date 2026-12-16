@@ -5,6 +5,10 @@ import { buildRoute } from "@/builders";
 import { availableAiActions } from "@/lib/ai/available-actions";
 
 export const availableAiActionsAdminRoute = buildRoute({
+  adminAccess: {
+    kind: "session",
+    reason: "Lists only the AI actions the signed-in administrator may run",
+  },
   route: {
     method: "get",
     description: "The AI actions you may start in the AdminCP.",

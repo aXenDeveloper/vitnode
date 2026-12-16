@@ -1,10 +1,16 @@
 import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 
+import type { AdminRoutePolicyIssue } from "../../../src/lib/admin-route-policy";
 import type { NestedRegistration } from "../../../src/lib/nested-registrations";
 import type { LoadConfiguredPluginIds } from "../plugins/discover";
 import type { ModuleImporter } from "../plugins/validate";
 
+import {
+  describeAdminAccess,
+  routeAdminAccess,
+} from "../../../src/lib/admin-access";
+import { validateAdminRoutePolicies } from "../../../src/lib/admin-route-policy";
 import { findNestedRegistrations } from "../../../src/lib/nested-registrations";
 import { routeStaffPermissions } from "../../../src/lib/route-metadata";
 import { matchesPlugin } from "../commands/plugin-validate";
@@ -35,6 +41,11 @@ export interface InspectedPermissionRef {
 }
 
 export interface InspectedRoute {
+  /**
+   * The AdminCP policy label (`permission blog:posts.can_edit`, `root`,
+   * `session`, `custom staff.update-entry`), when the route declares one.
+   */
+  access?: string;
   admin?: InspectedPermissionRef;
   method: string;
   moderator?: InspectedPermissionRef;
@@ -92,6 +103,13 @@ export interface PluginApiMetadata {
     admin: Record<string, string[]>;
     moderator: Record<string, string[]>;
   };
+  /**
+   * The AdminCP contract checked over the plugin's mounted routes (raw
+   * handlers and duplicates included), or `null` when the definition has no
+   * route table. Permission references to other plugins are not resolved
+   * here; the app checks them with every plugin installed.
+   */
+  policyIssues: AdminRoutePolicyIssue[] | null;
   routes: InspectedRoute[];
 }
 
@@ -169,7 +187,9 @@ export const describeApiDefinition = (
       const config =
         isRecord(route) && isRecord(route.route) ? route.route : {};
       const permissions = routeStaffPermissions(route);
+      const access = routeAdminAccess(route);
       routes.push({
+        ...(access ? { access: describeAdminAccess(access) } : {}),
         admin: permissionRef(permissions?.admin),
         method:
           typeof config.method === "string" ? config.method.toUpperCase() : "?",
@@ -237,8 +257,25 @@ export const describeApiDefinition = (
       admin: permissionMap(staff.admin),
       moderator: permissionMap(staff.moderator),
     },
+    policyIssues: policyIssuesOf(definition),
     routes,
   };
+};
+
+const policyIssuesOf = (
+  definition: Record<string, unknown>,
+): AdminRoutePolicyIssue[] | null => {
+  const hono = definition.hono;
+  if (!isRecord(hono) || !Array.isArray(hono.routes)) return null;
+  const pluginId = stringField(definition, "pluginId");
+
+  return validateAdminRoutePolicies(
+    (hono.routes as unknown[]).filter(isRecord).map(route => ({
+      handler: route.handler,
+      method: typeof route.method === "string" ? route.method : "?",
+      path: `/${pluginId}${typeof route.path === "string" ? route.path : ""}`,
+    })),
+  ).issues;
 };
 
 export const pluginApiFromDefinition = (

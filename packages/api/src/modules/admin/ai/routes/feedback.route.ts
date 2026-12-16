@@ -5,7 +5,10 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { core_ai_runs } from "@/database/ai";
 
+import { aiRunFeedbackAccess } from "../lib/admin-access";
+
 export const aiFeedbackAdminRoute = buildRoute({
+  adminAccess: aiRunFeedbackAccess,
   route: {
     method: "post",
     description: "Record whether you accepted an AI suggestion.",

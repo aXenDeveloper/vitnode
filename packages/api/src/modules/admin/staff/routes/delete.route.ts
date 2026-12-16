@@ -15,6 +15,7 @@ import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { manifest } from "@/manifest";
 
+import { staffEntryAccess } from "../lib/staff-entry-access";
 import {
   assertCanManageStaffEntry,
   assertNotOwnStaffEntry,
@@ -27,6 +28,7 @@ const tableByType = {
 } as const;
 
 export const deleteStaffAdminRoute = buildRoute({
+  adminAccess: staffEntryAccess("staff.delete-entry", "can_delete"),
   route: {
     method: "delete",
     description: "Remove a staff entry (Admin only)",

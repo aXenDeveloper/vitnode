@@ -2,6 +2,8 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 
+import { staffPermissionCatalogAccess } from "../lib/staff-entry-access";
+
 const permissionStaffModulesSchema = z.record(
   z.string(),
   z.array(
@@ -20,6 +22,7 @@ const scopeFamilySchema = z.object({
 });
 
 export const permissionCatalogStaffAdminRoute = buildRoute({
+  adminAccess: staffPermissionCatalogAccess,
   route: {
     method: "get",
     description:

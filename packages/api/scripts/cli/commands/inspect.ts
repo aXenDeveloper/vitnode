@@ -12,6 +12,7 @@ import type { ModuleImporter } from "../plugins/validate";
 import type { Ui } from "../ui/ui";
 
 import { describeNestedRegistration } from "../../../src/lib/nested-registrations";
+import { isAdminApiPath } from "../../../src/lib/route-metadata";
 import { EXIT_CODE, UserError } from "../errors";
 import { diagnosticTargets, loadPluginApi } from "../inspect/api-metadata";
 import { plural, toDisplayPath } from "../ui/format";
@@ -57,11 +58,16 @@ const renderRoutes = (ui: Ui, id: string, metadata: PluginApiMetadata) => {
     columns: [
       { header: "Method" },
       { header: "Path" },
+      { header: "AdminCP access" },
       { header: "Staff permission" },
     ],
     rows: metadata.routes.map(route => [
       route.method,
       `/${id}${route.path}`,
+      route.access ??
+        (isAdminApiPath(route.path)
+          ? ui.colors.error("none declared")
+          : ui.colors.muted("-")),
       [
         permissionLabel(id, "admin", route.admin),
         permissionLabel(id, "moderator", route.moderator),

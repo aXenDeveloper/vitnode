@@ -5,6 +5,7 @@ import { buildRoute } from "@/builders";
 import { contentAnyIdSchema } from "@/content/ids";
 import { core_ai_translation_sources } from "@/database/ai";
 
+import { aiTranslationSourcesAccess } from "../lib/admin-access";
 import { assertCanEditContentItem } from "../lib/assert-can-edit-content-item";
 
 const zodTranslationSourceRecord = z.object({
@@ -18,6 +19,7 @@ const zodTranslationSourceRecord = z.object({
 });
 
 export const getTranslationSourcesAdminRoute = buildRoute({
+  adminAccess: aiTranslationSourcesAccess("query"),
   route: {
     method: "get",
     description:

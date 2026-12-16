@@ -8,6 +8,7 @@ import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { manifest } from "@/manifest";
 
 import { resolveStaffEdges } from "../lib/resolve-staff-edges";
+import { staffEntryAccess } from "../lib/staff-entry-access";
 import {
   permissionsStaffArgsSchema,
   staffEntrySchema,
@@ -21,6 +22,7 @@ const tableByType = {
 } as const;
 
 export const showPermissionsStaffAdminRoute = buildRoute({
+  adminAccess: staffEntryAccess("staff.read-entry", "can_edit"),
   route: {
     method: "get",
     description:

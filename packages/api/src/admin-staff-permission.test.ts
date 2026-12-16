@@ -3,33 +3,23 @@ import { describe, expect, it } from "vitest";
 
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 
+import { validateAdminRoutePolicies } from "./lib/admin-route-policy";
 import { buildModule } from "./lib/module";
+import { normalizePermissionStaffModules } from "./lib/permission-staff";
 import { buildRoute, findAdminRoutesWithoutStaffPermission } from "./lib/route";
 import { newBuildPluginApiCore } from "./plugin";
 
-const ALLOWLIST = [
-  "GET /admin/session",
-  // Activity Logs `can_view`, or `can_view` on the content type - see the route.
-  "GET /admin/activity-logs/entity",
-  "GET /admin/staff/permission-catalog",
-  "GET /admin/roles/list",
-  "POST /admin/staff/entry/:type",
-  "GET /admin/staff/entry/:type/:id",
-  "PATCH /admin/staff/entry/:type/:id",
-  "DELETE /admin/staff/entry/:type/:id",
-  "POST /admin/ai/assist",
-  "POST /admin/ai/assist/stream",
-  "POST /admin/ai/assist/estimate",
-  "GET /admin/ai/assist/available",
-  "POST /admin/ai/assist/runs/:id/feedback",
-  "GET /admin/ai/translation-sources",
-  "PUT /admin/ai/translation-sources",
-  // An administrator confirming their own session: session-only by design, so
-  // a restricted administrator can confirm before a change they may make.
-  // Covered by `modules/admin/reauth/reauth.test.ts`.
-  "POST /admin/reauth/password",
-  "POST /admin/reauth/passkey/options",
-  "POST /admin/reauth/passkey/verify",
+/**
+ * Every AdminCP route that lets any administrator in, reviewed one by one.
+ * Adding to this list is a deliberate broad grant; each one has a test that a
+ * zero-permission administrator can use it.
+ */
+const SESSION_ROUTES = [
+  "GET /@vitnode/core/admin/ai/assist/available",
+  "GET /@vitnode/core/admin/session",
+  "POST /@vitnode/core/admin/reauth/passkey/options",
+  "POST /@vitnode/core/admin/reauth/passkey/verify",
+  "POST /@vitnode/core/admin/reauth/password",
 ];
 
 const ok = {
@@ -74,9 +64,41 @@ describe("findAdminRoutesWithoutStaffPermission", () => {
 });
 
 describe("core admin routes", () => {
-  it("all require a staff permission, or are explicitly allowlisted", () => {
+  const core = validateAdminRoutePolicies(
+    newBuildPluginApiCore.hono.routes.map(route => ({
+      ...route,
+      path: `/@vitnode/core${route.path}`,
+    })),
+    {
+      catalog: [
+        {
+          admin: normalizePermissionStaffModules(
+            newBuildPluginApiCore.permissionStaff?.admin,
+          ),
+          moderator: normalizePermissionStaffModules(
+            newBuildPluginApiCore.permissionStaff?.moderator,
+          ),
+          pluginId: "@vitnode/core",
+        },
+      ],
+    },
+  );
+
+  it("all declare a valid AdminCP policy, with no exceptions", () => {
+    expect(core.issues).toEqual([]);
+  });
+
+  it("grant every administrator only the reviewed session routes", () => {
     expect(
-      findAdminRoutesWithoutStaffPermission(newBuildPluginApiCore.hono),
-    ).toEqual([...ALLOWLIST].sort());
+      core.policies
+        .filter(({ policy }) => policy.kind === "session")
+        .map(({ label }) => label),
+    ).toEqual(SESSION_ROUTES);
+  });
+
+  it("have no root-only routes yet", () => {
+    expect(
+      core.policies.filter(({ policy }) => policy.kind === "root"),
+    ).toEqual([]);
   });
 });

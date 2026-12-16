@@ -151,6 +151,15 @@ export class AIModel {
     return this.c.get("core")?.aiActions ?? new AiActionRegistry([]);
   }
 
+  /**
+   * Whether the signed-in user may run `request`, decided exactly as a run
+   * decides it, without starting one. For route-level authorization ahead of
+   * a run or a stream.
+   */
+  async authorize(request: AiRunRequest): Promise<boolean> {
+    return await this.runner().authorize(request);
+  }
+
   /** A model's capabilities; omit `id` for the default model. */
   capabilities(id?: string): AiModelCapability[] {
     const entry = this.definition(id);

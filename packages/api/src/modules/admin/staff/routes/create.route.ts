@@ -11,6 +11,7 @@ import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { manifest } from "@/manifest";
 
+import { staffEntryAccess } from "../lib/staff-entry-access";
 import {
   assertNotOwnStaffEntry,
   assertStaffAssignableRole,
@@ -23,6 +24,7 @@ const tableByType = {
 } as const;
 
 export const createStaffAdminRoute = buildRoute({
+  adminAccess: staffEntryAccess("staff.create-entry", "can_create"),
   route: {
     method: "post",
     description: "Create a staff entry for a role or a user (Admin only)",

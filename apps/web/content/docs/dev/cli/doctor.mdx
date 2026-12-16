@@ -34,10 +34,10 @@ This `site-notes` declares its permissions in `src/staff-permissions.ts`, but `c
   ✓ API registration  3 modules, 7 routes reached
   ✓ Fetcher registry
   ○ App registration  not used by an app in this workspace
-  ✖ Staff permission guards
+  ✖ AdminCP authorization
       GET /site-notes/admin/notes: adminStaffPermission requires notes.can_view, which site-notes does not declare in its defineStaffPermissions(manifest, { admin }).
       POST /site-notes/admin/notes: adminStaffPermission requires notes.can_create, which site-notes does not declare in its defineStaffPermissions(manifest, { admin }).
-      GET /site-notes/admin/notes/stats is under /admin but declares no adminStaffPermission, so any admin can call it.
+      GET /site-notes/admin/notes/stats is under /admin but declares no AdminCP policy, so the API refuses to start. Add adminStaffPermission (e.g. staffPermissions.admin.<module>.<permission>), or adminAccess { kind: "root" | "session" | "custom" }.
   ✓ Endpoints  7 routes, no duplicates
   ✓ Background registrations  0 jobs, 0 listeners, all on top-level modules
 
@@ -55,7 +55,7 @@ The output above is shortened to two of the five guarded routes. The first check
 | API registration         | Source       | Warns: a `buildModule` or `buildRoute` export under `src/api/modules` is not reached from `config.api.ts`                                                                                        |
 | Fetcher registry         | Source       | Fails: `config.api.ts` does not export `type VitNodeApiPlugin`. Warns: `types/api-registry.gen.d.ts` is missing or not in `tsconfig.json`                                                        |
 | App registration         | Source       | Fails: the app lists the plugin in `vitnode.config.ts` but no `vitnode.api.config.ts` imports `<plugin>/config.api`. Warns the other way round                                                   |
-| Staff permission guards  | Build output | Fails: a route's `adminStaffPermission` or `moderatorStaffPermission` is not declared by the plugin, or is declared for the other staff type. Warns: a route under `admin/` has no `adminStaffPermission` |
+| AdminCP authorization    | Build output | Fails: a route under `admin/` declares no [AdminCP policy](/docs/dev/plugins/api/admin-routes#choose-an-admincp-policy), a handler on an admin path was not built with `buildRoute`, a route is registered twice, a policy sits outside the admin tree, a moderator guard sits inside it, or a declared permission is missing or of the other staff type. Fails without `--strict` too |
 | Endpoints                | Build output | Fails: two routes answer the same method and path, whatever their path parameters are called; only the first one is reachable                                                                   |
 | Background registrations | Build output | Fails: cron jobs, event listeners, queue tasks or WebSockets sit on a nested module, where they never run                                                                                       |
 
@@ -86,7 +86,7 @@ site-notes (.)
 [OK] API registration (3 modules, 7 routes reached)
 [OK] Fetcher registry
 [SKIP] App registration (not used by an app in this workspace)
-[BLOCKED] Staff permission guards (not run - Build output failed)
+[BLOCKED] AdminCP authorization (not run - Build output failed)
 [BLOCKED] Endpoints (not run - Build output failed)
 [BLOCKED] Background registrations (not run - Build output failed)
 
@@ -101,25 +101,13 @@ site-notes (.)
 
 ### Fail CI on warnings
 
-`--strict` treats warnings as failures, so an unguarded admin route stops a pipeline:
+An admin route without a policy fails doctor in every mode, because the API refuses to start with one. `--strict` also turns the remaining warnings into failures:
 
 ```bash
 pnpm vitnode doctor --strict
 ```
 
-```txt
-  ! Staff permission guards (5 routes with declared guards; checks inside handlers or middleware not verified)
-      GET /site-notes/admin/notes/stats is under /admin but declares no adminStaffPermission, so any admin can call it.
-
-  11 checks passed, 1 warning, 0 failed, 0 not run, 1 not applicable.
-
-
-✖ 1 plugin with problems: site-notes
-
-  --strict fails on warnings too. Fix them, or run vitnode doctor without --strict to fail on errors only.
-```
-
-Without `--strict` the same plugin passes with `No errors - see the warnings above (--strict fails on them)`. Run doctor after `pnpm build:plugins`: it reads `dist/`, and it cannot tell whether `dist/` is older than `src/`.
+Without `--strict`, warnings alone end with `No errors - see the warnings above (--strict fails on them)`. Run doctor after `pnpm build:plugins`: it reads `dist/`, and it cannot tell whether `dist/` is older than `src/`.
 
 ### Background work on nested modules
 
@@ -134,7 +122,7 @@ In development (`NODE_ENV=development`), `buildApiPlugin` throws instead, starti
 
 ### When the plugin's factory throws
 
-To read a plugin's API, doctor, `vitnode inspect` and `vitnode plugin validate` call the function that the built `config.api.js` exports. When that call throws, they print the original error under **API definition**, after `dist/src/config.api.js: calling the exported function siteNotesApiPlugin() threw, so no buildApiPlugin({ manifest, ... }) definition could be read:`. **Staff permission guards**, **Endpoints** and **Background registrations** need the definition, so they are blocked with `not run - API definition failed`. Fix the quoted error and build again. A file that exports no factory at all fails with `dist/src/config.api.js exports no buildApiPlugin({ manifest, ... }) factory.` instead.
+To read a plugin's API, doctor, `vitnode inspect` and `vitnode plugin validate` call the function that the built `config.api.js` exports. When that call throws, they print the original error under **API definition**, after `dist/src/config.api.js: calling the exported function siteNotesApiPlugin() threw, so no buildApiPlugin({ manifest, ... }) definition could be read:`. **AdminCP authorization**, **Endpoints** and **Background registrations** need the definition, so they are blocked with `not run - API definition failed`. Fix the quoted error and build again. A file that exports no factory at all fails with `dist/src/config.api.js exports no buildApiPlugin({ manifest, ... }) factory.` instead.
 
 ## List what plugins register
 
@@ -144,20 +132,20 @@ pnpm vitnode inspect routes site-notes
 
 ```txt
   site-notes  .
-  Method   Path                            Staff permission
-  ───────────────────────────────────────────────────────────────
-  GET      /site-notes/hello               -
-  GET      /site-notes/admin/notes         admin notes.can_view
-  GET      /site-notes/admin/notes/{id}    admin notes.can_view
-  POST     /site-notes/admin/notes         admin notes.can_create
-  PATCH    /site-notes/admin/notes/{id}    admin notes.can_edit
-  DELETE   /site-notes/admin/notes/{id}    admin notes.can_delete
-  GET      /site-notes/admin/notes/stats   -
+  Method   Path                            AdminCP access                            Staff permission
+  ──────────────────────────────────────────────────────────────────────────────────────────────────
+  GET      /site-notes/hello               -                                         -
+  GET      /site-notes/admin/notes         permission site-notes:notes.can_view      admin notes.can_view
+  GET      /site-notes/admin/notes/{id}    permission site-notes:notes.can_view      admin notes.can_view
+  POST     /site-notes/admin/notes         permission site-notes:notes.can_create    admin notes.can_create
+  PATCH    /site-notes/admin/notes/{id}    permission site-notes:notes.can_edit      admin notes.can_edit
+  DELETE   /site-notes/admin/notes/{id}    permission site-notes:notes.can_delete    admin notes.can_delete
+  GET      /site-notes/admin/notes/stats   none declared                             -
 ```
 
 | Command                  | Lists                                                                                                                                                  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `vitnode inspect routes` | Every route's method, path and declared staff permission                                                                                               |
+| `vitnode inspect routes` | Every route's method, path, AdminCP policy (`permission`, `root`, `session` or `custom <id>`) and declared staff permission                              |
 | `vitnode inspect jobs`   | Cron jobs with their schedule, and queue tasks with their owner and payload contract, by module                                                        |
 | `vitnode inspect events` | Event listeners with the event's owner, contract and listener name, WebSockets by id, and the event definitions the plugin registers, including Content Engine ones |
 

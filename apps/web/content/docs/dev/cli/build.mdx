@@ -122,6 +122,16 @@ An API app on Node needs `tsdown` in its `devDependencies`, as a plugin package 
 
 `Plugin` appears when the failing file belongs to a VitNode plugin package, and `File` and `Step` when the bundler reported them. Below them you get the bundler's message and a code frame, then the last 60 lines of build output. Run with `--verbose` for the full output and stack trace.
 
+Before an app or API build starts, the build checks every configured plugin's AdminCP routes. A route under `/admin/` without an [AdminCP policy](/docs/dev/plugins/api/admin-routes#choose-an-admincp-policy), a handler that bypasses one, or a plugin that is not built yet stops the build:
+
+```txt
+✖ 1 AdminCP route problem - the build stopped.
+    GET /site-notes/admin/notes/stats: declares no AdminCP policy. Add adminStaffPermission, or adminAccess { kind: "root" | "session" | "custom" }.
+  Run vitnode doctor for the full report, then give each route an AdminCP policy.
+```
+
+There is no flag to skip it: an API with such a route refuses to start anyway.
+
 ## Start the production server
 
 ```bash

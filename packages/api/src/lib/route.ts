@@ -5,6 +5,7 @@ import type { ZodError } from "zod";
 import { createRoute as createRouteHono } from "@hono/zod-openapi";
 
 import type { EnvVitNode } from "../middlewares/global.middleware";
+import type { AdminAccessPolicy } from "./admin-access";
 import type { PermissionStaffType } from "./permission-staff";
 import type {
   AdminStaffPermissionRef,
@@ -16,6 +17,18 @@ import { captchaMiddleware } from "../middlewares/captcha.middleware";
 import { pluginMiddleware } from "../middlewares/plugin.middleware";
 import { siteOfflineGuard } from "../middlewares/site-offline.middleware";
 import { termsAcceptanceGuard } from "../middlewares/terms-acceptance.middleware";
+import {
+  ADMIN_ACCESS_METADATA_VERSION,
+  adminAccessGuard,
+  adminAccessMetadata,
+  assertAdminAccessDeclaration,
+  markAdminPolicyGuard,
+  markModeratorGuard,
+  markRouteHandler,
+  markRouteStart,
+  setRouteAdminAccess,
+  withCustomAdminAccess,
+} from "./admin-access";
 import { assertStaffPermission } from "./check-staff-permission";
 import { pluginTag } from "./openapi-tags";
 import { isAdminApiPath, setRouteStaffPermissions } from "./route-metadata";
@@ -147,21 +160,38 @@ export type BuildRouteConfig<P extends string> = Omit<RouteConfig, "path"> & {
   withCaptcha?: boolean;
 };
 
-/** What `buildRoute` accepts. */
-export interface BuildRouteOptions<
+/**
+ * A route's AdminCP policy: one of the two, never both. Every route under an
+ * `admin` path segment must declare one, or the API refuses to start.
+ */
+export type AdminRoutePolicyOption =
+  | {
+      /**
+       * An AdminCP decision that is not a single staff permission: `root`,
+       * `session` (every administrator, with a reason) or `custom` (an
+       * `authorize(c)` run after validation). See {@link AdminAccessPolicy}.
+       */
+      adminAccess: AdminAccessPolicy;
+      adminStaffPermission?: undefined;
+    }
+  | {
+      adminAccess?: undefined;
+      /**
+       * Requires an admin with this staff permission; anyone else gets `403`.
+       * The simplest AdminCP policy, and the right one for most routes.
+       *
+       * A reference from `defineStaffPermissions` (`staffPermissions.admin.posts.canEdit`),
+       * checked against the plugin that declares it - another plugin's reference
+       * guards with that plugin's permission.
+       */
+      adminStaffPermission?: AdminStaffPermissionRef;
+    };
+
+/** What `buildRoute` accepts besides its AdminCP policy. */
+export interface BuildRouteBaseOptions<
   P extends string,
   R extends BuildRouteConfig<P>,
 > {
-  /**
-   * Requires an admin with this staff permission; anyone else gets `403`.
-   * Paths containing `/admin/` already require an admin session, but this is
-   * the only per-permission check, so every admin route should set it.
-   *
-   * A reference from `defineStaffPermissions` (`staffPermissions.admin.posts.canEdit`),
-   * checked against the plugin that declares it - another plugin's reference
-   * guards with that plugin's permission.
-   */
-  adminStaffPermission?: AdminStaffPermissionRef;
   /**
    * Keeps the route working for everyone while the site is offline. Without
    * it, a visitor who is not staff gets `503 { error: "site_offline" }`. Set
@@ -202,6 +232,12 @@ export interface BuildRouteOptions<
    */
   termsAcceptance?: RouteTermsAcceptance;
 }
+
+/** What `buildRoute` accepts. */
+export type BuildRouteOptions<
+  P extends string,
+  R extends BuildRouteConfig<P>,
+> = AdminRoutePolicyOption & BuildRouteBaseOptions<P, R>;
 
 /**
  * Defines one typed API route. Plugins call the bound version from
@@ -248,6 +284,7 @@ export const buildRoute = <
   hook,
   pluginId,
   adminStaffPermission,
+  adminAccess: declaredAdminAccess,
   allowWhenOffline = false,
   moderatorStaffPermission,
   termsAcceptance,
@@ -255,15 +292,28 @@ export const buildRoute = <
   pluginId: Plugin;
 }): Route<Plugin, R & { path: P }> => {
   const tags = [pluginTag(pluginId), ...(route.tags ?? [])];
+  const adminAccess =
+    declaredAdminAccess === undefined
+      ? undefined
+      : assertAdminAccessDeclaration(declaredAdminAccess, {
+          hasStaffPermission: adminStaffPermission !== undefined,
+          label: `${pluginId} ${route.method.toUpperCase()} ${route.path}`,
+        });
+  const isAdminPolicy =
+    adminStaffPermission !== undefined || adminAccess !== undefined;
 
-  const middleware: MiddlewareHandler[] = [pluginMiddleware(pluginId)];
+  // The first middleware marks where this route's chain starts, so the
+  // startup check can tell a built route from a raw handler on the same path.
+  const middleware: MiddlewareHandler[] = [
+    markRouteStart(pluginMiddleware(pluginId)),
+  ];
 
-  if (!allowWhenOffline && !adminStaffPermission) {
+  if (!allowWhenOffline && !isAdminPolicy) {
     middleware.push(siteOfflineGuard);
   }
 
   if (
-    !adminStaffPermission &&
+    !isAdminPolicy &&
     resolveRouteTermsAcceptance(route.method, termsAcceptance) === "enforce"
   ) {
     const guard: MiddlewareHandler = async (c, next) =>
@@ -273,14 +323,27 @@ export const buildRoute = <
   }
 
   if (adminStaffPermission) {
-    const guard = staffPermissionGuard("admin", adminStaffPermission);
+    const guard = markAdminPolicyGuard(
+      staffPermissionGuard("admin", adminStaffPermission),
+      {
+        kind: "permission",
+        permission: staffPermissionArgs(adminStaffPermission),
+        version: ADMIN_ACCESS_METADATA_VERSION,
+      },
+    );
     staffPermissionGuards.add(guard);
     middleware.push(guard);
   }
 
+  if (adminAccess) {
+    middleware.push(adminAccessGuard(adminAccess));
+  }
+
   if (moderatorStaffPermission) {
     middleware.push(
-      staffPermissionGuard("moderator", moderatorStaffPermission),
+      markModeratorGuard(
+        staffPermissionGuard("moderator", moderatorStaffPermission),
+      ),
     );
   }
 
@@ -303,10 +366,29 @@ export const buildRoute = <
       tags,
       middleware,
     }),
-    handler: handler as Route<Plugin, R & { path: P }>["handler"],
+    // A fresh function per route, marked as its final handler; a custom
+    // policy decides inside it, after validation and before the handler.
+    handler: markRouteHandler(
+      adminAccess?.kind === "custom"
+        ? withCustomAdminAccess(
+            adminAccess.authorize,
+            handler as (c: Context) => unknown,
+          )
+        : async (c: Context) => await (handler as (c: Context) => unknown)(c),
+    ) as Route<Plugin, R & { path: P }>["handler"],
     ...(hook ? { hook } : {}),
     pluginId,
   };
+
+  if (adminStaffPermission) {
+    setRouteAdminAccess(built, {
+      kind: "permission",
+      permission: staffPermissionArgs(adminStaffPermission),
+      version: ADMIN_ACCESS_METADATA_VERSION,
+    });
+  } else if (adminAccess) {
+    setRouteAdminAccess(built, adminAccessMetadata(adminAccess));
+  }
 
   if (adminStaffPermission || moderatorStaffPermission) {
     setRouteStaffPermissions(built, {

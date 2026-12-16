@@ -6,6 +6,11 @@ import { resolveStaffPermissions } from "@/lib/check-staff-permission";
 import { manifest } from "@/manifest";
 
 export const sessionAdminRoute = buildRoute({
+  adminAccess: {
+    kind: "session",
+    reason:
+      "Read the signed-in administrator's own AdminCP identity and permissions",
+  },
   route: {
     method: "get",
     description: "Verify admin session",
