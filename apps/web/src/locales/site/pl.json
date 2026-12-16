@@ -88,9 +88,9 @@
         "copied": "Skopiowano",
         "copy_command": "Skopiuj komendę instalacji",
         "start": "Stwórz aplikację",
-        "title_line1": "Aplikacja dla firmy.",
-        "title_line2": "Mniej tokenów.",
-        "description": "Konta, płatności, publikowanie i moderacja są już w VitNode. Własne wtyczki zbudujesz z agentem AI.",
+        "title_line1": "Masz pomysł?",
+        "title_line2": "Pomiń nudną część.",
+        "description": "Konta, płatności i panel administracyjny są już gotowe. Razem z agentem AI możesz od razu tworzyć funkcje, które wyróżnią Twoją aplikację.",
         "play_background": "Wznów animację tła",
         "pause_background": "Wstrzymaj animację tła",
         "steal_code": "Ukradnij nasz kod",
@@ -451,7 +451,8 @@
     "meta": {
       "home": {
         "title": "Framework open source do tworzenia aplikacji z agentem AI",
-        "description": "Buduj aplikacje z agentem AI. Korzystaj z kont, płatności i panelu VitNode. Zainstaluj Blog lub Forum albo stwórz własną wtyczkę."
+        "imageTitle": "Framework open source\ndo tworzenia aplikacji\nz agentem AI",
+        "description": "VitNode to framework open source z obsługą kont i płatności. Agenta AI możesz od razu poprosić o wtyczkę do rezerwacji lekcji gry na gitarze."
       },
       "plugins": {
         "title": "Wtyczki - blog, forum, AI i funkcje Twojego autorstwa",
@@ -507,6 +508,7 @@
       "legal": "Informacje prawne"
     },
     "screens": {
+      "coast": "VitNode. {title}. Lista artykułów w panelu AdminCP na tle zatoki z Kiti i latarnią morską.",
       "aiReview": "Edytor bloga z recenzją AI, która wymienia proponowane poprawki do szkicu.",
       "aiTranslation": "Temat na forum przetłumaczony na polski, z linkiem do oryginału.",
       "aiUsage": "Podsumowanie AI z wykresem miesięcznych wydatków, liczbą uruchomień i kosztami.",

@@ -21,9 +21,11 @@ const StandaloneLogo = () => {
 
 export const AuthFrame = ({
   children,
+  className,
   standalone = false,
 }: {
   children: React.ReactNode;
+  className?: string;
   /** A full viewport with the wordmark when there is no site navigation. */
   standalone?: boolean;
 }) => (
@@ -33,6 +35,7 @@ export const AuthFrame = ({
       standalone
         ? "min-h-svh gap-7"
         : "min-h-[calc(100svh-8rem)] md:min-h-[calc(100svh-4rem)]",
+      className,
     )}
   >
     {standalone ? <StandaloneLogo /> : null}

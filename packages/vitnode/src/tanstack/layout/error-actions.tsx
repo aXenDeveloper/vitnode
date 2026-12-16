@@ -12,17 +12,25 @@ export const ErrorActions = () => {
   return (
     <>
       <Button
+        className="@lg:text-base"
         onClick={() => {
           router.history.back();
         }}
-        size="sm"
+        size="lg"
         variant="link"
       >
         <ArrowLeft aria-hidden="true" className="rtl:-scale-x-100" />
         {t("go_back")}
       </Button>
 
-      <Link className={buttonVariants({ size: "sm", variant: "link" })} to="/">
+      <Link
+        className={buttonVariants({
+          className: "@lg:text-base",
+          size: "lg",
+          variant: "link",
+        })}
+        to="/"
+      >
         <HomeIcon aria-hidden="true" />
         {t("back_home")}
       </Link>

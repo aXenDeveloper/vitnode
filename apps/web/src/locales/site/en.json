@@ -88,9 +88,9 @@
         "copied": "Copied",
         "copy_command": "Copy install command",
         "start": "Create your app",
-        "title_line1": "Your business app.",
-        "title_line2": "Fewer tokens.",
-        "description": "Accounts, payments, publishing and moderation come built in. Build custom plugins with your AI agent.",
+        "title_line1": "Bring your idea.",
+        "title_line2": "Skip the boring bits.",
+        "description": "We’ve built the things every app needs, so you and your AI agent can spend more time on the things only yours will have.",
         "play_background": "Play background",
         "pause_background": "Pause background",
         "steal_code": "Steal our code",
@@ -451,7 +451,8 @@
     "meta": {
       "home": {
         "title": "Open-Source App Framework for AI Coding Agents",
-        "description": "Build web apps with your AI coding agent. Use VitNode accounts, payments and admin tools, install Blog or Forum, or create your own plugin."
+        "imageTitle": "Open-Source App Framework\nfor AI Coding Agents",
+        "description": "VitNode is an open-source app framework with accounts and payments built in. Your first prompt can be “Let students book a guitar lesson.”"
       },
       "plugins": {
         "title": "Plugins - Blog, Forum, AI and Features of Your Own",
@@ -507,6 +508,7 @@
       "legal": "Legal"
     },
     "screens": {
+      "coast": "VitNode. {title}. The AdminCP article list against a coastal backdrop with Kiti and a lighthouse.",
       "aiReview": "The blog editor with an AI review listing suggested improvements to a draft.",
       "aiTranslation": "A forum topic translated into Polish with a link to read the original.",
       "aiUsage": "The AI overview with a monthly spending chart, run counts and costs.",

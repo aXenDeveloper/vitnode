@@ -42,6 +42,7 @@ export const Route = createFileRoute('/_docs/docs/$')({
       openGraph: {
         description: loaderData?.description,
         imageCategory: docsSectionOgCategory(loaderData?.section),
+        imageTheme: 'light',
         title: loaderData?.metaTitle,
         type: 'article',
       },

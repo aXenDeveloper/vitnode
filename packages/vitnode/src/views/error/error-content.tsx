@@ -7,9 +7,15 @@ import {
 } from "lucide-react";
 
 import { Pet } from "@/components/pet/pet";
-import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
+import {
+  Frame,
+  FrameDescription,
+  FrameFooter,
+  FramePanel,
+  FrameTitle,
+} from "@/components/ui/frame";
 
-import { AuthCardHeading, AuthFrame } from "../auth/auth-card";
+import { AuthFrame } from "../auth/auth-card";
 
 const ERROR_ICONS = {
   400: FileWarningIcon,
@@ -26,12 +32,12 @@ const ErrorMark = ({ code }: { code: ErrorCode }) => {
     return (
       <div
         aria-hidden
-        className="text-primary flex items-center justify-center gap-1 text-6xl font-bold tracking-tight"
+        className="text-primary flex items-center justify-center gap-1 text-8xl font-bold tracking-tight @lg:gap-2 @lg:text-9xl"
         data-slot="error-numerals"
         dir="ltr"
       >
         4
-        <Pet className="h-20 w-17" state="oops" />4
+        <Pet className="h-28 w-24 @lg:h-40 @lg:w-35" state="oops" />4
       </div>
     );
   }
@@ -41,10 +47,10 @@ const ErrorMark = ({ code }: { code: ErrorCode }) => {
   return (
     <div
       aria-hidden
-      className="text-muted-foreground flex flex-col items-center gap-2 font-mono font-medium"
+      className="text-muted-foreground flex flex-col items-center gap-2 font-mono text-3xl font-medium @lg:text-4xl"
       data-slot="error-numerals"
     >
-      <Icon className="size-10" />
+      <Icon className="size-16 @lg:size-24" />
       {code}
     </div>
   );
@@ -64,26 +70,26 @@ export const ErrorContent = ({
   primaryAction?: React.ReactNode;
   title?: React.ReactNode;
 }) => (
-  <AuthFrame>
-    <Frame className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 ease-fluid motion-safe:duration-200">
+  <AuthFrame className="max-w-2xl">
+    <Frame className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 ease-fluid @container motion-safe:duration-200">
       <FramePanel>
-        <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-7">
-          <div className="flex flex-col items-center gap-3 wrap-anywhere">
-            <ErrorMark code={code} />
-            <AuthCardHeading
-              description={description}
-              title={
-                <>
-                  <span className="sr-only">{code}</span> {title}
-                </>
-              }
-            />
+        <div className="flex min-w-0 flex-col items-center gap-5 px-4 py-8 text-center wrap-anywhere @lg:gap-7 @lg:p-12">
+          <ErrorMark code={code} />
+          <div className="flex flex-col gap-2">
+            <FrameTitle className="text-3xl @lg:text-4xl" render={<h1 />}>
+              <span className="sr-only">{code}</span> {title}
+            </FrameTitle>
+            {description ? (
+              <FrameDescription className="text-base leading-relaxed text-balance @lg:text-lg">
+                {description}
+              </FrameDescription>
+            ) : null}
           </div>
           {primaryAction}
         </div>
       </FramePanel>
       {actions ? (
-        <FrameFooter className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 py-3 text-center">
+        <FrameFooter className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 py-3 text-center @lg:gap-x-6 @lg:py-4">
           {actions}
         </FrameFooter>
       ) : null}

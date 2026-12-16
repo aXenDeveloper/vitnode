@@ -28,7 +28,11 @@ export const Error500Page = ({ actions }: { actions?: React.ReactNode }) => {
       code={500}
       description={t("errors.500.desc")}
       primaryAction={
-        <Button className="w-full" onClick={() => window.location.reload()}>
+        <Button
+          className="w-full max-w-xs text-base"
+          onClick={() => window.location.reload()}
+          size="lg"
+        >
           <RotateCwIcon aria-hidden />
           {t("errors.try_again")}
         </Button>
