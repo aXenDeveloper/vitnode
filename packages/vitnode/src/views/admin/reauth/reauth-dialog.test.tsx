@@ -110,11 +110,14 @@ describe("AdminReauthDialog", () => {
 
     typePassword("wrong");
 
+    // Said once, in the alert: no field error repeating it, and the cleared
+    // field is not flagged as empty.
     await waitFor(() => {
-      expect(
-        screen.getAllByText("admin.global.reauth.failed").length,
-      ).toBeGreaterThan(0);
+      expect(screen.getAllByText("admin.global.reauth.failed")).toHaveLength(1);
     });
+    expect(
+      screen.queryByText("admin.global.reauth.password_required"),
+    ).toBeNull();
     expect(
       (
         screen.getByLabelText(
