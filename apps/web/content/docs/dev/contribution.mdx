@@ -78,6 +78,24 @@ For API timings, run `VITNODE_DEV_TIMING=1 bun run dev` and inspect the `Server-
 
 Open `http://localhost:3000` for the website, the AdminCP at `/admin` and the live docs at `/docs`. On a fresh database, the first account you register becomes the administrator. To fill the install with members, roles and forum conversations, run `bun run demo:seed` ([Demo data](/docs/dev/demo-data)).
 
+## Memory for development and builds
+
+Choose a profile for the code you edit. These Linux measurements cover startup through the first home page request in the VitNode repository with previously built packages. Both the web app and API were running.
+
+| Profile | Peak summed RSS in this run |
+| --- | ---: |
+| `bun run dev:light` | 1.5 GiB |
+| `bun run dev` | 2.7 GiB |
+| `bun run dev:check` | 4.9 GiB |
+
+For a small workspace, try 2 CPU cores and 4 GiB available to the development processes with `dev:light`. Leave additional memory for the OS, PostgreSQL, your editor and the browser. For continuous type checking, start with 8 GiB available to the workspace. A long editing session can use more than the first page load.
+
+The repository's web build on two logical CPUs peaked at 2.9 GiB of summed RSS with plugins already built. Start with 4 GiB available to that build and run other memory-intensive tasks separately. Measure your own build before running it on a [small server](/docs/dev/deployments/self-hosted#server-sizing).
+
+```bash
+bun run dev:memory -- bun run --cwd apps/web build
+```
+
 ## Repository layout
 
 | Directory                                  | Role                                                                                                |

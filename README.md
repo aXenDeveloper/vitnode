@@ -110,4 +110,12 @@ If you’d rather write the code yourself, [build your first plugin](https://vit
 - [Newsroom](./plugins/newsroom) is a working example of the Content Engine tutorials.
 - [Payments demo](./plugins/payments-demo) sells a $5 sticker pack. Somewhere, a laptop has room for one more.
 
+## Minimum server sizing
+
+For a small, low-traffic site, start with **1 vCPU and 1 GiB RAM** for a
+prebuilt single app with external PostgreSQL, or **1 vCPU and 2 GiB** with
+PostgreSQL on the same host. Build in CI. A single instance can run without
+Redis or Elasticsearch. These estimates assume Bun and light traffic. See [Server sizing](https://vitnode.com/docs/dev/deployments/self-hosted#server-sizing)
+for the workload and checks.
+
 [MIT license](./LICENSE.md) · [Self-host VitNode](https://vitnode.com/docs/dev/deployments/self-hosted) · [Contribute](https://vitnode.com/docs/dev/contribution)

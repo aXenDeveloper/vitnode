@@ -14,6 +14,21 @@ VitNode compiles into a standard Node.js server and static assets. This guide bu
 - A PostgreSQL database and its connection string. Redis is optional, for shared caching and running more than one instance.
 - The production `.env` described in [Required environment variables](#required-environment-variables).
 
+## Server sizing
+
+For a low-traffic site, build in CI and deploy a single app with the API mounted at `/api`. Start with the smallest host that fits the services you run.
+
+| Production setup | CPU | Host RAM to try |
+| --- | --- | --- |
+| Prebuilt Bun app with PostgreSQL on another host | 1 vCPU | 1 GiB |
+| Prebuilt Bun app and PostgreSQL on the same host | 1 vCPU | 2 GiB |
+
+These are starting estimates. In a Linux test, Bun and PostgreSQL shared one logical CPU. A guest and a signed-in reader browsed the forum in sequence, opened a 45-comment topic and loaded more comments with WebSockets enabled. The app process peaked at about 314 MiB of resident memory (RSS). The test had no hard memory cap. The host also needs space for the OS, database and proxy.
+
+On a small host, use the built [Docker image](/docs/dev/deployments/docker) and run migrations before starting the new version. The quick start below builds locally and needs extra memory. See [development and build memory](/docs/dev/contribution#memory-for-development-and-builds) if you build on the server.
+
+Check [readiness](/docs/dev/deployments/health-checks), then watch memory and response times under your expected traffic. Repeat with concurrent readers, uploads and background jobs before choosing a production limit. Size a separate API, Redis or Elasticsearch independently.
+
 ## Quick start
 
 Run these 4 commands in the app's folder on your server. For a Turborepo project, run them at the repository root. The root scripts run each app's own script.
