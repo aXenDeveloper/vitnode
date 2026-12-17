@@ -44,6 +44,17 @@ describe("MemoryCacheStore", () => {
     expect(store.acquireLock("lock", 55)).toBe(true);
   });
 
+  it("can drain the queue when viewer deduplication is saturated", () => {
+    const store = new MemoryCacheStore();
+    for (let i = 0; i < 10_000; i++)
+      store.acquireLock(`content-view:${i}`, 1800);
+    expect(store.acquireLock("content-view:next", 1800)).toBe(false);
+    expect(store.acquireLock("queue:process", 55)).toBe(true);
+    expect(store.acquireLock("queue:process", 55)).toBe(false);
+    store.releaseLock("queue:process");
+    expect(store.acquireLock("queue:process", 55)).toBe(true);
+  });
+
   it("charges keys and values, removes oversized replacements and releases space", () => {
     const store = new MemoryCacheStore(undefined, {
       maxEntries: 10,

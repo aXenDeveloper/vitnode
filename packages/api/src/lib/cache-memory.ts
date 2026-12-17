@@ -61,6 +61,9 @@ export class MemoryCacheStore {
   private readonly entries = new Map<string, MemoryEntry>();
   private readonly locks = new WindowStore<{ expiresAt: number }>();
   private readonly maxEntries: number;
+  // A spike in long-lived viewer deduplication keys must not starve
+  // background queue consumers of their short-lived processing leases.
+  private readonly queueLocks = new WindowStore<{ expiresAt: number }>(128);
 
   private drop(key: string): void {
     const entry = this.entries.get(key);
@@ -111,9 +114,10 @@ export class MemoryCacheStore {
   /** A full cache must never release a live lock before its requested TTL. */
   acquireLock(key: string, ttlSeconds: number): boolean {
     const now = Date.now();
-    if (this.locks.get(key, now)) return false;
+    const locks = key.startsWith("queue:") ? this.queueLocks : this.locks;
+    if (locks.get(key, now)) return false;
 
-    return this.locks.set(key, { expiresAt: now + ttlSeconds * 1000 }, now);
+    return locks.set(key, { expiresAt: now + ttlSeconds * 1000 }, now);
   }
 
   delete(keys: string[]): void {
@@ -138,7 +142,7 @@ export class MemoryCacheStore {
   }
 
   releaseLock(key: string): void {
-    this.locks.delete(key);
+    (key.startsWith("queue:") ? this.queueLocks : this.locks).delete(key);
   }
 
   /** Stores a value with a capped TTL. Returns false if it exceeds the budget. */

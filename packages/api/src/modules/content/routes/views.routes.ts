@@ -19,8 +19,8 @@ import {
   isUncountedViewRequest,
 } from "@/content/server/view-tracking";
 import {
-  incrementContentViews,
   readContentViewCounts,
+  recordContentView,
 } from "@/content/server/views";
 import { cacheStore } from "@/lib/cache";
 
@@ -128,7 +128,7 @@ export const contentViewRecordRoute = buildRoute({
       );
     }
 
-    const viewCount = await incrementContentViews(c.get("db"), record);
+    const viewCount = await recordContentView(c.get("db"), record);
     // The same view ranks the record in search, so a page sends one beacon.
     if (definition.search.enabled) {
       const search = c.get("search");
