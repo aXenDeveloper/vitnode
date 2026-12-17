@@ -2,18 +2,16 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import type { AnyEditablePageDefinition } from "@/content/editor";
 
+import { isSharedRenderRequest } from "../prerender";
 import {
   moderatorPermissionsQueryOptions,
   pageLayoutQueryOptions,
 } from "./query";
 
 /**
- * Warms what {@link PageWidgets} renders from, so the zones are server-rendered
- * rather than filled in after hydration.
- *
- * The one line a route writes, because a zone never fetches and a loader is
- * where this framework reads: neither query rejects, so a widget area that
- * cannot be read costs the page it decorates nothing.
+ * Loads the public layout so {@link PageWidgets} can render the zones on the
+ * server. Shared HTML leaves moderator permissions to the browser. Otherwise
+ * a cached guest answer would also keep a signed-in editor from editing.
  */
 export const loadPageWidgets = async (
   queryClient: QueryClient,
@@ -24,10 +22,12 @@ export const loadPageWidgets = async (
       ...pageLayoutQueryOptions(page.id),
       staleTime: "static",
     }),
-    queryClient.query({
-      ...moderatorPermissionsQueryOptions(),
-      staleTime: "static",
-    }),
+    isSharedRenderRequest()
+      ? undefined
+      : queryClient.query({
+          ...moderatorPermissionsQueryOptions(),
+          staleTime: "static",
+        }),
   ]);
 
   return undefined;

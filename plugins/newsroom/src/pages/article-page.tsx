@@ -94,7 +94,7 @@ export const route = defineRoute({
         .catch(() => null),
     ]);
     const translations = await loadAutoTranslateSnapshot(context.queryClient, {
-      items: [
+      items: () => [
         autoTranslateItem(articleContentType.id, page.item.id, {
           body: page.item.body,
         }),

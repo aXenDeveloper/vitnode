@@ -137,7 +137,7 @@ await queryReactions(context.queryClient, [
 ]) // [!code ++]
 ```
 
-Summaries of one content type share one request per 100 targets. A normal render loads the visitor's own view. A page shared by every visitor, a prerender or the HTML cache, gets the guest view: the counts, none marked as anyone's. The bar shows that until the browser knows who is signed in, then switches to the visitor's own reactions without a skeleton. `queryReactions` never throws; whatever fails to load is read in the browser.
+Summaries of one content type share one request per 100 targets for the same viewer and query client. A personalized render loads the visitor's own reactions. Both API responses are private even for guests, so `queryReactions` skips prerenders and shared HTML cache renders. The bar shows its skeleton until the browser knows the session and loads the reactions. Failed reads also retry in the browser.
 
 </Step>
 

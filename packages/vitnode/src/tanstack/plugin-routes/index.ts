@@ -3,6 +3,7 @@ export {
   configureContentRegistry,
   resetContentRegistry,
 } from "../admin/content/registry-runtime";
+export { isSharedRenderRequest } from "../prerender";
 export type {
   AdminRouteLoadContext,
   AuthenticatedRouteLoadContext,

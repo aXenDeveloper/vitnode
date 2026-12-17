@@ -7,6 +7,7 @@ import type { AutoTranslateItemRequest } from "./query";
 import type { AutoTranslateSnapshot } from "./scope";
 
 import { sessionQueryOptions } from "../auth/session-query";
+import { isSharedRenderRequest } from "../prerender";
 import {
   autoTranslateSettingsQueryOptions,
   chunkAutoTranslateItems,
@@ -49,20 +50,30 @@ export const autoTranslateItem = (
  * Reads, in a route loader, the reader's settings and every saved translation
  * of the records a page renders, in batches of 30 - so a ready translation
  * is on the first render. Read-only: it never starts a translation. Never
- * throws; a failure only means the page starts with the originals.
+ * throws. Shared HTML always starts with the originals and leaves private
+ * preferences to `AutoTranslateScope` after hydration. Pass a function for
+ * `items` to skip fingerprinting on shared pages and when disabled.
  *
  * @example
  * ```ts
  * const translations = await loadAutoTranslateSnapshot(context.queryClient, {
- *   items: topics.map(topic => autoTranslateItem("forum.topic", topic.id, { body: topic.body })),
+ *   items: () => topics.map(topic => autoTranslateItem("forum.topic", topic.id, { body: topic.body })),
  *   locale: context.locale,
  * });
  * ```
  */
 export const loadAutoTranslateSnapshot = async (
   queryClient: QueryClient,
-  { items, locale }: { items: AutoTranslateItemRequest[]; locale: string },
+  {
+    items: input,
+    locale,
+  }: {
+    items: (() => AutoTranslateItemRequest[]) | AutoTranslateItemRequest[];
+    locale: string;
+  },
 ): Promise<AutoTranslateSnapshot | null> => {
+  if (isSharedRenderRequest()) return null;
+
   try {
     const session = await queryClient
       .query(sessionQueryOptions())
@@ -70,7 +81,12 @@ export const loadAutoTranslateSnapshot = async (
     const settings = await queryClient.query(
       autoTranslateSettingsQueryOptions(session?.user?.id ?? null),
     );
-    if (!settings.enabled || items.length === 0) {
+    const items = settings.enabled
+      ? typeof input === "function"
+        ? input()
+        : input
+      : [];
+    if (items.length === 0) {
       return { items: [], locale, response: null, settings };
     }
 

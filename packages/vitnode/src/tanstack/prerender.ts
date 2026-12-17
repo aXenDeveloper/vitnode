@@ -21,7 +21,15 @@ export const isPrerenderRequest = createIsomorphicFn()
  * Whether this render's HTML is shared by every visitor: a prerender written
  * to a file at build time, or a page the HTML cache renders once and stores.
  * Either way it must not contain the visitor's session - the browser loads
- * the account UI after hydration.
+ * the account UI after hydration. Always false in the browser. Use this in a
+ * route loader to defer private queries, never to decide access to content.
+ *
+ * @example
+ * ```ts
+ * import { isSharedRenderRequest } from "@vitnode/core/tanstack/plugin-routes";
+ *
+ * if (!isSharedRenderRequest()) await queryClient.query(viewerOptions);
+ * ```
  */
 export const isSharedRenderRequest = createIsomorphicFn()
   .server(() => {

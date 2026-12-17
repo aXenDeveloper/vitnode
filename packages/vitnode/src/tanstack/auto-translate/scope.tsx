@@ -100,10 +100,12 @@ export const AutoTranslateScope = ({
 }) => {
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const { data: session } = useSessionQuery();
+  const { data: session, isPending } = useSessionQuery();
   const viewerId = session?.user?.id ?? null;
   const settingsOptions = autoTranslateSettingsQueryOptions(viewerId);
-  const { data } = useQuery(settingsOptions);
+  // A shared page has no session snapshot. Wait for the browser to identify
+  // the viewer before putting preferences under a user or guest key.
+  const { data } = useQuery({ ...settingsOptions, enabled: !isPending });
   const settings =
     data ??
     (initial && initial.locale === locale ? initial.settings : null) ??
