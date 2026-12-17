@@ -70,7 +70,11 @@ export const isSharedResponse = (res: Response): boolean =>
 export type FeedRequest = ForumSearch & { forumId?: number };
 
 /** One page of a feed, read now. */
-export const fetchFeedPage = async (request: FeedRequest, page: number) => {
+export const fetchFeedPage = async (
+  request: FeedRequest,
+  page: number,
+  latestOnly = false,
+) => {
   const res = await fetcher({
     plugin: manifest.id,
     method: "get",
@@ -81,6 +85,7 @@ export const fetchFeedPage = async (request: FeedRequest, page: number) => {
         ...(request.forumId === undefined
           ? {}
           : { forumId: request.forumId, children: "1" as const }),
+        ...(latestOnly ? { latestOnly: "1" as const } : {}),
         page,
         sort: request.sort ?? FORUM_FEED_DEFAULT_SORT,
         t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW,

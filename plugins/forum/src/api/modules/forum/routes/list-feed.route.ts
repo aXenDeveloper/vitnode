@@ -59,6 +59,10 @@ export const forumFeedRoute = buildRoute({
           .literal("1")
           .optional()
           .openapi({ description: "Include direct subforums of forumId." }),
+        latestOnly: z.literal("1").optional().openapi({
+          description:
+            "Return only the first page of newest readable ids for live feed reconciliation.",
+        }),
         page: z.coerce
           .number()
           .int()
@@ -125,7 +129,8 @@ export const forumFeedRoute = buildRoute({
     },
   },
   handler: async c => {
-    const { children, forumId, page, sort, t } = c.req.valid("query");
+    const { children, forumId, latestOnly, page, sort, t } =
+      c.req.valid("query");
     const service = topicContent.publicService?.(c);
     if (!service?.findManyByIds) {
       throw new HTTPException(500, { message: "Topics have no public API." });
@@ -160,7 +165,7 @@ export const forumFeedRoute = buildRoute({
     // reply previews and authors. Apply the same forum and publication filters.
     const topics = topicContent.table;
     const latest =
-      page === 1 && sort !== "new" && allowed?.size !== 0
+      (latestOnly || (page === 1 && sort !== "new")) && allowed?.size !== 0
         ? c
             .get("db")
             .select({ id: topics.id })
@@ -182,6 +187,18 @@ export const forumFeedRoute = buildRoute({
             )
             .limit(FORUM_FEED_PAGE_SIZE)
         : undefined;
+    if (latestOnly) {
+      const current = await latest;
+      return c.json(
+        {
+          latestIds: current?.map(row => row.id) ?? [],
+          items: [],
+          pageInfo: { page: 1, hasNextPage: false },
+        },
+        200,
+        { "Cache-Control": "private, no-store" },
+      );
+    }
     const ranking = async () => {
       if (allowed?.size === 0) return [];
       const ranked = await loadFeedRanking(c, {

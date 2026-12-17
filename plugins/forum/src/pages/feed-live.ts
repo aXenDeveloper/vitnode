@@ -236,43 +236,49 @@ export const useNewTopics = (
     shownRef.current = shownIds;
   }, [shownIds]);
 
-  const check = React.useCallback(async () => {
-    let page: FeedPage;
-    try {
-      page = await fetchFeedPage(scope, 1);
-    } catch {
-      return;
-    }
-    if (!known.current) {
-      known.current = new Set(page.topics.map(topic => topic.id));
+  const check = React.useCallback(
+    async (verify = false) => {
+      const baseline = known.current;
+      let page: FeedPage;
+      try {
+        if (verify && baseline) {
+          // Publications between SSR and the first subscription are not replayed.
+          // Fetch cards only when the server sees ids we have yet to show.
+          const { latestIds: current } = await fetchFeedPage(scope, 1, true);
+          if (
+            baseline !== known.current ||
+            current?.every(id => baseline.has(id) || shownRef.current.has(id))
+          )
+            return;
+        }
+        page = await fetchFeedPage(scope, 1);
+      } catch {
+        return;
+      }
+      if (baseline !== known.current) return;
+      if (!baseline) {
+        known.current = new Set(page.topics.map(topic => topic.id));
 
-      return;
-    }
-    const baseline = known.current;
-    setFound({
-      key: scopeKey,
-      topics: page.topics.filter(
-        topic => !baseline.has(topic.id) && !shownRef.current.has(topic.id),
-      ),
-    });
-  }, [scope, scopeKey]);
+        return;
+      }
+      setFound({
+        key: scopeKey,
+        topics: page.topics.filter(
+          topic => !baseline.has(topic.id) && !shownRef.current.has(topic.id),
+        ),
+      });
+    },
+    [scope, scopeKey],
+  );
 
-  // The initial feed already carries the latest ids. Only a reconnect or a
-  // legacy response needs another full read before the first publish signal.
+  // Capture the baseline once for each forum, including on a cached remount.
   const baselineOf = React.useEffectEvent(() => latestIds);
-  const joined = React.useRef(false);
   React.useEffect(() => {
     const baseline = baselineOf();
     known.current = baseline ? new Set(baseline) : null;
-    joined.current = false;
   }, [scopeKey]);
 
   const connectionId = socket?.connectionId ?? null;
-  React.useEffect(() => {
-    if (!connectionId) return;
-    if (joined.current || !known.current) void check();
-    joined.current = true;
-  }, [check, connectionId]);
 
   const subscribe = socket?.subscribe;
   React.useEffect(() => {
@@ -295,6 +301,11 @@ export const useNewTopics = (
       unsubscribe();
     };
   }, [check, subscribe]);
+
+  // Subscribe first so a publication during reconciliation is also observed.
+  React.useEffect(() => {
+    if (connectionId && subscribe) void check(true);
+  }, [check, connectionId, subscribe]);
 
   React.useEffect(() => {
     if (!visible || !dirty.current) return;
