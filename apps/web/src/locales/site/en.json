@@ -1344,7 +1344,7 @@
       "meta": {
         "descriptions": {
           "ai": "Build VitNode plugins with an AI coding agent. Give editors writing tools, translate public posts once per language and set monthly limits on model spending.",
-          "security": "See how VitNode separates member and admin sessions, supports passkeys and lets you give moderators and editors access to the tools they need.",
+          "security": "See how VitNode separates member and admin sessions, supports passkeys and two-factor sign-in, and gives moderators and editors only the tools they need.",
           "moderation": "Filter unwanted posts before publication, review reports with the original content and give moderators access to the areas they manage in VitNode.",
           "deployment": "Plan a VitNode deployment with Docker, Node.js, Bun or Cloudflare. Choose where to run your app, store uploads and check services before launch.",
           "members": "Connect member profiles, mentions, follows and notification preferences across your VitNode plugins with one account.",
@@ -1523,24 +1523,30 @@
               }
             },
             "1": {
+              "label": "Two-factor sign-in",
+              "headline": "A stolen password only gets halfway.",
+              "body": "Members can add a 6-digit code from an app like Google Authenticator. Whoever has the password still needs the phone. You can require it for certain roles, or for everyone who opens AdminCP.",
+              "link": "See how two-factor sign-in works"
+            },
+            "2": {
               "label": "Roles",
               "headline": "Start with the job description.",
               "body": "A writer might also teach a course. Give them a primary role and add the extra roles they need. Choose staff permissions separately when it’s time for them to manage other people’s work.",
               "link": "See how roles combine"
             },
-            "2": {
+            "3": {
               "label": "Staff access",
               "headline": "An editor needs the keys to the newsroom.",
               "body": "Choose which tools each administrator can open. An editor can manage articles while someone else looks after accounts. AdminCP requires its own sign-in, even for a member already browsing the site.",
               "link": "Set staff permissions"
             },
-            "3": {
+            "4": {
               "label": "Moderators",
               "headline": "Give a volunteer one room to run.",
               "body": "A moderator can handle reports in the product feedback area from the public site. Limit their permissions to selected categories so a second team can look after private discussions.",
               "link": "Limit a moderator’s scope"
             },
-            "4": {
+            "5": {
               "label": "Devices",
               "headline": "Lost laptop. Still got your phone?",
               "body": "End the missing laptop’s sessions from another device. Leave the phone signed in so the member can keep working.",

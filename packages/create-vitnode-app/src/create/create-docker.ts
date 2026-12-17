@@ -282,7 +282,7 @@ export const dockerComposeProd = ({
 
   const services: string[] = [
     `  database:
-    image: postgres:17.5-alpine
+    image: postgres:17.12-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: \${POSTGRES_USER:-vitnode}
@@ -296,7 +296,7 @@ export const dockerComposeProd = ({
       timeout: 5s
       retries: 10`,
     `  cache:
-    image: redis:8.8-alpine
+    image: redis:8.12-alpine
     restart: unless-stopped
     command: redis-server --requirepass \${REDIS_PASSWORD:?Set REDIS_PASSWORD}`,
     `  # Runs once per \`up\`, then exits; the servers wait for it.

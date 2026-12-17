@@ -27,7 +27,7 @@ For local development, run Redis with Docker Compose. `--requirepass` sets the p
 ```yaml title="docker-compose.yml"
 services:
   redis:
-    image: redis:7-alpine
+    image: redis:8.12-alpine
     restart: always
     ports:
       - "6379:6379"

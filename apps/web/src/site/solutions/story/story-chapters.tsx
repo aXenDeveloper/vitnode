@@ -7,6 +7,14 @@ import { Docs, Shot } from './media'
 
 const DETAILS = [0, 1] as const
 
+/** The middle chapter is wide; the others put their picture right, then left. */
+const layoutOf = (index: number, count: number) => {
+  const middle = Math.floor(count / 2)
+  if (index === middle) return 'wide'
+
+  return (index < middle ? index : index - 1) % 2 ? 'reverse' : 'split'
+}
+
 export const Chapters = ({
   items,
   namespace,
@@ -33,9 +41,7 @@ export const Chapters = ({
       {items.map((chapter, i) => (
         <section
           className="sp-chapter sp-container"
-          data-layout={
-            i === 2 ? 'wide' : i === 1 || i === 4 ? 'reverse' : 'split'
-          }
+          data-layout={layoutOf(i, items.length)}
           id={'chapter-' + String(i + 1)}
           key={'film' in chapter ? chapter.film : chapter.screen}
           tabIndex={-1}

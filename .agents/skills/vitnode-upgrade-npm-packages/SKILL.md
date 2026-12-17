@@ -31,6 +31,11 @@ description: A skill that helps users upgrade their npm packages to the latest v
 8. If you upgraded Bun, update `packageManager` in the root `package.json`: GitHub Actions read the Bun version from it.
 9. Check new versions of Github Actions workflows and update them if needed. For example, if you upgraded `actions/checkout` to a new version, make sure to update the workflow files accordingly.
 10. Keep updating also /app apps.
+11. Check the Docker images and bump their tags. They are not in `package-versions.ts`; keep the same version in every file that uses the image:
+    - Postgres: `docker/postgres/Dockerfile`, `apps/api/docker-compose.yml` (the `vitnode-postgres-pl` tag), `packages/create-vitnode-app/copy-of-vitnode-app/docker/docker-compose.yml` and `packages/create-vitnode-app/src/create/create-docker.ts`. Stay on the current major: a new one cannot read the existing data directory, so ask the user first.
+    - Redis: the same two `docker-compose.yml` files, `create-docker.ts` and `apps/web/content/docs/dev/advanced/redis.mdx`.
+    - Node and Bun base images: the constants at the top of `create-docker.ts`.
+    - Elasticsearch: `apps/api/docker-compose.yml` and `apps/web/content/docs/dev/search-elasticsearch.mdx`.
 
 ## Examples
 

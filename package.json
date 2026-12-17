@@ -30,10 +30,10 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@vitnode/config": "workspace:*",
-    "oxfmt": "^0.82.0",
+    "oxfmt": "^0.83.0",
     "react-doctor": "^0.9.23",
-    "tsx": "^4.23.15",
-    "turbo": "^2.11.14",
+    "tsx": "^4.23.16",
+    "turbo": "^2.11.15",
     "typescript": "7.1.1-rc",
     "zod": "^4.6.6"
   },

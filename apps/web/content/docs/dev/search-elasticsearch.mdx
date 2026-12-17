@@ -17,7 +17,7 @@ the canonical index; this adapter mirrors it, so switching is pleasantly boring.
   ```bash
   docker run -d --name vitnode-elasticsearch -p 9200:9200 \
     -e discovery.type=single-node -e xpack.security.enabled=false \
-    docker.elastic.co/elasticsearch/elasticsearch:9.1.0
+    docker.elastic.co/elasticsearch/elasticsearch:9.6.0
   ```
 
   `curl http://localhost:9200` answers with the cluster name and version once it is up.

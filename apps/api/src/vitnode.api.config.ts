@@ -8,6 +8,7 @@ import { VITNODE_LOGO_SVG } from "@vitnode/api/lib/og-image/vitnode-logo";
 import { postgresDatabase } from "@vitnode/api/lib/postgres-database";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { blogApiPlugin } from "@vitnode/blog/config.api";
+import { ElasticsearchSearchAdapter } from "@vitnode/elasticsearch";
 import { forumApiPlugin } from "@vitnode/forum/config.api";
 import { NodeCronAdapter } from "@vitnode/node-cron";
 import { NodemailerEmailAdapter } from "@vitnode/nodemailer";
@@ -78,6 +79,15 @@ export const vitNodeApiConfig = buildApiConfig({
   cron: NodeCronAdapter(),
   redis: process.env.REDIS_URL
     ? { url: process.env.REDIS_URL, password: process.env.REDIS_PASSWORD }
+    : undefined,
+  // Without ELASTICSEARCH_NODE, search runs on Postgres. After switching, run
+  // "Rebuild index" in the AdminCP (Debug Panel -> Search) to fill the index.
+  search: process.env.ELASTICSEARCH_NODE
+    ? {
+        adapter: ElasticsearchSearchAdapter({
+          node: process.env.ELASTICSEARCH_NODE,
+        }),
+      }
     : undefined,
   email: {
     adapter: NodemailerEmailAdapter({

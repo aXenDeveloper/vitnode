@@ -4,6 +4,9 @@ description: How VitNode asks members for a code from an authenticator app (TOTP
 icon: ShieldCheck
 ---
 
+import { ImgDocs } from "@/components/fumadocs/img";
+import setupImg from "./two-factor-setup.webp";
+
 Two-factor sign-in makes a stolen password useless on its own. A member who turns it on is asked for a 6-digit code from an authenticator app (Google Authenticator, 1Password, Authy, Bitwarden and any other RFC 6238 app) every time they sign in with a password or an SSO provider. It is built into core and needs no configuration.
 
 Two related pages: [Require two-factor sign-in](/docs/dev/working-with-users/two-factor-policy) for administrators or roles, and [Confirm it's you](/docs/dev/working-with-users/confirm-identity), which asks for a fresh code before sensitive actions.
@@ -14,7 +17,12 @@ Two related pages: [Require two-factor sign-in](/docs/dev/working-with-users/two
 2. They scan the QR code with their app, or type in the key shown under **Can't scan? Enter this key**, then enter the code the app shows.
 3. They get ten **recovery codes** with **Copy** and **Download .txt**, and must tick **I saved my recovery codes** before closing. The codes are never shown again.
 
-From then on the sign-in form swaps to a code step after the password, on `/login` and on the AdminCP login at `/admin`. **Use a recovery code instead** accepts one of the saved codes. An SSO sign-in shows the same step in a dialog when the member comes back from the provider.
+<ImgDocs
+  alt="The setup dialog with three short steps, a QR code to scan, a field for the 6-digit code and a Turn on button"
+  src={setupImg}
+/>
+
+From then on the sign-in form swaps to a code step after the password, on `/login` and on the AdminCP login at `/admin`. **Use a recovery code instead** accepts one of the saved codes. An SSO sign-in shows the same step when the member comes back from the provider.
 
 Turning it on signs the member out of every other device. In the same card they can create **New recovery codes** (with a code from the app) or **Turn off** two-factor sign-in (with their password and a code or recovery code). **Turn off** is hidden while their role or the site requires it.
 

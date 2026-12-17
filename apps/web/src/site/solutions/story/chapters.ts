@@ -14,7 +14,7 @@ interface Screen {
   screen: Photo
 }
 
-export type StoryChapters = [Film, Screen, Screen, Screen, Film]
+export type StoryChapters = [Film, ...Screen[], Film]
 
 /** What each chapter shows and links to; its words are `<page>.chapters.<index>`. */
 export const chapters: Record<SolutionSlug, StoryChapters> = {
@@ -45,6 +45,10 @@ export const chapters: Record<SolutionSlug, StoryChapters> = {
     {
       guide: '/docs/dev/passkeys/using-passkeys',
       film: 'security-0',
+    },
+    {
+      guide: '/docs/dev/working-with-users/two-factor',
+      screen: 'twoFactor',
     },
     {
       guide: '/docs/dev/working-with-users/roles',
