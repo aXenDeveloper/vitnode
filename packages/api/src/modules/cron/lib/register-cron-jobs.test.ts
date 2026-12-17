@@ -118,6 +118,12 @@ describe("registerCronJobs", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("does not rewrite a missing description stored as null on every tick", async () => {
+    const { db, updateSet } = createMockDb([makeRow({ description: null })]);
+    await registerCronJobs(db, [makeJob({ description: undefined })]);
+    expect(updateSet).not.toHaveBeenCalled();
+  });
+
   it("leaves unchanged jobs untouched", async () => {
     const { db, insertValues, deleteWhere, updateSet } = createMockDb([
       makeRow(),

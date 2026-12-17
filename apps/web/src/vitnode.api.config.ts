@@ -26,6 +26,9 @@ config({ quiet: true })
 /** `bun run build:cloudflare`: the API runs inside a Cloudflare Worker. */
 const ON_WORKERS = globalThis.navigator?.userAgent === 'Cloudflare-Workers'
 
+const workerPoolSize = (value: unknown) =>
+  typeof value === 'string' && /^[1-5]$/.test(value) ? Number(value) : 5
+
 export const POSTGRES_URL =
   process.env.POSTGRES_URL ?? 'postgresql://root:root@localhost:5432/vitnode'
 
@@ -104,7 +107,9 @@ export const vitNodeApiConfig = buildApiConfig({
       ? drizzle({
           connection: {
             url: hyperdriveConnectionString(env) ?? POSTGRES_URL,
-            max: 5,
+            // Each Worker request owns a pool. Cap it independently of the
+            // process-wide client used by Node and Bun.
+            max: workerPoolSize(env?.VITNODE_WORKER_DB_MAX),
             max_pipeline: 1,
             onnotice: () => undefined,
           },
