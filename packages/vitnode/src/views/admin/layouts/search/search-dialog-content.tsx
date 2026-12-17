@@ -121,7 +121,7 @@ const PageRow = ({
   return (
     <div
       className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2",
+        "pointer-coarse:active:bg-muted flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
         active && "bg-muted",
       )}
       {...optionProps}
@@ -187,7 +187,7 @@ const UserRow = ({
 }) => (
   <div
     className={cn(
-      "flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2",
+      "pointer-coarse:active:bg-muted flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 transition-colors duration-150 ease-out motion-reduce:transition-none",
       active && "bg-muted",
     )}
     {...optionProps}
@@ -473,9 +473,12 @@ export const SearchAdminDialogContent = ({
               aria-controls={listId}
               aria-expanded={entries.length > 0}
               aria-label={t("search.label")}
+              autoCapitalize="none"
               autoComplete="off"
+              autoCorrect="off"
               autoFocus
               className="placeholder:text-muted-foreground relative w-full bg-transparent text-lg outline-none sm:text-xl"
+              enterKeyHint="go"
               maxLength={100}
               onChange={event => changeQuery(event.target.value)}
               onKeyDown={handleKeyDown}

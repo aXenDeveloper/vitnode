@@ -127,7 +127,7 @@ export const MarketingSection = ({
   <section
     aria-labelledby={labelledBy}
     className={cn(
-      'mk-section-anchor container mx-auto flex flex-col gap-10 px-4 py-16 sm:px-6 sm:py-24',
+      'mk-section-anchor container mx-auto flex flex-col gap-10 py-16 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] sm:py-24 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]',
       className,
     )}
     id={id}

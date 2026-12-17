@@ -44,8 +44,10 @@
   font-size: 0.9375rem;
   text-underline-offset: 0.25rem;
 }
-.vn-faq a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .vn-faq a:hover {
+    text-decoration: underline;
+  }
 }
 .vn-faq svg {
   flex-shrink: 0;

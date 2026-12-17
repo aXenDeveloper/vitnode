@@ -84,12 +84,18 @@
   color: var(--foreground);
 }
 .mk-footer-wrap {
-  width: min(77rem, 100% - 2rem);
+  width: min(
+    77rem,
+    100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+  );
   margin-inline: auto;
 }
 @media (width >= 40rem) {
   .mk-footer-wrap {
-    width: min(77rem, 100% - 3rem);
+    width: min(
+      77rem,
+      100% - 3rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
   }
 }
 .mk-footer :is(a, button):focus-visible {

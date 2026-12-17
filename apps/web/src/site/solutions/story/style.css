@@ -10,7 +10,10 @@
   --sp-mid: color-mix(in oklab, var(--sp-accent) 48%, oklch(0.83 0.058 220));
 }
 .sp-container {
-  width: min(77rem, 100% - 2rem);
+  width: min(
+    77rem,
+    100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+  );
   margin-inline: auto;
 }
 .sp-page {
@@ -82,9 +85,11 @@
   color: var(--primary-foreground);
   border-radius: 999px;
 }
-.sp-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.25rem;
+@media (hover: hover) and (pointer: fine) {
+  .sp-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
 }
 /* Keep the preview in flow with the copy. Only the landscape fills the viewport. */
 .sp-opening {
@@ -349,7 +354,10 @@
 }
 @media (width >= 40rem) {
   .sp-container {
-    width: min(77rem, 100% - 3rem);
+    width: min(
+      77rem,
+      100% - 3rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
   }
 }
 @media (width >= 55rem) {
@@ -450,7 +458,10 @@
 }
 @media (width < 64rem), (orientation: portrait) {
   .sp-story-demo {
-    width: min(50rem, 100% - 2rem);
+    width: min(
+      50rem,
+      100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
   }
 }
 .sp-contents {
@@ -469,8 +480,10 @@
   font-weight: 520;
   text-underline-offset: 0.25rem;
 }
-.sp-contents a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .sp-contents a:hover {
+    text-decoration: underline;
+  }
 }
 .sp-caption {
   color: var(--sp-tone);
@@ -535,10 +548,12 @@
   background: var(--muted);
   color: var(--foreground);
 }
-.sp-film-expand:hover,
-.sp-play:hover {
-  background: var(--sp-tint);
-  color: var(--sp-tone);
+@media (hover: hover) and (pointer: fine) {
+  .sp-film-expand:hover,
+  .sp-play:hover {
+    background: var(--sp-tint);
+    color: var(--sp-tone);
+  }
 }
 .sp-chapter > .sp-capture {
   grid-area: auto;
@@ -597,8 +612,13 @@
 .sp-inset .sp-zoom svg {
   opacity: 0;
 }
-.sp-inset:is(:focus-within, :hover) .sp-zoom svg {
+.sp-inset:focus-within .sp-zoom svg {
   opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sp-inset:hover .sp-zoom svg {
+    opacity: 1;
+  }
 }
 @media (width >= 56rem) {
   .sp-chapter {
@@ -626,7 +646,10 @@
 }
 @media (width < 56rem) {
   .sp-chapter {
-    width: min(42rem, 100% - 2rem);
+    width: min(
+      42rem,
+      100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
   }
   .sp-chapter .sp-lead {
     max-width: none;

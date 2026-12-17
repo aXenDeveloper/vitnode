@@ -42,10 +42,10 @@ const ADMIN_UNFINISHED_JOBS_HREF = "/admin/core/debug/queue";
 const ADMIN_CRON_HREF = "/admin/core/debug/cron";
 
 const LINK_CLASS =
-  "text-primary inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline";
+  "text-primary relative inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3";
 
 const MORE_LINK_CLASS =
-  "text-muted-foreground w-fit py-1 text-xs underline-offset-4 hover:underline";
+  "text-muted-foreground relative w-fit py-1 text-xs underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-2.5";
 
 const VERDICT_ICON: Record<BackgroundJobsVerdict, React.ElementType> = {
   down: CircleOffIcon,

@@ -118,7 +118,7 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           className={cn(
             TOOLTIP_VARIANT[variant],
-            "ease-fluid z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none",
+            "ease-fluid z-50 inline-flex w-fit max-w-[min(var(--container-xs),var(--available-width))] origin-(--transform-origin) items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none",
             className,
           )}
           data-slot="tooltip-content"

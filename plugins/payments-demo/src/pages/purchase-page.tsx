@@ -147,7 +147,7 @@ const PurchasePage = ({ params }: PluginRoutePageProps) => {
           </Button>
         )}
         <HrefLink
-          className="text-muted-foreground text-sm underline-offset-4 hover:underline"
+          className="text-muted-foreground flex min-h-9 items-center text-sm underline-offset-4 hover:underline pointer-coarse:min-h-11"
           href="/payments-demo"
         >
           {t("purchase.back")}

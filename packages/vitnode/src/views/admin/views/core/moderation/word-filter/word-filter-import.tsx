@@ -172,7 +172,7 @@ export const WordFilterImport = ({
         >
           <Textarea
             aria-label={t("import.label")}
-            className="field-sizing-fixed h-32 font-mono text-sm"
+            className="field-sizing-fixed h-32 font-mono"
             onChange={event => {
               setText(event.target.value);
             }}

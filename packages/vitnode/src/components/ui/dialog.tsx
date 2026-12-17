@@ -4,6 +4,8 @@ import { LogOutIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { useVisualViewportBox } from "@/hooks/use-visual-viewport-box";
+
 import { ConfirmActionAlertDialog } from "../confirm-action/confirm-action-alert-dialog";
 import { Button } from "./button";
 import { DialogStackContext, useDialogStack } from "./dialog-stack";
@@ -14,6 +16,7 @@ import {
   dialogScrimClassName,
   dialogStackClassName,
   framedPopupClassName,
+  visibleViewportClassName,
 } from "./modal-scrim";
 
 const DialogContext = React.createContext<{
@@ -173,6 +176,8 @@ function DialogOverlay({
  * The dialog panel, rendered in a portal over a scrim. `showCloseButton`
  * adds a translated close button by default. With `framed`, provide a Frame
  * and its own dismissal action instead. `overlayClassName` styles the scrim.
+ * While the on-screen keyboard is open, the panel centers and fits in the
+ * part of the screen above it.
  */
 function DialogContent({
   className,
@@ -195,20 +200,23 @@ function DialogContent({
     reportNested,
     style: stackStyle,
   } = useDialogStack();
+  const visibleViewportRef = useVisualViewportBox();
 
   return (
-    <DialogPortal>
-      <DialogOverlay className={overlayClassName} />
+    <DialogPortal ref={visibleViewportRef}>
+      <DialogOverlay
+        className={cn(visibleViewportClassName, overlayClassName)}
+      />
       <DialogPrimitive.Popup
         className={cn(
           dialogStackClassName,
-          "fixed top-1/2 left-1/2 z-50 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)]",
+          "fixed top-[calc(var(--visual-viewport-top,0px)+var(--visual-viewport-height,100%)/2)] left-1/2 z-50 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)]",
           dialogPopupMotionClassName,
           framed
             ? framedPopupClassName
             : cn(
                 dialogFrameClassName,
-                "max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] gap-4 overflow-y-auto overscroll-contain p-6 sm:max-h-[calc(100dvh-6rem)] sm:max-w-lg",
+                "max-h-[calc(var(--visual-viewport-height,100dvh)-3rem)] w-[calc(100%-3rem)] gap-4 overflow-y-auto overscroll-contain p-6 sm:max-h-[calc(var(--visual-viewport-height,100dvh)-6rem)] sm:max-w-lg",
               ),
           className,
         )}

@@ -64,6 +64,32 @@
   --tw-prose-body: oklch(0.373 0.003 264);
 }
 
+/* On phones the site header, the docs bar and the TOC bar all stuck to the top,
+   leaving under two thirds of the screen for reading above the bottom nav. The
+   docs bar (title and sidebar toggle) now scrolls away with the page; the TOC bar
+   sticks right under the site header. */
+@media (width < 48rem) {
+  #fd-spacious-layout {
+    --fd-docs-row-3: calc(
+      var(--fd-banner-height, 0px) + var(--fd-toc-popover-height, 0px)
+    );
+  }
+
+  #nd-subnav {
+    position: relative;
+  }
+
+  #fd-spacious-layout > [class*='grid-area:toc-popover'] {
+    top: var(--fd-banner-height, 0px);
+
+    /* The rounded panel frame under the TOC bar is sized to end at the bottom
+       of the screen; without the docs bar above it that is one bar taller. */
+    > [class*='top-full'] {
+      height: calc(var(--fd-layout-height) - 100%);
+    }
+  }
+}
+
 /* Fumadocs' scroll margin clears only its own header; on phones the site header
    and the TOC bar sit above it too. */
 @media (width < 48rem) {
@@ -77,7 +103,8 @@
    (inside scroll containers that would clip a hit area) grow to 44px rows. */
 @media (pointer: coarse) {
   button[aria-controls='nd-sidebar-mobile'],
-  #nd-page figure.shiki button[aria-live] {
+  #nd-page figure.shiki button[aria-live],
+  #nd-page :is(h2, h3, h4, h5, h6) > button[aria-live] {
     position: relative;
 
     &::after {
@@ -98,9 +125,27 @@
   #fd-spacious-layout header a.prose[href^='#'] {
     padding-block: --spacing(3);
   }
+
+  #nd-sidebar-mobile :is(a[href], button[aria-expanded]).w-full {
+    min-height: --spacing(11);
+  }
+}
+
+/* The heading's copy-link button only appears on hover, so without a mouse it
+   would be an invisible tap target. Show it, muted, where there is no hover. */
+@media (hover: none) {
+  #nd-page :is(h2, h3, h4, h5, h6) > button[aria-live] {
+    opacity: 0.7;
+  }
 }
 
 /* Long paths and file names in inline code would otherwise widen the page on phones. */
 .prose :not(pre) > code {
   overflow-wrap: anywhere;
+}
+
+/* Tables already scroll sideways in their own wrapper, so code in a cell keeps
+   whole words instead of shrinking the column until names break letter by letter. */
+.prose :is(td, th) > code {
+  overflow-wrap: normal;
 }

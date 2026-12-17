@@ -575,7 +575,7 @@ const HeaderSearchMorph = ({
         )}
 
         <AutoHeight open={expanded}>
-          <div className="max-h-[min(28rem,60dvh)] overflow-y-auto overscroll-contain border-t p-2">
+          <div className="max-h-[min(28rem,60dvh,var(--search-results-max-height,100dvh))] overflow-y-auto overscroll-contain border-t p-2">
             {isLoading ? (
               <div aria-hidden className="flex flex-col gap-1 p-1">
                 {SKELETON_ROWS.map(id => (

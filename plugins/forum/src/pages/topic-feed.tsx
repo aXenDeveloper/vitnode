@@ -523,7 +523,7 @@ const ReplyPrompt = ({ topic }: { topic: FeedTopic }) => {
 
   if (topic.closed) {
     return (
-      <p className="text-muted-foreground flex min-h-10 flex-1 items-center gap-2 px-3 text-sm">
+      <p className="text-muted-foreground flex min-h-10 flex-1 items-center gap-2 px-3 text-sm pointer-coarse:min-h-11">
         <LockIcon aria-hidden="true" className="size-4 shrink-0" />
         {t("closed")}
       </p>
@@ -532,7 +532,7 @@ const ReplyPrompt = ({ topic }: { topic: FeedTopic }) => {
 
   return (
     <HrefLink
-      className="bg-card text-muted-foreground hover:border-foreground/20 flex min-h-10 flex-1 items-center gap-3 rounded-full border px-3 text-sm transition-colors duration-150 ease-out"
+      className="bg-card text-muted-foreground hover:border-foreground/20 flex min-h-10 flex-1 items-center gap-3 rounded-full border px-3 text-sm transition-[border-color,scale] duration-150 ease-out active:scale-[0.98] pointer-coarse:min-h-11"
       href={user ? comments : loginHref(comments)}
     >
       {user ? (
@@ -555,7 +555,7 @@ const MoreLink = ({
   href: string;
 }) => (
   <HrefLink
-    className="text-muted-foreground hover:text-foreground flex min-h-10 items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+    className="text-muted-foreground hover:text-foreground flex min-h-10 items-center gap-1 text-sm font-medium underline-offset-4 hover:underline pointer-coarse:min-h-11"
     href={href}
   >
     {children}

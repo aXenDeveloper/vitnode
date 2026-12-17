@@ -74,15 +74,26 @@ function InputGroupAddon({
   );
 }
 
+// The 44px touch target of a compact button: text sizes grow only vertically
+// (the insets count from inside the 1px border), icon sizes to a square.
+const coarsePointerIconHitArea =
+  "pointer-coarse:after:inset-auto pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-11 pointer-coarse:after:-translate-1/2";
+
 const inputGroupButtonVariants = cva(
   "flex items-center gap-2 text-sm shadow-none",
   {
     variants: {
       size: {
-        xs: "h-6 gap-1 rounded-sm px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
-        sm: "h-7 gap-1 rounded-sm px-2",
-        "icon-xs": "size-6 rounded-sm p-0 has-[>svg]:p-0",
-        "icon-sm": "size-8 rounded-sm p-0 has-[>svg]:p-0",
+        xs: "h-6 gap-1 rounded-sm px-1.5 pointer-coarse:after:-inset-y-2.75 [&>svg:not([class*='size-'])]:size-3.5",
+        sm: "h-7 gap-1 rounded-sm px-2 pointer-coarse:after:-inset-y-2.25",
+        "icon-xs": cn(
+          "size-6 rounded-sm p-0 has-[>svg]:p-0",
+          coarsePointerIconHitArea,
+        ),
+        "icon-sm": cn(
+          "size-8 rounded-sm p-0 has-[>svg]:p-0",
+          coarsePointerIconHitArea,
+        ),
       },
     },
     defaultVariants: {

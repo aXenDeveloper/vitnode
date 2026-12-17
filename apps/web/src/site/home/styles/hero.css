@@ -29,7 +29,9 @@
   color: var(--foreground);
 }
 .vn-opening {
-  max-width: calc(100% - 2rem);
+  max-width: calc(
+    100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+  );
   gap: clamp(0.875rem, 2.35svh, 1.625rem);
 }
 .vn-hero h1 {
@@ -74,8 +76,10 @@
   min-height: 2.75rem;
   text-underline-offset: 0.25rem;
 }
-.vn-hero-links a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .vn-hero-links a:hover {
+    text-decoration: underline;
+  }
 }
 .vn-hero-links svg {
   width: 1rem;

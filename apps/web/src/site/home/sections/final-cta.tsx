@@ -75,7 +75,7 @@ export const FinalCtaSection = () => {
         <span className="absolute inset-0 bg-linear-to-r from-blue-950/80 via-blue-950/30 to-transparent" />
       </div>
 
-      <div className="dark relative container mx-auto flex flex-col gap-6 px-4 pt-24 pb-48 sm:px-6 sm:pt-32">
+      <div className="dark relative container mx-auto flex flex-col gap-6 pt-24 pr-[max(1rem,env(safe-area-inset-right))] pb-48 pl-[max(1rem,env(safe-area-inset-left))] sm:pt-32 sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
         <h2
           className="mk-title-on-color max-w-xl text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl"
           id="final-cta-title"

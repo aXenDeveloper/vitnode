@@ -361,7 +361,7 @@ const AiUsageContent = () => {
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t px-4 py-3">
         <AdminLink
-          className="text-primary inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+          className="text-primary relative inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3"
           href={AI_OVERVIEW_HREF}
         >
           {t("overview")}

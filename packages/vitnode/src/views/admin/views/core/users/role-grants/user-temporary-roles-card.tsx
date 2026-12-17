@@ -147,7 +147,7 @@ export const UserTemporaryRolesCard = ({
 
       {canManage ? (
         <Link
-          className="text-sm underline-offset-4 hover:underline"
+          className="relative w-fit text-sm underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3"
           search={{ search: user.name }}
           to="/admin/core/users/roles/temporary"
         >

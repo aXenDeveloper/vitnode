@@ -2,7 +2,7 @@ import { cn } from "cn";
 import React from "react";
 
 const DIALOG_CLASS_NAME =
-  "top-4 max-h-none origin-top translate-y-0 gap-0 overflow-visible rounded-none border-0 bg-transparent p-0 shadow-none ring-0 ring-offset-0 inset-ring-0 transition-[opacity,scale,translate] outline-none data-ending-style:-translate-y-1 data-ending-style:scale-98 data-starting-style:-translate-y-2 data-starting-style:scale-97 sm:top-24 sm:max-w-2xl starting:-translate-y-2 starting:scale-97";
+  "top-[calc(var(--visual-viewport-top,0px)+1rem)] max-h-none origin-top translate-y-0 gap-0 overflow-visible rounded-none border-0 bg-transparent p-0 shadow-none ring-0 ring-offset-0 inset-ring-0 transition-[opacity,scale,translate,top] outline-none [--search-results-max-height:calc(var(--visual-viewport-height,100dvh)-10rem)] data-ending-style:-translate-y-1 data-ending-style:scale-98 data-starting-style:-translate-y-2 data-starting-style:scale-97 sm:top-[calc(var(--visual-viewport-top,0px)+6rem)] sm:max-w-2xl starting:-translate-y-2 starting:scale-97";
 
 // A shortcut-opened palette is a high-frequency, keyboard-initiated action: it
 // appears in its final state at once, without an entrance.

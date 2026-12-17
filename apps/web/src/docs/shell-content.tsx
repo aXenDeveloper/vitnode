@@ -18,7 +18,7 @@ import { docsSectionOf } from './section'
 import { DocsSidebarToggle } from './sidebar-toggle'
 
 const DocsNavTitle = ({ className }: React.ComponentProps<'a'>) => (
-  <Link className={className} to="/docs">
+  <Link className={cn(className, 'pointer-coarse:min-h-11')} to="/docs">
     <BookOpenIcon aria-hidden className="text-fd-muted-foreground size-4" />
     Documentation
   </Link>

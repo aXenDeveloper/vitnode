@@ -16,7 +16,10 @@
 }
 
 .vn-wrap {
-  width: min(77rem, 100% - 2rem);
+  width: min(
+    77rem,
+    100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+  );
   margin-inline: auto;
 }
 
@@ -90,7 +93,10 @@
 }
 @media (width >= 40rem) {
   .vn-wrap {
-    width: min(77rem, 100% - 3rem);
+    width: min(
+      77rem,
+      100% - 3rem - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
   }
   .vn-section {
     padding-block: 6rem;

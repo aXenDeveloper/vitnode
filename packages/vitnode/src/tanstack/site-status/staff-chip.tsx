@@ -131,7 +131,9 @@ export const SiteOfflineStaffChip = ({
   useOfflineDocumentTitle();
 
   return (
-    <div className="fixed start-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 sm:bottom-4">
+    // Clears the mobile tab bar (4rem tall, max(safe area, 1rem) above the edge)
+    // by 0.5rem, with or without a home indicator.
+    <div className="fixed start-4 bottom-[calc(4.5rem+max(env(safe-area-inset-bottom),1rem))] z-40 sm:bottom-[max(env(safe-area-inset-bottom),1rem)]">
       <Popover>
         <PopoverTrigger
           aria-label={t("trigger_label")}

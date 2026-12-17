@@ -212,7 +212,7 @@ export const TopicSimilarDropdown = ({
                         </span>
                         <ArrowUpRightIcon
                           aria-hidden="true"
-                          className="text-muted-foreground mt-1 size-4 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                          className="text-muted-foreground mt-1 size-4 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100"
                         />
                         <span className="sr-only">{t("new_tab")}</span>
                       </HrefLink>

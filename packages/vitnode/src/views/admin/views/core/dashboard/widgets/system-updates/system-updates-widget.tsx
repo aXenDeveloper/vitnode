@@ -311,7 +311,7 @@ const ViewPlugins = () => {
 
   return (
     <AdminLink
-      className="text-primary inline-flex items-center gap-1 self-start text-sm font-medium underline-offset-4 hover:underline"
+      className="text-primary relative inline-flex items-center gap-1 self-start text-sm font-medium underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3"
       href={ADMIN_PLUGINS_HREF}
     >
       {t("view_plugins")}

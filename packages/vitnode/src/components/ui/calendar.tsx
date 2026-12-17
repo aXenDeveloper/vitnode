@@ -86,6 +86,7 @@ const CalendarWeekNumber = ({
  * follows the UI language: month captions are formatted in it, the week starts
  * on its first day, and the accessibility labels are translated. Shows outside
  * days by default; `buttonVariant` for the nav buttons defaults to `"ghost"`.
+ * Cells are 32px, 40px on touch screens; set `[--cell-size:…]` to override both.
  */
 const Calendar = ({
   className,
@@ -115,7 +116,7 @@ const Calendar = ({
     <DayPicker
       captionLayout={captionLayout}
       className={cn(
-        "group/calendar not-prose bg-background p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+        "group/calendar not-prose bg-background p-3 [--cell-radius:var(--radius-md)] [--cell-size:max(--spacing(8),var(--cell-size-touch,0px))] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent pointer-coarse:[--cell-size-touch:--spacing(10)]",
         className,
       )}
       classNames={{
@@ -152,7 +153,7 @@ const Calendar = ({
           defaultClassNames.dropdown_root,
         ),
         dropdown: cn(
-          "bg-popover absolute inset-0 cursor-pointer opacity-0",
+          "bg-popover absolute inset-0 cursor-pointer text-base opacity-0 pointer-fine:text-sm",
           defaultClassNames.dropdown,
         ),
         caption_label: cn(

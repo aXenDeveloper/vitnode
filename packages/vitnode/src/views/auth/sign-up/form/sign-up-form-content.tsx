@@ -70,11 +70,14 @@ export const SignUpFormContent = ({
             const value: string = field.value ?? "";
 
             return (
-              <div className="space-y-2">
+              <div className="flex flex-col gap-2">
                 <AutoFormInput
+                  autoCapitalize="none"
                   autoComplete="nickname"
+                  autoCorrect="off"
                   field={field}
                   label={t("username.label")}
+                  spellCheck={false}
                   {...props}
                 >
                   <InputGroupAddon>

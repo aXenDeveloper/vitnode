@@ -9,7 +9,7 @@ import type {
 import { TableHead, TableHeader, TableRow } from "../ui/table";
 import { alignClassName } from "./align";
 import { OrderTableHeadDataTable } from "./order-table-head";
-import { isPinnedColumn, pinnedHeadClassName } from "./pinned";
+import { pinnedEdgeOf, pinnedHeadClassName } from "./pinned";
 import { readTableOrder } from "./url-state";
 
 type SortStateDataTable = "ascending" | "descending" | "none";
@@ -50,30 +50,34 @@ export const HeadRowDataTable = <T extends DataTableTMin>({
   return (
     <TableHeader className="bg-muted/60">
       <TableRow className="hover:bg-transparent">
-        {columns.map(column => (
-          <TableHead
-            aria-sort={sortStateOf(column)}
-            className={cn(
-              alignClassName(column.align),
-              isPinnedColumn(column) && pinnedHeadClassName,
-              column.className,
-            )}
-            data-pinned={isPinnedColumn(column) ? "end" : undefined}
-            key={column.id ?? String(column.accessorKey)}
-          >
-            {isOrderable(column) && column.accessorKey ? (
-              <OrderTableHeadDataTable
-                align={column.align}
-                id={column.accessorKey}
-                order={order}
-              >
-                {column.header}
-              </OrderTableHeadDataTable>
-            ) : (
-              column.header
-            )}
-          </TableHead>
-        ))}
+        {columns.map((column, index) => {
+          const pinned = pinnedEdgeOf(columns, index);
+
+          return (
+            <TableHead
+              aria-sort={sortStateOf(column)}
+              className={cn(
+                alignClassName(column.align),
+                pinnedHeadClassName(pinned),
+                column.className,
+              )}
+              data-pinned={pinned === "end" ? "end" : undefined}
+              key={column.id ?? String(column.accessorKey)}
+            >
+              {isOrderable(column) && column.accessorKey ? (
+                <OrderTableHeadDataTable
+                  align={column.align}
+                  id={column.accessorKey}
+                  order={order}
+                >
+                  {column.header}
+                </OrderTableHeadDataTable>
+              ) : (
+                column.header
+              )}
+            </TableHead>
+          );
+        })}
       </TableRow>
     </TableHeader>
   );

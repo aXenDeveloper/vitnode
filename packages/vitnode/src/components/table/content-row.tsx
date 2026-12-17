@@ -16,7 +16,7 @@ import { TableBody, TableCell, TableRow } from "../ui/table";
 import { alignClassName } from "./align";
 import { ExpandedRowDataTable } from "./expansion";
 import { NoResultsDataTable } from "./no-results";
-import { isPinnedColumn, pinnedCellClassName } from "./pinned";
+import { pinnedCellClassName, pinnedEdgeOf } from "./pinned";
 import { AnimatedTableRow, type RowMotionDataTable } from "./row-motion";
 import { RowSelectableDataTable } from "./selection";
 
@@ -108,24 +108,28 @@ export const RowDataTable = <T extends DataTableTMin>({
   rows: T[];
   selectable: boolean;
 }) => {
-  const cells = columns.map(column => (
-    <TableCell
-      // The column's own class reaches the cell as well as the
-      // head. It reached the head alone, so a caller could
-      // neither align a value under its own header nor let a
-      // long name wrap, and both had to be redone on an element
-      // inside the cell.
-      className={cn(
-        alignClassName(column.align),
-        isPinnedColumn(column) && pinnedCellClassName,
-        column.className,
-      )}
-      data-pinned={isPinnedColumn(column) ? "end" : undefined}
-      key={`${row.id}_${column.id ?? String(column.accessorKey)}`}
-    >
-      {cellContentOf(column, row, rows)}
-    </TableCell>
-  ));
+  const cells = columns.map((column, index) => {
+    const pinned = pinnedEdgeOf(columns, index);
+
+    return (
+      <TableCell
+        // The column's own class reaches the cell as well as the
+        // head. It reached the head alone, so a caller could
+        // neither align a value under its own header nor let a
+        // long name wrap, and both had to be redone on an element
+        // inside the cell.
+        className={cn(
+          alignClassName(column.align),
+          pinnedCellClassName(pinned),
+          column.className,
+        )}
+        data-pinned={pinned === "end" ? "end" : undefined}
+        key={`${row.id}_${column.id ?? String(column.accessorKey)}`}
+      >
+        {cellContentOf(column, row, rows)}
+      </TableCell>
+    );
+  });
 
   return (
     <>

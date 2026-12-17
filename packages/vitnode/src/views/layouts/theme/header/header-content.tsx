@@ -67,7 +67,7 @@ export const HeaderLayoutContent = ({
     >
       {leading}
       <Link
-        className="flex shrink-0 items-center"
+        className="flex shrink-0 items-center self-stretch"
         style={{ viewTransitionName: LOGO_VIEW_TRANSITION_NAME }}
         to={HEADER_HREF.home}
       >

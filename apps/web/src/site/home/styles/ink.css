@@ -49,8 +49,10 @@
   text-underline-offset: 4px;
   color: color-mix(in oklab, var(--ink-wash) 48%, var(--ink-fg));
 }
-.vn-ink-copy:hover > span {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .vn-ink-copy:hover > span {
+    text-decoration: underline;
+  }
 }
 /* The stretched link covers the card. Only the working demo sits above it. */
 .vn-ink-copy::after {

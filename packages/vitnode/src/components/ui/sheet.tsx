@@ -5,7 +5,11 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { modalScrimClassName } from "@/components/ui/modal-scrim";
+import {
+  modalScrimClassName,
+  visibleViewportClassName,
+} from "@/components/ui/modal-scrim";
+import { useVisualViewportBox } from "@/hooks/use-visual-viewport-box";
 
 /**
  * A panel that slides in from a screen edge (Base UI `Dialog`). Use it for
@@ -47,7 +51,8 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
  * The sheet's panel with a backdrop, floating as a rounded card inset from the
  * screen edges. `side`: `right` (default), `left`, `top` or `bottom`.
  * `showCloseButton` (default `true`) adds a close button with a translated
- * label; `keepMounted` keeps it in the DOM while closed.
+ * label; `keepMounted` keeps it in the DOM while closed. While the on-screen
+ * keyboard is open, the panel stays in the part of the screen above it.
  */
 function SheetContent({
   className,
@@ -62,17 +67,22 @@ function SheetContent({
   side?: "bottom" | "left" | "right" | "top";
 }) {
   const t = useTranslations("core.global");
+  const visibleViewportRef = useVisualViewportBox();
 
   return (
-    <SheetPortal keepMounted={keepMounted}>
-      <SheetOverlay />
+    <SheetPortal keepMounted={keepMounted} ref={visibleViewportRef}>
+      <SheetOverlay className={visibleViewportClassName} />
       <SheetPrimitive.Popup
         className={cn(
-          "bg-popover text-popover-foreground ease-fluid fixed z-50 flex flex-col gap-4 overflow-hidden rounded-xl border bg-clip-padding text-sm shadow-xl transition-[translate] duration-300 data-ending-style:duration-200 motion-reduce:transition-none",
-          "data-[side=bottom]:inset-x-3 data-[side=bottom]:bottom-3 data-[side=bottom]:max-h-[calc(100dvh-(--spacing(6)))] data-[side=bottom]:data-ending-style:translate-y-[calc(100%+--spacing(3))] data-[side=bottom]:data-starting-style:translate-y-[calc(100%+--spacing(3))] data-[side=bottom]:starting:translate-y-[calc(100%+--spacing(3))]",
-          "data-[side=top]:inset-x-3 data-[side=top]:top-3 data-[side=top]:max-h-[calc(100dvh-(--spacing(6)))] data-[side=top]:data-ending-style:-translate-y-[calc(100%+--spacing(3))] data-[side=top]:data-starting-style:-translate-y-[calc(100%+--spacing(3))] data-[side=top]:starting:-translate-y-[calc(100%+--spacing(3))]",
-          "data-[side=left]:inset-y-3 data-[side=left]:left-3 data-[side=left]:w-3/4 data-[side=left]:max-w-[calc(100%-(--spacing(6)))] data-[side=left]:data-ending-style:-translate-x-[calc(100%+--spacing(3))] data-[side=left]:data-starting-style:-translate-x-[calc(100%+--spacing(3))] data-[side=left]:sm:max-w-sm data-[side=left]:starting:-translate-x-[calc(100%+--spacing(3))]",
-          "data-[side=right]:inset-y-3 data-[side=right]:right-3 data-[side=right]:w-3/4 data-[side=right]:max-w-[calc(100%-(--spacing(6)))] data-[side=right]:data-ending-style:translate-x-[calc(100%+--spacing(3))] data-[side=right]:data-starting-style:translate-x-[calc(100%+--spacing(3))] data-[side=right]:sm:max-w-sm data-[side=right]:starting:translate-x-[calc(100%+--spacing(3))]",
+          "bg-popover text-popover-foreground ease-fluid fixed z-50 flex flex-col gap-4 overflow-hidden rounded-xl border bg-clip-padding text-sm shadow-xl transition-[translate,top,bottom] duration-300 data-ending-style:duration-200 motion-reduce:transition-none",
+          // The gap to each screen edge, kept clear of the notch, the home
+          // indicator and rounded corners (`viewport-fit=cover`), and of the
+          // on-screen keyboard while it is open.
+          "[--sheet-bottom:calc(max(--spacing(3),env(safe-area-inset-bottom))+var(--visual-viewport-bottom,0px))] [--sheet-left:max(--spacing(3),env(safe-area-inset-left))] [--sheet-right:max(--spacing(3),env(safe-area-inset-right))] [--sheet-top:calc(max(--spacing(3),env(safe-area-inset-top))+var(--visual-viewport-top,0px))]",
+          "data-[side=bottom]:right-(--sheet-right) data-[side=bottom]:bottom-(--sheet-bottom) data-[side=bottom]:left-(--sheet-left) data-[side=bottom]:max-h-[calc(100dvh_-_var(--sheet-top)_-_var(--sheet-bottom))] data-[side=bottom]:data-ending-style:translate-y-[calc(100%_+_var(--sheet-bottom))] data-[side=bottom]:data-starting-style:translate-y-[calc(100%_+_var(--sheet-bottom))] data-[side=bottom]:starting:translate-y-[calc(100%_+_var(--sheet-bottom))]",
+          "data-[side=top]:top-(--sheet-top) data-[side=top]:right-(--sheet-right) data-[side=top]:left-(--sheet-left) data-[side=top]:max-h-[calc(100dvh_-_var(--sheet-top)_-_var(--sheet-bottom))] data-[side=top]:data-ending-style:-translate-y-[calc(100%_+_var(--sheet-top))] data-[side=top]:data-starting-style:-translate-y-[calc(100%_+_var(--sheet-top))] data-[side=top]:starting:-translate-y-[calc(100%_+_var(--sheet-top))]",
+          "data-[side=left]:top-(--sheet-top) data-[side=left]:bottom-(--sheet-bottom) data-[side=left]:left-(--sheet-left) data-[side=left]:w-3/4 data-[side=left]:max-w-[calc(100%_-_var(--sheet-left)_-_var(--sheet-right))] data-[side=left]:data-ending-style:-translate-x-[calc(100%_+_var(--sheet-left))] data-[side=left]:data-starting-style:-translate-x-[calc(100%_+_var(--sheet-left))] data-[side=left]:sm:max-w-sm data-[side=left]:starting:-translate-x-[calc(100%_+_var(--sheet-left))]",
+          "data-[side=right]:top-(--sheet-top) data-[side=right]:right-(--sheet-right) data-[side=right]:bottom-(--sheet-bottom) data-[side=right]:w-3/4 data-[side=right]:max-w-[calc(100%_-_var(--sheet-left)_-_var(--sheet-right))] data-[side=right]:data-ending-style:translate-x-[calc(100%_+_var(--sheet-right))] data-[side=right]:data-starting-style:translate-x-[calc(100%_+_var(--sheet-right))] data-[side=right]:sm:max-w-sm data-[side=right]:starting:translate-x-[calc(100%_+_var(--sheet-right))]",
           className,
         )}
         data-side={side}

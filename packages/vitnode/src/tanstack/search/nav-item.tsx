@@ -79,7 +79,9 @@ const SearchNavPanel = ({ close, Title }: NavItemPanelProps) => {
     prepared.get(locale) ?? React.use(prepareSearch({ locale, queryClient }));
 
   return (
-    <div className="flex flex-col gap-1 p-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]">
+    // The results scroll inside what the drawer (90% of the screen the
+    // keyboard leaves) has room for below the handle, field and recent row.
+    <div className="flex flex-col gap-1 p-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] [--search-results-max-height:calc(var(--visual-viewport-height,100dvh)*0.9-12rem)]">
       <Title className="sr-only">{t("search")}</Title>
       <HeaderSearchContent
         firstSourceId={firstSourceId}

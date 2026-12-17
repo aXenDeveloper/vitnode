@@ -17,6 +17,10 @@ type ToastClassNames = NonNullable<
   NonNullable<ToasterProps["toastOptions"]>["classNames"]
 >;
 
+// The 28px action buttons reach 44px tall on touch, inside the toast's padding.
+const toastButtonHitArea =
+  "relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2";
+
 const toastClassNames: ToastClassNames = {
   toast: cn(
     "group/toast bg-popover/90 text-popover-foreground ring-foreground/10 flex w-(--width) items-start gap-3 rounded-xl p-4 shadow-lg ring-1 backdrop-blur-sm",
@@ -35,6 +39,7 @@ const toastClassNames: ToastClassNames = {
   ),
   description: "text-muted-foreground text-sm leading-relaxed text-pretty",
   actionButton: cn(
+    toastButtonHitArea,
     "focus-visible:ring-ring/50 inline-flex h-7 shrink-0 cursor-pointer items-center self-center rounded-md px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-3",
     "bg-primary text-primary-foreground hover:bg-primary/90",
     "group-data-[type=info]/toast:bg-primary/10 group-data-[type=info]/toast:text-primary group-data-[type=info]/toast:hover:bg-primary/20",
@@ -42,13 +47,24 @@ const toastClassNames: ToastClassNames = {
     "group-data-[type=warning]/toast:bg-warn/10 group-data-[type=warning]/toast:text-warn group-data-[type=warning]/toast:hover:bg-warn/20",
     "group-data-[type=error]/toast:bg-destructive/10 group-data-[type=error]/toast:text-destructive group-data-[type=error]/toast:hover:bg-destructive/20",
   ),
-  cancelButton:
-    "bg-secondary text-secondary-foreground hover:bg-muted inline-flex h-7 shrink-0 cursor-pointer items-center self-center rounded-md px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+  cancelButton: cn(
+    toastButtonHitArea,
+    "bg-secondary text-secondary-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-7 shrink-0 cursor-pointer items-center self-center rounded-md px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-3",
+  ),
   closeButton: cn(
     "bg-popover text-muted-foreground hover:text-foreground absolute -end-1.5 -top-1.5 flex size-5 cursor-pointer items-center justify-center rounded-full border shadow-xs transition-opacity duration-150 outline-none after:absolute after:-inset-2 pointer-coarse:after:-inset-3 [&>svg]:size-3",
     "focus-visible:ring-ring/50 opacity-0 group-focus-within/toast:opacity-100 group-hover/toast:opacity-100 focus-visible:ring-3 motion-reduce:transition-none pointer-coarse:opacity-100",
   ),
 };
+
+// Sonner's default gaps (24px, 16px on phones), kept clear of the notch and
+// the home indicator under `viewport-fit=cover`.
+const safeAreaOffset = (gap: string) => ({
+  top: `max(${gap}, env(safe-area-inset-top))`,
+  right: `max(${gap}, env(safe-area-inset-right))`,
+  bottom: `max(${gap}, env(safe-area-inset-bottom))`,
+  left: `max(${gap}, env(safe-area-inset-left))`,
+});
 
 const mergeClassNames = (overrides: ToastClassNames = {}) => {
   const merged: ToastClassNames = { ...overrides };
@@ -85,6 +101,8 @@ const Toaster = ({
         loading: <Loader2Icon className="animate-spin" />,
         close: <XIcon />,
       }}
+      mobileOffset={safeAreaOffset("16px")}
+      offset={safeAreaOffset("24px")}
       position={position}
       style={
         {

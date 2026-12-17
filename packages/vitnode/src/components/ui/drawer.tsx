@@ -3,7 +3,11 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import React from "react";
 
-import { modalScrimClassName } from "@/components/ui/modal-scrim";
+import {
+  modalScrimClassName,
+  visibleViewportClassName,
+} from "@/components/ui/modal-scrim";
+import { useVisualViewportBox } from "@/hooks/use-visual-viewport-box";
 
 type DrawerDirection = "bottom" | "left" | "right" | "top";
 
@@ -177,7 +181,8 @@ function DrawerOverlay({
 
 /**
  * The drawer panel, rendered in a portal over a scrim, with a decorative drag
- * handle on bottom drawers.
+ * handle on bottom drawers. While the on-screen keyboard is open, the drawer
+ * and its scrim fit the visible part of the screen above it.
  */
 function DrawerContent({
   className,
@@ -192,10 +197,20 @@ function DrawerContent({
    */
   handle?: boolean;
 }) {
+  const visibleViewportRef = useVisualViewportBox();
+
   return (
-    <DrawerPortal>
-      <DrawerOverlay />
-      <DrawerPrimitive.Viewport className="fixed inset-0 z-50 flex">
+    <DrawerPortal ref={visibleViewportRef}>
+      {/* Both layers cover only what the on-screen keyboard leaves visible,
+          so a bottom drawer rides above the keyboard instead of behind it. */}
+      <DrawerOverlay className={visibleViewportClassName} />
+      <DrawerPrimitive.Viewport
+        className={cn(
+          visibleViewportClassName,
+          // Follows the keyboard as it slides; the keyboard sets the pace.
+          "ease-fluid fixed z-50 flex transition-[top,height] duration-200 motion-reduce:transition-none",
+        )}
+      >
         <DrawerPrimitive.Popup
           className={cn(
             "group/drawer-content bg-popover text-popover-foreground ease-fluid relative flex flex-col text-sm shadow-lg transition-[translate] duration-300 outline-none after:absolute after:bg-inherit data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*200ms)] data-swiping:duration-0 data-swiping:select-none motion-reduce:transition-none",

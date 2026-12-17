@@ -492,7 +492,7 @@ export const RolesAdminTableContent = ({
             return (
               <TooltipWithContent text={t("openUsersTooltip")}>
                 <Link
-                  className="text-primary inline-flex items-center gap-2"
+                  className="text-primary relative inline-flex items-center gap-2 tabular-nums pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-3"
                   to={`/admin/core/users?roleId=${row.id}`}
                 >
                   {row.usersCount} <ExternalLink className="size-4" />

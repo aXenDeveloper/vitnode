@@ -25,6 +25,7 @@ import { FiltersPanelDataTable, FiltersPanelToggle } from "./filters-panel";
 import { GroupHeadingRowDataTable, groupRowsDataTable } from "./group";
 import { useDataTableUrl } from "./navigation";
 import { PaginationDataTable } from "./pagination";
+import { hasPinnedStartColumn } from "./pinned";
 import {
   ReorderFallbackBodyDataTable,
   ReorderHandleDataTable,
@@ -351,7 +352,13 @@ export function ContentDataTable<T extends DataTableTMin>({
           because every caller sits in that same `<main>`. */}
       <div className="grid grid-cols-[minmax(0,1fr)]">
         <div
-          className={expandable || rows.length === 0 ? "@container" : undefined}
+          className={cn(
+            (expandable !== undefined || rows.length === 0) && "@container",
+            // The column held at the start edge carries its own fade, so the
+            // container's start mask would only blur that column's text.
+            hasPinnedStartColumn(allColumns) &&
+              "max-md:[--scroll-fade-s-size:0px]",
+          )}
         >
           <Table
             {...props}

@@ -69,7 +69,7 @@ const PreviewLink = ({
       <div className="flex items-center gap-2">
         <input
           aria-label={t("link")}
-          className="border-input bg-muted text-muted-foreground min-w-0 flex-1 rounded-md border px-2 py-1 text-xs"
+          className="border-input bg-muted text-muted-foreground min-w-0 flex-1 rounded-md border px-2 py-1 text-base pointer-fine:text-xs"
           readOnly
           value={preview.url}
         />

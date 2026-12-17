@@ -219,8 +219,10 @@ export const NavActionTab = ({
         <Drawer onOpenChange={setOpen} open={open}>
           <DrawerContent
             aria-describedby={undefined}
-            // The sheet takes the panel's frame color; its handle stays visible on it.
-            className="bg-muted *:data-[slot=drawer-handle]:bg-foreground/20 max-h-[90dvh]"
+            // The sheet takes the panel's frame color; its handle stays visible
+            // on it. A share of the visible screen, so it shrinks above the
+            // on-screen keyboard.
+            className="bg-muted *:data-[slot=drawer-handle]:bg-foreground/20 max-h-[90%]"
           >
             <ActionPanel
               action={item.action}

@@ -209,7 +209,7 @@ const ContentFormSkeletonSections = ({
         className={cn(
           "flex flex-wrap items-center justify-end gap-2",
           surface === "sheet" &&
-            "bg-popover sticky bottom-0 -mx-4 mt-auto border-t px-4 py-4",
+            "bg-popover sticky bottom-0 -mx-4 mt-auto border-t px-4 py-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]",
         )}
       >
         <ContentFormButtonSkeleton />

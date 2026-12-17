@@ -147,12 +147,18 @@ const ShopPage = () => {
                   value={selectedProvider}
                 >
                   {providers.map(provider => (
-                    <div className="flex items-center gap-2" key={provider.id}>
+                    <div
+                      className="flex items-center gap-2 pointer-coarse:min-h-11"
+                      key={provider.id}
+                    >
                       <RadioGroupItem
                         id={`provider-${provider.id}`}
                         value={provider.id}
                       />
-                      <Label htmlFor={`provider-${provider.id}`}>
+                      <Label
+                        className="flex-1 cursor-pointer self-stretch"
+                        htmlFor={`provider-${provider.id}`}
+                      >
                         {provider.name}
                       </Label>
                     </div>
@@ -183,7 +189,7 @@ const ShopPage = () => {
 
             {purchase && (
               <HrefLink
-                className="text-muted-foreground text-sm underline-offset-4 hover:underline"
+                className="text-muted-foreground flex min-h-9 items-center text-sm underline-offset-4 hover:underline pointer-coarse:min-h-11"
                 href={`/payments-demo/purchases/${purchase.id}`}
               >
                 {t("shop.view_purchase")}
