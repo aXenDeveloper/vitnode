@@ -23,6 +23,7 @@ import {
 } from "@/feed-sorts";
 
 import { loadFeedRanking } from "../lib/feed";
+import { feedRankingLimit } from "../lib/feed-limit";
 import { excerptOf, loadReplies, zodTopicReplies } from "../lib/feed-replies";
 import { feedForumIds } from "../lib/feed-scope";
 import { forumStatsHeaders, iso } from "../lib/stats";
@@ -149,14 +150,22 @@ export const forumFeedRoute = buildRoute({
         : children
           ? await feedForumIds(c, forumId)
           : [forumId];
-    const [ranked, readable, headers] = await Promise.all([
-      loadFeedRanking(c, { forumIds, sort, window: t }),
-      readableForumIds(c),
+    const [visible, headers] = await Promise.all([
+      readableForumIds(c).then(async allowed => {
+        if (allowed?.size === 0) return [];
+        const ranked = await loadFeedRanking(c, {
+          forumIds,
+          limit: feedRankingLimit(page, forumIds, allowed),
+          sort,
+          window: t,
+        });
+
+        return allowed
+          ? ranked.filter(item => allowed.has(item.forum))
+          : ranked;
+      }),
       forumStatsHeaders(c),
     ]);
-    const visible = readable
-      ? ranked.filter(item => readable.has(item.forum))
-      : ranked;
     const start = (page - 1) * FORUM_FEED_PAGE_SIZE;
     const slice = visible.slice(start, start + FORUM_FEED_PAGE_SIZE);
     const ids = slice.map(item => item.id);

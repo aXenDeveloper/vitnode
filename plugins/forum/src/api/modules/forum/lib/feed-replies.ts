@@ -3,10 +3,11 @@ import type { Context } from "hono";
 import { z } from "@hono/zod-openapi";
 import { zodContentPublicPerson } from "@vitnode/api/content";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text";
-import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { commentContent } from "@/database/comments";
+import { topicContent } from "@/database/topics";
 
 import { publicComment } from "./public-condition";
 import { iso } from "./stats";
@@ -65,37 +66,36 @@ export const loadReplies = async (
 
   const db = c.get("db");
   const comments = commentContent.table;
-  const ranked = db
-    .select({
-      firstRank:
-        sql<number>`row_number() over (partition by ${comments.topic} order by ${comments.publishedAt} asc, ${comments.id} asc)::int`.as(
-          "first_rank",
-        ),
-      id: comments.id,
-      lastRank:
-        sql<number>`row_number() over (partition by ${comments.topic} order by ${comments.publishedAt} desc, ${comments.id} desc)::int`.as(
-          "last_rank",
-        ),
-      topic: comments.topic,
-    })
+  const topics = topicContent.table;
+  // Two bounded index scans per topic in a single statement. The two scans
+  // intentionally overlap on short threads (the first can also be the latest).
+  const condition = and(eq(comments.topic, topics.id), publicComment());
+  const first = db
+    .select({ id: comments.id })
     .from(comments)
-    .where(and(inArray(comments.topic, topicIds), publicComment()))
-    .as("forum_feed_replies");
+    .where(condition)
+    .orderBy(asc(comments.publishedAt), asc(comments.id))
+    .limit(1)
+    .as("first_reply");
+  const latest = db
+    .select({ id: comments.id, publishedAt: comments.publishedAt })
+    .from(comments)
+    .where(condition)
+    .orderBy(desc(comments.publishedAt), desc(comments.id))
+    .limit(LATEST_REPLIES)
+    .as("latest_reply");
   const picked = await db
-    .select({
-      firstRank: ranked.firstRank,
-      id: ranked.id,
-      lastRank: ranked.lastRank,
-      topic: ranked.topic,
-    })
-    .from(ranked)
-    .where(or(eq(ranked.firstRank, 1), lte(ranked.lastRank, LATEST_REPLIES)));
+    .select({ firstId: first.id, id: latest.id, topic: topics.id })
+    .from(topics)
+    .innerJoinLateral(first, sql`true`)
+    .innerJoinLateral(latest, sql`true`)
+    .where(inArray(topics.id, topicIds))
+    .orderBy(asc(latest.publishedAt), asc(latest.id));
+  if (picked.length === 0) return result;
 
+  const ids = new Set(picked.flatMap(item => [item.firstId, item.id]));
   const rows = new Map(
-    (await service.findManyByIds(picked.map(item => item.id))).map(row => [
-      row.id,
-      row,
-    ]),
+    (await service.findManyByIds([...ids])).map(row => [row.id, row]),
   );
   const replyOf = (id: number): FeedReply | null => {
     const row = rows.get(id);
@@ -110,15 +110,14 @@ export const loadReplies = async (
     };
   };
 
-  // Rank 2 (older) before rank 1 (newest).
-  const byNewestLast = picked.toSorted((a, b) => b.lastRank - a.lastRank);
-  for (const item of byNewestLast) {
-    const reply = replyOf(item.id);
-    if (!reply) continue;
-    const entry = result.get(item.topic) ?? { first: null, latest: [] };
-    if (item.firstRank === 1) entry.first = reply;
-    if (item.lastRank <= LATEST_REPLIES) entry.latest.push(reply);
-    result.set(item.topic, entry);
+  for (const item of picked) {
+    const entry = result.get(item.topic) ?? {
+      first: replyOf(item.firstId),
+      latest: [],
+    };
+    const reply = item.firstId === item.id ? entry.first : replyOf(item.id);
+    if (reply) entry.latest.push(reply);
+    if (entry.first || entry.latest.length > 0) result.set(item.topic, entry);
   }
 
   return result;

@@ -85,12 +85,38 @@ export const topicStatsCache = defineCacheEntry({
   ttlSeconds: FORUM_STATS_CACHE_TTL_SECONDS,
 });
 
+const pinGenerationCache = defineCacheEntry({
+  name: "feed.pins",
+  version: 1,
+  key: (forumId: number) => [forumId],
+  schema: z.string().min(1),
+  ttlSeconds: 24 * 60 * 60,
+});
+
+const currentGeneration = async (stamp: {
+  get: () => Promise<string | undefined>;
+  setIfMissing: (value: string) => Promise<string>;
+}): Promise<string> =>
+  (await stamp.get()) ?? (await stamp.setIfMissing(randomUUID()));
+
 /** The generation every stats entry is read under. */
 export const readForumStatsGeneration = async (c: Context): Promise<string> =>
-  await c
-    .get("cache")
-    .entry(forumStatsGenerationCache)
-    .remember(() => randomUUID());
+  await currentGeneration(c.get("cache").entry(forumStatsGenerationCache));
+
+/** Pin order matters only to one forum's feed. */
+export const readForumPinGeneration = async (
+  c: Context,
+  forumId: number,
+): Promise<string> =>
+  await currentGeneration(c.get("cache").entry(pinGenerationCache, forumId));
+
+/** A pin changes no counts, global rankings or other forums' feeds. */
+export const invalidateForumPins = async (
+  c: Context,
+  forumId: number,
+): Promise<void> => {
+  await c.get("cache").entry(pinGenerationCache, forumId).set(randomUUID());
+};
 
 /**
  * Expires every cached forum and topic stat at once.
