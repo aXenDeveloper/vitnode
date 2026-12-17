@@ -181,6 +181,15 @@ export interface PluginRouteOptions<
   notFound?: React.ComponentType;
 
   parseSearch?: (input: unknown) => TSearch;
+
+  /**
+   * Warm selected read-only queries after the guard accepts a `"partial"`
+   * preload. Navigation always runs `load` and can reuse the same query keys.
+   * Without this hook, a partial preload downloads only the page module.
+   */
+  prefetch?: (
+    args: Pick<PluginRouteLoadArgs<TSearch, TContext>, "context" | "params">,
+  ) => Promise<void> | void;
 }
 
 /**
@@ -251,6 +260,7 @@ export interface CheckedPluginRouteOptions {
   load?: (args: PluginRouteLoadArgs<unknown, unknown>) => unknown;
   notFound?: React.ComponentType;
   parseSearch?: (input: unknown) => unknown;
+  prefetch?: PluginRouteOptions<unknown, unknown, unknown>["prefetch"];
 }
 
 /** A loaded plugin route module, checked. */
@@ -269,6 +279,7 @@ const OPTION_KEYS = [
   "load",
   "notFound",
   "parseSearch",
+  "prefetch",
 ] as const satisfies readonly (keyof CheckedPluginRouteOptions)[];
 
 const isBreadcrumbGroup = (

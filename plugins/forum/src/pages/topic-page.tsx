@@ -145,7 +145,6 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   const viewCount = useContentView({
     contentTypeId: topicContentType.id,
     id: topic.id,
-    initial: loaderData.viewCount,
   });
   useMarkTopicRead(topic.id);
   const { elementRef, ...translation } = useAutoTranslation({

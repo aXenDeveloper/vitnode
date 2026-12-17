@@ -37,8 +37,10 @@ export interface ContentLiveRefreshHandlers {
    * The server acknowledged the join. Nothing is replayed, so read the data
    * again here to cover what changed before the join - `reconnect` is `true`
    * when this subscription was live before on an earlier connection.
+   * For threads, an optional `revision` can verify an HTTP snapshot on the
+   * first join. It is omitted if a signal raced the acknowledgement.
    */
-  onSubscribed?: (info: { reconnect: boolean }) => void;
+  onSubscribed?: (info: { reconnect: boolean; revision?: string }) => void;
 }
 
 const newClientId = (): string =>
@@ -95,6 +97,9 @@ export const useContentLiveRefresh = (
     room: null | string;
     wasLive: boolean;
   }>({ attempt: 0, joined: false, room: null, wasLive: false });
+  // While the server verifies our snapshot we are already in the room.
+  // Never reuse a snapshot if any signal arrived in that window.
+  const changedWhileJoining = React.useRef(false);
   const retryRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -129,6 +134,7 @@ export const useContentLiveRefresh = (
     switch (message.type) {
       case "changed":
         if (join.joined) handlers.onSignal(message.signal);
+        else changedWhileJoining.current = true;
 
         return;
       case "error": {
@@ -164,7 +170,12 @@ export const useContentLiveRefresh = (
         join.wasLive = true;
         join.attempt = 0;
         setStatus({ connectionId, room: join.room, status: "live" });
-        handlers.onSubscribed?.({ reconnect });
+        handlers.onSubscribed?.({
+          reconnect,
+          ...(!changedWhileJoining.current && message.revision
+            ? { revision: message.revision }
+            : {}),
+        });
 
         return;
       }
@@ -208,6 +219,7 @@ export const useContentLiveRefresh = (
       join.joined = false;
       join.attempt = 0;
     }
+    changedWhileJoining.current = false;
     send({ clientId, scope: current, type: "join" });
 
     return () => {

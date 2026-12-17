@@ -339,6 +339,12 @@ export const contentCommentsQueryOptions = <
         thread,
       }),
     queryKey: [...queryKey, "thread"],
+    // Live threads can verify the snapshot at join. Let an immediate return
+    // reuse only the first page with a known revision. Writes invalidate it.
+    staleTime: ({ state }) =>
+      state.data?.pages.length === 1 && state.data.pages[0].revision
+        ? 10_000
+        : 0,
   });
 
 type PrepareRecords<TRecord> = (records: TRecord[]) => Promise<void>;
@@ -868,7 +874,16 @@ export const useContentComments = <
     onSignal: signal => {
       live?.signal(signal);
     },
-    onSubscribed: ({ reconnect }) => {
+    onSubscribed: ({ reconnect, revision }) => {
+      // Only a matching first page can skip the initial catch-up. Older
+      // servers, reconnects and paged reads keep full reconciliation.
+      if (
+        !reconnect &&
+        revision &&
+        pages?.length === 1 &&
+        pages[0].revision === revision
+      )
+        return;
       live?.reconcile({ jitter: reconnect });
     },
   });

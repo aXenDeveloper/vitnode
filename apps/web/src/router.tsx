@@ -60,7 +60,7 @@ export function getRouter() {
     // (mounted by `VitNodeRootProviders`) is their loading feedback.
     defaultPendingMs: Infinity,
     defaultPreload: 'intent',
-    defaultPreloadDelay: 75,
+    defaultPreloadDelay: 250,
     defaultPreloadStaleTime: 0,
     defaultViewTransition: navigationViewTransition(
       vitNodeConfig.viewTransitions,

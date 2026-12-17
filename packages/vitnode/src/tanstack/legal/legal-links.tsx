@@ -4,9 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { legalDocumentPath } from "@vitnode/api/lib/legal";
 import React from "react";
-import { useLocale, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 
-import { legalHistoryQueryOptions } from "@/views/legal/legal-query";
+import { legalLinksQueryOptions } from "@/views/legal/legal-query";
 
 import { RouteMessages } from "../i18n/route-messages";
 
@@ -22,10 +22,8 @@ const LegalLink = ({
   kind: LegalDocumentKind;
 }) => {
   const t = useTranslations("core.legal.kind");
-  const locale = useLocale();
-  const { data } = useQuery(legalHistoryQueryOptions(kind, locale));
-  const published = (data?.versions.length ?? 0) > 0;
-  const href = published ? legalDocumentPath(kind) : fallbackHref;
+  const { data } = useQuery(legalLinksQueryOptions());
+  const href = data?.[kind] ? legalDocumentPath(kind) : fallbackHref;
   if (!href) return null;
 
   return (
@@ -50,7 +48,7 @@ export interface LegalLinksProps {
  * Footer links to the Terms of Service and the Privacy Policy published in
  * AdminCP → System → Legal documents, falling back to the host's own pages
  * until a version has been announced. Renders a fragment, so the parent
- * decides the layout. Never suspends: links appear once the reads resolve.
+ * decides the layout. Never suspends: links appear once the read resolves.
  *
  * @example
  * ```tsx

@@ -20,6 +20,7 @@ import { CONFIG } from "@/lib/config";
 import { collectCronJobs } from "@/lib/cron";
 import { describeError } from "@/lib/error-details";
 import { createReadinessCheck, mountHealthRoutes } from "@/lib/health";
+import { pageDataMiddleware } from "@/lib/page-data";
 import { processSingleton } from "@/lib/process-singleton";
 import { queryTiming } from "@/lib/query-timing";
 import { manifest } from "@/manifest";
@@ -281,6 +282,7 @@ export function VitNodeAPI({
     }),
   );
   app.use("*", rateLimiter.identified);
+  app.use("*", pageDataMiddleware(app.fetch));
   app.use(async (c, next) => {
     if (c.req.path.includes("/admin/")) {
       return await globalAdminMiddleware()(c, next);

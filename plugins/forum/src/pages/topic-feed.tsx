@@ -331,7 +331,11 @@ export const useTopicFeed = (request: FeedRequest) => {
       ]),
     [feed.data.pages, freshIds],
   );
-  const newTopics = useNewTopics(request, shownIds);
+  const newTopics = useNewTopics(
+    request,
+    shownIds,
+    feed.data.pages[0]?.latestIds,
+  );
   const reads = useFeedReads([fresh, ...pages]);
 
   useLivePatches(

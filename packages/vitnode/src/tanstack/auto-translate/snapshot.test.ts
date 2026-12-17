@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setSessionData } from "../auth/session-query";
+import * as transport from "../fetcher";
 import * as render from "../prerender";
 import {
   AUTO_TRANSLATE_DISABLED,
@@ -25,6 +26,31 @@ describe("loadAutoTranslateSnapshot", () => {
     expect(items).not.toHaveBeenCalled();
     expect(client.getQueryCache().getAll()).toHaveLength(0);
   });
+
+  it.each([false, true, undefined])(
+    "skips a settings read only when the session rules out translation (models: %s)",
+    async translationModelConfigured => {
+      const client = new QueryClient();
+      setSessionData(client, { translationModelConfigured, user: null });
+      const fetch = vi
+        .spyOn(transport, "fetcher")
+        .mockRejectedValue(new Error("offline"));
+
+      const settings = await client
+        .query({
+          ...autoTranslateSettingsQueryOptions(null),
+          retry: false,
+        })
+        .catch(() => null);
+
+      expect(fetch).toHaveBeenCalledTimes(
+        translationModelConfigured === false ? 0 : 1,
+      );
+      expect(settings).toEqual(
+        translationModelConfigured === false ? AUTO_TRANSLATE_DISABLED : null,
+      );
+    },
+  );
 
   it.each([false, true])(
     "only fingerprints when translation is enabled (%s)",

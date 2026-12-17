@@ -25,8 +25,10 @@ export const fetchForums = async (locale: string) => {
 
 export type Forum = Awaited<ReturnType<typeof fetchForums>>[number];
 
-export const fetchForumStats = async (): Promise<ForumStats[]> => {
-  const res = await fetcher({
+export const fetchForumStats = async (
+  read = fetcher,
+): Promise<ForumStats[]> => {
+  const res = await read({
     plugin: manifest.id,
     method: "get",
     module: "forum",

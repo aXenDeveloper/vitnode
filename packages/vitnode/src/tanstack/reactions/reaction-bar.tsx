@@ -561,7 +561,15 @@ const ReactionBarInner = ({
   const [who, setWho] = React.useState<null | WhoState>(null);
   const { catalog, summary, viewerId } = useReactionBarQueries(target, enabled);
   const toggle = useToggle(target, viewerId, catalog.data?.maxPerItem ?? 1);
-  useReactionsLive(target, ref, enabled && Boolean(catalog.data?.live));
+  // Join once there is a snapshot to compare with the acknowledged sequence.
+  useReactionsLive(
+    target,
+    ref,
+    enabled &&
+      Boolean(catalog.data?.live) &&
+      summary.isSuccess &&
+      !summary.isPlaceholderData,
+  );
 
   if (!enabled) return null;
 

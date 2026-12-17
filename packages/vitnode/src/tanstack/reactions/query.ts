@@ -140,7 +140,8 @@ const runBatch = async (batch: PendingBatch): Promise<void> => {
 };
 
 /**
- * One request per 100 targets of a type in the same tick, for one viewer.
+ * One request per 100 targets of a type for one viewer. On scroll, adjacent
+ * renders share a short window. Server loaders flush in the same tick.
  */
 const loadReactionSummary = async (
   client: QueryClient,
@@ -159,10 +160,12 @@ const loadReactionSummary = async (
       batch = { ids: new Map(), pluginId: target.pluginId, type: target.type };
       batches.set(key, batch);
       const scheduled = batch;
-      queueMicrotask(() => {
+      const flush = () => {
         batches.delete(key);
         void runBatch(scheduled);
-      });
+      };
+      if (typeof window === "undefined") queueMicrotask(flush);
+      else setTimeout(flush, 32);
     }
     batch.ids.set(target.id, [
       ...(batch.ids.get(target.id) ?? []),

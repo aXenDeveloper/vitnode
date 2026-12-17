@@ -61,7 +61,7 @@ export type ContentRefreshServerMessage =
       room?: string;
       type: "error";
     }
-  | { clientId: string; room: string; type: "joined" }
+  | { clientId: string; revision?: string; room: string; type: "joined" }
   | { room: string; signal: ContentRefreshSignal; type: "changed" };
 
 /** Core's channel for Content Engine live refresh, on the shared WebSocket. */

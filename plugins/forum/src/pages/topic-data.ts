@@ -12,17 +12,17 @@ import {
   autoTranslateItem,
   loadAutoTranslateSnapshot,
 } from "@vitnode/core/tanstack/auto-translate";
-import {
-  contentPageItem,
-  contentViewCountsQueryOptions,
-} from "@vitnode/core/tanstack/content";
-import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { contentPageItem } from "@vitnode/core/tanstack/content";
+import { createPageFetcher, fetcher } from "@vitnode/core/tanstack/fetcher";
 import { queryContentFollow } from "@vitnode/core/tanstack/follow";
 import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
 import { isSharedRenderRequest } from "@vitnode/core/tanstack/plugin-routes";
 import { queryReactions } from "@vitnode/core/tanstack/reactions";
-import { loadPageWidgets } from "@vitnode/core/tanstack/widgets";
+import {
+  loadPageWidgets,
+  pageLayoutQueryKey,
+} from "@vitnode/core/tanstack/widgets";
 import { z } from "zod";
 
 import { commentContentType } from "@/content/comment";
@@ -72,11 +72,11 @@ const excerptOf = (text: string): string => {
   return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 };
 
-const topicQueryOptions = (slug: string) =>
+const topicQueryOptions = (slug: string, read = fetcher) =>
   queryOptions({
     meta: LOADER_DATA_QUERY_META,
     queryFn: async () => {
-      const res = await fetcher({
+      const res = await read({
         plugin: manifest.id,
         method: "get",
         module: "content/topics",
@@ -119,11 +119,11 @@ const topicQueryOptions = (slug: string) =>
     staleTime: ({ state }) => (state.data?.shared ? TOPIC_STALE_TIME : 0),
   });
 
-const topicOgImageQueryOptions = (id: number) =>
+const topicOgImageQueryOptions = (id: number, read = fetcher) =>
   queryOptions({
     meta: LOADER_DATA_QUERY_META,
     queryFn: async () => {
-      const res = await fetcher({
+      const res = await read({
         plugin: manifest.id,
         method: "get",
         module: "content/topics",
@@ -142,135 +142,171 @@ export const loadTopic = async (
   queryClient: QueryClient,
   { locale, slug }: { locale: string; slug: string },
 ) => {
-  const loaded = await queryClient.query(topicQueryOptions(slug));
-  if ("accessRequired" in loaded) return { accessRequired: true as const };
-  if ("redirect" in loaded && loaded.redirect) {
-    // oxlint-disable-next-line typescript/only-throw-error
-    throw redirect({
-      // Topics are not localized, so the resolver answers in the default
-      // locale. An `href` skips the router's locale rewrite, so put the
-      // viewer's own locale back on it here.
-      href: localizeHref(loaded.redirect.location, locale),
-      statusCode: loaded.redirect.status,
+  // Server renders already use the in-process API and need its original cache
+  // tags. Browser navigations combine only a loader's cache misses.
+  const page = createPageFetcher(fetcher, async () => {
+    const res = await fetcher({
+      plugin: manifest.id,
+      module: "forum",
+      method: "get",
+      path: "/topics/page/{slug}",
+      args: {
+        params: { slug: encodeURIComponent(slug) },
+        query: {
+          locale,
+          stats: queryClient.getQueryData(forumQueryKeys.forumStats())
+            ? "0"
+            : "1",
+          layout: queryClient.getQueryData(
+            pageLayoutQueryKey(forumTopicPage.id),
+          )
+            ? "0"
+            : "1",
+        },
+      },
     });
-  }
-  const topic = contentPageItem(loaded.topic);
+    return res.status === 200 ? (await res.json()).parts : [];
+  });
+  const read = typeof window === "undefined" ? fetcher : page.fetcher;
+  let viewer: ReturnType<typeof createPageFetcher> | undefined;
+  try {
+    const loaded = await queryClient.query(topicQueryOptions(slug, read));
+    if ("accessRequired" in loaded) return { accessRequired: true as const };
+    if ("redirect" in loaded && loaded.redirect) {
+      // oxlint-disable-next-line typescript/only-throw-error
+      throw redirect({
+        // Topics are not localized, so the resolver answers in the default
+        // locale. An `href` skips the router's locale rewrite, so put the
+        // viewer's own locale back on it here.
+        href: localizeHref(loaded.redirect.location, locale),
+        statusCode: loaded.redirect.status,
+      });
+    }
+    const topic = contentPageItem(loaded.topic);
 
-  const shared = isSharedRenderRequest();
-  const [forum, , comments, ogImage, viewCounts, forumStats] =
-    await Promise.all([
-      queryForum(queryClient, String(topic.forum), locale).catch(() => null),
+    viewer = createPageFetcher(fetcher, async () => {
+      const res = await fetcher({
+        plugin: manifest.id,
+        module: "forum",
+        method: "get",
+        path: "/topics/{id}/viewer",
+        args: { params: { id: topic.id } },
+      });
+      return res.status === 200 ? (await res.json()).parts : [];
+    });
+    const controls = typeof window === "undefined" ? fetcher : viewer.fetcher;
+    const shared = isSharedRenderRequest();
+    const [forum, , comments, ogImage, forumStats] = await Promise.all([
+      queryForum(queryClient, String(topic.forum), locale, read).catch(
+        () => null,
+      ),
       // The pin endpoint also returns canPin. TopicLabels reads it after
       // hydration when the HTML must be safe for everyone.
       shared
         ? undefined
         : queryClient
-            .query(topicPinnedQueryOptions(topic.id))
+            .query(topicPinnedQueryOptions(topic.id, controls))
             .catch(() => false),
       // A failure leaves the section to show its own error instead of breaking
       // the page.
       queryClient
-        .infiniteQuery(topicCommentsQueryOptions(topic.id))
+        .infiniteQuery(topicCommentsQueryOptions(topic.id, read))
         .catch(() => null),
-      queryClient.query(topicOgImageQueryOptions(topic.id)).catch(() => null),
-      // GET /views is private. useContentView gets the live count with the
-      // browser's visit, so shared pages need no separate request for it.
-      shared
-        ? undefined
-        : queryClient
-            .query(
-              contentViewCountsQueryOptions({
-                contentTypeId: topicContentType.id,
-                ids: [topic.id],
-                locale,
-              }),
-            )
-            .catch(() => null),
+      queryClient
+        .query(topicOgImageQueryOptions(topic.id, read))
+        .catch(() => null),
       // Shared with /forum and cached: the rail's forum counts and cover. A
       // failure leaves the card without them.
-      queryClient.query(forumStatsQueryOptions()).catch(() => null),
+      queryClient.query(forumStatsQueryOptions(read)).catch(() => null),
       // The visitor's own actions and composer (a closed topic stays open to
       // moderators), so they render on the server instead of swapping in.
-      queryTopicPermissions(queryClient, [topic.id]),
+      queryTopicPermissions(queryClient, [topic.id], controls),
       // The viewer's Follow, so a member sees it on the server instead of a
       // skeleton; skipped for guests and shared renders.
-      queryContentFollow(queryClient, topicFollowConfig(topic.id)),
+      queryContentFollow(queryClient, topicFollowConfig(topic.id, controls)),
       // Never throws: without a layout the page renders without its zones.
-      loadPageWidgets(queryClient, forumTopicPage),
+      loadPageWidgets(queryClient, forumTopicPage, read),
     ]);
 
-  const trail = forum ? [...forum.ancestors, forum.container] : [];
-  const forumSummary =
-    forum && forumStats
-      ? forumBranchSummary(
-          {
-            ...forum.container,
-            children: forum.children.map(child => ({ ...child, children: [] })),
-          },
-          new Map(forumStats.map(item => [item.forumId, item])),
-        )
-      : null;
-  const commentRecords = shared
-    ? []
-    : (comments?.pages ?? []).flatMap(commentPage =>
-        commentPage.items.flatMap(node => (node.record ? [node.record] : [])),
-      );
-  const [translations] = await Promise.all([
-    loadAutoTranslateSnapshot(queryClient, {
-      items: () => [
-        autoTranslateItem(topicContentType.id, topic.id, {
-          title: topic.title,
-          body: topic.body,
-        }),
-        ...commentRecords.map(record => topicCommentAutoTranslateItem(record)),
-      ],
+    const trail = forum ? [...forum.ancestors, forum.container] : [];
+    const forumSummary =
+      forum && forumStats
+        ? forumBranchSummary(
+            {
+              ...forum.container,
+              children: forum.children.map(child => ({
+                ...child,
+                children: [],
+              })),
+            },
+            new Map(forumStats.map(item => [item.forumId, item])),
+          )
+        : null;
+    const commentRecords = shared
+      ? []
+      : (comments?.pages ?? []).flatMap(commentPage =>
+          commentPage.items.flatMap(node => (node.record ? [node.record] : [])),
+        );
+    const [translations] = await Promise.all([
+      loadAutoTranslateSnapshot(queryClient, {
+        items: () => [
+          autoTranslateItem(topicContentType.id, topic.id, {
+            title: topic.title,
+            body: topic.body,
+          }),
+          ...commentRecords.map(record =>
+            topicCommentAutoTranslateItem(record),
+          ),
+        ],
+        locale,
+      }),
+      // Shared renders leave the catalog and summaries to ReactionBar.
+      queryReactions(queryClient, [
+        topicTarget(topic.id),
+        ...commentRecords.map(record =>
+          contentTarget(manifest.id, commentContentType, record.id),
+        ),
+      ]),
+    ]);
+
+    const path = topicHref(topic.slug);
+    const canonicalUrl =
+      localeAlternateLinks({ alternates: { [locale]: path }, locale }).find(
+        link => link.rel === "canonical",
+      )?.href ?? path;
+
+    const plainText = richTextToPlainText(topic.body).replace(/\s+/g, " ");
+
+    return {
+      accessRequired: false as const,
+      canComment: forum?.container.access.canComment ?? true,
+      canonicalUrl,
+      commentCount: comments?.pages.at(-1)?.replyCount ?? 0,
+      description: excerptOf(plainText),
+      /** The forum's color and icon, for the header's tile and glow. */
+      forumMetadata: forum?.container.metadata ?? null,
+      /** The forum's counts and cover, as its own page header shows them. */
+      forumStats: forumSummary
+        ? {
+            comments: forumSummary.comments,
+            cover: forumSummary.cover,
+            topics: forumSummary.topics,
+          }
+        : null,
       locale,
-    }),
-    // Shared renders leave the catalog and summaries to ReactionBar.
-    queryReactions(queryClient, [
-      topicTarget(topic.id),
-      ...commentRecords.map(record =>
-        contentTarget(manifest.id, commentContentType, record.id),
-      ),
-    ]),
-  ]);
-
-  const path = topicHref(topic.slug);
-  const canonicalUrl =
-    localeAlternateLinks({ alternates: { [locale]: path }, locale }).find(
-      link => link.rel === "canonical",
-    )?.href ?? path;
-
-  const plainText = richTextToPlainText(topic.body).replace(/\s+/g, " ");
-
-  return {
-    accessRequired: false as const,
-    canComment: forum?.container.access.canComment ?? true,
-    canonicalUrl,
-    commentCount: comments?.pages.at(-1)?.replyCount ?? 0,
-    description: excerptOf(plainText),
-    /** The forum's color and icon, for the header's tile and glow. */
-    forumMetadata: forum?.container.metadata ?? null,
-    /** The forum's counts and cover, as its own page header shows them. */
-    forumStats: forumSummary
-      ? {
-          comments: forumSummary.comments,
-          cover: forumSummary.cover,
-          topics: forumSummary.topics,
-        }
-      : null,
-    locale,
-    ogImage,
-    topic,
-    trail: trail.map(({ id, name, slug: forumSlug }) => ({
-      id,
-      name,
-      slug: forumSlug,
-    })),
-    translations,
-    /** The view count when the page loaded, before this visit is counted. */
-    viewCount: viewCounts?.get(String(topic.id)),
-  };
+      ogImage,
+      topic,
+      trail: trail.map(({ id, name, slug: forumSlug }) => ({
+        id,
+        name,
+        slug: forumSlug,
+      })),
+      translations,
+    };
+  } finally {
+    page.release();
+    viewer?.release();
+  }
 };
 
 export type TopicPageData = Awaited<ReturnType<typeof loadTopic>>;

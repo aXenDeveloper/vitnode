@@ -14,6 +14,7 @@ import {
 } from "./server";
 
 export type { FetcherClientOptions, UniversalFetcher, UniversalRawFetcher };
+export { createPageFetcher } from "./page-data";
 export type {
   AllEndpoints,
   ApiRequest,
@@ -28,7 +29,6 @@ export type {
   ApiEndpoint,
   ApiPluginContract,
 } from "@vitnode/api/lib/fetcher/contract";
-export type { ApiPluginRegistry } from "@vitnode/api/lib/fetcher/registry";
 
 type IsomorphicFetcher = (request: never) => Promise<Response>;
 
@@ -89,3 +89,4 @@ export const fetcher = createIsomorphicFn()
 export const rawFetcher = createIsomorphicFn()
   .server(serverRawFetcher)
   .client(rawFetcherClient) as UniversalRawFetcher;
+export type { ApiPluginRegistry } from "@vitnode/api/lib/fetcher/registry";

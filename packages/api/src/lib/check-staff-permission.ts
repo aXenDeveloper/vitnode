@@ -26,6 +26,7 @@ import {
   readStaffPermissionsGeneration,
   readStaffPermissionsOfUser,
   rememberRequestStaffPermissions,
+  resolveRequestStaffPermissions,
   STAFF_TYPES,
   writeStaffPermissionsInGeneration,
 } from "./staff-permission-cache";
@@ -149,15 +150,13 @@ export const resolveStaffPermissions = async (
   { type, user }: { type: PermissionStaffType; user: StaffUser },
 ): Promise<ResolvedStaffPermissionSet> => {
   const args = { type, userId: user.id };
-  const remembered = readRequestStaffPermissions(c, args);
-  if (remembered) return remembered;
-
-  const resolved =
-    (await readStaffPermissions(c, args)) ??
-    (await loadAndCacheStaffPermissions(c, { type, user }));
-  rememberRequestStaffPermissions(c, args, resolved, { live: false });
-
-  return resolved;
+  return await resolveRequestStaffPermissions(
+    c,
+    args,
+    async () =>
+      (await readStaffPermissions(c, args)) ??
+      (await loadAndCacheStaffPermissions(c, { type, user })),
+  );
 };
 
 /** The user's role ids - primary and secondary - in one query, or `null`. */

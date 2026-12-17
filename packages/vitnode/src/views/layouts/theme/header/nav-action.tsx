@@ -161,7 +161,10 @@ export const NavActionTab = ({
   // A tap gives no hover warning, so prepare once the page is idle: the panel
   // then opens without suspending and can focus its input inside the tap.
   React.useEffect(() => {
-    if (isPreview || !visible) return;
+    // The bottom bar stays mounted behind sm:hidden on desktop. Its actions
+    // still prepare on focus or press if the viewport later narrows.
+    if (isPreview || !visible || !window.matchMedia("(width < 40rem)").matches)
+      return;
     if (typeof window.requestIdleCallback !== "function") {
       const timer = window.setTimeout(prepare, IDLE_FALLBACK_MS);
 

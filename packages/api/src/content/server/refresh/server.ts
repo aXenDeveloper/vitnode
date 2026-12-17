@@ -94,6 +94,7 @@ export const createContentRefreshServer = ({
   now = Date.now,
   reauthMs = CONTENT_REFRESH_REAUTH_MS,
   registry = wsRegistry,
+  revision,
   shareKey = contentRefreshShareKey,
 }: {
   authorize?: (
@@ -106,6 +107,10 @@ export const createContentRefreshServer = ({
   reauthMs?: number;
   /** The sockets' registry; defaults to the current runtime's. */
   registry?: Pick<WebSocketRegistry, "join" | "leave">;
+  revision?: (
+    c: Context,
+    scope: ContentRefreshScope,
+  ) => Promise<string | undefined>;
   shareKey?: (c: Context, scope: ContentRefreshScope) => null | string;
 } = {}) => {
   const bySocket = new Map<WSContext, Map<string, Membership>>();
@@ -283,7 +288,20 @@ export const createContentRefreshServer = ({
     membership.clientIds.add(message.clientId);
     registry.join(ws, room, message.clientId);
 
-    sendTo(ws, { clientId: message.clientId, room, type: "joined" });
+    // Already in the room: a change racing this read also reaches the
+    // subscriber. A failed check falls back to the original HTTP refresh.
+    const stamp =
+      message.scope.kind === "thread"
+        ? await revision?.(c, message.scope).catch(() => undefined)
+        : undefined;
+    if (!membership.clientIds.has(message.clientId) || ws.readyState >= 2)
+      return;
+    sendTo(ws, {
+      clientId: message.clientId,
+      revision: stamp,
+      room,
+      type: "joined",
+    });
     startSweeper();
   };
 

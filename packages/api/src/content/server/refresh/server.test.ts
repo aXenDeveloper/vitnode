@@ -38,8 +38,13 @@ afterEach(() => {
 });
 
 const setup = ({
+  revision,
   shareKey = () => null,
 }: {
+  revision?: (
+    c: Context,
+    scope: ContentRefreshScope,
+  ) => Promise<string | undefined>;
   shareKey?: (c: Context, scope: ContentRefreshScope) => null | string;
 } = {}) => {
   let at = 1_000_000;
@@ -52,6 +57,7 @@ const setup = ({
     authorize,
     now: () => at,
     reauthMs: REAUTH_MS,
+    revision,
     shareKey,
   });
   const stopClose = wsRegistry.onConnectionClose(server.onConnectionClose);
@@ -117,6 +123,36 @@ const setup = ({
 };
 
 describe("content refresh joins", () => {
+  it("reads a thread stamp only after joining and falls back on a failed check", async () => {
+    const revision = vi
+      .fn<() => Promise<string>>()
+      .mockResolvedValueOnce("change-1")
+      .mockRejectedValueOnce(new Error("offline"));
+    const { socket, deny, members } = setup({
+      revision: async () => {
+        expect(members(THREAD)).toContain("tab-a");
+
+        return await revision();
+      },
+    });
+    const first = socket();
+    await first.join(THREAD);
+    expect(first.received[0]).toMatchObject({
+      type: "joined",
+      revision: "change-1",
+    });
+
+    const next = socket();
+    await next.join(THREAD);
+    expect(next.received[0]).toMatchObject({ type: "joined" });
+    expect(next.received[0]).not.toHaveProperty("revision");
+
+    const denied = socket();
+    deny(denied);
+    await denied.join(THREAD);
+    expect(revision).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     ["an admin list", ADMIN, "content-refresh:admin:blog.post"],
     [

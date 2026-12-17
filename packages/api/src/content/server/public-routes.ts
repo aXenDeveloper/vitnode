@@ -28,6 +28,7 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "../../lib/with-pagination";
+import { isWebSocketEnabled } from "../../ws/registry";
 import { decideContentAccessForScopes } from "../access/server/decide";
 import { contentFileDownloadRoute } from "../access/server/download-route";
 import {
@@ -105,6 +106,7 @@ import {
 } from "./revision-snapshot";
 import { readContentThread, readContentThreadBranches } from "./thread";
 import { resolveContentThreadRoot } from "./thread-access";
+import { threadRevision } from "./thread-revision";
 
 /**
  * `POST /{id}/close` and `/{id}/reopen` of a content type with `close: true`,
@@ -709,6 +711,7 @@ export const buildContentPublicRoutes = <
                   totalCount: z.number(),
                 }),
                 replyCount: z.number(),
+                revision: z.string().optional(),
                 truncated: z.boolean(),
               }),
             },
@@ -729,6 +732,14 @@ export const buildContentPublicRoutes = <
         model,
         pluginId,
       });
+      // Take the stamp before reading the page. A racing write can then
+      // cause an extra refresh, never bless an older page with a newer stamp.
+      const revision =
+        !after && isWebSocketEnabled()
+          ? await threadRevision(c, model, readable.rootId, hiddenAccess).catch(
+              () => undefined,
+            )
+          : undefined;
       const page = await readContentThread(c, model, {
         after,
         first,
@@ -744,6 +755,8 @@ export const buildContentPublicRoutes = <
       );
       const body = {
         ...page,
+        // A placeholder may change without a visible row being updated.
+        revision: page.items.some(item => item.removed) ? undefined : revision,
         items: page.items.map(item => serializeThreadNode(item, editCounts)),
       };
 

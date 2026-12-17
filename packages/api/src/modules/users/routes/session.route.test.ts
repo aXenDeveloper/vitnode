@@ -88,6 +88,7 @@ describe("GET /users/session", () => {
   it("answers with no user when signed out", async () => {
     expect(await readSession(null)).toEqual({
       suspension: null,
+      translationModelConfigured: false,
       user: null,
     });
   });

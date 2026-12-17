@@ -8,8 +8,10 @@ import { DOCS_SEARCH_DATA_PATH } from './shared'
 
 /** Reads the text of every page, which loads every compiled docs page. */
 export const collectDocsSearchPages = async (): Promise<DocsSearchPage[]> => {
-  const { toDocuments } = await import('fumadocs-core/search/orama-cloud')
-  const { source } = await import('./source.server')
+  const [{ toDocuments }, { source }] = await Promise.all([
+    import('fumadocs-core/search/orama-cloud'),
+    import('./source.server'),
+  ])
   const documents = await toDocuments(source)
 
   return documents.map(

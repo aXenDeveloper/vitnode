@@ -153,6 +153,7 @@ export const routes = defineRoutes([
     component: lazy(() => import("./pages/users/profile")),
     messages: PROFILE_NAMESPACES,
     pendingComponent: ProfilePendingSkeleton,
+    preload: "assets",
     search: normalizeProfileSearch,
   }),
 
