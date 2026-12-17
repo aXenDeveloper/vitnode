@@ -90,9 +90,9 @@ export const fetchFeedPage = async (request: FeedRequest, page: number) => {
 
   if (res.status !== 200) throw new Error("Loading the topics failed.");
 
-  const { items, pageInfo } = await res.json();
+  const { items, pageInfo, latestIds } = await res.json();
 
-  return { pageInfo, topics: z.array(zodFeedTopic).parse(items) };
+  return { pageInfo, latestIds, topics: z.array(zodFeedTopic).parse(items) };
 };
 
 /**
@@ -203,10 +203,10 @@ export const topicPinQueryOptions = (userId: number, topicId: number) =>
  * Whether a topic is pinned, the same for every reader, so the page's loader
  * can warm it and the title shows its pin on the first paint.
  */
-export const topicPinnedQueryOptions = (topicId: number) =>
+export const topicPinnedQueryOptions = (topicId: number, read = fetcher) =>
   queryOptions({
     queryFn: async () => {
-      const res = await fetcher({
+      const res = await read({
         plugin: manifest.id,
         method: "get",
         module: "forum",
@@ -238,7 +238,7 @@ export const saveTopicPin = async (
 };
 
 /** Marks topics read for the signed-in member, up to their comments now. */
-export const markTopicsRead = async (ids: number[]): Promise<void> => {
+export const markTopicsRead = async (ids: number[]) => {
   const res = await fetcher({
     plugin: manifest.id,
     method: "post",
@@ -247,6 +247,7 @@ export const markTopicsRead = async (ids: number[]): Promise<void> => {
     args: { body: { ids } },
   });
   if (res.status !== 200) throw new Error("Marking topics read failed.");
+  return (await res.json()).items;
 };
 
 /** Marks everything published until now read for the signed-in member. */
@@ -275,19 +276,23 @@ export const forumsQueryOptions = (locale: string) =>
     staleTime: FORUM_TREE_STALE_TIME,
   });
 
-export const forumStatsQueryOptions = () =>
+export const forumStatsQueryOptions = (read = fetcher) =>
   queryOptions({
     meta: LOADER_DATA_QUERY_META,
-    queryFn: fetchForumStats,
+    queryFn: async () => await fetchForumStats(read),
     queryKey: forumQueryKeys.forumStats(),
     staleTime: FORUM_ACTIVITY_STALE_TIME,
   });
 
-export const forumQueryOptions = (idOrSlug: string, locale: string) =>
+export const forumQueryOptions = (
+  idOrSlug: string,
+  locale: string,
+  read = fetcher,
+) =>
   queryOptions({
     meta: LOADER_DATA_QUERY_META,
     queryFn: async () => {
-      const res = await fetcher({
+      const res = await read({
         plugin: manifest.id,
         method: "get",
         module: "content/forums",
@@ -319,8 +324,11 @@ export const queryForum = async (
   queryClient: QueryClient,
   idOrSlug: string,
   locale: string,
+  read = fetcher,
 ) => {
-  const data = await queryClient.query(forumQueryOptions(idOrSlug, locale));
+  const data = await queryClient.query(
+    forumQueryOptions(idOrSlug, locale, read),
+  );
   if (!data) return data;
 
   const { id, slug } = data.container;

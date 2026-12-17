@@ -211,6 +211,7 @@ export const useLivePatches = (
 export const useNewTopics = (
   request: FeedRequest,
   shownIds: ReadonlySet<number>,
+  latestIds: readonly number[] | undefined,
 ) => {
   const socket = useOptionalVitNodeWebSocketContext();
   const visible = usePageVisible();
@@ -256,16 +257,21 @@ export const useNewTopics = (
     });
   }, [scope, scopeKey]);
 
-  // A fresh baseline for every scope.
+  // The initial feed already carries the latest ids. Only a reconnect or a
+  // legacy response needs another full read before the first publish signal.
+  const baselineOf = React.useEffectEvent(() => latestIds);
+  const joined = React.useRef(false);
   React.useEffect(() => {
-    known.current = null;
+    const baseline = baselineOf();
+    known.current = baseline ? new Set(baseline) : null;
+    joined.current = false;
   }, [scopeKey]);
 
   const connectionId = socket?.connectionId ?? null;
   React.useEffect(() => {
     if (!connectionId) return;
-    // First connection: the baseline. A reconnect: catch what was missed.
-    void check();
+    if (joined.current || !known.current) void check();
+    joined.current = true;
   }, [check, connectionId]);
 
   const subscribe = socket?.subscribe;

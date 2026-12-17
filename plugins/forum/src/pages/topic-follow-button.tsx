@@ -7,7 +7,10 @@ import { topicContentType } from "@/content/topic";
 import { manifest } from "@/manifest.gen";
 
 /** The topic's follow routes, for the button and for warming it in a loader. */
-export const topicFollowConfig = (topicId: number): ContentFollowConfig => ({
+export const topicFollowConfig = (
+  topicId: number,
+  read = fetcher,
+): ContentFollowConfig => ({
   contentTypeId: topicContentType.id,
   followers: async ({ cursor }) =>
     await fetcher({
@@ -19,7 +22,7 @@ export const topicFollowConfig = (topicId: number): ContentFollowConfig => ({
     }),
   id: topicId,
   read: async () =>
-    await fetcher({
+    await read({
       plugin: manifest.id,
       module: "content/topics",
       method: "get",

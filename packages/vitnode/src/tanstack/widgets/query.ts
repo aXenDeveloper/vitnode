@@ -50,10 +50,10 @@ export const pageLayoutQueryKey = (pageId: string) =>
  * plausible blocks in place of a failed read would offer to save them over
  * whatever is really there.
  */
-export const pageLayoutQueryOptions = (pageId: string) =>
+export const pageLayoutQueryOptions = (pageId: string, read = fetcher) =>
   queryOptions({
     queryFn: async (): Promise<EditablePageLayoutPayload | null> => {
-      const response = await fetcher({
+      const response = await read({
         plugin: manifest.id,
         method: "get",
         module: "pages",

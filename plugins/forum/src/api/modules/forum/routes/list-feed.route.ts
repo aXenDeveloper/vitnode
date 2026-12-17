@@ -8,10 +8,12 @@ import {
   zodRichTextMedia,
 } from "@vitnode/api/content/rich-text";
 import { createContentAccess } from "@vitnode/api/content/server";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/api/builders";
 import { forumContainers } from "@/content/forums";
+import { forum_topic_pins } from "@/database/pins";
 import { topicContent } from "@/database/topics";
 import {
   FORUM_FEED_DEFAULT_SORT,
@@ -26,6 +28,7 @@ import { loadFeedRanking } from "../lib/feed";
 import { feedRankingLimit } from "../lib/feed-limit";
 import { excerptOf, loadReplies, zodTopicReplies } from "../lib/feed-replies";
 import { feedForumIds } from "../lib/feed-scope";
+import { publicTopic } from "../lib/public-condition";
 import { forumStatsHeaders, iso } from "../lib/stats";
 import { readableForumIds } from "./list-forum-stats.route";
 
@@ -74,6 +77,7 @@ export const forumFeedRoute = buildRoute({
         content: {
           "application/json": {
             schema: z.object({
+              latestIds: z.array(z.number()).optional(),
               items: z.array(
                 z.object({
                   author: zodContentPublicPerson.nullable(),
@@ -144,27 +148,55 @@ export const forumFeedRoute = buildRoute({
       }
     }
 
-    const forumIds =
+    const [forumIds, allowed] = await Promise.all([
       forumId === undefined
         ? null
         : children
-          ? await feedForumIds(c, forumId)
-          : [forumId];
-    const [visible, headers] = await Promise.all([
-      readableForumIds(c).then(async allowed => {
-        if (allowed?.size === 0) return [];
-        const ranked = await loadFeedRanking(c, {
-          forumIds,
-          limit: feedRankingLimit(page, forumIds, allowed),
-          sort,
-          window: t,
-        });
+          ? feedForumIds(c, forumId)
+          : [forumId],
+      readableForumIds(c),
+    ]);
+    // The live feed needs a baseline of ids, not another full page of cards,
+    // reply previews and authors. Apply the same forum and publication filters.
+    const topics = topicContent.table;
+    const latest =
+      page === 1 && sort !== "new" && allowed?.size !== 0
+        ? c
+            .get("db")
+            .select({ id: topics.id })
+            .from(topics)
+            .leftJoin(forum_topic_pins, eq(forum_topic_pins.topicId, topics.id))
+            .where(
+              and(
+                publicTopic(),
+                forumIds ? inArray(topics.forum, forumIds) : undefined,
+                allowed ? inArray(topics.forum, [...allowed]) : undefined,
+              ),
+            )
+            .orderBy(
+              ...(forumIds
+                ? [sql`${forum_topic_pins.pinnedAt} desc nulls last`]
+                : []),
+              desc(topics.publishedAt),
+              desc(topics.id),
+            )
+            .limit(FORUM_FEED_PAGE_SIZE)
+        : undefined;
+    const ranking = async () => {
+      if (allowed?.size === 0) return [];
+      const ranked = await loadFeedRanking(c, {
+        forumIds,
+        limit: feedRankingLimit(page, forumIds, allowed),
+        sort,
+        window: t,
+      });
 
-        return allowed
-          ? ranked.filter(item => allowed.has(item.forum))
-          : ranked;
-      }),
+      return allowed ? ranked.filter(item => allowed.has(item.forum)) : ranked;
+    };
+    const [visible, headers, newest] = await Promise.all([
+      ranking(),
       forumStatsHeaders(c),
+      latest,
     ]);
     const start = (page - 1) * FORUM_FEED_PAGE_SIZE;
     const slice = visible.slice(start, start + FORUM_FEED_PAGE_SIZE);
@@ -180,6 +212,12 @@ export const forumFeedRoute = buildRoute({
 
     return c.json(
       {
+        ...(page === 1
+          ? {
+              latestIds:
+                newest?.map(row => row.id) ?? ids.filter(id => rows.has(id)),
+            }
+          : {}),
         items: slice.flatMap(item => {
           const row = rows.get(item.id);
           if (!row || row.forum !== item.forum) return [];

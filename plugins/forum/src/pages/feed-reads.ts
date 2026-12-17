@@ -121,20 +121,34 @@ export type FeedReads = ReturnType<typeof useFeedReads>;
 
 /**
  * Marks a topic read for the signed-in member while they are on its page:
- * when they arrive, and again when they leave, so replies they read (or
+ * when they arrive, and on exit if the thread changed, so replies they read (or
  * wrote) there do not come back to them as new. Does nothing for guests.
  */
 export const useMarkTopicRead = (topicId: number) => {
   const queryClient = useQueryClient();
   const session = useSessionQuery();
-  const signedIn = Boolean(session.data?.user);
+  const userId = session.data?.user?.id;
 
   React.useEffect(() => {
-    if (!signedIn) return;
+    if (userId === undefined) return;
+    const threadKey = [...forumQueryKeys.thread(topicId), "thread"];
+    const revision = () => queryClient.getQueryState(threadKey)?.dataUpdatedAt;
+    const entered = revision();
     const mark = async () => {
       try {
-        await markTopicsRead([topicId]);
-        await invalidateTopicReads(queryClient);
+        const [item] = await markTopicsRead([topicId]);
+        if (!item) return;
+        // Only update feed pages that contain this topic for this member.
+        queryClient.setQueriesData<Map<number, number>>(
+          {
+            queryKey: [...forumQueryKeys.reads(), userId],
+            predicate: query => {
+              const ids = query.queryKey.at(-1);
+              return Array.isArray(ids) && ids.includes(topicId);
+            },
+          },
+          old => (old ? new Map(old).set(topicId, item.readCount) : old),
+        );
       } catch {
         // Read state is a convenience: a failed mark is retried next visit.
       }
@@ -142,7 +156,7 @@ export const useMarkTopicRead = (topicId: number) => {
     void mark();
 
     return () => {
-      void mark();
+      if (revision() !== entered) void mark();
     };
-  }, [queryClient, signedIn, topicId]);
+  }, [queryClient, userId, topicId]);
 };

@@ -2,6 +2,8 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import type { AnyEditablePageDefinition } from "@/content/editor";
 
+import type { UniversalFetcher } from "../fetcher";
+
 import { isSharedRenderRequest } from "../prerender";
 import {
   moderatorPermissionsQueryOptions,
@@ -16,10 +18,11 @@ import {
 export const loadPageWidgets = async (
   queryClient: QueryClient,
   page: AnyEditablePageDefinition,
+  read?: UniversalFetcher,
 ): Promise<undefined> => {
   await Promise.all([
     queryClient.query({
-      ...pageLayoutQueryOptions(page.id),
+      ...pageLayoutQueryOptions(page.id, read),
       staleTime: "static",
     }),
     isSharedRenderRequest()

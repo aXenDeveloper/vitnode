@@ -66,11 +66,11 @@ const TranslatedCommentBody = ({ comment }: { comment: TopicComment }) => {
 };
 
 /** The thread under one topic, shared by the page's loader and its section. */
-const topicCommentsThread = (topicId: number) => ({
+const topicCommentsThread = (topicId: number, read = fetcher) => ({
   queryKey: forumQueryKeys.thread(topicId),
   record: zodTopicComment,
   thread: async ({ after, first }: { after: null | string; first: number }) =>
-    await fetcher({
+    await read({
       plugin: manifest.id,
       method: "get",
       module: "content/comments",
@@ -82,8 +82,8 @@ const topicCommentsThread = (topicId: number) => ({
 });
 
 /** Warms the first page of comments in the topic page's loader. */
-export const topicCommentsQueryOptions = (topicId: number) =>
-  contentCommentsQueryOptions(topicCommentsThread(topicId));
+export const topicCommentsQueryOptions = (topicId: number, read = fetcher) =>
+  contentCommentsQueryOptions(topicCommentsThread(topicId, read));
 
 /**
  * A topic's comments in the shared Content Engine look - the same cards as
