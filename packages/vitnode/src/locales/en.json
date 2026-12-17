@@ -1988,6 +1988,10 @@
             "load_error": {
               "title": "Push settings didn't load",
               "desc": "Check your connection and try again."
+            },
+            "refresh_error": {
+              "title": "Couldn't refresh your push settings",
+              "desc": "What you see here may be out of date."
             }
           },
           "follow": {

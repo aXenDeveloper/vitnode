@@ -57,12 +57,13 @@ export const pushSubscriptionsQueryOptions = ({ userId }: { userId: number }) =>
 
 /**
  * Turns push on in this browser: permission prompt, service worker,
- * subscription, then the API stores it for this device. Call from a click.
+ * subscription, then the API stores it for this device. Call from a click, see
+ * {@link subscribeBrowserToPush}.
  */
 export const enablePushInBrowser = async (
-  publicKey: string,
+  loadPublicKey: () => Promise<null | string>,
 ): Promise<"denied" | "granted" | "unsupported"> => {
-  const result = await subscribeBrowserToPush(publicKey);
+  const result = await subscribeBrowserToPush(loadPublicKey);
   if (result.status !== "granted") return result.status;
 
   const { endpoint, keys } = result.subscription.toJSON();

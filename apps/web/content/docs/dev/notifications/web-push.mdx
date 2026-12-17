@@ -4,6 +4,9 @@ description: Send VitNode notifications as system notifications on desktop, Andr
 icon: BellRing
 ---
 
+import { ImgDocs } from "@/components/fumadocs/img";
+import turnOnRow from "./web-push-turn-on.webp";
+
 Web push delivers a member's notifications as system notifications, even when no tab of your site is open. You turn it on once in the API config, and each member turns it on in each browser from `/settings/notifications`. Core encrypts and sends every message itself, on Bun and on Cloudflare Workers, with no push provider account.
 
 ## Before you begin
@@ -68,6 +71,12 @@ Setting only one of them fails on the first push request. VitNode checks that th
 ### Turn on push in a browser
 
 Restart the API, sign in and open `/settings/notifications`. Under **How you get notified**, the **Push notifications** row has a **Turn on** button. The browser asks for permission only after that click, never on page load.
+
+<ImgDocs
+  src={turnOnRow}
+  alt="The How you get notified section of the notification settings page, with a Turn on button in the Push notifications row"
+  withoutBackground
+/>
 
 Once push is on in at least one browser, each notification type shows a **Push** switch, on by default. Administrators can disable push per type in [AdminCP → Users → Notifications](/docs/dev/notifications/admincp#set-what-members-get-by-default).
 

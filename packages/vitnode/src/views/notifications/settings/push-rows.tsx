@@ -18,6 +18,7 @@ import { useTranslations } from "use-intl";
 import type { BrowserPushSupport } from "@/push/subscribe";
 
 import { DateFormat } from "@/components/date-format";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -215,15 +216,15 @@ export const PushRows = ({
   };
 
   const turnOn = useMutation({
-    mutationFn: async () => {
-      const config = await queryClient.query({
-        ...pushConfigQueryOptions({ userId }),
-        staleTime: "static",
-      });
-      if (!config.publicKey) return "unsupported" as const;
+    mutationFn: async () =>
+      await enablePushInBrowser(async () => {
+        const config = await queryClient.query({
+          ...pushConfigQueryOptions({ userId }),
+          staleTime: "static",
+        });
 
-      return await enablePushInBrowser(config.publicKey);
-    },
+        return config.publicKey;
+      }),
     onError: failed,
     onSettled: async () => {
       notifySupport();
@@ -277,7 +278,7 @@ export const PushRows = ({
     },
   });
 
-  if (subscriptions.isError) {
+  if (subscriptions.isLoadingError) {
     return (
       <SettingsRow
         description={
@@ -323,6 +324,25 @@ export const PushRows = ({
 
   return (
     <>
+      {subscriptions.isRefetchError ? (
+        <li className="py-3">
+          <Alert variant="warning">
+            <AlertTitle>{t("refresh_error.title")}</AlertTitle>
+            <AlertDescription>{t("refresh_error.desc")}</AlertDescription>
+            <div>
+              <Button
+                isLoading={subscriptions.isFetching}
+                onClick={() => void subscriptions.refetch()}
+                size="sm"
+                variant="outline"
+              >
+                <RotateCwIcon aria-hidden />
+                {tErrors("try_again")}
+              </Button>
+            </div>
+          </Alert>
+        </li>
+      ) : null}
       <SettingsRow
         aria-busy={state === "loading" || undefined}
         description={description}

@@ -69,14 +69,18 @@ const sameKey = (
 
 /**
  * Asks for notification permission, registers the push service worker and
- * subscribes with the site's VAPID key. Call it only from a click: browsers
- * ignore or penalise permission prompts without a user gesture. A subscription
- * made with an older key is replaced. Browser only.
+ * subscribes with the site's VAPID key. Call it only from a click, with nothing
+ * awaited before it: browsers ignore or penalise permission prompts without a
+ * user gesture, and Safari's gesture expires during a slow request. That is why
+ * `loadPublicKey` runs only after the member allowed notifications. A
+ * subscription made with an older key is replaced. Browser only.
  *
+ * @param loadPublicKey - Returns the VAPID public key, or `null` while the site
+ * doesn't send push.
  * @returns The subscription to store with the API, or why there is none.
  */
 export const subscribeBrowserToPush = async (
-  publicKey: string,
+  loadPublicKey: () => Promise<null | string>,
 ): Promise<
   | { status: "denied" | "unsupported" }
   | { status: "granted"; subscription: PushSubscription }
@@ -88,6 +92,9 @@ export const subscribeBrowserToPush = async (
 
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return { status: "denied" };
+
+  const publicKey = await loadPublicKey();
+  if (!publicKey) return { status: "unsupported" };
 
   const registration = await navigator.serviceWorker.register(
     PUSH_SERVICE_WORKER_PATH,
