@@ -89,6 +89,9 @@ export const vitNodeApiConfig = buildApiConfig({
         }),
       }
     : undefined,
+  notifications: {
+    push: { enabled: true, subject: "mailto:you@example.com" },
+  },
   email: {
     adapter: NodemailerEmailAdapter({
       from: process.env.NODE_MAILER_FROM,

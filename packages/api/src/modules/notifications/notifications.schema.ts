@@ -65,6 +65,14 @@ export const stateResponse = {
 export const zodNotificationPreferences = z.object({
   /** `false` while the account email switch also mutes email from follows. */
   followEmailEnabled: z.boolean(),
+  push: z.object({
+    /** How many browsers the member turned push on in. */
+    devices: z.number(),
+    /** Whether this site sends web push at all. */
+    enabled: z.boolean(),
+    /** `false` sends push without content: a generic title and no body. */
+    previews: z.boolean(),
+  }),
   types: z.array(
     z.object({
       category: z.string(),
@@ -95,6 +103,8 @@ export const zodUpdateNotificationPreferences = z.object({
    * `types` in one transaction. Each follow keeps its own email mode.
    */
   followEmailEnabled: z.boolean().optional(),
+  /** **Show content in push**: `false` sends a generic title and no body. */
+  pushPreviews: z.boolean().optional(),
   types: z
     .record(
       z.string().max(100),

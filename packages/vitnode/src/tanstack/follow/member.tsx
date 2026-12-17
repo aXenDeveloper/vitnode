@@ -1,16 +1,18 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { MEMBER_FOLLOW_CONTEXT_TYPE } from "@vitnode/api/lib/member-follows/limits";
 
 import type { ContentFollowConfig, FollowMessages } from "./query";
 
 import { fetcher } from "../fetcher";
 import { ContentFollowButton } from "./follow-button";
+import {
+  MEMBER_FOLLOWING_LIST_TYPE,
+  refreshMemberFollows,
+} from "./member-query";
 
 /** The follow control's texts for a member. */
 export const MEMBER_FOLLOW_MESSAGES =
   "core.follow.member" satisfies FollowMessages;
-
-/** The query-key type of the members a member follows. */
-const MEMBER_FOLLOWING_LIST_TYPE = `${MEMBER_FOLLOW_CONTEXT_TYPE}.following`;
 
 /**
  * The follow routes of one member, in the shape `ContentFollowButton` takes:
@@ -79,7 +81,8 @@ export const memberFollowingListConfig = (
  * in-app and email delivery for what they publish, and whether to follow
  * anonymously. Guests get a sign-in link. Render it only for someone other
  * than the viewer whose profile says they accept followers; the API answers
- * `403` otherwise, which the control shows as an error toast. Universal.
+ * `403` otherwise, which the control shows as an error toast. Each saved change
+ * refreshes the profiles and the viewer's lists of followed members. Universal.
  *
  * @example
  * ```tsx
@@ -101,20 +104,27 @@ export const MemberFollowButton = ({
   hideCount?: boolean;
   /** Only the bell, as a 36px icon button; see `ContentFollowButton`. */
   iconOnly?: boolean;
-  /** Called after each saved change - to refresh a profile that shows counts. */
+  /** Called after each saved change. */
   onChange?: () => void;
   /** Button height: `"sm"` (32px, default) or `"default"` (36px). */
   size?: "default" | "sm";
   /** The member to follow. */
   userId: number;
-}) => (
-  <ContentFollowButton
-    className={className}
-    hideCount={hideCount}
-    iconOnly={iconOnly}
-    messages={MEMBER_FOLLOW_MESSAGES}
-    onChange={onChange}
-    size={size}
-    {...memberFollowConfig(userId)}
-  />
-);
+}) => {
+  const queryClient = useQueryClient();
+
+  return (
+    <ContentFollowButton
+      className={className}
+      hideCount={hideCount}
+      iconOnly={iconOnly}
+      messages={MEMBER_FOLLOW_MESSAGES}
+      onChange={() => {
+        void refreshMemberFollows(queryClient);
+        onChange?.();
+      }}
+      size={size}
+      {...memberFollowConfig(userId)}
+    />
+  );
+};

@@ -1,28 +1,25 @@
 import type { FollowDelivery } from "@vitnode/api/lib/notifications/follow";
 
 import {
-  type InfiniteData,
-  infiniteQueryOptions,
-  useInfiniteQuery,
+  keepPreviousData,
   useMutation,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { zodContentPublicPerson } from "@vitnode/api/content/public-person";
-import { followDeliverySchema } from "@vitnode/api/lib/notifications/follow";
 import { NOTIFICATION_EMAIL_MODES } from "@vitnode/api/lib/notifications/types";
 import { cn } from "cn";
-import {
-  ChevronDownIcon,
-  RotateCwIcon,
-  UserRoundMinusIcon,
-  UsersIcon,
-} from "lucide-react";
+import { RotateCwIcon, UserRoundMinusIcon, UsersIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
-import { z } from "zod";
+
+import type { ColumnDef } from "@/components/table/data-table-content";
 
 import { Avatar } from "@/components/avatar";
+import { ContentDataTable } from "@/components/table/content";
+import { DataTableSkeleton } from "@/components/table/data-table-content";
+import { DataTableNavigationProvider } from "@/components/table/navigation";
+import { readTablePage, readTablePageSize } from "@/components/table/url-state";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -36,177 +33,148 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { UserFormat } from "@/components/user-format";
 import { fetcher } from "@/tanstack/fetcher";
+import {
+  ownMemberFollowsQueryKey,
+  refreshMemberFollows,
+} from "@/tanstack/follow/member-query";
 import { CONTENT_FOLLOW_QUERY_ROOT } from "@/tanstack/follow/query";
 import {
   SETTINGS_ROW,
   SettingsGroup,
 } from "@/views/auth/settings/settings-group";
-import { PROFILE_QUERY_ROOT } from "@/views/profile/profile-query";
 
-const ownMemberFollowsSchema = z.object({
-  availableDelivery: z.object({
-    emailModes: z.array(z.enum(NOTIFICATION_EMAIL_MODES)),
-    inApp: z.boolean(),
-  }),
-  edges: z.array(
-    z.object({
-      anonymous: z.boolean(),
-      delivery: followDeliverySchema,
-      followedAt: z.coerce.date(),
-      user: zodContentPublicPerson,
-    }),
-  ),
-  nextCursor: z.string().nullable(),
-});
+import type {
+  OwnMemberFollow,
+  OwnMemberFollowsPage,
+} from "./member-follows-query";
 
-type OwnMemberFollowsPage = z.infer<typeof ownMemberFollowsSchema>;
-type Edge = OwnMemberFollowsPage["edges"][number];
-
-class MemberFollowsRequestError extends Error {
-  constructor(status: number) {
-    super(`Member follows request failed with ${status}.`);
-    this.name = "MemberFollowsRequestError";
-  }
-}
-
-const ownMemberFollowsQueryKey = (userId: number) =>
-  ["vitnode", "own-member-follows", userId] as const;
-
-/** The members the viewer follows, newest first, for the card and its page loader. */
-export const ownMemberFollowsQueryOptions = (userId: number) =>
-  infiniteQueryOptions({
-    getNextPageParam: (page: OwnMemberFollowsPage) =>
-      page.nextCursor ?? undefined,
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) => {
-      const response = await fetcher({
-        plugin: "@vitnode/core",
-        method: "get",
-        module: "users",
-        path: "/me/follows",
-        args: { query: { cursor: pageParam } },
-      });
-      if (!response.ok) throw new MemberFollowsRequestError(response.status);
-
-      return ownMemberFollowsSchema.parse(await response.json());
-    },
-    queryKey: ownMemberFollowsQueryKey(userId),
-  });
+import {
+  MEMBER_FOLLOWS_PAGE_SIZES,
+  MemberFollowsRequestError,
+  ownMemberFollowsQueryOptions,
+} from "./member-follows-query";
 
 type Action =
-  | { delivery: FollowDelivery; edge: Edge; kind: "save" }
-  | { edge: Edge; kind: "unfollow" };
+  | { delivery: FollowDelivery; edge: OwnMemberFollow; kind: "save" }
+  | { edge: OwnMemberFollow; kind: "unfollow" };
 
-const RowSkeleton = () => (
-  <li
-    aria-hidden="true"
-    className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4"
-  >
-    <Skeleton className="size-9 shrink-0 rounded-full" />
-    <Skeleton className="h-4 w-40" />
-    <Skeleton className="ms-auto h-8 w-64 max-w-full" />
-  </li>
-);
+type MemberFollowRow = OwnMemberFollow & { id: number };
 
-const MemberRow = ({
+interface FollowControlProps {
+  busy: boolean;
+  edge: OwnMemberFollow;
+  onAction: (action: Action) => void;
+}
+
+const InAppSwitch = ({
   busy,
   edge,
-  emailOffered,
+  id,
   onAction,
-}: {
-  busy: boolean;
-  edge: Edge;
-  emailOffered: boolean;
-  onAction: (action: Action) => void;
-}) => {
-  const t = useTranslations("core.auth.settings.notifications");
-  const id = React.useId();
-  const save = (delivery: FollowDelivery) => {
-    onAction({ delivery, edge, kind: "save" });
-  };
+}: FollowControlProps & { id?: string }) => {
+  const t = useTranslations("core.auth.settings.notifications.member_follows");
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
-      <div className="flex min-w-48 flex-1 items-center gap-3">
-        <Avatar alt="" className="size-9" size={36} user={edge.user} />
-        <UserFormat
-          className="min-w-0 truncate text-sm font-medium"
-          format
-          link
-          user={edge.user}
-        />
+    <Switch
+      aria-label={`${t("in_app")}: ${edge.user.name}`}
+      checked={edge.delivery.inApp}
+      disabled={busy}
+      id={id}
+      onCheckedChange={inApp => {
+        onAction({ delivery: { ...edge.delivery, inApp }, edge, kind: "save" });
+      }}
+    />
+  );
+};
+
+const EmailSelect = ({
+  busy,
+  edge,
+  id,
+  onAction,
+}: FollowControlProps & { id?: string }) => {
+  const t = useTranslations("core.auth.settings.notifications");
+
+  return (
+    <NativeSelect
+      aria-label={`${t("member_follows.email")}: ${edge.user.name}`}
+      className="w-40 text-base pointer-fine:text-sm"
+      disabled={busy}
+      id={id}
+      onChange={event => {
+        const email = NOTIFICATION_EMAIL_MODES.find(
+          mode => mode === event.target.value,
+        );
+        if (email) {
+          onAction({
+            delivery: { ...edge.delivery, email },
+            edge,
+            kind: "save",
+          });
+        }
+      }}
+      size="sm"
+      value={edge.delivery.email}
+    >
+      {NOTIFICATION_EMAIL_MODES.map(mode => (
+        <NativeSelectOption key={mode} value={mode}>
+          {t(`email_modes.${mode}`)}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  );
+};
+
+/** The delivery columns, stacked under the name where the table is too narrow for them. */
+const NarrowDelivery = ({
+  emailOffered,
+  ...props
+}: FollowControlProps & { emailOffered: boolean }) => {
+  const t = useTranslations("core.auth.settings.notifications.member_follows");
+  const id = React.useId();
+  const row = "flex min-h-8 items-center justify-between gap-3";
+
+  return (
+    <div className="text-muted-foreground flex flex-col gap-2 @2xl:hidden">
+      <div className={row}>
+        <label htmlFor={`${id}-in-app`}>{t("in_app")}</label>
+        <InAppSwitch {...props} id={`${id}-in-app`} />
       </div>
-      <div className="ms-auto flex flex-wrap items-center gap-3">
-        <label
-          className="text-muted-foreground flex cursor-pointer items-center gap-2 text-sm"
-          htmlFor={`${id}-in-app`}
-        >
-          <Switch
-            checked={edge.delivery.inApp}
-            disabled={busy}
-            id={`${id}-in-app`}
-            onCheckedChange={inApp => {
-              save({ ...edge.delivery, inApp });
-            }}
-          />
-          {t("member_follows.in_app")}
-        </label>
-        {emailOffered ? (
-          <>
-            <label className="sr-only" htmlFor={`${id}-email`}>
-              {t("member_follows.email")}
-            </label>
-            <NativeSelect
-              className="w-40 text-base pointer-fine:text-sm"
-              disabled={busy}
-              id={`${id}-email`}
-              onChange={event => {
-                const email = NOTIFICATION_EMAIL_MODES.find(
-                  mode => mode === event.target.value,
-                );
-                if (email) save({ ...edge.delivery, email });
-              }}
-              size="sm"
-              value={edge.delivery.email}
-            >
-              {NOTIFICATION_EMAIL_MODES.map(mode => (
-                <NativeSelectOption key={mode} value={mode}>
-                  {t(`email_modes.${mode}`)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </>
-        ) : null}
-        <Button
-          disabled={busy}
-          onClick={() => {
-            onAction({ edge, kind: "unfollow" });
-          }}
-          size="sm"
-          variant="outline"
-        >
-          <UserRoundMinusIcon aria-hidden="true" />
-          {t("member_follows.unfollow")}
-        </Button>
-      </div>
-    </li>
+      {emailOffered ? (
+        <div className={row}>
+          <label htmlFor={`${id}-email`}>{t("email")}</label>
+          <EmailSelect {...props} id={`${id}-email`} />
+        </div>
+      ) : null}
+    </div>
   );
 };
 
 /**
  * **Settings → Notifications → Members you follow**: every member the viewer
- * follows, newest first, with that follow's in-app and email delivery and an
- * Unfollow button. Each change saves at once.
+ * follows, newest first and a page at a time, with that follow's in-app and
+ * email delivery and an Unfollow button. Each change saves at once.
  */
 export const MemberFollowsCard = ({ userId }: { userId: number }) => {
   const t = useTranslations("core.auth.settings.notifications");
   const tErrors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
-  const query = useInfiniteQuery(ownMemberFollowsQueryOptions(userId));
+  const table = React.useRef<HTMLDivElement>(null);
+  // This list can appear under any settings URL. Keep its controls local.
+  const [searchParams, setSearchParams] = React.useState(
+    () => new URLSearchParams({ first: String(MEMBER_FOLLOWS_PAGE_SIZES[0]) }),
+  );
+  const query = useQuery({
+    ...ownMemberFollowsQueryOptions({
+      page: readTablePage(searchParams),
+      pageSize: readTablePageSize(searchParams),
+      userId,
+    }),
+    placeholderData: keepPreviousData,
+  });
   const key = ownMemberFollowsQueryKey(userId);
 
   const mutation = useMutation({
@@ -233,20 +201,17 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
     // Shows a delivery change at once; a failure refetches the saved one.
     onMutate: action => {
       if (action.kind !== "save") return;
-      queryClient.setQueryData<InfiniteData<OwnMemberFollowsPage>>(key, data =>
-        data
-          ? {
-              ...data,
-              pages: data.pages.map(page => ({
-                ...page,
-                edges: page.edges.map(edge =>
-                  edge.user.id === action.edge.user.id
-                    ? { ...edge, delivery: action.delivery }
-                    : edge,
-                ),
-              })),
-            }
-          : data,
+      queryClient.setQueriesData<OwnMemberFollowsPage>(
+        { queryKey: key },
+        data =>
+          data && {
+            ...data,
+            edges: data.edges.map(edge =>
+              edge.user.id === action.edge.user.id
+                ? { ...edge, delivery: action.delivery }
+                : edge,
+            ),
+          },
       );
     },
     onError: async () => {
@@ -267,10 +232,9 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
         },
       );
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: key }),
-        // The profile and its Follow control show the same follow.
+        refreshMemberFollows(queryClient),
+        // The Follow control on the member's profile shows the same follow.
         queryClient.invalidateQueries({ queryKey: CONTENT_FOLLOW_QUERY_ROOT }),
-        queryClient.invalidateQueries({ queryKey: PROFILE_QUERY_ROOT }),
       ]);
     },
   });
@@ -283,13 +247,13 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
 
   if (query.isPending) {
     return (
-      <SettingsGroup aria-busy="true" {...group}>
-        <li className="sr-only" role="status">
+      <SettingsGroup aria-busy="true" {...group} list={false}>
+        <span className="sr-only" role="status">
           {t("member_follows.title")}
-        </li>
-        {[0, 1, 2].map(index => (
-          <RowSkeleton key={index} />
-        ))}
+        </span>
+        <div aria-hidden="true" className="-mx-4 sm:-mx-5">
+          <DataTableSkeleton columns={4} rows={MEMBER_FOLLOWS_PAGE_SIZES[0]} />
+        </div>
       </SettingsGroup>
     );
   }
@@ -322,32 +286,10 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
     );
   }
 
-  const edges = query.data.pages.flatMap(page => page.edges);
-  const available = query.data.pages[0]?.availableDelivery;
-  const emailOffered =
-    available?.emailModes.some(mode => mode !== "none") ?? false;
-  const pendingUserId = mutation.isPending
-    ? mutation.variables.edge.user.id
-    : null;
-
-  return (
-    <SettingsGroup
-      {...group}
-      footer={
-        query.hasNextPage ? (
-          <Button
-            isLoading={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage()}
-            size="sm"
-            variant="outline"
-          >
-            <ChevronDownIcon aria-hidden="true" />
-            {t("member_follows.load_more")}
-          </Button>
-        ) : undefined
-      }
-    >
-      {edges.length === 0 ? (
+  const { availableDelivery, edges, pageInfo } = query.data;
+  if (edges.length === 0) {
+    return (
+      <SettingsGroup {...group}>
         <li className={cn(SETTINGS_ROW, "flex-col items-start gap-1")}>
           <p className="text-sm font-medium">
             {t("member_follows.empty_title")}
@@ -356,19 +298,117 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
             {t("member_follows.empty_desc")}
           </p>
         </li>
-      ) : (
-        edges.map(edge => (
-          <MemberRow
-            busy={pendingUserId === edge.user.id}
-            edge={edge}
-            emailOffered={emailOffered}
-            key={edge.user.id}
-            onAction={action => {
-              mutation.mutate(action);
-            }}
+      </SettingsGroup>
+    );
+  }
+
+  const emailOffered = availableDelivery.emailModes.some(
+    mode => mode !== "none",
+  );
+  const pendingUserId = mutation.isPending
+    ? mutation.variables.edge.user.id
+    : null;
+  const controlProps = (edge: OwnMemberFollow): FollowControlProps => ({
+    busy: pendingUserId === edge.user.id,
+    edge,
+    onAction: action => {
+      mutation.mutate(action);
+    },
+  });
+
+  const columns: ColumnDef<MemberFollowRow>[] = [
+    {
+      id: "member",
+      header: t("member_follows.member"),
+      className: "w-full whitespace-normal",
+      cell: ({ row }) => (
+        <div className="flex flex-col gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar alt="" className="size-9" size={36} user={row.user} />
+            <UserFormat
+              className="min-w-0 font-medium wrap-anywhere"
+              format
+              link
+              user={row.user}
+            />
+          </div>
+          <NarrowDelivery {...controlProps(row)} emailOffered={emailOffered} />
+        </div>
+      ),
+    },
+    {
+      id: "in-app",
+      header: t("member_follows.in_app"),
+      className: "hidden @2xl:table-cell",
+      cell: ({ row }) => <InAppSwitch {...controlProps(row)} />,
+    },
+    ...(emailOffered
+      ? [
+          {
+            id: "email",
+            header: t("member_follows.email"),
+            className: "hidden @2xl:table-cell",
+            cell: ({ row }: { row: MemberFollowRow }) => (
+              <EmailSelect {...controlProps(row)} />
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "actions",
+      align: "right",
+      className: "align-top @2xl:align-middle",
+      header: <span className="sr-only">{t("member_follows.unfollow")}</span>,
+      cell: ({ row }) => (
+        <Button
+          disabled={pendingUserId === row.user.id}
+          onClick={() => {
+            mutation.mutate({ edge: row, kind: "unfollow" });
+          }}
+          size="sm"
+          variant="outline"
+        >
+          <UserRoundMinusIcon aria-hidden="true" />
+          {t("member_follows.unfollow")}
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <SettingsGroup {...group} aria-busy={query.isFetching} list={false}>
+      <DataTableNavigationProvider
+        value={{
+          navigate: next => {
+            // A shorter last page would leave the next settings section in view.
+            const element = table.current;
+            if (element && element.getBoundingClientRect().top < 0) {
+              element.scrollIntoView({ block: "start", behavior: "instant" });
+            }
+            setSearchParams(new URLSearchParams(next));
+          },
+          searchParams,
+        }}
+      >
+        <div
+          className="-mx-4 scroll-mt-32 sm:-mx-5 md:scroll-mt-20"
+          ref={table}
+        >
+          <ContentDataTable
+            aria-label={t("member_follows.title")}
+            columns={columns}
+            edges={edges.map(edge => ({ ...edge, id: edge.user.id }))}
+            id="member-follows-table"
+            order={{ defaultOrder: { column: "followedAt", order: "desc" } }}
+            pageInfo={
+              pageInfo.totalCount > MEMBER_FOLLOWS_PAGE_SIZES[0]
+                ? pageInfo
+                : undefined
+            }
+            pageSizeOptions={MEMBER_FOLLOWS_PAGE_SIZES}
           />
-        ))
-      )}
+        </div>
+      </DataTableNavigationProvider>
     </SettingsGroup>
   );
 };

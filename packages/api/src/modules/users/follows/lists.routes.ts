@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { CONTENT_ACCESS_PRIVATE_HEADERS } from "@/content/access/server/http";
@@ -7,13 +8,16 @@ import {
   zodContentFollowState,
 } from "@/content/server/follow-routes";
 import { contentFollowAvailability } from "@/content/server/notifications/follow-delivery";
-import {
-  listMemberFollows,
-  listOwnMemberFollows,
-} from "@/lib/member-follows/follows";
+import { core_user_follows } from "@/database/user-follows";
+import { listMemberFollows } from "@/lib/member-follows/follows";
 import { MEMBER_FOLLOW_CONTEXT_TYPE } from "@/lib/member-follows/limits";
 import { followDeliverySchema } from "@/lib/notifications/follow";
 import { loadPublicPeople, zodPublicPerson } from "@/lib/public-people";
+import {
+  withPagination,
+  zodPaginationPageInfo,
+  zodPaginationQuery,
+} from "@/lib/with-pagination";
 
 import {
   canSeeMemberFollows,
@@ -103,7 +107,7 @@ export const zodOwnMemberFollows = z
         user: zodPublicPerson,
       }),
     ),
-    nextCursor: z.string().nullable(),
+    pageInfo: zodPaginationPageInfo,
   })
   .openapi("OwnMemberFollows");
 
@@ -113,7 +117,7 @@ export const ownMemberFollowsRoute = buildRoute({
     path: "/me/follows",
     description:
       "The members the signed-in member follows, newest first, with each follow's delivery",
-    request: { query: zodCursorQuery },
+    request: { query: zodPaginationQuery },
     responses: {
       200: json(zodOwnMemberFollows, "One page of follows"),
       401: { description: "Not signed in" },
@@ -121,34 +125,60 @@ export const ownMemberFollowsRoute = buildRoute({
   },
   handler: async c => {
     const viewer = requireFollowViewer(c);
-    const { cursor } = c.req.valid("query");
     const [page, availableDelivery] = await Promise.all([
-      listOwnMemberFollows(c.get("db"), { cursor, userId: viewer.id }),
+      withPagination({
+        c,
+        params: { query: c.req.valid("query") },
+        table: core_user_follows,
+        // Unique within one member's follows, which is all the filter keeps.
+        primaryCursor: core_user_follows.followingId,
+        where: and(
+          eq(core_user_follows.followerId, viewer.id),
+          isNull(core_user_follows.unfollowedAt),
+        ),
+        orderBy: { column: core_user_follows.followedAt, order: "desc" },
+        query: async ({ cursorSelection, limit, offset, orderBy, where }) =>
+          await c
+            .get("db")
+            .select({
+              ...cursorSelection,
+              anonymous: core_user_follows.anonymous,
+              email: core_user_follows.email,
+              followedAt: core_user_follows.followedAt,
+              followingId: core_user_follows.followingId,
+              inApp: core_user_follows.inApp,
+            })
+            .from(core_user_follows)
+            .where(where)
+            .orderBy(orderBy)
+            .limit(limit)
+            .offset(offset),
+      }),
       contentFollowAvailability(c, MEMBER_FOLLOW_CONTEXT_TYPE),
     ]);
     const people = await loadPublicPeople(
       c,
-      page.rows.map(row => row.followingId),
+      page.edges.map(row => row.followingId),
     );
 
     return c.json(
       {
         availableDelivery,
-        edges: page.rows.flatMap(row => {
+        edges: page.edges.flatMap(row => {
           const person = people.get(row.followingId);
 
           return person
             ? [
                 {
                   anonymous: row.anonymous,
-                  delivery: row.delivery,
+                  delivery: { email: row.email, inApp: row.inApp },
                   followedAt: row.followedAt,
                   user: person,
                 },
               ]
             : [];
         }),
-        nextCursor: page.nextCursor,
+        pageInfo: page.pageInfo,
       },
       200,
       CONTENT_ACCESS_PRIVATE_HEADERS,

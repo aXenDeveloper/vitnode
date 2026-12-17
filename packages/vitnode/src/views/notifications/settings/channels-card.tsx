@@ -1,17 +1,10 @@
-import {
-  BellIcon,
-  MailIcon,
-  MailXIcon,
-  SmartphoneIcon,
-  Volume2Icon,
-} from "lucide-react";
+import { BellIcon, MailIcon, MailXIcon, Volume2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   SettingsGroup,
@@ -26,19 +19,7 @@ import {
   useNotificationSoundEnabled,
 } from "../notification-sound";
 
-type PushPermission = "default" | "denied" | "granted" | "unsupported";
-
 type StatusVariant = React.ComponentProps<typeof Badge>["variant"];
-
-const PUSH_STATUS = {
-  default: { key: "off", variant: "secondary" },
-  denied: { key: "blocked", variant: "warning" },
-  granted: { key: "on", variant: "success" },
-  unsupported: { key: "unsupported", variant: "outline" },
-} as const satisfies Record<
-  PushPermission,
-  { key: string; variant: StatusVariant }
->;
 
 const EMAIL_STATUS = {
   off: { key: "off", variant: "secondary" },
@@ -48,96 +29,6 @@ const EMAIL_STATUS = {
   EmailChannelState,
   { key: string; variant: StatusVariant }
 >;
-
-const readPushPermission = (): PushPermission =>
-  "Notification" in window ? Notification.permission : "unsupported";
-
-const permissionListeners = new Set<() => void>();
-
-const subscribeToPermission = (listener: () => void) => {
-  permissionListeners.add(listener);
-
-  return () => {
-    permissionListeners.delete(listener);
-  };
-};
-
-const requestPushPermission = async (): Promise<PushPermission> => {
-  const next = await Notification.requestPermission();
-  permissionListeners.forEach(listener => {
-    listener();
-  });
-
-  return next;
-};
-
-const PushRow = () => {
-  const t = useTranslations("core.auth.settings.notifications.channels");
-  const permission = React.useSyncExternalStore<null | PushPermission>(
-    subscribeToPermission,
-    readPushPermission,
-    () => null,
-  );
-  const [isAsking, setIsAsking] = React.useState(false);
-  const status = permission ? PUSH_STATUS[permission] : null;
-  const message =
-    permission === "denied" || permission === "unsupported"
-      ? permission
-      : "desc";
-
-  return (
-    <SettingsRow
-      description={
-        // Browser permissions arrive after hydration. Size the row for the
-        // longest localized instruction before the browser answers.
-        <span className="grid">
-          {(["desc", "denied", "unsupported"] as const).map(key => (
-            <span
-              aria-hidden={key !== message}
-              className={
-                key === message
-                  ? "col-start-1 row-start-1"
-                  : "invisible col-start-1 row-start-1"
-              }
-              key={key}
-            >
-              {t(`push.${key}`)}
-            </span>
-          ))}
-        </span>
-      }
-      icon={SmartphoneIcon}
-      label={t("push.title")}
-    >
-      <div className="flex min-w-24 justify-end">
-        {permission === "default" ? (
-          <Button
-            aria-label={t("push.enable")}
-            isLoading={isAsking}
-            onClick={() => {
-              setIsAsking(true);
-              void requestPushPermission().then(next => {
-                setIsAsking(false);
-                if (next === "granted") {
-                  toast.success(t("push.enabled_toast"), {
-                    description: t("push.enabled_toast_desc"),
-                  });
-                }
-              });
-            }}
-            size="sm"
-            variant="outline"
-          >
-            <BellIcon aria-hidden />
-            {t("push.enable_short")}
-          </Button>
-        ) : status ? (
-          <Badge variant={status.variant}>{t(`status.${status.key}`)}</Badge>
-        ) : null}
-      </div>
-    </SettingsRow>
-  );
-};
 
 const SoundRow = () => {
   const t = useTranslations("core.auth.settings.notifications.channels.sound");
@@ -170,10 +61,13 @@ export const NotificationChannelsGroup = ({
   email,
   emailState,
   onEmailChange,
+  pushRows,
 }: {
   email: string;
   emailState: EmailChannelState;
   onEmailChange: (on: boolean) => void;
+  /** Push comes last: its rows grow once a browser has it on. */
+  pushRows: React.ReactNode;
 }) => {
   const t = useTranslations("core.auth.settings.notifications");
   const emailSwitchId = React.useId();
@@ -191,8 +85,6 @@ export const NotificationChannelsGroup = ({
         >
           <Badge variant="success">{t("channels.status.always_on")}</Badge>
         </SettingsRow>
-
-        <PushRow />
 
         <SoundRow />
 
@@ -231,6 +123,8 @@ export const NotificationChannelsGroup = ({
             />
           )}
         </SettingsRow>
+
+        {pushRows}
       </SettingsGroup>
 
       <ConfirmActionAlertDialog

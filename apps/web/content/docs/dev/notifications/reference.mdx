@@ -123,7 +123,12 @@ Every route acts on the signed-in member and answers `401` to guests. Paths are 
 | `POST` | `/{id}/archive` | Hides one item from the inbox. New activity brings it back                                                                                                                                                                  |
 | `POST` | `/read-all`     | Marks everything read. Optional body `{ category }`                                                                                                                                                                         |
 | `GET`  | `/preferences`  | Every type the member can see, with their channels                                                                                                                                                                          |
-| `PUT`  | `/preferences`  | Saves `{ types: { [typeId]: { inApp?, push?, email? } } }`. Other types keep their choices                                                                                                                                  |
+| `PUT`  | `/preferences`  | Saves `{ types: { [typeId]: { inApp?, push?, email? } } }`. Other types keep their choices. Optional `pushPreviews: false` turns **Show content in push** off |
+| `GET`  | `/push/config`  | `{ enabled, publicKey }`: whether the site sends [web push](/docs/dev/notifications/web-push) and the VAPID public key                                                                                                     |
+| `GET`  | `/push/subscriptions` | `{ items }`: the member's browsers with push, newest first. `current` marks this browser's device                                                                                                                    |
+| `POST` | `/push/subscriptions` | Stores `{ endpoint, keys: { p256dh, auth } }` from `PushSubscription.toJSON()` for the current device. `400` for an unknown push service or invalid keys, `409` while push is off                                    |
+| `DELETE` | `/push/subscriptions/{id}` | Removes one of the member's subscriptions. Another member's id answers `404`                                                                                                                                    |
+| `POST` | `/push/test`    | Sends a test push to the current device. `404` when push is not on in this browser                                                                                                                                          |
 
 The mark routes return the new `{ unread, revision }`. Another member's item id answers `404`, like a missing one. Call these routes with the [fetcher](/docs/dev/fetcher):
 

@@ -86,6 +86,8 @@ export const markAllNotificationsReadInBrowser = async ({
 export interface UpdateNotificationPreferencesBody {
   /** Mutes or restores email from follows, saved with `types`. */
   followEmailEnabled?: boolean;
+  /** **Show content in push**: `false` sends a generic title and no body. */
+  pushPreviews?: boolean;
   types?: Record<
     string,
     {

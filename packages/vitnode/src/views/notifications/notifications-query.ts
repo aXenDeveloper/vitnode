@@ -183,6 +183,14 @@ export interface NotificationPreferenceTypeView {
 export interface NotificationPreferencesView {
   /** `false` while the email switch also mutes email from follows. */
   followEmailEnabled: boolean;
+  push: {
+    /** How many browsers the member turned push on in. */
+    devices: number;
+    /** Whether the site sends web push at all. */
+    enabled: boolean;
+    /** `false` sends push without content. */
+    previews: boolean;
+  };
   types: NotificationPreferenceTypeView[];
 }
 

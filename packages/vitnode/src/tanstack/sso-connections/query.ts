@@ -19,6 +19,7 @@ import {
   startSsoConnectionInBrowser,
 } from "@/views/auth/settings/sso/sso-connections-mutations";
 import { ssoConnectionsQueryKey } from "@/views/auth/settings/sso/sso-connections-query";
+import { withoutOwnNotificationToast } from "@/views/notifications/own-action-notifications";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 
 import { invalidateSession } from "../auth/session-query";
@@ -64,7 +65,10 @@ export const createSsoConnectionActions = (
     await discardSsoImportInBrowser(args);
   },
   onDisconnect: async args => {
-    const result = await disconnectSsoConnectionInBrowser(args);
+    const result = await withoutOwnNotificationToast(
+      "core.sso_disconnected",
+      async () => await disconnectSsoConnectionInBrowser(args),
+    );
     if (result.ok || result.failure === "not_connected") {
       await invalidateSsoConnections(queryClient, userId);
     }

@@ -70,7 +70,7 @@ A page that sets its own `theme-color` in its `head` keeps it; `SiteThemeColorMe
 
 ### Serve the manifest
 
-Wrap the server entry with `withSiteManifest`. It answers `GET` and `HEAD` for `/site.webmanifest` and passes every other request through:
+Wrap the server entry with `withSiteManifest`. It answers `GET` and `HEAD` for `/site.webmanifest` and for `/sw.js`, the [web push](/docs/dev/notifications/web-push) service worker, and passes every other request through:
 
 ```ts title="src/server.ts"
 import { withSiteManifest } from '@vitnode/core/tanstack/site-settings/server'

@@ -4139,13 +4139,13 @@
           "member_follows": {
             "title": "Obserwowane osoby",
             "desc": "Ustaw powiadomienia o nowych postach dla każdej osoby.",
+            "member": "Osoba",
             "in_app": "W aplikacji",
             "email": "E-mail",
             "unfollow": "Przestań obserwować",
             "unfollowed": "Zakończono obserwowanie",
             "unfollowed_desc": "Nie będziesz już dostawać powiadomień o nowych postach użytkownika {name}.",
             "saved_desc": "Zmieniono powiadomienia o postach użytkownika {name}.",
-            "load_more": "Pokaż więcej",
             "empty_title": "Jeszcze nikogo nie obserwujesz",
             "empty_desc": "Aby kogoś obserwować, otwórz profil tej osoby.",
             "load_error": {

@@ -13,6 +13,7 @@ import {
   NotificationToastBanner,
 } from "@/views/notifications/notification-toast-banner";
 import { recentNotificationsQueryOptions } from "@/views/notifications/notifications-query";
+import { takeOwnNotification } from "@/views/notifications/own-action-notifications";
 import { useVitNodeWebSocket } from "@/ws/use-websocket";
 
 import { useSessionQuery } from "../auth/session-query";
@@ -32,6 +33,7 @@ const NewNotificationToastsForUser = ({ userId }: { userId: number }) => {
       .catch(() => null);
     const item = page?.items.find(entry => entry.id === notificationId);
     if (!item?.unread || TYPES_WITH_OWN_LIVE_TOAST.has(item.type)) return;
+    if (takeOwnNotification(item.type)) return;
 
     playNotificationSound();
     toast.custom(

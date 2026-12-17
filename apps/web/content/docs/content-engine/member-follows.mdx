@@ -115,7 +115,7 @@ The routes live in core's `users` module, so call them with `plugin: "@vitnode/c
 | `DELETE` | `/users/{userId}/follow`          | Stops the follow; the row stays, so a refollow keeps its delivery                            |
 | `GET`    | `/users/{userId}/followers`       | A page of followers; `403` with `follows_hidden` when the member hides their lists           |
 | `GET`    | `/users/{userId}/following`       | The same for the members they follow                                                         |
-| `GET`    | `/users/me/follows`               | The viewer's own follows with delivery                                                       |
+| `GET`    | `/users/me/follows`               | A page of the viewer's own follows with delivery; takes `first` with `page` or `cursor`        |
 | `GET`    | `/users/me/follow-settings`       | `{ allowFollowers, showFollows }`; `PUT` saves them                                          |
 
 ```ts

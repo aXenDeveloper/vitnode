@@ -14,11 +14,24 @@ import {
   twoFactorQueryKey,
   twoFactorQueryOptions,
 } from "@/views/auth/settings/two-factor/two-factor-query";
+import { withoutOwnNotificationToast } from "@/views/notifications/own-action-notifications";
 
 const ACTIONS: TwoFactorActions = {
-  confirmChange: confirmTwoFactorChange,
-  disable: disableTwoFactor,
-  enable: enableTwoFactor,
+  confirmChange: async input =>
+    await withoutOwnNotificationToast(
+      "core.mfa_app_changed",
+      async () => await confirmTwoFactorChange(input),
+    ),
+  disable: async input =>
+    await withoutOwnNotificationToast(
+      "core.mfa_disabled",
+      async () => await disableTwoFactor(input),
+    ),
+  enable: async input =>
+    await withoutOwnNotificationToast(
+      "core.mfa_enabled",
+      async () => await enableTwoFactor(input),
+    ),
   regenerate: regenerateRecoveryCodes,
   setup: setupTwoFactor,
   startChange: startTwoFactorChange,

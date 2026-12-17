@@ -6,7 +6,8 @@ import {
   followPreferencesQueryOptions,
   notificationPreferencesQueryOptions,
 } from "@/views/notifications/notifications-query";
-import { ownMemberFollowsQueryOptions } from "@/views/notifications/settings/member-follows-card";
+import { pushSubscriptionsQueryOptions } from "@/views/notifications/push-query";
+import { ownMemberFollowsQueryOptions } from "@/views/notifications/settings/member-follows-query";
 
 interface NotificationSettingsData {
   userId: number;
@@ -23,10 +24,22 @@ export const route = defineAuthenticatedRoute<NotificationSettingsData>({
     const userId = context.auth.user.id;
 
     await Promise.all([
-      context.queryClient.query({
-        ...notificationPreferencesQueryOptions({ userId }),
-        staleTime: "static",
-      }),
+      context.queryClient
+        .query({
+          ...notificationPreferencesQueryOptions({ userId }),
+          staleTime: "static",
+        })
+        .then(async ({ push }) => {
+          if (!push.enabled) return;
+          // The push rows list the member's browsers; a failed read shows
+          // its own error.
+          await context.queryClient
+            .query({
+              ...pushSubscriptionsQueryOptions({ userId }),
+              staleTime: "static",
+            })
+            .catch(() => undefined);
+        }),
       // Loaded here, the follow sections don't resize above the list under
       // them. Optional: each section shows its own error and a retry.
       context.queryClient
@@ -36,8 +49,8 @@ export const route = defineAuthenticatedRoute<NotificationSettingsData>({
         })
         .catch(() => undefined),
       context.queryClient
-        .infiniteQuery({
-          ...ownMemberFollowsQueryOptions(userId),
+        .query({
+          ...ownMemberFollowsQueryOptions({ userId }),
           staleTime: "static",
         })
         .catch(() => undefined),

@@ -482,14 +482,7 @@ const ProfileScreen = ({
     blocksViewer ||
     blockLevel === "block" ? null : (
       <div className="shrink-0">
-        <MemberFollowButton
-          hideCount
-          onChange={() => {
-            void refresh();
-          }}
-          size={size}
-          userId={user.id}
-        />
+        <MemberFollowButton hideCount size={size} userId={user.id} />
       </div>
     );
   const restricted = blocksViewer ? (
