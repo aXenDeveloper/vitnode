@@ -28,13 +28,14 @@ const read = async (
 const readOrCreate = async (
   db: SecretsDatabase,
   name: string,
+  create: () => Promise<string> | string,
 ): Promise<string> => {
   const existing = await read(db, name);
   if (existing !== undefined) return existing;
 
   const [inserted] = await db
     .insert(core_secrets)
-    .values({ name, value: generate() })
+    .values({ name, value: await create() })
     .onConflictDoNothing()
     .returning({ value: core_secrets.value });
   if (inserted) return inserted.value;
@@ -47,9 +48,15 @@ const readOrCreate = async (
 
 const cached = new Map<string, SettledMemo<string>>();
 
+/**
+ * The `core_secrets` value called `name`, created on first use - by `create`,
+ * or as 32 random bytes in base64 - and memoised for the process. Concurrent
+ * first uses across instances agree on one value: the first insert wins.
+ */
 export const ensureServerSecret = async (
   db: SecretsDatabase,
   name: string,
+  create: () => Promise<string> | string = generate,
 ): Promise<string> => {
   let memo = cached.get(name);
   if (!memo) {
@@ -57,7 +64,7 @@ export const ensureServerSecret = async (
     cached.set(name, memo);
   }
 
-  return await memo.get(async () => await readOrCreate(db, name));
+  return await memo.get(async () => await readOrCreate(db, name, create));
 };
 
 export const resetServerSecrets = (): void => {

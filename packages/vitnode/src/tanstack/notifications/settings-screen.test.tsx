@@ -50,6 +50,7 @@ const FOLLOW: FollowPreferencesView = {
 
 const PREFERENCES: NotificationPreferencesView = {
   followEmailEnabled: false,
+  push: { devices: 0, enabled: false, previews: true },
   types: [
     {
       category: "forum",

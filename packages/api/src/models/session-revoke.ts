@@ -3,11 +3,13 @@ import type { Context } from "hono";
 import { and, eq } from "drizzle-orm";
 
 import { core_admin_sessions } from "@/database/admins";
+import { core_push_subscriptions } from "@/database/push-subscriptions";
 import { core_sessions } from "@/database/sessions";
 import { userSessionsRevokedEvent } from "@/events/users";
 import { cacheStore } from "@/lib/cache";
 import { realtime } from "@/ws/registry";
 
+import { emitPushUnsubscribed } from "./notifications/push-unsubscribed";
 import { adminSessionCacheKey, sessionCacheKey } from "./session-cache";
 import { UserPresenceModel } from "./user-presence";
 
@@ -108,7 +110,7 @@ export const revokeSessions = async (
 ): Promise<void> => {
   const db = c.get("db");
 
-  const [sessions, adminSessions] = await Promise.all([
+  const [sessions, adminSessions, pushSubscriptions] = await Promise.all([
     db
       .delete(core_sessions)
       .where(userSessionsIn(scope))
@@ -117,6 +119,21 @@ export const revokeSessions = async (
       .delete(core_admin_sessions)
       .where(adminSessionsIn(scope))
       .returning(adminSessionColumns),
+    // A signed-out device stops getting the member's push notifications.
+    db
+      .delete(core_push_subscriptions)
+      .where(
+        and(
+          eq(core_push_subscriptions.userId, scope.userId),
+          scope.deviceId === undefined
+            ? undefined
+            : eq(core_push_subscriptions.deviceId, scope.deviceId),
+        ),
+      )
+      .returning({
+        id: core_push_subscriptions.id,
+        userId: core_push_subscriptions.userId,
+      }),
   ]);
 
   await deleteSessionCacheKeys(c, { adminSessions, sessions });
@@ -125,6 +142,7 @@ export const revokeSessions = async (
     tokenHashes: sessions.map(({ token }) => token),
     userId: scope.userId,
   });
+  await emitPushUnsubscribed(c, pushSubscriptions);
   await c.get("events").emit(userSessionsRevokedEvent, {
     deviceId: scope.deviceId ?? null,
     sessions: sessions.length + adminSessions.length,

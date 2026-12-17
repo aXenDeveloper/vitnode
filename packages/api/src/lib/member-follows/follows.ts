@@ -293,62 +293,6 @@ export const listMemberFollows = async (
   };
 };
 
-/** One of a member's own follows, with its delivery. */
-export interface OwnMemberFollowRow {
-  anonymous: boolean;
-  delivery: FollowDelivery;
-  followedAt: Date;
-  followingId: number;
-}
-
-/**
- * The members a member follows, with each follow's delivery, newest first -
- * for their notification settings. Server-only.
- */
-export const listOwnMemberFollows = async (
-  db: ContentDatabase,
-  { cursor, userId }: { cursor?: string; userId: number },
-): Promise<{ nextCursor: null | string; rows: OwnMemberFollowRow[] }> => {
-  const after = cursor ? decodeFollowerCursor(cursor) : null;
-  const rows = await db
-    .select({
-      anonymous: t.anonymous,
-      email: t.email,
-      followedAt: t.followedAt,
-      followedAtText: sql<string>`${t.followedAt}::text`,
-      followingId: t.followingId,
-      inApp: t.inApp,
-    })
-    .from(t)
-    .where(
-      and(
-        eq(t.followerId, userId),
-        isNull(t.unfollowedAt),
-        after
-          ? sql`(${t.followedAt}, ${t.followingId}) < (${after.followedAt}::timestamp, ${after.userId})`
-          : undefined,
-      ),
-    )
-    .orderBy(desc(t.followedAt), desc(t.followingId))
-    .limit(MEMBER_FOLLOWS_PAGE_SIZE + 1);
-
-  const page = rows.slice(0, MEMBER_FOLLOWS_PAGE_SIZE);
-  const last = page.at(-1);
-
-  return {
-    nextCursor:
-      rows.length > MEMBER_FOLLOWS_PAGE_SIZE && last
-        ? encodeFollowerCursor(last.followedAtText, last.followingId)
-        : null,
-    rows: page.map(row => ({
-      anonymous: row.anonymous,
-      delivery: { email: row.email, inApp: row.inApp },
-      followedAt: row.followedAt,
-      followingId: row.followingId,
-    })),
-  };
-};
-
 /**
  * Lowers the counters of everyone an erased account followed or was followed
  * by, inside the erasing transaction; the rows themselves go with the

@@ -29,6 +29,7 @@ import {
   resolveRecipientNotificationChannels,
 } from "@/lib/notifications/preferences";
 import { sanitizeDeliveryError } from "@/lib/notifications/safe";
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
 
 import type { ActiveFollowLookup } from "./follow";
 import type { NotificationEventRow } from "./render";
@@ -51,6 +52,7 @@ import {
 import {
   getNotificationWorkers,
   isEmailConfigured,
+  isPushConfigured,
   loadNotificationSettings,
 } from "./shared";
 
@@ -112,6 +114,7 @@ const currentEmailMode = ({
       : undefined,
     policy: settings.policies.get(event.type),
     preference: preferences[event.type],
+    pushConfigured: isPushConfigured(c),
   }).email;
 };
 
@@ -413,23 +416,6 @@ const deliverNotificationEmail = async (
     .where(eq(core_notification_deliveries.id, delivery.id));
 
   return { providerMessageId: sent.id, status: "sent" };
-};
-
-const runWithConcurrency = async <T>(
-  items: T[],
-  limit: number,
-  run: (item: T) => Promise<void>,
-) => {
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) {
-        const item = items[next];
-        next += 1;
-        await run(item);
-      }
-    }),
-  );
 };
 
 export const drainNotificationEmails = async (

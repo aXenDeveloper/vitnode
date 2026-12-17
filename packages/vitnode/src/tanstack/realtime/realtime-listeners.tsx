@@ -8,6 +8,7 @@ import { WebSocketAuthSync } from "@/views/layouts/theme/web-socket-auth-sync";
 import { removeUserIdentityQueries } from "../auth/queries";
 import { invalidateSession, useSessionQuery } from "../auth/session-query";
 import { NewNotificationToasts } from "../notifications/new-notification-toasts";
+import { PushNotificationOpen } from "../notifications/push-notification-open";
 import { NotificationStateSync } from "../notifications/state-sync";
 import { socketUserIdFromSession } from "./session";
 
@@ -34,6 +35,7 @@ export const RealtimeListeners = () => {
       <NotificationListener />
       <NotificationStateSync />
       <NewNotificationToasts />
+      <PushNotificationOpen />
       <WebSocketAuthSync userId={socketUserIdFromSession(session)} />
     </>
   );

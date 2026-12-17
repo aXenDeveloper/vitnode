@@ -27,6 +27,7 @@ export const NOTIFICATIONS_PLUGIN_ID = "@vitnode/core";
 export const QUEUE_NOTIFICATIONS_FANOUT = "notifications-fanout";
 export const QUEUE_NOTIFICATIONS_EMAIL = "notifications-email";
 export const QUEUE_NOTIFICATIONS_CLEANUP = "notifications-cleanup";
+export const QUEUE_NOTIFICATIONS_PUSH = "notifications-push";
 
 export const GLOBAL_SETTINGS_KEY = "global";
 const TYPE_SETTINGS_KEY_PREFIX = "type:";
@@ -102,6 +103,14 @@ export const getNotificationWorkers = (
 
 export const isEmailConfigured = (c: NotificationsContext): boolean =>
   !!c.get("core").email?.adapter;
+
+/**
+ * Whether this installation sends web push (`notifications.push` in the API
+ * config). Without it the push channel is unavailable everywhere; stored push
+ * choices are kept and apply once it is turned on.
+ */
+export const isPushConfigured = (c: NotificationsContext): boolean =>
+  !!c.get("core").notificationPush;
 
 export const sendNotificationStates = (
   c: NotificationsContext,

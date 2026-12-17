@@ -42,6 +42,7 @@ export type PluginProblemKind = (typeof PLUGIN_PROBLEMS)[number];
 
 export const DEBUG_SERVICES = [
   "email",
+  "push",
   "storage",
   "ai",
   "captcha",

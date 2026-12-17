@@ -78,9 +78,18 @@ export const isNotificationInAppAvailable = ({
   policy?: NotificationTypePolicy;
 }): boolean => !!definition.mandatory || policy?.allowInApp !== false;
 
-export const isNotificationPushAvailable = (
-  policy?: NotificationTypePolicy,
-): boolean => policy?.allowPush !== false;
+/**
+ * Whether a type may be sent as push: web push is configured on this
+ * installation (`notifications.push` in the API config) and the AdminCP has
+ * not turned push off for the type.
+ */
+export const isNotificationPushAvailable = ({
+  policy,
+  pushConfigured,
+}: {
+  policy?: NotificationTypePolicy;
+  pushConfigured: boolean;
+}): boolean => pushConfigured && policy?.allowPush !== false;
 
 export const isNotificationLockedForMembers = ({
   definition,
@@ -106,11 +115,13 @@ export const resolveNotificationChannels = ({
   emailConfigured,
   policy,
   preference,
+  pushConfigured,
 }: {
   definition: AnyNotificationTypeDefinition;
   emailConfigured: boolean;
   policy?: NotificationTypePolicy;
   preference?: NotificationTypePreference;
+  pushConfigured: boolean;
 }): NotificationChannels => {
   if (policy?.enabled === false && !definition.mandatory) return OFF;
 
@@ -121,7 +132,7 @@ export const resolveNotificationChannels = ({
   });
   const defaultEmail = policy?.email ?? definition.defaults.email;
 
-  const pushAvailable = isNotificationPushAvailable(policy);
+  const pushAvailable = isNotificationPushAvailable({ policy, pushConfigured });
 
   if (definition.mandatory) {
     return {
@@ -220,6 +231,7 @@ export const resolveRecipientNotificationChannels = ({
   follow,
   policy,
   preference,
+  pushConfigured,
 }: {
   definition: AnyNotificationTypeDefinition;
   emailConfigured: boolean;
@@ -230,6 +242,7 @@ export const resolveRecipientNotificationChannels = ({
   };
   policy?: NotificationTypePolicy;
   preference?: NotificationTypePreference;
+  pushConfigured: boolean;
 }): NotificationChannels => {
   if (!follow) {
     return resolveNotificationChannels({
@@ -237,6 +250,7 @@ export const resolveRecipientNotificationChannels = ({
       emailConfigured,
       policy,
       preference,
+      pushConfigured,
     });
   }
 
@@ -247,6 +261,7 @@ export const resolveRecipientNotificationChannels = ({
         emailConfigured,
         policy,
         preference,
+        pushConfigured,
       });
   const { row } = follow;
   const followed =

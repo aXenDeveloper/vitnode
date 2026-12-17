@@ -63,6 +63,11 @@
     },
     "notifications": {
       "someone": "Someone",
+      "push": {
+        "private_title": "New notification on {site}",
+        "test_title": "Push works on this device",
+        "test_body": "You'll get your notifications here, even when the site isn't open."
+      },
       "categories": {
         "account": "Account",
         "content": "Content",
