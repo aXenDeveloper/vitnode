@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-VitNode is a plugin-first framework for community apps: TanStack Start front end, Hono API, Postgres (Drizzle) and an AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/web` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api` runs on Bun too (`vitnode.runtime: "bun"`, served by Bun from `src/index.ts` through `@hono/bun`, no build step); the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
+VitNode is a plugin-first app framework for AI coding agents. It is open source and uses TanStack Start, Hono.js and PostgreSQL (Drizzle). Build product features as plugins that reuse the built-in accounts, permissions and AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/web` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api` runs on Bun too (`vitnode.runtime: "bun"`, served by Bun from `src/index.ts` through `@hono/bun`, no build step); the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
 
 ## Commands
 

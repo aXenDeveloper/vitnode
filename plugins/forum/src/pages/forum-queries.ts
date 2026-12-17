@@ -54,6 +54,7 @@ export const forumQueryKeys = {
   topicDetails: () => topicDetails,
   topicPinned: (topicId: number) =>
     [...topicDetails, "pinned", topicId] as const,
+  topicPinStates: () => [...all, "pin"] as const,
   topicPin: (userId: number, topicId: number) =>
     [...all, "pin", userId, topicId] as const,
   topicFeed: (request: FeedRequest) =>
@@ -65,7 +66,7 @@ export const forumQueryKeys = {
 export const isSharedResponse = (res: Response): boolean =>
   !/\b(?:no-store|private)\b/i.test(res.headers.get("cache-control") ?? "");
 
-/** A feed: every readable forum, or `forumId` alone. `page` is not used. */
+/** A feed: every readable forum, or `forumId` and its direct children. `page` is not used. */
 export type FeedRequest = ForumSearch & { forumId?: number };
 
 /** One page of a feed, read now. */
@@ -77,7 +78,9 @@ export const fetchFeedPage = async (request: FeedRequest, page: number) => {
     path: "/feed",
     args: {
       query: {
-        ...(request.forumId === undefined ? {} : { forumId: request.forumId }),
+        ...(request.forumId === undefined
+          ? {}
+          : { forumId: request.forumId, children: "1" as const }),
         page,
         sort: request.sort ?? FORUM_FEED_DEFAULT_SORT,
         t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW,
@@ -364,6 +367,9 @@ export const invalidateForumTopics = async (
   queryClient: QueryClient,
 ): Promise<void> => {
   await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: forumQueryKeys.topicPinStates(),
+    }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.commentLinks() }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.submissions() }),
     queryClient.invalidateQueries({
@@ -372,4 +378,41 @@ export const invalidateForumTopics = async (
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.topicLists() }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.forumStats() }),
   ]);
+};
+
+/** Closes the topic to new comments, or reopens it; resolves to `close`. */
+export const saveTopicClosed = async (topicId: number, close: boolean) => {
+  const res = close
+    ? await fetcher({
+        plugin: manifest.id,
+        method: "post",
+        module: "content/topics",
+        path: "/{id}/close",
+        args: { params: { id: topicId } },
+      })
+    : await fetcher({
+        plugin: manifest.id,
+        method: "post",
+        module: "content/topics",
+        path: "/{id}/reopen",
+        args: { params: { id: topicId } },
+      });
+  if (res.status !== 200) throw new Error(String(res.status));
+
+  return close;
+};
+
+/** Move one topic through the Content Engine, which also checks the destination. */
+export const moveTopic = async (topicId: number, to: number) => {
+  const res = await fetcher({
+    plugin: manifest.id,
+    method: "post",
+    module: "content/topics",
+    path: "/{id}/move",
+    args: { params: { id: topicId }, body: { to } },
+  });
+  return {
+    status: res.status,
+    changed: res.status === 200 && (await res.json()).changed,
+  };
 };

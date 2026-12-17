@@ -1,10 +1,15 @@
 import { z } from "@hono/zod-openapi";
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_languages } from "@/database/languages";
 import { core_roles } from "@/database/roles";
-import { core_users, core_users_secondary_roles } from "@/database/users";
+import {
+  core_users,
+  core_users_role_grants,
+  core_users_secondary_roles,
+} from "@/database/users";
+import { roleGrantEndedEvent } from "@/events/roles";
 import { userUpdatedEvent } from "@/events/users";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
@@ -22,6 +27,7 @@ import {
   USER_PHONE_PATTERN,
 } from "@/lib/user-personal-information";
 import { assertIdentityConfirmed } from "@/models/identity-confirmation";
+import { readRunningPrimaryGrant } from "@/models/role-grants";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
 
@@ -98,6 +104,15 @@ export const zodUpdateUserAdminSchema = z
       example: "Europe/Warsaw",
     }),
     newsletter: z.boolean().openapi({ example: false }),
+    /**
+     * Needed when `roleId` changes while a temporary primary role runs:
+     * `base` changes the role the member returns to when it ends. The other
+     * two apply `roleId` right away: `end_grant` ends the temporary role,
+     * `to_secondary` keeps it as a secondary role until its end date.
+     */
+    temporaryPrimaryRole: z
+      .enum(["base", "end_grant", "to_secondary"])
+      .openapi({ example: "base" }),
   })
   .partial()
   .refine(body => Object.values(body).some(value => value !== undefined), {
@@ -163,7 +178,8 @@ export const updateUserAdminRoute = buildRoute({
             schema: z.object({ error: z.string() }),
           },
         },
-        description: "Email or name already exists",
+        description:
+          "Email or name already exists, or `temporaryPrimaryRole` is needed",
       },
     },
   },
@@ -290,7 +306,7 @@ export const updateUserAdminRoute = buildRoute({
     Object.assign(values, personalValues);
 
     const effectivePrimaryId = body.roleId ?? user.roleId;
-    const secondaryRoleIds =
+    let secondaryRoleIds =
       body.secondaryRoleIds !== undefined
         ? [...new Set(body.secondaryRoleIds)].filter(
             id => id !== effectivePrimaryId,
@@ -335,19 +351,79 @@ export const updateUserAdminRoute = buildRoute({
       await assertIdentityConfirmed(c);
     }
 
-    if (body.roleId !== undefined) {
+    // A temporary primary role is running: changing the primary role needs a
+    // decision - change the role it returns to, end it now, or keep it as a
+    // secondary role.
+    const runningPrimaryGrant =
+      body.roleId !== undefined && body.roleId !== user.roleId
+        ? await readRunningPrimaryGrant(db, user.id)
+        : undefined;
+    if (runningPrimaryGrant && !body.temporaryPrimaryRole) {
+      return c.json({ error: "primary_grant_active" }, 409);
+    }
+    const endedGrants: { id: number; roleId: number }[] = [];
+    const movesToSecondary =
+      runningPrimaryGrant !== undefined &&
+      body.temporaryPrimaryRole === "to_secondary";
+
+    if (
+      body.roleId !== undefined &&
+      (!runningPrimaryGrant || body.temporaryPrimaryRole !== "base")
+    ) {
       values.roleId = body.roleId;
     }
 
-    const previousSecondaryRoleIds =
-      secondaryRoleIds === undefined
+    const previousSecondaryRows =
+      secondaryRoleIds === undefined && !movesToSecondary
         ? []
-        : (
-            await db
-              .select({ roleId: core_users_secondary_roles.roleId })
-              .from(core_users_secondary_roles)
-              .where(eq(core_users_secondary_roles.userId, user.id))
-          ).map(row => row.roleId);
+        : await db
+            .select({
+              grantId: core_users_secondary_roles.grantId,
+              roleId: core_users_secondary_roles.roleId,
+            })
+            .from(core_users_secondary_roles)
+            .where(eq(core_users_secondary_roles.userId, user.id));
+    const previousSecondaryRoleIds = previousSecondaryRows.map(
+      row => row.roleId,
+    );
+    // A temporary secondary role staff keep stays owned by its grant.
+    const secondaryGrantOf = new Map(
+      previousSecondaryRows.flatMap(row =>
+        row.grantId === null ? [] : [[row.roleId, row.grantId] as const],
+      ),
+    );
+    let movedGrantId: null | number = null;
+    if (movesToSecondary) {
+      const { id, roleId } = runningPrimaryGrant;
+      secondaryRoleIds ??= previousSecondaryRoleIds.filter(
+        previousId => previousId !== body.roleId,
+      );
+      if (!secondaryRoleIds.includes(roleId)) {
+        secondaryRoleIds = [...secondaryRoleIds, roleId];
+      }
+      // Already a secondary role for good: the grant has nothing left to undo,
+      // and its end date must not take that role away.
+      if (previousSecondaryRoleIds.includes(roleId)) {
+        endedGrants.push({ id, roleId });
+      } else {
+        movedGrantId = id;
+        secondaryGrantOf.set(roleId, id);
+      }
+    } else if (
+      runningPrimaryGrant &&
+      body.temporaryPrimaryRole === "end_grant"
+    ) {
+      endedGrants.push(runningPrimaryGrant);
+    }
+
+    // One they remove ends its grant.
+    if (secondaryRoleIds !== undefined) {
+      for (const [roleId, grantId] of secondaryGrantOf) {
+        if (!secondaryRoleIds.includes(roleId)) {
+          endedGrants.push({ id: grantId, roleId });
+        }
+      }
+    }
 
     // The role writes, the profile write and their audit entry commit together:
     // a role change is exactly what an audit trail is for.
@@ -360,11 +436,43 @@ export const updateUserAdminRoute = buildRoute({
         if (secondaryRoleIds.length > 0) {
           await tx.insert(core_users_secondary_roles).values(
             secondaryRoleIds.map(roleId => ({
+              grantId: secondaryGrantOf.get(roleId) ?? null,
               userId: user.id,
               roleId,
             })),
           );
         }
+      }
+
+      if (runningPrimaryGrant && body.temporaryPrimaryRole === "base") {
+        await tx
+          .update(core_users_role_grants)
+          .set({ previousRoleId: body.roleId })
+          .where(eq(core_users_role_grants.id, runningPrimaryGrant.id));
+      }
+      if (movedGrantId !== null) {
+        await tx
+          .update(core_users_role_grants)
+          .set({ previousRoleId: null, slot: "secondary" })
+          .where(eq(core_users_role_grants.id, movedGrantId));
+      }
+      if (endedGrants.length > 0) {
+        await tx
+          .update(core_users_role_grants)
+          .set({
+            endReason: "revoked",
+            endedAt: new Date(),
+            endedById: c.get("admin")?.user.id ?? null,
+          })
+          .where(
+            and(
+              inArray(
+                core_users_role_grants.id,
+                endedGrants.map(grant => grant.id),
+              ),
+              isNull(core_users_role_grants.endedAt),
+            ),
+          );
       }
 
       const [row] =
@@ -416,6 +524,16 @@ export const updateUserAdminRoute = buildRoute({
     // are untouched, so everyone else's stays warm.
     const rolesChanged =
       body.roleId !== undefined || secondaryRoleIds !== undefined;
+
+    for (const { id, roleId } of endedGrants) {
+      await c.get("events").emit(roleGrantEndedEvent, {
+        grantId: id,
+        reason: "revoked",
+        restoredRoleId: null,
+        roleId,
+        userId: user.id,
+      });
+    }
 
     if (updated) {
       if (values.email !== undefined) {

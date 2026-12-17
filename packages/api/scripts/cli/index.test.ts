@@ -26,7 +26,7 @@ describe("vitnode", () => {
     expect(output).toMatchInlineSnapshot(`
       "
         ◆ VitNode
-        Build extensible applications and communities.
+        Build apps and plugins with your AI coding agent.
 
       Usage
         vitnode <command> [options]

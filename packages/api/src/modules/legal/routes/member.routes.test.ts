@@ -8,14 +8,13 @@ import type { LegalTranslation } from "@/lib/legal";
 import {
   core_legal_acceptances,
   core_legal_documents,
-  core_legal_notice_dismissals,
   core_legal_versions,
 } from "@/database/legal";
 import { core_users } from "@/database/users";
 import { legalTermsAcceptedEvent } from "@/events/legal";
 import { createMemoryDb } from "@/tests/memory-db";
 
-import { acceptTermsRoute, dismissPrivacyNoticeRoute } from "./member.routes";
+import { acceptTermsRoute } from "./member.routes";
 
 const MEMBER_ID = 7;
 const PAST = new Date("2026-01-01T00:00:00.000Z");
@@ -68,7 +67,6 @@ const harness = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
       ],
     ],
     [core_legal_acceptances, []],
-    [core_legal_notice_dismissals, []],
   ]);
   const emit = vi.fn(async () => Promise.resolve(undefined));
 
@@ -82,9 +80,7 @@ const harness = ({ signedIn = true }: { signedIn?: boolean } = {}) => {
     );
     await next();
   });
-  for (const built of [acceptTermsRoute, dismissPrivacyNoticeRoute]) {
-    app.openapi(built.route, built.handler);
-  }
+  app.openapi(acceptTermsRoute.route, acceptTermsRoute.handler);
 
   const post = async (path: string, body: unknown) =>
     await app.request(path, {
@@ -170,26 +166,5 @@ describe("accepting the Terms", () => {
     const h = harness({ signedIn: false });
 
     expect((await h.accept(2)).status).toBe(401);
-  });
-});
-
-describe("dismissing the Privacy Policy notice", () => {
-  it("writes a dismissal, never an acceptance, once", async () => {
-    const h = harness();
-
-    expect((await h.post("/privacy/dismiss", { version: 1 })).status).toBe(204);
-    await h.post("/privacy/dismiss", { version: 1 });
-
-    expect(h.memory.rows(core_legal_notice_dismissals)).toEqual([
-      expect.objectContaining({ userId: MEMBER_ID, versionId: 4 }),
-    ]);
-    expect(h.memory.rows(core_legal_acceptances)).toEqual([]);
-    expect(h.emit).toHaveBeenCalledOnce();
-  });
-
-  it("answers 404 for a version that was never announced", async () => {
-    const h = harness();
-
-    expect((await h.post("/privacy/dismiss", { version: 9 })).status).toBe(404);
   });
 });

@@ -1,32 +1,66 @@
-<p align="center">
-  <a href="https://vitnode.com/" target="_blank">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/VitNode/vitnode/canary/assets/logo/vitnode_logo_dark.svg">
-      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/VitNode/vitnode/canary/assets/logo/vitnode_logo_light.svg">
-      <img alt="VitNode" src="https://raw.githubusercontent.com/VitNode/vitnode/canary/assets/logo/vitnode_logo_light.svg" width="250">
-    </picture>
-  </a>
-</p>
+[![VitNode. Plugin-First App Framework for AI Coding Agents. The Blog plugin running in AdminCP.](./apps/web/public/og-img.png)](https://vitnode.com/)
 
 # VitNode
 
-VitNode is a plugin-first framework for community applications. It combines a
-TanStack Start front end, Hono API, Postgres, and AdminCP so features can ship as
-installable plugins instead of becoming permanent residents of one giant app.
+**Your AI agent has written enough password reset forms.**
 
-> [!NOTE]
-> This is the VitNode 2.0 `canary` branch. It is actively developed, so use the
-> docs and source together while it keeps getting sharper.
+VitNode is an open-source, **plugin-first app framework for AI coding agents**.
+Accounts, permissions, search, notifications and an admin panel come built in.
+Your first prompt can be “Let students book a guitar lesson.”
 
-## Start here
+You and your agent build the booking system as a plugin. Its pages, API,
+database tables and admin screens ship together in one package, built on
+**TanStack Start**, **Hono.js** and **PostgreSQL**.
 
-You need Node.js 22.22+ (or 24.15+, or 26+) and Postgres (or Docker). Create an
-app with the package manager you use every day:
+[Quick start](#quick-start) · [See the app](https://vitnode.com/#screens) · [Browse plugins](https://vitnode.com/plugins) · [Read the docs](https://vitnode.com/docs/dev)
+
+## What can I build?
+
+| I want to… | Where to start |
+| --- | --- |
+| Publish a blog | Install [Blog](https://vitnode.com/docs/guides/blog) to draft articles, schedule releases and publish in multiple languages. |
+| Run a support forum | Install [Forum](https://vitnode.com/docs/guides/forum) for topics, threaded replies and moderation. Blog and Forum share the same accounts. |
+| Build a CRM or marketplace | Define contacts or listings in your own plugin. The [Content Engine](https://vitnode.com/docs/content-engine) generates tables, validation, staff APIs and admin forms. |
+| Sell a course or download | Connect a payment provider for [one-time checkout](https://vitnode.com/docs/dev/payments/plugin). Your plugin decides what the buyer gets. |
+| Add AI to the app | Connect a model for [translations](https://vitnode.com/docs/dev/ai/automatic-translation) or writing tools and [set a spending limit](https://vitnode.com/docs/dev/ai/costs-and-limits). |
+
+## Quick start
+
+Start Docker with Compose installed. You'll need **Node.js** (`^22.22`, `^24.15` or `>=26`).
+VitNode 2.0 is in **canary**. Expect changes before the stable release.
+
+Pick one setup below. The commands assume you accept the default project name, `my-vitnode`.
+Choose **Single App** and say **yes** to **Turborepo**, **Docker** and installing dependencies.
+Blog and Forum are optional.
 
 ### Bun
 
 ```bash
 bun create vitnode-app@canary
+```
+
+Choose **Bun** as both the package manager and runtime.
+
+```bash
+cd my-vitnode
+cp apps/web/.env.example apps/web/.env
+bun run docker:dev
+bun run dev
+```
+
+### npx
+
+```bash
+npx create-vitnode-app@canary
+```
+
+Choose **npm** as the package manager and **Node.js** as the runtime.
+
+```bash
+cd my-vitnode
+cp apps/web/.env.example apps/web/.env
+npm run docker:dev
+npm run dev
 ```
 
 ### pnpm
@@ -35,79 +69,45 @@ bun create vitnode-app@canary
 pnpm create vitnode-app@canary
 ```
 
-### npm
+Choose **pnpm** as the package manager and **Node.js** as the runtime.
 
 ```bash
-npm create vitnode-app@canary
+cd my-vitnode
+cp apps/web/.env.example apps/web/.env
+pnpm run docker:dev
+pnpm run dev
 ```
 
-When prompted, choose **Turborepo** if you plan to build plugins. VitNode puts
-product pages, APIs, data, translations, and AdminCP extensions in plugins first.
+### Open your app
 
-Start local services, migrate, and run the app:
+Docker starts PostgreSQL and Redis. The dev server runs migrations automatically.
 
-### Bun
+1. [Register your first account](http://localhost:3000/register). **The first account becomes the administrator.**
+2. [Sign in to AdminCP](http://localhost:3000/admin) with the same credentials. You should see the dashboard.
 
-```bash
-bun run docker:dev
-bun run db:migrate
-bun dev
+Already running PostgreSQL? Follow the [manual setup guide](https://vitnode.com/docs/dev/setup).
+
+## Give your agent a guitar lesson
+
+Open your project folder in your editor and paste this prompt into your coding agent.
+The generated `AGENTS.md` explains your project’s layout and commands.
+
+```text
+Read AGENTS.md and https://vitnode.com/docs/dev/plugins/create.md
+Create a plugin named lessons. Let teachers post open time slots in AdminCP.
+Show the slots at /lessons and let signed-in students book one.
+Reuse VitNode accounts and check permissions on the server.
+If two students book the same slot, only one should get it.
+Show me how to test that with two accounts.
 ```
 
-### pnpm
+Your agent can find individual guides in [llms.txt](https://vitnode.com/llms.txt).
+If you’d rather write the code yourself, [build your first plugin](https://vitnode.com/docs/guides/first-plugin).
 
-```bash
-pnpm docker:dev
-pnpm db:migrate
-pnpm dev
-```
+## Steal our code
 
-### npm
+- [Blog’s article definition](./plugins/blog/src/content/post.ts) shows how one file controls drafts, revisions, translations and search.
+- [Newsroom](./plugins/newsroom) is a working example of the Content Engine tutorials.
+- [Payments demo](./plugins/payments-demo) sells a $5 sticker pack. Somewhere, a laptop has room for one more.
 
-```bash
-npm run docker:dev
-npm run db:migrate
-npm run dev
-```
-
-Open `http://localhost:3000`, then sign in at `/admin`.
-
-In a Turborepo workspace, every plugin package runs the TypeScript type checker
-in watch mode while you develop. If that uses more memory than you have, turn it
-off; your editor and the build still report type errors:
-
-```bash
-VITNODE_DEV_TYPECHECK=0 pnpm dev
-```
-
-See [Run without the type checker](https://vitnode.com/docs/dev/cli/dev#run-without-the-type-checker).
-
-## Build features as plugins
-
-1. [Create a plugin](https://vitnode.com/docs/dev/plugins/create).
-2. Give it a route, API module, data model, or AdminCP screen.
-3. Register the package in the host app’s configuration.
-4. Deploy from the [Start here](https://vitnode.com/docs/dev/deployments/self-hosted) documentation.
-
-The host app owns composition and global infrastructure. The plugin owns the
-feature. That boundary pays rent surprisingly quickly.
-
-## Documentation
-
-- [Getting started](https://vitnode.com/docs/dev/setup)
-- [Build your first plugin](https://vitnode.com/docs/guides/first-plugin)
-- [Plugin routes](https://vitnode.com/docs/dev/routing)
-- [Admin Control Panel](https://vitnode.com/docs/dev/plugins/admin)
-- [Content delivery and SEO](https://vitnode.com/docs/content-engine/public-pages)
-- [Write documentation](https://vitnode.com/docs/dev/documentation)
-
-## Project scope
-
-- Plugin architecture with TanStack Start routes and typed Hono API modules
-- Postgres data models, migrations, search, uploads, and content delivery
-- Built-in authentication, roles, staff permissions, i18n, and AdminCP
-- Self-hosted and cloud deployment guidance
-
-## License
-
-MIT License
+[MIT license](./LICENSE.md) · [Self-host VitNode](https://vitnode.com/docs/dev/deployments/self-hosted) · [Contribute](https://vitnode.com/docs/dev/contribution)

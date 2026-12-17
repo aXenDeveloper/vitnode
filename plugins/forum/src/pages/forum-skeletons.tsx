@@ -154,7 +154,10 @@ export const ForumsPendingSkeleton = () => (
 
 /** `/forum/:slug` while it loads: the cover header, then the forum's feed. */
 export const ForumPendingSkeleton = () => (
-  <PendingRegion className="container mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 md:gap-8 md:py-12">
+  <PendingRegion className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 pt-3 pb-28">
+    <div className="flex h-11 items-center">
+      <Skeleton className="h-4 w-28" />
+    </div>
     <div
       aria-hidden="true"
       className="bg-card flex flex-col overflow-hidden rounded-2xl border shadow-xs"
@@ -181,10 +184,17 @@ export const ForumPendingSkeleton = () => (
       </div>
     </div>
 
-    <div className="flex flex-col gap-4">
-      <Skeleton className="h-7 w-24" />
-      <FeedToolbarSkeleton />
-      <FeedCardsSkeleton withForum={false} />
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5">
+      <Skeleton className="h-11 lg:hidden" />
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-h-14 items-center">
+          <FeedToolbarSkeleton />
+        </div>
+        <FeedCardsSkeleton withForum />
+      </div>
+      <aside className="hidden flex-col gap-4 pt-2 lg:flex">
+        <ForumTreeSkeleton />
+      </aside>
     </div>
   </PendingRegion>
 );

@@ -8262,6 +8262,14 @@
           "description": "Gdy ktoś zaloguje się na Twoje konto na nieużywanym wcześniej urządzeniu.",
           "title": "Nowe logowanie na Twoje konto",
           "body": "Ktoś zalogował się na nowym urządzeniu: {device}, adres IP {ipAddress}. Jeśli to nie Ty, wyloguj to urządzenie w ustawieniach i zresetuj hasło."
+        },
+        "privacy_policy_updated": {
+          "label": "Zmiany Polityki prywatności",
+          "description": "Gdy zmieni się Polityka prywatności. Zawsze włączone, żeby żadna zmiana Ci nie umknęła.",
+          "title": "Nasza Polityka prywatności się zmieniła",
+          "title_first": "Opublikowaliśmy Politykę prywatności",
+          "body_effective": "Wersja {version} obowiązuje od {date} (UTC).",
+          "body_upcoming": "Wersja {version} wchodzi w życie {date} (UTC)."
         }
       },
       "email": {
@@ -8329,16 +8337,6 @@
         "full_text_marked": "Wersja {version} · nowe fragmenty są wyróżnione",
         "consent": "Akceptuję regulamin w wersji {version}.",
         "introduction": "Wstęp"
-      },
-      "banner": {
-        "privacy_title": "Nasza Polityka prywatności się zmieniła",
-        "privacy_desc_effective": "Wersja {version} obowiązuje od {date}.",
-        "privacy_desc_upcoming": "Wersja {version} wchodzi w życie {date}.",
-        "privacy_read": "Przeczytaj politykę",
-        "privacy_changes": "Zobacz, co się zmieniło",
-        "privacy_dismiss": "Zamknij",
-        "dismiss_error_title": "Nie udało się zamknąć powiadomienia",
-        "dismiss_error_desc": "Spróbuj ponownie za chwilę."
       },
       "change": {
         "new": "Nowa",

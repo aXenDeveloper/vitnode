@@ -17,6 +17,7 @@ import { requireAdminPermission } from "../screen";
 import { adminUserQuery } from "./query";
 
 export const ADMIN_USER_NAMESPACES = [
+  "admin.role_automation",
   "admin.user",
   "core.auth.settings.notifications",
   "core.auth.settings.sso",

@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
@@ -197,8 +198,15 @@ export function RowSelectableDataTable({
  */
 export function BulkActionsDataTable({
   actions,
+  className,
+  disabled,
 }: {
+  /** Controls rendered between the count and dismiss button. */
   actions: React.ReactNode;
+  /** Position the portal above persistent UI, such as a mobile navigation bar. */
+  className?: string;
+  /** Prevent clearing the selection during a pending operation. */
+  disabled?: boolean;
 }) {
   const t = useTranslations("core.global");
   const { clear, selected } = useDataTableSelection();
@@ -219,7 +227,10 @@ export function BulkActionsDataTable({
         {selected.length > 0 && (
           <m.div
             animate={{ opacity: 1, y: 0 }}
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            className={cn(
+              "pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
+              className,
+            )}
             exit={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
             transition={{ type: "spring", duration: 0.3, bounce: 0 }}
@@ -247,6 +258,7 @@ export function BulkActionsDataTable({
               <TooltipWithContent text={t("data_table.clear_selection")}>
                 <Button
                   aria-label={t("data_table.clear_selection")}
+                  disabled={disabled}
                   onClick={clear}
                   size="icon-sm"
                   variant="ghost"

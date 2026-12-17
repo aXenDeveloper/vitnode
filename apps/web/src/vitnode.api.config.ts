@@ -120,7 +120,7 @@ export const vitNodeApiConfig = buildApiConfig({
   metadata: {
     title: 'VitNode',
     shortTitle: 'VitNode',
-    description: 'Build modern community apps with plugins, React and Hono.',
+    description: vitNodeConfig.metadata.description,
   },
   ogImage: {
     logo: { svg: VITNODE_LOGO_SVG, wordmark: true },

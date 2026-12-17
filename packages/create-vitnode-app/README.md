@@ -1,7 +1,9 @@
 # Create VitNode App
 
-`create-vitnode-app` scaffolds a TanStack Start and Hono VitNode application,
-or an installable plugin for an existing VitNode workspace.
+[VitNode](https://vitnode.com/) is a plugin-first app framework for AI coding
+agents built on TanStack Start, Hono.js and PostgreSQL. `create-vitnode-app`
+creates an app with project-specific instructions in `AGENTS.md` or scaffolds
+a plugin in an existing VitNode workspace.
 
 <p align="center">
   <a href="https://vitnode.com/" target="_blank">

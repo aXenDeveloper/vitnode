@@ -99,11 +99,10 @@ the 60-second limit above, never the activation itself.
 
 ## Personal data
 
-A member's data download includes three lists from core:
-`legalAcceptances` (kind, version, time, language and source),
-`legalNoticeDismissals` (kind, version, time) and `legalEmails` (kind,
-version, delivery status and time). Erasing an account deletes all three with
-it. Published versions stay, and the admin who announced or last saved them is
+A member's data download includes two lists from core:
+`legalAcceptances` (kind, version, time, language and source) and
+`legalEmails` (kind, version, delivery status and time). Erasing an account
+deletes both with it. Published versions stay, and the admin who announced or last saved them is
 set to `null`. See [Account deletion and data export](/docs/dev/working-with-users/account-deletion).
 
 Members with a pending acceptance can still export their data, delete their
@@ -120,7 +119,7 @@ the first version:
   every existing member is asked to accept it on their next visit to a member
   page, and their writes are refused until they do. Pick an effective date and
   tell your community before announcing.
-- A Privacy Policy notice is shown only to members who joined before that
+- The Privacy Policy notification goes only to members who joined before that
   version was announced. New members see the current policy at sign-up instead.
 
 ## Related
@@ -129,7 +128,7 @@ the first version:
   <Card
     title="Manual smoke run"
     href="/docs/dev/legal/smoke-test"
-    description="Check announcements, emails, the acceptance gate and notices against live services."
+    description="Check announcements, emails, notifications and the acceptance gate against live services."
   />
   <Card
     title="Queue"

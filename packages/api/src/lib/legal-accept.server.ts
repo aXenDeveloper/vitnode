@@ -3,11 +3,7 @@ import type { Context } from "hono";
 import { eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
-import {
-  core_legal_acceptances,
-  core_legal_notice_dismissals,
-  core_legal_versions,
-} from "@/database/legal";
+import { core_legal_acceptances, core_legal_versions } from "@/database/legal";
 
 import {
   LEGAL_ERROR_CODES,
@@ -123,26 +119,4 @@ export const throwTermsSuperseded = (
       { status: 409, headers: { "Cache-Control": "no-store" } },
     ),
   });
-};
-
-/**
- * Dismisses the notice of one Privacy Policy version for a member. Writes a
- * dismissal record only - never an acceptance. Idempotent. Returns the
- * version, or `null` when no announced Privacy Policy version has that
- * number. Server-only.
- */
-export const dismissPrivacyNotice = async (
-  db: Database,
-  { userId, version }: { userId: number; version: number },
-): Promise<null | { created: boolean; versionId: number }> => {
-  const versions = await readLegalVersionMeta(db, ["privacy"]);
-  const target = versions.find(row => row.version === version);
-  if (!target) return null;
-  const inserted = await db
-    .insert(core_legal_notice_dismissals)
-    .values({ userId, versionId: target.id })
-    .onConflictDoNothing()
-    .returning({ versionId: core_legal_notice_dismissals.versionId });
-
-  return { created: inserted.length > 0, versionId: target.id };
 };

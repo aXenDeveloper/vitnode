@@ -18,7 +18,10 @@ import type {
   UploadAdminUserImage,
 } from "./user-images-content";
 import type { AdminUserDetail } from "./user-query";
-import type { UpdateAdminUserRoles } from "./user-roles-content";
+import type {
+  UpdateAdminUserRoles,
+  UserTemporaryRole,
+} from "./user-roles-content";
 
 import { UserIdentityCard } from "./user-identity-card";
 import { UserPersonalCard, UserPreferencesCard } from "./user-profile-cards";
@@ -39,8 +42,12 @@ export interface UserDetailProps {
   onUploadImage: UploadAdminUserImage;
   onVerifyEmail: VerifyAdminUserEmail;
   presence?: React.ReactNode;
+  /** The member's running temporary roles, for the roles editor. */
+  runningTemporaryRoles?: UserTemporaryRole[];
   searchRoles: AdminRoleSearch;
   security: React.ReactNode;
+  /** The member's temporary roles card, shown under their roles. */
+  temporaryRoles?: React.ReactNode;
   /** The Terms of Service card; omitted without `legal:can_view_records`. */
   terms?: React.ReactNode;
   timeline: React.ReactNode;
@@ -61,8 +68,10 @@ export const UserDetailContent = ({
   onUploadImage,
   onVerifyEmail,
   presence,
+  runningTemporaryRoles,
   searchRoles,
   security,
+  temporaryRoles,
   terms,
   timeline,
   user,
@@ -100,7 +109,9 @@ export const UserDetailContent = ({
           role={user.role}
           searchRoles={searchRoles}
           secondaryRoles={user.secondaryRoles}
+          temporaryRoles={runningTemporaryRoles}
         />
+        {temporaryRoles}
         {terms}
         {connectedAccounts}
         {devices}

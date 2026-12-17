@@ -6,7 +6,10 @@ icon: Cookie
 
 import { TypeTable } from "fumadocs-ui/components/type-table"
 
-VitNode keeps two separate sessions: a **public session** for the community site and an **admin session** for the AdminCP. Both use random tokens kept in `HttpOnly` cookies and stored only as SHA-256 hashes in PostgreSQL. Read this page to change how long sessions last, share them across subdomains, or switch password sign-in off.
+import { ImgDocs } from "@/components/fumadocs/img"
+import adminSignIn from "../passkeys/admin-sign-in.webp"
+
+VitNode keeps a **public session** for your app and a separate **admin session** for the AdminCP. Both use random tokens kept in `HttpOnly` cookies and stored only as SHA-256 hashes in PostgreSQL. Read this page to change how long sessions last, share them across subdomains, or switch password sign-in off.
 
 ## Quick start
 
@@ -40,6 +43,13 @@ export const vitNodeApiConfig = buildApiConfig({
 </Callout>
 
 ---
+
+<ImgDocs
+  width={510}
+  height={722}
+  src={adminSignIn}
+  alt="The separate AdminCP sign-in screen with passkey and password options"
+/>
 
 ## AdminCP session timeout
 
@@ -173,7 +183,7 @@ The rules are per-provider, because they are only true per-provider:
 
 ## Turning off password sign-in
 
-Running a passkeys-only or social-login-only community? Switch passwords off:
+If your app only accepts passkeys or social sign-in, you can disable passwords.
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({

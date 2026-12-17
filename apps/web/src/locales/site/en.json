@@ -450,9 +450,9 @@
     },
     "meta": {
       "home": {
-        "title": "Open-Source App Framework for AI Coding Agents",
-        "imageTitle": "Open-Source App Framework\nfor AI Coding Agents",
-        "description": "VitNode is an open-source app framework with accounts and payments built in. Your first prompt can be “Let students book a guitar lesson.”"
+        "title": "Plugin-First App Framework for AI Coding Agents",
+        "imageTitle": "Plugin-First App Framework\nfor AI Coding Agents",
+        "description": "VitNode is open source and comes with accounts and payments. Ask your AI agent to build a plugin that lets students book guitar lessons."
       },
       "plugins": {
         "title": "Plugins - Blog, Forum, AI and Features of Your Own",

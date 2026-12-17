@@ -1,5 +1,6 @@
 import {
   useInfiniteQuery,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
@@ -19,7 +20,10 @@ import { useAdminPermission } from "@/tanstack/admin/permissions";
 import { AiUserOverrideCardContent } from "@/views/admin/views/core/ai/access/user-override-card-content";
 import { ADMIN_AI_PERMISSIONS } from "@/views/admin/views/core/ai/ai-permissions";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
-import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import {
+  ADMIN_ROLE_PERMISSIONS,
+  ADMIN_USER_PERMISSIONS,
+} from "@/views/admin/views/core/shared/admin-permissions";
 import {
   cancelAdminAccountDeletion,
   deleteAdminUser,
@@ -40,6 +44,9 @@ import { UserSecurityPanel } from "@/views/admin/views/core/users/detail/user-se
 import { UserTermsCard } from "@/views/admin/views/core/users/detail/user-terms";
 import { adminUserTimelineQueryOptions } from "@/views/admin/views/core/users/detail/user-timeline-query";
 import { canResetAdminUserMfa } from "@/views/admin/views/core/users/detail/user-two-factor";
+import { searchAdminUsersInBrowser } from "@/views/admin/views/core/users/list/users-query";
+import { adminUserRoleGrantsQuery } from "@/views/admin/views/core/users/role-grants/role-grants-api";
+import { UserTemporaryRolesCard } from "@/views/admin/views/core/users/role-grants/user-temporary-roles-card";
 import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
 import { SearchFeedList } from "@/views/search/search-feed-content";
 
@@ -47,6 +54,7 @@ import type { AdminUserRouteData } from "./detail-route";
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { adminAiUserOverrideQuery, useAdminAiMutations } from "../ai/query";
+import { useRoleGrantMutations } from "../roles/role-grant-mutations";
 import { ADMIN_USER_NAMESPACES } from "./detail-route";
 import {
   adminUserQuery,
@@ -96,6 +104,34 @@ const UserAiAccess = ({
   );
 };
 
+const UserTemporaryRoles = ({
+  adminUserId,
+  canEdit,
+  user,
+}: {
+  adminUserId: AdminIdentity;
+  canEdit: boolean;
+  user: { avatarColor: string; id: number; name: string; nameCode: string };
+}) => {
+  const { data } = useQuery(
+    adminUserRoleGrantsQuery({ adminUserId, userId: user.id }),
+  );
+  const canManage =
+    useAdminStaffPermission(ADMIN_ROLE_PERMISSIONS.temporary) && canEdit;
+  const mutations = useRoleGrantMutations(adminUserId);
+
+  return (
+    <UserTemporaryRolesCard
+      {...mutations}
+      canManage={canManage}
+      data={data}
+      searchRoles={searchAdminRolesInBrowser}
+      searchUsers={searchAdminUsersInBrowser}
+      user={user}
+    />
+  );
+};
+
 const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
   const t = useTranslations("admin.user.show.images");
   const { data: user } = useSuspenseQuery(adminUserQuery({ adminUserId, id }));
@@ -106,6 +142,13 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
     onUploadImage,
     onVerifyEmail,
   } = useAdminUserMutations();
+  // The same read as the Temporary roles card, so it costs no extra request.
+  const { data: roleGrants } = useQuery(
+    adminUserRoleGrantsQuery({ adminUserId, userId: user.id }),
+  );
+  const runningTemporaryRoles = roleGrants?.active.map(
+    ({ expiresAt, role, slot }) => ({ expiresAt, roleId: role.id, slot }),
+  );
   const permissions = useAdminStaffPermissions();
   const canEdit = canEditAdminUser(permissions, user);
   const canViewAi = useAdminStaffPermission(ADMIN_AI_PERMISSIONS.view);
@@ -226,12 +269,20 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
         presence={
           <UserPresenceCard adminUserId={adminUserId} userId={user.id} />
         }
+        runningTemporaryRoles={runningTemporaryRoles}
         searchRoles={searchAdminRolesInBrowser}
         security={
           <UserSecurityPanel
             adminUserId={adminUserId}
             canEdit={canEdit}
             canResetMfa={canResetMfa}
+            user={user}
+          />
+        }
+        temporaryRoles={
+          <UserTemporaryRoles
+            adminUserId={adminUserId}
+            canEdit={canEdit}
             user={user}
           />
         }

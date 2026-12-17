@@ -162,6 +162,8 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       className={cn(dialogScrimClassName, className)}
       data-slot="dialog-overlay"
+      // Base UI skips a nested dialog's backdrop, leaving the one below it lit.
+      forceRender
       {...props}
     />
   );

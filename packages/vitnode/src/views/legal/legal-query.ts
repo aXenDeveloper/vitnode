@@ -198,19 +198,3 @@ export const acceptTerms = async ({
 
   return { httpStatus: response.status, status: "error" };
 };
-
-/** Dismisses one Privacy Policy version's notice. Never an acceptance. */
-export const dismissPrivacyNotice = async (
-  version: number,
-): Promise<boolean> => {
-  const response = await fetcherClient({
-    plugin: manifest.id,
-    args: { body: { version } },
-    method: "post",
-    module: "legal",
-    options: { credentials: "include" },
-    path: "/privacy/dismiss",
-  });
-
-  return response.ok;
-};

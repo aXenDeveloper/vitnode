@@ -1,6 +1,6 @@
 ---
 title: Manual Smoke Run
-description: Check VitNode's versioned Terms of Service and Privacy Policy end to end against a live Postgres, a real email adapter and the cron endpoint - announcement, email deliveries, the acceptance gate, the privacy notice and member records.
+description: Check VitNode's versioned Terms of Service and Privacy Policy end to end against a live Postgres, a real email adapter and the cron endpoint - announcement, email deliveries, the acceptance gate, the Privacy Policy notification and member records.
 icon: ClipboardCheck
 ---
 
@@ -113,16 +113,14 @@ The member's data export now lists v2 with the source `prompt`.
 </Step>
 <Step>
 
-### Check the privacy notice
+### Check the Privacy Policy notification
 
 As the admin, announce Privacy Policy v2 and tick the cron endpoint. As the
-member, the **Our Privacy Policy has changed** banner shows under the header
-with **Read the policy**, **See what changed** and **Dismiss**. Press
-**Dismiss**: the banner disappears and stays gone after a reload.
+member, open the bell: **Our Privacy Policy has changed** is there with the
+version and its effective date. Press it: `/privacy/versions/2/changes` opens.
 
-The member's data export lists the dismissed notice, and no new Terms
-acceptance appears. Open `/privacy/versions/2/changes` and
-check that only the edited blocks are marked.
+Check that only the edited blocks are marked, and that the member's data export
+lists no new Terms acceptance.
 
 </Step>
 <Step>

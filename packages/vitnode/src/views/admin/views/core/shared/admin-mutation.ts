@@ -37,6 +37,25 @@ export const adminErrorBodyOf = <TBody extends { code: string }>(
   }
 };
 
+/** The `{ error }` code of a refused request (`AdminMutationError.message`), if it has one. */
+export const adminErrorCodeOf = (
+  message: string | undefined,
+): null | string => {
+  if (!message) return null;
+  try {
+    const body = JSON.parse(message) as unknown;
+
+    return typeof body === "object" &&
+      body !== null &&
+      "error" in body &&
+      typeof body.error === "string"
+      ? body.error
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Whether the admin closed the "confirm it's you" dialog, so the request was
  * never carried out. Leave the form as it is and show no error.

@@ -1,57 +1,35 @@
-import { cn } from "cn";
-import {
-  CheckIcon,
-  ChevronsUpDownIcon,
-  PencilIcon,
-  PlusIcon,
-  UsersIcon,
-  XIcon,
-} from "lucide-react";
+import { PencilIcon, UsersIcon } from "lucide-react";
 import React from "react";
-import { toast } from "sonner";
-import { useDebouncedCallback } from "use-debounce";
-import { useLocale, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
-import type {
-  AdminRoleOption,
-  AdminRoleSearch,
-} from "@/views/admin/views/core/users/roles/roles-query";
+import type { AdminRoleSearch } from "@/views/admin/views/core/users/roles/roles-query";
+import type { TemporaryPrimaryRole } from "@/views/admin/views/core/users/users-mutations";
 
 import { RoleFormat } from "@/components/role-format";
-import { resolveRoleName } from "@/components/role-name";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
   Dialog,
-  DialogClose,
-  DialogFooter,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
   DialogTrigger,
-  useDialog,
 } from "@/components/ui/dialog";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
-import { EditSheetContent } from "./edit-sheet-content";
 import { DetailFrame } from "./user-profile-cards";
+
+const UserRolesForm = React.lazy(async () => await import("./user-roles-form"));
 
 export type UpdateAdminUserRoles = (
   id: number,
-  input: { roleId: number; secondaryRoleIds: number[] },
+  input: {
+    roleId: number;
+    secondaryRoleIds: number[];
+    /** Needed when `roleId` replaces a running temporary primary role. */
+    temporaryPrimaryRole?: TemporaryPrimaryRole;
+  },
 ) => Promise<AdminMutationResult<unknown>>;
 
 /** A role as the card and the dialog both carry it. */
@@ -59,301 +37,26 @@ export interface UserRoleRef {
   color: null | string;
   id: number;
   name: { languageCode: string; name: string }[];
+  prefix?: null | string;
 }
 
-const RolePicker = ({
-  excludeIds = [],
-  onRegister,
-  onSelect,
-  searchRoles,
-  selectedIds,
-  single = false,
-  triggerContent,
-  triggerRender,
-}: {
-  excludeIds?: number[];
-  onRegister: (roles: AdminRoleOption[]) => void;
-  onSelect: (role: AdminRoleOption) => void;
-  searchRoles: AdminRoleSearch;
-  selectedIds: number[];
-  single?: boolean;
-  triggerContent: React.ReactNode;
-  triggerRender: React.ReactElement;
-}) => {
-  const t = useTranslations("core.global");
-  const [open, setOpen] = React.useState(false);
-  const [options, setOptions] = React.useState<AdminRoleOption[]>([]);
-  const [isSearching, setIsSearching] = React.useState(false);
+/** A role the member holds until `expiresAt`. */
+export interface UserTemporaryRole {
+  expiresAt: Date | null | string;
+  roleId: number;
+  slot: "primary" | "secondary";
+}
 
-  const runSearch = React.useCallback(
-    async (value: string) => {
-      setIsSearching(true);
-      try {
-        const results = await searchRoles(value);
-        setOptions(results);
-        onRegister(results);
-      } finally {
-        setIsSearching(false);
-      }
-    },
-    [onRegister, searchRoles],
-  );
-  const debouncedSearch = useDebouncedCallback(runSearch, 400);
+const NO_TEMPORARY_ROLES: UserTemporaryRole[] = [];
 
-  const selectedSet = new Set(selectedIds);
-  const excludeSet = new Set(excludeIds);
-  const visibleOptions = options.filter(option => !excludeSet.has(option.id));
-
-  return (
-    <Popover
-      onOpenChange={next => {
-        setOpen(next);
-        if (next) {
-          setOptions([]);
-          void runSearch("");
-        }
-      }}
-      open={open}
-    >
-      <PopoverTrigger render={triggerRender}>{triggerContent}</PopoverTrigger>
-      <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">
-        <Command shouldFilter={false}>
-          <CommandInput
-            onValueChange={debouncedSearch}
-            placeholder={t("search_placeholder")}
-          />
-          <CommandList>
-            {isSearching && visibleOptions.length === 0 ? (
-              <div className="flex items-center justify-center py-6">
-                <Spinner />
-              </div>
-            ) : (
-              <>
-                <CommandEmpty>{t("results_not_found")}</CommandEmpty>
-                <CommandGroup>
-                  {visibleOptions.map(role => (
-                    <CommandItem
-                      key={role.id}
-                      onSelect={() => {
-                        onSelect(role);
-                        if (single) setOpen(false);
-                      }}
-                      value={String(role.id)}
-                    >
-                      <CheckIcon
-                        className={cn(
-                          "size-4 shrink-0",
-                          selectedSet.has(role.id)
-                            ? "opacity-100"
-                            : "opacity-0",
-                        )}
-                      />
-                      <RoleFormat className="truncate" role={role} />
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-};
-
-const EditRolesForm = ({
-  id,
-  onUpdateRoles,
-  primaryRole,
-  searchRoles,
-  secondaryRoles,
-}: {
-  id: number;
-  onUpdateRoles: UpdateAdminUserRoles;
-  primaryRole: UserRoleRef;
-  searchRoles: AdminRoleSearch;
-  secondaryRoles: UserRoleRef[];
-}) => {
-  const t = useTranslations("admin.user.show");
-  const tError = useTranslations("core.global.errors");
-  const tGlobal = useTranslations("core.global");
-  const locale = useLocale();
-  const { setIsDirty, setOpen } = useDialog();
-  const [isPending, startTransition] = React.useTransition();
-
-  const initialSecondaryIds = secondaryRoles.map(role => role.id);
-  const [primaryId, setPrimaryId] = React.useState(primaryRole.id);
-  const [secondaryIds, setSecondaryIds] =
-    React.useState<number[]>(initialSecondaryIds);
-
-  const [knownRoles, setKnownRoles] = React.useState<Map<number, UserRoleRef>>(
-    () =>
-      new Map(
-        [primaryRole, ...secondaryRoles].map(role => [role.id, role] as const),
-      ),
-  );
-  const registerRoles = React.useCallback((roles: AdminRoleOption[]) => {
-    setKnownRoles(previous => {
-      const next = new Map(previous);
-      for (const role of roles) next.set(role.id, role);
-
-      return next;
-    });
-  }, []);
-
-  const markDirty = (nextPrimary: number, nextSecondary: number[]) => {
-    setIsDirty?.(
-      nextPrimary !== primaryRole.id ||
-        nextSecondary.length !== initialSecondaryIds.length ||
-        nextSecondary.some(roleId => !initialSecondaryIds.includes(roleId)),
-    );
-  };
-
-  /** A role cannot be primary and secondary at once. */
-  const selectPrimary = (role: AdminRoleOption) => {
-    const nextSecondary = secondaryIds.filter(roleId => roleId !== role.id);
-    setPrimaryId(role.id);
-    setSecondaryIds(nextSecondary);
-    markDirty(role.id, nextSecondary);
-  };
-
-  const toggleSecondary = (role: AdminRoleOption) => {
-    const nextSecondary = secondaryIds.includes(role.id)
-      ? secondaryIds.filter(roleId => roleId !== role.id)
-      : [...secondaryIds, role.id];
-    setSecondaryIds(nextSecondary);
-    markDirty(primaryId, nextSecondary);
-  };
-
-  const onSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    startTransition(async () => {
-      const result = await onUpdateRoles(id, {
-        roleId: primaryId,
-        secondaryRoleIds: secondaryIds,
-      });
-
-      if ("error" in result) {
-        if (isAdminConfirmationCancelled(result.error)) return;
-
-        toast.error(tError("title"), {
-          description: tError("internal_server_error"),
-        });
-
-        return;
-      }
-
-      setIsDirty?.(false);
-      setOpen?.(false);
-      toast.success(t("updateSuccess"));
-    });
-  };
-
-  const primary = knownRoles.get(primaryId);
-
-  return (
-    <form className="flex flex-col gap-6" onSubmit={onSubmit}>
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t("primaryRole")}</span>
-        <RolePicker
-          onRegister={registerRoles}
-          onSelect={selectPrimary}
-          searchRoles={searchRoles}
-          selectedIds={[primaryId]}
-          single
-          triggerContent={
-            <>
-              {primary ? (
-                <RoleFormat className="truncate" role={primary} />
-              ) : (
-                <span className="text-muted-foreground">{t("selectRole")}</span>
-              )}
-              <ChevronsUpDownIcon className="ms-auto opacity-50" />
-            </>
-          }
-          triggerRender={
-            <Button
-              className="w-full justify-start font-normal"
-              type="button"
-              variant="outline"
-            />
-          }
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t("secondaryRoles")}</span>
-        {secondaryIds.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {secondaryIds.map(roleId => {
-              const role = knownRoles.get(roleId);
-              if (!role) return null;
-
-              return (
-                <Badge className="gap-1 pe-1" key={roleId} variant="secondary">
-                  <span
-                    className="truncate font-medium"
-                    style={role.color ? { color: role.color } : undefined}
-                  >
-                    {resolveRoleName(role, locale)}
-                  </span>
-                  <Button
-                    aria-label={t("removeRole", {
-                      name: resolveRoleName(role, locale),
-                    })}
-                    className="size-4"
-                    onClick={() => {
-                      const nextSecondary = secondaryIds.filter(
-                        item => item !== roleId,
-                      );
-                      setSecondaryIds(nextSecondary);
-                      markDirty(primaryId, nextSecondary);
-                    }}
-                    size="icon-xs"
-                    type="button"
-                    variant="ghost"
-                  >
-                    <XIcon />
-                  </Button>
-                </Badge>
-              );
-            })}
-          </div>
-        )}
-        <RolePicker
-          excludeIds={[primaryId]}
-          onRegister={registerRoles}
-          onSelect={toggleSecondary}
-          searchRoles={searchRoles}
-          selectedIds={secondaryIds}
-          triggerContent={
-            <>
-              <PlusIcon />
-              {t("addSecondaryRole")}
-            </>
-          }
-          triggerRender={
-            <Button
-              className="w-fit border-dashed"
-              size="sm"
-              type="button"
-              variant="outline"
-            />
-          }
-        />
-      </div>
-
-      <DialogFooter>
-        <DialogClose
-          render={<Button variant="ghost">{tGlobal("cancel")}</Button>}
-        />
-        <Button isLoading={isPending} type="submit">
-          {t("saveRoles")}
-        </Button>
-      </DialogFooter>
-    </form>
-  );
-};
+/** As tall as the form it stands in for, so the dialog opens at its size. */
+const RolesFormSkeleton = () => (
+  <div aria-hidden="true" className="flex flex-col gap-3">
+    <Skeleton className="h-9 w-full" />
+    <Skeleton className="h-72 w-full sm:h-96" />
+    <Skeleton className="h-9 w-full" />
+  </div>
+);
 
 export const UserRolesCardContent = ({
   canEdit = true,
@@ -362,6 +65,7 @@ export const UserRolesCardContent = ({
   role,
   searchRoles,
   secondaryRoles,
+  temporaryRoles = NO_TEMPORARY_ROLES,
 }: {
   canEdit?: boolean;
   id: number;
@@ -369,6 +73,8 @@ export const UserRolesCardContent = ({
   role: UserRoleRef;
   searchRoles: AdminRoleSearch;
   secondaryRoles: UserRoleRef[];
+  /** The member's running temporary roles, marked in the dialog. */
+  temporaryRoles?: UserTemporaryRole[];
 }) => {
   const t = useTranslations("admin.user.show");
 
@@ -391,23 +97,21 @@ export const UserRolesCardContent = ({
               </DialogTrigger>
             </TooltipWithContent>
 
-            <EditSheetContent
-              description={t("editRolesDesc")}
-              title={
-                <>
-                  <UsersIcon className="size-5" />
-                  {t("editRoles")}
-                </>
-              }
-            >
-              <EditRolesForm
-                id={id}
-                onUpdateRoles={onUpdateRoles}
-                primaryRole={role}
-                searchRoles={searchRoles}
-                secondaryRoles={secondaryRoles}
-              />
-            </EditSheetContent>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>{t("editRoles")}</DialogTitle>
+              </DialogHeader>
+              <React.Suspense fallback={<RolesFormSkeleton />}>
+                <UserRolesForm
+                  id={id}
+                  onUpdateRoles={onUpdateRoles}
+                  primaryRole={role}
+                  searchRoles={searchRoles}
+                  secondaryRoles={secondaryRoles}
+                  temporaryRoles={temporaryRoles}
+                />
+              </React.Suspense>
+            </DialogContent>
           </Dialog>
         ) : null
       }

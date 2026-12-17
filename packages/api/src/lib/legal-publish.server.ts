@@ -8,7 +8,6 @@ import {
   core_legal_drafts,
   core_legal_email_campaigns,
   core_legal_email_deliveries,
-  core_legal_notice_dismissals,
   core_legal_versions,
 } from "@/database/legal";
 import {
@@ -27,6 +26,7 @@ import type {
 import { writeAuditLog } from "./audit/write";
 import { LEGAL_ERROR_CODES, legalDraftIssues } from "./legal";
 import { readLegalCampaignBoundary } from "./legal-campaign.server";
+import { refreshPrivacyPolicyUpdated } from "./legal-notification.server";
 import { lockLegalDocument } from "./legal.server";
 
 type Database = Omit<Context["var"]["db"], "$client">;
@@ -195,9 +195,10 @@ export type LegalVersionRow = typeof core_legal_versions.$inferSelect;
  *    translations must be complete.
  * 3. When a version is still upcoming, it is replaced in place (`replaced`):
  *    it keeps its number and takes the draft's text, date and action. With
- *    `notifyMembers` its email campaign starts over (members get the new
- *    announcement) and Privacy Policy notice dismissals of it are cleared;
- *    without it the change is silent and the running campaign is kept.
+ *    `notifyMembers` its campaign starts over: members get the new
+ *    announcement, and a new Privacy Policy notification replaces the old
+ *    one. Without it the change is silent, the running campaign is kept and
+ *    notifications already sent take the new effective date.
  *    Otherwise the next version number is allocated and a campaign written.
  *    The snapshot is written with the frozen default language, and an audit
  *    entry is recorded.
@@ -320,9 +321,6 @@ export const announceLegalDraft = async (
       await tx
         .delete(core_legal_email_campaigns)
         .where(eq(core_legal_email_campaigns.versionId, upcoming.id));
-      await tx
-        .delete(core_legal_notice_dismissals)
-        .where(eq(core_legal_notice_dismissals.versionId, upcoming.id));
     }
     [created] = await tx
       .update(core_legal_versions)
@@ -336,6 +334,9 @@ export const announceLegalDraft = async (
       .returning();
   }
   if (!created) throw new Error("The legal version was not written.");
+  if (kind === "privacy" && upcoming && !emailMembers) {
+    await refreshPrivacyPolicyUpdated(tx, created);
+  }
 
   await tx
     .update(core_legal_documents)

@@ -48,7 +48,12 @@ export const routes = definePluginRoutes([
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forum-page")),
     // The feed cards' points, reactions and view counts.
-    messages: ["@vitnode/forum.forums", "core.reactions", "core.views"],
+    messages: [
+      "@vitnode/forum.forums",
+      "@vitnode/forum.topics",
+      "core.reactions",
+      "core.views",
+    ],
     pendingComponent: ForumPendingSkeleton,
     search: forumSearch,
   }),

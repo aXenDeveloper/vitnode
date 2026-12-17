@@ -4,7 +4,17 @@ description: Let staff sign in to the VitNode AdminCP with a user-verified passk
 icon: ShieldCheck
 ---
 
-Staff can sign in to the AdminCP at `/admin` with the same passkey they use on the community site - fingerprint, face, PIN or security key, no password to type. It uses the passkeys you already [configured](/docs/dev/passkeys), so there is nothing extra to switch on. If passkeys are enabled, the **Sign in with a passkey** button shows up on the AdminCP login screen.
+import { ImgDocs } from "@/components/fumadocs/img"
+import adminSignIn from "./admin-sign-in.webp"
+
+Administrators can sign in at `/admin` with the same passkey they use in your app. Once you [enable passkeys](/docs/dev/passkeys), the AdminCP sign-in screen offers **Sign in with a passkey**.
+
+<ImgDocs
+  width={510}
+  height={722}
+  src={adminSignIn}
+  alt="The AdminCP sign-in screen with Sign in with a passkey above the email and password fields"
+/>
 
 The AdminCP is still the high-security zone, so this flow is stricter than the public one:
 
@@ -21,7 +31,7 @@ The AdminCP is still the high-security zone, so this flow is stricter than the p
 ### Add a passkey (once)
 
 1. Sign in to the AdminCP at `/admin` with your **email and password**.
-2. In the **same browser**, go to the community site, sign in, and open **Settings → Security**.
+2. In the **same browser**, sign in to the public app and open **Settings → Security**.
 3. Select **Add a passkey** and confirm with your fingerprint, face or PIN.
 
 </Step>

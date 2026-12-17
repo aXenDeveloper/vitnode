@@ -8,7 +8,6 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import overview from './legal-documents-overview.webp'
 import announceDialog from './legal-documents-announce-dialog.webp'
 import termsAccept from './legal-documents-terms-accept.webp'
-import privacyNotice from './legal-documents-privacy-notice.webp'
 
 VitNode keeps your Terms of Service and Privacy Policy as numbered versions.
 You write a draft in **AdminCP → System → Legal documents**, review it,
@@ -220,20 +219,17 @@ the Terms and Privacy Policy pages and the personal-data and device settings.
 The API refuses their posts and other member actions too. Signing out, exporting their data and deleting their account still
 work.
 
-A new Privacy Policy version shows an informational banner under the header
-for members who joined before it was announced. **Dismiss** hides it for that
-version only. Dismissing is never an acceptance.
+A new Privacy Policy version sends a **Privacy Policy changes** notification to
+every member who joined before it was announced. It says when the version takes
+effect and opens the comparison with the previous one. Members cannot turn it
+off, and reading it is never an acceptance.
 
-<ImgDocs
-  withoutBackground
-  className="*:max-w-full"
-  src={privacyNotice}
-  alt="Banner under the site header: Our Privacy Policy has changed. Version 2 has been in effect since December 8, 2026 at 11:04 PM GMT+1, with Read the policy, See what changed and Dismiss"
-/>
+If you replace an upcoming version with **Email members again** on, the old
+notification is replaced by a new one. With it off, the notification members
+already have shows the new effective date.
 
 A member's own record (the Terms versions they accepted, when, in which
-language and where, and the Privacy Policy notices they dismissed) is part of
-their data export in **Account settings → Privacy & data**.
+language and where) is part of their data export in **Account settings → Privacy & data**.
 
 To check one member, open them in **AdminCP → Users → User List**. With
 `can_view_records`, their profile has a **Terms of Service** card: whether they
@@ -256,7 +252,7 @@ version they did accept.
   <Card
     title="Legal documents for developers"
     href="/docs/dev/legal"
-    description="Public pages, footer links, notices and how versions resolve."
+    description="Public pages, footer links and how versions resolve."
   />
   <Card
     title="Terms acceptance in API routes"

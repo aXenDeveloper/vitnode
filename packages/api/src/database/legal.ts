@@ -117,7 +117,7 @@ export const core_legal_versions = camelCase.table.withRLS(
 /**
  * Append-only Terms acceptances: one row per member and exact version, with
  * the server's time and the language the member was shown. Never created for
- * existing accounts by a migration, an email open or a notice dismissal.
+ * existing accounts by a migration, an email open or a read notification.
  */
 export const core_legal_acceptances = camelCase.table.withRLS(
   "core_legal_acceptances",
@@ -140,26 +140,6 @@ export const core_legal_acceptances = camelCase.table.withRLS(
     primaryKey({ columns: [t.userId, t.versionId] }),
     index("core_legal_acceptances_version_idx").on(t.versionId),
   ],
-);
-
-/**
- * Dismissed Privacy Policy notices: one row per member and exact version.
- * A dismissal is not consent and never counts as a Terms acceptance.
- */
-export const core_legal_notice_dismissals = camelCase.table.withRLS(
-  "core_legal_notice_dismissals",
-  t => ({
-    userId: t
-      .integer()
-      .notNull()
-      .references(() => core_users.id, { onDelete: "cascade" }),
-    versionId: t
-      .integer()
-      .notNull()
-      .references(() => core_legal_versions.id, { onDelete: "restrict" }),
-    dismissedAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
-  }),
-  t => [primaryKey({ columns: [t.userId, t.versionId] })],
 );
 
 /** Campaign states: fanning out recipients, then done once every delivery settled. */

@@ -4,7 +4,7 @@ import type { CommandContext, OutputOptions } from "./context";
 import type { PublicCommandName } from "./help";
 import type { Ui } from "./ui/ui";
 
-import { describeCommand, renderRootHelp } from "./help";
+import { CLI_DESCRIPTION, describeCommand, renderRootHelp } from "./help";
 
 /**
  * A command's handler, resolved lazily: `vitnode --help` imports none of them,
@@ -46,7 +46,7 @@ export const createProgram = (hooks: ProgramHooks): Command => {
     };
 
   const program = new Command("vitnode")
-    .description("Build extensible applications and communities.")
+    .description(CLI_DESCRIPTION)
     .version(hooks.version, "-v, --version", "print the VitNode version")
     .helpOption("-h, --help", "show help")
     .helpCommand(false)

@@ -4,7 +4,7 @@ description: Fill a local VitNode install with a demo community - members with r
 icon: Sparkles
 ---
 
-`pnpm demo:seed` fills a running VitNode install with content that reads like a real community: twelve members with avatars, profile covers and roles, a forum tree, and six weeks of topics and replies with formatted text (quotes, tables, mentions), photos and YouTube videos, plus reactions, follows, edits and reports. Use it in the VitNode repository to see how pages look with real data, to take screenshots, or to try a change against a busy forum.
+`pnpm demo:seed` fills a running VitNode install with content that reads like a real community: twelve members with avatars, profile covers and roles, a forum tree, and six weeks of topics and replies with formatted text (quotes, tables, mentions), photos and YouTube videos, plus reactions, follows, edits and reports. It also gives members temporary roles and adds promotion rules. Use it in the VitNode repository to see how pages look with real data, to take screenshots, or to try a change against a busy forum.
 
 The script lives in `scripts/demo`. It goes through the same HTTP APIs the site uses, so events, notifications, search and caches behave as they would for real members. When `VITNODE_API_URL` in `apps/web/.env` names a separate API server, such as `apps/api` on port 8000, the script sends everything there, because that is where the site reads content and files from. It verifies the email of every account it creates, so an install with email set up lets them sign in, and it waits out rate limits.
 
@@ -27,7 +27,14 @@ From the repository root:
 pnpm demo:seed
 ```
 
-The script creates the members and their roles first, then each module's content (only `forum` for now). Run a single module with `--only forum`. The members and roles are set up on every run, whichever modules you pick.
+The script creates the members and their roles first, then each module's content. The members and roles are set up on every run, whichever modules you pick. Run only some modules with `--only`, for example `--only forum,roles`:
+
+| Module  | What it fills                                                              |
+| :------ | :------------------------------------------------------------------------- |
+| `forum` | Forums, topics, replies, reactions, reports and warnings                   |
+| `blog`  | Categories, articles and comments                                          |
+| `roles` | [Temporary roles and promotion rules](#temporary-roles-and-promotions)     |
+| `legal` | Versions of the Terms of Service and Privacy Policy, and who accepted them |
 
 </Step>
 <Step>
@@ -100,6 +107,8 @@ Each member has a primary role, secondary roles, or both; members without a prim
 | Gear Reviewer    | `#ca8a04cc`              | `icon:scale`        | oliver (primary)                               |
 | Founding Member  | `oklch(55% 0.15 160)`    | `icon:award`        | maya, tomasz, dev, sofia, jonas, oliver, nadia |
 | Supporter        | `goldenrod`              | `emoji:⭐`          | maya, tomasz, oliver                           |
+| Regular          | `#0891b2`                | `icon:coffee`       | given by a promotion rule                      |
+| Top Contributor  | `hsl(38 92% 45%)`        | `icon:trophy`       | given by a promotion rule                      |
 | Student          | `crimson`                | none                | leo                                            |
 | Newcomer         | none                     | `emoji:🌱`          | ines, priya, leo, hana                         |
 | Restricted       | `hsl(0 0% 50%)`          | `icon:ban`          | deals, the spam account (primary)              |
@@ -137,6 +146,15 @@ export const DEMO_PEOPLE: readonly DemoPerson[] = [
 
 `prefix` takes `emoji:` followed by one emoji, or `icon:` followed by a Lucide icon name in kebab case. An invalid prefix is dropped by the API, and the role is created without one.
 
+## Temporary roles and promotions
+
+The `roles` module fills the tabs of **AdminCP → Core → Users → Roles**. Its data is at the top of `scripts/demo/role-automation.ts`.
+
+- **Temporary roles**: roles given by staff and by a rule. One ends within a week, and the **Ended** status shows one that ran out and one staff took back.
+- **Promotions**: two rules that run every hour and already promoted members, and two that are switched off. Every rule only looks at members who hold a demo role, so your own members are never promoted.
+
+Sign in as `priya@demo.example.com` and open **Settings → Memberships** to see the member's side: a role from staff and when it ends.
+
 ## Remove a run
 
 Each run records what it created in `scripts/demo/runs/<runId>.json`, and the cleanup reads that file:
@@ -145,13 +163,13 @@ Each run records what it created in `scripts/demo/runs/<runId>.json`, and the cl
 pnpm demo:seed --cleanup last
 ```
 
-Cleanup deletes the forums with their topics and replies, puts back the default role's editor uploads, erases the accounts the run created, and then deletes the roles it created. A member who still holds a demo role, such as an account an earlier run created, moves to the default role first. Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`.
+Cleanup deletes the forums with their topics and replies, removes the promotion rules, ends the temporary roles, puts back the default role's editor uploads, erases the accounts the run created, and then deletes the roles it created. A member who still holds a demo role, such as an account an earlier run created, moves to the default role first. Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`.
 
 Clean up before seeding again. A second run reuses the existing members and roles, but creates the forums and topics a second time.
 
 ## Check the result
 
-Open `http://localhost:3000/forum`: topics should be spread over the last weeks, with member names in their role colours. Open a member's profile, such as Maya's, to see the **Barista** role with its ☕ prefix and her secondary roles. **AdminCP → Core → Users → Roles** lists the twelve demo roles with their member counts.
+Open `http://localhost:3000/forum`: topics should be spread over the last weeks, with member names in their role colours. Open a member's profile, such as Maya's, to see the **Barista** role with its ☕ prefix and her secondary roles. **AdminCP → Core → Users → Roles** lists the fifteen demo roles with their member counts.
 
 ## Related
 

@@ -9,6 +9,13 @@ import {
   runAdminApiMutation,
 } from "@/views/admin/views/core/shared/admin-mutation";
 
+/**
+ * What changing the primary role does to a running temporary one: `base` waits
+ * for it to end, `end_grant` ends it now, `to_secondary` keeps it as a
+ * secondary role until its end date.
+ */
+export type TemporaryPrimaryRole = "base" | "end_grant" | "to_secondary";
+
 export interface AdminUserUpdateInput {
   birthday?: null | string;
   email?: string;
@@ -53,7 +60,12 @@ export const updateAdminUser = async (
 
 export const updateAdminUserRoles = async (
   id: number,
-  body: { roleId: number; secondaryRoleIds: number[] },
+  body: {
+    roleId: number;
+    secondaryRoleIds: number[];
+    /** Needed while a temporary primary role runs; see the API route. */
+    temporaryPrimaryRole?: TemporaryPrimaryRole;
+  },
 ): Promise<AdminMutationResult<AdminUserUpdated>> =>
   await updateAdminUser(id, body);
 

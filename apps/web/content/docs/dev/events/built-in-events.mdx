@@ -17,6 +17,7 @@ import. You never register another plugin's definition yourself.
 | Domain                                          | Names                                        | Import the definition from                    |
 | :---------------------------------------------- | :------------------------------------------- | :-------------------------------------------- |
 | [Core](#core-events-vitnodecore)                | `user.*`, `file.editor.uploaded`, `role.*`   | `@vitnode/api/events/users`, `files`, `roles` |
+| [Temporary roles](#temporary-role-events)       | `role.grant.*`, `role.promotion*`            | `@vitnode/api/events/roles`                   |
 | [Notifications](#notification-events)           | `notifications.*`                            | `@vitnode/api/events/notifications`           |
 | [Moderation](#moderation-events)                | `moderation.*`                               | `@vitnode/api/events/moderation`              |
 | [Reactions](#reaction-events)                   | `reaction.*`, `reputation.changed`           | `@vitnode/api/events/reactions`               |
@@ -146,7 +147,7 @@ committed.
 | `user.mfa.enabled`                    | `{ userId }`                              | A member turns on [two-factor sign-in](/docs/dev/working-with-users/two-factor) in **Settings → Security**                                                                                 |
 | `user.mfa.disabled`                   | `{ userId, source }`                      | Two-factor sign-in is turned off - by the member (`user`) or reset by staff (`admin`)                                                                                                      |
 | `user.mfa.recovery_codes.regenerated` | `{ userId }`                              | A member replaces their recovery codes; the old ones stop working                                                                                                                          |
-| `user.mfa.recovery_code.used`         | `{ userId, remaining }`                   | A recovery code is spent at sign-in, to confirm it's you or to turn two-factor sign-in off                                                                                                                      |
+| `user.mfa.recovery_code.used`         | `{ userId, remaining }`                   | A recovery code is spent at sign-in, to confirm it's you or to turn two-factor sign-in off                                                                                                 |
 | `user.mfa.app_changed`                | `{ userId }`                              | A member moves two-factor sign-in to another authenticator app with **Change app**                                                                                                         |
 | `user.avatar.updated`                 | `{ userId, fileId }`                      | An avatar is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                                                                |
 | `user.cover.updated`                  | `{ userId, fileId }`                      | A profile cover is uploaded or removed - by the user on their profile, or by staff in the AdminCP                                                                                          |
@@ -632,6 +633,29 @@ export const roleCleanupListener = buildEventListener({
 </Accordion>
 </Accordions>
 
+## Temporary role events
+
+Exported from `@vitnode/api/events/roles` and emitted after the change commits.
+See [Temporary roles](/docs/dev/working-with-users/temporary-roles) and
+[Promotion rules](/docs/dev/working-with-users/promotions).
+
+| Event                         | Export                          | Payload                                                | Fires when                                                                                          |
+| ----------------------------- | ------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `role.grant.created`          | `roleGrantCreatedEvent`         | `{ grantId, userId, roleId, slot, source, expiresAt }` | A member received a temporary role from staff or a promotion rule                                   |
+| `role.grant.extended`         | `roleGrantExtendedEvent`        | `{ grantId, userId, roleId, expiresAt }`               | A running temporary role got a new end date                                                         |
+| `role.grant.ended`            | `roleGrantEndedEvent`           | `{ grantId, userId, roleId, reason, restoredRoleId }`  | A temporary role stopped. `reason` is `expired`, `revoked`, `superseded`, `replaced` or `permanent` |
+| `role.promotion_rule.created` | `rolePromotionRuleCreatedEvent` | `{ ruleId }`                                           | A promotion rule is created in the AdminCP                                                          |
+| `role.promotion_rule.updated` | `rolePromotionRuleUpdatedEvent` | `{ ruleId }`                                           | A promotion rule is edited or reordered                                                             |
+| `role.promotion_rule.deleted` | `rolePromotionRuleDeletedEvent` | `{ ruleId }`                                           | A promotion rule is deleted                                                                         |
+| `role.promotion.applied`      | `rolePromotionAppliedEvent`     | `{ ruleId, userId, roleId, action, reverted }`         | A rule changed a member's roles; `reverted: true` when a `sync` rule undid it                       |
+
+`expiresAt` is an ISO 8601 string. `restoredRoleId` is the primary role put
+back, or `null` when no role changed. A `role.grant.ended` with
+`reason: "revoked"` is also emitted when staff remove a temporary role in the
+**Edit roles** dialog.
+
+**A listener would** sync a Discord or game-server role.
+
 ## Notification events
 
 Thirteen names, exported from `@vitnode/api/events/notifications`:
@@ -988,17 +1012,16 @@ prerendered pages ship the new menu without waiting for hydration.
 
 ## Legal document events
 
-Four names, exported from `@vitnode/api/events/legal` as
-`legalDraftSavedEvent`, `legalVersionAnnouncedEvent`, `legalTermsAcceptedEvent`
-and `legalPrivacyNoticeDismissedEvent`. Each fires **after** its write has
+Three names, exported from `@vitnode/api/events/legal` as
+`legalDraftSavedEvent`, `legalVersionAnnouncedEvent` and
+`legalTermsAcceptedEvent`. Each fires **after** its write has
 committed. See [Legal documents](/docs/dev/legal).
 
-| Event                            | Payload                                                                                   | Fires when                                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `legal.draft.saved`              | `{ kind, revision, updatedById }`                                                         | An admin saves a draft in **AdminCP → System → Legal documents**                              |
-| `legal.version.announced`        | `{ kind, versionId, version, action, announcedAt, effectiveAt, publishedById, replaced }` | An admin announces a Terms of Service or Privacy Policy version, or replaces the upcoming one |
-| `legal.terms.accepted`           | `{ userId, versionId, version, languageCode, source }`                                    | A member accepts a Terms version, at sign-up or on the acceptance screen                      |
-| `legal.privacy_notice.dismissed` | `{ userId, versionId, version }`                                                          | A member dismisses the notice of a Privacy Policy version                                     |
+| Event                     | Payload                                                                                   | Fires when                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `legal.draft.saved`       | `{ kind, revision, updatedById }`                                                         | An admin saves a draft in **AdminCP → System → Legal documents**                              |
+| `legal.version.announced` | `{ kind, versionId, version, action, announcedAt, effectiveAt, publishedById, replaced }` | An admin announces a Terms of Service or Privacy Policy version, or replaces the upcoming one |
+| `legal.terms.accepted`    | `{ userId, versionId, version, languageCode, source }`                                    | A member accepts a Terms version, at sign-up or on the acceptance screen                      |
 
 <Accordions>
 <Accordion title="legal.draft.saved">
@@ -1116,33 +1139,6 @@ and version: a retried acceptance of the same version does not fire it again.
 
 **A listener would** sync the acceptance to an external CRM that keeps
 consent records.
-
-</Accordion>
-<Accordion title="legal.privacy_notice.dismissed">
-
-Emitted by `POST /legal/privacy/dismiss`, once per member and version.
-Informational only: a dismissal is not consent and never counts as a Terms
-acceptance.
-
-<TypeTable
-  type={{
-    userId: {
-      description: 'Id of the member who dismissed the notice.',
-      type: 'number',
-    },
-    versionId: {
-      description: 'Id of the Privacy Policy version row.',
-      type: 'number',
-    },
-    version: {
-      description: 'The Privacy Policy version number.',
-      type: 'number',
-    },
-  }}
-/>
-
-**A listener would** count how many members have seen the new policy, for a
-compliance dashboard.
 
 </Accordion>
 </Accordions>

@@ -24,6 +24,7 @@ import {
 
 import { loadFeedRanking } from "../lib/feed";
 import { excerptOf, loadReplies, zodTopicReplies } from "../lib/feed-replies";
+import { feedForumIds } from "../lib/feed-scope";
 import { forumStatsHeaders, iso } from "../lib/stats";
 import { readableForumIds } from "./list-forum-stats.route";
 
@@ -50,6 +51,10 @@ export const forumFeedRoute = buildRoute({
           description: "Only this forum's topics. Omit for every forum.",
           example: 1,
         }),
+        children: z
+          .literal("1")
+          .optional()
+          .openapi({ description: "Include direct subforums of forumId." }),
         page: z.coerce
           .number()
           .int()
@@ -115,7 +120,7 @@ export const forumFeedRoute = buildRoute({
     },
   },
   handler: async c => {
-    const { forumId, page, sort, t } = c.req.valid("query");
+    const { children, forumId, page, sort, t } = c.req.valid("query");
     const service = topicContent.publicService?.(c);
     if (!service?.findManyByIds) {
       throw new HTTPException(500, { message: "Topics have no public API." });
@@ -138,8 +143,14 @@ export const forumFeedRoute = buildRoute({
       }
     }
 
+    const forumIds =
+      forumId === undefined
+        ? null
+        : children
+          ? await feedForumIds(c, forumId)
+          : [forumId];
     const [ranked, readable, headers] = await Promise.all([
-      loadFeedRanking(c, { forumId: forumId ?? null, sort, window: t }),
+      loadFeedRanking(c, { forumIds, sort, window: t }),
       readableForumIds(c),
       forumStatsHeaders(c),
     ]);
@@ -162,7 +173,7 @@ export const forumFeedRoute = buildRoute({
       {
         items: slice.flatMap(item => {
           const row = rows.get(item.id);
-          if (!row) return [];
+          if (!row || row.forum !== item.forum) return [];
 
           return [
             {

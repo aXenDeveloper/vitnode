@@ -473,9 +473,11 @@ should be settled before any copy is final.
 
 ## Positioning for this page
 
-**One sentence.** VitNode is an open-source framework for apps where community
-matters: members, roles, moderation, search and an admin panel are built in,
-and everything else (a forum, a blog, a shop, your own idea) is a plugin.
+**Headline.** Plugin-First App Framework for AI Coding Agents
+
+**One sentence.** VitNode is an open-source app framework built on TanStack
+Start, Hono.js and PostgreSQL. Install Blog or Forum, or build your own
+plugin with an AI coding agent.
 
 **Two readers, one page.**
 
@@ -553,7 +555,7 @@ in line with the cloud rule above.
 
 | URL | Name | Description | Change |
 | --- | --- | --- | --- |
-| `/` | VitNode - Build the App Your Community Lives In | Members, roles, moderation and an admin panel are built in. Add a forum, a blog, a shop or your own idea as plugins, all behind one login. | New. Today: "Open-Source Community Framework" and a list of parts |
+| `/` | Plugin-First App Framework for AI Coding Agents - VitNode | VitNode is open source and comes with accounts and payments. Ask your AI agent to build a plugin that lets students book guitar lessons. | The homepage and social image share the same headline. |
 | `/plugins` | Plugins - Forum, Blog and Features of Your Own | Every VitNode feature is a plugin with its own pages, admin screens and data. See the forum and the blog, and how to build one of your own. | New. Today's still mentions "the Example" plugin |
 | `/plugins/forum` | Forum Plugin - Topics, Replies, Reactions and Points | The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens. | Keep |
 | `/plugins/blog` | Blog Plugin - Drafts, Scheduling and Translations | The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens. | Keep |

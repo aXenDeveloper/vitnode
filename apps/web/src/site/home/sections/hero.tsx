@@ -80,7 +80,7 @@ export const Hero = () => {
   const [paused, setPaused] = useState(false)
   return (
     <section
-      className="vn-hero relative isolate -mt-14 sm:-mt-16 [body:has([data-legal-banners])_&]:mt-0"
+      className="vn-hero relative isolate -mt-14 sm:-mt-16"
       data-paused={paused}
     >
       <div className="vn-opening flex min-w-0 flex-col items-center text-center">

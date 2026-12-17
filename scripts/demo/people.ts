@@ -98,6 +98,19 @@ export const DEMO_ROLES: readonly DemoRole[] = [
     color: "goldenrod",
     prefix: "emoji:⭐",
   },
+  // The next two are handed out by the promotion rules in `role-automation.ts`.
+  {
+    key: "regular",
+    name: { en: "Regular", pl: "Stały bywalec" },
+    color: "#0891b2",
+    prefix: "icon:coffee",
+  },
+  {
+    key: "top-contributor",
+    name: { en: "Top Contributor", pl: "Najaktywniejsi" },
+    color: "hsl(38 92% 45%)",
+    prefix: "icon:trophy",
+  },
   {
     key: "student",
     name: { en: "Student", pl: "Student" },

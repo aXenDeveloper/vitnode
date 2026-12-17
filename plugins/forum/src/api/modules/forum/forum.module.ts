@@ -5,6 +5,7 @@ import {
 } from "@/api/lib/events";
 
 import { feedLiveRoute } from "./routes/feed-live.route";
+import { feedModerationRoute } from "./routes/feed-moderation.route";
 import { forumFeedRoute } from "./routes/list-feed.route";
 import { forumStatsRoute } from "./routes/list-forum-stats.route";
 import { topicStatsRoute } from "./routes/list-topic-stats.route";
@@ -23,6 +24,7 @@ export const forumModule = buildModule({
   routes: [
     forumFeedRoute,
     feedLiveRoute,
+    feedModerationRoute,
     forumStatsRoute,
     topicStatsRoute,
     topicSlugRoute,

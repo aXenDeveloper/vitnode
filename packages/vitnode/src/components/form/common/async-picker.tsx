@@ -27,6 +27,7 @@ export interface AsyncPickerOption {
 
 export function AsyncPicker<TOption extends AsyncPickerOption>({
   className,
+  closeOnSelect = true,
   disabled,
   emptyLabel,
   invalid,
@@ -38,6 +39,8 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
   trigger,
 }: {
   className?: string;
+  /** Set to `false` to keep the list open while several options are picked. */
+  closeOnSelect?: boolean;
   disabled?: boolean;
   emptyLabel?: string;
   invalid?: boolean;
@@ -123,7 +126,7 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
                       key={option.id}
                       onSelect={() => {
                         onSelect(option);
-                        setOpen(false);
+                        if (closeOnSelect) setOpen(false);
                       }}
                       value={String(option.id)}
                     >

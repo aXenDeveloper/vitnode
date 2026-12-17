@@ -4,7 +4,19 @@ description: How VitNode serves the /api/ws WebSocket on Cloudflare Workers from
 icon: Cloud
 ---
 
+import { ImgDocs } from "@/components/fumadocs/img";
+import bell from "../notifications/notifications-bell.webp";
+
 On Cloudflare Workers, VitNode serves `/api/ws` from one Durable Object per installation, the **realtime hub**. Server push, rooms, notifications and Content Engine live editing work there as on Node. To deploy an app to Workers, including the hub's binding, follow [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare); this page explains what the hub does and how to push from code that runs outside a request.
+
+For example, when a plugin sends a [notification](/docs/dev/notifications), the hub delivers the update so the recipient's unread count changes without a page reload.
+
+<ImgDocs
+  width={768}
+  height={566}
+  src={bell}
+  alt="The notification bell showing three unread notifications in the app header"
+/>
 
 ## Why a hub
 
@@ -109,7 +121,7 @@ One hub is one Durable Object, on one thread. When it cannot keep up, spread the
 
 Each upgrade lands on a random shard (`vitnode:default:0` to `vitnode:default:3`). Every push from an HTTP request goes to every shard, which delivers to its own sockets; a shard relays the pushes, presence updates and live-editing changes of its own handlers to its peers, the way Node instances share them over Redis. Two editors of one document may sit on different shards and still see each other.
 
-Sharding is a trade: each push now costs one RPC per shard, and each shard is a Durable Object of its own. Start with one hub, which suits most community sites, and add shards only when the hub's CPU is the limit. VitNode has not measured a socket count per hub, so load-test your expected peak. Changing the shard count moves sockets to new hubs: deploy it like any other configuration change, and clients reconnect.
+Sharding is a trade: each push now costs one RPC per shard, and each shard is a Durable Object of its own. Start with one hub and add shards only when the hub's CPU is the limit. VitNode has not measured a socket count per hub, so load-test your expected peak. Changing the shard count moves sockets to new hubs: deploy it like any other configuration change, and clients reconnect.
 
 ## Troubleshooting
 
