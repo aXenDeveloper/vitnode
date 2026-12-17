@@ -89,7 +89,9 @@ const SHARED_DOCUMENT_CACHE_CONTROL = "no-cache";
 /** The same, for a response that also sets this visitor's locale cookie. */
 const PERSONAL_SHARED_DOCUMENT_CACHE_CONTROL = "private, no-cache";
 
+// Several requests may buffer a render in the same isolate, even with Redis.
 const LARGEST_PAGE_BYTES = 2 * 1024 * 1024;
+const LARGEST_WORKER_PAGE_BYTES = 512 * 1024;
 
 /**
  * How long a visitor with cookies skips the shared render of a page whose last
@@ -381,9 +383,15 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
         group: "vitnode/pages",
         integrity: `${buildId}:${key}`,
         maxAge,
-        maxBodySize: LARGEST_PAGE_BYTES,
+        maxBodySize: isWorkerdRuntime()
+          ? LARGEST_WORKER_PAGE_BYTES
+          : LARGEST_PAGE_BYTES,
         name: `pages:${buildId}`,
         onError: error => {
+          // A configured size cutoff is normal passthrough. Logging a stack
+          // on every oversized response would make those pages costlier.
+          if (error instanceof Error && error.name === "ResponseTooLargeError")
+            return;
           log("Cache error; the page was rendered without it.", error);
         },
         sendCacheControl: false,

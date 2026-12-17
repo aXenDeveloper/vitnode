@@ -131,6 +131,8 @@ The server counts a view when all of these hold:
 
 Authors' own views count. Nothing about a guest is stored in the database, and no cookie is set: the hash only lives in the cache for the 30-minute window. Without Redis, each API process keeps its own window in memory, so a reader switching between processes can count twice.
 
+On Node and Bun the first view writes immediately. Views arriving for the same record during that write share the next database increment. Each request waits for its write to succeed. Workers keep one atomic increment per counted view because database connections belong to individual requests.
+
 The beacon is rate limited as a read, like any page load, so browsing quickly never uses up the budget for posting.
 
 ## Show counts in a list

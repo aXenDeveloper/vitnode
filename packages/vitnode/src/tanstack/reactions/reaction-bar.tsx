@@ -531,10 +531,8 @@ const ReactionBarItems = ({
 
 const useReactionBarQueries = (target: ContentTarget, enabled: boolean) => {
   const session = useSessionQuery();
-  // Until the session is known - a page shared by every visitor, or before
-  // hydration ends - read the guest view a loader warmed (`queryReactions`)
-  // and ask nothing. Then switch to the viewer's own, keeping the guest view
-  // on screen until it arrives, so the server's bar never turns skeleton.
+  // A shared page starts without a session or reactions. Wait for the
+  // session before loading private data under the viewer's key.
   const viewerId = session.isPending ? null : (session.data?.user?.id ?? null);
   const ready = enabled && !session.isPending;
   const catalog = useQuery({

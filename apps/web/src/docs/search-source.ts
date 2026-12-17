@@ -2,16 +2,15 @@ import type {
   SearchSource,
   SearchSourceItem,
 } from '@vitnode/core/tanstack/search'
-import type { SortedResult } from 'fumadocs-core/search'
 
 import { BookOpenIcon } from 'lucide-react'
 
+import type { DocsSearchResult } from './search-pages'
+
+import { searchDocs } from './search-client'
 import { docsSectionOf } from './section'
-import { DOCS_SEARCH_PATH } from './shared'
 
 const DOCS_SEARCH_LIMIT = 5
-
-type DocsSearchResult = SortedResult & { icon?: string }
 
 const plainText = (markdown: string): string =>
   markdown
@@ -69,16 +68,7 @@ export const docsSearchSource: SearchSource = {
   labelKey: 'site.search.docs',
   namespace: 'site.search',
   search: async ({ signal, term }) => {
-    const response = await fetch(
-      `${DOCS_SEARCH_PATH}?${new URLSearchParams({ query: term }).toString()}`,
-      { signal },
-    )
-
-    if (!response.ok) {
-      throw new Error(`The docs search answered ${response.status}.`)
-    }
-
-    const results: DocsSearchResult[] = await response.json()
+    const results = await searchDocs(term, signal)
     const lowerTerm = term.toLowerCase()
     const pages = groupByPage(results).map((hit) => ({
       hit,

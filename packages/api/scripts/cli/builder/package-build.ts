@@ -1,4 +1,4 @@
-import type { FSWatcher } from "node:fs";
+import type { Dirent, FSWatcher } from "node:fs";
 import type { InlineConfig, Logger, Rolldown, TsdownHandle } from "tsdown";
 
 import {
@@ -55,16 +55,20 @@ export const DECLARATION_OUTPUT = /\.d\.[cm]?ts(?:\.map)?$/;
 
 /** Every file under `dir`, skipping dotfiles and dot-folders. */
 const walk = (dir: string, visit: (path: string) => void) => {
-  let entries: string[];
+  let entries: Dirent[];
   try {
-    entries = readdirSync(dir);
+    entries = readdirSync(dir, { withFileTypes: true });
   } catch {
     return;
   }
   for (const entry of entries) {
-    if (entry.startsWith(".")) continue;
-    const path = join(dir, entry);
-    if (statSync(path).isDirectory()) walk(path, visit);
+    if (entry.name.startsWith(".")) continue;
+    const path = join(dir, entry.name);
+    if (
+      entry.isDirectory() ||
+      (entry.isSymbolicLink() && statSync(path).isDirectory())
+    )
+      walk(path, visit);
     else visit(path);
   }
 };
@@ -90,21 +94,28 @@ export const listSourceFiles = (root: string) => {
  * All of them, not only what an `index.ts` imports: the package's wildcard
  * exports make each one public.
  */
+const isEntry = (file: string) =>
+  /\.tsx?$/.test(file) && !DECLARATION.test(file);
+
 export const listPackageEntries = (root: string): string[] =>
-  listSourceFiles(root).filter(
-    file => /\.tsx?$/.test(file) && !DECLARATION.test(file),
-  );
+  listSourceFiles(root).filter(isEntry);
 
 /**
- * The files under `src` a package ships as they are - locale JSON, CSS, email
- * images - as paths relative to the package, e.g. `src/locales/en.json`.
+ * Take one snapshot for the entries and the assets a package ships as they
+ * are - locale JSON, CSS, email images - relative to the package root.
  *
  * Compiled modules import them relative to themselves
  * (`import("./en.json", { with: { type: "json" } })`), so each one is copied to
  * the same place under `dist`.
  */
-export const listPackageAssets = (root: string): string[] =>
-  listSourceFiles(root).filter(file => !SCRIPT.test(file));
+const packageSources = (root: string) => {
+  const files = listSourceFiles(root);
+
+  return {
+    assets: files.filter(file => !SCRIPT.test(file)),
+    entries: files.filter(isEntry),
+  };
+};
 
 const isRelative = (specifier: string) =>
   specifier.startsWith("./") || specifier.startsWith("../");
@@ -142,9 +153,9 @@ export const prune = (
 
   const removeEmpty = (current: string): boolean => {
     let empty = true;
-    for (const entry of readdirSync(current)) {
-      const path = join(current, entry);
-      if (statSync(path).isDirectory() && removeEmpty(path)) continue;
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const path = join(current, entry.name);
+      if (entry.isDirectory() && removeEmpty(path)) continue;
       empty = false;
     }
     if (empty && current !== join(outDir, dir)) rmdirSync(current);
@@ -203,58 +214,91 @@ export const resolveAssetImport = (
   return { external: true, id: source };
 };
 
-export const packageOutputPlugin = ({
+const assetStamp = (path: string) => {
+  const stat = statSync(path, { throwIfNoEntry: false });
+
+  return stat && [stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(":");
+};
+
+const packageOutputPlugin = ({
+  assets,
   root,
   sourcemaps,
 }: {
+  assets: string[];
   root: string;
   sourcemaps: boolean;
-}): Rolldown.Plugin => ({
-  buildStart() {
-    for (const asset of listPackageAssets(root)) {
-      this.addWatchFile(join(root, asset));
-    }
-  },
-  generateBundle: {
-    handler(options, bundle) {
-      const outDir = options.dir ?? join(root, PACKAGE_OUT_DIR);
+}): Rolldown.Plugin => {
+  // watchPackage restarts tsdown on adds and deletes. Between restarts,
+  // retain only metadata, never buffers for every image and locale file.
+  const copied = new Map<string, { input: string; output: string }>();
+  const pending = new Map<string, string>();
 
-      for (const asset of listPackageAssets(root)) {
-        this.emitFile({
-          fileName: asset,
-          source: readFileSync(join(root, asset)),
-          type: "asset",
-        });
+  return {
+    buildStart() {
+      for (const asset of assets) {
+        this.addWatchFile(join(root, asset));
       }
-
-      if (!sourcemaps) {
-        for (const file of Object.values(bundle)) {
-          if (file.type !== "chunk") continue;
-          file.code = file.code.replace(SOURCE_MAP_COMMENT, "\n");
-          delete bundle[`${file.fileName}.map`];
-        }
-      }
-
-      const produced = new Set(Object.keys(bundle));
-
-      for (const [fileName, file] of Object.entries(bundle)) {
-        if (sameAsOnDisk(join(outDir, fileName), contentOf(file))) {
-          delete bundle[fileName];
-        }
-      }
-
-      prune(
-        outDir,
-        OUTPUT_ROOT,
-        produced,
-        fileName => !DECLARATION_OUTPUT.test(fileName),
-      );
     },
-    order: "post",
-  },
-  name: "vitnode:package-output",
-  resolveId: resolveAssetImport,
-});
+    generateBundle: {
+      handler(options, bundle) {
+        const outDir = options.dir ?? join(root, PACKAGE_OUT_DIR);
+
+        pending.clear();
+        for (const asset of assets) {
+          const path = join(root, asset);
+          const input = assetStamp(path);
+          const previous = copied.get(asset);
+          if (
+            previous &&
+            input === previous.input &&
+            assetStamp(join(outDir, asset)) === previous.output
+          )
+            continue;
+          if (input) pending.set(asset, input);
+          this.emitFile({
+            fileName: asset,
+            source: readFileSync(path),
+            type: "asset",
+          });
+        }
+
+        if (!sourcemaps) {
+          for (const file of Object.values(bundle)) {
+            if (file.type !== "chunk") continue;
+            file.code = file.code.replace(SOURCE_MAP_COMMENT, "\n");
+            delete bundle[`${file.fileName}.map`];
+          }
+        }
+
+        const produced = new Set([...Object.keys(bundle), ...assets]);
+
+        for (const [fileName, file] of Object.entries(bundle)) {
+          if (sameAsOnDisk(join(outDir, fileName), contentOf(file))) {
+            delete bundle[fileName];
+          }
+        }
+
+        prune(
+          outDir,
+          OUTPUT_ROOT,
+          produced,
+          fileName => !DECLARATION_OUTPUT.test(fileName),
+        );
+      },
+      order: "post",
+    },
+    name: "vitnode:package-output",
+    resolveId: resolveAssetImport,
+    writeBundle(options) {
+      const outDir = options.dir ?? join(root, PACKAGE_OUT_DIR);
+      for (const [asset, input] of pending) {
+        const output = assetStamp(join(outDir, asset));
+        if (output) copied.set(asset, { input, output });
+      }
+    },
+  };
+};
 
 /**
  * A tsdown logger that keeps only what a developer acts on.
@@ -296,6 +340,7 @@ export const createPackageLogger = (
     warnOnce: (...messages: unknown[]) => {
       const message = text(messages);
       if (warned.has(message)) return;
+      if (warned.size >= 256) warned.clear();
       warned.add(message);
       write("warn", message);
     },
@@ -322,12 +367,20 @@ export const packageTsdownConfig = ({
   logger,
   mode,
   root: packageRoot,
+  sources,
 }: {
   logger: Logger;
   mode: PackageBuildMode;
   root: string;
+  sources?: ReturnType<typeof packageSources>;
 }): InlineConfig => {
   const root = realpathSync(packageRoot);
+  const { entries, assets } = sources ?? packageSources(root);
+  const sourcemaps =
+    mode === "watch" &&
+    !["0", "false"].includes(
+      (process.env.VITNODE_DEV_SOURCEMAPS ?? "").trim().toLowerCase(),
+    );
 
   return {
     checks: { bundlerTimings: false },
@@ -337,7 +390,7 @@ export const packageTsdownConfig = ({
     cwd: root,
     deps: { neverBundle: true },
     dts: false,
-    entry: listPackageEntries(root),
+    entry: entries,
     fixedExtension: false,
     format: "esm",
     globImport: false,
@@ -356,11 +409,11 @@ export const packageTsdownConfig = ({
     platform: "neutral",
     plugins: [
       runtimeImportsPlugin,
-      packageOutputPlugin({ root, sourcemaps: mode === "watch" }),
+      packageOutputPlugin({ assets, root, sourcemaps }),
     ],
     report: false,
     root: ".",
-    sourcemap: mode === "watch",
+    sourcemap: sourcemaps,
     target: "esnext",
     treeshake: false,
     tsconfig: PACKAGE_TSCONFIG,
@@ -393,8 +446,6 @@ export const watchPackage = async ({
   root: string;
   tsdown: TsdownApi;
 }): Promise<{ close: () => Promise<void> }> => {
-  const sources = () =>
-    JSON.stringify([listPackageEntries(root), listPackageAssets(root)]);
   // A deleted module fails the running build on its missing entry a moment
   // before the restart below replaces it - an error nobody has to act on.
   const quiet: Logger = {
@@ -411,14 +462,17 @@ export const watchPackage = async ({
   let closed = false;
 
   const sync = async () => {
-    while (!closed && sources() !== built) {
-      built = sources();
+    while (!closed) {
+      const sources = packageSources(root);
+      const signature = JSON.stringify(sources);
+      if (signature === built) return;
       await current?.watch.close();
       current = null;
       if (closed) return;
       current = await tsdown.build(
-        packageTsdownConfig({ logger: quiet, mode: "watch", root }),
+        packageTsdownConfig({ logger: quiet, mode: "watch", root, sources }),
       );
+      built = signature;
     }
   };
 
@@ -428,7 +482,10 @@ export const watchPackage = async ({
   const watcher: FSWatcher = watch(
     join(root, OUTPUT_ROOT),
     { recursive: true },
-    () => {
+    (event, fileName) => {
+      // tsdown already handles edits. Only a change to the set of paths
+      // (or a notification without a name) needs a fresh directory walk.
+      if (event === "change" && fileName !== null) return;
       clearTimeout(timer);
       timer = setTimeout(() => {
         pending = pending.then(sync).catch((error: unknown) => {
@@ -439,7 +496,8 @@ export const watchPackage = async ({
   );
 
   try {
-    await sync();
+    pending = sync();
+    await pending;
   } catch (error) {
     watcher.close();
     throw error;

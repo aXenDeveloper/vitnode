@@ -33,7 +33,11 @@ export const commentContentType = defineContentType({
   reactions: true,
   editorial: { revisions: { retention: 20 } },
 
-  indexes: [{ on: ["topic", "parent", "createdAt"] }],
+  indexes: [
+    { on: ["topic", "parent", "createdAt"] },
+    // Feed cards scan both ends of a topic in publication order.
+    { on: ["topic", "publishedAt", "id"] },
+  ],
 
   publicApi: {
     path: "comments",

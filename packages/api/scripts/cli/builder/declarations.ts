@@ -14,6 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { createInterface } from "node:readline";
 import { parseSync, Visitor } from "oxc-parser";
 
 import type { Edit } from "../generate/ast";
@@ -22,7 +23,9 @@ import type { CompilerStep } from "./compiler-build";
 import { applyEdits } from "../generate/ast";
 import { findPackageRoot, resolveBin } from "../project/packages";
 import { plural, toDisplayPath } from "../ui/format";
+import { withDeclarationSlot } from "./declaration-slots";
 import {
+  DECLARATION,
   DECLARATION_OUTPUT,
   listPackageEntries,
   PACKAGE_OUT_DIR,
@@ -88,7 +91,7 @@ export const declarationsStep = ({
   watch = false,
 }: {
   check?: boolean;
-  /** Also print every file of the program, for `parseListedFiles`. */
+  /** Also print every file of the program, for the declaration watcher. */
   listFiles?: boolean;
   staging: string;
   watch?: boolean;
@@ -449,31 +452,33 @@ export const syncDeclarations = ({
 /** A line of `tsc --listFiles`: the absolute path of one file of the program. */
 const LISTED_FILE = /^(?:[A-Za-z]:)?[\\/].*\.(?:[cm]?[jt]sx?|json)$/;
 
-/**
- * Splits the output of a `tsc --listFiles` run into the files of the program
- * and everything else - the diagnostics, which are what a developer reads.
- */
-const parseListedFiles = (
-  output: string,
-): { diagnostics: string; files: string[] } => {
-  const files: string[] = [];
-  const diagnostics: string[] = [];
-  for (const line of output.split(/\r?\n/)) {
-    if (LISTED_FILE.test(line)) files.push(line);
-    else diagnostics.push(line);
-  }
-
-  return { diagnostics: diagnostics.join("\n").trim(), files };
-};
+const INSTALLED_DEPENDENCY = /[\\/]node_modules[\\/]/;
 
 /** What one `fs.watch` of `watchDeclarationInputs` covers. */
 interface DeclarationWatchTarget {
+  /** Non-declaration inputs actually read from another package's dist. */
+  distInputs?: Set<string>;
   /** The file names to react to in a folder watched without its subfolders. */
   names: null | Set<string>;
   recursive: boolean;
 }
 
 const TSCONFIG_FILE = /^tsconfig(?:\..+)?\.json$/;
+
+/** Unreported filenames must be treated conservatively on some platforms. */
+export const isDeclarationInput = (
+  target: DeclarationWatchTarget,
+  fileName: null | string,
+): boolean => {
+  if (fileName === null) return true;
+  const name = basename(fileName);
+  if (TSCONFIG_FILE.test(name)) return true;
+  if (target.distInputs) {
+    return DECLARATION.test(name) || target.distInputs.has(fileName);
+  }
+
+  return target.names === null || target.names.has(name);
+};
 
 /**
  * The folders to watch so that a package's declarations are emitted again
@@ -494,7 +499,7 @@ const TSCONFIG_FILE = /^tsconfig(?:\..+)?\.json$/;
  * alone, filtered by name. The package's own `dist` and `node_modules` are
  * never watched: this watcher writes there.
  */
-const declarationWatchTargets = (
+export const declarationWatchTargets = (
   root: string,
   files: readonly string[],
 ): Map<string, DeclarationWatchTarget> => {
@@ -503,9 +508,13 @@ const declarationWatchTargets = (
     [root, { names: new Set<string>(), recursive: false }],
   ]);
 
+  const roots = new Map<string, string>();
   for (const file of files) {
-    if (file.split(/[\\/]/).includes("node_modules")) continue;
-    const packageRoot = findPackageRoot(dirname(file)) ?? dirname(file);
+    if (INSTALLED_DEPENDENCY.test(file)) continue;
+    const directory = dirname(file);
+    const packageRoot =
+      roots.get(directory) ?? findPackageRoot(directory) ?? directory;
+    roots.set(directory, packageRoot);
     const [top, ...rest] = relative(packageRoot, file).split(sep);
     if (top === undefined || top === ".." || top === "") continue;
 
@@ -518,15 +527,25 @@ const declarationWatchTargets = (
       targets.set(packageRoot, target);
       continue;
     }
-    if (packageRoot === root && top === PACKAGE_OUT_DIR) continue;
-    targets.set(join(packageRoot, top), { names: null, recursive: true });
+    const folder = join(packageRoot, top);
+    if (top === PACKAGE_OUT_DIR) {
+      if (packageRoot === root) continue;
+      // tsdown also writes JS, sourcemaps and assets here. Only follow those
+      // if the compiler read them, e.g. a direct import of a JSON file.
+      const inputs = targets.get(folder)?.distInputs ?? new Set<string>();
+      if (!DECLARATION.test(file)) inputs.add(relative(folder, file));
+      targets.set(folder, { distInputs: inputs, names: null, recursive: true });
+    } else {
+      targets.set(folder, { names: null, recursive: true });
+    }
   }
 
   return targets;
 };
 
 /** How long a burst of file changes is given to settle before acting on it. */
-const SETTLE_MS = 150;
+const EMIT_SETTLE_MS = 750;
+const SYNC_SETTLE_MS = 150;
 
 /**
  * Keeps `dist/src` declarations current while a package is developed.
@@ -554,9 +573,10 @@ export const watchDeclarations = ({
   const staging = declarationsStagingDir(root);
   mkdirSync(staging, { recursive: true });
 
-  let aliases = readPathAliases(root);
+  // In emit mode, even the first `tsc --showConfig` waits for a slot.
+  let aliases = emit ? [] : readPathAliases(root);
   // A tsconfig changed: its `paths` may have, and with them every specifier.
-  let configChanged = false;
+  let configChanged = emit;
   const seen = new Map<string, number>();
   let closed = false;
   let child: ChildProcess | null = null;
@@ -595,17 +615,25 @@ export const watchDeclarations = ({
         listFiles: true,
         staging,
       });
-      let output = "";
+      const files: string[] = [];
+      const diagnostics: string[] = [];
       child = spawn(
         process.execPath,
         [resolveBin(root, step.bin.package, step.bin.name), ...step.args],
         { cwd: root, shell: false, stdio: ["ignore", "pipe", "pipe"] },
       );
-      const collect = (chunk: Buffer) => {
-        output += chunk.toString("utf8");
-      };
-      child.stdout?.on("data", collect);
-      child.stderr?.on("data", collect);
+      // Discard installed dependencies as the compiler lists them. They
+      // account for most lines and never need a workspace watcher.
+      for (const input of [child.stdout, child.stderr]) {
+        if (!input) continue;
+        createInterface({ crlfDelay: Infinity, input }).on(
+          "line",
+          (line: string) => {
+            if (!LISTED_FILE.test(line)) diagnostics.push(line);
+            else if (!INSTALLED_DEPENDENCY.test(line)) files.push(line);
+          },
+        );
+      }
       child.once("error", error => {
         child = null;
         print("error", error.message);
@@ -618,10 +646,10 @@ export const watchDeclarations = ({
 
           return;
         }
-        const { diagnostics, files } = parseListedFiles(output);
         // Without type checking, what is left to report is a file `tsc` cannot
         // parse or cannot describe; the declarations it could write still are.
-        if (code !== 0 && diagnostics !== "") print("error", diagnostics);
+        if (code !== 0 && diagnostics.length > 0)
+          print("error", diagnostics.join("\n").trim());
         sync(startedAt);
         // The program may have gained or lost inputs with this change.
         if (files.length > 0) watchInputs(files);
@@ -632,26 +660,39 @@ export const watchDeclarations = ({
   let running = false;
   let dirty = false;
   const run = async () => {
-    if (running) {
-      dirty = true;
-
-      return;
-    }
     running = true;
-    do {
-      dirty = false;
-      await compile();
-    } while (dirty && !closed);
-    running = false;
+    try {
+      do {
+        await withDeclarationSlot(
+          root,
+          () => closed,
+          async () => {
+            // Edits made while waiting are included in this compile. Only an
+            // edit after it starts can require a second pass.
+            clearTimeout(timer);
+            dirty = false;
+            await compile();
+          },
+        );
+      } while (dirty && !closed);
+    } catch (error) {
+      print("error", error instanceof Error ? error.message : String(error));
+    } finally {
+      running = false;
+    }
   };
 
   const schedule = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (closed) return;
-      if (emit) pending = run();
-      else sync();
-    }, SETTLE_MS);
+    timer = setTimeout(
+      () => {
+        if (closed) return;
+        if (!emit) sync();
+        else if (running) dirty = true;
+        else pending = run();
+      },
+      emit ? EMIT_SETTLE_MS : SYNC_SETTLE_MS,
+    );
   };
 
   const watchers = new Map<string, FSWatcher>();
@@ -674,14 +715,10 @@ export const watchDeclarations = ({
           directory,
           { recursive: target.recursive },
           (_event, fileName) => {
-            const name = fileName === null ? null : basename(fileName);
             const current = targets.get(directory);
-            if (name !== null && TSCONFIG_FILE.test(name)) configChanged = true;
-            else if (
-              current?.names != null &&
-              (name === null || !current.names.has(name))
-            )
-              return;
+            if (!current || !isDeclarationInput(current, fileName)) return;
+            if (fileName === null || TSCONFIG_FILE.test(basename(fileName)))
+              configChanged = true;
             schedule();
           },
         );

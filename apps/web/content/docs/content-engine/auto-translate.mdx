@@ -43,16 +43,18 @@ Translations live in core tables, so nothing in your plugin needs migrating.
 
 ### Read saved translations in the loader
 
-`loadAutoTranslateSnapshot()` reads the reader's settings and every saved translation of what the page renders, in one batched, read-only request. `autoTranslateItem()` fingerprints each field you pass.
+`loadAutoTranslateSnapshot()` reads the reader's settings and looks up saved translations in batches of 30 records. Pass `items` as a function to skip fingerprinting when translation is disabled. A prebuilt array also works.
 
-```tsx title="plugins/forum/src/pages/topic-page.tsx (excerpt)"
+Prerendered pages and pages in the shared HTML cache start with the original text. The loader returns `null` without reading a session or preferences. After hydration, `AutoTranslateScope` reads the viewer's settings and applies automatic translation to visible records.
+
+```tsx title="plugins/forum/src/pages/topic-data.ts (excerpt)"
 import {
   autoTranslateItem,
   loadAutoTranslateSnapshot,
 } from "@vitnode/core/tanstack/auto-translate";
 
 const translations = await loadAutoTranslateSnapshot(queryClient, {
-  items: [
+  items: () => [
     autoTranslateItem(topicContentType.id, topic.id, {
       title: topic.title,
       body: topic.body,
@@ -144,15 +146,20 @@ useContentComments({
 });
 ```
 
-For the first page, warm the thread in the route's loader and add its comments to `loadAutoTranslateSnapshot()`, so they arrive translated with the page's HTML:
+To include saved translations in a personalized render, warm the thread in the route's loader and pass the first page of comments to `loadAutoTranslateSnapshot()`.
 
 ```ts title="plugins/blog/src/pages/post-page.tsx (excerpt)"
 const comments = await queryClient
   .infiniteQuery(postCommentsQueryOptions(page.item.id))
   .catch(() => null);
 const translations = await loadAutoTranslateSnapshot(queryClient, {
-  items: [
-    autoTranslateItem(blogPostContentType.id, page.item.id, { content: page.item.content }),
+  items: () => [
+    autoTranslateItem(
+      blogPostContentType.id,
+      page.item.id,
+      { content: page.item.content },
+      { recordLocale: page.item.locale },
+    ),
     ...(comments?.pages ?? []).flatMap(commentPage =>
       commentPage.items.flatMap(node =>
         node.record ? [postCommentAutoTranslateItem(node.record)] : [],
@@ -181,7 +188,7 @@ The server knows which language it served. Pages pass that language too, the pub
 
 ```tsx title="plugins/blog/src/pages/post-page.tsx (excerpt)"
 const translations = await loadAutoTranslateSnapshot(queryClient, {
-  items: [
+  items: () => [
     autoTranslateItem(
       blogPostContentType.id,
       item.id,

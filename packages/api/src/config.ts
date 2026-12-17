@@ -21,6 +21,7 @@ import { collectCronJobs } from "@/lib/cron";
 import { describeError } from "@/lib/error-details";
 import { createReadinessCheck, mountHealthRoutes } from "@/lib/health";
 import { processSingleton } from "@/lib/process-singleton";
+import { queryTiming } from "@/lib/query-timing";
 import { manifest } from "@/manifest";
 import {
   configurePageCacheStore,
@@ -31,7 +32,6 @@ import { newBuildPluginApiCore } from "@/plugin";
 import { initRealtimePubSub } from "@/ws/registry";
 import { isWorkerdRuntime, realtimeScopeRequirement } from "@/ws/runtime";
 
-import { runAfterResponse } from "./lib/after-response";
 import {
   assertPluginContentModules,
   generatedContentModules,
@@ -219,6 +219,7 @@ export function VitNodeAPI({
       db: vitNodeApiConfig.dbProvider,
     }),
   );
+  if (queryTiming) app.use("*", queryTiming.middleware);
   app.use("*", clientIpMiddleware);
   app.use("*", rateLimiter.preflight);
   app.use(
@@ -310,20 +311,10 @@ export function VitNodeAPI({
     });
   };
 
-  if (isWorkerdRuntime()) {
-    // A Worker evaluates modules where no I/O is allowed - even one a request
-    // imports lazily: register on the first request instead, once per isolate.
-    let registering = false;
-    app.use(async (c, next) => {
-      if (!registering) {
-        registering = true;
-        runAfterResponse(c, registerCron());
-      }
-      await next();
-    });
-  } else {
-    void registerCron();
-  }
+  // The authenticated cron tick already reconciles jobs before claiming
+  // due work. On Workers there is no process to bootstrap. Doing this on
+  // each isolate's first request opens a database connection for cold reads.
+  if (!isWorkerdRuntime()) void registerCron();
 
   plugins.map(root => {
     app.route(`/${root.pluginId}`, root.hono);

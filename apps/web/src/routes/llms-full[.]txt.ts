@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
+import { readDocsAsset } from '@/docs/assets.server'
 import {
   DOCS_TEXT_CACHE_HEADERS,
   getLLMText,
@@ -8,7 +9,8 @@ import {
 } from '@/docs/source.server'
 
 const readFullText = memoizeDocsText(async () => {
-  const pages = await Promise.all(source.getPages().map(getLLMText))
+  const pages: string[] = []
+  for (const page of source.getPages()) pages.push(await getLLMText(page))
 
   return pages.join('\n\n')
 })
@@ -16,13 +18,17 @@ const readFullText = memoizeDocsText(async () => {
 export const Route = createFileRoute('/llms-full.txt')({
   server: {
     handlers: {
-      GET: async () =>
-        new Response(await readFullText(), {
+      GET: async ({ request }) => {
+        const asset = await readDocsAsset(request.url, '/llms-full.txt')
+        if (asset) return asset
+
+        return new Response(await readFullText(), {
           headers: {
             ...DOCS_TEXT_CACHE_HEADERS,
             'content-type': 'text/plain; charset=utf-8',
           },
-        }),
+        })
+      },
     },
   },
 })

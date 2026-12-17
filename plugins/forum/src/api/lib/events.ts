@@ -25,7 +25,6 @@ const topicActions = [
   "restored",
   "unhidden",
   "unpublished",
-  "updated",
 ] as const;
 
 const commentActions = [
@@ -48,6 +47,23 @@ export const forumStatsEventListeners = [
       },
     }),
   ),
+  buildEventListener({
+    event: contentEvent(topicContentType, "updated"),
+    name: "forum-stats-topic-updated",
+    description,
+    handler: async (c, payload) => {
+      // Authors and excerpts are hydrated on every request. Only the forum,
+      // title and slug are part of the cached statistics.
+      if (
+        !payload.changedFields.some(
+          field => field === "forum" || field === "title" || field === "slug",
+        )
+      )
+        return;
+
+      await invalidateForumStats(c);
+    },
+  }),
   ...commentActions.map(action =>
     buildEventListener({
       event: contentEvent(commentContentType, action),

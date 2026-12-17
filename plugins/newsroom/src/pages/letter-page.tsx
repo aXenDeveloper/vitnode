@@ -77,7 +77,7 @@ const loadLetter = async (
     // cached entry the desk page reads, so moving between the two is free.
     queryDesk(queryClient, String(item.desk)).catch(() => null),
     loadAutoTranslateSnapshot(queryClient, {
-      items: [
+      items: () => [
         autoTranslateItem(letterContentType.id, item.id, {
           body: item.body,
         }),

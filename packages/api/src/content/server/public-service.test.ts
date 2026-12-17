@@ -5,11 +5,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   testCategoryContentType,
+  testLocalizedPageContentType,
   testPostContentType,
 } from "@/tests/content-fixtures";
 
 import { ContentEngineError } from "../errors";
 import { createContentModel } from "./model";
+import { readablePublicContentIds } from "./reaction-target";
 
 const categories = createContentModel(testCategoryContentType);
 const posts = createContentModel(testPostContentType, {
@@ -55,6 +57,10 @@ const createDbMock = (results: unknown[][]) => {
       key === "db"
         ? {
             select: (arg: unknown) => {
+              // EXISTS builds a nested statement, never a separate DB call.
+              if (arg && typeof arg === "object" && "one" in arg)
+                return chain([]);
+
               calls.push({ arg, op: "select" });
 
               return chain(queue.shift() ?? []);
@@ -122,7 +128,67 @@ describe("model.publicService", () => {
       "findBySlug",
       "findMany",
       "findManyByIds",
+      "findReadableIds",
     ]);
+  });
+});
+
+describe("batch visibility and projection", () => {
+  const localized = createContentModel(testLocalizedPageContentType);
+  const languages = [
+    { code: "en", id: 1, isDefault: true },
+    { code: "pl", id: 2, isDefault: false },
+  ];
+
+  it("keeps each translation’s served locale and restricts projected fields", async () => {
+    const { c } = createDbMock([
+      languages,
+      [
+        { _languageId: 2, id: 11, title: "Witaj" },
+        { _languageId: 1, id: 12, title: "Hello" },
+      ],
+    ]);
+    const service = localized.publicService?.(c);
+
+    expect(
+      await service?.findManyByIds?.([11, 12], {
+        locale: "pl",
+        select: ["title", "id", "status"],
+      }),
+    ).toEqual([
+      { locale: "pl", title: "Witaj" },
+      { locale: "en", title: "Hello" },
+    ]);
+  });
+
+  it("filters a batch even when public fields omit id, without reading bodies", async () => {
+    const { c, calls } = createDbMock([languages, [{ id: 12 }]]);
+
+    expect(
+      await readablePublicContentIds(c, localized, [11, 12], "pl"),
+    ).toEqual(new Set(["12"]));
+    expect(
+      opsOf(calls, "from").filter(table => table === localized.table),
+    ).toHaveLength(1);
+    expect(opsOf(calls, "select").at(-1)).toEqual({ id: localized.columns.id });
+  });
+
+  it("does not read records when the requested locale is unknown", async () => {
+    const { c, calls } = createDbMock([languages]);
+    const service = localized.publicService?.(c);
+
+    expect(await service?.findManyByIds?.([1, 2], { locale: "fr" })).toEqual(
+      [],
+    );
+    expect(opsOf(calls, "from")).not.toContain(localized.table);
+  });
+
+  it("does not widen the public allowlist on a plain batch", async () => {
+    const { service } = publicService([[storedRow]]);
+
+    expect(
+      await service.findManyByIds?.([12], { select: ["title", "status"] }),
+    ).toEqual([{ title: "Hello world" }]);
   });
 });
 

@@ -7,7 +7,7 @@ import type {
 } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, eq, exists, not, or, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, not, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type {
@@ -15,11 +15,11 @@ import type {
   PaginationCursorSelection,
 } from "../../lib/with-pagination";
 import type { ContentAccessActor } from "../access/policy";
+import type { ContentIdOf } from "../ids";
 import type { AnyContentTypeDefinition, ContentPublicSelect } from "../types";
 import type { ContentAdvancedStore } from "./advanced-store";
 import type { ContentLanguage } from "./language-resolver";
 import type {
-  ContentPublicItemReadOptions,
   ContentPublicProjection,
   ContentPublicService,
 } from "./public-service";
@@ -43,10 +43,8 @@ import { createContentPublicRowHydrator } from "./public-row-hydration";
 import {
   clampContentPublicPageSize,
   contentPublicCollectionFields,
-  contentPublicDetailProjection,
-  contentPublicListProjection,
   contentPublicPeopleColumnFields,
-  contentPublicSelectProjection,
+  createContentProjectionReaders,
   createContentPublicProjector,
 } from "./public-service";
 import {
@@ -164,13 +162,6 @@ export const createContentLocalizedPublicService = <
       .map(leaf => [leaf.path, leaf.columnName]),
   );
 
-  const sharedSearchable = publicApi.searchableFields.filter(
-    name => !isLocalized(ownerOf(name)),
-  );
-  const localizedSearchable = publicApi.searchableFields.filter(name =>
-    isLocalized(ownerOf(name)),
-  );
-
   // Two aliases of the same table, because one statement reads it twice: the
   // language the reader asked for, and the one it may fall back to. Named rather
   // than positional so the generated SQL stays legible in a slow-query log.
@@ -201,6 +192,8 @@ export const createContentLocalizedPublicService = <
   ): SQL | undefined => {
     const direct = publishedTranslation(requested.id, extra);
     if (!fallbackTo) return direct;
+    // Without a filter we only need to know that either language exists.
+    if (!extra) return or(direct, publishedTranslation(fallbackTo.id));
 
     return anyOf(
       direct,
@@ -289,14 +282,10 @@ export const createContentLocalizedPublicService = <
   };
   type Reader = ReturnType<typeof reader>;
 
-  const detail = reader(contentPublicDetailProjection(definition));
-  const list = publicApi.listFields
-    ? reader(contentPublicListProjection(definition))
-    : detail;
-  const readerFor = (options: ContentPublicItemReadOptions = {}): Reader =>
-    options.select
-      ? reader(contentPublicSelectProjection(definition, options.select))
-      : detail;
+  const { readerFor, listReader } = createContentProjectionReaders(
+    definition,
+    reader,
+  );
 
   /**
    * Turns a locale into the one or two languages this read touches.
@@ -439,6 +428,21 @@ export const createContentLocalizedPublicService = <
     return projectRow(projection, withAdvanced, scope);
   };
 
+  const batchCondition = async (
+    ids: readonly ContentIdOf<TDefinition>[],
+    resolved: ResolvedLocale,
+    actor?: ContentAccessActor,
+    hidden = false,
+  ) =>
+    conditions(
+      publishedCondition(
+        hidden ? { ...basePublication, hiddenAt: undefined } : basePublication,
+      ),
+      visibleIn(resolved),
+      inArray(columns.id, [...ids]),
+      await contentPublicAccessCondition(c, definition, { actor }),
+    );
+
   return {
     findById: async (id, options) => {
       const resolved = await resolveLocale(options?.locale);
@@ -483,6 +487,40 @@ export const createContentLocalizedPublicService = <
       );
     },
 
+    findManyByIds: async (ids, options) => {
+      if (ids.length === 0) return [];
+      const resolved = await resolveLocale(options?.locale);
+      if (!resolved) return [];
+
+      const projection = readerFor(options);
+      const rows = await read(
+        projection,
+        resolved,
+        await batchCondition(ids, resolved, options?.actor, options?.hidden),
+        { limit: ids.length },
+      );
+
+      return (await projection.hydrate(rows)).map(row =>
+        projectRow(projection, row, resolved),
+      );
+    },
+
+    findReadableIds: async (ids, options) => {
+      if (ids.length === 0) return [];
+      const resolved = await resolveLocale(options?.locale);
+      if (!resolved) return [];
+
+      // The visibility predicate already checks published translations. No
+      // translation columns or joins are needed just to decide visibility.
+      const rows = await c
+        .get("db")
+        .select({ id: columns.id })
+        .from(table)
+        .where(await batchCondition(ids, resolved, options?.actor));
+
+      return rows.map(row => row.id as ContentIdOf<TDefinition>);
+    },
+
     findMany: async ({
       actor,
       filters = {},
@@ -500,6 +538,14 @@ export const createContentLocalizedPublicService = <
       );
       const localizedFilters = Object.fromEntries(
         Object.entries(raw).filter(([name]) => isLocalized(ownerOf(name))),
+      );
+
+      const list = listReader();
+      const sharedSearchable = publicApi.searchableFields.filter(
+        name => !isLocalized(ownerOf(name)),
+      );
+      const localizedSearchable = publicApi.searchableFields.filter(name =>
+        isLocalized(ownerOf(name)),
       );
 
       const term = query.search;

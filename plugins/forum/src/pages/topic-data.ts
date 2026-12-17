@@ -20,6 +20,7 @@ import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { queryContentFollow } from "@vitnode/core/tanstack/follow";
 import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { localeAlternateLinks } from "@vitnode/core/tanstack/metadata";
+import { isSharedRenderRequest } from "@vitnode/core/tanstack/plugin-routes";
 import { queryReactions } from "@vitnode/core/tanstack/reactions";
 import { loadPageWidgets } from "@vitnode/core/tanstack/widgets";
 import { z } from "zod";
@@ -155,28 +156,36 @@ export const loadTopic = async (
   }
   const topic = contentPageItem(loaded.topic);
 
+  const shared = isSharedRenderRequest();
   const [forum, , comments, ogImage, viewCounts, forumStats] =
     await Promise.all([
       queryForum(queryClient, String(topic.forum), locale).catch(() => null),
-      // A failure only leaves the title without its pin.
-      queryClient.query(topicPinnedQueryOptions(topic.id)).catch(() => false),
+      // The pin endpoint also returns canPin. TopicLabels reads it after
+      // hydration when the HTML must be safe for everyone.
+      shared
+        ? undefined
+        : queryClient
+            .query(topicPinnedQueryOptions(topic.id))
+            .catch(() => false),
       // A failure leaves the section to show its own error instead of breaking
       // the page.
       queryClient
         .infiniteQuery(topicCommentsQueryOptions(topic.id))
         .catch(() => null),
       queryClient.query(topicOgImageQueryOptions(topic.id)).catch(() => null),
-      // The rail's view count renders on the server; the browser's own view
-      // replaces it with the live count. A failure leaves the tile to wait.
-      queryClient
-        .query(
-          contentViewCountsQueryOptions({
-            contentTypeId: topicContentType.id,
-            ids: [topic.id],
-            locale,
-          }),
-        )
-        .catch(() => null),
+      // GET /views is private. useContentView gets the live count with the
+      // browser's visit, so shared pages need no separate request for it.
+      shared
+        ? undefined
+        : queryClient
+            .query(
+              contentViewCountsQueryOptions({
+                contentTypeId: topicContentType.id,
+                ids: [topic.id],
+                locale,
+              }),
+            )
+            .catch(() => null),
       // Shared with /forum and cached: the rail's forum counts and cover. A
       // failure leaves the card without them.
       queryClient.query(forumStatsQueryOptions()).catch(() => null),
@@ -201,12 +210,14 @@ export const loadTopic = async (
           new Map(forumStats.map(item => [item.forumId, item])),
         )
       : null;
-  const commentRecords = (comments?.pages ?? []).flatMap(commentPage =>
-    commentPage.items.flatMap(node => (node.record ? [node.record] : [])),
-  );
+  const commentRecords = shared
+    ? []
+    : (comments?.pages ?? []).flatMap(commentPage =>
+        commentPage.items.flatMap(node => (node.record ? [node.record] : [])),
+      );
   const [translations] = await Promise.all([
     loadAutoTranslateSnapshot(queryClient, {
-      items: [
+      items: () => [
         autoTranslateItem(topicContentType.id, topic.id, {
           title: topic.title,
           body: topic.body,
@@ -215,8 +226,7 @@ export const loadTopic = async (
       ],
       locale,
     }),
-    // The topic's and the loaded comments' reactions, so the bars and points
-    // render on the server instead of swapping in after hydration.
+    // Shared renders leave the catalog and summaries to ReactionBar.
     queryReactions(queryClient, [
       topicTarget(topic.id),
       ...commentRecords.map(record =>

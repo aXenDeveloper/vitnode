@@ -7,7 +7,7 @@ import { fumadocsMdx } from 'fumadocs-mdx/vite'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite'
 
-import { docsPrerenderPaths } from './src/docs/prerender.ts'
+import { docsMarkdownAssets, docsPrerenderPaths } from './src/docs/prerender.ts'
 import { PRERENDERED_PATHS } from './src/site/prerender.ts'
 import { vitNodeConfig } from './src/vitnode.config.ts'
 
@@ -15,6 +15,12 @@ import { vitNodeConfig } from './src/vitnode.config.ts'
 // the API and the realtime hub. Every other build is for Bun, which serves it
 // locally with `bun run start`; `vite dev` runs on Bun through `bun --bun`.
 const CLOUDFLARE = process.env.NITRO_PRESET === 'cloudflare-module'
+
+const docsPaths = docsPrerenderPaths(CLOUDFLARE)
+const marketingPaths = prerenderRoutes({
+  i18n: vitNodeConfig.i18n,
+  paths: PRERENDERED_PATHS,
+})
 
 const config = defineConfig({
   resolve: {
@@ -25,6 +31,14 @@ const config = defineConfig({
   plugins: [
     vitnode({
       appRoot: import.meta.dirname,
+      staticPrerenderPaths: CLOUDFLARE
+        ? [
+            ...(process.env.VITNODE_STATIC_MARKETING === '1'
+              ? marketingPaths
+              : []),
+            ...(process.env.VITNODE_STATIC_DOCS === '1' ? docsPaths : []),
+          ]
+        : undefined,
       // On Workers, `/api/ws` is the `VitNodeRealtimeHub` Durable Object.
       webSocket: CLOUDFLARE ? { transport: 'cloudflare' } : true,
     }),
@@ -32,21 +46,16 @@ const config = defineConfig({
       preset: CLOUDFLARE ? 'cloudflare-module' : 'bun',
       // Wrangler uploads Nitro's modules as they are, so they are minified here.
       minify: CLOUDFLARE,
+      modules: CLOUDFLARE ? [docsMarkdownAssets] : [],
       prerender: {
         failOnError: true,
         // Docs are English-only: `/pl/docs/...` redirects in `src/server.ts`,
         // so only the unprefixed URLs are prerendered.
-        routes: [
-          ...prerenderRoutes({
-            i18n: vitNodeConfig.i18n,
-            paths: PRERENDERED_PATHS,
-          }),
-          ...docsPrerenderPaths(),
-        ],
+        routes: [...marketingPaths, ...docsPaths],
       },
     }),
     fumadocsMdx(),
-    devtools(),
+    process.env.VITNODE_DEV_DEVTOOLS !== '0' && devtools(),
     tailwindcss(),
     tanstackStart(),
     viteReact(),

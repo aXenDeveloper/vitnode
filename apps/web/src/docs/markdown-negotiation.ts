@@ -2,6 +2,7 @@ import { redirect } from '@tanstack/react-router'
 import { createMiddleware } from '@tanstack/react-start'
 import { isMarkdownPreferred } from 'fumadocs-core/negotiation'
 
+import { DOCS_PAGE_TREE_PATH } from './asset-path'
 import {
   DOCS_ROUTE,
   DOCS_SEARCH_DATA_PATH,
@@ -12,6 +13,7 @@ import {
 const isDocsPagePathname = (pathname: string): boolean =>
   (pathname === DOCS_ROUTE || pathname.startsWith(`${DOCS_ROUTE}/`)) &&
   pathname !== DOCS_SEARCH_PATH &&
+  pathname !== DOCS_PAGE_TREE_PATH &&
   pathname !== DOCS_SEARCH_DATA_PATH &&
   !pathname.endsWith('.md')
 

@@ -52,7 +52,7 @@ const loadEvent = async (
     detail.status === 200 ? zodEvent.parse(await detail.json()) : null,
   );
   const translations = await loadAutoTranslateSnapshot(queryClient, {
-    items: [
+    items: () => [
       autoTranslateItem(
         eventContentType.id,
         item.id,

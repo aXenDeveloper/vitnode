@@ -48,7 +48,8 @@ export interface CacheEntryHandle<Schema extends z.ZodType> {
   /**
    * The cached value on a hit; on a miss, runs `loader`, validates and stores
    * its result for the definition's TTL, and returns it. Both paths return
-   * the schema's output.
+   * the schema's output. Concurrent calls with the same key and schema in
+   * one request share the result. Treat that result as read-only.
    *
    * @throws {CacheEntryValidationError} When `loader`'s result is not JSON or
    * the schema rejects it. Nothing is stored.
@@ -162,15 +163,20 @@ export class CacheModel {
   protected readonly c: Context;
   protected readonly client: CacheClient | null;
   protected readonly memory: MemoryCacheStore | null;
+  // One CacheModel per request. Never await another Worker's request-owned IO.
+  private pending?: Map<string, { load: Promise<unknown>; schema: z.ZodType }>;
 
   private async putKey<T>(
     fullKey: string,
     value: T,
     ttlSeconds?: number,
+    strict = false,
   ): Promise<void> {
     const raw = JSON.stringify(value);
     if (!this.client) {
-      this.memory?.set(fullKey, raw, ttlSeconds);
+      const stored = this.memory?.set(fullKey, raw, ttlSeconds);
+      if (strict && stored === false)
+        throw new Error("Cache value exceeds the memory budget.");
 
       return;
     }
@@ -296,13 +302,7 @@ export class CacheModel {
    */
   async acquireLock(key: string, ttlSeconds: number): Promise<boolean> {
     if (!this.client) {
-      return (
-        this.memory?.setIfAbsent(
-          this.systemKey(`lock:${key}`),
-          "1",
-          ttlSeconds,
-        ) ?? true
-      );
+      return this.memory?.acquireLock(key, ttlSeconds) ?? true;
     }
 
     try {
@@ -404,18 +404,24 @@ export class CacheModel {
       return { hit: true, value: parsed.data };
     };
 
-    const write = async (value: unknown): Promise<z.output<Schema>> => {
+    const write = async (
+      value: unknown,
+      current?: () => boolean,
+    ): Promise<z.output<Schema>> => {
       const parsed = await parseJsonWire(definition.schema, value, "value");
       if (!parsed.success) {
         throw new CacheEntryValidationError(label, parsed.reason);
       }
-      await this.writeKey(fullKey, parsed.wire, definition.ttlSeconds);
+      if (!current || current()) {
+        await this.writeKey(fullKey, parsed.wire, definition.ttlSeconds);
+      }
 
       return parsed.data;
     };
 
     return {
       delete: async () => {
+        this.pending?.delete(fullKey);
         await this.removeKeys([fullKey]);
       },
       get: async () => {
@@ -425,15 +431,36 @@ export class CacheModel {
       },
       key: fullKey,
       remember: async loader => {
-        const result = await read();
-        if (result.hit) return result.value;
+        const pending = (this.pending ??= new Map());
+        const current = pending.get(fullKey);
+        if (current?.schema === definition.schema) {
+          return await (current.load as Promise<z.output<Schema>>);
+        }
 
-        return await write(await loader());
+        const load = async (): Promise<z.output<Schema>> => {
+          const result = await read();
+          if (result.hit) return result.value;
+
+          // A mutation in this request may have superseded a slow loader.
+          return await write(
+            await loader(),
+            () => pending.get(fullKey)?.load === task,
+          );
+        };
+        const task = load();
+        pending.set(fullKey, { load: task, schema: definition.schema });
+        try {
+          return await task;
+        } finally {
+          if (pending.get(fullKey)?.load === task) pending.delete(fullKey);
+        }
       },
       set: async value => {
+        this.pending?.delete(fullKey);
         await write(value);
       },
       setIfMissing: async value => {
+        this.pending?.delete(fullKey);
         const parsed = await parseJsonWire(definition.schema, value, "value");
         if (!parsed.success) {
           throw new CacheEntryValidationError(label, parsed.reason);
@@ -470,6 +497,12 @@ export class CacheModel {
       cacheEntryPrefix(pluginId),
       `${CACHE_PREFIX}${pluginId}:`,
     ];
+
+    if (this.pending) {
+      for (const key of this.pending.keys()) {
+        if (key.startsWith(prefixes[0])) this.pending.delete(key);
+      }
+    }
 
     if (!this.client) {
       for (const prefix of prefixes) this.memory?.deleteByPrefix(prefix);
@@ -544,6 +577,11 @@ export class CacheModel {
    * @internal VitNode core infrastructure; plugins use `entry()`.
    */
   async releaseLock(key: string): Promise<void> {
+    if (this.memory) {
+      this.memory.releaseLock(key);
+
+      return;
+    }
     await this.removeKeys([this.systemKey(`lock:${key}`)]);
   }
 
@@ -600,7 +638,7 @@ export class CacheModel {
   ): Promise<void> {
     const fullKey = this.systemKey(key);
     if (strict) {
-      await this.putKey(fullKey, value, ttlSeconds);
+      await this.putKey(fullKey, value, ttlSeconds, true);
 
       return;
     }

@@ -52,7 +52,9 @@ export const feedLiveRoute = buildRoute({
       throw new HTTPException(500, { message: "Topics have no public API." });
     }
 
-    const rows = await service.findManyByIds([...new Set(parsed.data)]);
+    const rows = await service.findManyByIds([...new Set(parsed.data)], {
+      select: ["id", "publishedAt"],
+    });
     const ids = rows.map(row => row.id);
     const [stats, replies, headers] = await Promise.all([
       loadTopicStats(c, ids),

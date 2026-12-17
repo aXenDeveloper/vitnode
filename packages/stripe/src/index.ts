@@ -2,19 +2,23 @@ import type {
   PaymentCheckoutState,
   PaymentProviderApiPlugin,
 } from "@vitnode/api/lib/payments/provider";
+import type Stripe from "stripe";
 
 import {
   PaymentProviderError,
   PaymentWebhookVerificationError,
 } from "@vitnode/api/lib/payments/errors";
-import Stripe from "stripe";
 
 /**
  * The Stripe API version every request and webhook payload of this adapter is
  * pinned to: the version the installed `stripe` SDK was generated for. Select
  * the same version on the webhook endpoint in the Stripe Dashboard.
+ *
+ * This literal keeps the constant synchronous without evaluating the SDK at
+ * startup. A new SDK API version must pass review before the adapter builds.
  */
-export const STRIPE_API_VERSION = Stripe.API_VERSION;
+export const STRIPE_API_VERSION =
+  "2026-11-18.endive" satisfies typeof Stripe.API_VERSION;
 
 const THREE_DECIMAL_CURRENCIES = new Set(["bhd", "jod", "kwd", "omr", "tnd"]);
 const MAX_AMOUNT = 99_999_999;
@@ -26,9 +30,12 @@ const METADATA_PROVIDER_ID = "vitnode_provider_id";
 
 type Session = Stripe.Checkout.Session;
 
-const toProviderError = (error: unknown): PaymentProviderError => {
+const toProviderError = (
+  error: unknown,
+  sdk: typeof Stripe,
+): PaymentProviderError => {
   if (error instanceof PaymentProviderError) return error;
-  if (!(error instanceof Stripe.errors.StripeError)) {
+  if (!(error instanceof sdk.errors.StripeError)) {
     return new PaymentProviderError({
       code: "unknown",
       kind: "unavailable",
@@ -39,8 +46,8 @@ const toProviderError = (error: unknown): PaymentProviderError => {
   const message = `${error.type}${error.code ? ` (${error.code})` : ""}: ${error.message}`;
 
   if (
-    error instanceof Stripe.errors.StripeAuthenticationError ||
-    error instanceof Stripe.errors.StripePermissionError
+    error instanceof sdk.errors.StripeAuthenticationError ||
+    error instanceof sdk.errors.StripePermissionError
   ) {
     return new PaymentProviderError({
       code: "stripe_credentials",
@@ -50,7 +57,7 @@ const toProviderError = (error: unknown): PaymentProviderError => {
   }
 
   if (
-    error instanceof Stripe.errors.StripeIdempotencyError &&
+    error instanceof sdk.errors.StripeIdempotencyError &&
     error.statusCode !== 409 &&
     error.code !== "idempotency_key_in_use"
   ) {
@@ -62,7 +69,7 @@ const toProviderError = (error: unknown): PaymentProviderError => {
   }
 
   if (
-    error instanceof Stripe.errors.StripeInvalidRequestError &&
+    error instanceof sdk.errors.StripeInvalidRequestError &&
     error.statusCode !== 409 &&
     error.statusCode !== 429
   ) {
@@ -179,8 +186,8 @@ export const StripePaymentAdapter = ({
 
   const livemode = keyMatch[1] === "live";
   let client: Stripe | undefined;
-  const stripe = (): Stripe => {
-    client ??= new Stripe(secretKey, {
+  const stripe = (sdk: typeof Stripe): Stripe => {
+    client ??= new sdk(secretKey, {
       apiVersion: STRIPE_API_VERSION,
       appInfo: { name: "VitNode", url: "https://vitnode.com" },
       maxNetworkRetries: 2,
@@ -191,8 +198,9 @@ export const StripePaymentAdapter = ({
   };
 
   const retrieveCheckout = async (checkoutId: string) => {
+    const { default: sdk } = await import("stripe");
     try {
-      const session = await stripe().checkout.sessions.retrieve(checkoutId, {
+      const session = await stripe(sdk).checkout.sessions.retrieve(checkoutId, {
         expand: ["payment_intent"],
       });
       const paymentIntent =
@@ -202,7 +210,7 @@ export const StripePaymentAdapter = ({
 
       return stateOf(session, statusOf(session, paymentIntent));
     } catch (error) {
-      throw toProviderError(error);
+      throw toProviderError(error, sdk);
     }
   };
 
@@ -229,8 +237,9 @@ export const StripePaymentAdapter = ({
     },
 
     createCheckout: async args => {
+      const { default: sdk } = await import("stripe");
       try {
-        const session = await stripe().checkout.sessions.create(
+        const session = await stripe(sdk).checkout.sessions.create(
           {
             mode: "payment",
             line_items: [
@@ -275,23 +284,24 @@ export const StripePaymentAdapter = ({
           url: session.url ?? "",
         };
       } catch (error) {
-        throw toProviderError(error);
+        throw toProviderError(error, sdk);
       }
     },
 
     retrieveCheckout,
 
     expireCheckout: async checkoutId => {
+      const { default: sdk } = await import("stripe");
       try {
-        const session = await stripe().checkout.sessions.expire(checkoutId);
+        const session = await stripe(sdk).checkout.sessions.expire(checkoutId);
 
         return stateOf(session, statusOf(session, null));
       } catch (error) {
-        if (error instanceof Stripe.errors.StripeInvalidRequestError) {
+        if (error instanceof sdk.errors.StripeInvalidRequestError) {
           return await retrieveCheckout(checkoutId);
         }
 
-        throw toProviderError(error);
+        throw toProviderError(error, sdk);
       }
     },
 
@@ -305,7 +315,8 @@ export const StripePaymentAdapter = ({
 
       let event: Stripe.Event;
       try {
-        event = await Stripe.webhooks.constructEventAsync(
+        const { default: sdk } = await import("stripe");
+        event = await sdk.webhooks.constructEventAsync(
           body,
           signature,
           webhookSecret,

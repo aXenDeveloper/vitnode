@@ -50,13 +50,28 @@ bun run dev
 
 `dev` builds the CLI scripts and the plugins, then starts every app with Turborepo. Before any of them starts, Turborepo runs `db:prepare` in `apps/api` once, which generates and applies migrations and seeds the initial data. If you start `apps/web` on its own (`cd apps/web && bun run dev`), run `bun run --filter api db:prepare` first: the schema belongs to `apps/api`.
 
-Every package also starts `tsc --watch`, six TypeScript programs in this repository. If that is more memory than your machine has to spare, start without them:
+Choose the smallest set of package watchers that covers your edits. Every profile starts both apps. The first build still checks all packages, with up to two plugin builds running at once. If you edit an unwatched package, restart the profile or use `dev:all` to pick up the change.
+
+| Root command | Watched packages in addition to the apps |
+| --- | --- |
+| `bun run dev` or `bun run dev:core` | `@vitnode/core` and `@vitnode/api` |
+| `bun run dev:light` | None. Also skips TanStack Devtools and lets Vite discover heavy dependencies on demand. The first visit to an editor or chart may reload the page. |
+| `bun run dev:forum` or `bun run dev:blog` | Only the named plugin |
+| `bun run dev:all` | All six packages with dev scripts |
+| `bun run dev:check` | All six with continuous type checks |
+
+Except for `dev:check`, the repository defaults to [short declaration builds](/docs/dev/cli/dev#run-without-the-type-checker). Set `VITNODE_DEV_TYPECHECK=1` for continuous checks in a focused profile. Add `--dry-run` to inspect the task graph without building or connecting to Postgres.
+
+On macOS or Linux, compare peak memory during the same edits with these commands, one at a time.
 
 ```bash
-VITNODE_DEV_TYPECHECK=0 bun run dev
+bun run dev:memory -- bun run dev:light
+bun run dev:memory -- bun run dev:all
 ```
 
-The apps and the plugin rebuilds run as before. Type errors then come from your editor, `bun run build:plugins` and CI instead of the terminal. See [Run without the type checker](/docs/dev/cli/dev#run-without-the-type-checker).
+The monitor prints the temporary CSV path and samples once a second. It records process IDs, workspace names, roles and RSS. Summing RSS can count shared pages more than once. Compare steady state separately from the initial build.
+
+For API timings, run `VITNODE_DEV_TIMING=1 bun run dev` and inspect the `Server-Timing` response header on an API request. It reports elapsed handler time and the number of Drizzle queries made with the default `postgresDatabase` logger. SQL and parameter values stay private. This diagnostic is disabled in production.
 
 </Step>
 </Steps>
@@ -85,9 +100,14 @@ Open `http://localhost:3000` for the website, the AdminCP at `/admin` and the li
 
 ```bash
 bun run build:cloudflare
+bun run check:cloudflare     # verify static docs, module budget and Wrangler dry-run
 bun run preview:cloudflare   # local workerd, reads .dev.vars (copy .dev.vars.example)
 bun run deploy:cloudflare
 ```
+
+For marketing pages managed in code, `VITNODE_STATIC_MARKETING=1 bun run build:cloudflare` lets Cloudflare serve every localized marketing page directly. Use `VITNODE_STATIC_DOCS=1` for direct delivery of the documentation HTML too. Static HTML bypasses content negotiation, so Markdown clients must use the explicit `.md` URLs. Rebuild to change these pages. Leave both flags off when edits in AdminCP must take effect at runtime.
+
+For smaller database pools, set the Worker variable `VITNODE_WORKER_DB_MAX` to a string from `1` to `5` (default `5`). Compare latency under load because queries can queue behind a busy connection.
 
 Set `POSTGRES_URL`, `VITNODE_WEB_URL` and `CRON_SECRET` once with `npx wrangler secret put <NAME>`, plus the Supabase and Stripe keys the site uses. Leave `REDIS_URL` unset. Run migrations from your machine or CI with `bun run --filter api db:migrate` against the production database before each deploy. Images are stored as uploaded on Workers, because re-encoding needs `sharp`. [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare) explains the Worker itself.
 
@@ -106,6 +126,8 @@ Before opening a pull request, run what GitHub Actions runs, from the repository
 CI runs the build steps in that order, because the apps and tests read the built CLI and plugins. `bun run lint:fix` fixes formatting and most lint errors for you; run it before you commit.
 
 ## Docs for AI agents
+
+The Cloudflare build generates the text files, Markdown bodies, navigation tree and search data ahead of time. On first search, the browser loads the index in a Web Worker. It releases the worker after two idle minutes and falls back to the search endpoint when workers are unavailable.
 
 The documentation portal in `apps/web` speaks Markdown as well as HTML, so agents and LLM tools can read it without scraping:
 

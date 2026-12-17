@@ -6,6 +6,8 @@ import type { CacheClient, CacheConfig } from "../lib/cache";
 import type { PageCacheStorageKind } from "./config";
 
 import { createCacheClient } from "../lib/cache-client";
+import { WindowStore } from "../lib/cache-window";
+import { isWorkerdRuntime } from "../ws/runtime";
 
 /**
  * - `"soft"`: the content changed and a stale copy is acceptable for a moment.
@@ -41,12 +43,79 @@ export const PAGE_CACHE_CLOCK_SKEW_MS = 2_000;
 const MEMORY_ENTRIES_BYTES = 64 * 1024 * 1024;
 const MEMORY_TAGS_COUNT = 100_000;
 
-/** Per process: fast, but every instance has its own copy and a restart empties it. */
-export const createMemoryPageCacheStore = (): PageCacheStore => ({
-  entries: createMemoryStorage({ maxBytes: MEMORY_ENTRIES_BYTES }),
-  kind: "memory",
-  tags: createMemoryStorage({ maxSize: MEMORY_TAGS_COUNT }),
-});
+// ocache's memory TTL schedules a timer per entry. On workerd those timers
+// would belong to a request. Retain its byte accounting and LRU, but expire
+// entries on access. This store holds both HTML and the SEO sitemap cache.
+const workerEntries = (): StorageInterface => {
+  const storage = createMemoryStorage({ maxBytes: 8 * 1024 * 1024 });
+
+  return {
+    ...storage,
+    get: async <T>(key: string) => {
+      const entry = await storage.get<{ expiresAt: null | number; value: T }>(
+        key,
+      );
+
+      return entry && (entry.expiresAt === null || entry.expiresAt > Date.now())
+        ? entry.value
+        : null;
+    },
+    set: async (key, value, opts) =>
+      await storage.set(
+        key,
+        value == null
+          ? null
+          : {
+              expiresAt: opts?.ttl ? Date.now() + opts.ttl * 1000 : null,
+              value,
+            },
+      ),
+  };
+};
+
+// Never discard an individual hard invalidation to free space. On saturation
+// expire all older tagged renders (including those still running) together.
+const workerTags = (): StorageInterface => {
+  const fresh = () =>
+    new WindowStore<{ expiresAt: null | number; stamp: number }>();
+  let stamps = fresh();
+  let floor = 0;
+  let latest = 0;
+
+  return {
+    get: <T>(key: string) => {
+      const stamp = stamps.get(key, Date.now())?.stamp;
+
+      return (Math.max(floor, stamp ?? 0) || null) as null | T;
+    },
+    set: (key, value, opts) => {
+      if (value == null) {
+        stamps.delete(key);
+
+        return;
+      }
+      if (typeof value !== "number" || !Number.isFinite(value))
+        throw new TypeError("Expected an invalidation timestamp.");
+      const now = Date.now();
+      const expiresAt = opts?.ttl ? now + opts.ttl * 1000 : null;
+      latest = Math.max(latest, value);
+      if (!stamps.set(key, { expiresAt, stamp: value }, now)) {
+        floor = latest;
+        stamps = fresh();
+      }
+    },
+  };
+};
+
+/** Per process or Workers isolate. A restart empties it. */
+export const createMemoryPageCacheStore = (): PageCacheStore =>
+  isWorkerdRuntime()
+    ? { entries: workerEntries(), kind: "memory", tags: workerTags() }
+    : {
+        entries: createMemoryStorage({ maxBytes: MEMORY_ENTRIES_BYTES }),
+        kind: "memory",
+        tags: createMemoryStorage({ maxSize: MEMORY_TAGS_COUNT }),
+      };
 
 const REDIS_PREFIX = "vitnode:page-cache:";
 

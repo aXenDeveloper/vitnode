@@ -5,7 +5,32 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentDatabase } from "./service";
 
 import { core_content_views } from "../../database/content-views";
+import { isWorkerdRuntime } from "../../ws/runtime";
 import { contentIdKey } from "../ids";
+import { createViewBatcher } from "./view-batch";
+
+const batches = new WeakMap<
+  ContentDatabase,
+  ReturnType<typeof createViewBatcher>
+>();
+
+/** @internal Used after the beacon has passed the per-viewer checks. */
+export const recordContentView = async (
+  db: ContentDatabase,
+  record: { contentTypeId: string; itemId: ContentId },
+): Promise<number> => {
+  if (isWorkerdRuntime()) return await incrementContentViews(db, record);
+  let batch = batches.get(db);
+  if (!batch) {
+    batch = createViewBatcher();
+    batches.set(db, batch);
+  }
+  const key = JSON.stringify([
+    record.contentTypeId,
+    contentIdKey(record.itemId),
+  ]);
+  return await batch(key, async amount => await addViews(db, record, amount));
+};
 
 /**
  * Adds one view to a record and answers its new count, in one atomic upsert:
@@ -16,25 +41,33 @@ export const incrementContentViews = async (
   db: ContentDatabase,
   { contentTypeId, itemId }: { contentTypeId: string; itemId: ContentId },
 ): Promise<number> => {
+  return await addViews(db, { contentTypeId, itemId }, 1);
+};
+
+const addViews = async (
+  db: ContentDatabase,
+  { contentTypeId, itemId }: { contentTypeId: string; itemId: ContentId },
+  amount: number,
+): Promise<number> => {
   const now = new Date();
   const [row] = await db
     .insert(core_content_views)
     .values({
       contentTypeId,
       itemId: contentIdKey(itemId),
-      count: 1,
+      count: amount,
       updatedAt: now,
     })
     .onConflictDoUpdate({
       target: [core_content_views.contentTypeId, core_content_views.itemId],
       set: {
-        count: sql`${core_content_views.count} + 1`,
+        count: sql`${core_content_views.count} + ${amount}`,
         updatedAt: now,
       },
     })
     .returning({ count: core_content_views.count });
 
-  return row?.count ?? 1;
+  return row?.count ?? amount;
 };
 
 /**

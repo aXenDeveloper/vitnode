@@ -86,7 +86,7 @@ const loadBlogPost = async (
   const translations = page.metadata.hidden
     ? null
     : await loadAutoTranslateSnapshot(queryClient, {
-        items: [
+        items: () => [
           autoTranslateItem(
             blogPostContentType.id,
             page.item.id,

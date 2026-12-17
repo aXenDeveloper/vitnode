@@ -3,7 +3,8 @@ import { createServerFn } from '@tanstack/react-start'
 import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb'
 import { z } from 'zod'
 
-import { docsSectionTitle, loadDocsPageTreeIcons } from './icons.server'
+import { DOCS_PAGE_TREE_PATH } from './asset-path'
+import { docsSectionTitle, readDocsPageTree } from './icons.server'
 import { docsGithubUrl, encodeMarkdownUrl } from './shared'
 import { source } from './source.server'
 
@@ -57,14 +58,19 @@ export const getDocsPage = createServerFn({ method: 'GET' })
 
 export type DocsPageData = Awaited<ReturnType<typeof getDocsPage>>
 
-export const getDocsPageTree = createServerFn({ method: 'GET' }).handler(
-  async () => {
-    const tree = source.getPageTree()
-    const [pageTree, icons] = await Promise.all([
-      source.serializePageTree(tree),
-      loadDocsPageTreeIcons(tree),
-    ])
-
-    return { icons, pageTree }
-  },
+const getServerPageTree = createServerFn({ method: 'GET' }).handler(
+  async () => await readDocsPageTree(),
 )
+
+// Client navigations can use the static asset without invoking a Worker.
+export const getDocsPageTree = async (): Promise<
+  Awaited<ReturnType<typeof getServerPageTree>>
+> => {
+  if (import.meta.env.SSR || import.meta.env.DEV)
+    return await getServerPageTree()
+
+  const response = await fetch(DOCS_PAGE_TREE_PATH)
+  if (!response.ok) throw new Error('Docs navigation unavailable')
+
+  return await response.json()
+}

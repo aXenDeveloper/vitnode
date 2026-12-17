@@ -17,7 +17,7 @@ export const prerenderedPagePath = (route: string): string => {
 
 /**
  * Lets prerendered pages follow the menus published in AdminCP → System →
- * Navigation and the settings saved in AdminCP → System → General. Every
+ * Navigation and the settings saved in AdminCP → System → General. By default, every
  * prerendered HTML file is written under {@link PRERENDERED_PAGES_DIR}
  * instead of its page URL, so static serving no longer answers the page on
  * its own, and the page → file map goes into the server bundle. The
@@ -26,9 +26,12 @@ export const prerenderedPagePath = (route: string): string => {
  * server render with the published values, stored and expired on every save -
  * once either is published. Works on Node and on Cloudflare Workers.
  */
-export const vitNodePrerenderedPagesNitroModule: NitroModule = {
+export const vitNodePrerenderedPagesNitroModule = (
+  staticPaths: readonly string[] = [],
+): NitroModule => ({
   name: "vitnode:prerendered-pages",
   setup: nitro => {
+    const immutable = new Set(staticPaths.map(prerenderedPagePath));
     const pages: Record<string, string> = {};
     // Read when the server is bundled, which Nitro does after prerendering,
     // so the final bundle sees every page; the prerenderer sees none.
@@ -49,9 +52,12 @@ export const vitNodePrerenderedPagesNitroModule: NitroModule = {
       if (!route.contentType?.includes("text/html")) return;
       if (route.fileName.startsWith(`${PRERENDERED_PAGES_DIR}/`)) return;
 
+      // Explicitly static pages keep their public filename. They can be
+      // served without loading the Worker or looking up site settings.
+      if (immutable.has(prerenderedPagePath(route.route))) return;
       const fileName = `${PRERENDERED_PAGES_DIR}${route.fileName}`;
       pages[prerenderedPagePath(route.route)] = fileName;
       route.fileName = fileName;
     });
   },
-};
+});

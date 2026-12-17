@@ -19,7 +19,7 @@ import {
   forumTopicPinnedEvent,
   forumTopicUnpinnedEvent,
 } from "@/api/event-definitions";
-import { invalidateForumStats } from "@/api/lib/stats-cache";
+import { invalidateForumPins } from "@/api/lib/stats-cache";
 import { forum_topic_pins } from "@/database/pins";
 import { topicContent } from "@/database/topics";
 import { manifest } from "@/manifest.gen";
@@ -158,9 +158,9 @@ export const updateTopicPinRoute = buildRoute({
           .where(eq(forum_topic_pins.topicId, id));
       }
 
-      // Feed rankings are read under the stats generation, and shared feed
+      // Only feeds that include this forum rank its pins. Shared feed
       // pages are tagged with the topics' public list.
-      await invalidateForumStats(c);
+      await invalidateForumPins(c, access.forumId);
       await invalidatePageCacheTags(
         [contentPublicListTag(topicContent.definition.id)],
         { mode: "soft" },

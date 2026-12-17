@@ -133,15 +133,19 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
   elementRef: (element: Element | null) => void;
 } => {
   const context = useAutoTranslateContext();
+  // Shared HTML and disabled sites render originals. Defer rich-text hashing
+  // and classification until the viewer's settings actually enable them.
+  const enabled = context?.settings.enabled === true;
+  const activeFields = enabled ? fields : {};
   // Hashing is not free, so fingerprints are kept from the previous render and
   // recomputed (during render, React's "previous render" pattern) only for
   // fields whose value or locale changed.
   const [cached, setCached] = React.useState(() =>
-    fingerprintFields(fields, recordLocale),
+    fingerprintFields(activeFields, recordLocale),
   );
   let fingerprints = cached;
-  if (!isFingerprintCurrent(cached, fields, recordLocale)) {
-    fingerprints = fingerprintFields(fields, recordLocale, cached);
+  if (!isFingerprintCurrent(cached, activeFields, recordLocale)) {
+    fingerprints = fingerprintFields(activeFields, recordLocale, cached);
     setCached(fingerprints);
   }
   const signature = fingerprints.entries
@@ -150,11 +154,17 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
   const target = React.useMemo<AutoTranslateItemRequest>(
     () => ({
       contentTypeId,
-      fields: signature.split("|").map(entry => {
-        const at = entry.lastIndexOf(":");
+      fields:
+        signature === ""
+          ? []
+          : signature.split("|").map(entry => {
+              const at = entry.lastIndexOf(":");
 
-        return { fingerprint: entry.slice(at + 1), name: entry.slice(0, at) };
-      }),
+              return {
+                fingerprint: entry.slice(at + 1),
+                name: entry.slice(0, at),
+              };
+            }),
       id,
     }),
     [contentTypeId, id, signature],
@@ -167,23 +177,30 @@ export const useAutoTranslation = <TFields extends Record<string, unknown>>({
     context?.store.getVersion ?? zero,
   );
 
-  React.useEffect(() => context?.register(target), [context, target]);
+  React.useEffect(
+    () => (enabled ? context?.register(target) : undefined),
+    [context, enabled, target],
+  );
 
   const [element, setElement] = React.useState<Element | null>(null);
   React.useEffect(
-    () => (element && context ? context.observe(element, item) : undefined),
-    [context, element, item],
+    () =>
+      enabled && element && context
+        ? context.observe(element, item)
+        : undefined,
+    [context, element, enabled, item],
   );
 
   const translatable = React.useMemo(
     () =>
+      enabled &&
       Object.values(fields).some(
         value =>
           classifyTranslatableText(autoTranslateSource(value).plain).kind !==
           "hard_skip",
       ),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- recomputed when the text changes
-    [signature],
+    [enabled, signature],
   );
 
   if (!context?.settings.enabled) {

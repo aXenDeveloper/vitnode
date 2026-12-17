@@ -99,14 +99,12 @@ export const markTopicsReadRoute = buildRoute({
     if (!user) throw new HTTPException(401);
     const { ids } = c.req.valid("json");
     const service = topicContent.publicService?.(c);
-    if (!service?.findManyByIds) {
+    if (!service?.findReadableIds) {
       throw new HTTPException(500, { message: "Topics have no public API." });
     }
 
     // Read with the member's access: a topic they may not read is skipped.
-    const readable = (await service.findManyByIds([...new Set(ids)])).map(
-      row => row.id,
-    );
+    const readable = await service.findReadableIds([...new Set(ids)]);
     const counts = await countPublicComments(c, readable);
     const items = readable.map(id => ({ id, readCount: counts.get(id) ?? 0 }));
 

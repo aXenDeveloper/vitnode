@@ -9,9 +9,12 @@ interface DocsSearchSection {
   text: string
 }
 
+export type DocsSearchResult = SortedResult & { icon?: string }
+
 export interface DocsSearchPage {
   breadcrumbs: string[]
   description: string
+  icon?: string
   sections: DocsSearchSection[]
   title: string
   url: string
@@ -28,6 +31,7 @@ interface PageHit {
   sections: DocsSearchSection[]
 }
 
+const MAX_QUERY_LENGTH = 100
 const MAX_PAGES = 10
 const MAX_SECTIONS_PER_PAGE = 3
 const MAX_TERMS = 8
@@ -127,8 +131,9 @@ const matchPage = (
  */
 export const searchDocsPages = (
   pages: readonly DocsSearchPage[],
-  query: string,
-): SortedResult[] => {
+  input: string,
+): DocsSearchResult[] => {
+  const query = input.trim().slice(0, MAX_QUERY_LENGTH)
   const terms = toTerms(query)
   if (terms.length === 0) return []
   const phrase = toTerm(query.trim())
@@ -137,10 +142,11 @@ export const searchDocsPages = (
     .flatMap((page) => matchPage(page, terms, phrase) ?? [])
     .sort((a, b) => b.score - a.score)
     .slice(0, MAX_PAGES)
-    .flatMap(({ page, sections }): SortedResult[] => [
+    .flatMap(({ page, sections }): DocsSearchResult[] => [
       {
         breadcrumbs: page.breadcrumbs,
         content: page.title,
+        icon: page.icon,
         id: page.url,
         type: 'page',
         url: page.url,
