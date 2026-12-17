@@ -8,7 +8,7 @@
     "build": "bun --bun vitnode build",
     "build:cloudflare": "NITRO_PRESET=cloudflare-module VITNODE_WEB_URL=${VITNODE_WEB_URL:-https://vitnode.com} vitnode build",
     "preview": "vite preview",
-    "preview:cloudflare": "wrangler dev",
+    "preview:cloudflare": "wrangler dev --bundle",
     "check:cloudflare": "wrangler deploy --dry-run --outdir .output/wrangler-dry-run",
     "deploy:cloudflare": "wrangler deploy",
     "lint": "oxlint --type-aware",

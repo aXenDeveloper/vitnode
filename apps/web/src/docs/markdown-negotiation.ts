@@ -2,11 +2,17 @@ import { redirect } from '@tanstack/react-router'
 import { createMiddleware } from '@tanstack/react-start'
 import { isMarkdownPreferred } from 'fumadocs-core/negotiation'
 
-import { DOCS_ROUTE, DOCS_SEARCH_PATH, encodeMarkdownUrl } from './shared'
+import {
+  DOCS_ROUTE,
+  DOCS_SEARCH_DATA_PATH,
+  DOCS_SEARCH_PATH,
+  encodeMarkdownUrl,
+} from './shared'
 
 const isDocsPagePathname = (pathname: string): boolean =>
   (pathname === DOCS_ROUTE || pathname.startsWith(`${DOCS_ROUTE}/`)) &&
   pathname !== DOCS_SEARCH_PATH &&
+  pathname !== DOCS_SEARCH_DATA_PATH &&
   !pathname.endsWith('.md')
 
 export const markdownNegotiationMiddleware = createMiddleware().server(

@@ -15,7 +15,13 @@ const docsPathFromFile = (file: string): string => {
   return [DOCS_ROUTE, ...slugs].join('/')
 }
 
-export const docsPrerenderPaths = (): string[] =>
-  globSync('**/*.mdx', { cwd: DOCS_CONTENT_DIRECTORY })
+// `DOCS_SEARCH_DATA_PATH`, which the docs search on Cloudflare Workers reads.
+// `shared.ts` needs Vite's `import.meta.env`, so Node cannot import it here.
+const DOCS_SEARCH_DATA = `${DOCS_ROUTE}/search-data.json`
+
+export const docsPrerenderPaths = (): string[] => [
+  ...globSync('**/*.mdx', { cwd: DOCS_CONTENT_DIRECTORY })
     .map(docsPathFromFile)
-    .filter((path) => path !== DOCS_ROUTE)
+    .filter((path) => path !== DOCS_ROUTE),
+  DOCS_SEARCH_DATA,
+]

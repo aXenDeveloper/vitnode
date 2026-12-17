@@ -12,6 +12,8 @@ import {
 
 import type { CacheClient } from "@/lib/cache";
 
+import { isWorkerdRuntime } from "@/ws/runtime";
+
 import { CONFIG } from "../lib/config";
 import {
   RATE_LIMITER_KEY_PREFIXES,
@@ -21,6 +23,7 @@ import {
   resolveRateLimiterConfig,
   usesLegacyRateLimiterOptions,
 } from "./rate-limiter-config";
+import { RateLimiterWorkerMemory } from "./rate-limiter-worker-memory";
 
 export const createRateLimiter = ({
   keyPrefix,
@@ -46,10 +49,9 @@ export const createRateLimiter = ({
     });
   }
 
-  return new RateLimiterMemory({
-    keyPrefix,
-    ...options,
-  });
+  return isWorkerdRuntime()
+    ? new RateLimiterWorkerMemory({ keyPrefix, ...options })
+    : new RateLimiterMemory({ keyPrefix, ...options });
 };
 
 export const rateLimitKey = (ipAddress: string): string => {
