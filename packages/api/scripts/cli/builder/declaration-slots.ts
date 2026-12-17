@@ -83,32 +83,37 @@ export const withDeclarationSlot = async (
   const candidate = join(directory, marker);
   mkdirSync(candidate, { recursive: true });
   writeFileSync(join(candidate, marker), "");
-  let claimed = candidate;
+  const tryClaim = () => {
+    for (let index = 0; index < count; index += 1) {
+      const slot = join(directory, String(index));
+      if (occupied(slot)) continue;
+      try {
+        renameSync(candidate, slot);
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (
+          code === "EEXIST" ||
+          code === "ENOTEMPTY" ||
+          (code === "EPERM" && existsSync(slot))
+        )
+          continue;
+        throw error;
+      }
+      return slot;
+    }
+
+    return null;
+  };
+
+  let claimed: null | string = null;
   try {
     while (!closed()) {
-      for (let index = 0; index < count; index += 1) {
-        const slot = join(directory, String(index));
-        if (occupied(slot)) continue;
-        try {
-          renameSync(candidate, slot);
-        } catch (error) {
-          const code = (error as NodeJS.ErrnoException).code;
-          if (
-            code === "EEXIST" ||
-            code === "ENOTEMPTY" ||
-            (code === "EPERM" && existsSync(slot))
-          )
-            continue;
-          throw error;
-        }
-        claimed = slot;
-        await compile();
-
-        return;
-      }
+      claimed = tryClaim();
+      if (claimed) break;
       await new Promise(resolve => setTimeout(resolve, 150));
     }
+    if (claimed) await compile();
   } finally {
-    release(claimed, marker);
+    release(claimed ?? candidate, marker);
   }
 };

@@ -662,24 +662,28 @@ export const watchDeclarations = ({
   const run = async () => {
     running = true;
     try {
-      do {
-        await withDeclarationSlot(
-          root,
-          () => closed,
-          async () => {
-            // Edits made while waiting are included in this compile. Only an
-            // edit after it starts can require a second pass.
-            clearTimeout(timer);
-            dirty = false;
-            await compile();
-          },
-        );
-      } while (dirty && !closed);
+      await withDeclarationSlot(
+        root,
+        () => closed,
+        async () => {
+          // Edits made while waiting are included in this compile. Only an
+          // edit after it starts can require a second pass.
+          clearTimeout(timer);
+          dirty = false;
+          await compile();
+        },
+      );
     } catch (error) {
       print("error", error instanceof Error ? error.message : String(error));
+
+      return;
     } finally {
       running = false;
     }
+
+    // Only the just-finished pass knows whether a save landed during emit.
+    // Rejoin the slot queue once, coalescing any further saves while waiting.
+    if (dirty && !closed) pending = run();
   };
 
   const schedule = () => {
