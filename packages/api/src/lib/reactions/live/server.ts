@@ -54,6 +54,8 @@ const logError = (message: string, error: unknown): void => {
 };
 
 const sendTo = (ws: WSContext, data: ReactionsLiveServerMessage): void => {
+  // The socket may close while a join or reauthorization reads the database.
+  if (ws.readyState >= 2) return;
   try {
     ws.send(JSON.stringify({ data, id: reactionsLiveChannel.id }));
   } catch {
@@ -288,13 +290,14 @@ export const createReactionsLiveServer = ({
     }
     if (rooms.size === 0) bySocket.delete(ws);
 
+    if (joined.length > 0) startSweeper();
+
     // Only after the join so no change can fall between snapshot and
     // subscription. A missing stamp makes the browser reconcile over HTTP.
     const ids = message.ids.filter(id => readable.has(id));
     const versions = await readReactionVersions(c.get("db"), target, ids).catch(
       () => undefined,
     );
-    if (ws.readyState >= 2) return;
     sendTo(ws, {
       clientId: message.clientId,
       refused,
@@ -304,7 +307,6 @@ export const createReactionsLiveServer = ({
       rooms: joined,
       type: "joined",
     });
-    if (joined.length > 0) startSweeper();
   };
 
   return {
