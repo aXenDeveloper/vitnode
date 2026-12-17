@@ -603,6 +603,12 @@ describe("preload", () => {
       [false, false, false, undefined],
     ],
     [
+      "inherits the preload strategy and accepts an override",
+      { preload: "assets" },
+      { preload: "partial" },
+      ["assets", "partial", "assets", undefined],
+    ],
+    [
       "lets a route inside the layout turn it back on",
       { preload: false },
       { preload: true },
@@ -625,16 +631,19 @@ describe("preload", () => {
     );
   });
 
-  it.each(["intent", 0, null])("refuses %j, which is not a boolean", value => {
-    expect(
-      thrownBy(() =>
-        flatten(
-          page(
-            "/catalog",
-            withExtra({ component: lazyPage() }, { preload: value }),
+  it.each(["intent", 0, null])(
+    "refuses an unknown preload policy %j",
+    value => {
+      expect(
+        thrownBy(() =>
+          flatten(
+            page(
+              "/catalog",
+              withExtra({ component: lazyPage() }, { preload: value }),
+            ),
           ),
-        ),
-      ).code,
-    ).toBe("invalid-preload");
-  });
+        ).code,
+      ).toBe("invalid-preload");
+    },
+  );
 });

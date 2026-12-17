@@ -74,6 +74,7 @@ export const routes = definePluginRoutes([
 
   page("/forum/topics/:slug", {
     cache: PUBLIC_CACHE,
+    preload: "assets",
     component: lazy(() => import("./pages/topic-page")),
     messages: [
       "@vitnode/forum.forums",

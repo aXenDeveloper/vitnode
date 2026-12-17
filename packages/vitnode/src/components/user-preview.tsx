@@ -100,7 +100,6 @@ const UserPreviewHoverCard = ({
       delay={400}
       handle={handle ?? undefined}
       onFocus={warmPreview}
-      onPointerEnter={warmPreview}
       payload={{ nameCode }}
       render={
         <Link
@@ -109,6 +108,7 @@ const UserPreviewHoverCard = ({
             "focus-visible:ring-ring/50 rounded-sm outline-none focus-visible:ring-3",
             className,
           )}
+          preload={false}
           style={style}
           tabIndex={decorative ? -1 : undefined}
           title={title}

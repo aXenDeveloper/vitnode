@@ -8,13 +8,13 @@ VitNode starts loading a page when a visitor rests the pointer on a link to it, 
 
 ## What a preload does
 
-A preload runs the destination route the same way a navigation does, without showing it:
+By default the router prepares the destination in three steps.
 
-1. Downloads the route's JavaScript chunk.
-2. Runs its guard, such as `requires: 'authenticated'`.
-3. Runs its loader, including your module's `load` function.
+1. It checks the guard, such as `requires: 'authenticated'`.
+2. It downloads the route's JavaScript chunk.
+3. It runs the loader, including your module's `load` function.
 
-Step 3 is what reaches your API. A forum list with 50 links can send many `GET` requests if a visitor sweeps across it, and each one counts against the [read budget](/docs/dev/advanced/rate-limiter#how-the-budgets-work) of the rate limiter.
+A full loader can make several API requests per link. Each request counts against the [read budget](/docs/dev/advanced/rate-limiter#how-the-budgets-work). The forum topic route uses `assets` so resting on a title loads the code without fetching comments, permissions or reactions.
 
 ## When a link preloads
 
@@ -23,7 +23,7 @@ The app's router sets the defaults in `src/router.tsx`:
 ```tsx title="apps/web/src/router.tsx"
 const router = createTanStackRouter({
   defaultPreload: 'intent',
-  defaultPreloadDelay: 75,
+  defaultPreloadDelay: 250,
   defaultPreloadStaleTime: 0,
   // ...
 })
@@ -31,12 +31,12 @@ const router = createTanStackRouter({
 
 | Visitor action                      | Result                                   |
 | ----------------------------------- | ---------------------------------------- |
-| Hover or focus a link for 75 ms     | The destination preloads once            |
-| Pass over a link in less than 75 ms | Nothing is loaded                        |
+| Hover or focus a link for 250 ms     | The destination preloads once            |
+| Pass over a link in less than 250 ms | Nothing is loaded                        |
 | Touch a link on a phone             | The destination preloads at once         |
-| Click before 75 ms                  | The page loads normally, with no preload |
+| Click before 250 ms                  | The page loads normally, with no preload |
 
-`defaultPreloadStaleTime: 0` hands freshness to TanStack Query instead of the router. The router reruns the loader for every preload and again on the click, and the loader answers from the query cache. That is why the next section matters.
+`defaultPreloadStaleTime: 0` hands freshness to TanStack Query instead of the router. For a full preload the loader runs on hover and again on click. Both calls can use the same cached query. That is why the next section matters.
 
 ## Make repeat preloads free
 
@@ -67,37 +67,51 @@ export const route = defineRoute({
 
 A `load` that calls `fetcher` directly sends a new request on every hover and again on the click. Pick a `staleTime` per query: a minute is fine for a public article, a few seconds for a busy list, and data that changes after a write needs its key invalidated by that write. [Cache app data](/docs/dev/cache/app) covers keys, invalidation and per-user data.
 
-## Turn off preloading for a route
+## Choose a preload strategy
 
-Set `preload: false` on a `page()`, `index()` or `layout()` when its loader is expensive or the visitor rarely opens it:
+Set `preload` on a `page()`, `index()` or `layout()`. A child inherits the nearest layout's setting unless it declares its own.
+
+| Value | Work done for this route on intent |
+| --- | --- |
+| `'none'` | Wait for navigation to download the page module and run the loader. |
+| `'assets'` or `false` | Download the page module only. |
+| `'partial'` | Download the module and call its optional `prefetch` hook. |
+| `'full'` or `true` | Download the module, load messages and run `load`. This is the default. |
+
+All four strategies leave route guards in place. A guard may read the session. Parent layouts follow their own policy. An unsupported value stops the build with an `invalid-preload` error.
+
+Use `partial` for a page with one frequently reused query and several expensive sections.
 
 ```ts title="plugins/site-notes/src/routes.ts"
 import { definePluginRoutes, lazy, page } from '@vitnode/core/routing'
 
 export const routes = definePluginRoutes([
-  page('/notes/:slug/history', {
-    component: lazy(() => import('./pages/note-history-page')),
-    preload: false, // [!code ++]
+  page('/notes/:slug', {
+    component: lazy(() => import('./pages/note-page')),
+    preload: 'partial',
   }),
 ])
 ```
 
-A hover then skips the route's loader: its `load` and the loading of its `messages`. The click still runs everything.
+In the page example above, replace the `route` declaration with the following code. The hook receives `context` and `params` after the guard succeeds. Use the same query key in both functions so a click can reuse a pending or fresh read.
 
-| Value    | Effect                                                                        |
-| -------- | ----------------------------------------------------------------------------- |
-| left out | Uses the nearest parent `layout()` that sets it, otherwise the app's defaults |
-| `false`  | A preload skips this route's loader                                           |
-| `true`   | Turns preloading back on under a `layout()` that set `false`                  |
+```ts title="plugins/site-notes/src/pages/note-page.tsx"
+export const route = defineRoute({
+  prefetch: async ({ context, params }) => {
+    await context.queryClient.query(noteQuery(params.slug))
+  },
+  load: async ({ context, params }) =>
+    await context.queryClient.query(noteQuery(params.slug)),
+})
+```
 
-<Callout type="info" title="The guard still runs">
-  `preload: false` skips only the loader. A preload still downloads the route's
-  chunk and still runs its `requires` guard, which reads the session from the
-  query cache. A real navigation always runs the guard and the loader, so
-  protected pages stay protected.
-</Callout>
+Only `load` supplies the page's `loaderData`. If you omit `prefetch`, a partial preload behaves like `assets`. Keep both functions read-only. Count views after navigation.
 
-Any value other than `true` or `false` stops the build with an `invalid-preload` route error.
+To verify a policy, open the browser's Network tab, rest the pointer on a link for at least 250 ms, then click it. With `assets`, the destination's data requests should start only after the click. With `partial`, check that the click reuses the warmed query.
+
+## Turn off preloading for a route
+
+For an infrequently used page, set `preload: 'none'` on its `page()` declaration. To keep the page code ready but skip the full loader, use `preload: 'assets'` or the existing `preload: false`.
 
 ## Turn off preloading for one link
 
@@ -119,9 +133,7 @@ const ExportLink = () => (
 
 - The loader is slow or expensive, such as a report, a search or an export.
 - The page is rarely opened from the link, such as an edit or history page.
-- The loader writes something or counts a view. A loader should only read, but a preload would count a visit nobody made.
-
-Keep it on for ordinary reading pages. One cached preload makes the click feel instant and costs nothing on the second hover.
+- A profile link already opens a preview card. Use `preload={false}` on the link so viewing the card does not also load the profile page.
 
 ## Related
 

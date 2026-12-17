@@ -46,6 +46,7 @@ A route that did not declare `requires` or `area: 'admin'` cannot ask for `auth`
 
 | Name          | Type                                                    | Description                                                                                                  |
 | :------------ | :------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- |
+| `prefetch`    | `({ context, params }) => void \| Promise<void>`        | Warms selected queries on a [partial preload](/docs/dev/routing/preloading#choose-a-preload-strategy). |
 | `load`        | `(args) => TData \| Promise<TData>`                     | Runs before the page renders, on the server for the first visit and in the browser after. Its result is `loaderData`. |
 | `head`        | `(args) => PluginRouteHead`                             | Builds the page's `<title>` and meta tags. Runs after `load`.                                                |
 | `breadcrumb`  | component, `{ group }`, `false` or `null`               | The page's crumb in the breadcrumb trail. See [Breadcrumbs](/docs/dev/routing/breadcrumbs).                  |

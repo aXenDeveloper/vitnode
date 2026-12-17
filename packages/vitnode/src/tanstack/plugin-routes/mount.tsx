@@ -13,6 +13,7 @@ import type { PluginRouteArea } from "@/routing";
 import { PLUGIN_ROUTE_AREAS } from "@/routing";
 
 import type { RouteHeadOptions, RouteHeadResult } from "../metadata";
+import type { PluginRouteGuardArgs } from "./guard";
 import type { PluginRouteLoaderData } from "./loader-data";
 import type { PluginRouteSpec } from "./specs";
 
@@ -69,6 +70,42 @@ export interface PluginRoutesMountOptions {
   pageHead?: PluginRoutePageHead;
 }
 
+// Keep the host's private fields out of both load and prefetch. The shell
+// or route guard contributes adminAccess and auth only when applicable.
+const routeLoadContext = (context: PluginRouteRuntimeContext) => ({
+  ...(context.adminAccess === undefined
+    ? {}
+    : { adminAccess: context.adminAccess }),
+  ...(context.auth === undefined ? {} : { auth: context.auth }),
+  locale: context.locale,
+  queryClient: context.queryClient,
+});
+
+// Keep partial reads outside the loader. The router can share an in-flight
+// loader with a click, but a prefetch never yields renderable page data.
+const pluginRouteBeforeLoad = (spec: PluginRouteSpec) => {
+  const guard = pluginRouteGuard(spec.route.requires);
+  if (spec.route.preload !== "partial") return guard;
+
+  return async (
+    args: PluginRouteGuardArgs & {
+      context: PluginRouteRuntimeContext;
+      params: Readonly<Record<string, string>>;
+      preload: boolean;
+    },
+  ) => {
+    const guarded = await guard?.(args);
+    if (args.preload) {
+      const { route } = await spec.module();
+      await route.prefetch?.({
+        context: routeLoadContext({ ...args.context, ...guarded }),
+        params: args.params,
+      });
+    }
+    return guarded;
+  };
+};
+
 const pluginRouteHead =
   (spec: PluginRouteSpec, pageHead: PluginRoutePageHead) =>
   async ({
@@ -78,9 +115,12 @@ const pluginRouteHead =
   }: {
     loaderData?: unknown;
     /** The router hands `head` the match, and a match carries its context. */
-    match: { context: PluginRouteRuntimeContext };
+    match: { context: PluginRouteRuntimeContext; status?: string };
     params: Readonly<Record<string, string>>;
   }): Promise<Partial<RouteHeadResult>> => {
+    // A skipped loader leaves a pending match. Asking its head for translations
+    // would still download the module and messages on a hover.
+    if (match.status === "pending") return {};
     const { route } = await spec.module();
 
     if (!route.head) return {};
@@ -136,27 +176,9 @@ const pluginRouteLoader =
 
     return {
       data: route.load
-        ? // Projected, never forwarded. `context` here is the host's, and handing
-          // it over whole would make every field on it public API by accident -
-          // compiling today and arriving `undefined` on a host that has no such
-          // field. What crosses the boundary is the four fields below and
-          // nothing else, which is what `RouteLoadContext` and its two narrower
-          // spellings describe.
-          //
-          // `auth` and `adminAccess` are copied across only when the host put
-          // them there, so a route that declared neither `requires` nor the
-          // `admin` area cannot observe one - and the type it is authored
-          // against says the same.
-          await route.load({
+        ? await route.load({
             t,
-            context: {
-              ...(context.adminAccess === undefined
-                ? {}
-                : { adminAccess: context.adminAccess }),
-              ...(context.auth === undefined ? {} : { auth: context.auth }),
-              locale: context.locale,
-              queryClient: context.queryClient,
-            },
+            context: routeLoadContext(context),
             params,
             search,
           })
@@ -198,15 +220,21 @@ const pluginRouteOptions = (
   spec: PluginRouteSpec,
   pageHead: PluginRoutePageHead,
 ) => {
-  const beforeLoad = pluginRouteGuard(spec.route.requires);
+  const beforeLoad = pluginRouteBeforeLoad(spec);
+  const policy = spec.route.preload;
+  const Page = lazyRouteComponent(async () => ({
+    default: (spec.route.kind === "layout"
+      ? pluginLayoutComponent
+      : pluginPageComponent)(await spec.module(), spec.namespaces),
+  }));
 
   return {
     ...(beforeLoad ? { beforeLoad } : {}),
 
     ...(spec.validateSearch ? { validateSearch: spec.validateSearch } : {}),
-    ...(spec.route.preload === undefined
+    ...(policy === undefined
       ? {}
-      : { preload: spec.route.preload }),
+      : { preload: policy === true || policy === "full" }),
     // Absent rather than `undefined`, so a route that declares none leaves the
     // router's own `defaultPendingComponent` in place instead of overriding it
     // with nothing.
@@ -214,11 +242,9 @@ const pluginRouteOptions = (
       ? { pendingComponent: spec.pendingComponent }
       : {}),
     notFoundComponent: pluginRouteNotFound(spec),
-    component: lazyRouteComponent(async () => ({
-      default: (spec.route.kind === "layout"
-        ? pluginLayoutComponent
-        : pluginPageComponent)(await spec.module(), spec.namespaces),
-    })),
+    // TanStack still calls a lazy component's preload method when its
+    // loader is disabled. A plain wrapper defers that import until navigation.
+    component: policy === "none" ? () => <Page /> : Page,
     head: pluginRouteHead(spec, pageHead),
     loader: pluginRouteLoader(spec),
 

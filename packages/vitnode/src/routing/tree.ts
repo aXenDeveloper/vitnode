@@ -2,6 +2,7 @@ import type { PageCacheSetting } from "@vitnode/api/page-cache/policy";
 import type {
   PluginRouteArea,
   PluginRouteKind,
+  PluginRoutePreload,
   PluginRouteRequirement,
 } from "@vitnode/api/routing/types";
 
@@ -70,10 +71,12 @@ interface PluginRouteDeclarationShared<TModule> {
    */
   pendingComponent?: React.FunctionComponent;
   /**
-   * `false` stops hovering a link from running this route's loader early.
-   * Children of a `layout()` inherit it.
+   * How much to warm on link intent. `"assets"` (or `false`) loads the page
+   * module. `"partial"` also calls the module's `prefetch` hook. `"full"` (or
+   * `true`) runs the full loader. `"none"` defers the module until navigation.
+   * Children inherit their layout's policy. Defaults to full loading.
    */
-  preload?: boolean;
+  preload?: PluginRoutePreload;
   /**
    * Who may open the route, checked before its chunk downloads:
    * `"authenticated"` redirects guests to `/login`, `"guest"` redirects
