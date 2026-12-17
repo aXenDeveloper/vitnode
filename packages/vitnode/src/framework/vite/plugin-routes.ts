@@ -828,13 +828,17 @@ export const vitNodePluginRoutes = (
     },
 
     configureServer: server => {
-      const watched = new Set<string>([configPath]);
+      let watched = new Set<string>([configPath]);
 
       const queue = createGenerationQueue(
         async () => {
           await writeGenerated(appRoot, options, files => {
-            files.forEach(file => watched.add(file));
-            server.watcher.add(files);
+            // The watcher is shared with Vite's module graph. Unwatching
+            // another plugin's inputs here would silently break its HMR.
+            const next = new Set([configPath, ...files]);
+            const added = [...next].filter(file => !watched.has(file));
+            watched = next;
+            if (added.length) server.watcher.add(added);
           });
         },
         error => {

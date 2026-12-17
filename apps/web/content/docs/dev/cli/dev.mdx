@@ -140,8 +140,10 @@ In PowerShell, run `$env:VITNODE_DEV_TYPECHECK = "0"` first, then `pnpm dev`. Th
 
 Type errors no longer appear in the terminal while you develop. Your editor still shows them, and `vitnode build` always type checks, so a build or CI run fails on an error either way. The option only affects plugin packages. Apps and API apps never started `tsc`.
 
+When type checking is off, the watcher waits 750 ms after an edit and limits declaration builds to two at a time across the workspace. Changes to a dependency's generated JavaScript or source maps do not start a declaration build. For a smaller memory budget, set `VITNODE_DEV_DECLARATION_JOBS=1`. Set `VITNODE_DEV_SOURCEMAPS=0` to skip package JavaScript source maps while watching. Neither setting changes the production build.
+
 <Callout type="info" title="Turborepo passes only the variables it knows">
-  A workspace created by `create-vitnode-app` lists `VITNODE_DEV_TYPECHECK` under `passThroughEnv` of the `dev` task in `turbo.json`. In an older workspace, add it there, or Turborepo does not hand the variable to the packages.
+  A workspace created by `create-vitnode-app` lists `VITNODE_DEV_TYPECHECK`, `VITNODE_DEV_DECLARATION_JOBS` and `VITNODE_DEV_SOURCEMAPS` under `passThroughEnv` of the `dev` task in `turbo.json`. In an older workspace, add them there, or Turborepo does not hand the variables to the packages.
 </Callout>
 
 ## Related

@@ -169,7 +169,13 @@ export const vitNodeOptimizeDeps = (): Plugin => ({
       },
       optimizeDeps: {
         include: [
-          ...vitNodeClientDepsInclude(root),
+          // Let Vite discover heavy editor, chart and admin dependencies on
+          // demand in small workspaces. A first visit may trigger a reload.
+          ...(process.env.VITNODE_DEV_PREBUNDLE === "minimal"
+            ? ["@tanstack/react-query", "use-intl", "zod"].map(specifier =>
+                includeThrough(root, PACKAGE_NAME, specifier),
+              )
+            : vitNodeClientDepsInclude(root)),
           ...tanStackRouterDepsInclude(root),
         ],
       },
