@@ -29,7 +29,7 @@ const NITRO_BEFORE_VITNODE = `[VitNode] Put vitnode() before nitro() in vite.con
  * @throws When the config has no `nitro()` plugin, or lists it before
  * `vitnode()`.
  */
-export const vitNodeNitro = (): Plugin => ({
+export const vitNodeNitro = (staticPaths?: readonly string[]): Plugin => ({
   apply: (_config, { isPreview }) => !isPreview,
   config: () => {
     const nitro: NitroPluginConfig = {
@@ -42,7 +42,7 @@ export const vitNodeNitro = (): Plugin => ({
         vitNodePrerenderGuard,
         vitNodeStaticManifestNitroGuard,
         // After the guard, so pages it fails are left where they are.
-        vitNodePrerenderedPagesNitroModule,
+        vitNodePrerenderedPagesNitroModule(staticPaths),
       ],
     };
 

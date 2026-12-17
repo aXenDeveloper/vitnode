@@ -16,7 +16,14 @@ import { vitNodeWebSocket } from "./websocket";
 
 /** Options of the {@link vitnode} Vite plugin. */
 export interface VitNodeViteOptions
-  extends VitNodeEnvOptions, VitNodePluginRoutesOptions {}
+  extends VitNodeEnvOptions, VitNodePluginRoutesOptions {
+  /**
+   * Exact public paths to serve directly as static assets after prerendering.
+   * Include each locale. Changes to AdminCP menus or general settings require
+   * a rebuild for these pages. Other pages keep runtime revalidation.
+   */
+  staticPrerenderPaths?: readonly string[];
+}
 
 /**
  * VitNode's Vite plugins for a TanStack Start app, in one call: environment
@@ -80,6 +87,6 @@ export const vitnode = (options: VitNodeViteOptions): Plugin[] => {
     vitNodeDevError(),
     vitNodeStaticManifestGuard({ appRoot }),
     vitNodeWebSocket({ webSocket }),
-    vitNodeNitro(),
+    vitNodeNitro(options.staticPrerenderPaths),
   ];
 };

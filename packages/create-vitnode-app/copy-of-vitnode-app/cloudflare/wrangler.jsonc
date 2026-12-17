@@ -7,6 +7,9 @@
   // `new_module_registry` compiles a module when it is first imported, which
   // keeps the app under the 128 MB memory limit of a Worker.
   "compatibility_flags": ["nodejs_compat", "new_module_registry"],
+  // Nitro minifies each module. Keep those lazy import boundaries on upload.
+  "no_bundle": true,
+  "upload_source_maps": false,
   "durable_objects": {
     "bindings": [
       // The realtime hub that owns every WebSocket. The binding name is fixed.

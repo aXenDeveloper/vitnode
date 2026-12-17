@@ -18,7 +18,7 @@ const config = defineConfig(({ command }) => ({
     // `vite build` makes one Cloudflare Worker: the site, the API and the
     // realtime hub, with `wrangler.jsonc` merged into its config. `vite dev`
     // stays on Node.
-    nitro(command === "build" ? { preset: "cloudflare-module" } : {}),
+    nitro(command === "build" ? { minify: true, preset: "cloudflare-module" } : {}),
     devtools(),
     tailwindcss(),
     tanstackStart(),
