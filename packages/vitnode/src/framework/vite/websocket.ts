@@ -3,6 +3,8 @@ import type { Plugin, UserConfig } from "vite";
 
 import { fileURLToPath } from "node:url";
 
+import { workerIconsNitroModule } from "./worker-icons";
+
 const WEBSOCKET_ROUTE = "/api/ws";
 const WEBSOCKET_ROUTE_MODULE = "@vitnode/core/ws/nitro-route";
 const CLOUDFLARE_MIDDLEWARE_MODULE =
@@ -78,7 +80,7 @@ const withCloudflareRealtime = (): UserConfig => {
     };
   } = {
     nitro: {
-      modules: [cloudflarePresetGuard],
+      modules: [cloudflarePresetGuard, workerIconsNitroModule],
       // Global, so it wraps every request in a Cloudflare scope; it answers
       // `/api/ws` upgrades itself by handing them to the hub. Nitro's own
       // WebSocket support stays off: one adapter per upgrade.
