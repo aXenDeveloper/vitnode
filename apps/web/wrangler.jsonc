@@ -4,16 +4,15 @@
   // `.wrangler/deploy/config.json`, and reads `.dev.vars` from this folder.
   "name": "vitnode-web",
   "compatibility_date": "2026-10-01",
-  "compatibility_flags": ["nodejs_compat"],
-  // Nitro uploads every module it wrote, including chunks nothing imports.
-  // Bundling from the entry keeps only what the Worker reaches, and minifying
-  // brings it under the Workers Paid size limit (10 MiB gzipped).
-  "no_bundle": false,
-  "minify": true,
-  // Server code that ships functions to the browser as source (the theme and
-  // scroll scripts) breaks under esbuild's name-keeping helper once minified.
-  "keep_names": false,
-  // The bundle's source maps are about 85 MB, above Cloudflare's 60 MiB limit.
+  // `new_module_registry` compiles a module when it is first imported. Without
+  // it, every isolate compiles the whole app (40 MB of it, mostly docs pages)
+  // before its first response and passes the 128 MB memory limit, so Cloudflare
+  // replaces it after each request and visitors get Error 1102.
+  "compatibility_flags": ["nodejs_compat", "new_module_registry"],
+  // Keep Nitro's modules separate: one bundled script would be compiled as a
+  // whole again. `vite.config.ts` minifies them.
+  "no_bundle": true,
+  // The source maps are about 85 MB, above Cloudflare's 60 MiB limit.
   "upload_source_maps": false,
   // Prerendered pages are `page/index.html`: serve them at `/page`, as Node
   // does, instead of redirecting to `/page/`.

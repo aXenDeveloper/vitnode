@@ -1,13 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { componentNameToIconName } from '@vitnode/core/lib/emoji-icon'
-import { createFromSource } from 'fumadocs-core/search/server'
 
+import { getDocsSearchPages } from '@/docs/search-data.server'
+import { searchDocsPages } from '@/docs/search-pages'
 import { DOCS_TEXT_CACHE_HEADERS, source } from '@/docs/source.server'
 
-// Built once per server: the index is the expensive part and only changes
-// with a build. Each query's results are computed per request, and the URL
-// carries the query, so a CDN keys its copy by it.
-const docsSearch = createFromSource(source, { language: 'english' })
+const MAX_QUERY_LENGTH = 100
 
 const pageIconOf = (url: string): string | undefined => {
   const icon = source.getPageByHref(url)?.page.data.icon
@@ -19,12 +17,17 @@ export const Route = createFileRoute('/docs/search')({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const query = new URL(request.url).searchParams.get('query')?.trim()
-        // The search throws on an empty query; nothing matches it anyway.
+        const url = new URL(request.url)
+        const query = url.searchParams.get('query')?.trim()
         if (!query) {
           return Response.json([], { headers: DOCS_TEXT_CACHE_HEADERS })
         }
-        const results = await docsSearch.search(query)
+        // Computed per request; the URL carries the query, so a CDN keys its
+        // copy by it.
+        const results = searchDocsPages(
+          await getDocsSearchPages(url.origin),
+          query.slice(0, MAX_QUERY_LENGTH),
+        )
 
         return Response.json(
           results.map((result) =>

@@ -17,6 +17,7 @@ import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MainIndexRouteImport } from './routes/_main/index'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as DocsSearchRouteImport } from './routes/docs.search'
+import { Route as DocsSearchDataDotjsonRouteImport } from './routes/docs.search-data[.]json'
 import { Route as DocsChar123Char125DotmdRouteImport } from './routes/docs.{$}[.]md'
 import { Route as DocsDocsIndexRouteImport } from './routes/_docs/docs.index'
 import { Route as DocsDocsSplatRouteImport } from './routes/_docs/docs.$'
@@ -61,6 +62,11 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
 const DocsSearchRoute = DocsSearchRouteImport.update({
   id: '/docs/search',
   path: '/docs/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsSearchDataDotjsonRoute = DocsSearchDataDotjsonRouteImport.update({
+  id: '/docs/search-data.json',
+  path: '/docs/search-data.json',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsChar123Char125DotmdRoute = DocsChar123Char125DotmdRouteImport.update({
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/llms.txt': typeof LlmsDottxtRoute
   '/api/$': typeof ApiSplatRoute
   '/docs/search': typeof DocsSearchRoute
+  '/docs/search-data.json': typeof DocsSearchDataDotjsonRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/docs/$': typeof DocsDocsSplatRoute
   '/plugins/$slug': typeof MainPluginsSlugRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/llms.txt': typeof LlmsDottxtRoute
   '/api/$': typeof ApiSplatRoute
   '/docs/search': typeof DocsSearchRoute
+  '/docs/search-data.json': typeof DocsSearchDataDotjsonRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/docs/$': typeof DocsDocsSplatRoute
   '/plugins/$slug': typeof MainPluginsSlugRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/llms.txt': typeof LlmsDottxtRoute
   '/api/$': typeof ApiSplatRoute
   '/docs/search': typeof DocsSearchRoute
+  '/docs/search-data.json': typeof DocsSearchDataDotjsonRoute
   '/docs/{$}.md': typeof DocsChar123Char125DotmdRoute
   '/_main/': typeof MainIndexRoute
   '/_docs/docs/$': typeof DocsDocsSplatRoute
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/api/$'
     | '/docs/search'
+    | '/docs/search-data.json'
     | '/docs/{$}.md'
     | '/docs/$'
     | '/plugins/$slug'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/api/$'
     | '/docs/search'
+    | '/docs/search-data.json'
     | '/docs/{$}.md'
     | '/docs/$'
     | '/plugins/$slug'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/api/$'
     | '/docs/search'
+    | '/docs/search-data.json'
     | '/docs/{$}.md'
     | '/_main/'
     | '/_docs/docs/$'
@@ -212,6 +224,7 @@ export interface RootRouteChildren {
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   ApiSplatRoute: typeof ApiSplatRoute
   DocsSearchRoute: typeof DocsSearchRoute
+  DocsSearchDataDotjsonRoute: typeof DocsSearchDataDotjsonRoute
   DocsChar123Char125DotmdRoute: typeof DocsChar123Char125DotmdRoute
 }
 
@@ -271,6 +284,13 @@ declare module '@tanstack/react-router' {
       path: '/docs/search'
       fullPath: '/docs/search'
       preLoaderRoute: typeof DocsSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs/search-data.json': {
+      id: '/docs/search-data.json'
+      path: '/docs/search-data.json'
+      fullPath: '/docs/search-data.json'
+      preLoaderRoute: typeof DocsSearchDataDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs/{$}.md': {
@@ -380,6 +400,7 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsDottxtRoute: LlmsDottxtRoute,
   ApiSplatRoute: ApiSplatRoute,
   DocsSearchRoute: DocsSearchRoute,
+  DocsSearchDataDotjsonRoute: DocsSearchDataDotjsonRoute,
   DocsChar123Char125DotmdRoute: DocsChar123Char125DotmdRoute,
 }
 export const routeTree = rootRouteImport

@@ -25,7 +25,7 @@ A VitNode **Single App** builds into one Cloudflare Worker: the site, the Hono A
 ## Before you begin
 
 - A Single App, the one layout `create-vitnode-app` offers for Workers.
-- Workers Paid. A VitNode Worker is above the 3 MiB limit of the Free plan; [Shrink the Worker](#shrink-the-worker) keeps it under the 10 MiB Paid limit.
+- Workers Paid. The Free plan lets you deploy, but it allows 10 ms of CPU per request and a VitNode page needs more, so visitors get Error 1102.
 - A PostgreSQL database that Cloudflare can reach over TCP. A Worker only trusts certificates from a public CA, so a provider such as Supabase needs [Hyperdrive](#connect-through-hyperdrive).
 - Wrangler 4 in the app:
 
@@ -84,7 +84,7 @@ Create `wrangler.jsonc` next to `vite.config.ts`. The build merges it into `.out
 {
   "name": "my-vitnode-app",
   "compatibility_date": "2026-10-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "new_module_registry"],
   "durable_objects": {
     "bindings": [
       { "name": "VITNODE_REALTIME", "class_name": "VitNodeRealtimeHub" },
@@ -95,7 +95,7 @@ Create `wrangler.jsonc` next to `vite.config.ts`. The build merges it into `.out
 }
 ```
 
-The binding name `VITNODE_REALTIME` is fixed. `nodejs_compat` provides `AsyncLocalStorage`, `process.env` and the Node APIs the Postgres driver uses. [Cloudflare WebSockets](/docs/dev/websocket/cloudflare#the-hub-configuration) explains the hub's settings.
+The binding name `VITNODE_REALTIME` is fixed. `nodejs_compat` provides `AsyncLocalStorage`, `process.env` and the Node APIs the Postgres driver uses. `new_module_registry` loads each part of the app when it is first needed, which [keeps the Worker under its memory limit](#stay-under-the-memory-limit). [Cloudflare WebSockets](/docs/dev/websocket/cloudflare#the-hub-configuration) explains the hub's settings.
 
 </Step>
 <Step>
@@ -245,18 +245,28 @@ npx wrangler dev
 
 Pass the binding's name as the second argument, `hyperdriveConnectionString(env, 'DATABASE')`, if you named it something else.
 
-## Shrink the Worker
+## Stay under the memory limit
 
-By default Wrangler uploads every module the build wrote, including chunks nothing imports, without minifying them. A large app, with many plugins or compiled docs, can pass the 10 MiB Paid limit that way. Let Wrangler bundle from the entry and minify:
+Cloudflare gives each copy of a Worker 128 MB of memory. A copy that goes over is replaced, so the next visitor waits for a cold start or gets Error 1102, "Worker exceeded resource limits". Two settings keep a large app under the limit:
 
 ```jsonc title="wrangler.jsonc (excerpt)"
-"no_bundle": false,
-"minify": true,
-"keep_names": false,
+"compatibility_flags": ["nodejs_compat", "new_module_registry"],
+"no_bundle": true,
 "upload_source_maps": false,
 ```
 
-The VitNode website went from 13.1 MiB to 6.6 MiB gzipped. Keep `keep_names` off: some server code sends functions to the browser as source text (the theme and scroll restoration scripts), and esbuild's name-keeping helper turns them into calls to a function the browser does not have, so every page the Worker renders fails with `n is not defined`. Turn `upload_source_maps` off too: a real deploy uploads the bundle's source maps unless told not to, and a large app's maps pass Cloudflare's 60 MiB limit (error `10021`), which a dry run does not check.
+- `new_module_registry` compiles a module when it is first imported, instead of compiling the whole app before the first response. It is on by default from compatibility date `2026-11-17`.
+- `no_bundle` keeps the modules separate. Bundled into one script, they are compiled as a whole again.
+
+On the VitNode website, a Worker that has just started went from 92 MB of memory to 4 MB.
+
+Cloudflare accepts up to 64 MiB of code, uncompressed. If your app is close to that, minify it in the build:
+
+```ts title="vite.config.ts (excerpt)"
+nitro({ preset: 'cloudflare-module', minify: true })
+```
+
+Turn `upload_source_maps` off for a large app: a real deploy uploads the source maps unless told not to, and they can pass Cloudflare's 60 MiB limit (error `10021`), which a dry run does not check.
 
 If the app prerenders pages, also set `"assets": { "html_handling": "drop-trailing-slash" }`. A prerendered page is written as `page/index.html`, and Cloudflare otherwise redirects `/page` to `/page/`.
 
@@ -269,14 +279,15 @@ With `npx wrangler dev` running, `http://localhost:8787/api/health/ready` answer
 | Symptom                                                                                                 | Cause and fix                                                                                                                                                                        |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | The Worker ignores `.dev.vars`, and the bindings table lists none of its variables                      | Wrangler ran with `--config .output/server/wrangler.json`. Run `wrangler dev` from the app's folder without it.                                                                      |
-| A Worker-rendered page fails with `n is not defined` in the browser                                     | The Worker is minified with `keep_names` on. Set `"keep_names": false`.                                                                                                              |
 | `CONNECTION_CLOSED` or `Cannot perform I/O on behalf of a different request` from the database          | The client was created once at module load. Use `scopedDatabase`.                                                                                                                    |
 | `TLS_HANDSHAKE_FAILED` from the database, and `/api/health/ready` answers `503`                         | The database's certificate is not signed by a public CA, as with Supabase. [Connect through Hyperdrive](#connect-through-hyperdrive).                                                |
 | Image uploads fail with "The image optimization library (sharp) failed to load"                         | Remove `storage.image` from the Worker's API config.                                                                                                                                 |
 | Deploy fails with `total sourcemap size is too large` (code `10021`)                                    | Set `"upload_source_maps": false` in `wrangler.jsonc`.                                                                                                                               |
 | Signed-in requests, such as `/api/@vitnode/core/users/session`, never answer while signed-out ones work | Queries pipelined through Hyperdrive. Set `max_pipeline: 1` on the Postgres connection, see [Give each request its own database client](#give-each-request-its-own-database-client). |
+| Visitors get Error 1102, "Worker exceeded resource limits", on some requests                            | The Worker is out of memory. [Stay under the memory limit](#stay-under-the-memory-limit).                                                                                            |
 | Pages answer `503` and the logs show "Worker exceeded CPU time limit" after about 10 ms of CPU          | The account is on Workers Free, which allows 10 ms of CPU per request. Upgrade to Workers Paid (30 s by default).                                                                    |
-| Deploy fails because the script is too large                                                            | [Shrink the Worker](#shrink-the-worker), and check that you are on Workers Paid.                                                                                                     |
+| Deploy fails because the script is too large                                                            | Minify the build, see [Stay under the memory limit](#stay-under-the-memory-limit).                                                                                                   |
+| `wrangler dev` stops with `spawn EBADF` on macOS                                                        | It watches too many files. Start it with `npx wrangler dev --bundle`, which only changes the local preview.                                                                           |
 
 ## Related
 

@@ -4,7 +4,9 @@
   // `.wrangler/deploy/config.json`, and reads `.dev.vars` from this folder.
   "name": "{{WORKER_NAME}}",
   "compatibility_date": "2026-10-01",
-  "compatibility_flags": ["nodejs_compat"],
+  // `new_module_registry` compiles a module when it is first imported, which
+  // keeps the app under the 128 MB memory limit of a Worker.
+  "compatibility_flags": ["nodejs_compat", "new_module_registry"],
   "durable_objects": {
     "bindings": [
       // The realtime hub that owns every WebSocket. The binding name is fixed.

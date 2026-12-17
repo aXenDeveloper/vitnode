@@ -30,6 +30,8 @@ const config = defineConfig({
     }),
     nitro({
       preset: CLOUDFLARE ? 'cloudflare-module' : 'bun',
+      // Wrangler uploads Nitro's modules as they are, so they are minified here.
+      minify: CLOUDFLARE,
       prerender: {
         failOnError: true,
         // Docs are English-only: `/pl/docs/...` redirects in `src/server.ts`,
