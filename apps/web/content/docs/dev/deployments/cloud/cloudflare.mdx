@@ -22,6 +22,12 @@ A VitNode **Single App** builds into one Cloudflare Worker: the site, the Hono A
 | [In-process cron](/docs/dev/cron/node-cron)          | ❌ Unsupported | No process stays up. Call the [cron endpoint](/docs/dev/cron/rest-api) from a scheduler instead.           |
 | Migrations                                           | ➖ From Node   | Run `db:migrate` from your machine or CI against the production database.                                  |
 
+The first authenticated [cron tick](/docs/dev/cron/rest-api) synchronizes the job list after deployment. Schedule that call even on a quiet site. Visiting a page no longer registers jobs in each new isolate.
+
+The in-memory API cache on Workers allows 2,000 entries, with a 4 MiB string budget and 256 KiB per key and value combined. Page and sitemap entries share an 8 MiB budget. HTML responses above 512 KiB pass through without caching. Each rate limiter category allows up to 10,000 live counters and a bounded total key length. When full, it returns 429 for new keys until space is available. A zero-duration counter needs explicit deletion or an isolate restart.
+
+To serve selected prerendered pages without checking AdminCP settings, pass their exact public paths to `vitnode({ appRoot: import.meta.dirname, staticPrerenderPaths: ['/about', '/pl/about'] })` and include the same paths in Nitro's `prerender.routes`. Those files keep the menus and settings from the build. Omit the option for pages that need runtime updates.
+
 ## Before you begin
 
 - A Single App, the one layout `create-vitnode-app` offers for Workers.
@@ -85,6 +91,8 @@ Create `wrangler.jsonc` next to `vite.config.ts`. The build merges it into `.out
   "name": "my-vitnode-app",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat", "new_module_registry"],
+  "no_bundle": true,
+  "upload_source_maps": false,
   "durable_objects": {
     "bindings": [
       { "name": "VITNODE_REALTIME", "class_name": "VitNodeRealtimeHub" },

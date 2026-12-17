@@ -1,6 +1,11 @@
-export const DOCS_ROUTE = '/docs'
-export const DOCS_SEARCH_PATH = `${DOCS_ROUTE}/search`
-export const DOCS_SEARCH_DATA_PATH = `${DOCS_ROUTE}/search-data.json`
+import { DOCS_ROUTE } from './asset-path'
+
+export {
+  DOCS_ROUTE,
+  DOCS_SEARCH_DATA_PATH,
+  DOCS_SEARCH_PATH,
+} from './asset-path'
+
 export const DOCS_STALE_TIME = import.meta.env.PROD ? Infinity : 0
 
 const DOCS_SOURCE_DIRECTORY = 'apps/web/content/docs'

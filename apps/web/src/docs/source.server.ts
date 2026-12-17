@@ -39,22 +39,8 @@ export const memoizeDocsText = <T>(
   }
 }
 
-const renderLLMText = async (page: DocsPage): Promise<string> => {
+export const getLLMText = async (page: DocsPage): Promise<string> => {
   const processed = await page.data.getText('processed')
 
   return `# ${page.data.title} (${page.url})\n\n${processed}`
-}
-
-// Bounded by the number of pages in the build.
-const llmTexts = new Map<string, () => Promise<string>>()
-
-export const getLLMText = async (page: DocsPage): Promise<string> => {
-  let read = llmTexts.get(page.url)
-
-  if (!read) {
-    read = memoizeDocsText(async () => await renderLLMText(page))
-    llmTexts.set(page.url, read)
-  }
-
-  return await read()
 }

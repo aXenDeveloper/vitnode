@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { CONFIG } from '@vitnode/api/lib/config'
 
+import { markdownAssetPath } from '@/docs/asset-path'
+import { readDocsAsset } from '@/docs/assets.server'
 import { movedDocsPath } from '@/docs/redirects'
 import { decodeMarkdownUrl, encodeMarkdownUrl } from '@/docs/shared'
 import {
@@ -27,7 +29,13 @@ export const Route = createFileRoute('/docs/{$}.md')({
 
         if (!page) return new Response('Not Found', { status: 404 })
 
-        return new Response(await getLLMText(page), {
+        const asset = await readDocsAsset(
+          request.url,
+          markdownAssetPath(encodeMarkdownUrl(page.slugs)),
+        )
+        if (asset && !asset.ok) return asset
+
+        return new Response(asset ? asset.body : await getLLMText(page), {
           headers: {
             ...DOCS_TEXT_CACHE_HEADERS,
             'content-type': 'text/markdown; charset=utf-8',
