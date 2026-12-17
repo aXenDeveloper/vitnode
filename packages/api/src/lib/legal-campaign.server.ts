@@ -33,6 +33,7 @@ import {
   legalVersionPath,
   pickLegalTranslation,
 } from "./legal";
+import { publishPrivacyPolicyUpdated } from "./legal-notification.server";
 import { sanitizeDeliveryError } from "./notifications/safe";
 
 type Database = Omit<Context["var"]["db"], "$client">;
@@ -75,16 +76,17 @@ export const readLegalCampaignBoundary = async (
 };
 
 /**
- * Adds the next keyset page of members to the campaign's deliveries.
+ * Adds the next keyset page of members to the campaign's deliveries and, for
+ * a Privacy Policy version, notifies the same members in their inbox.
  * Serialised on the campaign row; the unique `(versionId, userId)` key makes
  * a rerun of the same page harmless. Returns whether fan-out is finished.
  */
 export const fanOutLegalCampaign = async (
-  db: Database,
+  c: Context,
   versionId: number,
   { batchSize = LEGAL_FANOUT_BATCH }: { batchSize?: number } = {},
 ): Promise<{ added: number; done: boolean }> =>
-  await db.transaction(async tx => {
+  await c.get("db").transaction(async tx => {
     const [campaign] = await tx
       .select()
       .from(core_legal_email_campaigns)
@@ -109,6 +111,28 @@ export const fanOutLegalCampaign = async (
         .insert(core_legal_email_deliveries)
         .values(members.map(member => ({ userId: member.id, versionId })))
         .onConflictDoNothing();
+
+      // Locked so a replacement of this version either is read here or finds
+      // the notification this page publishes.
+      const [version] = await tx
+        .select({
+          effectiveAt: core_legal_versions.effectiveAt,
+          id: core_legal_versions.id,
+          kind: core_legal_versions.kind,
+          version: core_legal_versions.version,
+        })
+        .from(core_legal_versions)
+        .where(eq(core_legal_versions.id, versionId))
+        .limit(1)
+        .for("share");
+      if (version?.kind === "privacy") {
+        await publishPrivacyPolicyUpdated(c, tx, {
+          campaignAt: campaign.createdAt,
+          cursorUserId: campaign.cursorUserId,
+          recipients: members.map(member => member.id),
+          version,
+        });
+      }
     }
     const done = members.length < batchSize;
     await tx

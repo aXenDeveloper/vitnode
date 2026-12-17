@@ -1,0 +1,101 @@
+---
+title: Promotion rules
+description: Promote VitNode members automatically by reputation, content count, account age and other conditions you build in the AdminCP.
+icon: TrendingUp
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import editor from './promotions-editor.webp'
+import list from './promotions-list.webp'
+
+A promotion rule changes a member's roles when they match conditions you build in the AdminCP, for example "reputation of at least 100 and an account at least 30 days old → primary role **Veteran**". An hourly cron job applies the rules; nothing is written in code.
+
+## Before you begin
+
+You need the **Manage promotion rules** permission (`roles` → `can_manage_promotions`) and **View roles**. A rule can't give, add or remove the root role or a role with admin or moderator permissions, and it never changes staff or suspended members.
+
+## Build a rule
+
+<Steps>
+
+<Step>
+
+### Who
+
+Open **AdminCP → Users → Roles → Promotions** (`/admin/core/users/roles/promotions`) and choose **Create rule**. Pick the roles the rule is for, or leave **Everyone**. Open **Except** to pick roles the rule skips.
+
+</Step>
+
+<Step>
+
+### When
+
+Choose **Condition** and pick what to check. Click a word such as **at least** to switch it to its opposite, and click **and** between two rows to switch it to **or**. Choose **Group** to mix the two, for example "at least 60 reputation and (at least 5 forum comments or at least 3 blog comments)". A rule holds at most 20 conditions.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full sm:max-w-md"
+  src={editor}
+  alt="The When step of the rule editor: at least 60 reputation, at most 0 warning points, and a group with forum comments or blog comments. Below it, how many members match"
+/>
+
+| Condition                                    | Value     | Notes                                                                                         |
+| -------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- |
+| Reputation                                   | Number    | The member's reputation from [reactions](/docs/dev/reactions)                                 |
+| A content type, such as Topics or Comments   | Number    | Published, visible items the member owns. Offered for content types with a single owner field |
+| Reactions given                              | Number    |                                                                                               |
+| Account age                                  | Days      | Days since the account was created                                                            |
+| Email verified, Has an avatar, Has a passkey | Yes or no |                                                                                               |
+| Last seen                                    | Days      | **Within** or **not within** the last N days                                                  |
+| Warning points                               | Number    | Points of warnings that are neither revoked nor expired                                       |
+| Suspended                                    | Yes or no |                                                                                               |
+| Role                                         | Roles     | Primary or secondary                                                                          |
+
+</Step>
+
+<Step>
+
+### What
+
+| Action      | Effect                                                                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add role    | Adds the role next to the member's roles                                                                                                             |
+| Set primary | Replaces the primary role. During a [temporary primary role](/docs/dev/working-with-users/temporary-roles) it changes the role the member returns to |
+| Remove role | Removes a secondary role staff or another rule assigned for good                                                                                     |
+
+| Option                               | Effect                                                                                                                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How long                             | **Forever**, or a number of days to give a temporary role. A member gets it again once it has run out, so "Top Contributor for 30 days" can repeat every month                                             |
+| Take it back when they stop matching | Off: a member is promoted once and keeps the role, and staff can change it afterwards. On: the rule undoes its change when the member stops matching, so a member near the limit can switch back and forth. The role the rule itself gave or replaced does not count as a change |
+| Skip the rules below                 | Members this rule just changed are skipped by the rules under it in the same run                                                                                                                           |
+
+The last step also shows the whole rule as a sentence, such as "Newcomer also gets Regular, except Restricted".
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+While you edit, the footer counts the members who match right now. New rules are on and run every hour. The switch on a row turns a rule off, and the pencil opens it again. Rules run from top to bottom; drag a row to move it.
+
+The **⋯** menu of a rule has the rest:
+
+- **Run now** applies the rule right away instead of waiting for the hourly `role-promotions` job. Each run handles up to 500 members per rule; the rest follow on the next run.
+- **Promoted members** lists everyone the rule changed, newest first, with the end of a temporary role.
+- **Check a member** shows each condition for one member as met or not, with their current value, and whether they are skipped as staff, suspended, outside the rule's roles or already promoted.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={list}
+  alt="The Promotions tab: four rules written as sentences, such as Newcomer also gets Regular when at least 60 reputation and no warnings. Each row has the promoted members, an on/off switch, an edit button and a menu"
+/>
+
+A member promoted with a role for good gets a **New roles** notification, and every change emits [`role.promotion.applied`](/docs/dev/events/built-in-events#temporary-role-events).
+
+## Related
+
+- [Temporary roles](/docs/dev/working-with-users/temporary-roles)
+- [Roles](/docs/dev/working-with-users/roles)
+- [Cron jobs](/docs/dev/cron)

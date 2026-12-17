@@ -2,10 +2,7 @@ import { z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
-import {
-  legalPrivacyNoticeDismissedEvent,
-  legalTermsAcceptedEvent,
-} from "@/events/legal";
+import { legalTermsAcceptedEvent } from "@/events/legal";
 import {
   resolveTermsStanding,
   zodLegalVersionDetail,
@@ -13,7 +10,6 @@ import {
 } from "@/lib/legal";
 import {
   acceptTermsVersion,
-  dismissPrivacyNotice,
   TermsVersionSupersededError,
   throwTermsSuperseded,
 } from "@/lib/legal-accept.server";
@@ -212,55 +208,5 @@ export const acceptTermsRoute = buildRoute({
       },
       200,
     );
-  },
-});
-
-/**
- * Closes the notice of one Privacy Policy version for the signed-in member.
- * A dismissal, not consent; it never writes a Terms acceptance.
- */
-export const dismissPrivacyNoticeRoute = buildRoute({
-  allowWhenOffline: true,
-  termsAcceptance: "exempt",
-  route: {
-    method: "post",
-    description:
-      "Dismiss the notice of a Privacy Policy version for the signed-in member. Informational only (private).",
-    path: "/privacy/dismiss",
-    request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ version: z.number().int().min(1) }),
-          },
-        },
-      },
-    },
-    responses: {
-      204: { description: "Dismissed" },
-      401: { description: "Not signed in" },
-      404: {
-        description: "No announced Privacy Policy version with that number",
-      },
-    },
-  },
-  handler: async c => {
-    const user = requireUser(c.get("user"));
-    const { version } = c.req.valid("json");
-    const result = await dismissPrivacyNotice(c.get("db"), {
-      userId: user.id,
-      version,
-    });
-    if (!result) throw new HTTPException(404);
-    if (result.created) {
-      await c.get("events").emit(legalPrivacyNoticeDismissedEvent, {
-        userId: user.id,
-        version,
-        versionId: result.versionId,
-      });
-    }
-
-    return c.body(null, 204);
   },
 });

@@ -20,6 +20,7 @@ import * as notifications from "./notifications";
 import * as passkeys from "./passkeys";
 import * as payments from "./payments";
 import * as queue from "./queue";
+import * as roleAutomation from "./role-automation";
 import * as roles from "./roles";
 import * as search from "./search";
 import * as secrets from "./secrets";
@@ -48,6 +49,7 @@ export const coreSchema = {
   ...passkeys,
   ...payments,
   ...queue,
+  ...roleAutomation,
   ...roles,
   ...search,
   ...secrets,

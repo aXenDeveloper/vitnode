@@ -37,7 +37,6 @@ const EXEMPT = [
   "POST /users/sso/pending/:providerId/email",
   // Legal: clearing the policy itself, and an informational notice.
   "POST /legal/terms/accept",
-  "POST /legal/privacy/dismiss",
   // Data rights stay available while acceptance is pending.
   "POST /users/me/account-deletion",
   "DELETE /users/me/account-deletion",

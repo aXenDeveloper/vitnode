@@ -170,7 +170,7 @@ describe("fanning out a campaign", () => {
 
     const steps: Awaited<ReturnType<typeof fanOutLegalCampaign>>[] = [];
     for (let step = 0; step < 3; step++) {
-      steps.push(await fanOutLegalCampaign(h.db, VERSION_ID, { batchSize: 2 }));
+      steps.push(await fanOutLegalCampaign(h.c, VERSION_ID, { batchSize: 2 }));
     }
 
     expect(steps).toEqual([
@@ -192,7 +192,7 @@ describe("fanning out a campaign", () => {
       deliveries: [delivery(1, 1)],
     });
 
-    expect(await fanOutLegalCampaign(h.db, VERSION_ID)).toEqual({
+    expect(await fanOutLegalCampaign(h.c, VERSION_ID)).toEqual({
       added: 0,
       done: true,
     });
@@ -202,7 +202,7 @@ describe("fanning out a campaign", () => {
   it("does not duplicate a member already added by an overlapping run", async () => {
     const h = harness({ deliveries: [delivery(1, 1)] });
 
-    await fanOutLegalCampaign(h.db, VERSION_ID);
+    await fanOutLegalCampaign(h.c, VERSION_ID);
 
     expect(h.deliveryRows().map(row => row.userId)).toEqual([1, 2, 3, 4]);
   });

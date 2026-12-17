@@ -1,12 +1,17 @@
 ---
 title: Introduction
-description: "Learn VitNode development step by step: set up an app and build the site-notes plugin with an API, a page, a database table, a permission and an AdminCP screen."
+description: Build your first VitNode plugin with an AI coding agent or follow the lessons yourself to add a page, an API and an AdminCP screen.
 icon: Power
 ---
 
 import { BookOpenIcon, LayersIcon, ServerIcon } from "lucide-react";
 
-VitNode is a **TanStack Start** front end, a **Hono** API, PostgreSQL and an AdminCP. Product features live in **plugins**. A plugin owns its pages, API, tables, translations and AdminCP screens, so the app itself stays small.
+import { ImgDocs } from "@/components/fumadocs/img";
+import adminNotes from "./plugins/admin/admin-notes-page.webp";
+
+VitNode is an open-source, **plugin-first app framework for AI coding agents**. It uses TanStack Start for pages, Hono.js for the API and PostgreSQL for data.
+
+You can install [Blog](/docs/guides/blog) or [Forum](/docs/guides/forum), or build your own plugin. Each plugin can ship pages, API routes, tables, translations and AdminCP screens together. They all share the app's accounts and permissions.
 
 <Callout type="info" title="Canary documentation">
   These pages follow VitNode 2.0 on the `canary` branch. It moves quickly; when
@@ -16,6 +21,8 @@ VitNode is a **TanStack Start** front end, a **Hono** API, PostgreSQL and an Adm
 ## Learn by building one plugin
 
 The **Learn** lessons build one small plugin, `site-notes`, which publishes short notes on your site. Each lesson starts from the previous one and says which files change and how to check the result.
+
+If you're working with an AI coding agent, ask it to read the `AGENTS.md` file that `create-vitnode-app` generates for your project. Give it the [docs index](/llms.txt) or the Markdown for one lesson, such as [Create plugin](/docs/dev/plugins/create.md).
 
 | # | Lesson | What `site-notes` can do afterwards |
 | --- | --- | --- |
@@ -27,6 +34,17 @@ The **Learn** lessons build one small plugin, `site-notes`, which publishes shor
 | 6 | [Database](/docs/dev/database) | Notes live in a `site_notes` PostgreSQL table. |
 | 7 | [Permissions](/docs/dev/working-with-users/staff-permissions) | Only administrators with **Create notes** can add a note. |
 | 8 | [AdminCP page](/docs/dev/plugins/admin) | Staff create notes from a **Notes** screen in the AdminCP. |
+
+After the last lesson, staff with the **Create notes** permission can publish a note from the AdminCP.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  width={2560}
+  height={1640}
+  src={adminNotes}
+  alt="The Site Notes plugin in AdminCP with a New note form and Fire drill on Wednesday at the top of the list"
+/>
 
 The same plugin then continues in [Events](/docs/dev/events), [Queue](/docs/dev/advanced/queue), [Email templates](/docs/dev/email/templates) and [Storage](/docs/dev/storage).
 

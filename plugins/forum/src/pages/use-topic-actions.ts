@@ -1,41 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
-import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
-
-import { manifest } from "@/manifest.gen";
 
 import {
   forumQueryKeys,
   invalidateForumTopics,
+  saveTopicClosed,
   saveTopicPin,
   topicPinnedQueryOptions,
   topicPinQueryOptions,
 } from "./forum-queries";
-
-/** Closes the topic to new comments, or reopens it; resolves to `close`. */
-const saveTopicClosed = async (topicId: number, close: boolean) => {
-  const res = close
-    ? await fetcher({
-        plugin: manifest.id,
-        method: "post",
-        module: "content/topics",
-        path: "/{id}/close",
-        args: { params: { id: topicId } },
-      })
-    : await fetcher({
-        plugin: manifest.id,
-        method: "post",
-        module: "content/topics",
-        path: "/{id}/reopen",
-        args: { params: { id: topicId } },
-      });
-  if (res.status !== 200) throw new Error(String(res.status));
-
-  return close;
-};
 
 /**
  * The moderator actions of the topic's **More actions** menu: whether the

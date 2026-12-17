@@ -2,7 +2,7 @@ import type { SQL } from "drizzle-orm";
 import type { Context } from "hono";
 
 import { core_content_views } from "@vitnode/api/database/content-views";
-import { and, count, desc, eq, gte, max, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, max, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { ForumFeedSort, ForumFeedTopWindow } from "@/feed-sorts";
@@ -69,14 +69,14 @@ type RankedTopic = z.infer<typeof zodRankedTopic>;
  */
 const feedRankingCache = defineCacheEntry({
   name: "feed.ranking",
-  version: 4,
+  version: 5,
   key: (
     generation: string,
     bucket: number,
     sort: ForumFeedSort,
     window: ForumFeedTopWindow,
-    forumId: null | number,
-  ) => [generation, bucket, sort, window, forumId ?? "all"],
+    scope: string,
+  ) => [generation, bucket, sort, window, scope],
   schema: z.array(zodRankedTopic),
   ttlSeconds: FEED_BUCKET_SECONDS * 2,
 });
@@ -84,11 +84,11 @@ const feedRankingCache = defineCacheEntry({
 const rankTopics = async (
   c: Context,
   {
-    forumId,
+    forumIds,
     sort,
     window,
   }: {
-    forumId: null | number;
+    forumIds: null | number[];
     sort: ForumFeedSort;
     window: ForumFeedTopWindow;
   },
@@ -136,7 +136,7 @@ const rankTopics = async (
   // A forum's own feed opens with its pinned topics, whatever the sort and
   // however old they are. Across every forum a pin means nothing: one forum's
   // announcement does not outrank another's topics.
-  const pinsFirst = forumId !== null;
+  const pinsFirst = forumIds !== null;
   const pinned = sql<boolean>`${forum_topic_pins.topicId} is not null`;
 
   const rows = await db
@@ -166,7 +166,7 @@ const rankTopics = async (
     .where(
       and(
         publicTopic(),
-        forumId === null ? undefined : eq(topics.forum, forumId),
+        forumIds === null ? undefined : inArray(topics.forum, forumIds),
         windowed && window !== "all"
           ? or(
               pinsFirst ? pinned : undefined,
@@ -201,7 +201,7 @@ const rankTopics = async (
 export const loadFeedRanking = async (
   c: Context,
   options: {
-    forumId: null | number;
+    forumIds: null | number[];
     sort: ForumFeedSort;
     window: ForumFeedTopWindow;
   },
@@ -221,7 +221,7 @@ export const loadFeedRanking = async (
       bucket,
       options.sort,
       window,
-      options.forumId,
+      options.forumIds?.join(",") ?? "all",
     )
     .remember(async () => await rankTopics(c, { ...options, window }));
 };

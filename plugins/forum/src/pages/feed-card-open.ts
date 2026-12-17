@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 
 export const INTERACTIVE =
-  'a,button,input,textarea,select,form,iframe,label,video,[role="button"],[role="dialog"]';
+  'a,button,input,textarea,select,form,iframe,label,video,[role="button"],[role="checkbox"],[role="dialog"]';
 
 /**
  * Click handlers that make a whole card open `href`, like a social feed. A

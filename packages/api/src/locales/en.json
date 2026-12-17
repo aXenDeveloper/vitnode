@@ -189,6 +189,32 @@
           "description": "When someone signs in to your account on a device you haven't used before.",
           "title": "New sign-in to your account",
           "body": "Someone signed in on a new device: {device}, IP address {ipAddress}. If this wasn't you, sign that device out in your settings and reset your password."
+        },
+        "role_granted": {
+          "label": "New roles",
+          "description": "When you receive a role for a limited time.",
+          "title": "You now have the {role} role",
+          "body_until": "It lasts until {expiresAt} (UTC)."
+        },
+        "role_expiring": {
+          "label": "Roles about to expire",
+          "description": "A few days before a role you hold for a limited time ends.",
+          "title": "Your {role} role expires soon",
+          "body": "It ends on {expiresAt} (UTC). Extend it from your memberships to keep it."
+        },
+        "role_expired": {
+          "label": "Expired roles",
+          "description": "When a role you held for a limited time ends.",
+          "title": "Your {role} role has ended",
+          "body": "Your previous role is back."
+        },
+        "privacy_policy_updated": {
+          "label": "Privacy Policy changes",
+          "description": "When the Privacy Policy changes. Always on, so you never miss one.",
+          "title": "Our Privacy Policy has changed",
+          "title_first": "We published our Privacy Policy",
+          "body_effective": "Version {version} has been in effect since {date} (UTC).",
+          "body_upcoming": "Version {version} takes effect on {date} (UTC)."
         }
       },
       "email": {

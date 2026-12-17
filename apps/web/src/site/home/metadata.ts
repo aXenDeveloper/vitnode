@@ -1,7 +1,7 @@
-export const HOME_TITLE = 'Open-Source App Framework for AI Coding Agents'
+export const HOME_TITLE = 'Plugin-First App Framework for AI Coding Agents'
 
 export const HOME_DESCRIPTION =
-  'VitNode is an open-source app framework with accounts and payments built in. Your first prompt can be “Let students book a guitar lesson.”'
+  'VitNode is open source and comes with accounts and payments. Ask your AI agent to build a plugin that lets students book guitar lessons.'
 
 export const homeOgImage = (locale: string) => ({
   height: 630,

@@ -450,9 +450,9 @@
     },
     "meta": {
       "home": {
-        "title": "Framework open source do tworzenia aplikacji z agentem AI",
-        "imageTitle": "Framework open source\ndo tworzenia aplikacji\nz agentem AI",
-        "description": "VitNode to framework open source z obsługą kont i płatności. Agenta AI możesz od razu poprosić o wtyczkę do rezerwacji lekcji gry na gitarze."
+        "title": "Framework z wtyczkami do tworzenia aplikacji z agentem AI",
+        "imageTitle": "Framework z wtyczkami\ndo tworzenia aplikacji\nz agentem AI",
+        "description": "VitNode to framework open source z obsługą kont i płatności. Poproś agenta AI o wtyczkę, dzięki której uczniowie zarezerwują lekcje gry na gitarze."
       },
       "plugins": {
         "title": "Wtyczki - blog, forum, AI i funkcje Twojego autorstwa",

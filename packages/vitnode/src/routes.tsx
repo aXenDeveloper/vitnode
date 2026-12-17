@@ -36,6 +36,7 @@ import { ADMIN_PLUGINS_NAMESPACES } from "./tanstack/admin/plugins/route";
 import { normalizeQueueRouteSearch } from "./tanstack/admin/queue/route-search";
 import { ADMIN_REACTIONS_NAMESPACES } from "./tanstack/admin/reactions/route";
 import { ADMIN_REPORT_REASONS_NAMESPACES } from "./tanstack/admin/report-reasons/route";
+import { normalizeRoleGrantsRouteSearch } from "./tanstack/admin/roles/grants-route-search";
 import { ADMIN_ROLES_NAMESPACES } from "./tanstack/admin/roles/route";
 import { normalizeRolesRouteSearch } from "./tanstack/admin/roles/route-search";
 import { normalizeSearchIndexRouteSearch } from "./tanstack/admin/search-index/route-search";
@@ -107,6 +108,7 @@ import {
   SEARCH_NAMESPACES,
 } from "./tanstack/search/namespaces";
 import { normalizeSearchRouteSearch } from "./tanstack/search/route-search";
+import { MEMBERSHIPS_NAMESPACES } from "./tanstack/settings-memberships/route";
 import {
   normalizeStandingSearch,
   STANDING_NAMESPACES,
@@ -293,6 +295,12 @@ export const routes = defineRoutes([
       page("privacy", {
         component: lazy(() => import("./pages/settings/privacy")),
         pendingComponent: FormPendingSkeleton,
+      }),
+
+      page("memberships", {
+        component: lazy(() => import("./pages/settings/memberships")),
+        messages: MEMBERSHIPS_NAMESPACES,
+        pendingComponent: () => <FeedPendingSkeleton rows={3} />,
       }),
 
       page("standing", {
@@ -552,12 +560,27 @@ export const routes = defineRoutes([
     pendingComponent: TablePendingSkeleton,
   }),
 
-  page("/admin/core/users/roles", {
+  layout("/admin/core/users/roles", {
     area: "admin",
-    component: lazy(() => import("./pages/admin/users/roles")),
+    component: lazy(() => import("./pages/admin/users/roles/layout")),
     messages: ADMIN_ROLES_NAMESPACES,
     pendingComponent: TablePendingSkeleton,
-    search: normalizeRolesRouteSearch,
+    children: [
+      index({
+        component: lazy(() => import("./pages/admin/users/roles/index")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeRolesRouteSearch,
+      }),
+      page("temporary", {
+        component: lazy(() => import("./pages/admin/users/roles/temporary")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeRoleGrantsRouteSearch,
+      }),
+      page("promotions", {
+        component: lazy(() => import("./pages/admin/users/roles/promotions")),
+        pendingComponent: TablePendingSkeleton,
+      }),
+    ],
   }),
 
   page("/admin/core/users/notifications", {

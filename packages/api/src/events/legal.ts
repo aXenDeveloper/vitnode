@@ -62,23 +62,8 @@ export const legalTermsAcceptedEvent = defineEvent({
   }),
 });
 
-/**
- * A member closed the notice of a Privacy Policy version. Informational
- * only: it is not consent and never counts as a Terms acceptance.
- */
-export const legalPrivacyNoticeDismissedEvent = defineEvent({
-  pluginId,
-  name: "legal.privacy_notice.dismissed",
-  payload: z.object({
-    userId: z.number().int(),
-    versionId: z.number().int(),
-    version: z.number().int(),
-  }),
-});
-
 export const legalEventDefinitions = [
   legalDraftSavedEvent,
   legalVersionAnnouncedEvent,
   legalTermsAcceptedEvent,
-  legalPrivacyNoticeDismissedEvent,
 ];

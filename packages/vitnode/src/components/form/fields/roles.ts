@@ -5,6 +5,8 @@ export interface RoleOption {
   id: number;
   /** The role's name in each language it was given. */
   name: { languageCode: string; name: string }[];
+  /** An emoji or icon shown before the name. */
+  prefix?: null | string;
 }
 
 export type RoleSearch = (search: string) => Promise<RoleOption[]>;

@@ -13,7 +13,9 @@
 
 # VitNode App
 
-This is a basic template for a [VitNode](https://vitnode.com/) app.
+This app uses [VitNode](https://vitnode.com/), a plugin-first app framework for AI coding agents built on TanStack Start, Hono.js and PostgreSQL.
+
+Start with [Blog](https://vitnode.com/docs/guides/blog) or [Forum](https://vitnode.com/docs/guides/forum), or [build a plugin](https://vitnode.com/docs/guides/first-plugin) in a Turborepo workspace. Your AI coding agent can read `AGENTS.md` for this project's layout and commands.
 
 ## Getting Started
 

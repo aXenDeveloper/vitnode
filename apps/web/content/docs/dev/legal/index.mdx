@@ -1,6 +1,6 @@
 ---
 title: Legal Documents
-description: How VitNode core versions the Terms of Service and Privacy Policy, which public pages and API routes it serves, how translations fall back, and how to add the footer links and notices to your layout.
+description: How VitNode core versions the Terms of Service and Privacy Policy, which public pages and API routes it serves, how translations fall back, how to add the footer links to your layout, and how members hear about a new version.
 icon: Scale
 ---
 
@@ -73,8 +73,8 @@ Comparisons are computed block by block (paragraphs, headings, lists, tables)
 by `diffLegalDocuments`. It returns rich-text nodes, which the normal sanitized
 renderer draws; no HTML is ever built from the diff. A removed block followed
 by a similar one of the same type pairs up as one **Changed** block. Every
-version page has a print button, and the print styles hide the site chrome,
-the side column and the notices.
+version page has a print button, and the print styles hide the site chrome
+and the side column.
 
 ## Read a document in your own code
 
@@ -106,7 +106,6 @@ if (response.ok) {
 | `GET /legal/{kind}/versions/{version}/changes` | `{ before, after, languageMismatch }`; pass both bodies to `diffLegalDocuments` |
 | `GET /legal/terms/acceptance`                  | Private: the member's standing, the effective and the last accepted version     |
 | `POST /legal/terms/accept`                     | Private: accepts the exact version shown                                        |
-| `POST /legal/privacy/dismiss`                  | Private: dismisses one Privacy Policy notice                                    |
 
 Every read takes an optional `locale` query; without it, the API uses the
 request's language. The signed-in member's standing also comes with the
@@ -137,25 +136,19 @@ export const Footer = () => (
 A document with neither a published version nor a `fallback` renders no link.
 `LegalLinks` never suspends: the links appear once the reads resolve.
 
-## Show the notices under the header
+## How members hear about a new version
 
-`LegalBanners` shows signed-in members a dismissible notice for a Privacy
-Policy version announced after they joined. A pending Terms acceptance gets
-no banner: the main layout's loader and `TermsGate` send the member to
-`/terms/accept` from every page except `/terms`, `/privacy`,
-`/settings/privacy` and `/settings/devices`. VitNode's `MainHeader` renders
-both, so a layout built on it needs nothing.
+A new Privacy Policy version sends the `core.privacy_policy_updated`
+[notification](/docs/dev/notifications) to members who joined before it was
+announced. It is mandatory and goes out with the announcement campaign, so it
+needs no setup. It has no email of its own: the campaign already emails the same
+members.
 
-The wrapper carries `data-legal-banners`. A page that pulls itself under a
-sticky header can step aside while a notice shows:
-
-```tsx title="apps/web/src/site/home/sections/hero.tsx (excerpt)"
-<section className="-mt-14 sm:-mt-16 [body:has([data-legal-banners])_&]:mt-0">
-```
-
-A custom header that does not use `MainHeader` renders `<LegalBanners />`
-right below itself and `<TermsGate />` anywhere in the layout, both from
-`@vitnode/core/tanstack/legal`.
+A pending Terms acceptance gets no notification. The main layout's loader and
+`TermsGate` send the member to `/terms/accept` from every page except `/terms`,
+`/privacy`, `/settings/privacy` and `/settings/devices`. VitNode's `MainHeader`
+renders `TermsGate`. A custom header that does not use `MainHeader` renders
+`<TermsGate />` from `@vitnode/core/tanstack/legal` anywhere in the layout.
 
 ## Language fallback
 

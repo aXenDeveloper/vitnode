@@ -27,6 +27,8 @@ export interface DemoContext {
   mention: MentionResolver;
   /** The end of the timeline: nothing is dated later. */
   now: Date;
+  /** A demo role's id by its key in `DEMO_ROLES`. */
+  role: (key: string) => number;
   /** Seeded, so a re-run with the same `--seed` reacts the same way. */
   random: () => number;
   videos: DemoVideoStore;

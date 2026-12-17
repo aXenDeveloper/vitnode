@@ -48,7 +48,7 @@ export const vitNodeConfig = buildConfig({
   logo: LogoVitNodeBrand,
   metadata: {
     description:
-      'Build community sites with plugins: a TanStack Start front end, a Hono API, PostgreSQL and an AdminCP.',
+      'VitNode is a plugin-first app framework for AI coding agents. It’s open source and built on TanStack Start, Hono.js and PostgreSQL.',
     shortTitle: 'VitNode',
     title: 'VitNode',
     twitterSite: '@vitnode',

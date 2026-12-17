@@ -42,6 +42,11 @@ export const SETTINGS_SEARCH_INDEX = [
     title: "devices.other_devices",
   },
   {
+    page: "memberships",
+    section: "memberships",
+    title: "nav.memberships",
+  },
+  {
     description: "two_factor.desc",
     page: "security",
     section: "two-factor",

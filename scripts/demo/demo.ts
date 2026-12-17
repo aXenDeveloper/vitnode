@@ -1,7 +1,8 @@
 /**
  * Fills a running VitNode install with demo content that reads like a real
  * community: people with profiles, avatars and covers (`profiles.ts`) and
- * roles (`roles.ts`), and per area (forum, blog) the conversations they
+ * roles (`roles.ts`), temporary roles and promotion rules
+ * (`role-automation.ts`), and per area (forum, blog) the conversations they
  * have, with the reports and warnings (`warnings.ts`) moderators deal with
  * and the word filters (`filters.ts`) some posts run into.
  * Everything goes through the same HTTP APIs the site uses, so events,
@@ -36,6 +37,7 @@ import { DemoImageStore } from "./lib/images";
 import { DemoVideoStore } from "./lib/videos";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
 import { seedDemoProfileImages } from "./profiles";
+import { roleAutomationDemo } from "./role-automation";
 import { cleanupDemoRoles, seedDemoRoles } from "./roles";
 import { cleanupDemoWarningReasons, seedDemoWarningReasons } from "./warnings";
 
@@ -47,6 +49,8 @@ import { cleanupDemoWarningReasons, seedDemoWarningReasons } from "./warnings";
 const MODULES: DemoModule[] = [
   forumDemo as DemoModule,
   blogDemo as DemoModule,
+  // After the modules that post: promotion rules look at what members wrote.
+  roleAutomationDemo as DemoModule,
   // Last: once a Terms version requiring acceptance is in effect, members who
   // have not accepted it cannot post.
   legalDemo as DemoModule,
@@ -369,7 +373,7 @@ const seed = async () => {
   const images = new DemoImageStore(join(SCRIPT_DIR, ".cache/images"), log);
   await seedDemoProfileImages({ images, log, members });
 
-  await seedDemoRoles({
+  const roleIds = await seedDemoRoles({
     admin,
     log,
     members,
@@ -430,6 +434,12 @@ const seed = async () => {
     },
     now,
     random,
+    role: key => {
+      const id = roleIds.get(key);
+      if (id === undefined) throw new Error(`No demo role "${key}".`);
+
+      return id;
+    },
     save: async () => {
       await saveManifest(manifest);
     },

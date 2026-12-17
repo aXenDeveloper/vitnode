@@ -2,7 +2,7 @@
 
 Guidance for AI coding agents (Claude Code, Cursor, Codex and others) working in this VitNode app.
 
-VitNode is a plugin-first framework for community apps: a TanStack Start front end, a Hono API, PostgreSQL through Drizzle, and an admin panel (AdminCP) at `/admin`. The first account that registers becomes the administrator.
+VitNode is a plugin-first app framework for AI coding agents. It is open source and uses TanStack Start, Hono.js and PostgreSQL through Drizzle. Check installed plugins before building a feature. Reuse the built-in accounts, permissions and admin panel (AdminCP) at `/admin`. The first account that registers becomes the administrator.
 
 ## Docs
 

@@ -12,7 +12,8 @@ import {
  * the announce transaction, so a committed version always has its campaign.
  *
  * Each run does one bounded step and dispatches the next: first the fan-out
- * pages (one delivery row per member, keyset by user id), then send batches
+ * pages (one delivery row per member, keyset by user id, plus the inbox
+ * notification of a Privacy Policy version), then send batches
  * until every delivery settled. Steps are idempotent and safe to overlap,
  * so a crashed or duplicated run resumes where the rows say it stopped; the
  * `legal-campaign-watchdog` cron restarts a campaign whose chain broke.
@@ -24,7 +25,7 @@ export const legalCampaignTask = buildQueueTask({
   maxAttempts: 10,
   handler: async (c, { versionId }) => {
     const db = c.get("db");
-    const fanOut = await fanOutLegalCampaign(db, versionId);
+    const fanOut = await fanOutLegalCampaign(c, versionId);
     if (!fanOut.done) {
       await c.get("queue").dispatch(legalCampaignTask, { versionId });
 

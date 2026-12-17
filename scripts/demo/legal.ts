@@ -615,10 +615,6 @@ export const legalDemo = defineDemoModule<LegalState>({
       `delete from core_legal_acceptances where "versionId" in (${ours})`,
       [keys],
     );
-    await sql(
-      `delete from core_legal_notice_dismissals where "versionId" in (${ours})`,
-      [keys],
-    );
     // Campaigns and deliveries go with their version.
     await sql(
       `delete from core_legal_versions where "requestKey"::text in (select jsonb_array_elements_text(($1::text)::jsonb))`,

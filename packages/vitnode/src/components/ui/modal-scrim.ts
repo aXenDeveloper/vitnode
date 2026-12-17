@@ -15,10 +15,11 @@ export const dialogFrameClassName =
 
 /** A Frame supplies the panel, gutter and footer inside this popup. */
 export const framedPopupClassName =
-  "bg-background text-foreground w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl p-0 shadow-xl outline-none sm:max-w-md after:rounded-xl";
+  "bg-background text-foreground w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl p-0 shadow-xl outline-none sm:max-w-md";
 
 export const dialogFooterFrameClassName =
   "bg-muted before:bg-popover relative -mx-6 -mb-6 px-0 pt-6 pb-1 before:absolute before:inset-x-0 before:top-0 before:h-3 before:rounded-b-md before:border-x before:border-b before:border-border";
 
+// The nested dialog's own scrim covers this one; it only shrinks and moves.
 export const dialogStackClassName =
-  "after:bg-popover after:ease-fluid transition-[translate,scale] after:pointer-events-none after:absolute after:inset-0 after:rounded-md after:opacity-0 after:transition-opacity after:duration-200 motion-reduce:transition-none motion-reduce:after:transition-none data-nested-dialog-open:translate-y-[calc(-50%+var(--dialog-stack-offset,0px))] data-nested-dialog-open:scale-(--dialog-stack-scale,1) data-nested-dialog-open:after:opacity-60";
+  "transition-[translate,scale] motion-reduce:transition-none data-nested-dialog-open:translate-y-[calc(-50%+var(--dialog-stack-offset,0px))] data-nested-dialog-open:scale-(--dialog-stack-scale,1)";

@@ -19,10 +19,9 @@ Three bets for the next 12 months:
 1. **Make the site prove "easy".** The home page becomes a hub that answers
    "what can I build?" with real code and real screens, and hands off to
    solution, feature and comparison subpages.
-2. **Win the moment of choice through search.** People pick a community
-   platform once every few years. Solution pages, comparison pages and
-   tutorials are the assets that are there when they look, and they take months
-   to rank, so they start now.
+2. **Help developers choose a framework.** Show how to install an existing
+   plugin or build one with an AI coding agent. Link each example to a guide
+   a developer can follow in a fresh project.
 3. **Sell to builders now, to community owners after stable.** While 2.0 is a
    canary, the audience is developers and plugin authors. The big one-shot
    launches wait for the stable release.
@@ -39,7 +38,7 @@ the maintainer, and a stable-release launch that lands on prepared ground.
 
 1. A visitor understands in ten seconds what VitNode is and what they can build
    with it.
-2. A developer gets from the home page to a running app with a forum in one
+2. A developer gets from the home page to a running app with a plugin in one
    sitting.
 3. Every claim on the site is true in the code today, or labelled as "build it"
    or "planned".
@@ -52,13 +51,16 @@ vitnode.com member count for its own sake.
 
 ## Strategic frame
 
-**One sentence.** VitNode is an open-source community framework: members,
-roles, moderation, search and an admin panel are built in, and every feature (a
-forum, a blog, your own idea) is a plugin.
+**Headline.** Plugin-First App Framework for AI Coding Agents
 
-**Category.** "Community framework". It sits between forum software, which is
-finished but hard to reshape, and a web framework, where you build accounts,
-roles and an admin panel yourself.
+**One sentence.** VitNode is an open-source app framework built on TanStack
+Start, Hono.js and PostgreSQL that lets you and your AI agent build features
+as installable plugins.
+
+**What to show.** Start with a task like booking a lesson. Show how a custom
+plugin reuses accounts, permissions, payments and the admin panel. Show Blog
+and Forum as plugins people can install today. Label examples such as a CRM
+or marketplace as features to build.
 
 **Who it is for.**
 
@@ -70,11 +72,9 @@ roles and an admin panel yourself.
 The FAQ already says VitNode is not for production yet. The plan respects
 that: until stable, copy for community owners says "explore and prototype".
 
-**Problem size and frequency.** The problem is large (a community site is
-months of work to build) and rare (the choice is made once per project). Rare
-problems are won by being found at the moment of choice, not by staying in the
-feed. That is why search assets and comparison pages lead this plan and social
-posting does not.
+**Problem.** Developers often spend their first prompts on accounts,
+permissions and admin screens. Show which parts VitNode already provides and
+which parts the agent still needs to build for a specific app.
 
 **What people use instead.**
 

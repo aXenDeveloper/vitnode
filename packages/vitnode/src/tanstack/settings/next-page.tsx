@@ -87,6 +87,10 @@ const inlinePage = <Data extends object, Search extends object>(
 const pages = {
   overview: inlinePage(async () => import("@/pages/settings/index"), {}),
   devices: inlinePage(async () => import("@/pages/settings/devices"), {}),
+  memberships: inlinePage(
+    async () => import("@/pages/settings/memberships"),
+    {},
+  ),
   security: inlinePage(async () => import("@/pages/settings/security"), {}),
   sso: inlinePage(async () => import("@/pages/settings/sso"), {}),
   notifications: inlinePage(

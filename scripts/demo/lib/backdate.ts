@@ -119,6 +119,29 @@ export const deleteSlugHistory = async (
   );
 };
 
+/** Dates a notification, found by its idempotency key, to when it was sent. */
+export const backdateNotification = async (
+  sql: DemoSql,
+  type: string,
+  idempotencyKey: string,
+  at: string,
+): Promise<void> => {
+  const events = await sql(
+    `update core_notification_events set "createdAt" = $1::timestamp where type = $2 and "idempotencyKey" = $3 returning id`,
+    [at, type, idempotencyKey],
+  );
+  for (const event of events) {
+    await sql(
+      `update core_notifications set "createdAt" = $1::timestamp, "lastActivityAt" = $1::timestamp where "latestEventId" = $2`,
+      [at, Number(event.id)],
+    );
+    await sql(
+      `update core_notification_receipts set "createdAt" = $1::timestamp where "eventId" = $2`,
+      [at, Number(event.id)],
+    );
+  }
+};
+
 /**
  * Dates the warnings to when staff issued them: the warning (its expiry moves
  * with it), its audit entry, the member's notification, and the report it
@@ -137,20 +160,12 @@ export const backdateWarnings = async (
       `update core_audit_logs set "createdAt" = $1::timestamp where action = 'warning.issued' and metadata->>'warningId' = $2`,
       [warning.at, String(warning.id)],
     );
-    const events = await sql(
-      `update core_notification_events set "createdAt" = $1::timestamp where type = 'core.warning_issued' and "idempotencyKey" = $2 returning id`,
-      [warning.at, `warning:${String(warning.id)}`],
+    await backdateNotification(
+      sql,
+      "core.warning_issued",
+      `warning:${String(warning.id)}`,
+      warning.at,
     );
-    for (const event of events) {
-      await sql(
-        `update core_notifications set "createdAt" = $1::timestamp, "lastActivityAt" = $1::timestamp where "latestEventId" = $2`,
-        [warning.at, Number(event.id)],
-      );
-      await sql(
-        `update core_notification_receipts set "createdAt" = $1::timestamp where "eventId" = $2`,
-        [warning.at, Number(event.id)],
-      );
-    }
     const reportId = rows[0]?.reportId;
     if (typeof reportId !== "number") continue;
     await sql(

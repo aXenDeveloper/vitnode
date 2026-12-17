@@ -26,10 +26,9 @@ import {
   loadPageWidgets,
   PageWidgets,
   PageWidgetsZone,
-  usePageWidgetsZoneActive,
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
-import { PenSquareIcon, SearchXIcon } from "lucide-react";
+import { ArrowLeftIcon, PenSquareIcon, SearchXIcon } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
 
@@ -38,7 +37,6 @@ import { FORUM_PAGE_ZONE_IDS, forumPage } from "@/editable-pages/forum-page";
 import type { ForumTreeNode } from "./forum-cover";
 import type { ForumStats } from "./forum-data";
 import type { ForumSearch } from "./forum-links";
-import type { FeedHref } from "./topic-feed";
 
 import {
   forumBranchSummary,
@@ -49,12 +47,13 @@ import {
 import { indexBy } from "./forum-data";
 import { ForumFollowButton } from "./forum-follow-button";
 import { FORUM_HREF, forumHref, topicNewHref } from "./forum-links";
-import { ForumList } from "./forum-list";
+import { ForumModeration } from "./forum-moderation";
 import {
   feedInfiniteQueryOptions,
   forumStatsQueryOptions,
   queryForum,
 } from "./forum-queries";
+import { ForumSidebar } from "./forum-sidebar";
 import { FeedSortNav, TopicFeed, useTopicFeed } from "./topic-feed";
 
 const loadForum = async (
@@ -254,128 +253,93 @@ const ForumHeader = ({
   );
 };
 
-/** The forum's own feed: its sort and its topics, without forum labels. */
-const ForumTopics = ({
-  forumId,
-  hrefFor,
-  search,
-}: {
-  forumId: number;
-  hrefFor: FeedHref;
-  search: ForumSearch;
-}) => {
-  const request = { ...search, forumId };
+const ForumTopics = ({ page }: { page: ForumPageData }) => {
+  const { container, children, search } = page;
+  const request = { ...search, forumId: container.id };
   const feed = useTopicFeed(request);
-
+  const t = useTranslations("@vitnode/forum.forums");
+  const hrefFor = (next: ForumSearch) => forumHref(container.slug, next);
   return (
-    <>
-      <FeedSortNav hrefFor={hrefFor} search={search} />
-      <TopicFeed forumId={forumId} request={request} state={feed} />
-    </>
-  );
-};
-
-/**
- * The page's frame: the header and its widget zone across the top, then the
- * forum's subforums and topics. The sidebar zone gets a column beside them on
- * wide screens, only while it has widgets or the page is being edited - one
- * layout serves every forum, and most never need the room.
- */
-const ForumPageLayout = ({
-  children,
-  header,
-}: {
-  children: React.ReactNode;
-  header: React.ReactNode;
-}) => {
-  const sidebar = usePageWidgetsZoneActive(FORUM_PAGE_ZONE_IDS.sidebar);
-
-  return (
-    <div
-      className={cn(
-        "container mx-auto flex flex-col gap-6 px-4 py-8 md:gap-8 md:py-12",
-        sidebar ? "max-w-7xl" : "max-w-5xl",
-      )}
-    >
-      {header}
-      <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.header} />
-      <div
-        className={cn(
-          "grid gap-6",
-          sidebar && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start",
-        )}
+    <section aria-label={t("topics")} className="flex min-w-0 flex-col gap-3">
+      <ForumModeration
+        forumId={container.id}
+        key={container.id}
+        onRefresh={feed.resetFresh}
+        topics={[...feed.fresh, ...feed.topics]}
       >
-        <div className="flex min-w-0 flex-col gap-6 md:gap-8">{children}</div>
-        {sidebar ? (
-          <aside className="hidden flex-col gap-4 lg:flex">
-            <PageWidgetsZone
-              className="flex flex-col gap-4"
-              id={FORUM_PAGE_ZONE_IDS.sidebar}
+        {({ selectAll, selectTopic }) => (
+          <>
+            <div className="bg-background text-foreground sticky top-14 z-10 flex min-h-14 min-w-0 items-center justify-between gap-2 py-1 sm:top-16">
+              <div className="min-w-0 max-sm:w-full max-sm:[&_[role=tab]]:px-1 max-sm:[&_[role=tablist]]:gap-0">
+                <FeedSortNav hrefFor={hrefFor} search={search} />
+              </div>
+              {selectAll}
+            </div>
+            <TopicFeed
+              forumId={container.id}
+              forums={indexBy([container, ...children], item => item.id)}
+              request={request}
+              selectTopic={selectTopic}
+              state={feed}
             />
-          </aside>
-        ) : null}
-      </div>
-    </div>
+          </>
+        )}
+      </ForumModeration>
+    </section>
   );
 };
 
 const ForumPage = ({
-  loaderData,
+  loaderData: page,
 }: PluginRoutePageProps<ForumPageData, ForumSearch>) => {
   const t = useTranslations("@vitnode/forum.forums");
-  const { canRead, children, container, forumStats, search } = loaderData;
-  const hrefFor: FeedHref = next => forumHref(container.slug, next);
+  const { ancestors, canRead, children, container, forumStats } = page;
+  const hasSubforums = children.length > 0;
+  const parent = ancestors.at(-1);
   const stats = indexBy(forumStats, item => item.forumId);
   return (
     <PageWidgets page={forumPage}>
-      <ForumPageLayout
-        header={
-          <ForumHeader
-            canRead={canRead}
-            container={container}
-            stats={stats}
-            subforums={children}
-          />
-        }
+      <div
+        className={cn(
+          "mx-auto flex w-full flex-col gap-3 px-4 pt-3 pb-28",
+          hasSubforums ? "max-w-7xl" : "max-w-4xl",
+        )}
       >
-        {children.length > 0 ? (
-          <section
-            aria-labelledby="forum-children"
-            className="flex flex-col gap-4"
-          >
-            <h2
-              className="text-foreground text-xl font-semibold text-balance"
-              id="forum-children"
-            >
-              {t("subforums")}
-            </h2>
-            <ForumList
-              label={t("subforums")}
-              nodes={children.map(child => ({ ...child, children: [] }))}
-              stats={stats}
-            />
-          </section>
-        ) : null}
-
-        <section aria-labelledby="forum-topics" className="flex flex-col gap-4">
-          <h2
-            className="text-foreground text-xl font-semibold text-balance"
-            id="forum-topics"
-          >
-            {t("topics")}
-          </h2>
-
-          {canRead ? (
-            <ForumTopics
-              forumId={container.id}
-              hrefFor={hrefFor}
-              search={search}
-            />
-          ) : (
-            <ContentAccessRequired headingLevel="h3" />
+        <HrefLink
+          className="text-muted-foreground hover:text-foreground group flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+          href={parent ? forumHref(parent.slug) : FORUM_HREF}
+        >
+          <ArrowLeftIcon
+            aria-hidden
+            className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5 rtl:rotate-180"
+          />
+          {t("back", { name: parent?.name ?? t("title") })}
+        </HrefLink>
+        <ForumHeader
+          canRead={canRead}
+          container={container}
+          stats={stats}
+          subforums={children}
+        />
+        <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.header} />
+        <div
+          className={cn(
+            "grid min-w-0 grid-cols-1 items-start gap-4",
+            hasSubforums && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-5",
           )}
-        </section>
-      </ForumPageLayout>
+        >
+          <ForumSidebar stats={stats} subforums={children} />
+          <div className="flex min-w-0 flex-col gap-3">
+            <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.beforeFeed} />
+            {canRead ? (
+              <ForumTopics page={page} />
+            ) : (
+              <ContentAccessRequired headingLevel="h2" />
+            )}
+            <PageWidgetsZone id={FORUM_PAGE_ZONE_IDS.footer} />
+          </div>
+        </div>
+      </div>
     </PageWidgets>
   );
 };

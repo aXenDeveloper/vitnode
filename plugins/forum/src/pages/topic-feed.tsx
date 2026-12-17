@@ -235,7 +235,14 @@ export const FeedSortNav = ({
             return (
               <TabsTrigger className="px-1.5 sm:px-3" key={item} value={item}>
                 <Icon aria-hidden="true" className="hidden sm:block" />
-                {t(`sort.${item}`)}
+                {item === "views" ? (
+                  <>
+                    <span className="sm:hidden">{t("sort.views_short")}</span>
+                    <span className="max-sm:hidden">{t("sort.views")}</span>
+                  </>
+                ) : (
+                  t(`sort.${item}`)
+                )}
               </TabsTrigger>
             );
           })}
@@ -251,7 +258,7 @@ export const FeedSortNav = ({
         data-open={isTop ? "" : undefined}
         inert={!isTop}
       >
-        <div className="min-h-0 overflow-clip">
+        <div className="min-h-0 min-w-0 overflow-clip">
           <div className="pt-2">
             <Tabs
               onValueChange={value => {
@@ -354,6 +361,7 @@ export const useTopicFeed = (request: FeedRequest) => {
     fresh,
     pending,
     reads,
+    resetFresh: () => setRevealed({ key: requestKey, topics: [] }),
     reveal,
     topics: pages.flat(),
   };
@@ -410,7 +418,15 @@ export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
  * the forum's name over "author · age". On a forum's own page (no `forum`),
  * the author leads instead.
  */
-const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => (
+const CardHeader = ({
+  forum,
+  topic,
+  selectTopic,
+}: {
+  forum?: Forum;
+  selectTopic?: (topic: FeedTopic) => React.ReactNode;
+  topic: FeedTopic;
+}) => (
   <header className="flex items-center gap-3 px-4 pt-4">
     {forum ? (
       <span className="relative shrink-0">
@@ -439,22 +455,36 @@ const CardHeader = ({ forum, topic }: { forum?: Forum; topic: FeedTopic }) => (
           {forum.name}
         </HrefLink>
       ) : null}
-      <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
+      <p
+        className={cn(
+          "text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm",
+          selectTopic && "max-sm:flex-col max-sm:items-start max-sm:gap-0",
+        )}
+      >
         <span
-          className={cn("flex min-w-0 truncate", !forum && "text-foreground")}
+          className={cn(
+            "flex max-w-full min-w-0 truncate",
+            !forum && "text-foreground",
+          )}
         >
           <PersonName person={topic.author} />
         </span>
         {topic.publishedAt ? (
           <>
-            <span aria-hidden="true">·</span>
-            <span className="shrink-0">
+            <span
+              aria-hidden="true"
+              className={selectTopic ? "max-sm:hidden" : undefined}
+            >
+              ·
+            </span>
+            <span className="max-w-full shrink-0 truncate">
               <TimeAgo date={topic.publishedAt} />
             </span>
           </>
         ) : null}
       </p>
     </div>
+    {selectTopic?.(topic)}
     <TopicPoints initial={topic.points} layout="column" topicId={topic.id} />
   </header>
 );
@@ -607,6 +637,7 @@ const FeedCard = ({
   forum,
   loadedAt,
   onMarkRead,
+  selectTopic,
   state,
   topic,
   ...props
@@ -616,6 +647,7 @@ const FeedCard = ({
   /** When the feed loaded the card, for the live updates. */
   loadedAt: number;
   onMarkRead: () => void;
+  selectTopic?: (topic: FeedTopic) => React.ReactNode;
   state: TopicReadState;
   topic: FeedTopic;
 }) => {
@@ -634,11 +666,11 @@ const FeedCard = ({
     <li {...props}>
       <article
         aria-labelledby={titleId}
-        className="group bg-card has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-background hover:border-foreground/20 flex cursor-pointer flex-col rounded-xl border shadow-xs transition-[border-color,box-shadow] duration-150 ease-out hover:shadow-md has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-offset-2"
+        className="group bg-card has-[[data-topic-select][aria-checked=true]]:ring-primary has-[[data-card-link]:focus-visible]:ring-ring has-[[data-card-link]:focus-visible]:ring-offset-background hover:border-foreground/20 flex cursor-pointer flex-col rounded-xl border shadow-xs transition-[border-color,box-shadow] duration-150 ease-out hover:shadow-md has-[[data-card-link]:focus-visible]:ring-2 has-[[data-card-link]:focus-visible]:ring-offset-2 has-[[data-topic-select][aria-checked=true]]:ring-2"
         ref={ref}
         {...handlers}
       >
-        <CardHeader forum={forum} topic={topic} />
+        <CardHeader forum={forum} selectTopic={selectTopic} topic={topic} />
 
         <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
           {topic.pinned ? (
@@ -816,6 +848,7 @@ const FeedEnd = ({
 export const TopicFeed = ({
   forumId,
   forums,
+  selectTopic,
   request,
   state,
 }: {
@@ -824,6 +857,8 @@ export const TopicFeed = ({
   /** Forums by id, to label each topic. Omit when the feed is one forum's. */
   forums?: ReadonlyMap<number, Forum>;
   request: FeedRequest;
+  /** Keep the mobile byline stacked even while permissions are loading. */
+  selectTopic?: (topic: FeedTopic) => React.ReactNode;
   state: TopicFeedState;
 }) => {
   const t = useTranslations("@vitnode/forum.forums");
@@ -934,6 +969,7 @@ export const TopicFeed = ({
               onMarkRead={() => {
                 void reads.markRead([row.topic]);
               }}
+              selectTopic={selectTopic}
               state={reads.stateOf(row.topic)}
               topic={row.topic}
               {...list.rowProps(item)}

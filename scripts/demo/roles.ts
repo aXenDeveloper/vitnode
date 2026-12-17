@@ -53,8 +53,7 @@ const listRoles = async (admin: Client): Promise<RoleEdge[]> =>
 
 /**
  * Creates the roles in {@link DEMO_ROLES} (reusing any with the same English
- * name) and assigns them to the demo members. Returns the ids it created, for
- * cleanup.
+ * name) and assigns them to the demo members. Returns every role's id by key.
  */
 export const seedDemoRoles = async ({
   admin,
@@ -67,7 +66,7 @@ export const seedDemoRoles = async ({
   members: readonly DemoMember[];
   /** Called after each new role, so an interrupted run can still clean it up. */
   onCreated: (id: number) => Promise<void>;
-}): Promise<void> => {
+}): Promise<Map<string, number>> => {
   const existing = await listRoles(admin);
   const defaultRole = existing.find(role => role.default);
   if (!defaultRole)
@@ -141,6 +140,8 @@ export const seedDemoRoles = async ({
       body: {
         roleId: person.role ? roleId(person.role) : defaultRole.id,
         secondaryRoleIds: (person.secondaryRoles ?? []).map(roleId),
+        // An earlier run may have left them on a temporary primary role.
+        temporaryPrimaryRole: "end_grant",
       },
       method: "PATCH",
     });
@@ -150,6 +151,8 @@ export const seedDemoRoles = async ({
   log(
     `roles: ${String(DEMO_ROLES.length)} (${String(DEMO_ROLES.length - created)} already existed), assigned to ${String(assigned)} members${unnamed > 0 ? ` (${String(unnamed)} without a Polish name: language not installed)` : ""}`,
   );
+
+  return ids;
 };
 
 /**

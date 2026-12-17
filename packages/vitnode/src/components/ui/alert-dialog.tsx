@@ -91,6 +91,8 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       className={cn(dialogScrimClassName, className)}
       data-slot="alert-dialog-overlay"
+      // Base UI skips a nested dialog's backdrop, leaving the one below it lit.
+      forceRender
       {...props}
     />
   );
@@ -99,7 +101,8 @@ function AlertDialogOverlay({
 /**
  * A framed confirmation with a scrollable popup. The panel holds the header
  * and any fields. Pass secondary actions in `footer` to place them below it.
- * The default maximum width is `lg`, or `md` with `size="sm"`.
+ * The default maximum width is `lg`, or `md` with `size="sm"`; a small one
+ * opened from another dialog is `sm`, so it stays clear of that dialog's edges.
  */
 function AlertDialogContent({
   children,
@@ -127,7 +130,7 @@ function AlertDialogContent({
         className={cn(
           dialogStackClassName,
           framedPopupClassName,
-          size === "default" && "sm:max-w-lg",
+          size === "default" ? "sm:max-w-lg" : "sm:data-nested:max-w-sm",
           "fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2",
           dialogPopupMotionClassName,
           className,

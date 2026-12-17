@@ -1,6 +1,6 @@
 {
   "title": "Development",
-  "description": "Build VitNode plugins: pages, APIs, database tables and AdminCP screens in one installable package",
+  "description": "Build apps with AI coding agents and VitNode plugins using TanStack Start, Hono.js and PostgreSQL",
   "icon": "Braces",
   "root": true,
   "pages": [

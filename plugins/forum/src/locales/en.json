@@ -110,7 +110,8 @@
           "new": "New",
           "active": "Active",
           "top": "Top",
-          "views": "Most viewed"
+          "views": "Most viewed",
+          "views_short": "Views"
         },
         "window": {
           "label": "Top topics from",
@@ -156,7 +157,45 @@
         "topics": "{count, plural, one {<n>#</n> topic} other {<n>#</n> topics}}",
         "comments": "{count, plural, one {<n>#</n> comment} other {<n>#</n> comments}}"
       },
-      "closed": "Closed topic"
+      "closed": "Closed topic",
+      "back": "Back to {name}",
+      "bulk": {
+        "select": "Select “{title}”",
+        "all": "Select all loaded topics you can moderate",
+        "select_all": "Select all",
+        "mixed": "Select topics with a shared action.",
+        "load_error": "Could not load moderation controls.",
+        "retry": "Try again",
+        "action": {
+          "pin": "Pin",
+          "unpin": "Unpin",
+          "close": "Close",
+          "reopen": "Reopen",
+          "move": "Move"
+        },
+        "confirm": {
+          "pin": "Pin {count, plural, one {# topic} other {# topics}}?",
+          "unpin": "Unpin {count, plural, one {# topic} other {# topics}}?",
+          "close": "Close {count, plural, one {# topic} other {# topics}}?",
+          "reopen": "Reopen {count, plural, one {# topic} other {# topics}}?"
+        },
+        "desc": {
+          "pin": "Keep these topics at the top of their forum feeds.",
+          "unpin": "Return the selection to the normal feed order.",
+          "close": "Members will no longer be able to reply to these topics.",
+          "reopen": "Members can reply again where forum permissions allow."
+        },
+        "success": "Selection updated",
+        "done": {
+          "pin": "{count, plural, one {# topic} other {# topics}} pinned.",
+          "unpin": "{count, plural, one {# topic} other {# topics}} unpinned.",
+          "close": "{count, plural, one {# topic} other {# topics}} closed.",
+          "reopen": "{count, plural, one {# topic} other {# topics}} reopened.",
+          "move": "{count, plural, one {# topic} other {# topics}} in the destination forum."
+        },
+        "failed": "{count, plural, one {# topic could not be updated} other {# topics could not be updated}}",
+        "failure_desc": "{count, plural, =0 {No changes confirmed.} one {# topic updated.} other {# topics updated.}} Check your permissions and retry the remaining selection."
+      }
     },
     "topics": {
       "form": {
@@ -339,7 +378,10 @@
         "forbidden": "You cannot move topics into that forum.",
         "failed": "The topic could not be moved. Try again.",
         "load_error": "The forums could not be loaded.",
-        "retry": "Try again"
+        "retry": "Try again",
+        "bulk_submit": "Move selection",
+        "bulk_title": "Move {count, plural, one {# topic} other {# topics}}",
+        "bulk_desc": "Choose a destination. Its reading permissions will apply to the selected topics."
       }
     },
     "comments": {
