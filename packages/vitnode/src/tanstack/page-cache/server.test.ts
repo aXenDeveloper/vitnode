@@ -145,10 +145,21 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   resetPageCacheStore();
 });
 
 describe("reusing a page", () => {
+  it("passes large Worker responses through intact without caching them", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    const body = "x".repeat(512 * 1024 + 1);
+    const { render, request } = setup({ respond: () => html(body) });
+
+    expect((await request("/blog/large")).body).toBe(body);
+    expect((await request("/blog/large")).body).toBe(body);
+    expect(render).toHaveBeenCalledTimes(2);
+  });
+
   it("renders once and serves the stored HTML afterwards", async () => {
     const { render, request } = setup();
 

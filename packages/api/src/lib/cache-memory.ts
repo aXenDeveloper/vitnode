@@ -1,3 +1,6 @@
+import { isWorkerdRuntime } from "../ws/runtime";
+import { WindowStore } from "./cache-window";
+
 /**
  * Upper bound on how long the in-process store keeps a cached value, whatever
  * TTL the caller asked for.
@@ -14,6 +17,19 @@ export const MEMORY_CACHE_MAX_TTL_SECONDS = 15;
 
 /** Enough for every active session on a busy single instance, and bounded. */
 export const MEMORY_CACHE_MAX_ENTRIES = 10_000;
+
+// Charge two bytes per UTF-16 code unit without allocating an encoded copy.
+// These are string budgets, separate from the count bound on object overhead.
+const WORKER_BUDGET = {
+  maxBytes: 4 * 1024 * 1024,
+  maxEntries: 2_000,
+  maxEntryBytes: 256 * 1024,
+};
+const PROCESS_BUDGET = {
+  maxBytes: Number.POSITIVE_INFINITY,
+  maxEntries: MEMORY_CACHE_MAX_ENTRIES,
+  maxEntryBytes: Number.POSITIVE_INFINITY,
+};
 
 interface MemoryEntry {
   /** Epoch ms, or `null` for a key written without a TTL. */
@@ -32,22 +48,51 @@ interface MemoryEntry {
  * those entries before it ever evicts the stamp that still gets read.
  */
 export class MemoryCacheStore {
-  constructor(maxEntries = MEMORY_CACHE_MAX_ENTRIES) {
-    this.maxEntries = maxEntries;
+  constructor(
+    maxEntries?: number,
+    budget = isWorkerdRuntime() ? WORKER_BUDGET : PROCESS_BUDGET,
+  ) {
+    this.budget = budget;
+    this.maxEntries = maxEntries ?? budget.maxEntries;
   }
 
+  private readonly budget: typeof WORKER_BUDGET;
+  private bytes = 0;
   private readonly entries = new Map<string, MemoryEntry>();
+  private readonly locks = new WindowStore<{ expiresAt: number }>();
   private readonly maxEntries: number;
 
-  private insert(key: string, entry: MemoryEntry): void {
+  private drop(key: string): void {
+    const entry = this.entries.get(key);
+    if (!entry) return;
+    this.bytes -= 2 * (key.length + entry.raw.length);
     this.entries.delete(key);
-    this.entries.set(key, entry);
+  }
 
-    while (this.entries.size > this.maxEntries) {
+  private insert(key: string, entry: MemoryEntry): boolean {
+    // An oversized replacement must still invalidate the previous value.
+    this.drop(key);
+    const bytes = 2 * (key.length + entry.raw.length);
+    if (
+      bytes > this.budget.maxEntryBytes ||
+      bytes > this.budget.maxBytes ||
+      this.maxEntries <= 0
+    )
+      return false;
+
+    while (
+      this.entries.size >= this.maxEntries ||
+      this.bytes + bytes > this.budget.maxBytes
+    ) {
       const oldest = this.entries.keys().next();
       if (oldest.done) break;
-      this.entries.delete(oldest.value);
+      this.drop(oldest.value);
     }
+
+    this.entries.set(key, entry);
+    this.bytes += bytes;
+
+    return true;
   }
 
   private live(key: string, now = Date.now()): MemoryEntry | null {
@@ -55,7 +100,7 @@ export class MemoryCacheStore {
     if (!entry) return null;
 
     if (entry.expiresAt !== null && entry.expiresAt <= now) {
-      this.entries.delete(key);
+      this.drop(key);
 
       return null;
     }
@@ -63,13 +108,21 @@ export class MemoryCacheStore {
     return entry;
   }
 
+  /** A full cache must never release a live lock before its requested TTL. */
+  acquireLock(key: string, ttlSeconds: number): boolean {
+    const now = Date.now();
+    if (this.locks.get(key, now)) return false;
+
+    return this.locks.set(key, { expiresAt: now + ttlSeconds * 1000 }, now);
+  }
+
   delete(keys: string[]): void {
-    for (const key of keys) this.entries.delete(key);
+    for (const key of keys) this.drop(key);
   }
 
   deleteByPrefix(prefix: string): void {
-    for (const key of [...this.entries.keys()]) {
-      if (key.startsWith(prefix)) this.entries.delete(key);
+    for (const key of this.entries.keys()) {
+      if (key.startsWith(prefix)) this.drop(key);
     }
   }
 
@@ -84,29 +137,28 @@ export class MemoryCacheStore {
     return entry.raw;
   }
 
-  /** Stores a cached value, its TTL capped at {@link MEMORY_CACHE_MAX_TTL_SECONDS}. */
-  set(key: string, raw: string, ttlSeconds?: number): void {
+  releaseLock(key: string): void {
+    this.locks.delete(key);
+  }
+
+  /** Stores a value with a capped TTL. Returns false if it exceeds the budget. */
+  set(key: string, raw: string, ttlSeconds?: number): boolean {
     const ttl =
       ttlSeconds && ttlSeconds > 0
         ? Math.min(ttlSeconds, MEMORY_CACHE_MAX_TTL_SECONDS)
         : null;
 
-    this.insert(key, {
+    return this.insert(key, {
       expiresAt: ttl === null ? null : Date.now() + ttl * 1000,
       raw,
     });
   }
 
-  /**
-   * `SET NX EX` for locks. The TTL is honoured as given rather than capped: a
-   * lock is a coordination window, not a cached copy that can go stale.
-   */
+  /** Atomic `SET NX EX`. The caller supplies the TTL for a typed claim. */
   setIfAbsent(key: string, raw: string, ttlSeconds: number): boolean {
     const now = Date.now();
     if (this.live(key, now)) return false;
 
-    this.insert(key, { expiresAt: now + ttlSeconds * 1000, raw });
-
-    return true;
+    return this.insert(key, { expiresAt: now + ttlSeconds * 1000, raw });
   }
 }

@@ -149,6 +149,50 @@ describe.each(backends)("CacheModel.entry (%s)", (_, setup) => {
     expect(JSON.parse((await raw(entry.key)) ?? "null")).toEqual({ at });
   });
 
+  it("shares pending loaders between handles only within one request", async () => {
+    const { cache } = setup();
+    const request = cache();
+    const loader = vi.fn(() => ({ topics: 1 }));
+
+    const values = await Promise.all([
+      request.entry(statsEntry, 1).remember(loader),
+      request.entry(statsEntry, 1).remember(loader),
+      cache().entry(statsEntry, 1).remember(loader),
+    ]);
+
+    expect(loader).toHaveBeenCalledTimes(2);
+    expect(values).toEqual([{ topics: 1 }, { topics: 1 }, { topics: 1 }]);
+  });
+
+  it("drops rejected loaders so the request can retry", async () => {
+    const { cache } = setup();
+    const entry = cache().entry(statsEntry, 1);
+    await expect(
+      entry.remember(() => {
+        throw new Error("failed");
+      }),
+    ).rejects.toThrow("failed");
+    expect(await entry.remember(() => ({ topics: 2 }))).toEqual({ topics: 2 });
+  });
+
+  it("does not undo a mutation while a loader is pending", async () => {
+    const { cache } = setup();
+    const entry = cache().entry(statsEntry, 1);
+    const started = Promise.withResolvers<undefined>();
+    const gate = Promise.withResolvers<{ topics: number }>();
+    const pending = entry.remember(async () => {
+      started.resolve(undefined);
+
+      return await gate.promise;
+    });
+    await started.promise;
+    await entry.set({ topics: 2 });
+    gate.resolve({ topics: 1 });
+    await pending;
+
+    expect(await entry.get()).toEqual({ topics: 2 });
+  });
+
   it("stores under the defining plugin, whichever plugin the request is for", async () => {
     const { cache } = setup();
 
