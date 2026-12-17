@@ -38,19 +38,16 @@ export const readablePublicContentIds = async (
   const service = model.publicService?.(c);
   if (!service || ids.length === 0) return new Set();
 
-  if (service.findManyByIds) {
-    // Every public read selects `id`.
-    const rows = (await service.findManyByIds(ids)) as unknown as {
-      id: ContentId;
-    }[];
+  if (service.findReadableIds) {
+    const readable = await service.findReadableIds(ids, { locale });
 
-    return new Set(rows.map(row => contentIdKey(row.id)));
+    return new Set(readable.map(contentIdKey));
   }
 
-  // Localized types have no batch read; a page of reactions is small.
+  // Third-party services may implement only the original single-row reader.
   const found = await Promise.all(
     ids.map(async id =>
-      (await service.findById(id as never, { locale })) ? id : null,
+      (await service.findById(id as never, { locale, select: [] })) ? id : null,
     ),
   );
 
@@ -201,12 +198,24 @@ const searchPreviews = async (
     );
   const language = c.get("user")?.language ?? "";
 
+  // Prefer the viewer's locale, then a neutral entry, then the first
+  // available translation. Visit each candidate only once.
+  const preferred = new Map<string, (typeof rows)[number]>();
+  for (const row of rows) {
+    if (!row.url) continue;
+    const current = preferred.get(row.itemId);
+    if (
+      !current ||
+      (current.languageCode !== language &&
+        (row.languageCode === language ||
+          (row.languageCode === "" && current.languageCode !== "")))
+    ) {
+      preferred.set(row.itemId, row);
+    }
+  }
+
   for (const id of ids) {
-    const own = rows.filter(row => row.itemId === id && row.url);
-    const row =
-      own.find(item => item.languageCode === language) ??
-      own.find(item => item.languageCode === "") ??
-      own[0];
+    const row = preferred.get(id);
     if (!row?.url) continue;
 
     const context = contextOf(row.metadata);

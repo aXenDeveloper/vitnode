@@ -382,20 +382,17 @@ const createThreadReader = <
     replyCount: number;
     totalCount: number;
   }> => {
-    const [[topTotal], [replyTotal]] = await Promise.all([
-      db
-        .select({ value: count() })
-        .from(table)
-        .where(and(topLevel, publicCondition)),
-      db
-        .select({ value: count() })
-        .from(table)
-        .where(and(eq(rootColumn, root), publicCondition)),
-    ]);
+    // COUNT(parent) ignores nulls. Both totals describe the same snapshot
+    // and share a single pass over the public replies of this root.
+    const [totals] = await db
+      .select({ nested: count(parentColumn), replies: count() })
+      .from(table)
+      .where(and(eq(rootColumn, root), publicCondition));
+    const replyCount = totals?.replies ?? 0;
 
     return {
-      replyCount: replyTotal?.value ?? 0,
-      totalCount: topTotal?.value ?? 0,
+      replyCount,
+      totalCount: replyCount - (totals?.nested ?? 0),
     };
   };
 
@@ -428,7 +425,9 @@ const createThreadReader = <
       for (const row of rows) {
         nodes.set(String(row.id), row);
         const key = String(row.parent);
-        children.set(key, [...(children.get(key) ?? []), row]);
+        const siblings = children.get(key);
+        if (siblings) siblings.push(row);
+        else children.set(key, [row]);
       }
       frontier = rows.map(row => row.id);
     }

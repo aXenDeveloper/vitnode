@@ -172,24 +172,23 @@ export const loadAutoTranslateTargets = async (
     if (ids.length === 0) continue;
     const service = model.publicService(c);
 
+    const options = {
+      actor: CONTENT_ACCESS_GUEST,
+      locale,
+      select: [
+        "id",
+        ...definition.autoTranslate.fields.map(field => field.name),
+      ],
+    };
     let rows: Record<string, unknown>[];
-    if (definition.localization.enabled) {
+    if (service.findManyByIds) {
+      rows = await service.findManyByIds(ids, options);
+    } else {
+      // Older custom services may only expose single reads.
       const found = await Promise.all(
-        ids.map(
-          async id =>
-            (await service.findById(id, {
-              actor: CONTENT_ACCESS_GUEST,
-              locale,
-            })) as null | Record<string, unknown>,
-        ),
+        ids.map(async id => await service.findById(id, options)),
       );
       rows = found.filter(row => row !== null);
-    } else if (service.findManyByIds) {
-      rows = await service.findManyByIds(ids, {
-        actor: CONTENT_ACCESS_GUEST,
-      });
-    } else {
-      continue;
     }
     for (const row of rows) {
       pending.push({

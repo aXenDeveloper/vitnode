@@ -6,7 +6,7 @@ import type {
 } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import type { PaginationCursorColumn } from "../../lib/with-pagination";
 import type { ContentAccessActor } from "../access/policy";
@@ -86,6 +86,21 @@ export interface ContentPublicItemReadOptions extends ContentPublicReadOptions {
   select?: readonly string[];
 }
 
+interface ContentPublicBatchReadOptions extends ContentPublicReadOptions {
+  /**
+   * Also read published records that are hidden. Only for ids the caller
+   * already cleared for this reader, such as a thread's moderators.
+   */
+  hidden?: boolean;
+  /**
+   * Also keep records whose parent (a thread's root) is hidden. Only once
+   * the caller cleared that parent for this reader.
+   */
+  hiddenParents?: boolean;
+  /** Like a single read, restrict to these exposed fields and skip people. */
+  select?: readonly string[];
+}
+
 export interface ContentPublicSlugReadOptions extends ContentPublicItemReadOptions {
   /**
    * On a localized content type with `fallback: "default"`, also match the
@@ -148,25 +163,21 @@ export interface ContentPublicService<TDefinition> {
   /**
    * The published rows among `ids`, in no particular order - for a caller that
    * already knows which records it wants, such as a thread. Unpublished and
-   * hidden ids are simply missing. Not available on localized content types.
+   * hidden ids are simply missing. A localized batch resolves the requested
+   * locale once and reports the language actually served on each row.
    */
   findManyByIds?: (
     ids: readonly ContentIdOf<TDefinition>[],
-    options?: {
-      /** Whose access rules apply. Defaults to the request's viewer. */
-      actor?: ContentAccessActor;
-      /**
-       * Also read published records that are hidden. Only for ids the caller
-       * already cleared for this reader, such as a thread's moderators.
-       */
-      hidden?: boolean;
-      /**
-       * Also keep records whose parent (a thread's root) is hidden. Only once
-       * the caller cleared that parent for this reader.
-       */
-      hiddenParents?: boolean;
-    },
+    options?: ContentPublicBatchReadOptions,
   ) => Promise<ContentPublicSelect<TDefinition>[]>;
+  /**
+   * Filter caller-supplied ids by public visibility without loading record
+   * bodies or hydrating people. Works even if the public projection omits id.
+   */
+  findReadableIds?: (
+    ids: readonly ContentIdOf<TDefinition>[],
+    options?: ContentPublicReadOptions,
+  ) => Promise<ContentIdOf<TDefinition>[]>;
 }
 
 /**
@@ -205,6 +216,36 @@ export const contentPublicSelectProjection = (
   return {
     fields: definition.publicApi.fields.filter(name => selected.has(name)),
     people: [],
+  };
+};
+
+/**
+ * Build each reader on demand. A visibility check never constructs a
+ * projector, and a narrow internal read does not prepare a full detail page.
+ */
+export const createContentProjectionReaders = <TReader>(
+  definition: AnyContentTypeDefinition,
+  reader: (projection: ContentPublicProjection) => TReader,
+) => {
+  let detail: TReader | undefined;
+  let list: TReader | undefined;
+  const readerFor = (options?: ContentPublicItemReadOptions): TReader => {
+    if (options?.select) {
+      return reader(contentPublicSelectProjection(definition, options.select));
+    }
+    detail ??= reader(contentPublicDetailProjection(definition));
+
+    return detail;
+  };
+
+  return {
+    readerFor,
+    listReader: (): TReader => {
+      if (!definition.publicApi.listFields) return readerFor();
+      list ??= reader(contentPublicListProjection(definition));
+
+      return list;
+    },
   };
 };
 
@@ -456,7 +497,6 @@ export const createContentPublicService = <
     options?: { hiddenParents?: boolean },
   ): Promise<TRow[]> => (parent ? await parent.visible(rows, options) : rows);
   const primaryCursor = columns.id as PaginationCursorColumn;
-  const searchColumns = publicApi.searchableFields.map(name => columns[name]);
   const orderable = publicOrderableColumns(definition);
 
   /**
@@ -480,18 +520,16 @@ export const createContentPublicService = <
     selection: contentPublicSelection(definition, columns, projection),
   });
 
-  const detail = reader(contentPublicDetailProjection(definition));
-  const list = publicApi.listFields
-    ? reader(contentPublicListProjection(definition))
-    : detail;
+  const { readerFor, listReader } = createContentProjectionReaders(
+    definition,
+    reader,
+  );
 
   const readOne = async (
     condition: SQL,
     options: ContentPublicItemReadOptions = {},
   ): Promise<ContentPublicSelect<TDefinition> | null> => {
-    const { hydrate, project, selection } = options.select
-      ? reader(contentPublicSelectProjection(definition, options.select))
-      : detail;
+    const { hydrate, project, selection } = readerFor(options);
     const access = await contentPublicAccessCondition(c, definition, {
       actor: options.actor,
     });
@@ -517,6 +555,28 @@ export const createContentPublicService = <
     return project(projected);
   };
 
+  const readBatch = async (
+    ids: readonly ContentIdOf<TDefinition>[],
+    selection: Record<string, PgColumn>,
+    options?: ContentPublicBatchReadOptions,
+  ) => {
+    const access = await contentPublicAccessCondition(c, definition, {
+      actor: options?.actor,
+    });
+    const readable = publishedCondition(
+      options?.hidden ? { ...published, hiddenAt: undefined } : published,
+    );
+
+    return await keepVisible(
+      await c
+        .get("db")
+        .select(withParent(selection))
+        .from(table)
+        .where(and(readable, inArray(primaryCursor, [...ids]), access)),
+      { hiddenParents: options?.hiddenParents },
+    );
+  };
+
   return {
     findById: async (id, options) =>
       await readOne(eq(primaryCursor, id), options),
@@ -527,25 +587,17 @@ export const createContentPublicService = <
     findManyByIds: async (ids, options) => {
       if (ids.length === 0) return [];
 
-      const readable = options?.hidden
-        ? or(
-            publishedCondition(published),
-            contentPublicReadCondition(published, { hidden: true }),
-          )
-        : publishedCondition(published);
-      const access = await contentPublicAccessCondition(c, definition, {
-        actor: options?.actor,
-      });
-      const rows = await keepVisible(
-        await c
-          .get("db")
-          .select(withParent(detail.selection))
-          .from(table)
-          .where(and(readable, inArray(primaryCursor, [...ids]), access)),
-        { hiddenParents: options?.hiddenParents },
-      );
+      const projection = readerFor(options);
+      const rows = await readBatch(ids, projection.selection, options);
 
-      return (await detail.hydrate(rows)).map(detail.project);
+      return (await projection.hydrate(rows)).map(projection.project);
+    },
+
+    findReadableIds: async (ids, { actor } = {}) => {
+      if (ids.length === 0) return [];
+      const rows = await readBatch(ids, { id: columns.id }, { actor });
+
+      return rows.map(row => row.id as ContentIdOf<TDefinition>);
     },
 
     findMany: async ({
@@ -555,6 +607,10 @@ export const createContentPublicService = <
       orderBy,
       query = {},
     } = {}) => {
+      const list = listReader();
+      const searchColumns = publicApi.searchableFields.map(
+        name => columns[name],
+      );
       const conditions = [
         // Before pagination, so a page, its cursor and its count only ever
         // know about records this viewer may read.
