@@ -28,7 +28,8 @@ export interface EditablePageProps {
   /** Where **Save** goes, e.g. one from `createContentEditorAdapter`. */
   adapter?: VisualEditorAdapter;
   /**
-   * Mounts the editor runtime and offers **Edit widgets** in the user menu.
+   * Offers **Edit widgets** in the user menu and lets the editor open. May
+   * change after the page has rendered without remounting `children`.
    * UI only - the save route checks the page's permission again.
    */
   canEdit?: boolean;
@@ -164,13 +165,15 @@ export const EditablePage = ({
 
   return (
     <EditablePageContext value={value}>
-      {canEdit === true ? (
-        <ContentEditorRuntime adapter={saving} enabled={editing} onExit={exit}>
-          {children}
-        </ContentEditorRuntime>
-      ) : (
-        children
-      )}
+      {/* Always mounted, and inert until enabled: `canEdit` can turn true after
+          hydration, and adding a wrapper then would remount the whole page. */}
+      <ContentEditorRuntime
+        adapter={saving}
+        enabled={canEdit === true && editing}
+        onExit={exit}
+      >
+        {children}
+      </ContentEditorRuntime>
     </EditablePageContext>
   );
 };
