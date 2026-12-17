@@ -31,17 +31,22 @@ function turbo(...tasks) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-// All packages still need their initial dist. Limit concurrent compilers here
-// only. A persistent task must never hold a slot needed by another watcher.
-const dry = args.includes("--dry-run");
-if (!dry) {
-  turbo("build:scripts");
-  turbo("build:plugins", "--concurrency=2");
-}
+// Passing --no-db-prepare to a normal Turbo dev run also changes the hashes
+// of its build dependencies. Prepare them once with bounded concurrency, then
+// run only the persistent tasks. Their concurrency must fit all the watchers.
+const dry = args.includes("--dry-run") ? ["--dry"] : [];
+turbo(
+  "build:scripts",
+  "build:plugins",
+  "api#db:prepare",
+  "--concurrency=2",
+  ...dry,
+);
 turbo(
   "dev",
+  "--only",
   ...profiles[profile].map(name => `--filter=${name}`),
-  ...(dry ? ["--dry=json"] : []),
+  ...dry,
   "--",
   "--no-db-prepare",
   ...args.filter(arg => arg !== "--dry-run"),
