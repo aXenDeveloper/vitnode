@@ -363,3 +363,19 @@ describe("resolveStaffPermissions with scoped grants", () => {
     expect(await resolve()).toEqual([reports("can_view_reports", ["b"])]);
   });
 });
+
+it("shares an uncached staff read across the comments of one permissions request", async () => {
+  const single = contextWith({});
+  const batch = contextWith({});
+  const one = vi.spyOn(single.db, "select");
+  const many = vi.spyOn(batch.db, "select");
+  const check = async (c: Context) =>
+    resolveStaffPermissions(c, { type: "admin", user: USER });
+  const expected = await check(single);
+  const results = await Promise.all(
+    Array.from({ length: 40 }, async () => check(batch)),
+  );
+  expect(results).toEqual(Array.from({ length: 40 }, () => expected));
+  expect(one.mock.calls.length).toBeGreaterThan(0);
+  expect(many.mock.calls.length).toBe(one.mock.calls.length);
+});

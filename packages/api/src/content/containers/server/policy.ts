@@ -124,6 +124,53 @@ const modelOf = (c: Context, contentTypeId: string) =>
     entry => entry.model.definition.id === contentTypeId,
   )?.model;
 
+const relatedMemo = createRequestMemo<null | number>();
+
+interface RelatedBatch {
+  ids: ContentId[];
+  result: Promise<Map<string, number>>;
+}
+
+// Edit and delete each resolve a reply's board. Read the parents of a whole
+// permission batch in one SELECT, and let later checks reuse each answer.
+// A lookup can be reused by an in-process SSR read of the same parent.
+// Distinct SQL reads are grouped only within one context and column.
+const pendingRelated = new WeakMap<Context, Map<PgColumn, RelatedBatch>>();
+
+const readRelatedContainer = async (
+  c: Context,
+  db: ContentDatabase,
+  table: PgTable,
+  id: PgColumn,
+  column: PgColumn,
+  relatedId: ContentId,
+): Promise<null | number> => {
+  const batches = pendingRelated.get(c) ?? new Map<PgColumn, RelatedBatch>();
+  pendingRelated.set(c, batches);
+  let batch = batches.get(column);
+  if (!batch) {
+    const ids: ContentId[] = [];
+    // Let the other rows in the same Promise.all add their parents first.
+    const result = Promise.resolve().then(async () => {
+      batches.delete(column);
+      const rows = await db
+        .select({ id, value: column })
+        .from(table)
+        .where(inArray(id, ids));
+      const values = new Map<string, number>();
+      for (const row of rows) {
+        if (typeof row.value === "number")
+          values.set(String(row.id), row.value);
+      }
+      return values;
+    });
+    batch = { ids, result };
+    batches.set(column, batch);
+  }
+  batch.ids.push(relatedId);
+  return (await batch.result).get(String(relatedId)) ?? null;
+};
+
 /**
  * The container id a related record is filed in, for a content type whose
  * container comes from `field.relation({ container: true })`.
@@ -151,6 +198,21 @@ const containerOfRelated = async (
 
   const columns = model.columns as Record<string, PgColumn>;
   const table: PgTable = model.table;
+  if (isReadRequest(c) && db === c.get("db")) {
+    return await relatedMemo.get(
+      c,
+      JSON.stringify([target.id, targetSource.name, relatedId]),
+      async () =>
+        await readRelatedContainer(
+          c,
+          db,
+          table,
+          columns.id,
+          columns[targetSource.name],
+          relatedId as ContentId,
+        ),
+    );
+  }
   const [row] = await db
     .select({ value: columns[targetSource.name] })
     .from(table)

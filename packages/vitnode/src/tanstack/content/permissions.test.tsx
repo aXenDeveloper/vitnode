@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ContentPermissionsResponse } from "./permissions";
 
-import { sessionQueryOptions } from "../auth/session-query";
+import { SESSION_QUERY_KEY } from "../auth/state";
 import { useContentPermissions } from "./permissions";
 
 interface Call {
@@ -59,7 +59,7 @@ const mount = (
   fetch: (ids: number[]) => Promise<ContentPermissionsResponse<number>>,
 ) => {
   const queryClient = new QueryClient();
-  queryClient.setQueryData(sessionQueryOptions().queryKey, { user: null });
+  queryClient.setQueryData(SESSION_QUERY_KEY, { user: null });
 
   return renderHook(
     () => useContentPermissions({ fetch, ids, queryKey: ["posts"] }),
@@ -74,6 +74,57 @@ const mount = (
 };
 
 describe("useContentPermissions", () => {
+  it("retains a short page across appends, but refreshes it on invalidation and identity changes", async () => {
+    const client = new QueryClient();
+    client.setQueryData(SESSION_QUERY_KEY, { user: null });
+    let allowed = true;
+    const fetch = vi.fn(async (ids: number[]) => ({
+      items: ids.map(id => ({
+        id,
+        canEdit: allowed,
+        canDelete: false,
+        canHide: false,
+        canReport: false,
+      })),
+    }));
+    const { result, rerender } = renderHook(
+      (ids: number[]) =>
+        useContentPermissions({ fetch, ids, queryKey: ["posts"] }),
+      {
+        initialProps: [1, 2],
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.of(1).canEdit).toBe(true));
+    rerender([2, 1, 3, 4, 3]);
+    await waitFor(() => expect(result.current.of(4).canEdit).toBe(true));
+    expect(fetch.mock.calls.map(([ids]) => ids)).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
+
+    allowed = false;
+    await act(
+      async () => await client.invalidateQueries({ queryKey: ["posts"] }),
+    );
+    await waitFor(() =>
+      expect([1, 4].map(id => result.current.of(id).canEdit)).toEqual([
+        false,
+        false,
+      ]),
+    );
+    expect(fetch).toHaveBeenCalledTimes(4);
+
+    allowed = true;
+    act(() => {
+      client.setQueryData(SESSION_QUERY_KEY, { user: { id: 5 } });
+    });
+    await waitFor(() => expect(result.current.of(1).canEdit).toBe(true));
+    expect(fetch).toHaveBeenLastCalledWith([1, 2, 3, 4]);
+  });
+
   it("asks for every id once, 50 per call and 3 calls at a time", async () => {
     const ids = range(1, 230);
     const { calls, fetch, maxInFlight } = deferredFetch();

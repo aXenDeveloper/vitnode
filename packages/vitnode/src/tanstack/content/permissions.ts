@@ -4,9 +4,11 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import { useQueries } from "@tanstack/react-query";
+import { hashKey, useQueries } from "@tanstack/react-query";
 import { CONTENT_PUBLIC_MAX_PAGE_SIZE } from "@vitnode/api/content/const";
 import React from "react";
+
+import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 
 import { sessionQueryOptions, useSessionQuery } from "../auth/session-query";
 import { isSharedRenderRequest } from "../prerender";
@@ -122,6 +124,39 @@ export const contentPermissionBatches = <TId extends number | string>(
   return batches;
 };
 
+// Keep even a partially filled batch subscribed while the list grows. The
+// previous answer (including records the server omitted) stays under its
+// original query key, so invalidating the list still refreshes every page.
+const usePermissionBatches = <TId extends number | string>(
+  ids: readonly TId[],
+  scope: string,
+) => {
+  const [previous, setPrevious] = React.useState(() => ({
+    batches: contentPermissionBatches(ids),
+    scope,
+  }));
+  const remaining = new Set(ids.map(String));
+  const retained =
+    scope === previous.scope &&
+    previous.batches.every(batch =>
+      batch.every(id => remaining.delete(String(id))),
+    );
+  if (retained && remaining.size === 0) return previous.batches;
+
+  // A different list, viewer, or removal starts a fresh partition. A pure
+  // append (including a nested reply) only needs the newly encountered ids.
+  const batches = retained
+    ? [
+        ...previous.batches,
+        ...contentPermissionBatches(
+          ids.filter(id => remaining.has(String(id))),
+        ),
+      ]
+    : contentPermissionBatches(ids);
+  setPrevious({ batches, scope });
+  return batches;
+};
+
 /** Runs at most `max` tasks at once; the rest wait their turn in order. */
 const createLimiter = (max: number) => {
   let active = 0;
@@ -174,8 +209,8 @@ const combineBatches = <TId extends number | string>(
  *
  * Any number of `ids` works: duplicates are dropped and the rest go out in
  * batches of `CONTENT_PUBLIC_MAX_PAGE_SIZE` (50), the route's limit, at most
- * three at a time. Each batch is its own query, so ids appended by "Load more"
- * only fetch their own batches.
+ * three at a time. "Load more" asks only for new ids, even after a short
+ * page. Each batch stays fresh for 15 seconds unless invalidated earlier.
  *
  * Browser-only: it waits for the session, and the user id is part of every
  * query key, so a cached page still shows each visitor their own buttons and
@@ -227,13 +262,16 @@ export const useContentPermissions = <TId extends number | string>({
   const userId = session.data?.user?.id ?? null;
   const [limit] = React.useState(() => createLimiter(MAX_CONCURRENT_BATCHES));
 
+  const groups = usePermissionBatches(ids, hashKey([...queryKey, userId]));
   const batches = useQueries({
     combine: combineBatches<TId>,
-    queries: contentPermissionBatches(ids).map(batch => ({
+    queries: groups.map(batch => ({
       enabled: !session.isPending,
       queryFn: async () => await limit(async () => await fetch(batch)),
       queryKey: permissionsQueryKey(queryKey, batch, userId),
       retry: false,
+      staleTime: OPERATIONAL_STALE_TIME,
+      refetchOnMount: true,
     })),
   });
 
@@ -307,15 +345,17 @@ export const queryContentPermissions = async <TId extends number | string>(
     .catch(() => null);
   if (!session) return;
   const userId = session.user?.id ?? null;
+  const limit = createLimiter(MAX_CONCURRENT_BATCHES);
 
   await Promise.all(
     contentPermissionBatches(ids).map(
       async batch =>
         await queryClient
           .query({
-            queryFn: async () => await fetch(batch),
+            queryFn: async () => await limit(async () => await fetch(batch)),
             queryKey: permissionsQueryKey(queryKey, batch, userId),
             retry: false,
+            staleTime: OPERATIONAL_STALE_TIME,
           })
           .catch(() => undefined),
     ),

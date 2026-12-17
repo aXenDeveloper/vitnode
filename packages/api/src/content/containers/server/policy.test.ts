@@ -3,6 +3,13 @@ import type { Context } from "hono";
 import { describe, expect, it, vi } from "vitest";
 
 import { core_content_containers } from "@/database/content-containers";
+import {
+  BOARD,
+  policyBoardRows,
+  policyReplies,
+  policyTopicRow,
+  policyTopics,
+} from "@/tests/content-policies";
 import { createMemoryDb } from "@/tests/memory-db";
 
 import type { ContentDatabase } from "../../server/service";
@@ -12,6 +19,7 @@ import {
   contentContainerScopeResources,
   expandContentContainerScope,
   loadContentRecordContainer,
+  resolveContentRowContainer,
 } from "./policy";
 
 describe("contentContainerScopeResources", () => {
@@ -145,5 +153,55 @@ describe("loadContentRecordContainer", () => {
     await loadContentRecordContainer(db, definition, 3, c);
 
     expect(select).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe("inherited containers", () => {
+  const setup = (method: string) => {
+    const db = createMemoryDb([
+      [core_content_containers, policyBoardRows()],
+      [
+        policyTopics.table,
+        [policyTopicRow(10, BOARD.OPEN), policyTopicRow(11, BOARD.LOCKED)],
+      ],
+    ]).db as unknown as ContentDatabase;
+    const values = { db, core: { contentModels: [{ model: policyTopics }] } };
+    const c = {
+      env: {},
+      get: (key: keyof typeof values) => values[key],
+      req: { method },
+    } as unknown as Context;
+    const lookup = async (topic: number, connection = db) =>
+      (
+        await resolveContentRowContainer(
+          c,
+          connection,
+          policyReplies.definition,
+          { topic },
+        )
+      )?.container.id;
+
+    return { db, lookup, select: vi.spyOn(db, "select") };
+  };
+
+  it("reads distinct parents together, remembering missing and repeated parents for this request", async () => {
+    const { lookup, select } = setup("GET");
+    expect(
+      await Promise.all([lookup(10), lookup(11), lookup(10), lookup(12)]),
+    ).toEqual([BOARD.OPEN, BOARD.LOCKED, BOARD.OPEN, undefined]);
+    await Promise.all([lookup(11), lookup(12)]);
+    // The parent batch and the two different boards.
+    expect(select).toHaveBeenCalledTimes(3);
+  });
+
+  it("reads a moved parent again in a separate transaction or during a write", async () => {
+    const read = setup("GET");
+    expect(await read.lookup(10)).toBe(BOARD.OPEN);
+    const tx = setup("POST");
+    await tx.db.update(policyTopics.table).set({ board: BOARD.LOCKED });
+    expect(await read.lookup(10, tx.db)).toBe(BOARD.LOCKED);
+    expect(await tx.lookup(10)).toBe(BOARD.LOCKED);
+    await tx.db.update(policyTopics.table).set({ board: BOARD.APPROVE });
+    expect(await tx.lookup(10)).toBe(BOARD.APPROVE);
   });
 });
