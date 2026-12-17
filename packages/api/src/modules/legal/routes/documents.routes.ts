@@ -2,7 +2,7 @@ import { z } from "@hono/zod-openapi";
 import { desc, eq } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
-import { core_legal_versions } from "@/database/legal";
+import { core_legal_documents, core_legal_versions } from "@/database/legal";
 import {
   LEGAL_PAGE_CACHE_TAG,
   legalVersionStatus,
@@ -32,6 +32,46 @@ const notFound = {
   description:
     "No announced version with that number, or it is archived (archived versions are read in the AdminCP only)",
 };
+
+/**
+ * Footer links exist from the first announcement, including a scheduled one.
+ * The two control rows already carry that information. Neither drafts nor
+ * the change from upcoming to effective affect which links to show.
+ */
+export const legalLinksRoute = buildRoute({
+  allowWhenOffline: true,
+  route: {
+    method: "get",
+    description: "Which legal documents have an announced version.",
+    path: "/links",
+    responses: {
+      200: {
+        content: {
+          "application/json": {
+            schema: z.object({ privacy: z.boolean(), terms: z.boolean() }),
+          },
+        },
+        description: "Available legal links, independent of language",
+      },
+    },
+  },
+  handler: async c => {
+    const documents = await c
+      .get("db")
+      .select({
+        kind: core_legal_documents.kind,
+        lastVersion: core_legal_documents.lastVersion,
+      })
+      .from(core_legal_documents);
+    const links = { privacy: false, terms: false };
+    for (const { kind, lastVersion } of documents)
+      links[kind] = lastVersion > 0;
+    setPageCacheTags(c, [LEGAL_PAGE_CACHE_TAG]);
+    c.header("Cache-Control", "public, max-age=60, s-maxage=60");
+
+    return c.json(links, 200);
+  },
+});
 
 /**
  * The current text of a legal document and the upcoming version, if one is

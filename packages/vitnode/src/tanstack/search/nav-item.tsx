@@ -14,7 +14,7 @@ const importContent = async () => await import("./header-search-content");
 
 type HeaderSearchModule = Awaited<ReturnType<typeof importContent>>;
 
-// One preparation per language: the search messages and popular searches.
+// One preparation per language: the search module and its labels.
 const preparing = new Map<string, Promise<HeaderSearchModule>>();
 // Read synchronously once ready: `React.use` suspends once even on a settled
 // promise it hasn't seen, and that delay is enough to lose the tap.

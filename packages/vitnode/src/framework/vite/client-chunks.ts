@@ -4,65 +4,101 @@ import type { Plugin } from "vite";
 const packages = (names: string) =>
   new RegExp(`[\\\\/]node_modules[\\\\/](?:${names})[\\\\/]`);
 
-/**
- * The libraries that get a client chunk of their own, most specific first.
- *
- * A group also takes its modules' dependencies, unless a group with a higher
- * priority already has them - which is why the editor's foundations are listed
- * before the emoji data that depends on them.
- */
 const CLIENT_CHUNK_GROUPS = [
-  {
-    name: "react",
-    priority: 40,
-    test: packages("react|react-dom|scheduler"),
-  },
+  { name: "react", test: packages("react|react-dom|scheduler") },
   // Without `prosemirror-tables`, which only an editor with tables loads.
   {
     name: "prosemirror",
-    priority: 30,
     test: packages(
       "prosemirror-(?!tables[\\\\/])[^\\\\/]+|orderedmap|rope-sequence|w3c-keyname",
     ),
   },
   {
     name: "tiptap",
-    priority: 20,
     test: packages("@tiptap[\\\\/](?:core|pm|suggestion)"),
   },
-  {
-    name: "editor-emoji",
-    priority: 10,
-    test: packages("@tiptap[\\\\/]extension-emoji"),
-  },
+  { name: "editor-emoji", test: packages("@tiptap[\\\\/]extension-emoji") },
+  { name: "floating-ui", test: packages("@floating-ui") },
+  { name: "base-ui", test: packages("@base-ui") },
+  { name: "motion-dom", test: packages("motion-dom") },
+  { name: "motion-utils", test: packages("motion-utils") },
+  { name: "framer-motion", test: packages("framer-motion") },
+  { name: "query-core", test: packages("@tanstack[\\\\/]query-core") },
+  { name: "react-query", test: packages("@tanstack[\\\\/]react-query") },
+  { name: "router-core", test: packages("@tanstack[\\\\/]router-core") },
+  { name: "react-router", test: packages("@tanstack[\\\\/]react-router") },
 ];
 
+const ICON_MODULE =
+  /[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]([\w-]+)\.m?js$/;
+const ICON_IMPORT = /\bimport\s*\{([^{}]*)\}\s*from\s*["']lucide-react["']/g;
+
 /**
- * In a production build, keeps a few large libraries out of the chunks that
- * change with every deploy.
- *
- * - **React** leaves the entry chunk. The entry holds the app's own code and
- *   is new on every deploy; React is most of its size and changes only when
- *   React is upgraded, so a returning visitor keeps it cached.
- * - **The editor** is split into ProseMirror, Tiptap's core and the emoji
- *   data set of `@tiptap/extension-emoji`, which the bundler otherwise merges
- *   into one chunk well over the size it warns about. They are fetched in
- *   parallel when an editor is first opened.
- *
- * It changes how modules are grouped into files, never which page loads them.
+ * Lucide's barrel references every icon, so the module graph alone makes
+ * even picker-only icons look popular. Count named imports in client modules
+ * instead. This is a grouping hint only. Unknown aliases stay separate.
  */
-export const vitNodeClientChunks = (): Plugin => ({
-  apply: "build",
-  config: () => ({
-    environments: {
-      client: {
-        build: {
-          rolldownOptions: {
-            output: { codeSplitting: { groups: CLIENT_CHUNK_GROUPS } },
+export const createSharedIcons = () => {
+  const sources = new Map<string, Set<string>>();
+
+  return {
+    add: (code: string, id: string) => {
+      for (const [, bindings] of code.matchAll(ICON_IMPORT)) {
+        for (const binding of bindings.split(",")) {
+          const name = binding.trim().split(/\s/)[0];
+          if (!name || name === "type") continue;
+          const key = name.replace(/Icon$/, "").toLowerCase();
+          const consumers = sources.get(key) ?? new Set<string>();
+          consumers.add(id);
+          sources.set(key, consumers);
+        }
+      }
+    },
+    test: (id: string) => {
+      const file = ICON_MODULE.exec(id)?.[1];
+      if (!file) return false;
+
+      return (sources.get(file.replaceAll("-", ""))?.size ?? 0) >= 3;
+    },
+  };
+};
+
+/**
+ * Group shared client libraries and frequently imported icons per build.
+ * Keep dependencies outside their groups. Otherwise the editor takes the
+ * positioning utilities that ordinary buttons use, forcing read-only pages
+ * to download Tiptap and ProseMirror.
+ */
+export const vitNodeClientChunks = (): Plugin => {
+  const icons = createSharedIcons();
+
+  return {
+    apply: "build",
+    config: () => ({
+      environments: {
+        client: {
+          build: {
+            rolldownOptions: {
+              output: {
+                codeSplitting: {
+                  groups: [
+                    ...CLIENT_CHUNK_GROUPS,
+                    { name: "shared-icons", test: icons.test },
+                  ],
+                  includeDependenciesRecursively: false,
+                },
+              },
+            },
           },
         },
       },
+    }),
+    name: "vitnode:client-chunks",
+    transform: {
+      filter: { code: /from\s*["']lucide-react["']/ },
+      handler(code, id) {
+        if (this.environment.name === "client") icons.add(code, id);
+      },
     },
-  }),
-  name: "vitnode:client-chunks",
-});
+  };
+};

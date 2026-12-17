@@ -20,6 +20,26 @@ export class LegalRequestError extends Error {
 /** Query keys of public legal reads, under one root so a publication refreshes them all. */
 export const LEGAL_QUERY_ROOT = ["vitnode", "legal"] as const;
 
+/** Footer availability for both documents, shared across languages. */
+export const legalLinksQueryOptions = () =>
+  queryOptions({
+    queryFn: async () => {
+      const response = await fetcher({
+        plugin: manifest.id,
+        method: "get",
+        module: "legal",
+        path: "/links",
+      });
+      if (!response.ok)
+        throw new LegalRequestError(response.status, "legal links");
+
+      return await response.json();
+    },
+    queryKey: [...LEGAL_QUERY_ROOT, "links"],
+    retry: false,
+    staleTime: OPERATIONAL_STALE_TIME,
+  });
+
 /**
  * The current text of a document and its upcoming version. Short-lived on
  * purpose: activation is time-based, and the API never lets caches keep it

@@ -15,7 +15,11 @@ import {
 import { HouseIcon } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { HeaderNavChildItem, HeaderNavItem } from "../header-nav";
+import type {
+  HeaderNavChildItem,
+  HeaderNavItem,
+  MobileNavBarItem,
+} from "../header-nav";
 
 import { MobileNavBar } from "./mobile-nav-bar";
 
@@ -41,7 +45,7 @@ const mount = async ({
 }: {
   menu?: HeaderNavItem[];
   path?: string;
-  shown?: HeaderNavChildItem[];
+  shown?: MobileNavBarItem[];
 } = {}) => {
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -82,6 +86,32 @@ describe("the mobile tab bar", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("keeps actions in the hidden desktop bar cold until the user interacts", async () => {
+    const prepare = vi.fn();
+    const idle = vi.fn();
+    vi.stubGlobal("requestIdleCallback", idle);
+    await mount({
+      shown: [
+        {
+          id: "action",
+          label: "Search",
+          icon: HouseIcon,
+          action: {
+            panel: () => null,
+            usePrepare: () => prepare,
+            useStatus: () => ({}),
+          },
+        },
+      ],
+    });
+    const button = await screen.findByRole("button", { name: "Search" });
+
+    expect(idle).not.toHaveBeenCalled();
+    expect(prepare).not.toHaveBeenCalled();
+    fireEvent.pointerDown(button);
+    expect(prepare).toHaveBeenCalledOnce();
   });
 
   it("marks the tab of the current section", async () => {

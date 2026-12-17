@@ -24,6 +24,12 @@ export const sessionRoute = buildRoute({
         content: {
           "application/json": {
             schema: z.object({
+              translationModelConfigured: z
+                .boolean()
+                .optional()
+                .describe(
+                  "When false the app has no AI models and can skip the translation settings request",
+                ),
               user: z
                 .object({
                   id: z.number(),
@@ -86,10 +92,16 @@ export const sessionRoute = buildRoute({
   },
   handler: async c => {
     const user = c.get("user");
+    // Match the no-model fast path in contentTranslationModelReady. When
+    // models exist only the settings route knows if translation is enabled.
+    const translationModelConfigured = Boolean(
+      c.get("core")?.ai?.models.length,
+    );
     if (!user) {
       const suspension = c.get("suspension");
 
       return c.json({
+        translationModelConfigured,
         user: null,
         suspension: suspension ? { endsAt: suspension.endsAt } : null,
       });
@@ -116,6 +128,7 @@ export const sessionRoute = buildRoute({
     return c.json({
       legal,
       mfaEnrollmentRequired,
+      translationModelConfigured,
       user: {
         ...user,
         canMention: mentions.canMention,

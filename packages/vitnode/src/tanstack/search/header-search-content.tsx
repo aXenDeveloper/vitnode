@@ -63,16 +63,14 @@ export const prepareHeaderSearch = async ({
   locale: string;
   queryClient: QueryClient;
 }) => {
-  await Promise.allSettled([
-    queryClient.query({
+  // Prepare just the labels so a mobile tap can focus the input immediately.
+  // The panel's open query loads popular searches when someone actually opens it.
+  await queryClient
+    .query({
       ...intlQueryOptions({ locale, namespaces: headerSearchNamespaces() }),
       staleTime: "static",
-    }),
-    queryClient.query({
-      ...searchPopularQueryOptions({ locale }),
-      staleTime: "static",
-    }),
-  ]);
+    })
+    .catch(() => undefined);
 };
 
 type SearchSourceLabelTranslator = (key: string) => string;

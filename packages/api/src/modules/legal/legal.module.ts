@@ -5,6 +5,7 @@ import {
   currentLegalDocumentRoute,
   legalChangesRoute,
   legalHistoryRoute,
+  legalLinksRoute,
   legalVersionRoute,
 } from "./routes/documents.routes";
 import { acceptTermsRoute, termsAcceptanceRoute } from "./routes/member.routes";
@@ -21,6 +22,7 @@ export const legalModule = buildModule({
   routes: [
     termsAcceptanceRoute,
     acceptTermsRoute,
+    legalLinksRoute,
     currentLegalDocumentRoute,
     legalHistoryRoute,
     legalVersionRoute,
