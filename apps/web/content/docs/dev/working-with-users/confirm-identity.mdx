@@ -1,0 +1,119 @@
+---
+title: Confirm it's you
+description: Ask VitNode members with two-factor sign-in for a fresh code or passkey before a sensitive action, and protect your own plugin routes with confirmIdentity.
+icon: UserRoundCheck
+---
+
+Some actions give an account away or cannot be undone. Before one of them, VitNode asks a member with [two-factor sign-in](/docs/dev/working-with-users/two-factor) to confirm it is them, so an unlocked laptop or a stolen session is not enough. Members without two-factor sign-in have nothing to confirm with and are never asked.
+
+A **Confirm it's you** dialog asks for a code from the authenticator app or a recovery code. It also offers a passkey when the member has one and [passkeys count as two-factor sign-in](/docs/dev/working-with-users/two-factor-policy#let-passkeys-count). One confirmation covers every sensitive action for **10 minutes**. Signing in with a second factor counts as one too. A confirmation also counts as a fresh sign-in for actions that need a recent one, such as adding a passkey.
+
+The public site and the AdminCP have separate sessions, so confirming in one does not cover the other.
+
+## Built-in actions that ask
+
+| On the site                              | In the AdminCP                                                            |
+| :--------------------------------------- | :------------------------------------------------------------------------ |
+| Change the authenticator app             | Set a member's password, or delete a member                               |
+| Add or remove a passkey                  | Change a member's email or roles                                          |
+| Connect or disconnect a sign-in provider | Reset a member's two-factor sign-in                                       |
+| Download personal data                   | Add, change or remove administrators and moderators                       |
+| Schedule an account deletion             | Change **Require two-factor sign-in** on a role, or the security settings |
+
+## Protect a route
+
+Set `confirmIdentity: true` on `buildRoute`:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/delete-all.route.ts"
+import { buildRoute } from '@/api/builders'
+
+import { deleteNotesOf } from '../lib/delete-notes'
+
+export const deleteAllNotesRoute = buildRoute({
+  confirmIdentity: true, // [!code highlight]
+  route: {
+    method: 'delete',
+    path: '/',
+    responses: {
+      204: { description: 'Every note of the member is deleted.' },
+      401: { description: 'Not signed in.' },
+    },
+  },
+  handler: async (c) => {
+    const user = c.get('user')
+    if (!user) return c.body(null, 401)
+
+    await deleteNotesOf(c, user.id)
+
+    return c.body(null, 204)
+  },
+})
+```
+
+`deleteNotesOf` stands for your own query. The check runs after the staff permission checks and before the handler. Guests pass through it, so keep your own sign-in check. A path under `/admin/` checks the AdminCP session, any other path the normal one.
+
+### Protect part of a handler
+
+When only some requests to a route are sensitive, call `assertIdentityConfirmed` where it matters, before you write anything:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/update.route.ts (excerpt)"
+import { assertIdentityConfirmed } from '@vitnode/api/models/identity-confirmation'
+
+// inside the handler
+const body = c.req.valid('json')
+if (body.ownerId !== undefined && body.ownerId !== note.ownerId) {
+  await assertIdentityConfirmed(c)
+}
+```
+
+It throws the same `403`, so the rest of the handler does not run.
+
+## What the browser does
+
+A protected route answers this until the member confirms:
+
+```json
+{
+  "code": "IDENTITY_CONFIRMATION_REQUIRED",
+  "methods": ["totp", "recovery", "passkey"]
+}
+```
+
+You don't handle it yourself. In the browser, `fetcher` opens the dialog and sends the request again after the member confirms. If they close the dialog, you get the `403` back. Check for it so a cancelled action doesn't show an error:
+
+```ts title="plugins/site-notes/src/lib/delete-all-notes.ts"
+import { isIdentityConfirmationCancelled } from '@vitnode/core/lib/fetcher/identity-confirmation'
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+export const deleteAllNotes = async () => {
+  const response = await fetcher({
+    plugin: 'site-notes',
+    method: 'delete',
+    module: 'notes',
+    path: '/',
+  })
+  if (isIdentityConfirmationCancelled(response)) return 'cancelled'
+
+  return response.ok ? 'deleted' : 'error'
+}
+```
+
+Wait for the response before you open your own dialog. Otherwise two dialogs end up on top of each other.
+
+## API routes
+
+The same three routes exist twice: under `/api/@vitnode/core/users/mfa` for the normal session and under `/api/@vitnode/core/admin/mfa` for the AdminCP session. The built-in dialog uses them for you.
+
+| Method | Path                       | Body           | Answers                                                                                                                                                                                      |
+| :----- | :------------------------- | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/confirm`                 | `{ code }`     | `200 { ok: true }`; `400 mfa_invalid`; `404 not_enabled` without two-factor sign-in; `423 mfa_locked` while [codes are paused](/docs/dev/working-with-users/two-factor#too-many-wrong-codes) |
+| `POST` | `/confirm/passkey/options` | -              | `200` with WebAuthn options for the member's own passkeys, valid for 2 minutes; `404 not_found` when no passkey can be used                                                                  |
+| `POST` | `/confirm/passkey`         | `{ response }` | `200 { ok: true }`                                                                                                                                                                           |
+
+The time is stored in `identityConfirmedAt` on `core_sessions` and `core_admin_sessions`.
+
+## Related
+
+- [Two-factor sign-in](/docs/dev/working-with-users/two-factor)
+- [Require two-factor sign-in](/docs/dev/working-with-users/two-factor-policy)
+- [Protect an admin endpoint](/docs/dev/plugins/api/admin-routes)

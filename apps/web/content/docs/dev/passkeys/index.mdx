@@ -97,7 +97,7 @@ VitNode checks the configuration when the API boots:
 
 - A `passkeys` setting that can't work (plain HTTP on a real domain, an RP ID that isn't a parent of an origin, an IP address - including a derived one like `VITNODE_WEB_URL=http://192.168.1.10:3000`) **fails the boot** with a message naming the problem.
 
-Turn passkeys off by removing `passkeys`, or with `passkeys: false`. The **Sign in with a passkey** button disappears from `/login`, the **Security** item disappears from settings (`/settings/security` answers "not found"), and every passkey route answers `404 passkeys_disabled`. Saved passkeys stay in the database, so switching passkeys back on brings them straight back.
+Turn passkeys off by removing `passkeys`, or with `passkeys: false`. The **Sign in with a passkey** button disappears from `/login`, the passkeys card disappears from **Settings → Security**, and every passkey route answers `404 passkeys_disabled`. Saved passkeys stay in the database, so switching passkeys back on brings them straight back.
 
 <TypeTable
   type={{
@@ -171,7 +171,11 @@ On sign-in, the user comes **only** from the stored credential - anything the br
 
 ### Sessions
 
-A successful passkey sign-in calls `SessionModel.createSessionByUserId()` - exactly what password sign-in does - so it sets the usual `vitnode_auth` cookie on the current device. It **never** creates an AdminCP session, even for staff. The AdminCP has its own passkey flow at `/admin` with a separate challenge, a live staff check and its own session - see [AdminCP passkey sign-in](/docs/dev/passkeys/admincp).
+A successful passkey sign-in ends in `SessionModel.createSessionByUserId()` - exactly what password sign-in does - so it sets the usual `vitnode_auth` cookie on the current device. It **never** creates an AdminCP session, even for staff. The AdminCP has its own passkey flow at `/admin` with a separate challenge, a live staff check and its own session - see [AdminCP passkey sign-in](/docs/dev/passkeys/admincp).
+
+A passkey counts as [two-factor sign-in](/docs/dev/working-with-users/two-factor) by default, so it asks for no code. With [`authorization.twoFactor.passkeysCount`](/docs/dev/working-with-users/two-factor-policy#let-passkeys-count) set to `false`, both sign-in routes answer `401 mfa_required` for a member who has an authenticator app, and the login page asks for its code.
+
+Members with two-factor sign-in have to [confirm it's them](/docs/dev/working-with-users/confirm-identity) before they add or remove a passkey, and every change sends them a [security alert](/docs/dev/notifications/security-alerts).
 
 Accounts with AdminCP access can only **add** a passkey while an AdminCP session for the same user is open in that browser (`403 admin_session_required` otherwise). Everyone else enrolls as usual.
 

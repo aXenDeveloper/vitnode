@@ -10,6 +10,8 @@ export const DOCS_URLS = {
   queue: "https://vitnode.com/docs/dev/advanced/queue",
   redis: "https://vitnode.com/docs/dev/advanced/redis",
   storage: "https://vitnode.com/docs/dev/storage",
+  twoFactorPolicy:
+    "https://vitnode.com/docs/dev/working-with-users/two-factor-policy",
   websocket: "https://vitnode.com/docs/dev/websocket/setup",
 };
 

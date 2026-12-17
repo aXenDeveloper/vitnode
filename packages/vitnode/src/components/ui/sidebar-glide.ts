@@ -47,6 +47,7 @@ const createIndicator = (
   indicator: HTMLElement,
   { isGliding }: { isGliding: boolean },
 ) => {
+  const isActive = indicator.dataset.sidebar === "active-indicator";
   const setTransition = (property: string) => {
     if (isGliding) indicator.style.transitionProperty = property;
   };
@@ -102,7 +103,12 @@ const createIndicator = (
         place(box);
       }
     } else {
-      setTransition(current ? "" : "opacity, scale");
+      // Place the active marker immediately on mount and keyboard selection.
+      if (isActive) {
+        setTransition(current && !item.matches(":focus-visible") ? "" : "none");
+      } else {
+        setTransition(current ? "" : "opacity, scale");
+      }
       current = item;
       place(box);
     }
@@ -127,7 +133,10 @@ const createIndicator = (
   };
 };
 
-export const glideSidebarIndicators = (area: HTMLElement) => {
+export const glideSidebarIndicators = (
+  area: HTMLElement,
+  { glideActive = false }: { glideActive?: boolean } = {},
+) => {
   const hoverElement = area.querySelector(
     ':scope > [data-sidebar="hover-indicator"]',
   );
@@ -142,7 +151,9 @@ export const glideSidebarIndicators = (area: HTMLElement) => {
   }
 
   const hover = createIndicator(area, hoverElement, { isGliding: true });
-  const active = createIndicator(area, activeElement, { isGliding: false });
+  const active = createIndicator(area, activeElement, {
+    isGliding: glideActive,
+  });
   let hoveredItem: Element | null = null;
 
   const press = (item: Element | null) => {

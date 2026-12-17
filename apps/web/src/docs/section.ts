@@ -5,11 +5,11 @@ export const docsSectionOf = (pathname: string): string | undefined => {
 }
 
 const DOCS_SECTION_OG_COLORS: Readonly<Record<string, string>> = {
-  brand: '#f2798f',
-  'content-engine': '#61bd67',
-  dev: '#ff8a3f',
-  guides: '#5c8af0',
-  ui: '#04b991',
+  brand: '#b52755',
+  'content-engine': '#14703c',
+  dev: '#b3480a',
+  guides: '#315bc3',
+  ui: '#00715f',
 }
 
 export const docsSectionOgCategory = (

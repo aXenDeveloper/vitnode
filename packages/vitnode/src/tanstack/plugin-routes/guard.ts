@@ -21,11 +21,7 @@ import {
   canAccessAuthenticatedRoute,
   canAccessGuestRoute,
 } from "../auth/state";
-import {
-  isTermsAcceptanceRequired,
-  isTermsGateOpenPath,
-  TERMS_ACCEPT_PATH,
-} from "../legal/terms-gate";
+import { termsGateTarget } from "../legal/terms-gate";
 
 /** The narrowest slice of a route's context these guards read. */
 export interface PluginRouteGuardContext {
@@ -51,19 +47,12 @@ export const pluginRouteGuard = (
       const auth = await ensureAuthState(context.queryClient);
 
       if (canAccessAuthenticatedRoute(auth)) {
-        // Outstanding Terms: every page waits behind the acceptance screen
-        // (the main layout sends public pages there too), and the API refuses
-        // the member's writes either way.
-        if (
-          isTermsAcceptanceRequired(auth.session) &&
-          !isTermsGateOpenPath(location.pathname)
-        ) {
-          // oxlint-disable-next-line typescript/only-throw-error
-          throw redirect({
-            search: { returnTo: returnToFor(location) },
-            to: TERMS_ACCEPT_PATH,
-          });
-        }
+        // Outstanding Terms or a required two-factor setup: every page waits
+        // behind its screen (the main layout sends public pages there too),
+        // and the API refuses the member's writes either way.
+        const gate = termsGateTarget(auth.session, location);
+        // oxlint-disable-next-line typescript/only-throw-error
+        if (gate) throw redirect(gate);
 
         return { auth };
       }

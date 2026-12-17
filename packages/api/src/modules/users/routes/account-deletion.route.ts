@@ -105,6 +105,7 @@ export const accountDeletionStatusRoute = buildRoute({
 });
 
 export const requestAccountDeletionRoute = buildRoute({
+  confirmIdentity: true,
   termsAcceptance: "exempt",
   route: {
     method: "post",
@@ -175,7 +176,7 @@ export const requestAccountDeletionRoute = buildRoute({
         return c.json({ error: "invalid_password" as const }, 400);
       }
     } else {
-      const signedInAt = await new SessionModel(c).getSessionCreatedAt();
+      const signedInAt = await new SessionModel(c).getLastAuthenticatedAt();
       if (
         signedInAt === null ||
         Date.now() - signedInAt.getTime() > ACCOUNT_DELETION_RECENT_AUTH_MS

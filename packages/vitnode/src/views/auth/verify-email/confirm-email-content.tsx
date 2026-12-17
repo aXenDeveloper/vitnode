@@ -1,95 +1,81 @@
 import { Link } from "@tanstack/react-router";
-import { MailCheckIcon, MailWarningIcon } from "lucide-react";
+import {
+  LogInIcon,
+  MailCheckIcon,
+  MailWarningIcon,
+  RotateCwIcon,
+} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { StepSwap } from "@/components/step-transition";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 import type { ConfirmEmailMutationResult, ConfirmEmailSubmit } from "./schema";
 
+import { AuthCard, AuthCardHeading } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";
+import { BackToSignIn } from "./verify-email-content";
 
 export type { ConfirmEmailSubmit };
 
 type ConfirmState = Exclude<ConfirmEmailMutationResult, { kind: "error" }>;
 
-const ConfirmedView = ({
-  email,
+const ConfirmResult = ({
+  resendHref,
   signInHref,
+  state,
 }: {
-  email: string;
+  resendHref: string;
   signInHref: string;
+  state: ConfirmState;
 }) => {
-  const t = useTranslations("core.auth.verify_email.success");
+  const t = useTranslations("core.auth.verify_email");
+  const invalid = state.kind === "invalid_token";
 
   return (
-    <>
-      <CardHeader className="flex flex-col items-center text-center">
-        <div className="mb-3 rounded-2xl border p-3">
-          <MailCheckIcon aria-hidden="true" className="size-8" />
-        </div>
-        <CardTitle className="text-balance">
-          <h1>{t("title")}</h1>
-        </CardTitle>
-        <CardDescription className="text-pretty" role="status">
-          {t.rich("desc", {
-            email: () => (
-              <span className="text-foreground font-medium break-all">
-                {email}
-              </span>
-            ),
-          })}
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent>
+    <AuthCard
+      footer={
         <Link
-          className={buttonVariants({ className: "w-full" })}
-          to={signInHref}
+          className={buttonVariants({ size: "sm", variant: "link" })}
+          replace
+          to={invalid ? resendHref : signInHref}
         >
-          {t("sign_in")}
+          {invalid ? <RotateCwIcon aria-hidden /> : <LogInIcon aria-hidden />}
+          {invalid ? t("invalid.resend") : t("success.sign_in")}
         </Link>
-      </CardContent>
-    </>
-  );
-};
-
-const InvalidLinkView = ({ resendHref }: { resendHref: string }) => {
-  const t = useTranslations("core.auth.verify_email.invalid");
-
-  return (
-    <>
-      <CardHeader className="flex flex-col items-center text-center">
-        <div className="mb-3 rounded-2xl border p-3">
-          <MailWarningIcon aria-hidden="true" className="size-8" />
+      }
+      form={
+        <div
+          className="flex flex-col items-center gap-3"
+          role={invalid ? "alert" : "status"}
+        >
+          {invalid ? (
+            <MailWarningIcon
+              aria-hidden
+              className="text-muted-foreground size-10"
+            />
+          ) : (
+            <MailCheckIcon aria-hidden className="text-success size-10" />
+          )}
+          <AuthCardHeading
+            description={
+              invalid
+                ? t("invalid.desc")
+                : t.rich("success.desc", {
+                    email: () => (
+                      <span className="text-foreground font-medium wrap-anywhere">
+                        {state.email}
+                      </span>
+                    ),
+                  })
+            }
+            title={invalid ? t("invalid.title") : t("success.title")}
+          />
         </div>
-        <CardTitle className="text-balance">
-          <h1>{t("title")}</h1>
-        </CardTitle>
-        <CardDescription className="text-pretty" role="alert">
-          {t("desc")}
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent>
-        <Link
-          className={buttonVariants({
-            className: "w-full",
-            variant: "outline",
-          })}
-          to={resendHref}
-        >
-          {t("resend")}
-        </Link>
-      </CardContent>
-    </>
+      }
+    />
   );
 };
 
@@ -127,39 +113,33 @@ export const ConfirmEmailContent = ({
     }
   };
 
-  if (state?.kind === "confirmed") {
-    return <ConfirmedView email={state.email} signInHref={signInHref} />;
-  }
-
-  if (state?.kind === "invalid_token") {
-    return <InvalidLinkView resendHref={resendHref} />;
-  }
-
   return (
-    <>
-      <CardHeader className="flex flex-col items-center text-center">
-        <div className="mb-3 rounded-2xl border p-3">
-          <MailCheckIcon aria-hidden="true" className="size-8" />
-        </div>
-        <CardTitle className="text-balance">
-          <h1>{t("title")}</h1>
-        </CardTitle>
-        <CardDescription className="text-pretty">
-          {t("confirm.desc")}
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent>
-        <Button
-          className="w-full"
-          disabled={isPending}
-          isLoading={isPending}
-          onClick={onClick}
-          type="button"
-        >
-          {t("confirm.submit")}
-        </Button>
-      </CardContent>
-    </>
+    <StepSwap step={state?.kind ?? "confirm"}>
+      {state ? (
+        <ConfirmResult
+          resendHref={resendHref}
+          signInHref={signInHref}
+          state={state}
+        />
+      ) : (
+        <AuthCard
+          description={t("confirm.desc")}
+          footer={<BackToSignIn to={signInHref} />}
+          form={
+            <Button
+              className="w-full"
+              isLoading={isPending}
+              onClick={onClick}
+              type="button"
+            >
+              <MailCheckIcon aria-hidden />
+              {t("confirm.submit")}
+            </Button>
+          }
+          icon={MailCheckIcon}
+          title={t("title")}
+        />
+      )}
+    </StepSwap>
   );
 };

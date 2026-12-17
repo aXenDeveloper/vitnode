@@ -35,8 +35,16 @@ export const PasskeysContent = ({
 
   return (
     <SettingsGroup
+      action={
+        <AddPasskeyButton
+          describedBy={hint ? hintId : undefined}
+          isSupported={isSupported}
+          onAdd={onAdd}
+        />
+      }
       description={t("desc")}
       footer={hint ? <span id={hintId}>{hint}</span> : undefined}
+      section="passkeys"
       title={t("title")}
     >
       {passkeys.length === 0 ? (
@@ -54,14 +62,6 @@ export const PasskeysContent = ({
           />
         ))
       )}
-
-      <li className={SETTINGS_ROW}>
-        <AddPasskeyButton
-          describedBy={hint ? hintId : undefined}
-          isSupported={isSupported}
-          onAdd={onAdd}
-        />
-      </li>
     </SettingsGroup>
   );
 };

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { UserPlusIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -37,6 +38,7 @@ export const SignUpContent = ({
           ),
         })}
         form={form}
+        icon={UserPlusIcon}
         notice={
           isUnavailable ? (
             <Alert>

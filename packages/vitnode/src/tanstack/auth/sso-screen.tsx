@@ -2,20 +2,23 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { ssoConnectionIntentOfState } from "@vitnode/api/lib/shared/sso-profile";
 import React from "react";
-import { useTranslations } from "use-intl";
 
 import type { HeldSignIn } from "@/views/auth/sign-in/deletion-hold/schema";
+import type { MfaChallenge } from "@/views/auth/sign-in/mfa/schema";
 import type { SSOCallbackState } from "@/views/auth/sso/callback/use-sso-callback";
+import type { SSOProvider } from "@/views/auth/sso/providers";
 
-import { Spinner } from "@/components/ui/spinner";
+import { AuthFrame } from "@/views/auth/auth-card";
 import { AUTH_HREF } from "@/views/auth/auth-link";
 import { ssoSignInMethod } from "@/views/auth/last-sign-in-method";
 import { ssoConnectionCallbackTarget } from "@/views/auth/settings/sso/connection-callback";
 import { useSsoConnectionNotice } from "@/views/auth/settings/sso/connection-notice";
 import { completeSsoConnectionInBrowser } from "@/views/auth/settings/sso/sso-connections-mutations";
 import { SSO_CONNECTIONS_IDENTITY_ROOT } from "@/views/auth/settings/sso/sso-connections-query";
-import { AccountDeletionHoldDialog } from "@/views/auth/sign-in/deletion-hold/account-deletion-hold-dialog";
+import { AccountDeletionHoldStep } from "@/views/auth/sign-in/deletion-hold/account-deletion-hold-step";
+import { MfaCodeStep } from "@/views/auth/sign-in/mfa/mfa-code-step";
 import { SSOCallbackContent } from "@/views/auth/sso/callback/sso-callback-content";
+import { SsoPending } from "@/views/auth/sso/callback/sso-status";
 import { useSSOCallback } from "@/views/auth/sso/callback/use-sso-callback";
 import { useSSOEmailConfirm } from "@/views/auth/sso/callback/use-sso-email-confirm";
 
@@ -29,6 +32,7 @@ import {
   useCompleteSsoAction,
   useConfirmSsoEmailAction,
   useLinkSsoAction,
+  useMfaSignInAction,
 } from "./actions";
 import { parseSsoCallback } from "./contract";
 import {
@@ -41,8 +45,8 @@ import { invalidateSession } from "./session-query";
 import { SSO_CALLBACK_NAMESPACES } from "./sso-route";
 
 export interface SsoCallbackRouteProps {
-  /** The "go back" / "go home" pair a host renders on a dead-end screen. */
-  errorActions: React.ReactNode;
+  /** Overrides the default sign-in link on provider and callback failures. */
+  errorActions?: React.ReactNode;
   providerId: string;
   search: {
     code?: string;
@@ -54,44 +58,21 @@ export interface SsoCallbackRouteProps {
   };
 }
 
-const SsoConnectionCallbackPending = ({
-  providerName,
-}: {
-  providerName: string;
-}) => {
-  const t = useTranslations("core.auth.sso.connection");
-
-  return (
-    <div
-      aria-live="polite"
-      className="container mx-auto flex flex-col items-center justify-center gap-4 p-4"
-      role="status"
-    >
-      <div className="flex items-center justify-center">
-        <Spinner size="xl" />
-      </div>
-      <p className="text-muted-foreground text-sm leading-relaxed">
-        {t("pending", { provider: providerName })}
-      </p>
-    </div>
-  );
-};
-
 const SSO_CONNECTION_CALLBACK_NAMESPACES = [
   ...SSO_CALLBACK_NAMESPACES,
   "core.auth.settings",
 ] as const;
 
 const SsoConnectionCallbackRunner = ({
-  providerId,
-  providerName,
+  provider,
   search,
-}: Pick<SsoCallbackRouteProps, "providerId" | "search"> & {
-  providerName: string;
+}: Pick<SsoCallbackRouteProps, "search"> & {
+  provider: SSOProvider;
 }) => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const notify = useSsoConnectionNotice(providerName);
+  const providerId = provider.id;
+  const notify = useSsoConnectionNotice(provider.name);
 
   useQuery({
     queryFn: async () => {
@@ -121,7 +102,11 @@ const SsoConnectionCallbackRunner = ({
     staleTime: Infinity,
   });
 
-  return <SsoConnectionCallbackPending providerName={providerName} />;
+  return (
+    <AuthFrame>
+      <SsoPending provider={provider} />
+    </AuthFrame>
+  );
 };
 
 const SsoConnectionCallbackRoute = ({
@@ -129,21 +114,18 @@ const SsoConnectionCallbackRoute = ({
   search,
 }: Pick<SsoCallbackRouteProps, "providerId" | "search">) => {
   const { data: config } = useMiddlewareConfigQuery();
-  const providerName =
-    ssoProvidersOf(config).find(one => one.id === providerId)?.name ??
-    providerId;
+  const provider = ssoProvidersOf(config).find(
+    one => one.id === providerId,
+  ) ?? { id: providerId, name: providerId };
 
   return (
     <RouteMessages namespaces={SSO_CONNECTION_CALLBACK_NAMESPACES}>
-      <SsoConnectionCallbackRunner
-        providerId={providerId}
-        providerName={providerName}
-        search={search}
-      />
+      <SsoConnectionCallbackRunner provider={provider} search={search} />
     </RouteMessages>
   );
 };
 
+/** Handles sign-in, emailed confirmation and connected-account callbacks. */
 export const SsoCallbackRouteContent = (props: SsoCallbackRouteProps) => {
   if (props.search.confirm) {
     return <SsoEmailConfirmRoute {...props} token={props.search.confirm} />;
@@ -196,18 +178,71 @@ const useSsoDeletionHold = ({
       ? { ...state.hold, method: ssoSignInMethod(providerId) }
       : null);
 
-  const dialog = (
-    <AccountDeletionHoldDialog
+  const step = hold ? (
+    <AccountDeletionHoldStep
       hold={hold}
-      onConfirm={confirm}
-      onKeep={() => {
-        setLinkHold(null);
-        void router.navigate(parseInternalDestination(AUTH_HREF.signIn));
+      key={hold.token}
+      onBack={() => {
+        void router.navigate({
+          ...parseInternalDestination(AUTH_HREF.signIn),
+          replace: true,
+        });
       }}
+      onConfirm={confirm}
     />
-  );
+  ) : null;
 
-  return { dialog, onDeletionHold: setLinkHold };
+  return { onDeletionHold: setLinkHold, step };
+};
+
+/**
+ * The second-factor step of an SSO sign-in, from the callback or emailed
+ * confirmation (`state`), or from the link form (`onMfaRequired`).
+ */
+const useSsoMfa = ({
+  onDeletionHold,
+  onSignedIn,
+  providerId,
+  state,
+}: {
+  onDeletionHold: (hold: HeldSignIn) => void;
+  onSignedIn: () => void;
+  providerId: string;
+  state: SSOCallbackState;
+}) => {
+  const [linkChallenge, setLinkChallenge] = React.useState<MfaChallenge | null>(
+    null,
+  );
+  const [isDone, setIsDone] = React.useState(false);
+  const router = useRouter();
+  const submit = useMfaSignInAction({
+    onDeletionHold: hold => {
+      setLinkChallenge(null);
+      setIsDone(true);
+      onDeletionHold(hold);
+    },
+    onSignedIn,
+  });
+  const challenge =
+    linkChallenge ??
+    (state.kind === "mfa_required" && !isDone
+      ? { ...state.challenge, method: ssoSignInMethod(providerId) }
+      : null);
+
+  const step = challenge ? (
+    <MfaCodeStep
+      challenge={challenge}
+      onCancel={() => {
+        void router.navigate({
+          ...parseInternalDestination(AUTH_HREF.signIn),
+          replace: true,
+        });
+      }}
+      onSubmit={submit}
+    />
+  ) : null;
+
+  return { onMfaRequired: setLinkChallenge, step };
 };
 
 const SsoEmailConfirmRoute = ({
@@ -215,7 +250,6 @@ const SsoEmailConfirmRoute = ({
   providerId,
   token,
 }: SsoCallbackRouteProps & { token: string }) => {
-  const { data: config } = useMiddlewareConfigQuery();
   const onSignedIn = useSignedInDestination();
   const confirm = useConfirmSsoEmailAction(providerId);
 
@@ -225,25 +259,13 @@ const SsoEmailConfirmRoute = ({
     providerId,
     token,
   });
-  const deletionHold = useSsoDeletionHold({ onSignedIn, providerId, state });
-  const linkSso = useLinkSsoAction({
-    onDeletionHold: deletionHold.onDeletionHold,
-    onSignedIn,
-    providerId,
-  });
-
   return (
-    <RouteMessages namespaces={SSO_CALLBACK_NAMESPACES}>
-      {deletionHold.dialog}
-      <SSOCallbackContent
-        errorActions={errorActions}
-        onLink={linkSso}
-        providerId={providerId}
-        providers={ssoProvidersOf(config)}
-        showResetPassword={authMethodsOf(config).resetPassword}
-        state={state}
-      />
-    </RouteMessages>
+    <SsoSignInSteps
+      errorActions={errorActions}
+      onSignedIn={onSignedIn}
+      providerId={providerId}
+      state={state}
+    />
   );
 };
 
@@ -252,8 +274,6 @@ const SsoSignInCallbackRoute = ({
   providerId,
   search,
 }: SsoCallbackRouteProps) => {
-  const { data: config } = useMiddlewareConfigQuery();
-
   const parsed = parseSsoCallback({ providerId, query: search });
   const completeSso = useCompleteSsoAction(parsed.ok ? parsed.params : null);
   const onSignedIn = useSignedInDestination();
@@ -265,27 +285,56 @@ const SsoSignInCallbackRoute = ({
     onSignedIn,
     providerId,
   });
+  return (
+    <SsoSignInSteps
+      errorActions={errorActions}
+      onSignedIn={onSignedIn}
+      providerId={providerId}
+      state={state}
+    />
+  );
+};
+
+const SsoSignInSteps = ({
+  errorActions,
+  onSignedIn,
+  providerId,
+  state,
+}: Pick<SsoCallbackRouteProps, "errorActions" | "providerId"> & {
+  onSignedIn: () => void;
+  state: SSOCallbackState;
+}) => {
+  const { data: config } = useMiddlewareConfigQuery();
   const deletionHold = useSsoDeletionHold({ onSignedIn, providerId, state });
+  const mfa = useSsoMfa({
+    onDeletionHold: deletionHold.onDeletionHold,
+    onSignedIn,
+    providerId,
+    state,
+  });
   const linkSso = useLinkSsoAction({
     onDeletionHold: deletionHold.onDeletionHold,
+    onMfaRequired: mfa.onMfaRequired,
     onSignedIn,
     providerId,
   });
 
   return (
     <RouteMessages namespaces={SSO_CALLBACK_NAMESPACES}>
-      {deletionHold.dialog}
-      <SSOCallbackContent
-        captcha={config.captcha}
-        emailCompletion={ssoEmailCompletionActions(providerId)}
-        errorActions={errorActions}
-        onLink={linkSso}
-        onRequestReset={requestPasswordResetAction}
-        providerId={providerId}
-        providers={ssoProvidersOf(config)}
-        showResetPassword={authMethodsOf(config).resetPassword}
-        state={state}
-      />
+      {deletionHold.step ?? (
+        <SSOCallbackContent
+          captcha={config.captcha}
+          emailCompletion={ssoEmailCompletionActions(providerId)}
+          errorActions={errorActions}
+          mfaStep={mfa.step}
+          onLink={linkSso}
+          onRequestReset={requestPasswordResetAction}
+          providerId={providerId}
+          providers={ssoProvidersOf(config)}
+          showResetPassword={authMethodsOf(config).resetPassword}
+          state={state}
+        />
+      )}
     </RouteMessages>
   );
 };

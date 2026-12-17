@@ -2,13 +2,7 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import type { ApplySsoImport } from "./sso-connections-mutations";
@@ -17,21 +11,34 @@ import type {
   SsoImportPreviewApi,
 } from "./sso-connections-query";
 
+import { AuthCard } from "../../auth-card";
+import { AuthDialogHeader } from "../../auth-dialog-header";
+import { normalizeSSOProviders } from "../../sso/providers";
+import { SsoProviderMark } from "./sso-provider-badge";
+
 const ImportPreviewForm = React.lazy(async () =>
   import("./import-preview-form").then(module => ({
     default: module.ImportPreviewForm,
   })),
 );
 
-const ImportPreviewSkeleton = ({ label }: { label: string }) => (
+const ImportPreviewSkeleton = ({
+  fields,
+  label,
+}: {
+  fields: SsoConnectionProvider["profileFields"];
+  label: string;
+}) => (
   <div aria-busy="true" className="flex flex-col gap-4" role="status">
     <span className="sr-only">{label}</span>
-    <Skeleton className="h-14 w-full rounded-md" />
-    <Skeleton className="h-14 w-full rounded-md" />
-    <div className="flex justify-end gap-2">
-      <Skeleton className="h-9 w-20 rounded-md" />
-      <Skeleton className="h-9 w-32 rounded-md" />
-    </div>
+    {fields.map(field => (
+      <Skeleton
+        className={field === "avatar" ? "h-32 w-full" : "h-20 w-full"}
+        key={field}
+      />
+    ))}
+    <Skeleton className="h-10 w-full" />
+    <Skeleton className="h-9 w-full" />
   </div>
 );
 
@@ -55,8 +62,19 @@ export const ImportPreviewDialog = ({
 }) => {
   const t = useTranslations("core.auth.settings.sso");
   const tGlobal = useTranslations("core.global");
-  const providerName =
-    providers.find(provider => provider.id === providerId)?.name ?? providerId;
+  const provider = providers.find(item => item.id === providerId);
+  const providerName = provider?.name ?? providerId;
+  const [view] = normalizeSSOProviders([provider]);
+  const skeleton = (
+    <ImportPreviewSkeleton
+      fields={
+        preview?.fields.map(({ field }) => field) ??
+        provider?.profileFields ??
+        []
+      }
+      label={t("preview.loading")}
+    />
+  );
 
   return (
     <Dialog
@@ -65,47 +83,50 @@ export const ImportPreviewDialog = ({
       }}
       open={open}
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="text-balance">
-            {preview === null
-              ? t("errors.preview_not_found.title")
-              : t("preview.title", { provider: providerName })}
-          </DialogTitle>
-          <DialogDescription className="text-pretty">
-            {preview === null
-              ? t("errors.preview_not_found.desc")
-              : t("preview.desc")}
-          </DialogDescription>
-        </DialogHeader>
-
-        {preview === undefined ? (
-          <ImportPreviewSkeleton label={t("preview.loading")} />
-        ) : null}
-
-        {preview === null ? (
-          <div className="flex justify-end">
-            <Button onClick={onClose} variant="outline">
-              {tGlobal("close")}
+      <DialogContent framed>
+        <AuthCard
+          footer={
+            <Button onClick={onClose} size="sm" type="button" variant="link">
+              {preview ? t("preview.discard") : tGlobal("close")}
             </Button>
-          </div>
-        ) : null}
-
-        {preview ? (
-          <React.Suspense
-            fallback={<ImportPreviewSkeleton label={t("preview.loading")} />}
-          >
-            <ImportPreviewForm
-              currentAvatarUrl={currentAvatarUrl}
-              onApply={onApply}
-              onClose={onClose}
-              preview={preview}
-              providerId={providerId}
-              providerName={providerName}
-              providers={providers}
-            />
-          </React.Suspense>
-        ) : null}
+          }
+          form={
+            <>
+              <AuthDialogHeader
+                description={
+                  preview === null
+                    ? t("errors.preview_not_found.desc")
+                    : t("preview.desc")
+                }
+                icon={
+                  <SsoProviderMark
+                    heading
+                    provider={view ?? { id: providerId, name: providerName }}
+                  />
+                }
+                title={
+                  preview === null
+                    ? t("errors.preview_not_found.title")
+                    : t("preview.title", { provider: providerName })
+                }
+              />
+              {preview === undefined ? skeleton : null}
+              {preview ? (
+                <React.Suspense fallback={skeleton}>
+                  <ImportPreviewForm
+                    currentAvatarUrl={currentAvatarUrl}
+                    onApply={onApply}
+                    onClose={onClose}
+                    preview={preview}
+                    providerId={providerId}
+                    providerName={providerName}
+                    providers={providers}
+                  />
+                </React.Suspense>
+              ) : null}
+            </>
+          }
+        />
       </DialogContent>
     </Dialog>
   );

@@ -7,6 +7,7 @@ import { passkeyFailure, requireSignedInUser } from "../lib/failure";
 import { PASSKEY_ERROR_RESPONSES, zodPasskeyIdParam } from "../passkeys.schema";
 
 export const deletePasskeyRoute = buildRoute({
+  confirmIdentity: true,
   route: {
     method: "delete",
     description:

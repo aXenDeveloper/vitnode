@@ -21,6 +21,7 @@ import {
   USER_PHONE_MAX_LENGTH,
   USER_PHONE_PATTERN,
 } from "@/lib/user-personal-information";
+import { assertIdentityConfirmed } from "@/models/identity-confirmation";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
 
@@ -322,6 +323,16 @@ export const updateUserAdminRoute = buildRoute({
     // `can_edit_admin`.
     if (roleIdsToValidate.length > 0) {
       await assertCanAssignRoles(c, roleIdsToValidate);
+    }
+
+    // A new address receives password resets, and a role can carry staff
+    // permissions: either one hands the account, or the site, to someone else.
+    if (
+      (values.email !== undefined && values.email !== user.email) ||
+      body.roleId !== undefined ||
+      body.secondaryRoleIds !== undefined
+    ) {
+      await assertIdentityConfirmed(c);
     }
 
     if (body.roleId !== undefined) {

@@ -9,8 +9,13 @@ import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
-import { DialogTitle } from "@/components/ui/dialog";
+import {
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
+import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { useSignOutAction } from "@/tanstack/auth/actions";
@@ -100,9 +105,9 @@ const ProgressIcon = ({ served }: { served: number }) => {
 };
 
 const Unit = ({ label, value }: { label: string; value: number }) => (
-  <div className="flex min-w-14 flex-col items-center gap-1">
+  <div className="flex min-w-0 flex-col items-center gap-1 sm:min-w-14">
     <SlidingNumber
-      className="text-foreground text-4xl font-semibold tracking-tight"
+      className="text-foreground text-3xl font-semibold tracking-tight sm:text-4xl"
       value={value}
     />
     <span className="text-muted-foreground text-xs">{label}</span>
@@ -123,7 +128,10 @@ const Countdown = ({ endsAt }: { endsAt: Date }) => {
   }, [ended, queryClient]);
 
   return (
-    <section aria-label={t("time_left")} className="flex justify-center gap-4">
+    <section
+      aria-label={t("time_left")}
+      className="flex flex-wrap justify-center gap-4"
+    >
       {left.days > 0 ? (
         <Unit label={t("days", { count: left.days })} value={left.days} />
       ) : null}
@@ -176,7 +184,6 @@ const DetailsSkeleton = () => (
   <div aria-hidden="true" className="flex w-full flex-col gap-3">
     <Skeleton className="h-4 w-1/3" />
     <Skeleton className="h-16 w-full" />
-    <Skeleton className="h-20 w-full" />
   </div>
 );
 
@@ -206,25 +213,27 @@ export const SuspensionDialogContent = ({
     format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
 
   return (
-    <div className="flex flex-col items-center gap-6 p-6 text-center sm:p-8">
-      <ProgressIcon served={servedShare(startsAt, endsAt, now)} />
-
-      <DialogTitle className="text-xl text-balance">{t("title")}</DialogTitle>
-
-      {endsAt ? (
-        <Countdown endsAt={endsAt} />
-      ) : (
-        <p className="text-foreground font-medium text-pretty">{t("no_end")}</p>
-      )}
-
-      {status.isPending ? (
-        <div aria-busy="true" className="w-full" role="status">
-          <span className="sr-only">{t("loading")}</span>
-          <DetailsSkeleton />
-        </div>
-      ) : (
-        <div className="flex w-full flex-col gap-5 text-start">
-          {warning ? (
+    <Frame>
+      <FramePanel>
+        <div className="flex flex-col gap-5 p-4 sm:p-7">
+          <DialogHeader className="items-center gap-3 text-center">
+            <ProgressIcon served={servedShare(startsAt, endsAt, now)} />
+            <div className="flex flex-col gap-1">
+              <DialogTitle className="text-2xl tracking-tight">
+                {t("title")}
+              </DialogTitle>
+              <DialogDescription className="leading-relaxed text-pretty">
+                {endsAt ? t("time_left") : t("no_end")}
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+          {endsAt ? <Countdown endsAt={endsAt} /> : null}
+          {status.isPending ? (
+            <div aria-busy="true" className="w-full" role="status">
+              <span className="sr-only">{t("loading")}</span>
+              <DetailsSkeleton />
+            </div>
+          ) : warning ? (
             <section
               aria-labelledby="suspension-why"
               className="flex flex-col gap-2"
@@ -252,8 +261,13 @@ export const SuspensionDialogContent = ({
               </div>
             </section>
           ) : null}
-
-          <dl className="bg-muted/50 grid grid-cols-2 gap-4 rounded-lg p-4">
+        </div>
+      </FramePanel>
+      <FrameFooter className="flex flex-col gap-3 py-3">
+        {status.isPending ? (
+          <Skeleton className="h-12 w-full" />
+        ) : (
+          <dl className="grid grid-cols-2 gap-4 text-start">
             <Fact
               label={t("started")}
               value={startsAt ? when(startsAt) : "-"}
@@ -263,15 +277,10 @@ export const SuspensionDialogContent = ({
               value={endsAt ? when(endsAt) : t("never")}
             />
           </dl>
-        </div>
-      )}
-
-      {import.meta.env.DEV ? (
-        <div className="flex w-full flex-col items-center">
-          <DevSignOut />
-        </div>
-      ) : null}
-    </div>
+        )}
+        {import.meta.env.DEV ? <DevSignOut /> : null}
+      </FrameFooter>
+    </Frame>
   );
 };
 

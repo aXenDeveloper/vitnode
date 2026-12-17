@@ -74,4 +74,4 @@ Digests go out at 08:00 in the member's time zone. The time zone belongs to the 
 
 ## Account email is not a notification
 
-Password resets, email verification and sign-in codes are sent with `c.get("email").send()`. They never pass through notification preferences, AdminCP policies or digests, so a member who turned every notification off still receives them. Use a [mandatory type](/docs/dev/notifications/notification-types#mandatory) for account notices that also belong in the inbox.
+Password resets, email verification and sign-in codes are sent with `c.get("email").send()`. They never pass through notification preferences, AdminCP policies or digests, so a member who turned every notification off still receives them. Use a [mandatory type](/docs/dev/notifications/notification-types#mandatory) for account notices that also belong in the inbox, as the built-in [security alerts](/docs/dev/notifications/security-alerts) do.

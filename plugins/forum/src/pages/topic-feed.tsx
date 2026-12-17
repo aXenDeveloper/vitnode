@@ -13,6 +13,11 @@ import {
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@vitnode/core/components/ui/tooltip";
 import { contentTarget } from "@vitnode/core/content";
 import { useWindowVirtualList } from "@vitnode/core/hooks/use-window-virtual-list";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
@@ -222,14 +227,14 @@ export const FeedSortNav = ({
       >
         <TabsList
           aria-label={t("sort.label")}
-          className="max-w-full justify-start overflow-x-auto"
+          className="max-w-full justify-start overflow-x-auto max-sm:min-h-11 max-sm:w-full"
         >
           {FORUM_FEED_SORTS.map(item => {
             const Icon = SORT_ICONS[item];
 
             return (
-              <TabsTrigger className="px-3" key={item} value={item}>
-                <Icon aria-hidden="true" />
+              <TabsTrigger className="px-1.5 sm:px-3" key={item} value={item}>
+                <Icon aria-hidden="true" className="hidden sm:block" />
                 {t(`sort.${item}`)}
               </TabsTrigger>
             );
@@ -264,12 +269,12 @@ export const FeedSortNav = ({
             >
               <TabsList
                 aria-label={t("window.label")}
-                className="max-w-full justify-start overflow-x-auto"
+                className="max-w-full justify-start overflow-x-auto max-sm:min-h-11 max-sm:w-full"
                 variant="line"
               >
                 {FORUM_FEED_TOP_WINDOWS.map(item => (
                   <TabsTrigger
-                    className="flex-none px-2.5"
+                    className="flex-1 px-1 sm:flex-none sm:px-2.5"
                     key={item}
                     value={item}
                   >
@@ -365,22 +370,38 @@ export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
   if (!reads.signedIn) return null;
 
   return (
-    <ConfirmActionAlertDialog
-      description={t("mark_all_read.desc")}
-      icon={<CheckCheckIcon />}
-      onSubmit={async ({ onClose }) => {
-        await reads.markAllRead();
-        onClose();
-      }}
-      submitVariant="default"
-      textSubmit={t("mark_all_read.submit")}
-      title={t("mark_all_read.title")}
-    >
-      <Button size="sm" variant="ghost">
-        <CheckCheckIcon aria-hidden="true" />
+    <Tooltip>
+      <ConfirmActionAlertDialog
+        description={t("mark_all_read.desc")}
+        icon={<CheckCheckIcon />}
+        onSubmit={async ({ onClose }) => {
+          await reads.markAllRead();
+          onClose();
+        }}
+        submitVariant="default"
+        textSubmit={t("mark_all_read.submit")}
+        title={t("mark_all_read.title")}
+      >
+        <TooltipTrigger
+          render={
+            <Button
+              aria-label={t("mark_all_read.button")}
+              className="max-sm:size-11 max-sm:px-0"
+              size="sm"
+              variant="ghost"
+            >
+              <CheckCheckIcon aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {t("mark_all_read.button")}
+              </span>
+            </Button>
+          }
+        />
+      </ConfirmActionAlertDialog>
+      <TooltipContent className="sm:hidden">
         {t("mark_all_read.button")}
-      </Button>
-    </ConfirmActionAlertDialog>
+      </TooltipContent>
+    </Tooltip>
   );
 };
 
@@ -631,7 +652,7 @@ const FeedCard = ({
             {topic.closed ? <ClosedMark /> : null}
             <h3
               className={cn(
-                "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-balance",
+                "min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight text-pretty wrap-anywhere",
                 isRead ? "text-muted-foreground" : "text-foreground",
               )}
               id={titleId}
@@ -647,7 +668,7 @@ const FeedCard = ({
           </div>
 
           {topic.excerpt ? (
-            <p className="text-muted-foreground line-clamp-3 leading-relaxed text-pretty break-words">
+            <p className="text-muted-foreground line-clamp-2 leading-relaxed text-pretty break-words sm:line-clamp-3">
               {topic.excerpt}
             </p>
           ) : null}

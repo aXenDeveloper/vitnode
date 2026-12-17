@@ -4,6 +4,7 @@ import { redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import React from "react";
 
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { sessionQueryOptions, useSessionQuery } from "../auth/session-query";
@@ -30,19 +31,35 @@ export const redirectSuspendedSession = (
   throw redirect({ replace: true, to: SUSPENDED_HOME_PATH });
 };
 
-const DialogSkeleton = () => (
-  <div aria-busy="true" className="flex flex-col items-center gap-6 p-8">
-    <Skeleton className="size-22 rounded-full" />
-    <Skeleton className="h-6 w-2/3" />
-    <Skeleton className="h-12 w-1/2" />
-    <Skeleton className="h-32 w-full" />
-  </div>
+const DialogSkeleton = ({ timed }: { timed: boolean }) => (
+  <Frame aria-busy="true">
+    <FramePanel>
+      <div className="flex flex-col items-center gap-5 p-4 sm:p-7">
+        <div className="flex w-full flex-col items-center gap-3">
+          <Skeleton className="size-22 rounded-full" />
+          <div className="flex w-full flex-col items-center gap-1">
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-6 w-1/2" />
+          </div>
+        </div>
+        {timed ? <Skeleton className="h-15 w-3/4" /> : null}
+        <div className="flex w-full flex-col gap-3">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      </div>
+    </FramePanel>
+    <FrameFooter className="flex flex-col gap-3 py-3">
+      <Skeleton className="h-12 w-full" />
+      {import.meta.env.DEV ? <Skeleton className="h-9 w-full" /> : null}
+    </FrameFooter>
+  </Frame>
 );
 
 const SuspensionDialog = ({ endsAt }: { endsAt: Date | null }) => (
   <Dialog disablePointerDismissal onOpenChange={keepDialogOpen} open>
-    <DialogContent className="gap-0 p-0 sm:max-w-md" showCloseButton={false}>
-      <React.Suspense fallback={<DialogSkeleton />}>
+    <DialogContent framed>
+      <React.Suspense fallback={<DialogSkeleton timed={!!endsAt} />}>
         <SuspensionDialogContent endsAt={endsAt} />
       </React.Suspense>
     </DialogContent>

@@ -17,6 +17,7 @@ import preferences from '../../../../content/docs/dev/notifications/notification
 import bell from '../../../../content/docs/dev/notifications/notifications-bell.webp'
 import search from '../../../../content/docs/dev/search-suggestions-dialog.webp'
 import staff from '../../../../content/docs/dev/working-with-users/staff-permissions-editor.webp'
+import twoFactor from '../../../../content/docs/dev/working-with-users/two-factor-setup.webp'
 export const photos = {
   attachment,
   history,
@@ -33,6 +34,7 @@ export const photos = {
   restricted,
   vip,
   search,
+  twoFactor,
 }
 export type Photo = keyof typeof photos | ScreenKey
 /** Where a page leads; its words are `site.solutions.pages.<topic>`. */

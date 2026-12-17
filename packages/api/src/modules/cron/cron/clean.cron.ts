@@ -8,6 +8,7 @@ import { core_admin_sessions } from "@/database/admins";
 import {
   core_sessions,
   core_sessions_known_devices,
+  core_users_known_devices,
 } from "@/database/sessions";
 import {
   core_users_confirm_emails,
@@ -51,6 +52,19 @@ export const cleanCron = buildCron({
         .where(lt(core_admin_sessions.expiresAt, new Date()));
 
       await tx.delete(core_sessions_known_devices).where(isOrphanedDevice(tx));
+
+      // Forget browsers whose device cookie has expired by now: they come
+      // back as a new device anyway.
+      await tx
+        .delete(core_users_known_devices)
+        .where(
+          lt(
+            core_users_known_devices.lastSignInAt,
+            new Date(
+              Date.now() - c.get("core").authorization.deviceCookieExpires,
+            ),
+          ),
+        );
 
       // Delete expired forgot password tokens
       await tx

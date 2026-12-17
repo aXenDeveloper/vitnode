@@ -2,8 +2,8 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { PageTitle } from "@/components/ui/page-title";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
 import { ImportPreviewDialog } from "@/views/auth/settings/sso/import-preview-dialog";
 import {
   SsoConnectionsContent,
@@ -24,11 +24,10 @@ const SsoConnectionsHeading = () => {
   const tSettings = useTranslations("core.auth.settings");
 
   return (
-    <PageTitle
-      className="mb-0"
-      desc={tSettings("sso.desc")}
-      h1={t("sso")}
-      subtitle={tSettings("title")}
+    <SettingsPageHeading
+      description={tSettings("sso.desc")}
+      page="sso"
+      title={t("sso")}
     />
   );
 };

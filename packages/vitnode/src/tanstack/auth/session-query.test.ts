@@ -23,6 +23,7 @@ setAuthTransport({
   changePasswordFromReset: unreachable,
   completeSso: unreachable,
   finishAdminPasskeySignIn: unreachable,
+  finishMfaSignIn: unreachable,
   finishPasskeySignIn: unreachable,
   linkSso: unreachable,
   readSession: async () => {

@@ -18,6 +18,7 @@ import {
 } from "../lib/target-user";
 
 export const deleteUserAdminRoute = buildRoute({
+  confirmIdentity: true,
   adminStaffPermission: coreStaffPermissions.admin.users.canDelete,
   route: {
     method: "delete",

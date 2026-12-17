@@ -37,6 +37,8 @@ import { collectEventDefinitions } from "@/lib/event-definition";
 import { collectLocaleCodes } from "@/lib/i18n/load-messages";
 import { localeRoutingFromConfig } from "@/lib/i18n/locale-routing";
 import { buildApiMessagesSources } from "@/lib/i18n/sources";
+import { MFA_ERROR_CODES } from "@/lib/mfa/errors";
+import { needsMfaEnrollment } from "@/lib/mfa/policy.server";
 import { findActiveSuspension } from "@/lib/moderation/warnings/suspension";
 import { collectPersonalData } from "@/lib/personal-data";
 import { resolvePersonalInformationFields } from "@/lib/user-personal-information";
@@ -72,6 +74,7 @@ import type { EventListenerConfig } from "../lib/events";
 import type { InstalledPluginRegistry } from "../lib/installed-plugins";
 import type { MentionsRegistry } from "../lib/mentions/targets";
 import type { VitNodeMetadata } from "../lib/metadata";
+import type { ResolvedTwoFactorConfig } from "../lib/mfa/config";
 import type { ModerationRegistry } from "../lib/moderation/registry";
 import type { NotificationWorkerSettings } from "../lib/notifications/preferences";
 import type { NotificationRegistry } from "../lib/notifications/registry";
@@ -107,6 +110,7 @@ import {
   type LoggerMiddlewareType,
 } from "../lib/logger-middleware";
 import { validateMentionsRegistry } from "../lib/mentions/targets";
+import { resolveTwoFactorConfig } from "../lib/mfa/config";
 import { validateModerationRegistry } from "../lib/moderation/registry";
 import { resolveNotificationWorkerSettings } from "../lib/notifications/preferences";
 import { createNotificationRegistry } from "../lib/notifications/registry";
@@ -225,6 +229,7 @@ export interface EnvVariablesVitNode {
       passkeys: ResolvedPasskeysConfig;
       password: { enabled: boolean };
       ssoAdapters: SSOApiPlugin[];
+      twoFactor: ResolvedTwoFactorConfig;
     };
     captcha?: Pick<VitNodeApiConfig, "captcha">["captcha"];
 
@@ -737,6 +742,7 @@ export const globalMiddleware = ({
         cookieDomain: authorization?.cookieDomain,
         passkeys: passkeysMetadata,
         password: { enabled: authorization?.password ?? true },
+        twoFactor: resolveTwoFactorConfig(authorization?.twoFactor),
       },
       captcha,
       personalData: collectPersonalData(plugins, coreManifest.id),
@@ -868,10 +874,16 @@ export const globalMiddleware = ({
   };
 };
 
+/** What an admin who must still set up two-factor sign-in can reach. */
+const isOpenWithoutMfa = (path: string): boolean =>
+  /\/@vitnode\/core\/admin\/(?:session|mfa(?:\/.*)?)$/.test(path);
+
 /**
  * Requires a valid admin session and sets `admin`. `VitNodeAPI` runs it for
  * every path containing `/admin/`; a passive request (`?passive=true`) reads
- * the session without extending it.
+ * the session without extending it. An admin who must use two-factor sign-in
+ * and has not set it up reaches only their session and the setup routes;
+ * everything else answers `403 { code: "MFA_ENROLLMENT_REQUIRED" }`.
  *
  * @throws `HTTPException(403)` without a valid admin session.
  */
@@ -888,6 +900,15 @@ export const globalAdminMiddleware = () => {
       user: session.user,
     });
     c.set("adminSessionExpiresAt", session.expiresAt);
+
+    if (
+      !isOpenWithoutMfa(c.req.path) &&
+      (await needsMfaEnrollment(c, { admin: true, user: session.user }))
+    ) {
+      c.header("Cache-Control", "no-store");
+
+      return c.json({ code: MFA_ERROR_CODES.enrollmentRequired }, 403);
+    }
 
     await next();
   };

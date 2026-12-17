@@ -77,6 +77,11 @@ export const IssueRow = ({ issue }: { issue: DebugCheck }) => {
         <span className="text-sm font-medium text-pretty">
           {t(issue.message.key, issue.message.values)}
         </span>
+        {issue.fix ? (
+          <span className="text-muted-foreground text-xs leading-relaxed text-pretty">
+            {t(issue.fix.key, issue.fix.values)}
+          </span>
+        ) : null}
         {issue.detail ? (
           <span className="text-muted-foreground truncate text-xs">
             {issue.detail}
@@ -91,7 +96,13 @@ export const IssueRow = ({ issue }: { issue: DebugCheck }) => {
   );
 
   return issue.href ? (
-    <HrefLink className={ISSUE_ROW_LINK} href={issue.href}>
+    <HrefLink
+      className={ISSUE_ROW_LINK}
+      href={issue.href}
+      {...(issue.href.startsWith("https://")
+        ? { rel: "noreferrer", target: "_blank" }
+        : {})}
+    >
       {row}
     </HrefLink>
   ) : (

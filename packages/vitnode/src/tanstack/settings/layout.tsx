@@ -4,18 +4,21 @@ import {
   SETTINGS_ZONE_IDS,
   settingsPage,
 } from "@vitnode/api/modules/pages/settings-page";
+import React from "react";
 
 import {
   aiUsageQueryOptions,
   hasAiFeatures,
 } from "@/views/auth/settings/ai/ai-usage-query";
-import { SettingsNavContent } from "@/views/auth/settings/nav-content";
 import { visibleSettingsNavItems } from "@/views/auth/settings/settings-nav";
-import { SettingsShellContent } from "@/views/auth/settings/shell-content";
+import { SettingsPanel } from "@/views/auth/settings/settings-panel";
+import { notificationPreferencesQueryOptions } from "@/views/notifications/notifications-query";
 
 import { useMiddlewareConfigQuery } from "../auth/middleware-config";
+import { autoTranslateSettingsQueryOptions } from "../auto-translate/query";
 import { RouteMessages } from "../i18n/route-messages";
 import { PageWidgets, PageWidgetsZone } from "../widgets";
+import { SettingsContinuation } from "./continuation";
 import { SETTINGS_NAMESPACES } from "./route";
 
 export const SettingsLayoutContent = ({
@@ -33,24 +36,61 @@ export const SettingsLayoutContent = ({
     enabled: siteHasAi && userId !== undefined,
   });
 
+  // What the search finds beyond the fixed list, loaded once it is needed.
+  const [searchUsed, setSearchUsed] = React.useState(false);
+  const { data: preferences } = useQuery({
+    ...notificationPreferencesQueryOptions({ userId: userId ?? 0 }),
+    enabled: searchUsed && userId !== undefined,
+  });
+  const { data: translation } = useQuery({
+    ...autoTranslateSettingsQueryOptions(userId ?? null),
+    enabled: searchUsed && userId !== undefined,
+  });
+
+  const items = visibleSettingsNavItems({
+    ...config,
+    aiFeatures: aiUsage !== undefined && hasAiFeatures(aiUsage),
+  });
+
   return (
     <RouteMessages namespaces={SETTINGS_NAMESPACES}>
       <PageWidgets page={settingsPage}>
-        <SettingsShellContent
+        <SettingsPanel
+          available={{
+            passkeys: config.passkeys,
+            translation: translation?.enabled ?? false,
+          }}
+          extraEntries={preferences?.types.map(type => ({
+            description: type.description,
+            id: type.id,
+            page: "notifications",
+            section: "notification-types",
+            title: type.label,
+          }))}
           footer={<PageWidgetsZone id={SETTINGS_ZONE_IDS.footer} />}
           header={<PageWidgetsZone id={SETTINGS_ZONE_IDS.header} />}
-          nav={
-            <SettingsNavContent
-              items={visibleSettingsNavItems({
-                ...config,
-                aiFeatures: aiUsage !== undefined && hasAiFeatures(aiUsage),
-              })}
-              pathname={pathname}
-            />
-          }
+          items={items}
+          onSearchFocus={() => {
+            setSearchUsed(true);
+          }}
+          pathname={pathname}
         >
-          {children}
-        </SettingsShellContent>
+          {target =>
+            userId === undefined ? (
+              <>{children}</>
+            ) : (
+              <SettingsContinuation
+                items={items}
+                key={`${userId}:${pathname}`}
+                pathname={pathname}
+                target={target}
+                userId={userId}
+              >
+                {children}
+              </SettingsContinuation>
+            )
+          }
+        </SettingsPanel>
       </PageWidgets>
     </RouteMessages>
   );

@@ -24,7 +24,7 @@ export const OverviewFact = ({
   const t = useTranslations("core.auth.settings.overview");
 
   return (
-    <Item render={<li />}>
+    <Item className="gap-3 py-3" render={<li />}>
       <ItemMedia aria-hidden variant="tile">
         <Icon />
       </ItemMedia>
@@ -34,7 +34,7 @@ export const OverviewFact = ({
           className={cn(
             "text-sm wrap-anywhere",
             value === null
-              ? "text-muted-foreground/70"
+              ? "text-muted-foreground"
               : "text-foreground font-medium",
           )}
         >

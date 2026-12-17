@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { SETTINGS_ROW_BLEED } from "@/views/auth/settings/settings-group";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
 
 export type NotificationTypePatch = Partial<
@@ -90,12 +91,12 @@ const ChannelSwitch = ({
         />
         <span className="flex flex-col gap-0.5">
           <span className="text-sm font-medium">{label}</span>
-          <span className="text-muted-foreground text-xs leading-relaxed">
+          <span className="text-muted-foreground text-sm leading-relaxed">
             {description}
           </span>
         </span>
       </label>
-      <div className="flex items-center gap-3 ps-7 sm:ps-0">
+      <div className="flex flex-wrap items-center gap-3 sm:ps-0 @sm:ps-7">
         {children}
         <Switch
           checked={value}
@@ -133,7 +134,12 @@ const NotificationTypeSummary = ({
   const t = useTranslations("core.auth.settings.notifications");
 
   return (
-    <div className="has-focus-visible:ring-ring/50 [@media(hover:hover)]:hover:bg-muted/40 relative flex items-center gap-3 px-4 py-3 has-focus-visible:ring-3 has-focus-visible:ring-inset">
+    <div
+      className={cn(
+        SETTINGS_ROW_BLEED,
+        "has-focus-visible:ring-ring/50 [@media(hover:hover)]:hover:bg-muted/40 relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3.5 has-focus-visible:ring-3 has-focus-visible:ring-inset @md:flex",
+      )}
+    >
       <NotificationTypeIcon icon={type.icon} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h4 className="flex items-center gap-1.5 text-sm font-medium text-pretty">
@@ -159,7 +165,7 @@ const NotificationTypeSummary = ({
           <button
             aria-controls={panelId}
             aria-expanded={isOpen}
-            className="text-start outline-none after:absolute after:inset-0"
+            className="min-w-0 text-start wrap-anywhere outline-none after:absolute after:inset-0"
             onClick={onToggle}
             type="button"
           >
@@ -167,12 +173,12 @@ const NotificationTypeSummary = ({
           </button>
         </h4>
         {type.description ? (
-          <span className="text-muted-foreground truncate text-xs">
+          <span className="text-muted-foreground text-sm leading-relaxed wrap-anywhere @md:truncate">
             {type.description}
           </span>
         ) : null}
       </div>
-      <span className="flex shrink-0 items-center gap-0.5">
+      <span className="col-start-2 flex shrink-0 items-center gap-0.5">
         <ChannelChip
           available={type.inAppAvailable}
           Icon={BellIcon}
@@ -195,7 +201,7 @@ const NotificationTypeSummary = ({
       <ChevronDownIcon
         aria-hidden
         className={cn(
-          "text-muted-foreground size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+          "text-muted-foreground col-start-3 row-start-1 size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           isOpen && "rotate-180",
         )}
       />
@@ -262,7 +268,7 @@ export const NotificationTypeItem = ({
   const canPickFrequency = emailOn && !type.locked && frequencies.length > 1;
 
   return (
-    <li className="border-b last:border-b-0">
+    <li>
       <NotificationTypeSummary
         emailOn={emailOn}
         emailShown={emailShown}
@@ -272,8 +278,12 @@ export const NotificationTypeItem = ({
         type={type}
       />
 
-      <RevealPanel className="overflow-y-clip" id={panelId} open={isOpen}>
-        <div className="bg-muted/30 flex flex-col divide-y border-t px-4 py-1">
+      <RevealPanel
+        className="-mx-4 overflow-y-clip sm:-mx-5"
+        id={panelId}
+        open={isOpen}
+      >
+        <div className="bg-muted/30 flex flex-col divide-y border-t px-4 py-1 sm:px-5">
           {type.locked ? (
             <p className="text-muted-foreground flex items-center gap-1.5 py-3 text-sm">
               <LockIcon aria-hidden className="size-3.5" />

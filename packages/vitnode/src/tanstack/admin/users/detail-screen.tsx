@@ -39,6 +39,7 @@ import { canEditAdminUser } from "@/views/admin/views/core/users/detail/user-que
 import { UserSecurityPanel } from "@/views/admin/views/core/users/detail/user-security";
 import { UserTermsCard } from "@/views/admin/views/core/users/detail/user-terms";
 import { adminUserTimelineQueryOptions } from "@/views/admin/views/core/users/detail/user-timeline-query";
+import { canResetAdminUserMfa } from "@/views/admin/views/core/users/detail/user-two-factor";
 import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
 import { SearchFeedList } from "@/views/search/search-feed-content";
 
@@ -117,6 +118,7 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
     ADMIN_USER_PERMISSIONS.delete,
   );
   const canDelete = canEdit && hasDeletePermission;
+  const canResetMfa = canResetAdminUserMfa(permissions, user);
   const canManageDeletion = canDelete && adminUserId !== user.id;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -229,6 +231,7 @@ const AdminUserScreen = ({ adminUserId, id, locale }: AdminUserRouteProps) => {
           <UserSecurityPanel
             adminUserId={adminUserId}
             canEdit={canEdit}
+            canResetMfa={canResetMfa}
             user={user}
           />
         }

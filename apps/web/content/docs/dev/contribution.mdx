@@ -35,7 +35,9 @@ bun install
 bun run docker:dev
 ```
 
-This starts PostgreSQL and Redis in Docker, using `apps/api/docker-compose.yml`. The apps read their connection settings from `apps/web/.env` and `apps/api/.env`; copy each `.env.example` next to it to `.env` if you do not have them yet.
+This starts PostgreSQL, Redis and Elasticsearch in Docker, using `apps/api/docker-compose.yml`. The apps read their connection settings from `apps/web/.env` and `apps/api/.env`; copy each `.env.example` next to it to `.env` if you do not have them yet.
+
+Search runs on Postgres by default. To use Elasticsearch, set `ELASTICSEARCH_NODE=http://localhost:9200` in `apps/api/.env`, restart the API and [rebuild the index](/docs/dev/search-elasticsearch#rebuild-the-mirror).
 
 </Step>
 <Step>

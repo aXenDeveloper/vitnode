@@ -1,5 +1,4 @@
-import { useSelector } from "@tanstack/react-form";
-import { Trash2Icon } from "lucide-react";
+import { LockIcon, Trash2Icon, UserIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -9,37 +8,9 @@ import {
   setFormFieldError,
 } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
-import {
-  AlertDialogCancel,
-  AlertDialogFooter,
-} from "@/components/ui/alert-dialog";
-import { useFormApi } from "@/components/ui/form";
+import { InputGroupAddon } from "@/components/ui/input-group";
 
 import type { RequestAccountDeletionResult } from "./privacy-query";
-
-const DeleteAccountActions = () => {
-  const t = useTranslations("core.auth.settings.privacy.delete");
-  const tGlobal = useTranslations("core.global");
-  const { form } = useFormApi();
-  const isSubmitting = useSelector(form.store, state => state.isSubmitting);
-
-  return (
-    <AlertDialogFooter className="group-data-[size=sm]/alert-dialog-content:flex sm:group-data-[size=sm]/alert-dialog-content:grid">
-      <AlertDialogCancel
-        className="w-full"
-        disabled={isSubmitting}
-        size="lg"
-        variant="outline"
-      >
-        {tGlobal("cancel")}
-      </AlertDialogCancel>
-      <AutoFormSubmitButton className="h-10 w-full" variant="destructive">
-        <Trash2Icon aria-hidden="true" />
-        {t("confirm")}
-      </AutoFormSubmitButton>
-    </AlertDialogFooter>
-  );
-};
 
 export const DeleteAccountForm = ({
   hasPassword,
@@ -76,7 +47,11 @@ export const DeleteAccountForm = ({
                     autoComplete="current-password"
                     label={t("password")}
                     type="password"
-                  />
+                  >
+                    <InputGroupAddon>
+                      <LockIcon aria-hidden />
+                    </InputGroupAddon>
+                  </AutoFormInput>
                 ),
               },
             ]
@@ -102,18 +77,25 @@ export const DeleteAccountForm = ({
                 </span>
               }
               spellCheck={false}
-            />
+            >
+              <InputGroupAddon>
+                <UserIcon aria-hidden />
+              </InputGroupAddon>
+            </AutoFormInput>
           ),
         },
       ]}
       formSchema={formSchema}
       layout={rendered => (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-4">
             {rendered.password}
             {rendered.confirmName}
           </div>
-          <DeleteAccountActions />
+          <AutoFormSubmitButton className="w-full" variant="destructive">
+            <Trash2Icon aria-hidden />
+            {t("confirm")}
+          </AutoFormSubmitButton>
         </div>
       )}
       onSubmit={async (values, form) => {

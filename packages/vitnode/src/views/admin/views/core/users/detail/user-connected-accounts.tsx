@@ -41,7 +41,10 @@ import {
 } from "@/views/auth/settings/settings-group";
 import { SsoFieldsGroup } from "@/views/auth/settings/sso/sso-fields-group";
 import { SsoProviderMark } from "@/views/auth/settings/sso/sso-provider-badge";
-import { normalizeSSOProviders } from "@/views/auth/sso/providers";
+import {
+  normalizeSSOProviders,
+  type SSOProvider,
+} from "@/views/auth/sso/providers";
 
 import type { AdminUserDetail } from "./user-query";
 
@@ -219,7 +222,7 @@ const DisconnectButton = ({
 }: {
   disabledReason?: string;
   onDisconnect: () => Promise<void>;
-  provider: Provider;
+  provider: SSOProvider;
   userName: string;
 }) => {
   const t = useTranslations("admin.user.show.sso");
@@ -244,7 +247,7 @@ const DisconnectButton = ({
           name: userName,
           provider: provider.name,
         })}
-        icon={<UnplugIcon />}
+        icon={<SsoProviderMark heading provider={provider} />}
         onSubmit={async ({ onClose }) => {
           await onDisconnect();
           onClose();
@@ -343,17 +346,14 @@ export const UserConnectedAccountsCard = ({
           {connected.map(provider => {
             const fields = sourcedFields(data, provider.id);
             const { connection } = provider;
+            const view = views.find(item => item.id === provider.id) ?? {
+              id: provider.id,
+              name: provider.name,
+            };
 
             return (
               <li className="flex items-start gap-3 py-3" key={provider.id}>
-                <SsoProviderMark
-                  provider={
-                    views.find(view => view.id === provider.id) ?? {
-                      id: provider.id,
-                      name: provider.name,
-                    }
-                  }
-                />
+                <SsoProviderMark provider={view} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
                   <span className="flex min-w-0 flex-col">
                     <span className="text-foreground truncate font-medium">
@@ -417,7 +417,7 @@ export const UserConnectedAccountsCard = ({
                         },
                       );
                     }}
-                    provider={provider}
+                    provider={view}
                     userName={user.name}
                   />
                 )}

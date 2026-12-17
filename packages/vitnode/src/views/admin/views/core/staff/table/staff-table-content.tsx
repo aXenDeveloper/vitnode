@@ -19,6 +19,7 @@ import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import { adminStaffPermissions } from "@/views/admin/views/core/shared/admin-permissions";
 import {
   STAFF_TYPE_SEGMENT,
@@ -88,6 +89,8 @@ const StaffRowActions = ({
           onSubmit={async ({ onClose }) => {
             const result = await onDelete({ id: row.id, type });
             if ("error" in result) {
+              if (isAdminConfirmationCancelled(result.error)) return;
+
               toast.error(tGlobal("errors.title"), {
                 description: tGlobal("errors.internal_server_error"),
               });

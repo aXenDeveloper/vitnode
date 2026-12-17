@@ -51,6 +51,7 @@ import {
 } from "./user-account-query";
 import { DetailFrame } from "./user-profile-cards";
 import { adminUserQueryKey } from "./user-query";
+import { UserTwoFactorSection } from "./user-two-factor";
 
 const PasswordForm = React.lazy(async () =>
   import("./user-security-forms").then(module => ({
@@ -356,10 +357,13 @@ const PasskeysSection = ({
 export const UserSecurityPanel = ({
   adminUserId,
   canEdit,
+  canResetMfa = false,
   user,
 }: {
   adminUserId: AdminIdentity;
   canEdit: boolean;
+  /** Shows **Reset 2FA** (`admin.users.can_reset_mfa`). */
+  canResetMfa?: boolean;
   user: AdminUserDetail;
 }) => {
   const t = useTranslations("admin.user.show.security");
@@ -406,6 +410,11 @@ export const UserSecurityPanel = ({
         }}
         onSaved={refresh}
         query={passkeys}
+        user={user}
+      />
+      <UserTwoFactorSection
+        adminUserId={adminUserId}
+        canReset={canResetMfa}
         user={user}
       />
     </DetailFrame>

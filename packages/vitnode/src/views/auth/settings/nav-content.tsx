@@ -1,160 +1,119 @@
-import {
-  BellIcon,
-  DatabaseIcon,
-  KeyRoundIcon,
-  LinkIcon,
-  MenuIcon,
-  MonitorSmartphoneIcon,
-  ShieldCheckIcon,
-  SparklesIcon,
-  UserRoundIcon,
-  XIcon,
-} from "lucide-react";
-import React from "react";
+import { useLinkProps } from "@tanstack/react-router";
+import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
-import {
-  SideNav,
-  SideNavGroup,
-  SideNavLink,
-  SideNavList,
-} from "@/components/side-nav";
-import { Button } from "@/components/ui/button";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
+import { SettingsHighlight } from "@/components/settings-panel/search";
+import { SideNav } from "@/components/side-nav";
 
-import type { SettingsNavItem, SettingsNavKey } from "./settings-nav";
+import type { SettingsNavItem } from "./settings-nav";
 
 import {
   groupSettingsNavItems,
   isSettingsNavItemActive,
   SETTINGS_NAV_ITEMS,
 } from "./settings-nav";
+import { SETTINGS_NAV_ICONS } from "./settings-nav-icons";
 
-const ICONS: Record<
-  SettingsNavKey,
-  React.ComponentType<{ className?: string }>
-> = {
-  ai: SparklesIcon,
-  devices: MonitorSmartphoneIcon,
-  notifications: BellIcon,
-  overview: UserRoundIcon,
-  privacy: DatabaseIcon,
-  security: KeyRoundIcon,
-  sso: LinkIcon,
-  standing: ShieldCheckIcon,
-};
-
-const SettingsNavList = ({
-  items,
+/** The same grouped links in the desktop sidebar and mobile drawer. */
+export const SettingsNavContent = ({
+  isSearching = false,
+  items = SETTINGS_NAV_ITEMS,
   onNavigate,
   pathname,
 }: {
-  items: readonly SettingsNavItem[];
-  onNavigate?: () => void;
+  /** No page is current while the pane lists search results. */
+  isSearching?: boolean;
+  items?: readonly SettingsNavItem[];
+  onNavigate?: (item: SettingsNavItem) => void;
   pathname: string;
 }) => {
-  const tNav = useTranslations("core.auth.settings.nav");
+  const t = useTranslations("core.auth.settings");
   const tGroups = useTranslations("core.auth.settings.nav_groups");
 
-  return groupSettingsNavItems(items).map(group => (
-    <SideNavGroup key={group.key} title={tGroups(group.key)}>
-      <SideNavList>
-        {group.items.map(item => (
-          <SideNavLink
-            icon={ICONS[item.key]}
-            isActive={isSettingsNavItemActive(item, pathname)}
-            key={item.href}
-            label={tNav(item.key)}
-            onNavigate={onNavigate}
-            to={item.href}
-          />
-        ))}
-      </SideNavList>
-    </SideNavGroup>
-  ));
-};
-
-const SettingsNavDrawer = ({
-  items,
-  pathname,
-}: {
-  items: readonly SettingsNavItem[];
-  pathname: string;
-}) => {
-  const t = useTranslations("core.auth.settings");
-  const tGlobal = useTranslations("core.global");
-  const [isOpen, setIsOpen] = React.useState(false);
-
   return (
-    <Drawer direction="left" onOpenChange={setIsOpen} open={isOpen}>
-      <DrawerTrigger asChild>
-        <Button variant="outline">
-          <MenuIcon aria-hidden="true" />
-          {t("title")}
-        </Button>
-      </DrawerTrigger>
+    <SideNav
+      aria-label={t("title")}
+      className="flex flex-col gap-4 md:gap-5"
+      glideActive
+      variant="raised"
+    >
+      {groupSettingsNavItems(items).map(group => (
+        <div className="flex flex-col gap-1" key={group.key}>
+          <p
+            aria-hidden
+            className="text-muted-foreground px-3 text-xs font-medium"
+          >
+            {tGroups(group.key)}
+          </p>
+          <ul aria-label={tGroups(group.key)} className="flex flex-col gap-0.5">
+            {group.items.map(item => {
+              const isActive =
+                !isSearching && isSettingsNavItemActive(item, pathname);
 
-      <DrawerContent aria-describedby={undefined}>
-        <div className="flex items-center justify-between gap-2 px-4 pt-[max(env(safe-area-inset-top),1rem)]">
-          <DrawerTitle className="text-base font-semibold">
-            {t("title")}
-          </DrawerTitle>
-          <DrawerClose asChild>
-            <Button aria-label={tGlobal("close")} size="icon" variant="ghost">
-              <XIcon />
-            </Button>
-          </DrawerClose>
+              return (
+                <li key={item.key}>
+                  <SettingsLink
+                    isActive={isActive}
+                    item={item}
+                    onNavigate={onNavigate}
+                  />
+                </li>
+              );
+            })}
+          </ul>
         </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
-          <nav aria-label={t("title")}>
-            <SettingsNavList
-              items={items}
-              onNavigate={() => {
-                setIsOpen(false);
-              }}
-              pathname={pathname}
-            />
-          </nav>
-        </div>
-      </DrawerContent>
-    </Drawer>
-  );
-};
-
-const SettingsNavCard = ({
-  items,
-  pathname,
-}: {
-  items: readonly SettingsNavItem[];
-  pathname: string;
-}) => {
-  const t = useTranslations("core.auth.settings");
-
-  return (
-    <SideNav aria-label={t("title")} className="max-md:hidden">
-      <SettingsNavList items={items} pathname={pathname} />
+      ))}
     </SideNav>
   );
 };
 
-export const SettingsNavContent = ({
-  items = SETTINGS_NAV_ITEMS,
-  pathname,
+// The visible section can differ from the route that started the scroll.
+const SettingsLink = ({
+  item,
+  isActive,
+  onNavigate,
 }: {
-  items?: readonly SettingsNavItem[];
-  pathname: string;
-}) => (
-  <>
-    <div className="md:hidden">
-      <SettingsNavDrawer items={items} pathname={pathname} />
-    </div>
-    <SettingsNavCard items={items} pathname={pathname} />
-  </>
-);
+  isActive: boolean;
+  item: SettingsNavItem;
+  onNavigate?: (item: SettingsNavItem) => void;
+}) => {
+  const tNav = useTranslations("core.auth.settings.nav");
+  const Icon = SETTINGS_NAV_ICONS[item.key];
+  const link = useLinkProps({
+    to: item.href,
+    onClick: event => {
+      if (
+        !onNavigate ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      onNavigate(item);
+    },
+  });
+  return (
+    <a
+      {...link}
+      aria-current={isActive ? "page" : undefined}
+      className={cn(
+        "focus-visible:ring-ring/50 relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm wrap-anywhere transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none md:min-h-9",
+        isActive
+          ? "bg-card text-foreground inset-ring-foreground/10 shadow-xs inset-ring dark:bg-white/10"
+          : "text-foreground/75 hover:text-foreground",
+        // The gliding indicators draw the background once they run.
+        "group-data-glide/side-nav:bg-transparent group-data-glide/side-nav:shadow-none group-data-glide/side-nav:inset-ring-0 group-data-glide/side-nav:active:scale-100",
+      )}
+      data-active={isActive ? "" : undefined}
+      data-sidebar="menu-button"
+    >
+      <Icon aria-hidden className="size-4 shrink-0" />
+      <span>
+        <SettingsHighlight text={tNav(item.key)} />
+      </span>
+    </a>
+  );
+};

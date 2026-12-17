@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { resolveStaffPermissions } from "@/lib/check-staff-permission";
+import { needsMfaEnrollment } from "@/lib/mfa/policy.server";
 import { manifest } from "@/manifest";
 
 export const sessionAdminRoute = buildRoute({
@@ -44,6 +45,11 @@ export const sessionAdminRoute = buildRoute({
                   }),
                 ),
               }),
+              mfaEnrollmentRequired: z
+                .boolean()
+                .describe(
+                  "The admin must set up two-factor sign-in first; every other admin route answers `403 MFA_ENROLLMENT_REQUIRED`",
+                ),
               vitnode_version: z.string(),
               expiresAt: z.date(),
               signOutWhenTabsClose: z.boolean(),
@@ -69,6 +75,7 @@ export const sessionAdminRoute = buildRoute({
 
     return c.json({
       user,
+      mfaEnrollmentRequired: await needsMfaEnrollment(c, { admin: true, user }),
       permissions,
       vitnode_version: manifest.version,
       expiresAt,

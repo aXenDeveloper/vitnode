@@ -2,7 +2,7 @@ import { getIntlRuntime } from '@vitnode/core/tanstack/i18n'
 import { pageHead } from '@vitnode/core/tanstack/metadata'
 
 import { withoutHmrTimestamp } from '@/lib/without-hmr-timestamp'
-import { HOME_DESCRIPTION, HOME_TITLE } from '@/site/home/metadata'
+import { HOME_DESCRIPTION, HOME_TITLE, homeOgImage } from '@/site/home/metadata'
 import { vitNodeConfig } from '@/vitnode.config'
 
 import type { MessagesContext } from './messages'
@@ -29,11 +29,8 @@ export interface MarketingPageMeta {
   /** The path of every page from the home page's child down to this one. */
   breadcrumbs?: readonly string[]
   description: string
-  /**
-   * A real screen for the social card, in its light theme. Without one the
-   * page gets the site's generated card.
-   */
-  ogImage?: ScreenKey
+  /** Use the Coast illustration, a light app screenshot or, by default, a generated card. */
+  ogImage?: 'coast' | ScreenKey
   path: string
   title: string
 }
@@ -73,7 +70,12 @@ export const loadMarketingPageText = async (
       ),
     ],
     description: t(`meta.${page}.description`),
-    imageAlt: meta.ogImage && t(`screens.${meta.ogImage}`),
+    imageAlt:
+      meta.ogImage === 'coast'
+        ? t('screens.coast', {
+            title: t('meta.home.imageTitle').replaceAll('\n', ' '),
+          })
+        : meta.ogImage && t(`screens.${meta.ogImage}`),
     locale: context.locale,
     title: t(`meta.${page}.title`),
   }
@@ -83,7 +85,12 @@ const everyLocale = (path: string) =>
   Object.fromEntries(vitNodeConfig.i18n.locales.map(({ code }) => [code, path]))
 
 export const MARKETING_PAGES = {
-  home: { description: HOME_DESCRIPTION, path: '/', title: HOME_TITLE },
+  home: {
+    description: HOME_DESCRIPTION,
+    ogImage: 'coast',
+    path: '/',
+    title: HOME_TITLE,
+  },
   plugin_blog: {
     breadcrumbs: ['/plugins', '/plugins/blog'],
     ogImage: 'blogIndex',
@@ -180,6 +187,23 @@ const structuredData = (
   ],
 })
 
+const marketingImage = (
+  image: MarketingPageMeta['ogImage'],
+  locale: string,
+  alt?: string,
+) => {
+  if (!image) return undefined
+  if (image === 'coast')
+    return { ...homeOgImage(locale), alt: alt ?? 'VitNode' }
+
+  return {
+    ...SCREEN_SIZE,
+    alt,
+    type: 'image/webp',
+    url: SCREENS[image].light.large,
+  }
+}
+
 /** Head tags for a marketing page, with `stylesheet` (a `?url` CSS import) linked. */
 export const marketingHead = (
   page: MarketingPageMeta,
@@ -197,13 +221,7 @@ export const marketingHead = (
     locale,
     openGraph: {
       description,
-      image: page.ogImage && {
-        alt: text?.imageAlt ?? '',
-        height: SCREEN_SIZE.height,
-        type: 'image/webp',
-        url: SCREENS[page.ogImage].light.large,
-        width: SCREEN_SIZE.width,
-      },
+      image: marketingImage(page.ogImage, locale, text?.imageAlt),
       title: socialTitle,
       type: 'website',
     },

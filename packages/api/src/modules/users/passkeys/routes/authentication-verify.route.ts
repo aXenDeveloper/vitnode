@@ -3,17 +3,15 @@ import { eq } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
-import {
-  holdSignInForAccountDeletion,
-  zodAccountDeletionHold,
-} from "@/lib/account-deletion/sign-in-hold";
+import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
 import {
   EMAIL_NOT_VERIFIED,
   mustVerifyEmail,
 } from "@/models/email-verification";
 import { PasskeyError, PasskeyModel } from "@/models/passkey";
-import { SessionModel } from "@/models/session";
+import { completeSignIn } from "@/models/user/complete-sign-in";
 
+import { MFA_REQUIRED_RESPONSE, mfaRequiredBody } from "../../mfa/mfa.schema";
 import { passkeyFailure } from "../lib/failure";
 import {
   PASSKEY_ERROR_RESPONSES,
@@ -51,6 +49,7 @@ export const passkeyAuthenticationVerifyRoute = buildRoute({
         description: "Signed in",
       },
       ...PASSKEY_ERROR_RESPONSES,
+      ...MFA_REQUIRED_RESPONSE,
       403: {
         content: {
           "application/json": {
@@ -80,10 +79,15 @@ export const passkeyAuthenticationVerifyRoute = buildRoute({
         throw new PasskeyError(EMAIL_NOT_VERIFIED, 403);
       }
 
-      const hold = await holdSignInForAccountDeletion(c, userId);
-      if (hold) return c.json(hold, 403);
-
-      await new SessionModel(c).createSessionByUserId(userId);
+      const result = await completeSignIn(c, {
+        admin: false,
+        method: "passkey",
+        userId,
+      });
+      if (result.kind === "mfa_required") {
+        return c.json(mfaRequiredBody(result), 401);
+      }
+      if (result.kind === "deletion_hold") return c.json(result.hold, 403);
 
       return c.json({ id: userId }, 201);
     } catch (error) {

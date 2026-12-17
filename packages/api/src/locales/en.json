@@ -117,6 +117,73 @@
           "label": "New followers",
           "description": "When someone starts following you.",
           "title": "{count, plural, offset:1 =1 {{name} followed you} =2 {{name} and 1 other person followed you} other {{name} and # others followed you}}"
+        },
+        "mfa_enabled": {
+          "label": "Two-factor sign-in turned on",
+          "description": "When an authenticator app is added to your account.",
+          "title": "Two-factor sign-in is on",
+          "body": "Signing in now asks for a code from your authenticator app. If this wasn't you, reset your password and contact the site's staff."
+        },
+        "mfa_disabled": {
+          "label": "Two-factor sign-in turned off",
+          "description": "When the authenticator app is removed from your account.",
+          "title": "Two-factor sign-in is off",
+          "body": "Your account no longer asks for an authenticator code when you sign in. If this wasn't you, reset your password right away.",
+          "body_admin": "A staff member turned off two-factor sign-in for your account. You can set up an authenticator app again in your security settings."
+        },
+        "mfa_recovery_code_used": {
+          "label": "Recovery code used",
+          "description": "When one of your recovery codes is used instead of an authenticator code.",
+          "title": "A recovery code was used",
+          "body": "{count, plural, =0 {You have no recovery codes left. Create new ones in your security settings.} one {You have # recovery code left.} other {You have # recovery codes left.}}"
+        },
+        "mfa_app_changed": {
+          "label": "Authenticator app changed",
+          "description": "When another authenticator app replaces the one on your account.",
+          "title": "Your authenticator app was changed",
+          "body": "Sign-in codes now come from another authenticator app, and the old one no longer works. If this wasn't you, reset your password and contact the site's staff."
+        },
+        "mfa_locked": {
+          "label": "Too many wrong authenticator codes",
+          "description": "When authenticator codes are paused after too many wrong ones.",
+          "title": "Too many wrong authenticator codes",
+          "body": "We paused authenticator codes for your account for 15 minutes. Recovery codes and passkeys still work. If this wasn't you, someone may know your password, so reset it."
+        },
+        "passkey_added": {
+          "label": "Passkey added",
+          "description": "When a passkey is added to your account.",
+          "title": "A passkey was added",
+          "body": "The passkey \"{name}\" can now sign in to your account. If this wasn't you, delete it in your security settings and reset your password."
+        },
+        "passkey_removed": {
+          "label": "Passkey removed",
+          "description": "When a passkey is removed from your account.",
+          "title": "A passkey was removed",
+          "body": "One of your passkeys can no longer sign in to your account. If this wasn't you, reset your password and check your security settings."
+        },
+        "sso_connected": {
+          "label": "Sign-in account connected",
+          "description": "When an account like Google or Discord is connected as a way to sign in.",
+          "title": "{provider} was connected",
+          "body": "You can now sign in with {provider}. If this wasn't you, disconnect it in your settings and reset your password."
+        },
+        "sso_disconnected": {
+          "label": "Sign-in account disconnected",
+          "description": "When a connected account can no longer sign in to yours.",
+          "title": "{provider} was disconnected",
+          "body": "You can no longer sign in with {provider}. If this wasn't you, reset your password and check your settings."
+        },
+        "password_changed": {
+          "label": "Password changed",
+          "description": "When the password of your account changes.",
+          "title": "Your password was changed",
+          "body": "Use your new password the next time you sign in. If this wasn't you, reset your password right away and contact the site's staff."
+        },
+        "new_device_sign_in": {
+          "label": "Sign-in on a new device",
+          "description": "When someone signs in to your account on a device you haven't used before.",
+          "title": "New sign-in to your account",
+          "body": "Someone signed in on a new device: {device}, IP address {ipAddress}. If this wasn't you, sign that device out in your settings and reset your password."
         }
       },
       "email": {

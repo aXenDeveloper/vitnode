@@ -19,7 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { fetcher } from "@/tanstack/fetcher";
 import { PROFILE_QUERY_ROOT } from "@/views/profile/profile-query";
 
-import { SETTINGS_ROW, SettingsGroup } from "../settings-group";
+import { SETTINGS_ROW, SettingsGroup, SettingsRow } from "../settings-group";
 
 /** A member's follow privacy, as `GET /users/me/follow-settings` returns it. */
 export interface MemberFollowSettings {
@@ -37,7 +37,8 @@ class FollowSettingsRequestError extends Error {
 const memberFollowSettingsQueryKey = (userId: number) =>
   ["vitnode", "member-follow-settings", userId] as const;
 
-const memberFollowSettingsQueryOptions = (userId: number) =>
+/** The member's follow privacy, for the section and its page loader. */
+export const memberFollowSettingsQueryOptions = (userId: number) =>
   queryOptions({
     queryFn: async (): Promise<MemberFollowSettings> => {
       const response = await fetcher({
@@ -71,13 +72,11 @@ const saveMemberFollowSettings = async (
 const ROWS = [
   {
     description: "allow_desc",
-    Icon: UserRoundPlusIcon,
     key: "allowFollowers",
     label: "allow",
   },
   {
     description: "show_desc",
-    Icon: UsersIcon,
     key: "showFollows",
     label: "show",
   },
@@ -112,10 +111,9 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
 
   if (query.isPending) {
     return (
-      <SettingsGroup title={t("title")}>
+      <SettingsGroup section="followers" title={t("title")}>
         {ROWS.map(row => (
           <li aria-hidden="true" className={SETTINGS_ROW} key={row.key}>
-            <Skeleton className="size-4 shrink-0" />
             <div className="flex flex-1 flex-col gap-1.5">
               <Skeleton className="h-4 w-48" />
               <Skeleton className="h-4 w-full max-w-80" />
@@ -129,7 +127,7 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
 
   if (query.isError) {
     return (
-      <SettingsGroup title={t("title")}>
+      <SettingsGroup section="followers" title={t("title")}>
         <li>
           <Empty role="alert">
             <EmptyHeader>
@@ -158,27 +156,16 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
   const value = mutation.isPending ? mutation.variables : query.data;
 
   return (
-    <SettingsGroup title={t("title")}>
-      {ROWS.map(({ description, Icon, key, label }) => (
-        <li className={SETTINGS_ROW} key={key}>
-          <Icon
-            aria-hidden="true"
-            className="text-muted-foreground size-4 shrink-0"
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span
-              className="text-foreground text-sm font-medium"
-              id={`${id}-${key}`}
-            >
-              {t(label)}
-            </span>
-            <span
-              className="text-muted-foreground text-sm leading-relaxed text-pretty"
-              id={`${id}-${key}-desc`}
-            >
-              {t(description)}
-            </span>
-          </div>
+    <SettingsGroup section="followers" title={t("title")}>
+      {ROWS.map(({ description, key, label }) => (
+        <SettingsRow
+          description={t(description)}
+          descriptionId={`${id}-${key}-desc`}
+          icon={key === "allowFollowers" ? UserRoundPlusIcon : UsersIcon}
+          key={key}
+          label={t(label)}
+          labelId={`${id}-${key}`}
+        >
           <Switch
             aria-describedby={`${id}-${key}-desc`}
             aria-labelledby={`${id}-${key}`}
@@ -188,7 +175,7 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
               mutation.mutate({ ...value, [key]: checked });
             }}
           />
-        </li>
+        </SettingsRow>
       ))}
     </SettingsGroup>
   );

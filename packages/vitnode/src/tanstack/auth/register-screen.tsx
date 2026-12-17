@@ -52,7 +52,6 @@ export const RegisterRouteContent = () => {
         sso={
           methods.sso.length > 0 ? (
             <SSOButtonsContent
-              layout="stack"
               onSelectProvider={startSsoAction}
               providers={methods.sso}
             />

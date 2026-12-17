@@ -1,30 +1,61 @@
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeftIcon, KeyRoundIcon } from "lucide-react";
+import { useTranslations } from "use-intl";
 
-import { AuthFrame } from "../auth-card";
+import { Button, buttonVariants } from "@/components/ui/button";
+
+import { AuthCard } from "../auth-card";
+import { AUTH_HREF } from "../auth-link";
 
 export const PasswordResetContent = ({
   children,
+  description,
+  onBack,
+  title,
 }: {
   children: React.ReactNode;
-}) => (
-  <AuthFrame>
-    <Card>{children}</Card>
-  </AuthFrame>
-);
+  description?: React.ReactNode;
+  /** Inline steps return to the originating form. Emailed links open on their own. */
+  onBack?: () => void;
+  title?: string;
+}) => {
+  const t = useTranslations("core.auth.reset_password");
+  const back = (
+    <>
+      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+      {t("back")}
+    </>
+  );
 
-/** Either form's shape while the deployment configuration is still in flight. */
-export const PasswordResetSkeleton = () => (
-  <>
-    <CardHeader className="flex flex-col items-center space-y-2 text-center">
-      <Skeleton className="h-6 w-48" />
-      <Skeleton className="h-4 w-64" />
-    </CardHeader>
-
-    <CardContent className="space-y-2">
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-9 w-full" />
-      <Skeleton className="mt-4 h-9 w-full" />
-    </CardContent>
-  </>
-);
+  return (
+    <AuthCard
+      description={description}
+      footer={
+        onBack ? (
+          <Button
+            onClick={onBack}
+            onMouseDown={event => {
+              event.preventDefault();
+            }}
+            size="sm"
+            type="button"
+            variant="link"
+          >
+            {back}
+          </Button>
+        ) : (
+          <Link
+            className={buttonVariants({ size: "sm", variant: "link" })}
+            replace
+            to={AUTH_HREF.signIn}
+          >
+            {back}
+          </Link>
+        )
+      }
+      form={children}
+      icon={KeyRoundIcon}
+      title={title}
+    />
+  );
+};

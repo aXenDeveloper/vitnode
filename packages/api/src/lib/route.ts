@@ -13,6 +13,10 @@ import type {
 } from "./staff-permissions";
 
 import { captchaMiddleware } from "../middlewares/captcha.middleware";
+import {
+  identityConfirmationGuard,
+  mfaEnrollmentGuard,
+} from "../middlewares/mfa.middleware";
 import { pluginMiddleware } from "../middlewares/plugin.middleware";
 import { siteOfflineGuard } from "../middlewares/site-offline.middleware";
 import { termsAcceptanceGuard } from "../middlewares/terms-acceptance.middleware";
@@ -170,9 +174,30 @@ export interface BuildRouteOptions<
    * with `adminStaffPermission` are never blocked. Defaults to `false`.
    */
   allowWhenOffline?: boolean;
+  /**
+   * Asks a member with two-factor sign-in to confirm it is them before the
+   * route runs: anyone who has not used a second factor in this session within
+   * 10 minutes gets `403 { code: "IDENTITY_CONFIRMATION_REQUIRED", methods }`.
+   * In the browser the fetcher then shows the "Confirm it's you" dialog and
+   * sends the request again. Members without two-factor sign-in pass through.
+   *
+   * Set it on actions that give away the account or cannot be undone. Under
+   * `/admin/` it checks the AdminCP session. When only part of a route is
+   * sensitive, call `assertIdentityConfirmed` in the handler instead.
+   * Defaults to `false`.
+   */
+  confirmIdentity?: boolean;
   /** The Hono handler, typed from `route`: `c.req.valid(...)` and `c.json(...)` follow its schemas. */
   handler: RouteHandler<R & { path: P }, EnvVitNode>;
   hook?: RouteValidationHook;
+  /**
+   * Whether a member whose role requires two-factor sign-in must have set it
+   * up to use the route; `"enforce"` answers
+   * `403 { code: "MFA_ENROLLMENT_REQUIRED" }` until they do. Defaults to the
+   * route's `termsAcceptance` policy, so every write is covered. Exempt only
+   * what setting it up needs.
+   */
+  mfaEnrollment?: "enforce" | "exempt";
   /**
    * Requires a signed-in member who is a moderator with this staff permission;
    * anyone else gets `403`. Checked against the member's site session, so use
@@ -209,10 +234,10 @@ export interface BuildRouteOptions<
  *
  * The route is tagged with its plugin for OpenAPI and runs behind middleware
  * that sets `c.get("plugin")`, then the offline-site guard (see
- * `allowWhenOffline`), then the Terms acceptance policy (see
- * `termsAcceptance`), then the admin and moderator staff-permission
- * guards and the captcha check when requested, then the route's own
- * `middleware`.
+ * `allowWhenOffline`), then the Terms acceptance and two-factor policies (see
+ * `termsAcceptance` and `mfaEnrollment`), then the admin and moderator
+ * staff-permission guards, the identity confirmation (see `confirmIdentity`)
+ * and the captcha check when requested, then the route's own `middleware`.
  *
  * @example
  * ```ts
@@ -249,6 +274,8 @@ export const buildRoute = <
   pluginId,
   adminStaffPermission,
   allowWhenOffline = false,
+  confirmIdentity = false,
+  mfaEnrollment,
   moderatorStaffPermission,
   termsAcceptance,
 }: BuildRouteOptions<P, R> & {
@@ -262,14 +289,19 @@ export const buildRoute = <
     middleware.push(siteOfflineGuard);
   }
 
-  if (
-    !adminStaffPermission &&
-    resolveRouteTermsAcceptance(route.method, termsAcceptance) === "enforce"
-  ) {
+  const termsPolicy = resolveRouteTermsAcceptance(
+    route.method,
+    termsAcceptance,
+  );
+  if (!adminStaffPermission && termsPolicy === "enforce") {
     const guard: MiddlewareHandler = async (c, next) =>
       await termsAcceptanceGuard(c, next);
     termsGuards.add(guard);
     middleware.push(guard);
+  }
+
+  if (!adminStaffPermission && (mfaEnrollment ?? termsPolicy) === "enforce") {
+    middleware.push(mfaEnrollmentGuard);
   }
 
   if (adminStaffPermission) {
@@ -282,6 +314,10 @@ export const buildRoute = <
     middleware.push(
       staffPermissionGuard("moderator", moderatorStaffPermission),
     );
+  }
+
+  if (confirmIdentity) {
+    middleware.push(identityConfirmationGuard);
   }
 
   if (route.withCaptcha) {

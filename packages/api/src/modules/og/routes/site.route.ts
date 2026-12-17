@@ -6,6 +6,7 @@ import {
   SITE_OG_IMAGE_CATEGORY_MAX,
   SITE_OG_IMAGE_DESCRIPTION_MAX,
   SITE_OG_IMAGE_LAYOUTS,
+  SITE_OG_IMAGE_THEMES,
   SITE_OG_IMAGE_TITLE_MAX,
 } from "@/lib/metadata";
 import {
@@ -37,6 +38,7 @@ export const siteOgImageRoute = buildRoute({
         description: z.string().max(SITE_OG_IMAGE_DESCRIPTION_MAX).optional(),
         layout: z.enum(SITE_OG_IMAGE_LAYOUTS).optional(),
         locale: z.string().max(35).optional(),
+        theme: z.enum(SITE_OG_IMAGE_THEMES).optional(),
         title: z.string().max(SITE_OG_IMAGE_TITLE_MAX).optional(),
         v: z.string().max(32).optional(),
       }),
@@ -64,7 +66,10 @@ export const siteOgImageRoute = buildRoute({
     // the API config's `metadata`.
     const locale = pageText(query.locale);
     const identity = await loadApiSiteIdentity(c, locale ?? undefined);
-    const base = { ...ogImageBaseProps(c), siteName: identity.title };
+    const base = {
+      ...ogImageBaseProps(c, query.theme),
+      siteName: identity.title,
+    };
     const title = pageText(query.title);
     const category = pageText(query.category);
     const theme =
@@ -97,6 +102,7 @@ export const siteOgImageRoute = buildRoute({
           query.layout,
           category,
           query.accent,
+          ...(query.theme ? [query.theme] : []),
         ]),
       },
     );

@@ -50,6 +50,11 @@ export const core_admin_sessions = camelCase.table.withRLS(
       }),
     createdAt: t.timestamp().notNull().defaultNow(),
     lastSeen: t.timestamp().notNull().defaultNow(),
+    /**
+     * When the member last proved it is them in this session - with a second
+     * factor at sign-in or on a "confirm it's you" prompt. `null` when never.
+     */
+    identityConfirmedAt: t.timestamp(),
     expiresAt: t.timestamp().notNull(),
     deviceId: t
       .integer()

@@ -32,7 +32,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-profile-href";
 
-import { SETTINGS_ROW, SettingsGroup } from "../auth/settings/settings-group";
+import {
+  SETTINGS_ROW,
+  SettingsGroup,
+  SettingsRow,
+} from "../auth/settings/settings-group";
 import {
   invalidateUserBlocks,
   isUserBlockLevel,
@@ -107,19 +111,21 @@ const BlockedMemberRow = ({ entry }: { entry: BlockedMember }) => {
   };
 
   return (
-    <li className={cn(SETTINGS_ROW, "flex-wrap sm:flex-nowrap")}>
-      <Avatar alt="" className="size-9 rounded-full" size={36} user={user} />
-      <div className="flex min-w-0 flex-1 flex-col">
+    <SettingsRow
+      description={`@${user.nameCode}`}
+      label={
         <Link
-          className="text-foreground truncate text-sm font-medium underline-offset-4 hover:underline"
+          className="underline-offset-4 hover:underline"
           to={userProfileHref(user.nameCode)}
         >
           {user.name}
         </Link>
-        <span className="text-muted-foreground truncate text-sm">
-          @{user.nameCode}
-        </span>
-      </div>
+      }
+      media={
+        <Avatar alt="" className="size-9 rounded-full" size={36} user={user} />
+      }
+      stacked
+    >
       <label className="sr-only" htmlFor={selectId}>
         {t("level_label", { name: user.name })}
       </label>
@@ -149,13 +155,13 @@ const BlockedMemberRow = ({ entry }: { entry: BlockedMember }) => {
         <UserRoundCheckIcon aria-hidden="true" />
         {t("remove")}
       </Button>
-    </li>
+    </SettingsRow>
   );
 };
 
 /**
  * Settings → Privacy → Ignored and blocked members: the signed-in member's
- * list, each with its level and **Remove**. Browser-only, keyed by viewer.
+ * list, each with its level and **Remove**. Keyed by viewer.
  */
 export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
   const t = useTranslations("core.auth.settings.blocks");
@@ -203,10 +209,11 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
           </Button>
         ) : undefined
       }
+      section="blocks"
       title={t("title")}
     >
       {query.isError ? (
-        <li className="p-4">
+        <li className="py-4">
           <Alert variant="warning">
             <AlertDescription>{t("refetch_error")}</AlertDescription>
           </Alert>

@@ -34,21 +34,14 @@ import { MotionFeatures } from "@/components/motion-features";
 import { useDataTableUrl } from "@/components/table/navigation";
 import { withTableFilter } from "@/components/table/url-state";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { userProfileHref } from "@/components/user-format";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { REVEAL_EXIT_TRANSITION, REVEAL_TRANSITION } from "@/lib/motion";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
+import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ReportPerson } from "../modcp/report-tone";
 import type { ModcpMemberStanding } from "./warnings-api";
@@ -144,7 +137,6 @@ const pickSchema = z.object({ userId: z.number() });
 
 export const WarnMemberButton = () => {
   const t = useTranslations("core.moderation.warn");
-  const tGlobal = useTranslations("core.global");
   const search = useMemberSearch();
   const [picking, setPicking] = React.useState(false);
   const [userId, setUserId] = React.useState<null | number>(null);
@@ -169,46 +161,41 @@ export const WarnMemberButton = () => {
         {t("button_member")}
       </Button>
       <Dialog onOpenChange={setPicking} open={picking}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("button_member")}</DialogTitle>
-            <DialogDescription>{t("pick.desc")}</DialogDescription>
-          </DialogHeader>
-          <AutoForm
-            className="flex flex-col gap-4"
-            fields={[
-              {
-                id: "userId",
-                component: props => (
-                  <AutoFormUser
-                    {...props}
-                    label={t("lookup.label")}
-                    placeholder={t("lookup.placeholder")}
-                    search={search}
-                    searchPlaceholder={t("lookup.placeholder")}
-                  />
-                ),
-              },
-            ]}
-            formSchema={pickSchema}
-            layout={fields => (
-              <>
-                {fields.userId}
-                <DialogFooter>
-                  <DialogClose
-                    render={
-                      <Button variant="ghost">{tGlobal("cancel")}</Button>
-                    }
-                  />
-                  <AutoFormSubmitButton>
+        <DialogContent framed>
+          <ModerationDialogCard
+            description={t("pick.desc")}
+            icon={TriangleAlertIcon}
+            title={t("button_member")}
+          >
+            <AutoForm
+              className="flex flex-col gap-4"
+              fields={[
+                {
+                  id: "userId",
+                  component: props => (
+                    <AutoFormUser
+                      {...props}
+                      label={t("lookup.label")}
+                      placeholder={t("lookup.placeholder")}
+                      search={search}
+                      searchPlaceholder={t("lookup.placeholder")}
+                    />
+                  ),
+                },
+              ]}
+              formSchema={pickSchema}
+              layout={fields => (
+                <>
+                  {fields.userId}
+                  <AutoFormSubmitButton className="w-full">
                     <ArrowRightIcon aria-hidden="true" />
                     {t("pick.continue")}
                   </AutoFormSubmitButton>
-                </DialogFooter>
-              </>
-            )}
-            onSubmit={onSubmit}
-          />
+                </>
+              )}
+              onSubmit={onSubmit}
+            />
+          </ModerationDialogCard>
         </DialogContent>
       </Dialog>
       {warnedUserId === null ? null : (

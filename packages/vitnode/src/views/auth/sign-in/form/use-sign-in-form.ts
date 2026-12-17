@@ -20,9 +20,9 @@ export type SignInSubmit = (
 
 export const useSignInForm = ({ onSignIn }: { onSignIn: SignInSubmit }) => {
   const [failure, setFailure] = React.useState<{
+    attempts: number;
     error: SignInFormError;
-    repeat: number;
-  }>({ error: "", repeat: 0 });
+  }>({ attempts: 0, error: "" });
   const t = useTranslations("core.auth.sign_in");
   const tErrors = useTranslations("core.global.errors");
   const formSchema = createSignInFormSchema({
@@ -37,14 +37,14 @@ export const useSignInForm = ({ onSignIn }: { onSignIn: SignInSubmit }) => {
       if (outcome.error === "email_not_verified") rememberEmail(values.email);
 
       setFailure(current => ({
+        attempts: current.attempts + 1,
         error: outcome.error,
-        repeat: current.error === outcome.error ? current.repeat + 1 : 0,
       }));
 
       return;
     }
 
-    setFailure({ error: "", repeat: 0 });
+    setFailure({ attempts: 0, error: "" });
 
     if (!outcome) return;
 

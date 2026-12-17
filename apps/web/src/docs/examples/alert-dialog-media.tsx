@@ -25,9 +25,20 @@ export default function AlertDialogMediaExample() {
             </Button>
           }
         />
-        <AlertDialogContent size="sm">
+        <AlertDialogContent
+          footer={
+            <AlertDialogFooter>
+              <AlertDialogCancel variant="link">Cancel</AlertDialogCancel>
+              <AlertDialogAction>
+                <LogOutIcon aria-hidden />
+                Sign out
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          }
+          size="sm"
+        >
           <AlertDialogHeader>
-            <AlertDialogMedia>
+            <AlertDialogMedia aria-hidden>
               <LogOutIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Sign out of all devices?</AlertDialogTitle>
@@ -35,10 +46,6 @@ export default function AlertDialogMediaExample() {
               You stay signed in here. Everywhere else needs a fresh login.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction>Sign out</AlertDialogAction>
-          </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
@@ -51,9 +58,19 @@ export default function AlertDialogMediaExample() {
             </Button>
           }
         />
-        <AlertDialogContent>
+        <AlertDialogContent
+          footer={
+            <AlertDialogFooter>
+              <AlertDialogCancel variant="link">Cancel</AlertDialogCancel>
+              <AlertDialogAction variant="destructive">
+                <UserXIcon aria-hidden />
+                Ban member
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          }
+        >
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20">
+            <AlertDialogMedia aria-hidden className="text-destructive">
               <UserXIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Ban Tom Becker?</AlertDialogTitle>
@@ -62,12 +79,6 @@ export default function AlertDialogMediaExample() {
               ban. Existing posts stay visible.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive">
-              Ban member
-            </AlertDialogAction>
-          </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>

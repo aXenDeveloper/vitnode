@@ -1,3 +1,4 @@
+import { CheckIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -8,6 +9,7 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 
+/** Confirmation controls for a custom alert. Cancel stays locked until submission settles. */
 export const ContentConfirmAction = ({
   onSubmit,
   submitVariant = "destructive",
@@ -30,10 +32,13 @@ export const ContentConfirmAction = ({
   return (
     <form action={formAction} onSubmit={event => event.stopPropagation()}>
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={isLoading}>
+        <AlertDialogCancel disabled={isLoading} variant="link">
           {t("cancel")}
         </AlertDialogCancel>
         <Button isLoading={isLoading} type="submit" variant={submitVariant}>
+          {textSubmit == null || typeof textSubmit === "string" ? (
+            <CheckIcon aria-hidden />
+          ) : null}
           {textSubmit ?? t("confirm")}
         </Button>
       </AlertDialogFooter>

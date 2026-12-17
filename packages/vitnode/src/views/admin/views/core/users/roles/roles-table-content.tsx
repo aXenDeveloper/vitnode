@@ -27,6 +27,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
@@ -278,8 +279,30 @@ const DeleteRoleAction = ({
         </AlertDialogTrigger>
       </TooltipWithContent>
 
-      <AlertDialogContent>
+      <AlertDialogContent
+        footer={
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPending} variant="link">
+              {t("cancel")}
+            </AlertDialogCancel>
+            <Button
+              disabled={!canSubmit || isPending}
+              isLoading={isPending}
+              onClick={onConfirm}
+              type="button"
+              variant="destructive"
+            >
+              <Trash2Icon aria-hidden />
+              {t("confirm")}
+            </Button>
+          </AlertDialogFooter>
+        }
+        size="sm"
+      >
         <AlertDialogHeader>
+          <AlertDialogMedia aria-hidden className="text-destructive">
+            <Trash2Icon />
+          </AlertDialogMedia>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {hasUsers
@@ -299,19 +322,6 @@ const DeleteRoleAction = ({
             />
           </div>
         )}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <Button
-            disabled={!canSubmit}
-            isLoading={isPending}
-            onClick={onConfirm}
-            type="button"
-            variant="destructive"
-          >
-            {t("confirm")}
-          </Button>
-        </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );

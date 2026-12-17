@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { EditSheetContent } from "./edit-sheet-content";
 
@@ -65,6 +66,8 @@ export const EditUserFieldContent = ({
       const result = await onUpdate(id, { [field]: next });
 
       if ("error" in result) {
+        if (isAdminConfirmationCancelled(result.error)) return;
+
         toast.error(tError("title"), {
           description:
             result.error.status === 409

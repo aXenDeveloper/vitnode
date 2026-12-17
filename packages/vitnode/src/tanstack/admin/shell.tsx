@@ -26,6 +26,7 @@ import { AdminPermissionsProvider } from "./permissions";
 import { AdminSearch } from "./search";
 import { AdminSessionGuard } from "./session-guard";
 import { readAdminSidebarOpen } from "./sidebar-state";
+import { AdminTwoFactorGate } from "./two-factor/gate";
 import { AdminUserBar } from "./user-bar";
 
 export const AdminShellContent = ({
@@ -49,6 +50,7 @@ export const AdminShellContent = ({
     <RouteMessages namespaces={namespaces}>
       <AdminPermissionsProvider>
         <AdminSessionGuard />
+        <AdminTwoFactorGate />
         <AdminNavProvider
           dashboardWidgets={nav?.dashboardWidgets}
           declarations={nav?.declarations}

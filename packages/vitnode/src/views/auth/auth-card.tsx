@@ -1,31 +1,82 @@
+import type { LucideIcon } from "lucide-react";
+
 import { cn } from "cn";
+import { createContext, use } from "react";
 import { useTranslations } from "use-intl";
 
-import { Card, CardDescription } from "@/components/ui/card";
+import { ConfirmationFrame } from "@/components/confirmation-frame";
+import { useLogo } from "@/components/logo-context";
+import { FrameDescription, FrameTitle } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const MethodsSeparator = ({ label }: { label: React.ReactNode }) => (
-  <div className="flex items-center gap-4 md:flex-col" role="presentation">
-    <span className="flex-1 border-t md:border-t-0 md:border-l" />
-    <span className="text-muted-foreground text-xs">{label}</span>
-    <span className="flex-1 border-t md:border-t-0 md:border-l" />
-  </div>
-);
+const StandaloneLogo = () => {
+  const logo = useLogo();
+
+  return (
+    <div className="mx-auto flex h-11 max-w-full items-center justify-center [&_svg]:h-full [&_svg]:w-auto">
+      {logo}
+    </div>
+  );
+};
 
 export const AuthFrame = ({
   children,
-  isWide = false,
+  className,
+  standalone = false,
 }: {
   children: React.ReactNode;
-  isWide?: boolean;
+  className?: string;
+  /** A full viewport with the wordmark when there is no site navigation. */
+  standalone?: boolean;
 }) => (
   <div
     className={cn(
-      "mx-auto flex w-full flex-col justify-center px-4 py-16 md:min-h-[calc(100svh-4rem)]",
-      isWide ? "max-w-3xl" : "max-w-md",
+      "mx-auto flex w-full max-w-120 flex-col justify-center px-4 py-8 md:py-12",
+      standalone
+        ? "min-h-svh gap-7"
+        : "min-h-[calc(100svh-8rem)] md:min-h-[calc(100svh-4rem)]",
+      className,
     )}
   >
+    {standalone ? <StandaloneLogo /> : null}
     {children}
+  </div>
+);
+
+/** Keep the same provider mark as a callback advances through shared auth steps. */
+export const AuthMarkContext = createContext<React.ReactNode>(null);
+
+/** Use the active provider logo when present, otherwise the step icon. */
+export const AuthMark = ({
+  children,
+}: {
+  children: React.ReactNode;
+}): React.ReactNode => use(AuthMarkContext) ?? children;
+
+/** Shared by the auth pages and the second-factor step. */
+export const AuthCardHeading = ({
+  description,
+  icon: Icon,
+  title,
+}: {
+  description: React.ReactNode;
+  icon?: LucideIcon;
+  title: React.ReactNode;
+}) => (
+  <div className="flex flex-col items-center gap-3 text-center">
+    {Icon ? (
+      <AuthMark>
+        <Icon aria-hidden className="text-muted-foreground size-10" />
+      </AuthMark>
+    ) : null}
+    <div className="flex w-full flex-col gap-1">
+      {/* `render` puts the text inside the heading. */}
+      {/* react-doctor-disable-next-line react-doctor/heading-has-content */}
+      <FrameTitle className="text-2xl" render={<h1 />}>
+        {title}
+      </FrameTitle>
+      {description ? <FrameDescription>{description}</FrameDescription> : null}
+    </div>
   </div>
 );
 
@@ -40,73 +91,54 @@ const AuthCardFrame = ({
   alternatives?: React.ReactNode;
   footer?: React.ReactNode;
   form?: React.ReactNode;
-  heading: React.ReactNode;
+  heading?: React.ReactNode;
   notice?: React.ReactNode;
   separatorLabel: React.ReactNode;
 }) => {
-  const isSplit = !!alternatives && !!form;
-
   return (
-    <AuthFrame isWide={isSplit}>
-      <Card className="bg-muted gap-0 p-0">
-        <div className="bg-card flex flex-col gap-8 rounded-xl p-6">
-          {heading}
-
-          {notice}
-
-          {isSplit ? (
-            <div className="flex flex-col gap-6 md:flex-row md:gap-8">
-              <div className="flex flex-col gap-3 md:flex-1">
-                {alternatives}
-              </div>
-              <MethodsSeparator label={separatorLabel} />
-              <div className="md:flex-1">{form}</div>
-            </div>
-          ) : (
-            <>
-              {alternatives ? (
-                <div className="flex flex-col gap-3">{alternatives}</div>
-              ) : null}
-              {form}
-            </>
-          )}
+    <ConfirmationFrame footer={footer}>
+      {heading}
+      {notice}
+      {alternatives ? (
+        <div className="flex flex-col gap-3">{alternatives}</div>
+      ) : null}
+      {alternatives && form ? (
+        <div className="text-muted-foreground before:border-border after:border-border flex items-center gap-4 text-xs before:flex-1 before:border-t after:flex-1 after:border-t">
+          {separatorLabel}
         </div>
-
-        {footer ? (
-          <div className="text-accent-foreground p-6 text-center text-sm">
-            {footer}
-          </div>
-        ) : null}
-      </Card>
-    </AuthFrame>
+      ) : null}
+      {form}
+    </ConfirmationFrame>
   );
 };
 
 export const AuthCard = ({
   description,
+  icon,
   title,
   ...props
 }: {
   alternatives?: React.ReactNode;
-  description: React.ReactNode;
+  description?: React.ReactNode;
   footer?: React.ReactNode;
   form?: React.ReactNode;
+  icon?: LucideIcon;
   notice?: React.ReactNode;
-  title: React.ReactNode;
+  /** Leave it out when `form` brings its own {@link AuthCardHeading}. */
+  title?: React.ReactNode;
 }) => {
   const t = useTranslations("core.global");
 
   return (
     <AuthCardFrame
       heading={
-        <div className="flex flex-col gap-2 text-center">
-          <h1 className="text-2xl leading-none font-semibold tracking-tight text-balance">
-            {title}
-          </h1>
-          <CardDescription className="text-pretty">
-            {description}
-          </CardDescription>
-        </div>
+        title ? (
+          <AuthCardHeading
+            description={description}
+            icon={icon}
+            title={title}
+          />
+        ) : undefined
       }
       separatorLabel={t("or")}
       {...props}
@@ -146,35 +178,42 @@ export const AuthCardSkeleton = ({
   alternatives,
   form,
   label = "Loading",
+  standalone,
 }: {
   alternatives?: React.ReactNode;
   form?: React.ReactNode;
   label?: string;
+  standalone?: boolean;
 }) => (
   <div aria-busy="true" className="contents" data-slot="route-pending">
     <span className="sr-only" role="status">
       {label}
     </span>
 
-    <AuthCardFrame
-      alternatives={alternatives}
-      footer={
-        <TextLineSkeleton
-          className="bg-foreground/10 w-56 max-w-full"
-          wrapperClassName="justify-center"
-        />
-      }
-      form={form}
-      heading={
-        <div className="flex flex-col items-center gap-2">
-          <Skeleton className="h-6 w-28" />
+    <AuthFrame standalone={standalone}>
+      <AuthCardFrame
+        alternatives={alternatives}
+        footer={
           <TextLineSkeleton
-            className="w-64 max-w-full"
-            wrapperClassName="w-full justify-center"
+            className="bg-foreground/10 w-56 max-w-full"
+            wrapperClassName="justify-center"
           />
-        </div>
-      }
-      separatorLabel={<Skeleton className="block h-3 w-4" />}
-    />
+        }
+        form={form}
+        heading={
+          <div className="flex flex-col items-center gap-3">
+            <Skeleton className="size-10" />
+            <div className="flex w-full flex-col items-center gap-1">
+              <Skeleton className="h-8 w-28" />
+              <TextLineSkeleton
+                className="w-64 max-w-full"
+                wrapperClassName="h-6 w-full justify-center"
+              />
+            </div>
+          </div>
+        }
+        separatorLabel={<Skeleton className="block h-3 w-4" />}
+      />
+    </AuthFrame>
   </div>
 );

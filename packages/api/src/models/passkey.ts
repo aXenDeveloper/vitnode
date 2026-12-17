@@ -24,8 +24,13 @@ import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { isStaff } from "@/lib/check-staff-permission";
 import { CONFIG } from "@/lib/config";
 import { describeError } from "@/lib/error-details";
+import {
+  passkeyAddedNotification,
+  passkeyRemovedNotification,
+} from "@/lib/notifications/core-types";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
-import { hashSessionToken } from "@/lib/session-token";
+import { sendSecurityAlert } from "@/lib/security-alerts";
+import { createRandomToken, hashSessionToken } from "@/lib/session-token";
 
 import type {
   PasskeyCeremony,
@@ -46,6 +51,7 @@ export const PASSKEY_ADMIN_CHALLENGE_TTL_MS = 2 * 60_000;
 const CHALLENGE_TTL_MS: Record<PasskeyCeremony, number> = {
   admin_sign_in: PASSKEY_ADMIN_CHALLENGE_TTL_MS,
   authentication: PASSKEY_CHALLENGE_TTL_MS,
+  identity_confirm: PASSKEY_ADMIN_CHALLENGE_TTL_MS,
   registration: PASSKEY_CHALLENGE_TTL_MS,
 };
 
@@ -108,12 +114,6 @@ export const toPublicPasskey = (passkey: PasskeyRecord) => ({
 
 export type PublicPasskey = ReturnType<typeof toPublicPasskey>;
 
-const randomToken = (): string => {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-
-  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
-};
-
 export class PasskeyModel {
   constructor(c: Context) {
     this.c = c;
@@ -123,7 +123,9 @@ export class PasskeyModel {
 
   private async assertEnrollmentAllowed(userId: number) {
     if (!(await isStaff(this.c, { live: true, type: "admin", userId }))) {
-      const signedInAt = await new SessionModel(this.c).getSessionCreatedAt();
+      const signedInAt = await new SessionModel(
+        this.c,
+      ).getLastAuthenticatedAt();
       if (
         signedInAt === null ||
         Date.now() - signedInAt.getTime() > PASSKEY_ENROLLMENT_RECENT_AUTH_MS
@@ -189,7 +191,7 @@ export class PasskeyModel {
     const previous = getCookie(this.c, cookieName);
     if (previous) await store.deleteChallenge(await hashSessionToken(previous));
 
-    const token = randomToken();
+    const token = createRandomToken();
     const expiresAt = new Date(now.getTime() + CHALLENGE_TTL_MS[ceremony]);
 
     await store.saveChallenge({
@@ -213,13 +215,28 @@ export class PasskeyModel {
     );
   }
 
-  async authenticationOptions(ceremony: PasskeySignInCeremony) {
+  /**
+   * @param options.userId Offers only this member's passkeys, and binds the
+   * challenge to them. Left out for a sign-in, where nobody is known yet.
+   */
+  async authenticationOptions(
+    ceremony: PasskeySignInCeremony,
+    { userId = null }: { userId?: null | number } = {},
+  ) {
     const { rpId } = this.enabledConfig();
     const now = new Date();
 
     await this.store.deleteExpiredChallenges(now);
 
+    const allowCredentials =
+      userId === null
+        ? undefined
+        : (await this.store.listPasskeys(userId)).map(passkey => ({
+            id: passkey.credentialId,
+            transports: passkey.transports.filter(isTransport),
+          }));
     const options = await generateAuthenticationOptions({
+      allowCredentials,
       rpID: rpId,
       timeout: CHALLENGE_TTL_MS[ceremony],
       userVerification: "required",
@@ -229,7 +246,7 @@ export class PasskeyModel {
       ceremony,
       challenge: options.challenge,
       now,
-      userId: null,
+      userId,
       webauthnUserId: null,
     });
 
@@ -257,6 +274,15 @@ export class PasskeyModel {
       throw new PasskeyError("last_recovery_method", 409);
     }
 
+    await sendSecurityAlert(this.c, async notifications =>
+      notifications.publish({
+        actorId: null,
+        data: {},
+        idempotencyKey: `passkey-removed:${id}`,
+        recipients: [userId],
+        type: passkeyRemovedNotification,
+      }),
+    );
     await this.c
       .get("events")
       .emit(userPasskeyDeletedEvent, { passkeyId: id, userId });
@@ -340,9 +366,10 @@ export class PasskeyModel {
   async verifyAuthentication(
     response: AuthenticationResponseJSON,
     ceremony: PasskeySignInCeremony,
+    { userId = null }: { userId?: null | number } = {},
   ): Promise<{ userId: number }> {
     const { origins, rpId } = this.enabledConfig();
-    const challenge = await this.consumeChallenge(ceremony, null);
+    const challenge = await this.consumeChallenge(ceremony, userId);
     const store = this.store;
     const denied = new PasskeyError("verification_failed", 403);
 
@@ -452,6 +479,15 @@ export class PasskeyModel {
 
     if (!passkey) throw new PasskeyError("already_registered", 409);
 
+    await sendSecurityAlert(this.c, async notifications =>
+      notifications.publish({
+        actorId: null,
+        data: { name: passkey.name },
+        idempotencyKey: `passkey-added:${passkey.id}`,
+        recipients: [userId],
+        type: passkeyAddedNotification,
+      }),
+    );
     await this.c
       .get("events")
       .emit(userPasskeyCreatedEvent, { passkeyId: passkey.id, userId });

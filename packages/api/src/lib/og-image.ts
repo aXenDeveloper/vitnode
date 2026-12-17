@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 
+import type { SiteOgImageTheme } from "./metadata";
 import type {
   OgImageConfig,
   OgImageFont,
@@ -42,6 +43,15 @@ export const OG_IMAGE_TYPE = "image/png";
 
 /** The family the built-in Geist is registered under. Not "Geist": Takumi bundles a Latin-only Geist under that name. */
 export const OG_IMAGE_DEFAULT_FONT_FAMILY = "VitNode Sans";
+
+const LIGHT_THEME: OgImageTheme = {
+  accent: "#3261bf",
+  background: "#fbfcff",
+  fontFamily: OG_IMAGE_DEFAULT_FONT_FAMILY,
+  foreground: "#101c33",
+  glowOpacity: 0.25,
+  muted: "#445270",
+};
 
 const DEFAULT_THEME: OgImageTheme = {
   accent: "#3368d0",
@@ -291,15 +301,33 @@ export const ogImageApiUrl = (
   return url.href;
 };
 
-/** The base props every card shares: the site name, logo, domain and theme. */
+/**
+ * Resolves the site's branding. An explicit palette keeps the configured font
+ * and recolours the SVG wordmark for the new background.
+ */
 export const ogImageBaseProps = (
   c: Context,
-): Pick<OgImageTemplateProps, "domain" | "logo" | "siteName" | "theme"> => ({
-  domain: CONFIG.web.host,
-  logo: c.get("core").ogImage.logo,
-  siteName: c.get("core").metadata.title,
-  theme: c.get("core").ogImage.theme,
-});
+  preset?: SiteOgImageTheme,
+): Pick<OgImageTemplateProps, "domain" | "logo" | "siteName" | "theme"> => {
+  const { metadata, ogImage } = c.get("core");
+  const { logo } = ogImage;
+  const theme = preset
+    ? {
+        ...(preset === "light" ? LIGHT_THEME : DEFAULT_THEME),
+        fontFamily: ogImage.theme.fontFamily,
+      }
+    : ogImage.theme;
+
+  return {
+    domain: CONFIG.web.host,
+    logo:
+      logo && theme.foreground !== ogImage.theme.foreground
+        ? { ...logo, src: ogImageLogoSrc(logo, theme.foreground) }
+        : logo,
+    siteName: metadata.title,
+    theme,
+  };
+};
 
 /**
  * Draws one card as PNG bytes with Takumi, on whichever backend its package

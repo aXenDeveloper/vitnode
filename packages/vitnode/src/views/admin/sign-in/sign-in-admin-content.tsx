@@ -1,18 +1,47 @@
-import { LogoVitNode } from "@/components/logo-vitnode";
-import { Card } from "@/components/ui/card";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeftIcon, ShieldUserIcon } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import { StepSwap } from "@/components/step-transition";
+import { AuthCard, AuthFrame } from "@/views/auth/auth-card";
 
 export const SignInAdminContent = ({
   form,
+  mfa,
   passkey,
 }: {
   form: React.ReactNode;
+  mfa?: React.ReactNode;
   passkey?: React.ReactNode;
-}) => (
-  <div className="mx-auto flex min-h-svh max-w-md flex-col items-center justify-center gap-10 px-4 py-16">
-    <LogoVitNode className="w-64" />
-    <Card className="w-full gap-0 p-6">
-      {form}
-      {passkey}
-    </Card>
-  </div>
-);
+}) => {
+  const t = useTranslations("core.auth.sign_in.admin");
+  const tGlobal = useTranslations("core.global");
+
+  return (
+    <AuthFrame standalone>
+      <StepSwap
+        direction={mfa ? "forward" : "back"}
+        step={mfa ? "mfa" : "sign-in"}
+      >
+        {mfa ?? (
+          <AuthCard
+            alternatives={passkey}
+            description={t("desc")}
+            footer={
+              <Link
+                className="text-primary inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline focus-visible:underline pointer-coarse:min-h-11"
+                to="/"
+              >
+                <ArrowLeftIcon aria-hidden className="size-4 rtl:rotate-180" />
+                {tGlobal("back_home")}
+              </Link>
+            }
+            form={form}
+            icon={ShieldUserIcon}
+            title={t("title")}
+          />
+        )}
+      </StepSwap>
+    </AuthFrame>
+  );
+};

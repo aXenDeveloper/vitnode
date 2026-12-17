@@ -5,6 +5,7 @@ import type { CacheConfig } from "./lib/cache";
 import type { CronAdapter } from "./lib/cron";
 import type { VitNodeApiI18nConfig } from "./lib/i18n/types";
 import type { VitNodeMetadata } from "./lib/metadata";
+import type { TwoFactorConfig } from "./lib/mfa/config";
 import type { NotificationWorkerSettings } from "./lib/notifications/preferences";
 import type { OgImageConfig } from "./lib/og-image/types";
 import type { PasskeysConfig } from "./lib/passkey-config";
@@ -75,6 +76,8 @@ export interface VitNodeApiConfig {
     password?: boolean;
     /** Single sign-on providers. Defaults to none. */
     ssoAdapters?: SSOApiPlugin[];
+    /** Who must use two-factor sign-in, and what counts as it. */
+    twoFactor?: TwoFactorConfig;
   };
   /**
    * Requires a captcha on routes built with `withCaptcha`. Without it those

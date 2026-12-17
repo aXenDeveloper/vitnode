@@ -2,17 +2,18 @@ import type { SiteStatus } from "@vitnode/api/lib/site-status";
 
 import { pickSiteOfflineMessage } from "@vitnode/api/lib/site-status";
 import { cn } from "cn";
+import { WrenchIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { RichTextContent } from "@/components/rich-text";
+import { FrameDescription, FrameTitle } from "@/components/ui/frame";
 
+import { AuthCard } from "../auth/auth-card";
 import { SiteOpening } from "./countdown";
 
 /**
- * What a visitor sees while the site is offline: a card with the logo, a
- * "Maintenance" badge, the reason in their language (falling back to the
- * default one) and, when the site has an opening time, a countdown or the
- * date alone.
+ * The standalone maintenance notice with the site wordmark, localized reason
+ * and, when scheduled, the reopening time and optional countdown in the footer.
  */
 export const SiteOfflineContent = ({
   className,
@@ -41,46 +42,46 @@ export const SiteOfflineContent = ({
 
   return (
     <article
-      className={cn(
-        "bg-card text-card-foreground @container flex w-full max-w-lg flex-col gap-6 rounded-2xl border p-6 shadow-lg sm:p-8",
-        className,
-      )}
+      className={cn("flex w-full max-w-md min-w-0 flex-col gap-7", className)}
     >
-      <header className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center">{logo}</div>
-        <span className="bg-warn/10 text-warn inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-xs font-medium">
-          <span aria-hidden="true" className="relative flex size-2">
-            <span className="bg-warn absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping" />
-            <span className="bg-warn relative inline-flex size-2 rounded-full" />
-          </span>
-          {t("badge")}
-        </span>
-      </header>
-
-      <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">
-          {t("title")}
-        </h1>
-        {message ? (
-          <RichTextContent
-            className="text-muted-foreground text-base leading-relaxed text-pretty"
-            content={message}
-          />
-        ) : (
-          <p className="text-muted-foreground text-base leading-relaxed text-pretty">
-            {t("desc")}
-          </p>
-        )}
-      </div>
-
-      {status.opensAt ? (
-        <SiteOpening
-          fetchedAt={fetchedAt}
-          opensAt={status.opensAt}
-          serverNow={status.serverNow}
-          showCountdown={status.showCountdown}
-        />
+      {logo ? (
+        <div className="mx-auto flex h-11 max-w-full items-center justify-center [&_svg]:h-full [&_svg]:w-auto">
+          {logo}
+        </div>
       ) : null}
+      <AuthCard
+        footer={
+          status.opensAt ? (
+            <SiteOpening
+              fetchedAt={fetchedAt}
+              opensAt={status.opensAt}
+              serverNow={status.serverNow}
+              showCountdown={status.showCountdown}
+            />
+          ) : null
+        }
+        form={
+          <div className="flex flex-col items-center gap-3 text-center wrap-anywhere">
+            <WrenchIcon aria-hidden className="text-muted-foreground size-10" />
+            <div className="flex w-full flex-col gap-1">
+              {/* `render` puts the text inside the heading. */}
+              {/* react-doctor-disable-next-line react-doctor/heading-has-content */}
+              <FrameTitle className="text-2xl" render={<h1 />}>
+                <span className="sr-only">{t("badge")}. </span>
+                {t("title")}
+              </FrameTitle>
+              {message ? (
+                <RichTextContent
+                  className="text-muted-foreground text-center text-sm leading-relaxed text-pretty"
+                  content={message}
+                />
+              ) : (
+                <FrameDescription>{t("desc")}</FrameDescription>
+              )}
+            </div>
+          </div>
+        }
+      />
     </article>
   );
 };

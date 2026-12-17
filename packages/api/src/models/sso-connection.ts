@@ -16,8 +16,13 @@ import {
 import { CONFIG } from "@/lib/config";
 import { normalizeEmailAddress } from "@/lib/email-canonical";
 import { describeError } from "@/lib/error-details";
+import {
+  ssoConnectedNotification,
+  ssoDisconnectedNotification,
+} from "@/lib/notifications/core-types";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { resolvePersonalInfoPolicy } from "@/lib/personal-info-policy";
+import { sendSecurityAlert } from "@/lib/security-alerts";
 import { hashSessionToken } from "@/lib/session-token";
 import {
   SSO_CONNECTION_STATE_PREFIX,
@@ -568,6 +573,15 @@ export class SsoConnectionModel {
         throw new SsoConnectionError("provider_already_connected", 409);
       }
       if (outcome === "linked") {
+        await sendSecurityAlert(this.c, async notifications =>
+          notifications.publish({
+            actorId: null,
+            data: { provider: adapter.name },
+            idempotencyKey: `sso-connected:${user.id}:${providerId}:${Date.now()}`,
+            recipients: [user.id],
+            type: ssoConnectedNotification,
+          }),
+        );
         await this.c.get("events").emit(userSsoLinkedEvent, {
           email: user.email,
           providerId,
@@ -683,6 +697,19 @@ export class SsoConnectionModel {
       throw new SsoConnectionError("last_sign_in_method", 409);
     }
 
+    await sendSecurityAlert(this.c, async notifications =>
+      notifications.publish({
+        actorId: null,
+        data: {
+          provider:
+            this.adapters.find(one => one.id === providerId)?.name ??
+            providerId,
+        },
+        idempotencyKey: `sso-disconnected:${userId}:${providerId}:${Date.now()}`,
+        recipients: [userId],
+        type: ssoDisconnectedNotification,
+      }),
+    );
     await this.c
       .get("events")
       .emit(userSsoUnlinkedEvent, { providerId, userId });
@@ -804,7 +831,7 @@ export class SsoConnectionModel {
    * {@link SSO_CONNECTION_RECENT_AUTH_MS}.
    */
   async recentlyAuthenticated(now: Date): Promise<boolean> {
-    const signedInAt = await new SessionModel(this.c).getSessionCreatedAt();
+    const signedInAt = await new SessionModel(this.c).getLastAuthenticatedAt();
 
     return (
       signedInAt !== null &&

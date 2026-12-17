@@ -1,6 +1,7 @@
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -11,12 +12,11 @@ import type {
 } from "@/views/notifications/notifications-query";
 
 import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
-import { PageTitle } from "@/components/ui/page-title";
+  SETTINGS_ROW,
+  SETTINGS_ROW_BLEED,
+  SettingsGroup,
+} from "@/views/auth/settings/settings-group";
+import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
 import { updateNotificationPreferencesInBrowser } from "@/views/notifications/notifications-actions";
 import {
   notificationPreferencesQueryKey,
@@ -85,7 +85,6 @@ const usePreferenceSaver = (userId: number) => {
 
 export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
   const t = useTranslations("core.auth.settings.notifications");
-  const tSettings = useTranslations("core.auth.settings");
   const { data } = useSuspenseQuery(
     notificationPreferencesQueryOptions({ userId }),
   );
@@ -136,13 +135,8 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageTitle
-        className="mb-0"
-        desc={t("desc")}
-        h1={t("title")}
-        subtitle={tSettings("title")}
-      />
+    <>
+      <SettingsPageHeading page="notifications" title={t("title")} />
 
       <NotificationChannelsGroup
         email={session.user?.email ?? ""}
@@ -158,45 +152,43 @@ export const NotificationSettingsPanel = ({ userId }: { userId: number }) => {
 
       <MemberFollowsCard userId={userId} />
 
-      <Frame>
-        <FrameHeader>
-          <FrameTitle render={<h2 />}>{t("types.title")}</FrameTitle>
-        </FrameHeader>
+      <SettingsGroup section="notification-types" title={t("types.title")}>
         {groups.length === 0 ? (
-          <FramePanel>
-            <p className="text-muted-foreground p-4 text-sm">
-              {t("types.empty")}
-            </p>
-          </FramePanel>
+          <li className={cn(SETTINGS_ROW, "text-muted-foreground text-sm")}>
+            {t("types.empty")}
+          </li>
         ) : (
-          <FramePanel render={<ul />}>
-            {groups.map(group => (
-              <React.Fragment key={group.label}>
-                {groups.length > 1 ? (
-                  <li className="bg-muted/40 text-muted-foreground px-4 py-2 text-xs font-medium">
-                    <h3>{group.label}</h3>
-                  </li>
-                ) : null}
-                {group.types.map(type => (
-                  <NotificationTypeItem
-                    isOpen={openId === type.id}
-                    key={type.id}
-                    onChange={patch => {
-                      void save({ types: { [type.id]: patch } });
-                    }}
-                    onToggle={() => {
-                      setOpenId(current =>
-                        current === type.id ? null : type.id,
-                      );
-                    }}
-                    type={type}
-                  />
-                ))}
-              </React.Fragment>
-            ))}
-          </FramePanel>
+          groups.map(group => (
+            <React.Fragment key={group.label}>
+              {groups.length > 1 ? (
+                <li
+                  className={cn(
+                    SETTINGS_ROW_BLEED,
+                    "bg-muted/40 text-muted-foreground py-2 text-xs font-medium",
+                  )}
+                >
+                  <h3>{group.label}</h3>
+                </li>
+              ) : null}
+              {group.types.map(type => (
+                <NotificationTypeItem
+                  isOpen={openId === type.id}
+                  key={type.id}
+                  onChange={patch => {
+                    void save({ types: { [type.id]: patch } });
+                  }}
+                  onToggle={() => {
+                    setOpenId(current =>
+                      current === type.id ? null : type.id,
+                    );
+                  }}
+                  type={type}
+                />
+              ))}
+            </React.Fragment>
+          ))
         )}
-      </Frame>
-    </div>
+      </SettingsGroup>
+    </>
   );
 };

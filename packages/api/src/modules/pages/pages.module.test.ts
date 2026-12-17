@@ -16,6 +16,8 @@ import {
 import { defineEditablePage } from "@/content/editor/define";
 import { field } from "@/content/fields";
 import { core_legal_documents, core_legal_versions } from "@/database/legal";
+import { core_roles } from "@/database/roles";
+import { core_users_secondary_roles } from "@/database/users";
 import { registerEditablePage } from "@/lib/editable-pages";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
@@ -23,10 +25,18 @@ import { grantStaffPermissions } from "@/tests/staff-permissions";
 
 import { buildPageLayoutRoutes } from "./pages.module";
 
-const isLegalTable = (
+/** The tables behind the Terms and two-factor policies. */
+const isPolicyTable = (
   table: unknown,
-): table is typeof core_legal_documents | typeof core_legal_versions =>
-  table === core_legal_documents || table === core_legal_versions;
+): table is
+  | typeof core_legal_documents
+  | typeof core_legal_versions
+  | typeof core_roles
+  | typeof core_users_secondary_roles =>
+  table === core_legal_documents ||
+  table === core_legal_versions ||
+  table === core_roles ||
+  table === core_users_secondary_roles;
 
 const heroBlock = defineBlockSchema({
   fields: { title: field.text({ maxLength: 40, required: true }) },
@@ -174,9 +184,9 @@ const harness = async ({
   const events: EmittedEvent[] = [];
   const writes: string[] = [];
 
-  // The Terms acceptance guard reads the legal tables on every write; none
-  // holds a version here, so the policy is inactive.
-  const legalReads = createMemoryDb().db;
+  // The Terms and two-factor guards read the legal and role tables on every
+  // write; they are empty here, so both policies are inactive.
+  const policyReads = createMemoryDb().db;
   const pageLayoutReads = () => ({
     where: (condition: unknown) => ({
       limit: async () => {
@@ -217,8 +227,8 @@ const harness = async ({
     }),
     select: (fields?: Record<string, unknown>) => ({
       from: (table: unknown) =>
-        isLegalTable(table)
-          ? legalReads.select(fields).from(table)
+        isPolicyTable(table)
+          ? policyReads.select(fields).from(table)
           : pageLayoutReads(),
     }),
   };

@@ -1,4 +1,4 @@
-import type { estypes } from "@elastic/elasticsearch";
+import type { ClientOptions, estypes } from "@elastic/elasticsearch";
 import type { ContentId } from "@vitnode/api/content";
 import type {
   SearchDocument,
@@ -8,7 +8,7 @@ import type {
   SearchResult,
 } from "@vitnode/api/models/search";
 
-import { Client, errors } from "@elastic/elasticsearch";
+import { Client, errors, HttpConnection } from "@elastic/elasticsearch";
 
 const DEFAULT_INDEX = "vitnode";
 const DEFAULT_SIZE = 20;
@@ -16,6 +16,13 @@ const MAX_SIZE = 100;
 const MAX_SEARCH_OFFSET = 10_000;
 // Terms per delete-by-query, well under the 65,536 `terms` default limit.
 const DELETE_MANY_CHUNK = 1000;
+
+/**
+ * The client's default connection needs undici's `Pool`, which Bun's built-in
+ * undici does not implement: every request would fail there. The cast is for the
+ * client's typings, which mix the ESM and CommonJS copies of this class.
+ */
+const BunConnection = HttpConnection as unknown as ClientOptions["Connection"];
 
 const parseSearchOffset = (
   cursor: string | undefined,
@@ -318,6 +325,7 @@ export const ElasticsearchSearchAdapter = (
     }
 
     client ??= new Client({
+      ...(process.versions.bun ? { Connection: BunConnection } : {}),
       node: options.node,
       cloud: options.cloudId ? { id: options.cloudId } : undefined,
       auth: options.apiKey

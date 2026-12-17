@@ -1,10 +1,4 @@
-import { Link } from "@tanstack/react-router";
-import {
-  MailCheckIcon,
-  MailIcon,
-  PencilIcon,
-  RotateCwIcon,
-} from "lucide-react";
+import { MailIcon, PencilIcon, RotateCwIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -12,21 +6,16 @@ import { z } from "zod";
 
 import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { StepSwap } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
-import { CardDescription } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-} from "@/components/ui/empty";
 import { InputGroupAddon } from "@/components/ui/input-group";
 
 import type { SSOSendEmailLinkResult } from "./sso-email-mutations";
 
+import { AuthCard } from "../../auth-card";
 import { AUTH_HREF } from "../../auth-link";
+import { EmailSentContent } from "../../verify-email/verify-email-content";
+import { SsoNotice } from "../callback/sso-status";
 
 export interface SSOEmailCompletionActions {
   sendLink: (email: string) => Promise<SSOSendEmailLinkResult>;
@@ -40,36 +29,39 @@ export interface SSOEmailCompletionActions {
 export const SSOEmailCompletion = ({
   actions,
   emailSuggestion,
+  footer,
   providerName,
   signInHref = AUTH_HREF.signIn,
 }: {
   actions: SSOEmailCompletionActions;
   emailSuggestion: null | string;
+  footer: React.ReactNode;
   providerName: () => React.ReactNode;
   signInHref?: string;
 }) => {
   const t = useTranslations("core.auth.sso.email_completion");
   const tErrors = useTranslations("core.global.errors");
-  const [sentTo, setSentTo] = useState<null | string>(null);
-  const [expired, setExpired] = useState(false);
+  const [address, setAddress] = useState(emailSuggestion ?? "");
+  const [step, setStep] = useState<"edit" | "expired" | "sent">("edit");
   const [isResending, setIsResending] = useState(false);
 
   const emailSchema = z.object({
     email: z
       .email({ message: t("email.invalid") })
       .max(255)
-      .default(sentTo ?? emailSuggestion ?? ""),
+      .default(address),
   });
 
   const send = async (email: string): Promise<boolean> => {
     const result = await actions.sendLink(email);
     if (result.ok) {
-      setSentTo(email);
+      setAddress(email);
+      setStep("sent");
 
       return true;
     }
     if (result.failure === "invalid_pending") {
-      setExpired(true);
+      setStep("expired");
 
       return false;
     }
@@ -88,117 +80,105 @@ export const SSOEmailCompletion = ({
     return false;
   };
 
-  if (expired) {
-    return (
-      <div className="flex flex-col gap-4">
-        <Alert variant="destructive">
-          <AlertTitle>{t("errors.invalid_pending.title")}</AlertTitle>
-          <AlertDescription>
-            {t.rich("errors.invalid_pending.desc", { provider: providerName })}
-          </AlertDescription>
-        </Alert>
-        <Button
-          className="w-full"
-          nativeButton={false}
-          render={<Link to={signInHref} />}
-        >
-          {t("start_again")}
-        </Button>
-      </div>
-    );
-  }
-
-  if (sentTo) {
-    return (
-      <Empty className="gap-6 border-0 p-0 md:p-0">
-        <EmptyHeader className="gap-3">
-          <EmptyMedia variant="icon">
-            <MailCheckIcon aria-hidden />
-          </EmptyMedia>
-          <h1 className="text-2xl leading-none font-semibold tracking-tight text-balance">
-            {t("sent.title")}
-          </h1>
-          <EmptyDescription aria-live="polite" className="text-pretty">
-            {t.rich("sent.desc", {
-              email: () => (
-                <span className="text-foreground font-semibold wrap-break-word">
-                  {sentTo}
-                </span>
-              ),
-            })}
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <div className="flex flex-col justify-center gap-2 sm:flex-row">
-            <Button
-              isLoading={isResending}
-              onClick={async () => {
-                setIsResending(true);
-                try {
-                  if (await send(sentTo)) toast.success(t("sent.resent"));
-                } finally {
-                  setIsResending(false);
-                }
-              }}
-              variant="outline"
-            >
-              <RotateCwIcon aria-hidden />
-              {t("sent.resend")}
-            </Button>
-            <Button
-              disabled={isResending}
-              onClick={() => {
-                setSentTo(null);
-              }}
-              variant="ghost"
-            >
-              <PencilIcon aria-hidden />
-              {t("sent.change_email")}
-            </Button>
-          </div>
-        </EmptyContent>
-      </Empty>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-2 text-center">
-        <h1 className="text-2xl leading-none font-semibold tracking-tight text-balance">
-          {t("title")}
-        </h1>
-        <CardDescription className="text-pretty">
-          {t.rich("desc", { provider: providerName })}
-        </CardDescription>
-      </div>
-
-      <AutoForm
-        fields={[
-          {
-            id: "email",
-            component: props => (
-              <AutoFormInput
-                {...props}
-                autoComplete="email"
-                autoFocus
-                description={t("email.desc")}
-                inputMode="email"
-                label={t("email.label")}
-                type="email"
-              >
-                <InputGroupAddon>
-                  <MailIcon />
-                </InputGroupAddon>
-              </AutoFormInput>
-            ),
-          },
-        ]}
-        formSchema={emailSchema}
-        onSubmit={async ({ email }) => {
-          await send(email);
-        }}
-        submitButtonProps={{ className: "w-full", children: t("email.submit") }}
-      />
-    </div>
+    <StepSwap direction={step === "edit" ? "back" : "forward"} step={step}>
+      {step === "expired" ? (
+        <SsoNotice
+          description={t.rich("errors.invalid_pending.desc", {
+            provider: providerName,
+          })}
+          signInHref={signInHref}
+          title={t("errors.invalid_pending.title")}
+        />
+      ) : step === "sent" ? (
+        <AuthCard
+          footer={
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                <Button
+                  isLoading={isResending}
+                  onClick={async () => {
+                    setIsResending(true);
+                    try {
+                      if (await send(address)) toast.success(t("sent.resent"));
+                    } finally {
+                      setIsResending(false);
+                    }
+                  }}
+                  size="sm"
+                  variant="link"
+                >
+                  <RotateCwIcon aria-hidden />
+                  {t("sent.resend")}
+                </Button>
+                <Button
+                  disabled={isResending}
+                  onClick={() => {
+                    setStep("edit");
+                  }}
+                  size="sm"
+                  variant="link"
+                >
+                  <PencilIcon aria-hidden />
+                  {t("sent.change_email")}
+                </Button>
+              </div>
+              <p>{footer}</p>
+            </div>
+          }
+          form={
+            <EmailSentContent
+              description={t("sent.desc")}
+              email={address}
+              hint={t("sent.hint")}
+              title={t("sent.title")}
+            />
+          }
+        />
+      ) : (
+        <AuthCard
+          description={t.rich("desc", { provider: providerName })}
+          footer={footer}
+          form={
+            <AutoForm
+              fields={[
+                {
+                  id: "email",
+                  component: props => (
+                    <AutoFormInput
+                      {...props}
+                      autoComplete="email"
+                      autoFocus
+                      inputMode="email"
+                      label={t("email.label")}
+                      type="email"
+                    >
+                      <InputGroupAddon>
+                        <MailIcon aria-hidden />
+                      </InputGroupAddon>
+                    </AutoFormInput>
+                  ),
+                },
+              ]}
+              formSchema={emailSchema}
+              onSubmit={async ({ email }) => {
+                await send(email);
+              }}
+              submitButtonProps={{
+                className: "w-full",
+                children: (
+                  <>
+                    <MailIcon aria-hidden />
+                    {t("email.submit")}
+                  </>
+                ),
+              }}
+            />
+          }
+          icon={MailIcon}
+          title={t("title")}
+        />
+      )}
+    </StepSwap>
   );
 };

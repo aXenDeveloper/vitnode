@@ -354,20 +354,17 @@ const NoticeRow = ({
   title: string;
   tone: "destructive" | "muted";
 }) => (
-  <div className="flex flex-col gap-4">
-    <div className="flex items-start gap-3">
-      <span
+  <div className="flex min-w-0 flex-col items-center gap-5 text-center">
+    <div className="flex flex-col items-center gap-3">
+      <Icon
+        aria-hidden
         className={cn(
-          "grid size-10 shrink-0 place-items-center rounded-full",
-          tone === "destructive"
-            ? "bg-destructive/10 text-destructive"
-            : "bg-muted text-muted-foreground",
+          "size-10",
+          tone === "destructive" ? "text-destructive" : "text-muted-foreground",
         )}
-      >
-        <Icon aria-hidden="true" className="size-5" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 className="text-base font-semibold tracking-tight text-balance">
+      />
+      <div className="flex flex-col gap-1">
+        <h2 className="text-2xl font-semibold tracking-tight text-balance wrap-anywhere">
           {title}
         </h2>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
@@ -413,6 +410,7 @@ const YouBlockedNotice = ({
       tone="destructive"
     >
       <Button
+        className="w-full"
         isLoading={pending}
         onClick={async () => {
           setPending(true);

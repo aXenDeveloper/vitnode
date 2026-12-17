@@ -13,14 +13,9 @@ import { useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ApprovalResult } from "../../approval-mutations";
 import type { ModcpApprovalDetail, ModcpApprovalStatus } from "../modcp-query";
@@ -285,33 +280,33 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
       </Button>
 
       <Dialog onOpenChange={setRejecting} open={rejecting}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-balance">
-              {t("reject.title")}
-            </DialogTitle>
-            <DialogDescription className="text-pretty">
-              {t("reject.desc")}
-            </DialogDescription>
-          </DialogHeader>
-          <React.Suspense
-            fallback={
-              <div aria-busy="true" className="flex flex-col gap-3">
-                <span className="sr-only" role="status">
-                  {tGlobal("loading")}
-                </span>
-                <Skeleton className="h-28 w-full" />
-                <Skeleton className="ms-auto h-9 w-32" />
-              </div>
-            }
+        <DialogContent framed>
+          <ModerationDialogCard
+            description={t("reject.desc")}
+            icon={XIcon}
+            title={t("reject.title")}
           >
-            <ApprovalRejectForm
-              id={data.id}
-              onSettled={async result => {
-                await settle(result, "reject");
-              }}
-            />
-          </React.Suspense>
+            <React.Suspense
+              fallback={
+                <div aria-busy="true" className="flex flex-col gap-3">
+                  <span className="sr-only" role="status">
+                    {tGlobal("loading")}
+                  </span>
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-9 w-full" />
+                </div>
+              }
+            >
+              <ApprovalRejectForm
+                id={data.id}
+                onSettled={async result => {
+                  await settle(result, "reject");
+                }}
+              />
+            </React.Suspense>
+          </ModerationDialogCard>
         </DialogContent>
       </Dialog>
     </div>

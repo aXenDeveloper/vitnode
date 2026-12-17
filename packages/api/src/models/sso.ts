@@ -12,7 +12,9 @@ import { userSsoLinkedEvent } from "@/events/users";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { CONFIG } from "@/lib/config";
 import { isUniqueViolation } from "@/lib/db-errors";
+import { ssoConnectedNotification } from "@/lib/notifications/core-types";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
+import { sendSecurityAlert } from "@/lib/security-alerts";
 import { ensureServerSecret } from "@/lib/server-secret";
 import { removeSpecialCharacters } from "@/lib/special-characters";
 import { ssoConfirmsEmail } from "@/lib/sso-email-confirmation";
@@ -624,6 +626,21 @@ export class SSOModel {
         throw error;
       });
 
+    await sendSecurityAlert(this.c, async notifications =>
+      notifications.publish({
+        actorId: null,
+        data: {
+          provider:
+            this.c
+              .get("core")
+              .authorization.ssoAdapters.find(one => one.id === providerId)
+              ?.name ?? providerId,
+        },
+        idempotencyKey: `sso-connected:${user.id}:${providerId}:${Date.now()}`,
+        recipients: [user.id],
+        type: ssoConnectedNotification,
+      }),
+    );
     await this.c.get("events").emit(userSsoLinkedEvent, {
       email: user.email,
       providerId,

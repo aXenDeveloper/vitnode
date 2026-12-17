@@ -11,6 +11,7 @@ import {
 import { ssoConnectionFailure } from "../lib/failure";
 
 export const disconnectSsoConnectionRoute = buildRoute({
+  confirmIdentity: true,
   route: {
     method: "delete",
     description:

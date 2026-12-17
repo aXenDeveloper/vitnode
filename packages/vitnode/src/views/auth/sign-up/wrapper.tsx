@@ -21,13 +21,13 @@ export const WrapperSignUp = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <WrapperSignUpContext value={contextValue}>
-      {sendingEmail ? (
-        <AuthFrame>
+      <AuthFrame>
+        {sendingEmail ? (
           <EmailConfirmationView email={sendingEmail} />
-        </AuthFrame>
-      ) : (
-        children
-      )}
+        ) : (
+          children
+        )}
+      </AuthFrame>
     </WrapperSignUpContext>
   );
 };

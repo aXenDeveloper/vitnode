@@ -13,6 +13,7 @@ import * as dashboard from "./dashboard";
 import * as files from "./files";
 import * as languages from "./languages";
 import * as logs from "./logs";
+import * as mfa from "./mfa";
 import * as moderation from "./moderation";
 import * as moderators from "./moderators";
 import * as notifications from "./notifications";
@@ -40,6 +41,7 @@ export const coreSchema = {
   ...files,
   ...languages,
   ...logs,
+  ...mfa,
   ...moderation,
   ...moderators,
   ...notifications,

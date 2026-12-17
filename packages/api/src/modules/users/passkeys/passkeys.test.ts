@@ -59,6 +59,7 @@ const AUTHORIZATION: Authorization = {
   },
   password: { enabled: true },
   ssoAdapters: [GITHUB],
+  twoFactor: { passkeysCount: true, requireForAdmins: false },
 };
 
 const ALICE = { email: "alice@example.com", id: 1, name: "Alice" };
@@ -106,7 +107,7 @@ const harness = ({
   const createSession = vi
     .spyOn(SessionModel.prototype, "createSessionByUserId")
     .mockResolvedValue({ token: "session-token" });
-  vi.spyOn(SessionModel.prototype, "getSessionCreatedAt").mockImplementation(
+  vi.spyOn(SessionModel.prototype, "getLastAuthenticatedAt").mockImplementation(
     async () => await Promise.resolve(new Date()),
   );
   const createAdminSession = vi
@@ -565,7 +566,9 @@ describe("passkey sign-in", () => {
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ id: ALICE.id });
-    expect(h.createSession).toHaveBeenCalledWith(ALICE.id);
+    expect(h.createSession).toHaveBeenCalledWith(ALICE.id, {
+      identityConfirmed: true,
+    });
     expect(h.createAdminSession).not.toHaveBeenCalled();
     expect([...h.passkeys.values()][0]?.lastUsedAt).toBeInstanceOf(Date);
   });
@@ -589,7 +592,9 @@ describe("passkey sign-in", () => {
     const response = await signIn(h, authenticator);
 
     expect(response.status).toBe(201);
-    expect(h.createSession).toHaveBeenCalledWith(ALICE.id);
+    expect(h.createSession).toHaveBeenCalledWith(ALICE.id, {
+      identityConfirmed: true,
+    });
   });
 
   it("never trusts a user id supplied by the browser", async () => {
@@ -605,7 +610,9 @@ describe("passkey sign-in", () => {
     );
 
     expect(response.status).toBe(201);
-    expect(h.createSession).toHaveBeenCalledWith(ALICE.id);
+    expect(h.createSession).toHaveBeenCalledWith(ALICE.id, {
+      identityConfirmed: true,
+    });
   });
 
   it("refuses a user handle that does not belong to the credential", async () => {
@@ -964,7 +971,9 @@ describe("AdminCP passkey sign-in", () => {
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ id: ALICE.id });
-    expect(h.createAdminSession).toHaveBeenCalledExactlyOnceWith(ALICE.id);
+    expect(h.createAdminSession).toHaveBeenCalledExactlyOnceWith(ALICE.id, {
+      identityConfirmed: true,
+    });
     expect(h.createSession).not.toHaveBeenCalled();
     expect(h.cookies().has(ADMIN_CHALLENGE_COOKIE)).toBe(false);
   });
@@ -1170,7 +1179,9 @@ describe("AdminCP passkey sign-in", () => {
     const response = await signIn(h, authenticator);
 
     expect(response.status).toBe(201);
-    expect(h.createSession).toHaveBeenCalledExactlyOnceWith(ALICE.id);
+    expect(h.createSession).toHaveBeenCalledExactlyOnceWith(ALICE.id, {
+      identityConfirmed: true,
+    });
     expect(h.createAdminSession).not.toHaveBeenCalled();
   });
 

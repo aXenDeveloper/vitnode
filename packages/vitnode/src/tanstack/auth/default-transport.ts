@@ -57,6 +57,15 @@ const operations = createAuthOperations<SessionApi>({
       path: "/admin-sign-in",
     }),
 
+  finishMfaSignIn: async data =>
+    await fetcher({
+      plugin: manifest.id,
+      args: { body: data },
+      method: "post",
+      module: "users",
+      path: "/sign_in/mfa",
+    }),
+
   finishPasskeySignIn: async data =>
     await fetcher({
       plugin: manifest.id,
@@ -176,6 +185,7 @@ export const defaultAuthTransport = {
   changePasswordFromReset: operations.changePasswordFromReset,
   completeSso: operations.completeSso,
   finishAdminPasskeySignIn: operations.finishAdminPasskeySignIn,
+  finishMfaSignIn: operations.finishMfaSignIn,
   finishPasskeySignIn: operations.finishPasskeySignIn,
   linkSso: operations.linkSso,
   readSession: operations.readSession,

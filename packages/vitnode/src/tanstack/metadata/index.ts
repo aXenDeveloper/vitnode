@@ -1,5 +1,6 @@
 import type {
   SITE_OG_IMAGE_LAYOUTS,
+  SiteOgImageTheme,
   VitNodeMetadata,
 } from "@vitnode/api/lib/metadata";
 
@@ -84,6 +85,8 @@ export interface RouteOpenGraph {
    * signed with the title.
    */
   imageLayout?: RouteOpenGraphImageLayout;
+  /** Colour preset for the generated site card. Omit to use the site's configured theme. */
+  imageTheme?: SiteOgImageTheme;
   /** The `<meta property="og:title">`, used as is - no site-name suffix. Defaults to the page's `title`. */
   title?: string;
   /** `article` for a document, `profile` for a member, `website` (the default) for anything else. */
@@ -168,6 +171,7 @@ interface SiteImagePage {
    * card a new URL and caches keyed by URL drop the old picture.
    */
   revision?: string;
+  theme?: SiteOgImageTheme;
   title: string;
 }
 
@@ -199,6 +203,7 @@ const generatedSiteImageUrl = (page: SiteImagePage): string => {
     }
   }
   if (page.layout) imageUrl.searchParams.set("layout", page.layout);
+  if (page.theme) imageUrl.searchParams.set("theme", page.theme);
   if (page.locale) imageUrl.searchParams.set("locale", page.locale);
   if (page.revision) imageUrl.searchParams.set("rev", page.revision);
 
@@ -304,6 +309,7 @@ const socialMeta = (
           layout: openGraph?.imageLayout,
           locale,
           revision,
+          theme: openGraph?.imageTheme,
           title: ogTitle,
         })
       : pageImage(openGraph.image);

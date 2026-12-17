@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { EditSheetContent } from "./edit-sheet-content";
 import { DetailFrame } from "./user-profile-cards";
@@ -233,6 +234,8 @@ const EditRolesForm = ({
       });
 
       if ("error" in result) {
+        if (isAdminConfirmationCancelled(result.error)) return;
+
         toast.error(tError("title"), {
           description: tError("internal_server_error"),
         });

@@ -1,5 +1,4 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { cn } from "cn";
 import { ArrowLeft, HomeIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
@@ -13,17 +12,25 @@ export const ErrorActions = () => {
   return (
     <>
       <Button
+        className="@lg:text-base"
         onClick={() => {
           router.history.back();
         }}
         size="lg"
-        variant="ghost"
+        variant="link"
       >
         <ArrowLeft aria-hidden="true" className="rtl:-scale-x-100" />
         {t("go_back")}
       </Button>
 
-      <Link className={cn(buttonVariants({ size: "lg" }))} to="/">
+      <Link
+        className={buttonVariants({
+          className: "@lg:text-base",
+          size: "lg",
+          variant: "link",
+        })}
+        to="/"
+      >
         <HomeIcon aria-hidden="true" />
         {t("back_home")}
       </Link>

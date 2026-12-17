@@ -7,6 +7,7 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 
 import { AutoFormDesc } from "@/components/form/common/desc";
 import { AutoFormLabel } from "@/components/form/common/label";
+import { SettingsHighlight } from "@/components/settings-panel/search";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import {
@@ -31,35 +32,10 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
-/** The live search text, so rows can mark what matched. */
-export const RoleSettingsSearchContext = React.createContext("");
-
-const escapeRegExp = (value: string) =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * Marks every case-insensitive match of the search in `text` in yellow; the
- * padding is cancelled by a negative margin, so marking never moves text.
- */
-export const RoleSettingsHighlight = ({ text }: { text: string }) => {
-  const query = React.use(RoleSettingsSearchContext).trim();
-  if (!query) return text;
-  const parts = text.split(new RegExp(`(${escapeRegExp(query)})`, "gi"));
-
-  return parts.map((part, index) =>
-    index % 2 === 1 ? (
-      <mark
-        className="text-foreground -mx-0.5 rounded-sm bg-yellow-200 box-decoration-clone px-0.5 dark:bg-yellow-400/30 dark:text-yellow-50"
-        // oxlint-disable-next-line react/no-array-index-key -- parts have no other identity
-        key={index}
-      >
-        {part}
-      </mark>
-    ) : (
-      part
-    ),
-  );
-};
+/** The matching label or description for a parent row or one of its children. */
+export const RoleSearchMatch = React.createContext<string | undefined>(
+  undefined,
+);
 
 /** Compares form values by content, treating `undefined` and `null` alike. */
 export const sameValue = (a: unknown, b: unknown) =>
@@ -71,7 +47,10 @@ const useFieldChanged = (name: string) => {
 
   return useSelector(
     form.store,
+    // `isDefaultValue` is what updates after a save: the new defaults alone
+    // do not run this selector again.
     state =>
+      !state.isDefaultValue &&
       !sameValue(
         getBy(state.values, name),
         getBy(form.options.defaultValues, name),
@@ -131,6 +110,13 @@ const SettingRow = ({
   const t = useTranslations("admin.role.settings");
   const { name } = useFormField();
   const changed = useFieldChanged(name);
+  const match = React.use(RoleSearchMatch);
+  const showNestedMatch =
+    nested &&
+    !nestedOpen &&
+    match &&
+    !label.includes(match) &&
+    !(typeof description === "string" && description.includes(match));
 
   return (
     <div className="flex flex-col">
@@ -144,15 +130,23 @@ const SettingRow = ({
         {media}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <AutoFormLabel className="text-sm leading-snug font-medium">
-            <RoleSettingsHighlight text={label} />
+            {/* One flex item, so a marked part is not pushed from its word. */}
+            <span>
+              <SettingsHighlight text={label} />
+            </span>
             {changed && <span className="sr-only"> ({t("unsaved_mark")})</span>}
           </AutoFormLabel>
-          {!!description && (
-            <AutoFormDesc className="max-w-prose leading-relaxed text-pretty">
+          {(!!description || showNestedMatch) && (
+            <AutoFormDesc className="leading-relaxed text-pretty">
               {typeof description === "string" ? (
-                <RoleSettingsHighlight text={description} />
+                <SettingsHighlight text={description} />
               ) : (
                 description
+              )}
+              {showNestedMatch && (
+                <span className="block">
+                  <SettingsHighlight text={match} />
+                </span>
               )}
             </AutoFormDesc>
           )}

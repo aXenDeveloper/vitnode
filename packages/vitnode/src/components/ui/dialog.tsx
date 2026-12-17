@@ -13,6 +13,7 @@ import {
   dialogPopupMotionClassName,
   dialogScrimClassName,
   dialogStackClassName,
+  framedPopupClassName,
 } from "./modal-scrim";
 
 const DialogContext = React.createContext<{
@@ -142,6 +143,17 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
+/** A translated Cancel link for the footer of a framed dialog. */
+function DialogCancel() {
+  const t = useTranslations("core.global");
+
+  return (
+    <DialogClose render={<Button size="sm" type="button" variant="link" />}>
+      {t("cancel")}
+    </DialogClose>
+  );
+}
+
 function DialogOverlay({
   className,
   ...props
@@ -157,17 +169,20 @@ function DialogOverlay({
 
 /**
  * The dialog panel, rendered in a portal over a scrim. `showCloseButton`
- * (default `true`) adds an icon close button labelled with the translated
- * "Close". `overlayClassName` is merged into the scrim's classes.
+ * adds a translated close button by default. With `framed`, provide a Frame
+ * and its own dismissal action instead. `overlayClassName` styles the scrim.
  */
 function DialogContent({
   className,
   children,
   overlayClassName,
-  showCloseButton = true,
+  framed = false,
+  showCloseButton = !framed,
   style,
   ...props
 }: DialogPrimitive.Popup.Props & {
+  /** Let a child Frame supply the panel and footer, without a second gutter. */
+  framed?: boolean;
   overlayClassName?: string;
   showCloseButton?: boolean;
 }) {
@@ -184,11 +199,15 @@ function DialogContent({
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
         className={cn(
-          dialogFrameClassName,
           dialogStackClassName,
-          "fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-3rem)] -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)] gap-4 p-6 sm:max-w-lg",
+          "fixed top-1/2 left-1/2 z-50 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)]",
           dialogPopupMotionClassName,
-          "max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain sm:max-h-[calc(100dvh-6rem)]",
+          framed
+            ? framedPopupClassName
+            : cn(
+                dialogFrameClassName,
+                "max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] gap-4 overflow-y-auto overscroll-contain p-6 sm:max-h-[calc(100dvh-6rem)] sm:max-w-lg",
+              ),
           className,
         )}
         data-slot="dialog-content"
@@ -301,6 +320,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogCancel,
   DialogClose,
   DialogContent,
   DialogDescription,

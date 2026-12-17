@@ -1,5 +1,6 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 
+import { DownloadIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -8,7 +9,6 @@ import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
-import { Button } from "@/components/ui/button";
 
 import type { ApplySsoImport } from "./sso-connections-mutations";
 import type {
@@ -36,8 +36,8 @@ const AvatarComparison = ({
   const t = useTranslations("core.auth.settings.sso.preview");
 
   return (
-    <span className="flex items-center gap-4">
-      <span className="flex flex-col items-center gap-1">
+    <span className="flex min-w-0 items-center gap-3 text-center">
+      <span className="flex min-w-0 flex-col items-center gap-1">
         {currentAvatarUrl ? (
           <img
             alt={t("current")}
@@ -54,7 +54,7 @@ const AvatarComparison = ({
       <span aria-hidden="true" className="text-muted-foreground">
         →
       </span>
-      <span className="flex flex-col items-center gap-1">
+      <span className="flex min-w-0 flex-col items-center gap-1">
         <img
           alt={t("incoming", { provider: providerName })}
           className="size-12 rounded-full object-cover"
@@ -198,16 +198,9 @@ export const ImportPreviewForm = ({
 
   if (selectable.length === 0) {
     return (
-      <div className="flex flex-col gap-4">
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-          {t("preview.nothing", { provider: providerName })}
-        </p>
-        <div className="flex justify-end">
-          <Button onClick={onClose} variant="outline">
-            {t("preview.discard")}
-          </Button>
-        </div>
-      </div>
+      <p className="text-muted-foreground text-center text-sm leading-relaxed text-pretty">
+        {t("preview.nothing", { provider: providerName })}
+      </p>
     );
   }
 
@@ -227,11 +220,9 @@ export const ImportPreviewForm = ({
       formSchema={formSchema}
       layout={rendered => (
         <>
-          <fieldset className="flex flex-col gap-4">
+          <fieldset className="flex min-w-0 flex-col gap-4">
             <legend className="sr-only">{t("import.fields_legend")}</legend>
-            {selectable.map(
-              async field => rendered[previewFieldId(field.field)],
-            )}
+            {Object.values(rendered)}
           </fieldset>
 
           {blocked.length > 0 ? (
@@ -253,12 +244,10 @@ export const ImportPreviewForm = ({
             {t("sync.manual_edit_note")}
           </p>
 
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button onClick={onClose} type="button" variant="ghost">
-              {t("preview.discard")}
-            </Button>
-            <AutoFormSubmitButton>{t("preview.apply")}</AutoFormSubmitButton>
-          </div>
+          <AutoFormSubmitButton className="w-full">
+            <DownloadIcon aria-hidden />
+            {t("preview.apply")}
+          </AutoFormSubmitButton>
         </>
       )}
       onSubmit={onSubmit}

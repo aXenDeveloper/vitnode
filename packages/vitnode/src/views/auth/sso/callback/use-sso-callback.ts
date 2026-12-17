@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 
 import type { AccountDeletionHold } from "../../sign-in/deletion-hold/schema";
+import type { MfaChallenge } from "../../sign-in/mfa/schema";
 import type { SSOLinkOffer } from "../link/schema";
 import type { SSOCallbackResult } from "./sso-callback-result";
 
 export type SSOCallbackState =
+  | { challenge: Omit<MfaChallenge, "method">; kind: "mfa_required" }
   | { emailSuggestion: null | string; kind: "email_required" }
   | { hold: AccountDeletionHold; kind: "deletion_pending" }
   | { kind: "email_exists"; offer: null | SSOLinkOffer }
@@ -49,6 +51,9 @@ export const useSSOCallback = ({
   if (isError) return { kind: "error" };
   if (data?.failure === "deletion_pending" && data.hold) {
     return { hold: data.hold, kind: "deletion_pending" };
+  }
+  if (data?.failure === "mfa_required" && data.mfa) {
+    return { challenge: data.mfa, kind: "mfa_required" };
   }
   if (data?.failure === "email_exists") {
     return { kind: "email_exists", offer: data.offer ?? null };

@@ -1,3 +1,5 @@
+import { saveBlob } from "@/lib/save-blob";
+
 import { PET_CSS } from "./styles";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
@@ -27,17 +29,6 @@ export const getPetSvgMarkup = (
   }
 
   return new XMLSerializer().serializeToString(clone);
-};
-
-const saveBlob = (blob: Blob, fileName: string) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1000);
 };
 
 export const downloadPetSvg = (svg: SVGSVGElement, fileName: string) => {

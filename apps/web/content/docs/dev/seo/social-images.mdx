@@ -22,21 +22,23 @@ When someone shares a VitNode link on Facebook, LinkedIn, X, Slack or Discord, t
 | A member profile (`/users/{nameCode}`)                             | The member's card at `/api/@vitnode/core/og/users/{nameCode}`: name, profile headline and avatar |
 | Any other page with a title                                        | The site card at `/api/@vitnode/core/og/site`, drawn with the page's own `title` and `description` from the URL |
 
-Give the site card a coloured label with `openGraph`:
+Use `openGraph` to give the site card a light background and a coloured section label.
 
 ```ts title="apps/web/src/routes/_docs/docs.$.tsx"
 head: ({ loaderData }) =>
   pageHead({
     title: loaderData?.metaTitle,
     description: loaderData?.description,
-    // [!code ++:3]
+    // [!code ++:4]
     openGraph: {
-      imageCategory: { title: "Content Engine", color: "#61bd67" },
+      imageCategory: { title: "Content Engine", color: "#14703c" },
+      imageTheme: "light",
     },
   }),
 ```
 
-- `imageCategory` puts a label above the title, and its `color` (`#rrggbb`) tints the label, the glow and the bar at the bottom. VitNode's docs use it for the section a page lives in.
+- `imageTheme` selects the `"light"` or `"dark"` palette for this page's generated card. Omit it to use the site's configured theme.
+- `imageCategory` puts a label above the title. Its `color` (`#rrggbb`) tints the label, the glow and the bar at the bottom. Pick a colour that reads clearly against the background.
 - `imageLayout: "quote"` swaps the headline for a pull quote: the description large, signed with the title.
 
 A page with a title also gets `og:title`, `og:description`, `og:type`, `og:site_name`, `og:url` (its canonical URL), `og:locale` (as `en_US`, even when the locale is just `en`), one `og:locale:alternate` per other language it has `alternates` in, and the X card tags `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image` and `twitter:image:alt`. A layout that only sets `robots` gets none of them.

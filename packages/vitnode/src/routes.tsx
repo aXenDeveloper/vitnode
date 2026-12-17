@@ -46,6 +46,7 @@ import { ADMIN_STAFF_EDIT_NAMESPACES } from "./tanstack/admin/staff/edit-route";
 import { ADMIN_STAFF_LOGS_NAMESPACES } from "./tanstack/admin/staff/logs-route";
 import { ADMIN_STAFF_NAMESPACES } from "./tanstack/admin/staff/route";
 import { normalizeStaffRouteSearch } from "./tanstack/admin/staff/route-search";
+import { ADMIN_TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/admin/two-factor/route";
 import { ADMIN_USER_NAMESPACES } from "./tanstack/admin/users/detail-route";
 import { ADMIN_USERS_NAMESPACES } from "./tanstack/admin/users/route";
 import { normalizeUsersRouteSearch } from "./tanstack/admin/users/route-search";
@@ -54,8 +55,13 @@ import { ADMIN_WORD_FILTER_NAMESPACES } from "./tanstack/admin/word-filter/route
 import { normalizeWordFilterRouteSearch } from "./tanstack/admin/word-filter/route-search";
 import { LOGIN_NAMESPACES } from "./tanstack/auth/login-route";
 import {
+  AdminSignInPendingSkeleton,
   LoginPendingSkeleton,
+  PasswordResetPendingSkeleton,
   RegisterPendingSkeleton,
+  SsoPendingSkeleton,
+  TwoFactorSetupPendingSkeleton,
+  VerifyEmailPendingSkeleton,
 } from "./tanstack/auth/pending";
 import {
   normalizePasswordResetSearch,
@@ -74,6 +80,7 @@ import {
 import { MY_FILES_NAMESPACES } from "./tanstack/files/route";
 import { normalizeMyFilesRouteSearch } from "./tanstack/files/route-search";
 import { LEGAL_NAMESPACES } from "./tanstack/legal/namespaces";
+import { TermsAcceptPendingSkeleton } from "./tanstack/legal/pending";
 import {
   normalizeLegalChangesSearch,
   normalizeTermsAcceptSearch,
@@ -83,7 +90,6 @@ import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
 import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
 import { normalizeModcpWarningsSearch } from "./tanstack/moderation/warnings-route";
 import {
-  AuthPendingSkeleton,
   CardsPendingSkeleton,
   DiscoverPendingSkeleton,
   FeedPendingSkeleton,
@@ -107,6 +113,7 @@ import {
 } from "./tanstack/settings-standing/route";
 import { SETTINGS_NAMESPACES } from "./tanstack/settings/route";
 import { normalizeSsoSettingsSearch } from "./tanstack/sso-connections/route-search";
+import { TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/two-factor/route";
 import { normalizeActivitySearch } from "./views/activity-logs/activity-search";
 
 /**
@@ -165,21 +172,21 @@ export const routes = defineRoutes([
   page("/login/reset-password", {
     component: lazy(() => import("./pages/login/reset-password")),
     messages: PASSWORD_RESET_BASE_NAMESPACES,
-    pendingComponent: AuthPendingSkeleton,
+    pendingComponent: PasswordResetPendingSkeleton,
     search: normalizePasswordResetSearch,
   }),
 
   page("/login/verify-email", {
     component: lazy(() => import("./pages/login/verify-email")),
     messages: VERIFY_EMAIL_NAMESPACES,
-    pendingComponent: AuthPendingSkeleton,
+    pendingComponent: VerifyEmailPendingSkeleton,
     search: normalizeVerifyEmailSearch,
   }),
 
   page("/login/sso/:providerId", {
     component: lazy(() => import("./pages/login/sso")),
     messages: SSO_CALLBACK_NAMESPACES,
-    pendingComponent: AuthPendingSkeleton,
+    pendingComponent: SsoPendingSkeleton,
     search: normalizeSsoCallbackSearch,
   }),
 
@@ -226,7 +233,17 @@ export const routes = defineRoutes([
     area: "blank",
     component: lazy(() => import("./pages/legal/terms-accept")),
     messages: LEGAL_NAMESPACES,
-    pendingComponent: FormPendingSkeleton,
+    pendingComponent: TermsAcceptPendingSkeleton,
+    requires: "authenticated",
+    search: normalizeTermsAcceptSearch,
+  }),
+
+  // No site chrome: the member can only set it up or sign out here.
+  page("/two-factor/setup", {
+    area: "blank",
+    component: lazy(() => import("./pages/two-factor-setup")),
+    messages: TWO_FACTOR_SETUP_NAMESPACES,
+    pendingComponent: TwoFactorSetupPendingSkeleton,
     requires: "authenticated",
     search: normalizeTermsAcceptSearch,
   }),
@@ -342,8 +359,18 @@ export const routes = defineRoutes([
     area: "blank",
     component: lazy(() => import("./pages/admin/sign-in")),
     messages: ADMIN_SIGN_IN_NAMESPACES,
-    pendingComponent: AuthPendingSkeleton,
+    pendingComponent: AdminSignInPendingSkeleton,
     requires: "admin-guest",
+    search: normalizeAdminSignInSearch,
+  }),
+
+  // Outside the shell, which an admin cannot enter before it is set up. Its
+  // loader checks the AdminCP session.
+  page("/admin/two-factor", {
+    area: "blank",
+    component: lazy(() => import("./pages/admin/two-factor")),
+    messages: ADMIN_TWO_FACTOR_SETUP_NAMESPACES,
+    pendingComponent: TwoFactorSetupPendingSkeleton,
     search: normalizeAdminSignInSearch,
   }),
 

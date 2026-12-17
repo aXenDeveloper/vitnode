@@ -28,6 +28,7 @@ const AUTHORIZATION: Authorization = {
   passkeys: { enabled: false, problems: [] },
   password: { enabled: true },
   ssoAdapters: [],
+  twoFactor: { passkeysCount: true, requireForAdmins: false },
 };
 
 const fakeDb = () => {

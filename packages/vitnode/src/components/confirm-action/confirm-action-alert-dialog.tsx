@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { CircleAlertIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -49,6 +49,7 @@ export const ConfirmActionAlertDialog = ({
     children?: React.ReactElement;
     description?: React.ReactNode;
     finalFocus?: React.ComponentProps<typeof AlertDialogContent>["finalFocus"];
+    /** Decorative icon above the title. Defaults to a warning symbol. */
     icon?: React.ReactNode;
     title?: React.ReactNode;
   }) => {
@@ -60,30 +61,29 @@ export const ConfirmActionAlertDialog = ({
 
       <AlertDialogContent
         finalFocus={finalFocus}
-        size={icon ? "sm" : "default"}
+        footer={
+          <ContentConfirmAction
+            onSubmit={onSubmit}
+            submitVariant={submitVariant}
+            textSubmit={textSubmit}
+          />
+        }
+        size="sm"
       >
         <AlertDialogHeader>
-          {icon ? (
-            <AlertDialogMedia
-              className={cn(
-                submitVariant === "destructive" &&
-                  "bg-destructive/10 text-destructive dark:bg-destructive/20",
-              )}
-            >
-              {icon}
-            </AlertDialogMedia>
-          ) : null}
+          <AlertDialogMedia
+            aria-hidden
+            className={
+              submitVariant === "destructive" ? "text-destructive" : undefined
+            }
+          >
+            {icon ?? <CircleAlertIcon />}
+          </AlertDialogMedia>
           <AlertDialogTitle>{title ?? t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
             {description ?? t("desc")}
           </AlertDialogDescription>
         </AlertDialogHeader>
-
-        <ContentConfirmAction
-          onSubmit={onSubmit}
-          submitVariant={submitVariant}
-          textSubmit={textSubmit}
-        />
       </AlertDialogContent>
     </AlertDialog>
   );

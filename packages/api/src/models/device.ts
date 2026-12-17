@@ -51,6 +51,10 @@ const existingDeviceByRequest = new WeakMap<
   Promise<KnownDevice | null>
 >();
 
+// A device created by this request. Its cookie is only on the response, so
+// without this a second call would create another one.
+const createdDeviceByRequest = new WeakMap<Context, Promise<KnownDevice>>();
+
 export class DeviceModel {
   constructor(c: Context) {
     this.c = c;
@@ -200,11 +204,21 @@ export class DeviceModel {
    * where a new device record is the correct outcome rather than a side effect.
    */
   async getOrCreateDeviceId(): Promise<KnownDevice> {
+    const created = createdDeviceByRequest.get(this.c);
+    if (created) return await created;
+
     const publicId = this.getDeviceCookie();
     const existing = publicId
       ? await this.resolveDevice(publicId, new Date())
       : null;
 
-    return existing ?? (await this.createDevice());
+    if (existing) return existing;
+
+    const creation = createdDeviceByRequest.get(this.c) ?? this.createDevice();
+    createdDeviceByRequest.set(this.c, creation);
+    // A failed insert is not remembered, so a retry can still succeed.
+    void creation.catch(() => createdDeviceByRequest.delete(this.c));
+
+    return await creation;
   }
 }

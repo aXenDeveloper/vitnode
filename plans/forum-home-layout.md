@@ -176,3 +176,20 @@ Round 2 (the card, on Glide+ live):
 - **Live** (stat tiles, chips): heavier than Hero for the same content.
 - Hero's first icon tile let the cover show through (the forum tint is
   translucent); it now sits on a solid tile.
+
+## Mobile feed follow-up
+
+Keep the existing topic cards, including their reply previews and reply boxes.
+The original was preferred over List, Feed, Talk, Lens and Peek. Keep the
+changes small and make room for topics by tightening the controls above them.
+
+## Forum directory follow-up
+
+Keep the original tree and its hover cards. The selected Line layout shows
+one line of description under each name. The whole row opens the forum and shares one
+hover highlight. Longer descriptions continue on the forum page. Server
+addresses keep their port and a separate copy action.
+
+On phones, Topics and Forums share the screen through a switch. The Forums
+view includes the whole tree. Longer descriptions made the list harder to
+scan, and separate disclosure controls took an extra tap.

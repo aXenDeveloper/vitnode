@@ -2,17 +2,22 @@ import type { LucideIcon } from "lucide-react";
 
 import { getBy, useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
-import { SearchIcon, SearchXIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { AutoFormSubmitButton } from "@/components/form/auto-form";
+import {
+  SettingsHighlight,
+  SettingsNoResults,
+  SettingsSearchContext,
+  SettingsSearchInput,
+} from "@/components/settings-panel/search";
 import { Button } from "@/components/ui/button";
 import { useFormApi } from "@/components/ui/form";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { ValueSwap } from "@/components/ui/value-swap";
 
-import { RoleSettingsSearchContext, sameValue } from "./role-settings-row";
+import { RoleSearchMatch, sameValue } from "./role-settings-row";
 
 export interface RoleSettingsSection {
   description?: React.ReactNode;
@@ -274,8 +279,8 @@ const Footer = ({
   );
 };
 
-const matches = (text: string | undefined, query: string) =>
-  !!text && text.toLowerCase().includes(query);
+const matches = (text: React.ReactNode, query: string) =>
+  typeof text === "string" && text.toLowerCase().includes(query);
 
 /**
  * The role editor's body, as an `AutoForm` `layout`: a sidebar with search
@@ -294,7 +299,7 @@ export const RoleSettingsLayout = ({
   /** AutoForm's rendered fields, by id. Hidden fields are absent. */
   rendered: Record<string, React.ReactNode>;
   /** The words each field can be found by: its label, description and nested fields. */
-  searchText: Record<string, string>;
+  searchText: Record<string, string[]>;
   submitLabel: React.ReactNode;
 }) => {
   const t = useTranslations("admin.role.settings");
@@ -316,44 +321,36 @@ export const RoleSettingsLayout = ({
     .map(category => ({
       ...category,
       sections: category.sections
-        .map(section => ({
-          ...section,
-          fields: section.fields.filter(
-            id =>
-              rendered[id] !== undefined &&
-              (!isSearching || matches(searchText[id], trimmed)),
-          ),
-        }))
+        .map(section => {
+          const showAll =
+            !isSearching ||
+            matches(category.label, trimmed) ||
+            matches(section.title, trimmed) ||
+            matches(section.description, trimmed);
+          return {
+            ...section,
+            fields: section.fields.flatMap(id => {
+              if (rendered[id] === undefined) return [];
+              const match = isSearching
+                ? searchText[id]?.find(text => matches(text, trimmed))
+                : undefined;
+              return showAll || match ? [{ id, match }] : [];
+            }),
+          };
+        })
         .filter(section => section.fields.length),
     }))
     .filter(category => category.sections.length);
 
   return (
-    <>
-      <div className="grid h-[min(42rem,74dvh)] grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-1">
+    <SettingsSearchContext value={trimmed}>
+      <div className="grid h-[min(42rem,calc(100dvh-15.5rem))] grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-1">
         <aside className="bg-muted/50 flex min-h-0 min-w-0 flex-col gap-3 border-b p-3 md:border-e md:border-b-0 dark:bg-black/15">
-          <label className="bg-background ring-foreground/10 focus-within:ring-ring/50 flex items-center gap-2 rounded-md px-3 ring-1 focus-within:ring-3">
-            <SearchIcon
-              aria-hidden
-              className="text-muted-foreground size-4 shrink-0"
-            />
-            <input
-              aria-label={t("search")}
-              autoComplete="off"
-              className="placeholder:text-muted-foreground h-9 w-full bg-transparent text-base outline-none pointer-fine:text-sm"
-              onChange={event => {
-                setQuery(event.target.value);
-              }}
-              // Enter in the search must not submit the role.
-              onKeyDown={event => {
-                if (event.key === "Enter") event.preventDefault();
-              }}
-              placeholder={t("search")}
-              spellCheck={false}
-              type="search"
-              value={query}
-            />
-          </label>
+          <SettingsSearchInput
+            label={t("search")}
+            onValueChange={setQuery}
+            value={query}
+          />
 
           <nav
             aria-label={t("nav")}
@@ -409,7 +406,9 @@ export const RoleSettingsLayout = ({
                   type="button"
                 >
                   <Icon aria-hidden className="size-4 shrink-0" />
-                  {category.label}
+                  <span>
+                    <SettingsHighlight text={category.label} />
+                  </span>
                   <NavDot count={count} />
                 </button>
               );
@@ -421,72 +420,65 @@ export const RoleSettingsLayout = ({
           className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6"
           ref={setPane}
         >
-          <RoleSettingsSearchContext value={trimmed}>
-            {shown.length ? (
-              <div className="flex flex-col gap-14">
-                {shown.map(category => {
-                  const Icon = category.icon;
+          {shown.length ? (
+            <div className="flex flex-col gap-14">
+              {shown.map(category => {
+                const Icon = category.icon;
 
-                  return (
-                    <section
-                      aria-labelledby={`${anchorOf(category.id)}-title`}
-                      className="flex scroll-mt-6 flex-col gap-8"
-                      id={anchorOf(category.id)}
-                      key={category.id}
+                return (
+                  <section
+                    aria-labelledby={`${anchorOf(category.id)}-title`}
+                    className="flex scroll-mt-6 flex-col gap-8"
+                    id={anchorOf(category.id)}
+                    key={category.id}
+                  >
+                    <h3
+                      className="flex items-center gap-2.5 text-lg font-semibold"
+                      id={`${anchorOf(category.id)}-title`}
                     >
-                      <h3
-                        className="flex items-center gap-2.5 text-lg font-semibold"
-                        id={`${anchorOf(category.id)}-title`}
-                      >
-                        <span className="bg-muted flex size-8 items-center justify-center rounded-md">
-                          <Icon aria-hidden className="size-4" />
-                        </span>
-                        {category.label}
-                      </h3>
-                      {category.sections.map(section => (
-                        <section className="flex flex-col" key={section.title}>
-                          <h4 className="text-base font-semibold text-balance">
-                            {section.title}
-                          </h4>
-                          {!!section.description && (
-                            <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-                              {section.description}
-                            </p>
-                          )}
-                          <div className="bg-card mt-3 flex flex-col divide-y rounded-xl border px-4 shadow-xs sm:px-5">
-                            {section.fields.map(id => (
-                              <React.Fragment key={id}>
-                                {rendered[id]}
-                              </React.Fragment>
-                            ))}
-                          </div>
-                        </section>
-                      ))}
-                    </section>
-                  );
-                })}
-              </div>
-            ) : (
-              <div
-                className="flex h-full flex-col items-center justify-center gap-2 text-center"
-                role="status"
-              >
-                <SearchXIcon
-                  aria-hidden
-                  className="text-muted-foreground size-6"
-                />
-                <p className="font-medium">
-                  {t("no_results.title", { query: query.trim() })}
-                </p>
-                <p className="text-muted-foreground text-sm">
-                  {t("no_results.desc")}
-                </p>
-              </div>
-            )}
-          </RoleSettingsSearchContext>
+                      <span className="bg-muted flex size-8 items-center justify-center rounded-md">
+                        <Icon aria-hidden className="size-4" />
+                      </span>
+                      <span>
+                        <SettingsHighlight text={category.label} />
+                      </span>
+                    </h3>
+                    {category.sections.map(section => (
+                      <section className="flex flex-col" key={section.title}>
+                        <h4 className="text-base font-semibold text-balance">
+                          <SettingsHighlight text={section.title} />
+                        </h4>
+                        {!!section.description && (
+                          <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                            {typeof section.description === "string" ? (
+                              <SettingsHighlight text={section.description} />
+                            ) : (
+                              section.description
+                            )}
+                          </p>
+                        )}
+                        <div className="bg-card mt-3 flex flex-col divide-y rounded-xl border px-4 shadow-xs sm:px-5">
+                          {section.fields.map(({ id, match }) => (
+                            <RoleSearchMatch key={id} value={match}>
+                              {rendered[id]}
+                            </RoleSearchMatch>
+                          ))}
+                        </div>
+                      </section>
+                    ))}
+                  </section>
+                );
+              })}
+            </div>
+          ) : (
+            <SettingsNoResults
+              description={t("no_results.desc")}
+              title={t("no_results.title", { query: query.trim() })}
+            />
+          )}
         </div>
       </div>
       <Footer changedCount={changed.size} submitLabel={submitLabel} />
-    </>
+    </SettingsSearchContext>
   );
 };

@@ -1,5 +1,7 @@
 import { MotionFeatures } from "@vitnode/core/components/motion-features";
+import { CopyButton } from "@vitnode/core/components/ui/copy-button";
 import { HrefLink } from "@vitnode/core/tanstack/link";
+import { cn } from "cn";
 import { ArrowRightIcon, LockIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
@@ -10,6 +12,7 @@ import type { ForumTreeNode } from "./forum-cover";
 import type { ForumStats } from "./forum-data";
 
 import { forumColor } from "./forum-cover";
+import { forumDescription } from "./forum-description";
 import { forumHref } from "./forum-links";
 import { ForumTreeCard } from "./forum-tree-card";
 import { ForumIcon } from "./forum-ui";
@@ -80,69 +83,118 @@ const Rows = ({
 }) => {
   const t = useTranslations("@vitnode/forum.forums");
   const format = useFormatter();
+  const global = useTranslations("core.global");
 
   return (
     <ul className="flex flex-col gap-0.5">
-      {nodes.map(node => (
-        <li className="flex flex-col gap-0.5" key={node.id}>
-          <HrefLink
-            className="group/row focus-visible:ring-ring relative flex touch-manipulation items-center gap-3 rounded-lg p-2 focus-visible:ring-2 focus-visible:outline-none"
-            data-active={activeId === node.id ? "" : undefined}
-            href={forumHref(node.slug)}
-            onFocus={event => {
-              onShow(
-                event.currentTarget,
-                node,
-                event.currentTarget.matches(":focus-visible"),
-              );
-            }}
-            onPointerEnter={event => {
-              if (event.pointerType === "mouse") {
-                onShow(event.currentTarget, node, false);
-              }
-            }}
-          >
-            <ForumIcon
-              className={`${depth === 0 ? "size-8" : "size-6"} transition-transform duration-200 ease-out group-data-active/row:scale-110 motion-reduce:transition-none motion-reduce:group-data-active/row:scale-100`}
-              color={node.metadata.color}
-              icon={node.metadata.icon}
-            />
-            <span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
-              {node.name}
-            </span>
-            {node.access.canRead ? (
-              // The count rolls out and an arrow rolls in on the active row.
-              <span className="grid h-5 w-8 place-items-center justify-items-end overflow-hidden text-xs tabular-nums">
-                <span className="text-muted-foreground col-start-1 row-start-1 transition-[translate,opacity] duration-150 ease-out group-data-active/row:-translate-y-3 group-data-active/row:opacity-0 motion-reduce:translate-y-0!">
-                  <span className="sr-only">{t("stats.topics")}: </span>
-                  {format.number(stats.get(node.id)?.topicCount ?? 0)}
-                </span>
-                <ArrowRightIcon
-                  aria-hidden="true"
-                  className="text-foreground col-start-1 row-start-1 size-4 translate-y-3 opacity-0 transition-[translate,opacity] duration-150 ease-out group-data-active/row:translate-y-0 group-data-active/row:opacity-100 motion-reduce:translate-y-0!"
+      {nodes.map(node => {
+        const { addresses, excerpt } = forumDescription(
+          node.access.canRead ? node.metadata.description : null,
+        );
+        return (
+          <li className="flex flex-col gap-0.5" key={node.id}>
+            <div
+              className="group/row relative min-w-0"
+              data-active={activeId === node.id ? "" : undefined}
+              onFocus={event => {
+                onShow(
+                  event.currentTarget,
+                  node,
+                  event.target.matches(":focus-visible"),
+                );
+              }}
+              onPointerEnter={event => {
+                if (event.pointerType === "mouse") {
+                  onShow(event.currentTarget, node, false);
+                }
+              }}
+            >
+              <HrefLink
+                className="focus-visible:ring-ring flex min-h-11 touch-manipulation items-center gap-3 rounded-lg p-2 focus-visible:ring-2 focus-visible:outline-none lg:min-h-0"
+                href={forumHref(node.slug)}
+              >
+                <ForumIcon
+                  className={cn(
+                    "transition-transform duration-200 ease-out group-data-active/row:scale-110 motion-reduce:transition-none motion-reduce:group-data-active/row:scale-100",
+                    depth === 0 ? "size-8" : "size-6",
+                    excerpt && "self-start",
+                  )}
+                  color={node.metadata.color}
+                  icon={node.metadata.icon}
                 />
-              </span>
-            ) : (
-              <LockIcon
-                aria-label={t("members_only")}
-                className="text-muted-foreground size-3.5"
-                role="img"
-              />
-            )}
-          </HrefLink>
-          {node.children.length > 0 ? (
-            <div className="border-border ms-6 border-s ps-2">
-              <Rows
-                activeId={activeId}
-                depth={depth + 1}
-                nodes={node.children}
-                onShow={onShow}
-                stats={stats}
-              />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="text-foreground min-w-0 flex-1 text-sm font-medium wrap-anywhere">
+                      {node.name}
+                    </span>
+                    {node.access.canRead ? (
+                      // The count rolls out and an arrow rolls in on the active row.
+                      <span className="grid h-5 min-w-5 shrink-0 place-items-center justify-items-end overflow-hidden text-xs tabular-nums">
+                        <span className="text-muted-foreground col-start-1 row-start-1 transition-[translate,opacity] duration-150 ease-out group-data-active/row:-translate-y-3 group-data-active/row:opacity-0 motion-reduce:translate-y-0!">
+                          <span className="sr-only">{t("stats.topics")}: </span>
+                          {format.number(stats.get(node.id)?.topicCount ?? 0)}
+                        </span>
+                        <ArrowRightIcon
+                          aria-hidden="true"
+                          className="text-foreground col-start-1 row-start-1 size-4 translate-y-3 opacity-0 transition-[translate,opacity] duration-150 ease-out group-data-active/row:translate-y-0 group-data-active/row:opacity-100 motion-reduce:translate-y-0!"
+                        />
+                      </span>
+                    ) : (
+                      <LockIcon
+                        aria-label={t("members_only")}
+                        className="text-muted-foreground size-3.5"
+                        role="img"
+                      />
+                    )}
+                  </span>
+                  {excerpt && (
+                    <span className="text-muted-foreground truncate text-sm leading-relaxed">
+                      {excerpt}
+                    </span>
+                  )}
+                </span>
+              </HrefLink>
+              {addresses.length > 0 && (
+                <div
+                  className={cn(
+                    "flex min-w-0 flex-col items-start pb-1",
+                    depth ? "ps-9" : "ps-11",
+                  )}
+                >
+                  {addresses.map(address => (
+                    <CopyButton
+                      animation="icon"
+                      aria-label={global("copy") + " " + address}
+                      className="text-muted-foreground hover:text-foreground h-auto min-h-11 max-w-full flex-row-reverse justify-start gap-2 px-2 py-1 text-start whitespace-normal lg:pointer-fine:min-h-8 [&_svg]:size-3.5"
+                      content={address}
+                      key={address}
+                      variant="ghost"
+                    >
+                      <bdi
+                        className="min-w-0 font-mono text-sm leading-snug wrap-anywhere tabular-nums"
+                        dir="ltr"
+                      >
+                        {address}
+                      </bdi>
+                    </CopyButton>
+                  ))}
+                </div>
+              )}
             </div>
-          ) : null}
-        </li>
-      ))}
+            {node.children.length > 0 ? (
+              <div className="border-border ms-6 border-s ps-2">
+                <Rows
+                  activeId={activeId}
+                  depth={depth + 1}
+                  nodes={node.children}
+                  onShow={onShow}
+                  stats={stats}
+                />
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
     </ul>
   );
 };
@@ -152,8 +204,8 @@ const Rows = ({
  * each forum's color; resting on a forum (or focusing it) opens a card beside
  * the sidebar with its cover, counts, last post, subforums and New topic. The
  * pointer can travel to the card across other rows without switching forums,
- * and Escape closes it. Pointer devices only open the card; every row is a
- * plain link.
+ * and Escape closes it. Each name and its one-line description share a link.
+ * Server addresses have separate copy buttons inside the row highlight.
  */
 export const ForumTree = ({
   labelledBy,
@@ -259,6 +311,7 @@ export const ForumTree = ({
     node: ForumTreeNode,
     keyboard: boolean,
   ) => {
+    if (!window.matchMedia("(width >= 64rem)").matches) return;
     if (!keyboard && aimingAtCard()) {
       pending.current = { element, node };
       window.clearTimeout(pendingTimer.current);
@@ -380,7 +433,7 @@ export const ForumTree = ({
             scale: open || reduce ? 1 : 0.97,
             y: (card?.y ?? 0) - 8,
           }}
-          className="absolute top-0 right-full w-[22.5rem] origin-top-right pe-5"
+          className="absolute top-0 right-full hidden w-[22.5rem] origin-top-right pe-5 lg:block"
           inert={!open}
           initial={false}
           onPointerEnter={cancelPending}

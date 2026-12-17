@@ -88,9 +88,9 @@
         "copied": "Skopiowano",
         "copy_command": "Skopiuj komendę instalacji",
         "start": "Stwórz aplikację",
-        "title_line1": "Aplikacja dla firmy.",
-        "title_line2": "Mniej tokenów.",
-        "description": "Konta, płatności, publikowanie i moderacja są już w VitNode. Własne wtyczki zbudujesz z agentem AI.",
+        "title_line1": "Masz pomysł?",
+        "title_line2": "Pomiń nudną część.",
+        "description": "Konta, płatności i panel administracyjny są już gotowe. Razem z agentem AI możesz od razu tworzyć funkcje, które wyróżnią Twoją aplikację.",
         "play_background": "Wznów animację tła",
         "pause_background": "Wstrzymaj animację tła",
         "steal_code": "Ukradnij nasz kod",
@@ -451,7 +451,8 @@
     "meta": {
       "home": {
         "title": "Framework open source do tworzenia aplikacji z agentem AI",
-        "description": "Buduj aplikacje z agentem AI. Korzystaj z kont, płatności i panelu VitNode. Zainstaluj Blog lub Forum albo stwórz własną wtyczkę."
+        "imageTitle": "Framework open source\ndo tworzenia aplikacji\nz agentem AI",
+        "description": "VitNode to framework open source z obsługą kont i płatności. Agenta AI możesz od razu poprosić o wtyczkę do rezerwacji lekcji gry na gitarze."
       },
       "plugins": {
         "title": "Wtyczki - blog, forum, AI i funkcje Twojego autorstwa",
@@ -507,6 +508,7 @@
       "legal": "Informacje prawne"
     },
     "screens": {
+      "coast": "VitNode. {title}. Lista artykułów w panelu AdminCP na tle zatoki z Kiti i latarnią morską.",
       "aiReview": "Edytor bloga z recenzją AI, która wymienia proponowane poprawki do szkicu.",
       "aiTranslation": "Temat na forum przetłumaczony na polski, z linkiem do oryginału.",
       "aiUsage": "Podsumowanie AI z wykresem miesięcznych wydatków, liczbą uruchomień i kosztami.",
@@ -1342,7 +1344,7 @@
       "meta": {
         "descriptions": {
           "ai": "Buduj wtyczki VitNode z agentem AI. Daj redaktorom narzędzia do pisania, tłumacz publiczne wpisy raz na język i ustaw miesięczne limity wydatków na modele.",
-          "security": "Zobacz, jak VitNode rozdziela sesje użytkowników i administratorów, obsługuje klucze dostępu i daje moderatorom oraz redaktorom tylko potrzebne narzędzia.",
+          "security": "Zobacz, jak VitNode rozdziela sesje użytkowników i administratorów, obsługuje klucze dostępu i logowanie dwuetapowe oraz daje zespołowi tylko potrzebne narzędzia.",
           "moderation": "Filtruj niechciane wpisy przed publikacją, sprawdzaj zgłoszenia z oryginalną treścią i dawaj moderatorom dostęp do obszarów, którymi się zajmują.",
           "deployment": "Zaplanuj wdrożenie VitNode z Dockerem, Node.js, Bunem lub Cloudflare. Wybierz miejsce dla aplikacji i plików, a przed startem sprawdź usługi.",
           "members": "Połącz profile, wzmianki, obserwowanie i preferencje powiadomień we wszystkich wtyczkach VitNode za pomocą jednego konta.",
@@ -1521,24 +1523,30 @@
               }
             },
             "1": {
+              "label": "Logowanie dwuetapowe",
+              "headline": "Skradzione hasło to dopiero połowa drogi.",
+              "body": "Użytkownik może dodać 6-cyfrowy kod z aplikacji, np. Google Authenticator. Kto zna hasło, nadal potrzebuje telefonu. Możesz wymagać kodu od wybranych ról albo od każdego, kto wchodzi do AdminCP.",
+              "link": "Zobacz, jak działa logowanie dwuetapowe"
+            },
+            "2": {
               "label": "Role",
               "headline": "Zacznij od zakresu obowiązków.",
               "body": "Autor może też prowadzić kurs. Daj mu rolę główną i dołóż te dodatkowe, których potrzebuje. Uprawnienia zespołu wybierz osobno, gdy przyjdzie czas na zarządzanie cudzą pracą.",
               "link": "Zobacz, jak łączą się role"
             },
-            "2": {
+            "3": {
               "label": "Dostęp zespołu",
               "headline": "Redaktor potrzebuje kluczy do redakcji.",
               "body": "Zdecyduj, które narzędzia otworzy każdy administrator. Redaktor zajmie się artykułami, a ktoś inny kontami. AdminCP wymaga osobnego logowania, nawet od osoby, która już przegląda stronę.",
               "link": "Ustaw uprawnienia zespołu"
             },
-            "3": {
+            "4": {
               "label": "Moderatorzy",
               "headline": "Oddaj wolontariuszowi jeden pokój.",
               "body": "Moderator może obsługiwać zgłoszenia z działu opinii o produkcie prosto na stronie. Ogranicz jego uprawnienia do wybranych kategorii, a prywatnymi rozmowami zajmie się drugi zespół.",
               "link": "Ogranicz zakres moderatora"
             },
-            "4": {
+            "5": {
               "label": "Urządzenia",
               "headline": "Laptop zginął. A telefon jest?",
               "body": "Zakończ sesje zgubionego laptopa z innego urządzenia. Telefon zostaje zalogowany, więc można dalej pracować.",

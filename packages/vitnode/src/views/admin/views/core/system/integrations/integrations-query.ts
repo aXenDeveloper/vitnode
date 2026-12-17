@@ -37,6 +37,7 @@ export interface AdminIntegrations {
   };
   redis: { active: boolean; configuredButDown: boolean };
   storage: { active: boolean };
+  twoFactor: { requiredForAdmins: boolean };
   websocket: { active: boolean; crossInstance: boolean };
   webUrl: { configured: boolean };
 }
