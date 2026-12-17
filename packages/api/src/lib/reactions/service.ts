@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, max, sql } from "drizzle-orm";
 
 import type { ContentDatabase } from "@/content/server/service";
 
@@ -104,6 +104,25 @@ const entriesWhere = (target: ReactionTargetRef, ids: string[]) =>
     eq(core_reactions_entries.targetType, target.type),
     inArray(core_reactions_entries.targetId, ids),
   );
+
+/** Latest sequence per readable target, checked after joining its live room. */
+export const readReactionVersions = async (
+  db: ContentDatabase,
+  target: ReactionTargetRef,
+  ids: string[],
+): Promise<Map<string, number>> => {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({
+      id: core_reactions_counts.targetId,
+      seq: max(core_reactions_counts.version),
+    })
+    .from(core_reactions_counts)
+    .where(targetWhere(target, ids))
+    .groupBy(core_reactions_counts.targetId);
+
+  return new Map(rows.map(row => [row.id, row.seq ?? 0]));
+};
 
 /** Counts of several targets of one type, keyed by id. Disabled reactions are left out. */
 export const readReactionCounts = async (

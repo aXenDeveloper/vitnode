@@ -50,6 +50,8 @@ export interface ContentCommentsThreadPage<
   };
   /** Every public comment in the thread, at any depth. */
   replyCount: number;
+  /** First-page change detector, compared with a successful live join. */
+  revision?: string;
   /** `true` when a page held more nested replies than one answer carries. */
   truncated: boolean;
 }

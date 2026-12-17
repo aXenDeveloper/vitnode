@@ -12,6 +12,7 @@ import type {
   ReactionsLiveServerMessage,
 } from "./protocol";
 
+import { readReactionVersions } from "../service";
 import { findReactionTarget } from "../targets";
 import {
   REACTIONS_LIVE_MAX_IDS_PER_MESSAGE,
@@ -287,9 +288,19 @@ export const createReactionsLiveServer = ({
     }
     if (rooms.size === 0) bySocket.delete(ws);
 
+    // Only after the join so no change can fall between snapshot and
+    // subscription. A missing stamp makes the browser reconcile over HTTP.
+    const ids = message.ids.filter(id => readable.has(id));
+    const versions = await readReactionVersions(c.get("db"), target, ids).catch(
+      () => undefined,
+    );
+    if (ws.readyState >= 2) return;
     sendTo(ws, {
       clientId: message.clientId,
       refused,
+      versions:
+        versions &&
+        Object.fromEntries(ids.map(id => [roomOf(id), versions.get(id) ?? 0])),
       rooms: joined,
       type: "joined",
     });
