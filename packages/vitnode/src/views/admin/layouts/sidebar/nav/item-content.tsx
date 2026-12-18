@@ -84,14 +84,16 @@ export const ItemNavAdminContent = ({
 
   const content = (
     <>
-      {isIconOnly && badge ? (
-        <span className="relative flex shrink-0 [&>svg]:size-4">
-          {icon ?? <ListIcon aria-hidden weight="duotone" />}
-          <NavBadgeDot badge={badge} />
-        </span>
-      ) : (
-        (icon ?? <ListIcon aria-hidden weight="duotone" />)
-      )}
+      {/* The active item's icon takes the primary color; the label does not. */}
+      <span
+        className={cn(
+          "relative flex shrink-0 [&>svg]:size-4",
+          (isActive || hasActiveChild) && "text-primary",
+        )}
+      >
+        {icon ?? <ListIcon aria-hidden weight="duotone" />}
+        {isIconOnly && badge ? <NavBadgeDot badge={badge} /> : null}
+      </span>
       <span
         className="ease-fluid min-w-0 truncate transition-opacity duration-150 group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none motion-safe:starting:opacity-0"
         title={title}

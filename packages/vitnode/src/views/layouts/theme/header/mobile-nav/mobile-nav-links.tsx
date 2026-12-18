@@ -54,7 +54,10 @@ export const MobileNavLinks = ({
               onNavigate={onNavigate}
             >
               <MobileNavIcon
-                className="text-muted-foreground size-5 shrink-0"
+                className={cn(
+                  "text-muted-foreground size-5 shrink-0",
+                  isActive(item.href) && "text-primary",
+                )}
                 icon={item.icon}
                 label={item.label}
               />
