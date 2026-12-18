@@ -1,3 +1,4 @@
+import { UserPlusIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -16,7 +17,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { UserPlusIcon } from "@/icons/user-plus";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 
 export type CreateAdminUser = (
@@ -39,14 +39,14 @@ export const CreateUserAdminContent = ({
   return (
     <Dialog>
       <DialogTrigger render={<Button />}>
-        <UserPlusIcon />
+        <UserPlusIcon aria-hidden weight="duotone" />
         {t("title")}
       </DialogTrigger>
 
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <UserPlusIcon className="size-5" />
+            <UserPlusIcon aria-hidden className="size-5" weight="duotone" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

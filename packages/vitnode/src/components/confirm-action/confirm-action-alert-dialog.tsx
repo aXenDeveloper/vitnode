@@ -1,7 +1,6 @@
+import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
-
-import { WarningCircleIcon } from "@/icons/warning-circle";
 
 import {
   AlertDialog,
@@ -78,7 +77,7 @@ export const ConfirmActionAlertDialog = ({
               submitVariant === "destructive" ? "text-destructive" : undefined
             }
           >
-            {icon ?? <WarningCircleIcon />}
+            {icon ?? <WarningCircleIcon aria-hidden weight="duotone" />}
           </AlertDialogMedia>
           <AlertDialogTitle>{title ?? t("title")}</AlertDialogTitle>
           <AlertDialogDescription>

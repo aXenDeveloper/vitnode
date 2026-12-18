@@ -1,8 +1,7 @@
+import { WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { WarningIcon } from "@/icons/warning";
-import { XIcon } from "@/icons/x";
 
 import type { ContentMoreActionSystemLogs } from "../actions/more/content";
 
@@ -14,7 +13,7 @@ export const BadgeTypeLog = ({
   if (type === "warn") {
     return (
       <Badge className="border-warn/50" variant="warning">
-        <WarningIcon /> {t(type)}
+        <WarningIcon aria-hidden weight="duotone" /> {t(type)}
       </Badge>
     );
   }
@@ -22,7 +21,7 @@ export const BadgeTypeLog = ({
   if (type === "error") {
     return (
       <Badge className="border-destructive/50" variant="destructive">
-        <XIcon /> {t(type)}
+        <XIcon aria-hidden weight="duotone" /> {t(type)}
       </Badge>
     );
   }

@@ -1,12 +1,14 @@
+import {
+  AppWindowIcon,
+  ArrowRightIcon,
+  BookOpenIcon,
+  CaretDownIcon,
+  FolderPlusIcon,
+  RobotIcon,
+  TerminalIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link } from '@tanstack/react-router'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
-import { AppWindowIcon } from '@vitnode/core/icons/app-window'
-import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
-import { BookOpenIcon } from '@vitnode/core/icons/book-open'
-import { CaretDownIcon } from '@vitnode/core/icons/caret-down'
-import { FolderPlusIcon } from '@vitnode/core/icons/folder-plus'
-import { RobotIcon } from '@vitnode/core/icons/robot'
-import { TerminalIcon } from '@vitnode/core/icons/terminal'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -68,7 +70,7 @@ const ManualSteps = ({
     <article className="ps-sheet flex min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 text-xl font-semibold text-balance">
-          <TerminalIcon aria-hidden /> {t('manual')}
+          <TerminalIcon aria-hidden weight="duotone" /> {t('manual')}
         </h3>
         <ManagerSwitch />
       </div>
@@ -155,7 +157,7 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
           <div className="grid gap-6 lg:grid-cols-2">
             <article className="ps-sheet flex min-w-0 flex-col gap-5">
               <h3 className="flex items-center gap-2 text-xl font-semibold text-balance">
-                <RobotIcon aria-hidden /> {t('agent')}
+                <RobotIcon aria-hidden weight="duotone" /> {t('agent')}
               </h3>
               <Stack className="bg-primary/10 text-foreground rounded-2xl rounded-bl-sm p-4 text-sm leading-relaxed wrap-anywhere sm:p-5 sm:text-base">
                 {paths.map(({ value }) => (
@@ -200,7 +202,8 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
               params={{ _splat: content.guide }}
               to="/docs/$"
             >
-              <BookOpenIcon aria-hidden /> {t('guide', { name: plugin.name })}
+              <BookOpenIcon aria-hidden weight="duotone" />{' '}
+              {t('guide', { name: plugin.name })}
             </Link>
             <a
               className="ps-link"
@@ -219,6 +222,7 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
                   <CaretDownIcon
                     aria-hidden
                     className="size-5 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+                    weight="duotone"
                   />
                 </summary>
                 <div>
@@ -237,7 +241,7 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
               to="/plugins/$slug"
             >
               {other.link}
-              <ArrowRightIcon aria-hidden />
+              <ArrowRightIcon aria-hidden weight="duotone" />
             </Link>
           </div>
         </div>

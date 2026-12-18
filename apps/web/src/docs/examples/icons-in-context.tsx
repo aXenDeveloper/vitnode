@@ -1,3 +1,10 @@
+import {
+  ArrowRightIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  SealCheckIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
@@ -11,11 +18,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
-import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
-import { PlusIcon } from '@vitnode/core/icons/plus'
-import { SealCheckIcon } from '@vitnode/core/icons/seal-check'
-import { TrashIcon } from '@vitnode/core/icons/trash'
 
 const Row = ({
   children,
@@ -40,14 +42,18 @@ export default function IconsInContext() {
       <div className="not-prose flex w-full flex-col">
         <Row label="leading">
           <Button>
-            <PlusIcon data-icon="inline-start" />
+            <PlusIcon aria-hidden data-icon="inline-start" weight="duotone" />
             New post
           </Button>
         </Row>
         <Row label="trailing">
           <Button variant="outline">
             Continue
-            <ArrowRightIcon data-icon="inline-end" />
+            <ArrowRightIcon
+              aria-hidden
+              data-icon="inline-end"
+              weight="duotone"
+            />
           </Button>
         </Row>
         <Row label="icon only">
@@ -55,7 +61,7 @@ export default function IconsInContext() {
             <TooltipTrigger
               render={
                 <Button aria-label="Delete post" size="icon" variant="ghost">
-                  <TrashIcon />
+                  <TrashIcon aria-hidden weight="duotone" />
                 </Button>
               }
             />
@@ -64,7 +70,11 @@ export default function IconsInContext() {
         </Row>
         <Row label="badge">
           <Badge variant="success">
-            <SealCheckIcon data-icon="inline-start" />
+            <SealCheckIcon
+              aria-hidden
+              data-icon="inline-start"
+              weight="duotone"
+            />
             Verified
           </Badge>
         </Row>
@@ -75,7 +85,7 @@ export default function IconsInContext() {
               placeholder="Search members..."
             />
             <InputGroupAddon>
-              <MagnifyingGlassIcon />
+              <MagnifyingGlassIcon aria-hidden weight="duotone" />
             </InputGroupAddon>
           </InputGroup>
         </Row>

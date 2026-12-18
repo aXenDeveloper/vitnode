@@ -1,6 +1,6 @@
+import { ConfettiIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { confetti } from '@vitnode/core/components/ui/confetti'
-import { ConfettiIcon } from '@vitnode/core/icons/confetti'
 
 export default function ConfettiExample() {
   return (
@@ -8,7 +8,7 @@ export default function ConfettiExample() {
       <Button
         onClick={(event) => void confetti({ origin: event.currentTarget })}
       >
-        <ConfettiIcon aria-hidden />
+        <ConfettiIcon aria-hidden weight="duotone" />
         Celebrate
       </Button>
     </div>

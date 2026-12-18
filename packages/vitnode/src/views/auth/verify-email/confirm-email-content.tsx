@@ -1,3 +1,9 @@
+import {
+  ArrowClockwiseIcon,
+  EnvelopeSimpleIcon,
+  EnvelopeSimpleOpenIcon,
+  SignInIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import React from "react";
 import { toast } from "sonner";
@@ -5,10 +11,6 @@ import { useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
-import { EnvelopeSimpleOpenIcon } from "@/icons/envelope-simple-open";
-import { SignInIcon } from "@/icons/sign-in";
 
 import type { ConfirmEmailMutationResult, ConfirmEmailSubmit } from "./schema";
 
@@ -41,9 +43,9 @@ const ConfirmResult = ({
           to={invalid ? resendHref : signInHref}
         >
           {invalid ? (
-            <ArrowClockwiseIcon aria-hidden />
+            <ArrowClockwiseIcon aria-hidden weight="duotone" />
           ) : (
-            <SignInIcon aria-hidden />
+            <SignInIcon aria-hidden weight="duotone" />
           )}
           {invalid ? t("invalid.resend") : t("success.sign_in")}
         </Link>
@@ -57,11 +59,13 @@ const ConfirmResult = ({
             <EnvelopeSimpleIcon
               aria-hidden
               className="text-muted-foreground size-10"
+              weight="duotone"
             />
           ) : (
             <EnvelopeSimpleOpenIcon
               aria-hidden
               className="text-success size-10"
+              weight="duotone"
             />
           )}
           <AuthCardHeading
@@ -137,7 +141,7 @@ export const ConfirmEmailContent = ({
               onClick={onClick}
               type="button"
             >
-              <EnvelopeSimpleOpenIcon aria-hidden />
+              <EnvelopeSimpleOpenIcon aria-hidden weight="duotone" />
               {t("confirm.submit")}
             </Button>
           }

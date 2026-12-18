@@ -83,7 +83,7 @@ import type { ContentFormLayoutProps } from "@vitnode/core/lib/plugin";
 
 import { Button } from "@vitnode/core/components/ui/button";
 import { ContentLivePreview } from "@vitnode/core/content/admin-form";
-import { EyeIcon } from "@vitnode/core/icons/eye";
+import { EyeIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 
 export const StoryFormLayout = ({
@@ -102,7 +102,7 @@ export const StoryFormLayout = ({
         type="button"
         variant="ghost"
       >
-        <EyeIcon aria-hidden />
+        <EyeIcon aria-hidden weight="duotone" />
         Live preview
       </Button>
       {open && itemId !== undefined ? (

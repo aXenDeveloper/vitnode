@@ -4,10 +4,12 @@ description: Install @vitnode/blog, enable its API and TanStack Start integratio
 icon: NotePencil
 ---
 
-import { CompassIcon } from '@vitnode/core/icons/compass'
-import { GaugeIcon } from '@vitnode/core/icons/gauge'
-import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
-import { PathIcon } from '@vitnode/core/icons/path'
+import {
+  CompassIcon,
+  GaugeIcon,
+  PathIcon,
+  SquaresFourIcon,
+} from '@phosphor-icons/react/ssr'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import { ImgDocs } from '@/components/fumadocs/img'
 import blogComments from './blog-comments.webp'
@@ -478,25 +480,25 @@ together.
 
 <Cards>
   <Card
-    icon={<PathIcon />}
+    icon={<PathIcon aria-hidden weight="duotone" />}
     title="Build your first plugin"
     description="Create the plugin that will own your site's public blog route."
     href="/docs/guides/first-plugin"
   />
   <Card
-    icon={<CompassIcon />}
+    icon={<CompassIcon aria-hidden weight="duotone" />}
     title="Content delivery and SEO"
     description="Add plugin routes, redirects, canonical metadata, and sitemaps."
     href="/docs/content-engine/public-pages"
   />
   <Card
-    icon={<SquaresFourIcon />}
+    icon={<SquaresFourIcon aria-hidden weight="duotone" />}
     title="Public lists"
     description="Build a list page like /blog for your own content type."
     href="/docs/content-engine/public-lists"
   />
   <Card
-    icon={<GaugeIcon />}
+    icon={<GaugeIcon aria-hidden weight="duotone" />}
     title="Admin Control Panel"
     description="Extend the staff experience with pages, navigation, and widgets."
     href="/docs/dev/plugins/admin"

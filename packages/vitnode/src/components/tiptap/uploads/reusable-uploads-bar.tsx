@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/react";
 
+import { CopySimpleIcon, FilmStripIcon } from "@phosphor-icons/react/ssr";
 import { richTextToHtml } from "@vitnode/api/content/rich-text/html";
 import {
   editorAttachmentKindOf,
@@ -10,8 +11,6 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { CopySimpleIcon } from "@/icons/copy-simple";
-import { FilmStripIcon } from "@/icons/film-strip";
 
 import type { EditorReusableUpload } from "./reuse";
 
@@ -88,7 +87,7 @@ const ReusableUploadItem = ({
           <>
             <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center [&_svg]:size-4">
               {upload.type === "video" ? (
-                <FilmStripIcon aria-hidden="true" />
+                <FilmStripIcon aria-hidden="true" weight="duotone" />
               ) : (
                 <EditorAttachmentKindIcon
                   kind={editorAttachmentKindOf(upload.attrs.mimeType) ?? "pdf"}
@@ -132,7 +131,11 @@ export const ReusableUploadsBar = ({ editor }: { editor: Editor }) => {
         className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-xs font-medium"
         id={labelId}
       >
-        <CopySimpleIcon aria-hidden="true" className="size-3.5" />
+        <CopySimpleIcon
+          aria-hidden="true"
+          className="size-3.5"
+          weight="duotone"
+        />
         {t("from", { languages })}
       </p>
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto p-0.5">

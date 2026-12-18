@@ -1,3 +1,4 @@
+import { PlusIcon as Plus } from '@phosphor-icons/react/ssr'
 import {
   Avatar,
   AvatarFallback,
@@ -14,7 +15,6 @@ import {
   ItemSeparator,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { PlusIcon as Plus } from '@vitnode/core/icons/plus'
 import { Fragment } from 'react'
 
 const people = [
@@ -49,7 +49,7 @@ export default function ItemGroupExample() {
                   size="icon-sm"
                   variant="outline"
                 >
-                  <Plus />
+                  <Plus aria-hidden weight="duotone" />
                 </Button>
               </ItemActions>
             </Item>

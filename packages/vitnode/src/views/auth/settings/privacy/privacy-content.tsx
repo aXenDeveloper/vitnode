@@ -1,3 +1,9 @@
+import {
+  DownloadIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useNow, useTranslations } from "use-intl";
@@ -11,10 +17,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DownloadIcon } from "@/icons/download";
-import { ShieldCheckIcon } from "@/icons/shield-check";
-import { TrashIcon } from "@/icons/trash";
-import { WarningIcon } from "@/icons/warning";
 import { staggeredEnter } from "@/lib/motion";
 
 import type {
@@ -93,7 +95,7 @@ const DownloadDataGroup = ({
           }}
           variant="outline"
         >
-          <DownloadIcon aria-hidden="true" />
+          <DownloadIcon aria-hidden="true" weight="duotone" />
           {t("action")}
         </Button>
       </SettingsRow>
@@ -146,7 +148,7 @@ const PendingDeletion = ({
           }
         }}
       >
-        <ShieldCheckIcon aria-hidden="true" />
+        <ShieldCheckIcon aria-hidden="true" weight="duotone" />
         {t("cancel")}
       </Button>
     </li>
@@ -196,7 +198,11 @@ const DeleteAccountGroup = ({
         section="delete"
         title={
           <>
-            <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
+            <WarningIcon
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
             {t("danger_zone")}
           </>
         }
@@ -216,7 +222,11 @@ const DeleteAccountGroup = ({
         section="delete"
         title={
           <>
-            <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
+            <WarningIcon
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
             {t("danger_zone")}
           </>
         }
@@ -236,7 +246,11 @@ const DeleteAccountGroup = ({
       section="delete"
       title={
         <>
-          <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
+          <WarningIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("danger_zone")}
         </>
       }
@@ -261,7 +275,7 @@ const DeleteAccountGroup = ({
             open={open}
           >
             <AlertDialogTrigger render={<Button variant="destructive" />}>
-              <TrashIcon aria-hidden="true" />
+              <TrashIcon aria-hidden="true" weight="duotone" />
               {t("action")}
             </AlertDialogTrigger>
             <DeletionDialogContent
@@ -274,7 +288,11 @@ const DeleteAccountGroup = ({
                 />
               }
               icon={
-                <TrashIcon aria-hidden className="text-destructive size-10" />
+                <TrashIcon
+                  aria-hidden
+                  className="text-destructive size-10"
+                  weight="duotone"
+                />
               }
               title={t("dialog_title")}
             >

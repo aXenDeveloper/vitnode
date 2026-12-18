@@ -1,3 +1,4 @@
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useFormatter, useNow, useTranslations } from "use-intl";
@@ -13,7 +14,6 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
-import { CaretRightIcon } from "@/icons/caret-right";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { daysSince } from "@/views/admin/views/core/users/deletions/deletions-query";
 
@@ -143,7 +143,7 @@ export const PrivacyRequestsFrame = ({
             to={debugTabPath("deletions")}
           >
             {t("open")}
-            <CaretRightIcon aria-hidden />
+            <CaretRightIcon aria-hidden weight="duotone" />
           </Link>
         </FrameAction>
       </FrameHeader>

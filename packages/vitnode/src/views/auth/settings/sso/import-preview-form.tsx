@@ -1,5 +1,6 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 
+import { DownloadIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -8,7 +9,6 @@ import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
-import { DownloadIcon } from "@/icons/download";
 
 import type { ApplySsoImport } from "./sso-connections-mutations";
 import type {
@@ -245,7 +245,7 @@ export const ImportPreviewForm = ({
           </p>
 
           <AutoFormSubmitButton className="w-full">
-            <DownloadIcon aria-hidden />
+            <DownloadIcon aria-hidden weight="duotone" />
             {t("preview.apply")}
           </AutoFormSubmitButton>
         </>

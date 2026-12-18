@@ -1,4 +1,5 @@
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
+import { PencilIcon, SquaresFourIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -11,8 +12,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { PencilIcon } from "@/icons/pencil";
-import { SquaresFourIcon } from "@/icons/squares-four";
 import { useStableIds } from "@/lib/dnd/use-stable-ids";
 
 import { useDashboardBoard } from "./board-context";
@@ -65,13 +64,13 @@ export const DashboardGrid = ({
         <Empty className="border-2">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <SquaresFourIcon />
+              <SquaresFourIcon aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>
           </EmptyHeader>
           <Button onClick={() => setIsEditing(true)} size="sm">
-            <PencilIcon />
+            <PencilIcon aria-hidden weight="duotone" />
             {t("edit")}
           </Button>
         </Empty>

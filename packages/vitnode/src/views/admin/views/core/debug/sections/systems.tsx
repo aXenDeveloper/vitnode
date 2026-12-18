@@ -1,3 +1,4 @@
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
@@ -16,7 +17,6 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
 import { DOCS_URLS } from "@/lib/docs-links";
 import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -299,7 +299,7 @@ export const ServicesSection = ({
                   target="_blank"
                 >
                   {t("set_up")}
-                  <ArrowSquareOutIcon aria-hidden />
+                  <ArrowSquareOutIcon aria-hidden weight="duotone" />
                 </a>
               )}
             </FrameRow>

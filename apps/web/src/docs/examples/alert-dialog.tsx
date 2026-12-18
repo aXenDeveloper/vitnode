@@ -1,3 +1,4 @@
+import { TrashIcon } from '@phosphor-icons/react/ssr'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +12,6 @@ import {
   AlertDialogTrigger,
 } from '@vitnode/core/components/ui/alert-dialog'
 import { Button } from '@vitnode/core/components/ui/button'
-import { TrashIcon } from '@vitnode/core/icons/trash'
 
 export default function AlertDialogExample() {
   return (
@@ -19,7 +19,7 @@ export default function AlertDialogExample() {
       <AlertDialogTrigger
         render={
           <Button variant="destructive">
-            <TrashIcon aria-hidden />
+            <TrashIcon aria-hidden weight="duotone" />
             Delete thread
           </Button>
         }
@@ -29,7 +29,7 @@ export default function AlertDialogExample() {
           <AlertDialogFooter>
             <AlertDialogCancel variant="link">Cancel</AlertDialogCancel>
             <AlertDialogAction variant="destructive">
-              <TrashIcon aria-hidden />
+              <TrashIcon aria-hidden weight="duotone" />
               Delete thread
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -37,7 +37,7 @@ export default function AlertDialogExample() {
       >
         <AlertDialogHeader>
           <AlertDialogMedia aria-hidden className="text-destructive">
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
           <AlertDialogTitle>Delete this thread?</AlertDialogTitle>
           <AlertDialogDescription>

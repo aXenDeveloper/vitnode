@@ -1,16 +1,18 @@
+import {
+  ArrowCircleUpIcon,
+  ArrowSquareOutIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ClockCountdownIcon,
+  ProhibitIcon,
+  QuestionIcon,
+  ShieldWarningIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
-import { ArrowCircleUpIcon } from "@/icons/arrow-circle-up";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { CircleDashedIcon } from "@/icons/circle-dashed";
-import { ClockCountdownIcon } from "@/icons/clock-countdown";
-import { ProhibitIcon } from "@/icons/prohibit";
-import { QuestionIcon } from "@/icons/question";
-import { ShieldWarningIcon } from "@/icons/shield-warning";
-import { WarningIcon } from "@/icons/warning";
 
 import type { AdminComponentUpdate } from "./plugin-updates-query";
 
@@ -48,7 +50,7 @@ export const ExternalLink = ({
       target="_blank"
     >
       {children}
-      <ArrowSquareOutIcon aria-hidden className="size-3.5" />
+      <ArrowSquareOutIcon aria-hidden className="size-3.5" weight="duotone" />
     </a>
   );
 };
@@ -91,7 +93,11 @@ export const SecurityUpdates = ({
           className="text-destructive flex items-start gap-1.5 text-sm leading-relaxed"
           key={securityUpdate.id}
         >
-          <ShieldWarningIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <ShieldWarningIcon
+            aria-hidden
+            className="mt-0.5 size-4 shrink-0"
+            weight="duotone"
+          />
           <p className="min-w-0 text-pretty">
             <span className="font-medium">
               {t("updates.security.title", { id: securityUpdate.id })}
@@ -128,7 +134,11 @@ const Line = ({
   tone = "muted",
 }: {
   children: React.ReactNode;
-  icon: React.ComponentType<{ "aria-hidden"?: boolean; className?: string }>;
+  icon: React.ComponentType<{
+    "aria-hidden"?: boolean;
+    className?: string;
+    weight?: "duotone";
+  }>;
   tone?: keyof typeof LINE_TONE;
 }) => (
   <p
@@ -137,7 +147,7 @@ const Line = ({
       LINE_TONE[tone],
     )}
   >
-    <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
+    <Icon aria-hidden className="mt-0.5 size-4 shrink-0" weight="duotone" />
     <span className="min-w-0">{children}</span>
   </p>
 );

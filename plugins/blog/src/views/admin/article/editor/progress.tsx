@@ -1,4 +1,4 @@
-import { CheckIcon } from "@vitnode/core/icons/check";
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 
 /** A thin bar that fills to `done / total`; green when complete, `warn` when asked. */
@@ -39,6 +39,7 @@ export const CheckMark = ({ ok }: { ok: boolean }) => (
     )}
   >
     <CheckIcon
+      aria-hidden
       className={cn(
         "size-3 transition-[scale,opacity,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-opacity",
         ok
@@ -46,6 +47,7 @@ export const CheckMark = ({ ok }: { ok: boolean }) => (
           : "scale-25 opacity-0 blur-[2px]",
       )}
       strokeWidth={3}
+      weight="duotone"
     />
   </span>
 );

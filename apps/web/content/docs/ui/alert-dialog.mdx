@@ -26,7 +26,7 @@ import {
   AlertDialogTrigger,
 } from '@vitnode/core/components/ui/alert-dialog'
 import { Button } from '@vitnode/core/components/ui/button'
-import { TrashIcon } from '@vitnode/core/icons/trash'
+import { TrashIcon } from '@phosphor-icons/react/ssr'
 ```
 
 ```tsx
@@ -34,7 +34,7 @@ import { TrashIcon } from '@vitnode/core/icons/trash'
   <AlertDialogTrigger
     render={
       <Button variant="destructive">
-        <TrashIcon aria-hidden />
+        <TrashIcon aria-hidden weight="duotone" />
         Delete thread
       </Button>
     }
@@ -44,7 +44,7 @@ import { TrashIcon } from '@vitnode/core/icons/trash'
       <AlertDialogFooter>
         <AlertDialogCancel variant="link">Cancel</AlertDialogCancel>
         <AlertDialogAction variant="destructive">
-          <TrashIcon aria-hidden />
+          <TrashIcon aria-hidden weight="duotone" />
           Delete thread
         </AlertDialogAction>
       </AlertDialogFooter>
@@ -52,7 +52,7 @@ import { TrashIcon } from '@vitnode/core/icons/trash'
   >
     <AlertDialogHeader>
       <AlertDialogMedia aria-hidden className="text-destructive">
-        <TrashIcon />
+        <TrashIcon aria-hidden weight="duotone" />
       </AlertDialogMedia>
       <AlertDialogTitle>Delete this thread?</AlertDialogTitle>
       <AlertDialogDescription>

@@ -1,3 +1,4 @@
+import { CheckIcon, LockIcon, XIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -18,9 +19,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { CheckIcon } from "@/icons/check";
-import { LockIcon } from "@/icons/lock";
-import { XIcon } from "@/icons/x";
 
 export const PasswordInput = ({
   label,
@@ -93,7 +91,7 @@ export const PasswordInput = ({
               />
             </FormControl>
             <InputGroupAddon>
-              <LockIcon />
+              <LockIcon aria-hidden weight="duotone" />
             </InputGroupAddon>
           </InputGroup>
           <TooltipContent
@@ -107,9 +105,17 @@ export const PasswordInput = ({
               {regexArray.map(({ regex, id }) => (
                 <li className="flex items-center gap-1" key={id}>
                   {regex ? (
-                    <CheckIcon aria-hidden="true" className="size-4" />
+                    <CheckIcon
+                      aria-hidden="true"
+                      className="size-4"
+                      weight="duotone"
+                    />
                   ) : (
-                    <XIcon aria-hidden="true" className="size-4" />
+                    <XIcon
+                      aria-hidden="true"
+                      className="size-4"
+                      weight="duotone"
+                    />
                   )}
                   <span className="sr-only">
                     {t(

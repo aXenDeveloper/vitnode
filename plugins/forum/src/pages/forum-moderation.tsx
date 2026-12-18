@@ -1,3 +1,11 @@
+import {
+  ArrowClockwiseIcon,
+  FolderOpenIcon,
+  LockIcon,
+  LockOpenIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
@@ -12,12 +20,6 @@ import {
 } from "@vitnode/core/components/ui/action-swap";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Checkbox } from "@vitnode/core/components/ui/checkbox";
-import { ArrowClockwiseIcon } from "@vitnode/core/icons/arrow-clockwise";
-import { FolderOpenIcon } from "@vitnode/core/icons/folder-open";
-import { LockIcon } from "@vitnode/core/icons/lock";
-import { LockOpenIcon } from "@vitnode/core/icons/lock-open";
-import { PushPinIcon } from "@vitnode/core/icons/push-pin";
-import { PushPinSlashIcon } from "@vitnode/core/icons/push-pin-slash";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import React from "react";
@@ -102,7 +104,7 @@ export const ForumModeration = ({
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden />
+            <ArrowClockwiseIcon aria-hidden weight="duotone" />
             {t("retry")}
           </Button>
         </div>
@@ -263,7 +265,7 @@ const TopicActions = ({
         variant="ghost"
       >
         <ActionSwapIcon value={action}>
-          <Icon aria-hidden />
+          <Icon aria-hidden weight="duotone" />
         </ActionSwapIcon>
         <span className="max-sm:hidden">
           <ActionSwapText value={action}>{label}</ActionSwapText>
@@ -275,7 +277,7 @@ const TopicActions = ({
     ) : (
       <ConfirmActionAlertDialog
         description={t(`desc.${action}`)}
-        icon={<Icon aria-hidden />}
+        icon={<Icon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           await submit(action);
           onClose();

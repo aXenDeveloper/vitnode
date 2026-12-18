@@ -1,4 +1,4 @@
-import { BellIcon } from '@vitnode/core/icons/bell'
+import { BellIcon } from '@phosphor-icons/react/ssr'
 
 const SIZES = [
   {
@@ -42,7 +42,7 @@ export default function IconsSizes() {
           key={size.label}
         >
           <span className="bg-muted text-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
-            <BellIcon className={size.className} />
+            <BellIcon aria-hidden className={size.className} weight="duotone" />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-4">
             <span className="flex shrink-0 gap-2 font-mono text-xs sm:w-32">

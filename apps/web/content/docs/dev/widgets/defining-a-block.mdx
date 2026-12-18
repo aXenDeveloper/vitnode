@@ -15,7 +15,7 @@ import type { WidgetComponentProps, WidgetData } from '@vitnode/core/widgets'
 
 import { field } from '@vitnode/core/content/fields'
 import { defineWidget } from '@vitnode/core/widgets'
-import { InfoIcon } from '@vitnode/core/icons/info'
+import { InfoIcon } from '@phosphor-icons/react/ssr'
 
 const calloutFields = {
   body: field.textarea({ maxLength: 600, minLength: 1, required: true }),
@@ -121,10 +121,10 @@ works; it only loads the components on the server.
 
 ## Give it an icon
 
-`icon` is the picture people see next to the widget's name in the [Visual Editor](/docs/dev/widgets/visual-editor): on its card in the catalogue, on the card that follows the pointer while it is dragged, and at the top of its properties panel. Pass the icon **component**, not an element - `icon: InfoIcon`, not `icon: <InfoIcon />` - so the editor can size and colour it to match everything around it.
+`icon` is the picture people see next to the widget's name in the [Visual Editor](/docs/dev/widgets/visual-editor): on its card in the catalogue, on the card that follows the pointer while it is dragged, and at the top of its properties panel. Pass the component itself, for example `icon: InfoIcon`. The editor sets the size, colour and Duotone weight.
 
 ```tsx
-import { MegaphoneIcon } from "@vitnode/core/icons/megaphone";
+import { MegaphoneIcon } from '@phosphor-icons/react/ssr'
 
 export const promoWidget = defineWidget({
   component: Promo,

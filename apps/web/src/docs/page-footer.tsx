@@ -1,5 +1,7 @@
-import { ArrowLeftIcon as ArrowLeft } from '@vitnode/core/icons/arrow-left'
-import { ArrowRightIcon as ArrowRight } from '@vitnode/core/icons/arrow-right'
+import {
+  ArrowLeftIcon as ArrowLeft,
+  ArrowRightIcon as ArrowRight,
+} from '@phosphor-icons/react/ssr'
 import { usePathname } from 'fumadocs-core/framework'
 import Link from 'fumadocs-core/link'
 import { findNeighbour } from 'fumadocs-core/page-tree'
@@ -35,6 +37,7 @@ export const DocsPageFooter = () => {
           <ArrowRight
             aria-hidden="true"
             className="text-fd-primary size-5 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+            weight="duotone"
           />
         </Link>
       )}
@@ -43,7 +46,7 @@ export const DocsPageFooter = () => {
           className="text-fd-muted-foreground hover:text-fd-foreground inline-flex items-center gap-2 self-start py-2 text-sm transition-colors"
           href={previous.url}
         >
-          <ArrowLeft aria-hidden="true" className="size-4" />
+          <ArrowLeft aria-hidden="true" className="size-4" weight="duotone" />
           {previous.name}
         </Link>
       )}

@@ -1,5 +1,6 @@
 import type z from "zod";
 
+import { CopyIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import {
   Fragment,
   type ReactElement,
@@ -9,10 +10,6 @@ import {
   useState,
 } from "react";
 import { useTranslations } from "use-intl";
-
-import { CopyIcon } from "@/icons/copy";
-import { TrashIcon } from "@/icons/trash";
-import { WarningIcon } from "@/icons/warning";
 
 import type {
   AnyBlockDefinition,
@@ -243,7 +240,7 @@ const BlockPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <CopyIcon />
+                <CopyIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
 
@@ -261,7 +258,7 @@ const BlockPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <TrashIcon />
+                <TrashIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
           </>
@@ -281,6 +278,7 @@ const BlockPropertiesPanelContent = ({
             <WarningIcon
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"
+              weight="duotone"
             />
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-sm leading-relaxed text-pretty">

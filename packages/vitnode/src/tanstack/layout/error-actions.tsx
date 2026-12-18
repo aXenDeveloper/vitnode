@@ -1,9 +1,8 @@
+import { ArrowLeftIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ArrowLeftIcon } from "@/icons/arrow-left";
-import { HouseIcon } from "@/icons/house";
 
 /** "Go back" and "Back to home" buttons for the `actions` slot of the error pages. */
 export const ErrorActions = () => {
@@ -20,7 +19,11 @@ export const ErrorActions = () => {
         size="lg"
         variant="link"
       >
-        <ArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
+        <ArrowLeftIcon
+          aria-hidden="true"
+          className="rtl:-scale-x-100"
+          weight="duotone"
+        />
         {t("go_back")}
       </Button>
 
@@ -32,7 +35,7 @@ export const ErrorActions = () => {
         })}
         to="/"
       >
-        <HouseIcon aria-hidden="true" />
+        <HouseIcon aria-hidden="true" weight="duotone" />
         {t("back_home")}
       </Link>
     </>

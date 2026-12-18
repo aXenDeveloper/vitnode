@@ -1,3 +1,13 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  GearIcon,
+  ProhibitIcon,
+  SpinnerGapIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { useNow, useTranslations } from "use-intl";
@@ -13,14 +23,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { ArrowRightIcon } from "@/icons/arrow-right";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { ClockIcon } from "@/icons/clock";
-import { GearIcon } from "@/icons/gear";
-import { ProhibitIcon } from "@/icons/prohibit";
-import { SpinnerGapIcon } from "@/icons/spinner-gap";
-import { XCircleIcon } from "@/icons/x-circle";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
 
@@ -177,6 +179,7 @@ const Verdict = ({ summary }: { summary: AdminCronSummary }) => {
       <Icon
         aria-hidden="true"
         className={cn("mt-0.5 size-5 shrink-0", VERDICT_TONE[verdict])}
+        weight="duotone"
       />
       <div aria-live="polite" className="flex min-w-0 flex-col gap-1">
         <p className="font-medium text-balance">{title}</p>
@@ -213,6 +216,7 @@ const RunningJobs = ({
             <SpinnerGapIcon
               aria-hidden="true"
               className="text-primary size-4 shrink-0 motion-safe:animate-spin"
+              weight="duotone"
             />
             <span
               className="min-w-0 flex-1 truncate font-mono text-xs"
@@ -270,6 +274,7 @@ const FailedJobs = ({
             <XCircleIcon
               aria-hidden="true"
               className="text-destructive mt-0.5 size-4 shrink-0"
+              weight="duotone"
             />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex items-baseline gap-2">
@@ -364,7 +369,7 @@ export const BackgroundJobsWidget = () => {
       <Empty className="flex-1 p-0" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <GearIcon aria-hidden="true" />
+            <GearIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -376,7 +381,7 @@ export const BackgroundJobsWidget = () => {
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -401,12 +406,20 @@ export const BackgroundJobsWidget = () => {
         {summary.queue === null ? null : (
           <AdminLink className={LINK_CLASS} href={ADMIN_UNFINISHED_JOBS_HREF}>
             {t("unfinished_jobs")}
-            <ArrowRightIcon aria-hidden="true" className="size-4" />
+            <ArrowRightIcon
+              aria-hidden="true"
+              className="size-4"
+              weight="duotone"
+            />
           </AdminLink>
         )}
         <AdminLink className={LINK_CLASS} href={ADMIN_CRON_HREF}>
           {t("cron")}
-          <ArrowRightIcon aria-hidden="true" className="size-4" />
+          <ArrowRightIcon
+            aria-hidden="true"
+            className="size-4"
+            weight="duotone"
+          />
         </AdminLink>
       </div>
     </div>

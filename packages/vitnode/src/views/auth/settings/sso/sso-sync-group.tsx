@@ -1,10 +1,10 @@
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
 
 import type {
   SaveSsoPreferences,
@@ -49,7 +49,7 @@ const SyncNowButton = ({
       size="sm"
       variant="outline"
     >
-      <ArrowsClockwiseIcon aria-hidden="true" />
+      <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("sync.sync_now")}
     </Button>
   );

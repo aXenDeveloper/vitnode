@@ -1,4 +1,11 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import {
+  CaretLeftIcon,
+  CaretRightIcon,
+  MagnifyingGlassMinusIcon,
+  MagnifyingGlassPlusIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
@@ -9,11 +16,6 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
-import { CaretLeftIcon } from "@/icons/caret-left";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
-import { MagnifyingGlassPlusIcon } from "@/icons/magnifying-glass-plus";
-import { XIcon } from "@/icons/x";
 
 import type { LightboxItem } from "./types";
 
@@ -309,11 +311,13 @@ export const LightboxDialog = ({
                       <MagnifyingGlassMinusIcon
                         aria-hidden="true"
                         className="size-5"
+                        weight="duotone"
                       />
                     ) : (
                       <MagnifyingGlassPlusIcon
                         aria-hidden="true"
                         className="size-5"
+                        weight="duotone"
                       />
                     )}
                   </button>
@@ -321,7 +325,11 @@ export const LightboxDialog = ({
                     aria-label={tGlobal("close")}
                     className={CONTROL_CLASS_NAME}
                   >
-                    <XIcon aria-hidden="true" className="size-5" />
+                    <XIcon
+                      aria-hidden="true"
+                      className="size-5"
+                      weight="duotone"
+                    />
                   </DialogPrimitive.Close>
                 </div>
               </div>
@@ -343,7 +351,11 @@ export const LightboxDialog = ({
                       }}
                       type="button"
                     >
-                      <CaretLeftIcon aria-hidden="true" className="size-6" />
+                      <CaretLeftIcon
+                        aria-hidden="true"
+                        className="size-6"
+                        weight="duotone"
+                      />
                     </button>
                     {/* Flex keeps the rolling number on the text's line;
                         whitespace-pre keeps the space before "of". */}
@@ -378,7 +390,11 @@ export const LightboxDialog = ({
                       }}
                       type="button"
                     >
-                      <CaretRightIcon aria-hidden="true" className="size-6" />
+                      <CaretRightIcon
+                        aria-hidden="true"
+                        className="size-6"
+                        weight="duotone"
+                      />
                     </button>
                   </div>
                 ) : null}

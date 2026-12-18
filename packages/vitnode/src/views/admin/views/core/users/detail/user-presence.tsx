@@ -1,5 +1,6 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
+import { EyeIcon, EyeSlashIcon, PulseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
@@ -9,9 +10,6 @@ import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserPresenceStatus } from "@/components/user-presence-status";
-import { EyeIcon } from "@/icons/eye";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { PulseIcon } from "@/icons/pulse";
 
 import { adminUserPresenceQueryOptions } from "./user-presence-query";
 import { DetailFrame, DetailRow } from "./user-profile-cards";
@@ -53,12 +51,12 @@ export const UserPresenceCardContent = ({
       <DetailRow label={t("visibility")}>
         {presence.isHidden ? (
           <Badge variant="warning">
-            <EyeSlashIcon />
+            <EyeSlashIcon aria-hidden weight="duotone" />
             {t("hiddenFromPublic")}
           </Badge>
         ) : (
           <Badge variant="secondary">
-            <EyeIcon />
+            <EyeIcon aria-hidden weight="duotone" />
             {t("visible")}
           </Badge>
         )}

@@ -1,3 +1,9 @@
+import {
+  CpuIcon,
+  GaugeIcon,
+  GearSixIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
@@ -27,10 +33,6 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { CpuIcon } from "@/icons/cpu";
-import { GaugeIcon } from "@/icons/gauge";
-import { GearSixIcon } from "@/icons/gear-six";
-import { WarningIcon } from "@/icons/warning";
 import {
   type AiActionTranslate,
   withTranslatedAiActionText,
@@ -77,7 +79,7 @@ const EditAiActionAction = ({
             />
           }
         >
-          <GearSixIcon />
+          <GearSixIcon aria-hidden weight="duotone" />
         </SheetTrigger>
       </TooltipWithContent>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
@@ -165,19 +167,19 @@ const AiActionMeta = ({
     <div className="flex flex-wrap items-center gap-1.5">
       {canRun ? null : (
         <Badge variant="destructive">
-          <WarningIcon aria-hidden />
+          <WarningIcon aria-hidden weight="duotone" />
           {t("no_compatible")}
         </Badge>
       )}
       {modelId === null ? null : (
         <Badge variant="secondary">
-          <CpuIcon aria-hidden />
+          <CpuIcon aria-hidden weight="duotone" />
           {models.find(model => model.id === modelId)?.name ?? modelId}
         </Badge>
       )}
       {dailyLimit === null ? null : (
         <Badge variant="secondary">
-          <GaugeIcon aria-hidden />
+          <GaugeIcon aria-hidden weight="duotone" />
           {t("daily_limit", { count: dailyLimit })}
         </Badge>
       )}

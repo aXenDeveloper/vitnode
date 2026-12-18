@@ -1,10 +1,12 @@
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
+import {
+  BookOpenIcon,
+  ChatsIcon,
+  NewspaperIcon,
+  ShoppingBagIcon,
+} from '@phosphor-icons/react/ssr'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { BookOpenIcon } from '@vitnode/core/icons/book-open'
-import { ChatsIcon } from '@vitnode/core/icons/chats'
-import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
-import { ShoppingBagIcon } from '@vitnode/core/icons/shopping-bag'
 import { cn } from 'cn'
 import React from 'react'
 
@@ -69,7 +71,7 @@ const PluginRow = ({
             : 'bg-muted text-muted-foreground',
         )}
       >
-        <plugin.Icon className="size-4" />
+        <plugin.Icon aria-hidden className="size-4" weight="duotone" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span

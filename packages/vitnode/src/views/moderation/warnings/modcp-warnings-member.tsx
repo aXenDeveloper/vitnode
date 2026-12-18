@@ -1,4 +1,14 @@
 import {
+  ArrowClockwiseIcon,
+  ArrowRightIcon,
+  ArrowSquareOutIcon,
+  ShieldWarningIcon,
+  UserIcon,
+  UserMinusIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useQuery,
   useQueryClient,
@@ -29,14 +39,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { userProfileHref } from "@/components/user-format";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { ArrowRightIcon } from "@/icons/arrow-right";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { ShieldWarningIcon } from "@/icons/shield-warning";
-import { UserIcon } from "@/icons/user";
-import { UserMinusIcon } from "@/icons/user-minus";
-import { WarningIcon } from "@/icons/warning";
-import { XIcon } from "@/icons/x";
 import { REVEAL_EXIT_TRANSITION, REVEAL_TRANSITION } from "@/lib/motion";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
@@ -122,7 +124,11 @@ export const MemberFilter = () => {
           </span>
         ) : (
           <span className="text-muted-foreground flex items-center gap-2 truncate">
-            <UserIcon aria-hidden="true" className="size-4 shrink-0" />
+            <UserIcon
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
             {t("list.member")}
           </span>
         )
@@ -155,7 +161,7 @@ export const WarnMemberButton = () => {
         }}
         variant="destructive"
       >
-        <WarningIcon aria-hidden="true" />
+        <WarningIcon aria-hidden="true" weight="duotone" />
         {t("button_member")}
       </Button>
       <Dialog onOpenChange={setPicking} open={picking}>
@@ -186,7 +192,7 @@ export const WarnMemberButton = () => {
                 <>
                   {fields.userId}
                   <AutoFormSubmitButton className="w-full">
-                    <ArrowRightIcon aria-hidden="true" />
+                    <ArrowRightIcon aria-hidden="true" weight="duotone" />
                     {t("pick.continue")}
                   </AutoFormSubmitButton>
                 </>
@@ -223,7 +229,7 @@ const WarnThisMember = ({ standing }: { standing: ModcpMemberStanding }) => {
         size="sm"
         variant="destructive"
       >
-        <WarningIcon aria-hidden="true" />
+        <WarningIcon aria-hidden="true" weight="duotone" />
         {t("button_member")}
       </Button>
       <WarnDialog
@@ -248,7 +254,7 @@ const ClearMemberButton = () => {
       size="icon-sm"
       variant="ghost"
     >
-      <XIcon aria-hidden="true" />
+      <XIcon aria-hidden="true" weight="duotone" />
     </Button>
   );
 };
@@ -295,6 +301,7 @@ const SuspensionNotice = ({ standing }: { standing: ModcpMemberStanding }) => {
               <ShieldWarningIcon
                 aria-hidden="true"
                 className="text-destructive mt-0.5 size-4 shrink-0"
+                weight="duotone"
               />
               <span>
                 <span className="text-foreground font-medium">
@@ -341,6 +348,7 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
           <UserMinusIcon
             aria-hidden="true"
             className="mt-0.5 size-4 shrink-0"
+            weight="duotone"
           />
           <span>
             <span className="text-foreground font-medium">
@@ -356,7 +364,7 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {tGlobal("errors.try_again")}
           </Button>
           <ClearMemberButton />
@@ -423,7 +431,7 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             className={buttonVariants({ size: "sm", variant: "outline" })}
             to={userProfileHref(data.user.nameCode)}
           >
-            <ArrowSquareOutIcon aria-hidden="true" />
+            <ArrowSquareOutIcon aria-hidden="true" weight="duotone" />
             {t("member.profile")}
           </Link>
           <WarnThisMember standing={data} />

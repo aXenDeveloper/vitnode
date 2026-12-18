@@ -1,11 +1,10 @@
+import { EnvelopeSimpleOpenIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { EnvelopeSimpleOpenIcon } from "@/icons/envelope-simple-open";
-import { HouseIcon } from "@/icons/house";
 import { staggeredEnter } from "@/lib/motion";
 
 import { DeletionCountdown } from "../../deletion-countdown";
@@ -53,7 +52,7 @@ export const DeletionScheduledDialog = ({
               size="sm"
               variant="link"
             >
-              <HouseIcon aria-hidden />
+              <HouseIcon aria-hidden weight="duotone" />
               {t("done_action")}
             </Button>
           }
@@ -61,6 +60,7 @@ export const DeletionScheduledDialog = ({
             <EnvelopeSimpleOpenIcon
               aria-hidden
               className="text-success size-10"
+              weight="duotone"
             />
           }
           title={t("success")}

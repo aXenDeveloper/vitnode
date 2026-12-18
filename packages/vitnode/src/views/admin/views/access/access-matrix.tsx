@@ -7,6 +7,11 @@ import type {
   ContentAccessAdminRole,
 } from "@vitnode/api/content/access/schemas";
 
+import {
+  CaretRightIcon,
+  LockIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react/ssr";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { cn } from "cn";
 import React from "react";
@@ -27,9 +32,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { LockIcon } from "@/icons/lock";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 
 import type { ContentAccessMatrixRow } from "./matrix";
 
@@ -68,7 +70,7 @@ const BlockedLock = ({ desc, title }: { desc: string; title: string }) => (
           className="text-warn hover:bg-warn/10 focus-visible:ring-ring/50 relative flex size-6 items-center justify-center rounded-md transition-colors duration-150 outline-none after:absolute after:-inset-1 focus-visible:ring-3"
           type="button"
         >
-          <LockIcon aria-hidden="true" className="size-3.5" />
+          <LockIcon aria-hidden="true" className="size-3.5" weight="duotone" />
         </button>
       }
     />
@@ -328,6 +330,7 @@ export const ContentAccessMatrix = ({
                       "text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 motion-reduce:transition-none",
                       expanded && "rotate-90",
                     )}
+                    weight="duotone"
                   />
                   <span className="flex flex-col">
                     <span className="font-medium">
@@ -404,6 +407,7 @@ export const ContentAccessMatrix = ({
                   <MagnifyingGlassIcon
                     aria-hidden="true"
                     className="text-muted-foreground pointer-events-none absolute start-3 size-4"
+                    weight="duotone"
                   />
                   <Input
                     autoComplete="off"

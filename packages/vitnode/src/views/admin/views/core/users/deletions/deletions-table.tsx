@@ -1,3 +1,9 @@
+import {
+  CheckIcon,
+  SidebarIcon,
+  UserMinusIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import React from "react";
@@ -17,10 +23,6 @@ import {
 } from "@/components/ui/sheet";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { CheckIcon } from "@/icons/check";
-import { SidebarIcon } from "@/icons/sidebar";
-import { UserMinusIcon } from "@/icons/user-minus";
-import { XIcon } from "@/icons/x";
 
 import type { AccountDeletionActionsProps } from "./deletions-actions";
 import type { AccountDeletion, AccountDeletionsPage } from "./deletions-query";
@@ -81,7 +83,11 @@ const Step = ({
           tone === "next" && "border-border",
         )}
       >
-        {tone === "done" ? <CheckIcon /> : tone === "bad" ? <XIcon /> : null}
+        {tone === "done" ? (
+          <CheckIcon aria-hidden weight="duotone" />
+        ) : tone === "bad" ? (
+          <XIcon aria-hidden weight="duotone" />
+        ) : null}
       </span>
       <span className="bg-border w-0.5 flex-1 rounded-full group-last:hidden" />
     </span>
@@ -319,7 +325,7 @@ export const AccountDeletionsTable = ({
                   size="icon"
                   variant="ghost"
                 >
-                  <SidebarIcon />
+                  <SidebarIcon aria-hidden weight="duotone" />
                 </Button>
               </TooltipWithContent>
             ),
@@ -327,7 +333,7 @@ export const AccountDeletionsTable = ({
         ]}
         customNoResults={{
           description: t("empty.desc"),
-          icon: <UserMinusIcon />,
+          icon: <UserMinusIcon aria-hidden weight="duotone" />,
           title: t("empty.title"),
         }}
         edges={data.edges}

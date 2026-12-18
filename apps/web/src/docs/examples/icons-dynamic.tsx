@@ -1,3 +1,4 @@
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { DynamicIcon } from '@vitnode/core/components/ui/dynamic-icon'
 import { loadPhosphorIcon } from '@vitnode/core/components/ui/icon-registry'
@@ -7,7 +8,6 @@ import {
   InputGroupInput,
 } from '@vitnode/core/components/ui/input-group'
 import { Skeleton } from '@vitnode/core/components/ui/skeleton'
-import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
 import React from 'react'
 
 const SUGGESTIONS = ['rocket', 'shield-check', 'confetti', 'coffee'] as const
@@ -68,7 +68,7 @@ export default function IconsDynamic() {
           value={query}
         />
         <InputGroupAddon>
-          <MagnifyingGlassIcon />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>
       </InputGroup>
       <div className="flex flex-wrap justify-center gap-2">

@@ -1,6 +1,5 @@
+import { BrowserIcon } from "@phosphor-icons/react/ssr";
 import { heroBlockSchema } from "@vitnode/api/blocks/built-in/hero";
-
-import { BrowserIcon } from "@/icons/browser";
 
 import type { BlockComponentProps, BlockData } from "../types";
 

@@ -1,5 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { DotsSixVerticalIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import React from "react";
@@ -9,7 +10,6 @@ import type { DataTableRowId } from "@/components/table/data-table-content";
 
 import { ReorderProviderDataTable } from "@/components/table/reorder";
 import { Button } from "@/components/ui/button";
-import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
 
 import type { AdminPromotionRule } from "./role-promotions-api";
 
@@ -69,7 +69,7 @@ const SortableRule = ({
           {...attributes}
           {...listeners}
         >
-          <DotsSixVerticalIcon aria-hidden="true" />
+          <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
         </Button>,
       )}
     </li>

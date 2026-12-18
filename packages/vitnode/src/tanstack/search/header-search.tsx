@@ -1,3 +1,4 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import React from "react";
@@ -11,7 +12,6 @@ import {
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { PendingDialog } from "@/components/ui/pending-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 
 import type { HeaderSearchDialog } from "./header-search-dialog";
 
@@ -33,6 +33,7 @@ const HeaderSearchSkeleton = () => {
         <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"
+          weight="duotone"
         />
         <span className="text-muted-foreground flex-1 truncate text-lg sm:text-xl">
           {t("search_placeholder")}
@@ -151,7 +152,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         size="icon"
         variant="ghost"
       >
-        <MagnifyingGlassIcon />
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
       </Button>
 
       <InputGroup
@@ -175,7 +176,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
           {t("search_placeholder")}
         </button>
         <InputGroupAddon>
-          <MagnifyingGlassIcon />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>
 
         {isApple !== undefined && (

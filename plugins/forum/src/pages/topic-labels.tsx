@@ -1,7 +1,6 @@
+import { LockIcon, PushPinIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@vitnode/core/components/ui/badge";
-import { LockIcon } from "@vitnode/core/icons/lock";
-import { PushPinIcon } from "@vitnode/core/icons/push-pin";
 import { useTranslations } from "use-intl";
 
 import { topicPinnedQueryOptions } from "./forum-queries";
@@ -32,13 +31,17 @@ export const TopicLabels = ({
           className="size-6 p-0 sm:size-7 md:size-8 [&>svg]:size-3.5! sm:[&>svg]:size-4! md:[&>svg]:size-4.5!"
           title={t("pinned_badge")}
         >
-          <PushPinIcon aria-hidden="true" />
+          <PushPinIcon aria-hidden="true" weight="duotone" />
           <span className="sr-only">{t("pinned_badge")}</span>
         </Badge>
       ) : null}
       {closed ? (
         <span className="text-muted-foreground flex" title={t("closed_badge")}>
-          <LockIcon aria-hidden="true" className="size-5 sm:size-6 md:size-7" />
+          <LockIcon
+            aria-hidden="true"
+            className="size-5 sm:size-6 md:size-7"
+            weight="duotone"
+          />
           <span className="sr-only">{t("closed_badge")}</span>
         </span>
       ) : null}

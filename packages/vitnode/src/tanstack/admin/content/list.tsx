@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import React from "react";
@@ -24,7 +25,6 @@ import {
   contentEditHref,
 } from "@/content/index";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
 import { contentLabelsFrom } from "@/views/admin/views/content/content-labels";
 import { contentBulkActions } from "@/views/admin/views/content/table/bulk-actions-model";
 import {
@@ -238,7 +238,7 @@ const ContentListTable = ({
                 size="sm"
                 variant="outline"
               >
-                <ArrowClockwiseIcon aria-hidden="true" />
+                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                 {t("list_refresh.retry")}
               </Button>
             </div>

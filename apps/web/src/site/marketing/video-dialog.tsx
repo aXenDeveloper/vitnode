@@ -1,4 +1,4 @@
-import { XIcon } from '@vitnode/core/icons/x'
+import { XIcon } from '@phosphor-icons/react/ssr'
 import { cn } from 'cn'
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from 'react'
 
@@ -135,7 +135,7 @@ export const VideoDialog = ({
           onClick={close}
           type="button"
         >
-          <XIcon aria-hidden size={20} />
+          <XIcon aria-hidden size={20} weight="duotone" />
         </button>
       </div>
       {children}

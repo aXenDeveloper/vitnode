@@ -1,7 +1,9 @@
+import {
+  DeviceMobileIcon as SmartphoneIcon,
+  MonitorIcon,
+} from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { useIsMobile } from '@vitnode/core/hooks/use-mobile'
-import { DeviceMobileIcon as SmartphoneIcon } from '@vitnode/core/icons/device-mobile'
-import { MonitorIcon } from '@vitnode/core/icons/monitor'
 
 export default function HookUseMobileDemo() {
   const isMobile = useIsMobile()
@@ -10,7 +12,7 @@ export default function HookUseMobileDemo() {
   return (
     <div className="not-prose flex w-full flex-col items-center gap-4 text-center">
       <div className="bg-muted text-foreground flex size-16 items-center justify-center rounded-full">
-        <Icon aria-hidden className="size-8" />
+        <Icon aria-hidden className="size-8" weight="duotone" />
       </div>
       <div className="flex items-center gap-2">
         <code className="text-sm">useIsMobile()</code>

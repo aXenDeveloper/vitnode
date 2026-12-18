@@ -1,5 +1,5 @@
+import { BellIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { BellIcon } from '@vitnode/core/icons/bell'
 import { cn } from 'cn'
 import React from 'react'
 
@@ -32,7 +32,8 @@ const Panel = ({ className }: { className: string }) => (
       className,
     )}
   >
-    <BellIcon aria-hidden className="text-primary size-4" />3 new replies
+    <BellIcon aria-hidden className="text-primary size-4" weight="duotone" />3
+    new replies
   </div>
 )
 

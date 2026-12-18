@@ -1,11 +1,10 @@
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "use-intl";
-
-import { XIcon } from "@/icons/x";
 
 import type { DataTableRowId } from "./data-table-content";
 import type { RowMotionDataTable } from "./row-motion";
@@ -264,7 +263,7 @@ export function BulkActionsDataTable({
                   size="icon-sm"
                   variant="ghost"
                 >
-                  <XIcon />
+                  <XIcon aria-hidden weight="duotone" />
                 </Button>
               </TooltipWithContent>
             </div>

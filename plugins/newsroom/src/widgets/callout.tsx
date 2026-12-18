@@ -1,6 +1,6 @@
 import type { WidgetComponentProps, WidgetData } from "@vitnode/core/widgets";
 
-import { InfoIcon } from "@vitnode/core/icons/info";
+import { InfoIcon } from "@phosphor-icons/react/ssr";
 import { defineWidget } from "@vitnode/core/widgets";
 
 import { calloutSchema } from "./callout.schema";

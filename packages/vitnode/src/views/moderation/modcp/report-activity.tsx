@@ -1,6 +1,21 @@
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
 
 import {
+  ArrowCounterClockwiseIcon,
+  ChatIcon,
+  CheckCircleIcon,
+  DotsThreeIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  FlagIcon,
+  FlowArrowIcon,
+  PencilIcon,
+  TrashIcon,
+  UserCheckIcon,
+  UserMinusIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   isRichTextDocument,
   isRichTextEmpty,
 } from "@vitnode/api/content/rich-text/document";
@@ -32,19 +47,6 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
-import { ChatIcon } from "@/icons/chat";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { DotsThreeIcon } from "@/icons/dots-three";
-import { EyeIcon } from "@/icons/eye";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { FlagIcon } from "@/icons/flag";
-import { FlowArrowIcon } from "@/icons/flow-arrow";
-import { PencilIcon } from "@/icons/pencil";
-import { TrashIcon } from "@/icons/trash";
-import { UserCheckIcon } from "@/icons/user-check";
-import { UserMinusIcon } from "@/icons/user-minus";
-import { WarningIcon } from "@/icons/warning";
 
 import type { ModcpReportDetail } from "./modcp-query";
 import type { ReportPerson, ToneName } from "./report-tone";
@@ -66,7 +68,10 @@ type ReportEvent = ModcpReportDetail["events"][number];
 
 const EVENT_STYLE: Record<
   ReportEvent["type"],
-  { icon: React.ComponentType<{ className?: string }>; tone: ToneName }
+  {
+    icon: React.ComponentType<{ className?: string; weight?: "duotone" }>;
+    tone: ToneName;
+  }
 > = {
   action: { icon: EyeSlashIcon, tone: "destructive" },
   assigned: { icon: UserCheckIcon, tone: "info" },
@@ -220,7 +225,7 @@ const SystemAvatar = () => (
     aria-hidden
     className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full"
   >
-    <FlowArrowIcon className="size-4" />
+    <FlowArrowIcon aria-hidden className="size-4" weight="duotone" />
   </span>
 );
 
@@ -347,12 +352,12 @@ const NoteActions = ({
             />
           }
         >
-          <DotsThreeIcon aria-hidden />
+          <DotsThreeIcon aria-hidden weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">
           {event.canEdit ? (
             <DropdownMenuItem onClick={onEdit}>
-              <PencilIcon aria-hidden />
+              <PencilIcon aria-hidden weight="duotone" />
               {t("edit")}
             </DropdownMenuItem>
           ) : null}
@@ -363,7 +368,7 @@ const NoteActions = ({
               }}
               variant="destructive"
             >
-              <TrashIcon aria-hidden />
+              <TrashIcon aria-hidden weight="duotone" />
               {t("delete")}
             </DropdownMenuItem>
           ) : null}
@@ -422,7 +427,7 @@ const ActivityItem = ({
               TONE_SURFACE[tone],
             )}
           >
-            <Icon aria-hidden className="size-2.5" />
+            <Icon aria-hidden className="size-2.5" weight="duotone" />
           </span>
         </span>
       </span>

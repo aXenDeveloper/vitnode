@@ -1,3 +1,4 @@
+import { FileTextIcon, GlobeIcon, LinkIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
@@ -16,9 +17,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { FileTextIcon } from '@vitnode/core/icons/file-text'
-import { GlobeIcon } from '@vitnode/core/icons/globe'
-import { LinkIcon } from '@vitnode/core/icons/link'
 
 export default function FrameActionsExample() {
   return (
@@ -35,7 +33,7 @@ export default function FrameActionsExample() {
       <FramePanel render={<ul />}>
         <Item render={<li />}>
           <ItemMedia aria-hidden variant="tile">
-            <GlobeIcon />
+            <GlobeIcon aria-hidden weight="duotone" />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>
@@ -53,7 +51,7 @@ export default function FrameActionsExample() {
         </Item>
         <Item render={<li />}>
           <ItemMedia aria-hidden variant="tile">
-            <LinkIcon />
+            <LinkIcon aria-hidden weight="duotone" />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>
@@ -71,7 +69,7 @@ export default function FrameActionsExample() {
         </Item>
         <Item render={<li />}>
           <ItemMedia aria-hidden variant="tile">
-            <FileTextIcon />
+            <FileTextIcon aria-hidden weight="duotone" />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>

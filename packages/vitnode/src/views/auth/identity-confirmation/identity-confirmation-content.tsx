@@ -1,3 +1,4 @@
+import { KeyIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -17,8 +18,6 @@ import { AlertReveal } from "@/components/ui/alert-reveal";
 import { Button } from "@/components/ui/button";
 import { DialogCancel } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
-import { KeyIcon } from "@/icons/key";
-import { ShieldCheckIcon } from "@/icons/shield-check";
 
 import type { MfaCodeKind } from "../mfa-code/mfa-code";
 import type {
@@ -229,7 +228,7 @@ export const IdentityConfirmationContent = ({
                   className="w-full"
                   disabled={isPasskeyPending}
                 >
-                  <ShieldCheckIcon aria-hidden />
+                  <ShieldCheckIcon aria-hidden weight="duotone" />
                   {t("submit")}
                 </AutoFormSubmitButton>
                 {methods.includes("passkey") && isPasskeySupported ? (
@@ -241,7 +240,7 @@ export const IdentityConfirmationContent = ({
                     type="button"
                     variant="outline"
                   >
-                    <KeyIcon aria-hidden="true" />
+                    <KeyIcon aria-hidden="true" weight="duotone" />
                     {t("use_passkey")}
                   </Button>
                 ) : null}

@@ -1,11 +1,10 @@
+import { PushPinIcon, PushPinSlashIcon } from '@phosphor-icons/react/ssr'
 import {
   ActionSwapIcon,
   ActionSwapText,
 } from '@vitnode/core/components/ui/action-swap'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Card } from '@vitnode/core/components/ui/card'
-import { PushPinIcon } from '@vitnode/core/icons/push-pin'
-import { PushPinSlashIcon } from '@vitnode/core/icons/push-pin-slash'
 import React from 'react'
 
 export default function ActionSwapComposedExample() {
@@ -27,7 +26,11 @@ export default function ActionSwapComposedExample() {
         variant="outline"
       >
         <ActionSwapIcon value={pinned ? 'unpin' : 'pin'}>
-          {pinned ? <PushPinSlashIcon /> : <PushPinIcon />}
+          {pinned ? (
+            <PushPinSlashIcon aria-hidden weight="duotone" />
+          ) : (
+            <PushPinIcon aria-hidden weight="duotone" />
+          )}
         </ActionSwapIcon>
         <ActionSwapText value={pinned ? 'unpin' : 'pin'}>
           {pinned ? 'Unpin topic' : 'Pin topic'}

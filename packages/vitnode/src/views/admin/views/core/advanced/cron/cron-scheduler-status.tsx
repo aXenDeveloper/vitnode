@@ -1,10 +1,12 @@
+import {
+  CheckCircleIcon,
+  WarningIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { WarningIcon } from "@/icons/warning";
-import { XCircleIcon } from "@/icons/x-circle";
 import { DOCS_URLS } from "@/lib/docs-links";
 
 import type { CronHealth } from "./cron-query";
@@ -128,7 +130,7 @@ export const CronSchedulerStatus = ({ health }: { health: CronHealth }) => {
             STATE_TONE[state],
           )}
         >
-          <Icon aria-hidden />
+          <Icon aria-hidden weight="duotone" />
         </span>
 
         <div className="flex min-w-0 flex-col gap-1">

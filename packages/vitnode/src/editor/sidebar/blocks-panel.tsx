@@ -1,5 +1,12 @@
 import type { ReactElement } from "react";
 
+import {
+  ColumnsIcon,
+  CrosshairIcon,
+  DotsSixVerticalIcon,
+  MagnifyingGlassIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -11,11 +18,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ColumnsIcon } from "@/icons/columns";
-import { CrosshairIcon } from "@/icons/crosshair";
-import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
-import { XIcon } from "@/icons/x";
 
 import type {
   AreaCatalogEntry,
@@ -52,6 +54,7 @@ const DragHint = (): ReactElement => (
   <DotsSixVerticalIcon
     aria-hidden="true"
     className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity duration-150 group-focus-visible/entry:opacity-100 group-enabled/entry:group-hover/entry:opacity-100"
+    weight="duotone"
   />
 );
 
@@ -113,7 +116,10 @@ const AreaCatalogItem = ({
       ref={setNodeRef}
       type="button"
     >
-      <BlockCatalogEntryCard entry={area} icon={<ColumnsIcon />} />
+      <BlockCatalogEntryCard
+        entry={area}
+        icon={<ColumnsIcon aria-hidden weight="duotone" />}
+      />
       <DragHint />
     </button>
   );
@@ -128,7 +134,11 @@ const InsertTargetChip = (): null | ReactElement => {
 
   return (
     <div className="bg-primary/10 text-primary animate-in fade-in slide-in-from-top-1 flex items-center gap-2 rounded-md py-1 ps-2.5 pe-1 duration-150 ease-out motion-reduce:animate-none">
-      <CrosshairIcon aria-hidden="true" className="size-3.5 shrink-0" />
+      <CrosshairIcon
+        aria-hidden="true"
+        className="size-3.5 shrink-0"
+        weight="duotone"
+      />
 
       <span className="min-w-0 flex-1 truncate text-xs leading-relaxed font-medium">
         {scope === "area"
@@ -145,7 +155,7 @@ const InsertTargetChip = (): null | ReactElement => {
         size="icon-xs"
         variant="ghost"
       >
-        <XIcon />
+        <XIcon aria-hidden weight="duotone" />
       </Button>
     </div>
   );
@@ -223,7 +233,7 @@ export const AvailableBlocksPanel = (): ReactElement => {
               value={query}
             />
             <InputGroupAddon>
-              <MagnifyingGlassIcon />
+              <MagnifyingGlassIcon aria-hidden weight="duotone" />
             </InputGroupAddon>
             {query.length > 0 && (
               <InputGroupAddon align="inline-end">
@@ -235,7 +245,7 @@ export const AvailableBlocksPanel = (): ReactElement => {
                   }}
                   size="icon-xs"
                 >
-                  <XIcon />
+                  <XIcon aria-hidden weight="duotone" />
                 </InputGroupButton>
               </InputGroupAddon>
             )}

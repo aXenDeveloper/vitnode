@@ -1,13 +1,15 @@
 import {
+  ChatIcon as MessageSquare,
+  CheckCircleIcon as CircleCheck,
+  InfoIcon as Info,
+  WarningCircleIcon as CircleAlert,
+  XCircleIcon as CircleX,
+} from '@phosphor-icons/react/ssr'
+import {
   Marker,
   MarkerContent,
   MarkerIcon,
 } from '@vitnode/core/components/ui/marker'
-import { ChatIcon as MessageSquare } from '@vitnode/core/icons/chat'
-import { CheckCircleIcon as CircleCheck } from '@vitnode/core/icons/check-circle'
-import { InfoIcon as Info } from '@vitnode/core/icons/info'
-import { WarningCircleIcon as CircleAlert } from '@vitnode/core/icons/warning-circle'
-import { XCircleIcon as CircleX } from '@vitnode/core/icons/x-circle'
 
 const tones = [
   {
@@ -27,7 +29,7 @@ export default function MarkerTonesExample() {
       {tones.map(({ tone, icon: Icon, text }) => (
         <Marker key={tone} tone={tone}>
           <MarkerIcon>
-            <Icon />
+            <Icon aria-hidden weight="duotone" />
           </MarkerIcon>
           <MarkerContent>{text}</MarkerContent>
         </Marker>

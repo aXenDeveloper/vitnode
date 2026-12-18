@@ -1,9 +1,9 @@
+import { CalendarDotsIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
 
 import { countdownParts } from "./countdown-parts";
 
@@ -112,6 +112,7 @@ export const SiteOpening = ({
         <CalendarDotsIcon
           aria-hidden="true"
           className="text-muted-foreground size-5 shrink-0"
+          weight="duotone"
         />
         <div className="flex flex-col gap-0.5">
           <p className="text-muted-foreground text-sm font-medium">
@@ -157,7 +158,11 @@ export const SiteOpening = ({
         </p>
       </div>
       <p className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-sm leading-relaxed">
-        <CalendarDotsIcon aria-hidden="true" className="size-4" />
+        <CalendarDotsIcon
+          aria-hidden="true"
+          className="size-4"
+          weight="duotone"
+        />
         <OpensAtDate opensAt={opensAt} />
       </p>
     </div>

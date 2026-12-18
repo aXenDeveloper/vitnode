@@ -1,3 +1,5 @@
+import type { SiteNavigationIconId } from "@vitnode/api/lib/site-navigation-display";
+
 import type { NavItemAction } from "@/lib/nav-items";
 import type {
   NavigationHeaderItemConfig,
@@ -12,10 +14,13 @@ export const HEADER_HREF = {
   home: "/",
 } as const;
 
+/** Keep published menu IDs lazy. Configured menus provide their own components. */
+export type HeaderNavIcon = NavigationIcon | SiteNavigationIconId;
+
 export interface HeaderNavChildItem {
   description?: string;
   href: string;
-  icon?: NavigationIcon;
+  icon?: HeaderNavIcon;
   id: string;
   isOpenInNewTab?: boolean;
   label: string;
@@ -28,7 +33,7 @@ export interface HeaderNavItem extends HeaderNavChildItem {
 /** A bottom-bar tab that opens a plugin's panel instead of a page. */
 export interface HeaderNavActionItem {
   action: NavItemAction;
-  icon?: NavigationIcon;
+  icon?: HeaderNavIcon;
   id: string;
   label: string;
 }

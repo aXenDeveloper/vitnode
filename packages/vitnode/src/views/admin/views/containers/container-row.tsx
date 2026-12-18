@@ -1,5 +1,21 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import {
+  ArrowBendDownRightIcon,
+  ArrowBendLeftUpIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CaretRightIcon,
+  DotsSixVerticalIcon,
+  DotsThreeIcon,
+  FolderIcon,
+  GlobeIcon,
+  LockIcon,
+  PencilIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
@@ -17,20 +33,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowBendDownRightIcon } from "@/icons/arrow-bend-down-right";
-import { ArrowBendLeftUpIcon } from "@/icons/arrow-bend-left-up";
-import { ArrowDownIcon } from "@/icons/arrow-down";
-import { ArrowUpIcon } from "@/icons/arrow-up";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
-import { DotsThreeIcon } from "@/icons/dots-three";
-import { FolderIcon } from "@/icons/folder";
-import { GlobeIcon } from "@/icons/globe";
-import { LockIcon } from "@/icons/lock";
-import { PencilIcon } from "@/icons/pencil";
-import { PlusIcon } from "@/icons/plus";
-import { ShieldCheckIcon } from "@/icons/shield-check";
-import { TrashIcon } from "@/icons/trash";
 
 import type { AdminContentContainer } from "./container-request";
 
@@ -88,7 +90,10 @@ const ContainerGlyph = ({
     className="text-muted-foreground flex shrink-0 items-center [&_svg]:size-4"
     style={tint ? { color: tint } : undefined}
   >
-    <ContainerIcon fallback={<>{icon ?? <FolderIcon />}</>} value={glyph} />
+    <ContainerIcon
+      fallback={<>{icon ?? <FolderIcon aria-hidden weight="duotone" />}</>}
+      value={glyph}
+    />
   </span>
 );
 
@@ -116,7 +121,7 @@ const ContainerRowMenu = (props: ContainerRowMenuProps) => {
           />
         }
       >
-        <DotsThreeIcon />
+        <DotsThreeIcon aria-hidden weight="duotone" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56">
@@ -157,7 +162,7 @@ const ContainerRowMenuItems = ({
               <a href={publicHref} rel="noopener noreferrer" target="_blank" />
             }
           >
-            <GlobeIcon />
+            <GlobeIcon aria-hidden weight="duotone" />
             {t("viewOnSite")}
             <NewTabIndicator />
           </DropdownMenuItem>
@@ -175,7 +180,7 @@ const ContainerRowMenuItems = ({
             actions.onEdit(id);
           }}
         >
-          <PencilIcon />
+          <PencilIcon aria-hidden weight="duotone" />
           {t("edit")}
         </DropdownMenuItem>
       ) : null}
@@ -185,7 +190,7 @@ const ContainerRowMenuItems = ({
             onPolicies(id);
           }}
         >
-          <ShieldCheckIcon />
+          <ShieldCheckIcon aria-hidden weight="duotone" />
           {tPolicies("action")}
         </DropdownMenuItem>
       ) : null}
@@ -195,7 +200,7 @@ const ContainerRowMenuItems = ({
             onAccess(id);
           }}
         >
-          <LockIcon />
+          <LockIcon aria-hidden weight="duotone" />
           {tAccess("action")}
         </DropdownMenuItem>
       ) : null}
@@ -205,7 +210,7 @@ const ContainerRowMenuItems = ({
             actions.onAddChild(id);
           }}
         >
-          <PlusIcon />
+          <PlusIcon aria-hidden weight="duotone" />
           {t("addChild")}
         </DropdownMenuItem>
       ) : null}
@@ -223,7 +228,7 @@ const ContainerRowMenuItems = ({
                   actions.onShift(id, -1);
                 }}
               >
-                <ArrowUpIcon />
+                <ArrowUpIcon aria-hidden weight="duotone" />
                 {t("moveUp")}
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -232,7 +237,7 @@ const ContainerRowMenuItems = ({
                   actions.onShift(id, 1);
                 }}
               >
-                <ArrowDownIcon />
+                <ArrowDownIcon aria-hidden weight="duotone" />
                 {t("moveDown")}
               </DropdownMenuItem>
             </>
@@ -243,14 +248,14 @@ const ContainerRowMenuItems = ({
                 actions.onMoveToRoot(id);
               }}
             >
-              <ArrowBendLeftUpIcon />
+              <ArrowBendLeftUpIcon aria-hidden weight="duotone" />
               {t("moveToTop")}
             </DropdownMenuItem>
           ) : null}
           {moves.parents.length > 0 ? (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <ArrowBendDownRightIcon />
+                <ArrowBendDownRightIcon aria-hidden weight="duotone" />
                 {t("moveInside")}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
@@ -282,7 +287,7 @@ const ContainerRowMenuItems = ({
             }}
             variant="destructive"
           >
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("delete")}
           </DropdownMenuItem>
         </>
@@ -324,10 +329,12 @@ const ContainerRowExpander = ({
       variant="ghost"
     >
       <CaretRightIcon
+        aria-hidden
         className={cn(
           "transition-transform duration-150 motion-reduce:transition-none",
           !isCollapsed && "rotate-90",
         )}
+        weight="duotone"
       />
     </Button>
   );
@@ -445,7 +452,7 @@ export const SortableContainerRow = ({
             {...attributes}
             {...listeners}
           >
-            <DotsSixVerticalIcon />
+            <DotsSixVerticalIcon aria-hidden weight="duotone" />
           </Button>
         ) : null}
 
@@ -528,7 +535,7 @@ export const ContainerDragChip = ({
         aria-hidden
         className="text-muted-foreground flex size-8 shrink-0 items-center justify-center pointer-coarse:size-10"
       >
-        <DotsSixVerticalIcon className="size-4" />
+        <DotsSixVerticalIcon aria-hidden className="size-4" weight="duotone" />
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2.5 px-1.5">
         <ContainerGlyph

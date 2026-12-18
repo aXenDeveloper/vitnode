@@ -1,5 +1,5 @@
+import { FloppyDiskIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { FloppyDiskIcon } from '@vitnode/core/icons/floppy-disk'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -19,7 +19,7 @@ export default function ButtonLoading() {
   return (
     <div className="not-prose flex flex-wrap items-center justify-center gap-3">
       <Button isLoading={isLoading} onClick={save}>
-        <FloppyDiskIcon />
+        <FloppyDiskIcon aria-hidden weight="duotone" />
         Save changes
       </Button>
       <Button isLoading variant="outline">

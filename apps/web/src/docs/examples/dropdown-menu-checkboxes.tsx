@@ -1,3 +1,4 @@
+import { SlidersHorizontalIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   DropdownMenu,
@@ -10,7 +11,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
-import { SlidersHorizontalIcon } from '@vitnode/core/icons/sliders-horizontal'
 import React from 'react'
 
 export default function DropdownMenuCheckboxesExample() {
@@ -23,7 +23,7 @@ export default function DropdownMenuCheckboxesExample() {
       <DropdownMenuTrigger
         render={
           <Button variant="outline">
-            <SlidersHorizontalIcon />
+            <SlidersHorizontalIcon aria-hidden weight="duotone" />
             View
           </Button>
         }

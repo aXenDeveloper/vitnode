@@ -1,4 +1,9 @@
 import { useDraggable } from "@dnd-kit/core";
+import {
+  DotsSixVerticalIcon,
+  DotsThreeIcon,
+  FlagIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
@@ -13,9 +18,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
-import { DotsThreeIcon } from "@/icons/dots-three";
-import { FlagIcon } from "@/icons/flag";
 import { ReportReasonLabel } from "@/views/moderation/report-reason-label";
 
 import type { ModcpBoardReport, ModcpBoardStatus } from "../modcp-query";
@@ -82,7 +84,7 @@ const CardMenu = ({
             />
           }
         >
-          <DotsThreeIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuLabel>{t("detail.status.move_to")}</DropdownMenuLabel>
@@ -205,7 +207,11 @@ export const BoardCard = ({
             ref={setActivatorNodeRef}
             type="button"
           >
-            <DotsSixVerticalIcon aria-hidden="true" className="size-4" />
+            <DotsSixVerticalIcon
+              aria-hidden="true"
+              className="size-4"
+              weight="duotone"
+            />
           </button>
         }
         onMove={onMove}

@@ -1,6 +1,11 @@
 import type { Editor, ReactNodeViewProps } from "@tiptap/react";
 
 import {
+  ImageIcon,
+  SlidersHorizontalIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   EDITOR_IMAGE_MAX_ALT_LENGTH,
   EDITOR_IMAGE_MIME_TYPES,
   EDITOR_IMAGE_MIN_WIDTH,
@@ -32,9 +37,6 @@ import {
   slidingIndicatorTransitionClassName,
   useSlidingIndicator,
 } from "@/hooks/use-sliding-indicator";
-import { ImageIcon } from "@/icons/image";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
-import { TrashIcon } from "@/icons/trash";
 
 import { replaceEditorImageFile } from "../uploads/flow";
 import { useEditorUploadRuntime } from "../uploads/runtime";
@@ -200,7 +202,7 @@ export const EditorImageSettings = ({
           />
         }
       >
-        <SlidersHorizontalIcon />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
       </PopoverTrigger>
 
       <PopoverContent
@@ -279,7 +281,7 @@ export const EditorImageSettings = ({
                 size="sm"
                 variant="outline"
               >
-                <ImageIcon />
+                <ImageIcon aria-hidden weight="duotone" />
                 {t("replace")}
               </Button>
               <input
@@ -311,7 +313,7 @@ export const EditorImageSettings = ({
             size="sm"
             variant="ghost"
           >
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("remove")}
           </Button>
         </div>

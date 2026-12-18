@@ -1,5 +1,10 @@
 import type { ReactElement } from "react";
 
+import {
+  FileTextIcon,
+  FloppyDiskIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import {
@@ -14,9 +19,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { FileTextIcon } from "@/icons/file-text";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
-import { SignOutIcon } from "@/icons/sign-out";
 
 import type { VisualEditorSaveStatus } from "../context";
 
@@ -50,13 +52,13 @@ export const LeaveConfirmDialog = ({
               onClick={onConfirm}
               variant="destructive"
             >
-              <SignOutIcon aria-hidden />
+              <SignOutIcon aria-hidden weight="duotone" />
               {t("leave.confirm")}
             </AlertDialogAction>
 
             {onSave ? (
               <Button disabled={saving} isLoading={saving} onClick={onSave}>
-                <FloppyDiskIcon aria-hidden />
+                <FloppyDiskIcon aria-hidden weight="duotone" />
                 {t("leave.save")}
               </Button>
             ) : null}
@@ -65,7 +67,7 @@ export const LeaveConfirmDialog = ({
       >
         <AlertDialogHeader>
           <AlertDialogMedia aria-hidden>
-            <FileTextIcon />
+            <FileTextIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
           <AlertDialogTitle>
             {onSave ? t("leave.choice_title") : t("leave.title")}

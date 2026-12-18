@@ -1,10 +1,9 @@
+import { CalendarIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { useIsMobile } from "@/hooks/use-mobile";
-import { CalendarIcon } from "@/icons/calendar";
-import { CaretDownIcon } from "@/icons/caret-down";
 
 import { Button } from "./button";
 import { Calendar, type DateRange, type Matcher } from "./calendar";
@@ -128,9 +127,17 @@ const DateRangePicker = <TKey extends string>({
           />
         }
       >
-        <CalendarIcon className="text-muted-foreground" />
+        <CalendarIcon
+          aria-hidden
+          className="text-muted-foreground"
+          weight="duotone"
+        />
         <span className="truncate">{presetLabel ?? describe(value)}</span>
-        <CaretDownIcon className="text-muted-foreground ms-auto" />
+        <CaretDownIcon
+          aria-hidden
+          className="text-muted-foreground ms-auto"
+          weight="duotone"
+        />
       </PopoverTrigger>
 
       <PopoverContent align={align} className="w-min gap-0 p-0">

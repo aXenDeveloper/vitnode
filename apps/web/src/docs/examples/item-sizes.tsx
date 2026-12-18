@@ -1,3 +1,4 @@
+import { TrayIcon as Inbox } from '@phosphor-icons/react/ssr'
 import {
   Item,
   ItemContent,
@@ -5,7 +6,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { TrayIcon as Inbox } from '@vitnode/core/icons/tray'
 
 const sizes = [
   { size: 'default', title: 'Default size' },
@@ -19,7 +19,7 @@ export default function ItemSizesExample() {
       {sizes.map((item) => (
         <Item key={item.size} size={item.size} variant="outline">
           <ItemMedia variant="icon">
-            <Inbox />
+            <Inbox aria-hidden weight="duotone" />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>{item.title}</ItemTitle>

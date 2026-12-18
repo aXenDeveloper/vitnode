@@ -1,3 +1,4 @@
+import { HourglassIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -7,7 +8,6 @@ import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-
 
 import { RoleFormat } from "@/components/role-format";
 import { Skeleton } from "@/components/ui/skeleton";
-import { HourglassIcon } from "@/icons/hourglass";
 
 import type {
   AdminRoleGrantInput,

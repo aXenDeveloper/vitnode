@@ -1,10 +1,10 @@
+import { BookmarkIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import { BookmarkIcon } from '@vitnode/core/icons/bookmark'
 
 export default function TooltipDemo() {
   return (
@@ -12,7 +12,7 @@ export default function TooltipDemo() {
       <TooltipTrigger
         render={
           <Button aria-label="Bookmark thread" size="icon" variant="outline">
-            <BookmarkIcon />
+            <BookmarkIcon aria-hidden weight="duotone" />
           </Button>
         }
       />

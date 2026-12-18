@@ -1,3 +1,5 @@
+import { BracketsCurlyIcon } from "@phosphor-icons/react/ssr";
+
 import { Badge } from "@/components/ui/badge";
 import {
   Popover,
@@ -5,7 +7,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { BracketsCurlyIcon } from "@/icons/brackets-curly";
 
 export const MetadataCell = ({
   emptyLabel,
@@ -28,7 +29,7 @@ export const MetadataCell = ({
         nativeButton={false}
         render={<Badge className="cursor-pointer gap-1" variant="secondary" />}
       >
-        <BracketsCurlyIcon />
+        <BracketsCurlyIcon aria-hidden weight="duotone" />
         {keys.length}
       </PopoverTrigger>
       <PopoverContent className="w-80">

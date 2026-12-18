@@ -79,8 +79,10 @@ sub-triggers in the same menu so their text lines up.
 `variant="destructive"` for actions you can't take back.
 
 ```tsx
+import { TrashIcon } from '@phosphor-icons/react/ssr'
+
 <ContextMenuItem variant="destructive">
-  <TrashIcon />
+  <TrashIcon aria-hidden weight="duotone" />
   Delete
   <ContextMenuShortcut>⌘⌫</ContextMenuShortcut>
 </ContextMenuItem>

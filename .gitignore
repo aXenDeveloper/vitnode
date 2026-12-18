@@ -31,5 +31,5 @@ yarn-error.log*
 # next-agents-md
 .next-docs/
 
-# Phosphor Duotone modules built from the pinned catalog
-/packages/vitnode/src/icons/
+# Phosphor Duotone data for the icon picker and SSR
+/packages/vitnode/src/icon-data/

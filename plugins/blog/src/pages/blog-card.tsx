@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
+import { ImageIcon } from "@phosphor-icons/react/ssr";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
 import { UserFormat } from "@vitnode/core/components/user-format";
-import { ImageIcon } from "@vitnode/core/icons/image";
 import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
@@ -236,7 +236,7 @@ const BlogPostCover = ({
         aria-hidden="true"
         className="text-muted-foreground/50 flex size-full items-center justify-center select-none"
       >
-        <ImageIcon className="size-8" />
+        <ImageIcon aria-hidden className="size-8" weight="duotone" />
       </div>
     )}
   </div>

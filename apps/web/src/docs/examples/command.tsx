@@ -1,4 +1,12 @@
 import {
+  CalculatorIcon,
+  CalendarIcon,
+  CreditCardIcon,
+  GearSixIcon,
+  SmileyIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
+import {
   Command,
   CommandEmpty,
   CommandGroup,
@@ -8,12 +16,6 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from '@vitnode/core/components/ui/command'
-import { CalculatorIcon } from '@vitnode/core/icons/calculator'
-import { CalendarIcon } from '@vitnode/core/icons/calendar'
-import { CreditCardIcon } from '@vitnode/core/icons/credit-card'
-import { GearSixIcon } from '@vitnode/core/icons/gear-six'
-import { SmileyIcon } from '@vitnode/core/icons/smiley'
-import { UserIcon } from '@vitnode/core/icons/user'
 
 export default function CommandExample() {
   return (
@@ -23,32 +25,32 @@ export default function CommandExample() {
         <CommandEmpty>No results found.</CommandEmpty>
         <CommandGroup heading="Suggestions">
           <CommandItem>
-            <CalendarIcon />
+            <CalendarIcon aria-hidden weight="duotone" />
             <span>Calendar</span>
           </CommandItem>
           <CommandItem>
-            <SmileyIcon />
+            <SmileyIcon aria-hidden weight="duotone" />
             <span>Search Emoji</span>
           </CommandItem>
           <CommandItem disabled>
-            <CalculatorIcon />
+            <CalculatorIcon aria-hidden weight="duotone" />
             <span>Calculator</span>
           </CommandItem>
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading="Settings">
           <CommandItem>
-            <UserIcon />
+            <UserIcon aria-hidden weight="duotone" />
             <span>Profile</span>
             <CommandShortcut>⌘P</CommandShortcut>
           </CommandItem>
           <CommandItem>
-            <CreditCardIcon />
+            <CreditCardIcon aria-hidden weight="duotone" />
             <span>Billing</span>
             <CommandShortcut>⌘B</CommandShortcut>
           </CommandItem>
           <CommandItem>
-            <GearSixIcon />
+            <GearSixIcon aria-hidden weight="duotone" />
             <span>Settings</span>
             <CommandShortcut>⌘S</CommandShortcut>
           </CommandItem>

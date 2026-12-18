@@ -3,6 +3,14 @@ import type {
   UserPersonalInformation,
 } from "@vitnode/api/lib/user-personal-information";
 
+import {
+  EyeIcon,
+  EyeSlashIcon,
+  GlobeIcon,
+  PhoneIcon,
+  QuotesIcon,
+  UserIcon,
+} from "@phosphor-icons/react/ssr";
 import { fullNameOf } from "@vitnode/api/lib/user-personal-information";
 import { useTranslations } from "use-intl";
 
@@ -15,12 +23,6 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
-import { EyeIcon } from "@/icons/eye";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { GlobeIcon } from "@/icons/globe";
-import { PhoneIcon } from "@/icons/phone";
-import { QuotesIcon } from "@/icons/quotes";
-import { UserIcon } from "@/icons/user";
 
 import { settingsSectionId } from "../settings-group";
 import { OverviewFact } from "./overview-fact";

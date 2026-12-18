@@ -55,53 +55,55 @@ Components never hardcode a color, size or curve. They read shared tokens from
 your app's `src/styles.css`, and each foundation has its own page full of live
 examples.
 
-import { PersonArmsSpreadIcon } from '@vitnode/core/icons/person-arms-spread'
-import { StackIcon } from '@vitnode/core/icons/stack'
-import { PaletteIcon } from '@vitnode/core/icons/palette'
-import { RulerIcon } from '@vitnode/core/icons/ruler'
-import { ShapesIcon } from '@vitnode/core/icons/shapes'
-import { TextTIcon } from '@vitnode/core/icons/text-t'
-import { WavesIcon } from '@vitnode/core/icons/waves'
+import {
+  PaletteIcon,
+  PersonArmsSpreadIcon,
+  RulerIcon,
+  ShapesIcon,
+  StackIcon,
+  TextTIcon,
+  WavesIcon,
+} from '@phosphor-icons/react/ssr'
 
 <Cards>
   <Card
-    icon={<PaletteIcon />}
+    icon={<PaletteIcon aria-hidden weight="duotone" />}
     title="Colors"
     href="/docs/ui/colors"
     description="Semantic OKLCH tokens for surfaces, brand, status and charts."
   />
   <Card
-    icon={<TextTIcon />}
+    icon={<TextTIcon aria-hidden weight="duotone" />}
     title="Typography"
     href="/docs/ui/typography"
     description="System font, type scale with built-in tracking, hierarchy."
   />
   <Card
-    icon={<WavesIcon />}
+    icon={<WavesIcon aria-hidden weight="duotone" />}
     title="Motion"
     href="/docs/ui/motion"
     description="Press feedback, interruptible transitions, springs, reduced motion."
   />
   <Card
-    icon={<RulerIcon />}
+    icon={<RulerIcon aria-hidden weight="duotone" />}
     title="Spacing & Layout"
     href="/docs/ui/spacing"
     description="Spacing scale, gap rules, breakpoints and line length."
   />
   <Card
-    icon={<StackIcon />}
+    icon={<StackIcon aria-hidden weight="duotone" />}
     title="Radius & Elevation"
     href="/docs/ui/elevation"
     description="One radius variable, concentric corners and soft shadows."
   />
   <Card
-    icon={<ShapesIcon />}
+    icon={<ShapesIcon aria-hidden weight="duotone" />}
     title="Icons"
     href="/docs/ui/icons"
     description="Size and color Phosphor Duotone icons and label icon-only buttons."
   />
   <Card
-    icon={<PersonArmsSpreadIcon />}
+    icon={<PersonArmsSpreadIcon aria-hidden weight="duotone" />}
     title="Accessibility"
     href="/docs/ui/accessibility"
     description="Focus rings, touch targets, contrast and announcements."

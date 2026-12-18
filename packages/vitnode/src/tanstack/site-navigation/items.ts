@@ -1,5 +1,6 @@
 import type { SiteNavigationItemRef } from "@vitnode/api/lib/site-navigation";
 
+import { CompassIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import { siteNavigationItemKey } from "@vitnode/api/lib/site-navigation-display";
 import { manifest } from "@vitnode/api/manifest";
 
@@ -10,8 +11,6 @@ import type {
 } from "@/lib/nav-items";
 import type { BuildPluginReturn } from "@/lib/plugin";
 
-import { CompassIcon } from "@/icons/compass";
-import { HouseIcon } from "@/icons/house";
 import { defineNavItem, isNavActionItem } from "@/lib/nav-items";
 
 import { notificationsNavItem } from "../notifications/nav-item";

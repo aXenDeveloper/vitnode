@@ -1,3 +1,4 @@
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
@@ -5,7 +6,6 @@ import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-ac
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
 
 import { useContentLive } from "./context";
 
@@ -51,7 +51,7 @@ const DiscardChanges = ({
   return (
     <ConfirmActionAlertDialog
       description={t("discard_desc")}
-      icon={<ArrowCounterClockwiseIcon />}
+      icon={<ArrowCounterClockwiseIcon aria-hidden weight="duotone" />}
       onSubmit={({ onClose }) => {
         onClose();
         window.setTimeout(() => {
@@ -68,7 +68,7 @@ const DiscardChanges = ({
         type="button"
         variant="ghost"
       >
-        <ArrowCounterClockwiseIcon aria-hidden />
+        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         <span className="max-sm:sr-only">{t("discard")}</span>
       </Button>
     </ConfirmActionAlertDialog>

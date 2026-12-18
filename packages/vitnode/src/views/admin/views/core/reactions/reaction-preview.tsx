@@ -1,3 +1,4 @@
+import { SmileyIcon } from "@phosphor-icons/react/ssr";
 import { parseEmojiIcon } from "@vitnode/api/lib/emoji-icon";
 import { cn } from "cn";
 import React from "react";
@@ -5,7 +6,6 @@ import { useTranslations } from "use-intl";
 
 import type { ReactionLook } from "@/tanstack/reactions/reaction-icon";
 
-import { SmileyIcon } from "@/icons/smiley";
 import { popReactionIcon } from "@/tanstack/reactions/reaction-flight";
 import { ReactionIcon } from "@/tanstack/reactions/reaction-icon";
 
@@ -59,7 +59,11 @@ export const ReactionLivePreview = ({
     visible ? (
       <ReactionIcon className={className} reaction={look} />
     ) : (
-      <SmileyIcon aria-hidden="true" className={cn(className, "opacity-30")} />
+      <SmileyIcon
+        aria-hidden="true"
+        className={cn(className, "opacity-30")}
+        weight="duotone"
+      />
     );
 
   return (

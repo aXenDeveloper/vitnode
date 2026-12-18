@@ -1,6 +1,7 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 import type React from "react";
 
+import { ImageIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -9,8 +10,6 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { ImageIcon } from "@/icons/image";
-import { UserIcon } from "@/icons/user";
 
 import type { SaveSsoPreferences } from "./sso-connections-mutations";
 import type { SsoConnectionsApi } from "./sso-connections-query";

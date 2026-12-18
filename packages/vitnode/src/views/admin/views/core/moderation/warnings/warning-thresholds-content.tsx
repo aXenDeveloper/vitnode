@@ -1,3 +1,9 @@
+import {
+  GaugeIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
 import React from "react";
 import { toast } from "sonner";
@@ -21,10 +27,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { GaugeIcon } from "@/icons/gauge";
-import { PencilIcon } from "@/icons/pencil";
-import { PlusIcon } from "@/icons/plus";
-import { TrashIcon } from "@/icons/trash";
 import { SuspensionDuration } from "@/views/moderation/warnings/warning-format";
 
 import type { WarningThresholdFormProps } from "./warning-threshold-form";
@@ -61,7 +63,7 @@ export const CreateWarningThresholdButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" weight="duotone" />
       {t("create")}
     </Button>
   );
@@ -147,7 +149,7 @@ export const WarningThresholdsContent = ({
                         size="icon"
                         variant="ghost"
                       >
-                        <PencilIcon aria-hidden="true" />
+                        <PencilIcon aria-hidden="true" weight="duotone" />
                       </Button>
                     </TooltipWithContent>
                     <TooltipWithContent text={t("delete.button")}>
@@ -159,7 +161,7 @@ export const WarningThresholdsContent = ({
                         size="icon"
                         variant="destructive"
                       >
-                        <TrashIcon aria-hidden="true" />
+                        <TrashIcon aria-hidden="true" weight="duotone" />
                       </Button>
                     </TooltipWithContent>
                   </div>
@@ -171,7 +173,7 @@ export const WarningThresholdsContent = ({
           ]}
           customNoResults={{
             description: t("empty_desc"),
-            icon: <GaugeIcon />,
+            icon: <GaugeIcon aria-hidden weight="duotone" />,
             title: t("empty_title"),
           }}
           edges={thresholds}
@@ -213,7 +215,7 @@ export const WarningThresholdsContent = ({
 
       <ConfirmActionAlertDialog
         description={t("delete.desc")}
-        icon={<TrashIcon />}
+        icon={<TrashIcon aria-hidden weight="duotone" />}
         onOpenChange={open => {
           if (!open) setDeleting(null);
         }}
@@ -234,7 +236,7 @@ export const WarningThresholdsContent = ({
         submitVariant="destructive"
         textSubmit={
           <>
-            <TrashIcon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("delete.button")}
           </>
         }

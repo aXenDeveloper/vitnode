@@ -1,7 +1,6 @@
+import { GlobeIcon, TranslateIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Card } from '@vitnode/core/components/ui/card'
-import { GlobeIcon } from '@vitnode/core/icons/globe'
-import { TranslateIcon } from '@vitnode/core/icons/translate'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -76,7 +75,11 @@ const Reply = ({
         ))}
       </Stack>
       <div className="text-muted-foreground mt-auto flex min-w-0 items-start gap-1.5 text-xs leading-relaxed">
-        <TranslateIcon aria-hidden className="mt-1 size-3.5 shrink-0" />
+        <TranslateIcon
+          aria-hidden
+          className="mt-1 size-3.5 shrink-0"
+          weight="duotone"
+        />
         <Stack as="span" className="min-w-0 flex-1">
           <Layer as="span" shown={!isTranslated}>
             {t('written', { language })}
@@ -104,6 +107,7 @@ const Article = ({ demo, index }: { demo: LanguageDemo; index: number }) => {
         <GlobeIcon
           aria-hidden
           className="text-muted-foreground size-3.5 shrink-0"
+          weight="duotone"
         />
         <Stack className="min-w-0 flex-1 font-mono text-xs">
           {demo.variants.map((variant, at) => (

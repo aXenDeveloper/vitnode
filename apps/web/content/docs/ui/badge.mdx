@@ -40,8 +40,10 @@ Icons shrink to 12px. Mark them `data-icon="inline-start"` or
 `data-icon="inline-end"` to tighten the padding on that side.
 
 ```tsx
+import { SealCheckIcon } from '@phosphor-icons/react/ssr'
+
 <Badge variant="success">
-  <BadgeCheck data-icon="inline-start" />
+  <SealCheckIcon aria-hidden data-icon="inline-start" weight="duotone" />
   Verified
 </Badge>
 ```

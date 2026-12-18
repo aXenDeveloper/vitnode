@@ -1,7 +1,7 @@
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
 import { ErrorContent } from "@/views/error/error-content";
 
 /** The translated 404 page, e.g. the router's `defaultNotFoundComponent`. Needs `core.global` messages. */
@@ -33,7 +33,7 @@ export const Error500Page = ({ actions }: { actions?: React.ReactNode }) => {
           onClick={() => window.location.reload()}
           size="lg"
         >
-          <ArrowClockwiseIcon aria-hidden />
+          <ArrowClockwiseIcon aria-hidden weight="duotone" />
           {t("errors.try_again")}
         </Button>
       }

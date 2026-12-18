@@ -1,3 +1,4 @@
+import { ArrowLeftIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -10,8 +11,6 @@ import { GlidingStepText } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { useFormApi } from "@/components/ui/form";
-import { ArrowLeftIcon } from "@/icons/arrow-left";
-import { ShieldCheckIcon } from "@/icons/shield-check";
 
 import type { MfaCodeKind } from "../../mfa-code/mfa-code";
 import type { MfaChallenge, MfaCodeRejection, MfaCodeSubmit } from "./schema";
@@ -115,7 +114,11 @@ export const MfaCodeStep = ({
 
   const back = (
     <button className={LINK_BUTTON} onClick={onCancel} type="button">
-      <ArrowLeftIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
+      <ArrowLeftIcon
+        aria-hidden="true"
+        className="size-4 rtl:rotate-180"
+        weight="duotone"
+      />
       {t("back")}
     </button>
   );
@@ -174,7 +177,7 @@ export const MfaCodeStep = ({
             <>
               {code}
               <AutoFormSubmitButton className="w-full">
-                <ShieldCheckIcon aria-hidden="true" />
+                <ShieldCheckIcon aria-hidden="true" weight="duotone" />
                 {t("submit")}
               </AutoFormSubmitButton>
             </>

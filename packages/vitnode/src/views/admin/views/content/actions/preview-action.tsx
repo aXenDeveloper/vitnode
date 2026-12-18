@@ -1,5 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -7,7 +8,6 @@ import { useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
 
 import type { ContentPanelProps } from "./content-panel";
 import type { ContentPreviewLink } from "./editorial-api";
@@ -87,7 +87,11 @@ const PreviewLink = ({
           nativeButton={false}
           render={
             <a href={preview.url} rel="noopener noreferrer" target="_blank">
-              <ArrowSquareOutIcon className="size-4" />
+              <ArrowSquareOutIcon
+                aria-hidden
+                className="size-4"
+                weight="duotone"
+              />
               {t("open")}
             </a>
           }

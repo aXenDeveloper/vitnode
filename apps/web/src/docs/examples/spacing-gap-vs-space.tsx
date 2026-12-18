@@ -1,8 +1,10 @@
+import {
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  PlusIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { PlusIcon } from '@vitnode/core/icons/plus'
-import { XIcon } from '@vitnode/core/icons/x'
 import React from 'react'
 
 const TAGS = [
@@ -44,9 +46,9 @@ const Column = ({
         className={`flex items-center gap-1 text-xs font-medium ${good ? 'text-success' : 'text-destructive'}`}
       >
         {good ? (
-          <CheckIcon className="size-3.5" />
+          <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
         ) : (
-          <XIcon className="size-3.5" />
+          <XIcon aria-hidden className="size-3.5" weight="duotone" />
         )}
         {good ? 'Do' : "Don't"}
       </span>
@@ -80,7 +82,11 @@ export default function SpacingGapVsSpace() {
         size="sm"
         variant="outline"
       >
-        {isFull ? <ArrowCounterClockwiseIcon /> : <PlusIcon />}
+        {isFull ? (
+          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+        ) : (
+          <PlusIcon aria-hidden weight="duotone" />
+        )}
         {isFull ? 'Reset' : 'Add tags'}
       </Button>
     </div>

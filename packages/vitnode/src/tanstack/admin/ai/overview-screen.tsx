@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon, ChartBarIcon } from "@phosphor-icons/react/ssr";
 import {
   keepPreviousData,
   useQuery,
@@ -17,8 +18,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { PageTitle } from "@/components/ui/page-title";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { ChartBarIcon } from "@/icons/chart-bar";
 import { CardsPendingSkeleton } from "@/tanstack/pending";
 import { ContentTranslationSheet } from "@/views/admin/views/core/ai/content-translation/content-translation-sheet";
 import {
@@ -62,14 +61,14 @@ const AiOverviewLoadError = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ChartBarIcon aria-hidden="true" />
+            <ChartBarIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {tErrors("try_again")}
           </Button>
         </EmptyContent>

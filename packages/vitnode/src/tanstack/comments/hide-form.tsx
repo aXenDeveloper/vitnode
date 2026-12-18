@@ -1,3 +1,4 @@
+import { EyeSlashIcon, ShieldIcon } from "@phosphor-icons/react/ssr";
 import { CONTENT_HIDDEN_REASON_MAX_LENGTH } from "@vitnode/api/content/const";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
@@ -11,8 +12,6 @@ import {
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { Button } from "@/components/ui/button";
 import { PopoverDescription } from "@/components/ui/popover";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { ShieldIcon } from "@/icons/shield";
 
 export interface ContentCommentHideFormProps {
   /** Who still sees the comment once hidden, shown under the reason. */
@@ -86,6 +85,7 @@ const ContentCommentHideForm = ({
                   <ShieldIcon
                     aria-hidden="true"
                     className="mt-1 size-3.5 shrink-0"
+                    weight="duotone"
                   />
                   <PopoverDescription
                     className="flex-1 text-pretty"
@@ -117,7 +117,7 @@ const ContentCommentHideForm = ({
           {t("form.cancel")}
         </Button>
         <AutoFormSubmitButton>
-          <EyeSlashIcon aria-hidden="true" />
+          <EyeSlashIcon aria-hidden="true" weight="duotone" />
           {t("visibility.hide.action")}
         </AutoFormSubmitButton>
       </div>

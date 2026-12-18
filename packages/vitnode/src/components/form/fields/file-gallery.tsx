@@ -20,13 +20,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { DotsSixVerticalIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import { useTranslations } from "use-intl";
 
 import { AttachmentAction } from "@/components/ui/attachment";
-import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
-import { XIcon } from "@/icons/x";
 
 import type { AutoFormFileValue } from "./file-shared";
 
@@ -98,7 +97,7 @@ const RemoveAction = ({
       onClick={onClick}
       type="button"
     >
-      <XIcon />
+      <XIcon aria-hidden weight="duotone" />
     </AttachmentAction>
   );
 };
@@ -155,7 +154,11 @@ const SortableFileRow = ({
               {...attributes}
               {...listeners}
             >
-              <DotsSixVerticalIcon aria-hidden className="size-4" />
+              <DotsSixVerticalIcon
+                aria-hidden
+                className="size-4"
+                weight="duotone"
+              />
             </button>
           }
         >

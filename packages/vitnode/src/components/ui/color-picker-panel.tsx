@@ -1,3 +1,4 @@
+import { EyedropperIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import {
   AnimatePresence,
@@ -15,8 +16,6 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
-import { EyedropperIcon } from "@/icons/eyedropper";
-import { XIcon } from "@/icons/x";
 import { SHAKE_KEYFRAMES, SHAKE_TRANSITION } from "@/lib/motion";
 
 import { ActionSwapText } from "./action-swap";
@@ -398,7 +397,7 @@ const EyeDropperButton = ({ onPick }: { onPick: (color: string) => void }) => {
       type="button"
       variant="outline"
     >
-      <EyedropperIcon aria-hidden />
+      <EyedropperIcon aria-hidden weight="duotone" />
     </Button>
   );
 };
@@ -738,7 +737,7 @@ export const ColorPickerPanel = ({
         type="button"
         variant="ghost"
       >
-        <XIcon aria-hidden />
+        <XIcon aria-hidden weight="duotone" />
         {t("remove")}
       </Button>
     ) : null,

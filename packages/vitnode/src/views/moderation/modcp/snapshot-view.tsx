@@ -3,15 +3,13 @@ import type {
   ModerationSnapshotField,
 } from "@vitnode/api/lib/shared/moderation-snapshot";
 
+import { CameraIcon, FileIcon, ScissorsIcon } from "@phosphor-icons/react/ssr";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { RichTextContent } from "@/components/rich-text";
 import { Badge } from "@/components/ui/badge";
-import { CameraIcon } from "@/icons/camera";
-import { FileIcon } from "@/icons/file";
-import { ScissorsIcon } from "@/icons/scissors";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -36,7 +34,11 @@ const FieldValue = ({ field }: { field: ModerationSnapshotField }) => {
               className="bg-muted/50 flex items-start gap-2 rounded-md p-2 text-sm"
               key={`${String(file.id)}-${file.name ?? ""}-${file.url ?? ""}`}
             >
-              <FileIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+              <FileIcon
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0"
+                weight="duotone"
+              />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate font-medium">
                   {file.name ?? t("file_missing")}
@@ -104,7 +106,7 @@ export const SnapshotView = ({
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">
-            <CameraIcon aria-hidden />
+            <CameraIcon aria-hidden weight="duotone" />
             {t("badge")}
           </Badge>
           <h2
@@ -146,7 +148,7 @@ export const SnapshotView = ({
         </p>
         {snapshot.truncated ? (
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <ScissorsIcon aria-hidden className="size-3.5" />
+            <ScissorsIcon aria-hidden className="size-3.5" weight="duotone" />
             {t("truncated")}
           </p>
         ) : null}

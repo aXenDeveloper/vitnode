@@ -1,11 +1,13 @@
+import {
+  BellIcon,
+  CheckIcon,
+  EnvelopeIcon,
+  GearSixIcon,
+  GitBranchIcon,
+  TrashIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@vitnode/core/components/ui/button'
-import { BellIcon } from '@vitnode/core/icons/bell'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { EnvelopeIcon } from '@vitnode/core/icons/envelope'
-import { GearSixIcon } from '@vitnode/core/icons/gear-six'
-import { GitBranchIcon } from '@vitnode/core/icons/git-branch'
-import { TrashIcon } from '@vitnode/core/icons/trash'
-import { XIcon } from '@vitnode/core/icons/x'
 
 import { GitHubIcon } from '@/site/marketing/shared'
 
@@ -13,7 +15,11 @@ const Verdict = ({ good }: { good: boolean }) => (
   <span
     className={`flex items-center gap-1 text-xs font-medium ${good ? 'text-success' : 'text-destructive'}`}
   >
-    {good ? <CheckIcon className="size-3.5" /> : <XIcon className="size-3.5" />}
+    {good ? (
+      <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
+    ) : (
+      <XIcon aria-hidden className="size-3.5" weight="duotone" />
+    )}
     {good ? 'Do' : "Don't"}
   </span>
 )
@@ -46,7 +52,7 @@ export default function IconsDoDont() {
         good
       >
         <Button aria-label="Delete post" size="icon" variant="outline">
-          <TrashIcon />
+          <TrashIcon aria-hidden weight="duotone" />
         </Button>
       </Example>
       <Example
@@ -57,7 +63,7 @@ export default function IconsDoDont() {
           aria-hidden
           className={buttonVariants({ size: 'icon', variant: 'outline' })}
         >
-          <TrashIcon />
+          <TrashIcon aria-hidden weight="duotone" />
         </span>
       </Example>
       <Example caption="Use the real brand mark as an SVG." good>
@@ -71,19 +77,19 @@ export default function IconsDoDont() {
         good={false}
       >
         <Button variant="outline">
-          <GitBranchIcon />
+          <GitBranchIcon aria-hidden weight="duotone" />
           GitHub
         </Button>
       </Example>
       <Example caption="Use a consistent icon size in a row." good>
-        <EnvelopeIcon className="size-5" />
-        <BellIcon className="size-5" />
-        <GearSixIcon className="size-5" />
+        <EnvelopeIcon aria-hidden className="size-5" weight="duotone" />
+        <BellIcon aria-hidden className="size-5" weight="duotone" />
+        <GearSixIcon aria-hidden className="size-5" weight="duotone" />
       </Example>
       <Example caption="Mix icon sizes in the same toolbar." good={false}>
-        <EnvelopeIcon className="size-4" />
-        <BellIcon className="size-6" />
-        <GearSixIcon className="size-5" />
+        <EnvelopeIcon aria-hidden className="size-4" weight="duotone" />
+        <BellIcon aria-hidden className="size-6" weight="duotone" />
+        <GearSixIcon aria-hidden className="size-5" weight="duotone" />
       </Example>
     </div>
   )

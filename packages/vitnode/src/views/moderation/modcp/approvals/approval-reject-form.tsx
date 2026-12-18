@@ -1,3 +1,4 @@
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -5,7 +6,6 @@ import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
-import { XIcon } from "@/icons/x";
 
 import type { ApprovalResult } from "../../approval-mutations";
 
@@ -53,7 +53,7 @@ const ApprovalRejectForm = ({
         <>
           {reason}
           <AutoFormSubmitButton className="w-full" variant="destructive">
-            <XIcon aria-hidden />
+            <XIcon aria-hidden weight="duotone" />
             {t("submit")}
           </AutoFormSubmitButton>
         </>

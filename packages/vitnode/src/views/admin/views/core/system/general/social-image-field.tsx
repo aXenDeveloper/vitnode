@@ -1,3 +1,4 @@
+import { ImageIcon, ImagesIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -10,8 +11,6 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormMessage } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ImageIcon } from "@/icons/image";
-import { ImagesIcon } from "@/icons/images";
 
 import type { GeneralFormValues, SocialImageMode } from "./general-model";
 
@@ -92,7 +91,13 @@ export const SocialImageField = ({
           <ImageThumb
             className="aspect-[1.91/1] h-16 w-auto"
             image={image}
-            placeholder={<ImageIcon aria-hidden="true" className="size-5" />}
+            placeholder={
+              <ImageIcon
+                aria-hidden="true"
+                className="size-5"
+                weight="duotone"
+              />
+            }
           />
           <Button
             onClick={() => {
@@ -102,7 +107,7 @@ export const SocialImageField = ({
             type="button"
             variant="outline"
           >
-            <ImagesIcon aria-hidden="true" />
+            <ImagesIcon aria-hidden="true" weight="duotone" />
             <ActionSwapText
               value={value.fileId === null ? "choose" : "replace"}
             >

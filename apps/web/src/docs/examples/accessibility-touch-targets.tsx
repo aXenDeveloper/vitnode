@@ -1,8 +1,8 @@
+import { TrashIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Checkbox } from '@vitnode/core/components/ui/checkbox'
 import { Label } from '@vitnode/core/components/ui/label'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { TrashIcon } from '@vitnode/core/icons/trash'
 import { cn } from 'cn'
 import React from 'react'
 
@@ -113,7 +113,7 @@ export default function AccessibilityTouchTargets() {
             size="icon-xs"
             variant="outline"
           >
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </Target>
       </ul>

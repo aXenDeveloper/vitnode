@@ -1,6 +1,6 @@
-import { isValidElement } from "react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
-import type { PhosphorIcon } from "@/components/ui/phosphor";
+import { isValidElement } from "react";
 
 import {
   DialogDescription,
@@ -22,7 +22,11 @@ export const AuthDialogHeader = ({
     {isValidElement(Icon) ? (
       Icon
     ) : (
-      <Icon aria-hidden className="text-muted-foreground size-10" />
+      <Icon
+        aria-hidden
+        className="text-muted-foreground size-10"
+        weight="duotone"
+      />
     )}
     <div className="flex w-full flex-col gap-1">
       <DialogTitle className="text-2xl tracking-tight">{title}</DialogTitle>

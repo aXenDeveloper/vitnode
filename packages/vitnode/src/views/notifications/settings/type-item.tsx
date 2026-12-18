@@ -1,10 +1,17 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
+import {
+  BellIcon,
+  CaretDownIcon,
+  DeviceMobileIcon,
+  EnvelopeIcon,
+  LockIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 import type { NotificationPreferenceTypeView } from "@/views/notifications/notifications-query";
 
 import { RevealPanel } from "@/components/reveal-panel";
@@ -14,11 +21,6 @@ import {
 } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { BellIcon } from "@/icons/bell";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { LockIcon } from "@/icons/lock";
 import { SETTINGS_ROW_BLEED } from "@/views/auth/settings/settings-group";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
 
@@ -50,7 +52,7 @@ const ChannelChip = ({
             : "text-muted-foreground/60",
       )}
     >
-      <Icon aria-hidden className="size-4" />
+      <Icon aria-hidden className="size-4" weight="duotone" />
       <span className="sr-only">
         {label}: {!available ? t("unavailable") : on ? t("on") : t("off")}
       </span>
@@ -86,6 +88,7 @@ const ChannelSwitch = ({
         <Icon
           aria-hidden
           className="text-muted-foreground mt-0.5 size-4 shrink-0"
+          weight="duotone"
         />
         <span className="flex flex-col gap-0.5">
           <span className="text-sm font-medium">{label}</span>
@@ -156,6 +159,7 @@ const NotificationTypeSummary = ({
                 <LockIcon
                   aria-hidden
                   className="text-muted-foreground size-3.5 shrink-0"
+                  weight="duotone"
                 />
               </span>
             </TooltipWithContent>
@@ -202,6 +206,7 @@ const NotificationTypeSummary = ({
           "text-muted-foreground col-start-3 row-start-1 size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           isOpen && "rotate-180",
         )}
+        weight="duotone"
       />
     </div>
   );
@@ -284,7 +289,7 @@ export const NotificationTypeItem = ({
         <div className="bg-muted/30 flex flex-col divide-y border-t px-4 py-1 sm:px-5">
           {type.locked ? (
             <p className="text-muted-foreground flex items-center gap-1.5 py-3 text-sm">
-              <LockIcon aria-hidden className="size-3.5" />
+              <LockIcon aria-hidden className="size-3.5" weight="duotone" />
               {type.mandatory ? t("types.mandatory") : t("types.locked")}
             </p>
           ) : null}

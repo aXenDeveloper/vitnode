@@ -124,13 +124,15 @@ categories people recognise by sight, such as forums. The forum's **Start a
 topic** page uses exactly this to pick a forum.
 
 ```tsx
+import { CoffeeIcon } from '@phosphor-icons/react/ssr'
+
 const categories: CascaderOption[] = [
   {
     label: 'Brewing',
     value: 'brewing',
     color: 'hsl(30, 90%, 38%)',
     description: 'Recipes, technique and troubleshooting.',
-    icon: <CoffeeIcon className="size-4" />,
+    icon: <CoffeeIcon aria-hidden className="size-4" weight="duotone" />,
     children: [{ label: 'Espresso', value: 'espresso' }],
   },
 ]

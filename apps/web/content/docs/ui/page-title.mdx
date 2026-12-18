@@ -11,13 +11,14 @@ icon: TextH
 ## Usage
 
 ```ts
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import { PageTitle } from '@vitnode/core/components/ui/page-title'
 ```
 
 ```tsx
 <PageTitle desc="Group users and decide what each group can do." h1="Roles">
   <Button>
-    <PlusIcon />
+    <PlusIcon aria-hidden weight="duotone" />
     Create role
   </Button>
 </PageTitle>
@@ -80,16 +81,18 @@ Pass as many `children` as you need; they wrap on small screens. Keep one
 primary button and make the rest `outline` or `ghost`.
 
 ```tsx
+import { DownloadIcon } from '@phosphor-icons/react/ssr'
+
 <PageTitle
   desc="Everything published on the site, newest first."
   h1="Blog posts"
 >
   <Button variant="outline">
-    <DownloadIcon />
+    <DownloadIcon aria-hidden weight="duotone" />
     Export
   </Button>
   <Button>
-    <PlusIcon />
+    <PlusIcon aria-hidden weight="duotone" />
     New post
   </Button>
 </PageTitle>

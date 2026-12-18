@@ -1,18 +1,20 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
+import {
+  ArrowClockwiseIcon,
+  CaretRightIcon,
+  IdentificationCardIcon,
+  ShieldCheckIcon,
+  UserIcon,
+  UserMinusIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { IdentificationCardIcon } from "@/icons/identification-card";
-import { ShieldCheckIcon } from "@/icons/shield-check";
-import { UserIcon } from "@/icons/user";
-import { UserMinusIcon } from "@/icons/user-minus";
-import { WarningIcon } from "@/icons/warning";
 import { useSessionQuery } from "@/tanstack/auth/session-query";
 import { MemberFollowButton } from "@/tanstack/follow/member";
 import { RouteMessages } from "@/tanstack/i18n/route-messages";
@@ -167,7 +169,7 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
           size="xs"
           variant="ghost"
         >
-          <ArrowClockwiseIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {tPreview("retry")}
         </Button>
       </div>
@@ -191,11 +193,13 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
           <WarningIcon
             aria-hidden="true"
             className={cn("size-5 shrink-0", FEEDBACK_TONE_TEXT.warning)}
+            weight="duotone"
           />
         ) : (
           <ShieldCheckIcon
             aria-hidden="true"
             className="text-muted-foreground size-5 shrink-0"
+            weight="duotone"
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
@@ -212,7 +216,11 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
             to={`/modcp/warnings?user=${userId}`}
           >
             {t("review")}
-            <CaretRightIcon aria-hidden="true" className="size-4" />
+            <CaretRightIcon
+              aria-hidden="true"
+              className="size-4"
+              weight="duotone"
+            />
           </Link>
         ) : null}
       </div>
@@ -325,7 +333,7 @@ const PreviewProfile = ({
           className={cn(buttonVariants({ variant: "outline" }), "w-full")}
           to={href}
         >
-          <UserIcon aria-hidden="true" />
+          <UserIcon aria-hidden="true" weight="duotone" />
           {t("view_profile")}
         </Link>
       </div>
@@ -369,9 +377,9 @@ const PreviewBody = ({
           <EmptyHeader>
             <EmptyMedia variant="icon">
               {notFound ? (
-                <UserMinusIcon aria-hidden="true" />
+                <UserMinusIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <IdentificationCardIcon aria-hidden="true" />
+                <IdentificationCardIcon aria-hidden="true" weight="duotone" />
               )}
             </EmptyMedia>
             <EmptyTitle>
@@ -389,7 +397,7 @@ const PreviewBody = ({
                 size="sm"
                 variant="outline"
               >
-                <ArrowClockwiseIcon aria-hidden="true" />
+                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                 {t("preview.retry")}
               </Button>
             </EmptyContent>

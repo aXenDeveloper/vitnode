@@ -1,3 +1,4 @@
+import { EyeSlashIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react/ssr";
 import { isContentPublished } from "@vitnode/api/content/publication";
 import { cn } from "cn";
 import React from "react";
@@ -6,8 +7,6 @@ import { useFormatter, useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
 
 import { useContentForm } from "./context";
 import { ContentFormButtonSkeleton } from "./skeleton";
@@ -135,7 +134,13 @@ export const ContentFormStatusSwitch = ({
               : null}
           </>
         }
-        icon={action === "publish" ? <PaperPlaneTiltIcon /> : <EyeSlashIcon />}
+        icon={
+          action === "publish" ? (
+            <PaperPlaneTiltIcon aria-hidden weight="duotone" />
+          ) : (
+            <EyeSlashIcon aria-hidden weight="duotone" />
+          )
+        }
         onOpenChange={open => {
           if (!open) setPending(null);
         }}

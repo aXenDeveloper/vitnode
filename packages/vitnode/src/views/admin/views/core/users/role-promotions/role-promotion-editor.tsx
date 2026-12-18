@@ -3,6 +3,12 @@ import type {
   PromotionRuleMode,
 } from "@vitnode/api/lib/shared/role-automation";
 
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CaretRightIcon,
+  FloppyDiskIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   flattenConditions,
@@ -40,10 +46,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ArrowLeftIcon } from "@/icons/arrow-left";
-import { ArrowRightIcon } from "@/icons/arrow-right";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
 import {
   ADMIN_ROLE_PROMOTIONS_SCREEN,
   adminScopedQueryKey,
@@ -261,6 +263,7 @@ const WhoStep = ({ draft, update, ...pickerProps }: StepProps) => {
           <CaretRightIcon
             aria-hidden="true"
             className="transition-[rotate] duration-200 group-data-panel-open:rotate-90 motion-reduce:transition-none"
+            weight="duotone"
           />
           {t("exclude")}
         </CollapsibleTrigger>
@@ -562,7 +565,11 @@ const RolePromotionEditor = ({
                 type="button"
                 variant="ghost"
               >
-                <ArrowLeftIcon aria-hidden="true" className="rtl:rotate-180" />
+                <ArrowLeftIcon
+                  aria-hidden="true"
+                  className="rtl:rotate-180"
+                  weight="duotone"
+                />
                 {t("back")}
               </Button>
             ) : null}
@@ -575,7 +582,11 @@ const RolePromotionEditor = ({
                 variant="outline"
               >
                 {t("next")}
-                <ArrowRightIcon aria-hidden="true" className="rtl:rotate-180" />
+                <ArrowRightIcon
+                  aria-hidden="true"
+                  className="rtl:rotate-180"
+                  weight="duotone"
+                />
               </Button>
             ) : null}
             {canSave ? (
@@ -586,13 +597,17 @@ const RolePromotionEditor = ({
                 key="submit"
                 type="submit"
               >
-                <FloppyDiskIcon aria-hidden="true" />
+                <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                 {t("save")}
               </Button>
             ) : (
               <Button key="submit" type="submit">
                 {t("next")}
-                <ArrowRightIcon aria-hidden="true" className="rtl:rotate-180" />
+                <ArrowRightIcon
+                  aria-hidden="true"
+                  className="rtl:rotate-180"
+                  weight="duotone"
+                />
               </Button>
             )}
           </DialogFooter>

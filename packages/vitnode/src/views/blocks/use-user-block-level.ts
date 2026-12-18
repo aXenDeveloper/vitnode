@@ -1,9 +1,8 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
+import { EyeSlashIcon, ProhibitIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { ProhibitIcon } from "@/icons/prohibit";
 import { useSessionQuery } from "@/tanstack/auth/session-query";
 
 import { userBlockIdsQueryOptions, userBlockLevelOf } from "./blocks-query";

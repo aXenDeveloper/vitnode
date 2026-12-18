@@ -107,7 +107,7 @@ After each route, the generator printed a matching `fetcher` call. Put the one f
 ```tsx title="plugins/site-notes/src/pages/check-notes.tsx"
 import { Button } from "@vitnode/core/components/ui/button";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
-import { MagnifyingGlassIcon } from "@vitnode/core/icons/magnifying-glass";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { useState } from "react";
 
 export const CheckNotes = () => {
@@ -133,7 +133,7 @@ export const CheckNotes = () => {
   return (
     <div className="flex flex-col gap-2">
       <Button isLoading={isPending} onClick={onClick}>
-        <MagnifyingGlassIcon aria-hidden="true" />
+        <MagnifyingGlassIcon aria-hidden="true" weight="duotone" />
         Show note 7
       </Button>
       {result ? <output className="text-sm">{result}</output> : null}

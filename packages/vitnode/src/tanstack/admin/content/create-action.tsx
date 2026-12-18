@@ -1,5 +1,6 @@
 import type { ContentLabelTranslator } from "@vitnode/api/content/admin/labels";
 
+import { PlusIcon } from "@phosphor-icons/react/ssr";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
@@ -12,7 +13,6 @@ import {
   contentCreateHref,
   contentFrontendRegistry,
 } from "@/content/index";
-import { PlusIcon } from "@/icons/plus";
 import { contentLabelsFrom } from "@/views/admin/views/content/content-labels";
 
 import { useAdminPermission } from "../permissions";
@@ -75,7 +75,7 @@ export const ContentCreateAction = ({
           target: targetName,
         })}
       >
-        <PlusIcon aria-hidden="true" />
+        <PlusIcon aria-hidden="true" weight="duotone" />
         {label}
       </Button>
     );
@@ -87,7 +87,7 @@ export const ContentCreateAction = ({
         nativeButton={false}
         render={<Link to={contentCreateHref(definition)} />}
       >
-        <PlusIcon />
+        <PlusIcon aria-hidden weight="duotone" />
         {label}
       </Button>
     );
@@ -103,7 +103,7 @@ export const ContentCreateAction = ({
       singular={singular}
     >
       <Button>
-        <PlusIcon />
+        <PlusIcon aria-hidden weight="duotone" />
         {label}
       </Button>
     </ContentFormDialogSlot>

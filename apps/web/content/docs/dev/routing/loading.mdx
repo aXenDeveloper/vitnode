@@ -4,9 +4,7 @@ description: Show a top progress bar for route navigation, section skeletons for
 icon: SpinnerGap
 ---
 
-import { DatabaseIcon } from '@vitnode/core/icons/database'
-import { MapTrifoldIcon } from '@vitnode/core/icons/map-trifold'
-import { WarningIcon } from '@vitnode/core/icons/warning'
+import { DatabaseIcon, MapTrifoldIcon, WarningIcon } from '@phosphor-icons/react/ssr'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 VitNode gives every loading moment one indicator: a top progress bar for route navigation, a skeleton for a section that is still loading, and a spinner inside the button that started an action.
@@ -213,19 +211,19 @@ While the action runs, also disable any other control that would conflict with i
 
 <Cards>
   <Card
-    icon={<DatabaseIcon />}
+    icon={<DatabaseIcon aria-hidden weight="duotone" />}
     title="Fetcher"
     description="Learn universal fetchers, cache invalidation, and background mutations."
     href="/docs/dev/fetcher"
   />
   <Card
-    icon={<MapTrifoldIcon />}
+    icon={<MapTrifoldIcon aria-hidden weight="duotone" />}
     title="Routing"
     description="Declare routes, lazy page components, metadata, and breadcrumbs."
     href="/docs/dev/routing"
   />
   <Card
-    icon={<WarningIcon />}
+    icon={<WarningIcon aria-hidden weight="duotone" />}
     title="Errors and 404"
     description="Handle 404, 500, and error boundaries in routes."
     href="/docs/dev/routing/not-found"

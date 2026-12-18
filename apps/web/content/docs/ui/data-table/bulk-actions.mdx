@@ -30,6 +30,7 @@ Actions render inside the bar, so they read the ticked ids with
 `useDataTableSelection()`. No props to thread through.
 
 ```tsx title="delete-bulk-action.tsx"
+import { TrashIcon } from '@phosphor-icons/react/ssr'
 import { useDataTableSelection } from '@vitnode/core/components/table/selection'
 import { Button } from '@vitnode/core/components/ui/button'
 
@@ -44,7 +45,7 @@ export const DeleteBulkAction = () => {
       }}
       variant="destructive"
     >
-      <TrashIcon />
+      <TrashIcon aria-hidden weight="duotone" />
       Delete
     </Button>
   )

@@ -1,3 +1,10 @@
+import {
+  DotsThreeIcon,
+  DownloadIcon,
+  FileTextIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   ContextMenu,
@@ -13,11 +20,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
-import { DotsThreeIcon } from '@vitnode/core/icons/dots-three'
-import { DownloadIcon } from '@vitnode/core/icons/download'
-import { FileTextIcon } from '@vitnode/core/icons/file-text'
-import { PencilIcon } from '@vitnode/core/icons/pencil'
-import { TrashIcon } from '@vitnode/core/icons/trash'
 import { toast } from 'sonner'
 
 const files = [
@@ -44,6 +46,7 @@ export default function ContextMenuFallbackExample() {
               <FileTextIcon
                 aria-hidden
                 className="text-muted-foreground size-4 shrink-0"
+                weight="duotone"
               />
               <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
               <span className="text-muted-foreground text-xs tabular-nums">
@@ -57,7 +60,7 @@ export default function ContextMenuFallbackExample() {
                       size="icon-xs"
                       variant="ghost"
                     >
-                      <DotsThreeIcon />
+                      <DotsThreeIcon aria-hidden weight="duotone" />
                     </Button>
                   }
                 />
@@ -67,7 +70,7 @@ export default function ContextMenuFallbackExample() {
                       key={label}
                       onClick={() => runAction(label, name)}
                     >
-                      <Icon />
+                      <Icon aria-hidden weight="duotone" />
                       {label}
                     </DropdownMenuItem>
                   ))}
@@ -76,7 +79,7 @@ export default function ContextMenuFallbackExample() {
                     onClick={() => runAction('Delete', name)}
                     variant="destructive"
                   >
-                    <TrashIcon />
+                    <TrashIcon aria-hidden weight="duotone" />
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -88,7 +91,7 @@ export default function ContextMenuFallbackExample() {
                   key={label}
                   onClick={() => runAction(label, name)}
                 >
-                  <Icon />
+                  <Icon aria-hidden weight="duotone" />
                   {label}
                 </ContextMenuItem>
               ))}
@@ -97,7 +100,7 @@ export default function ContextMenuFallbackExample() {
                 onClick={() => runAction('Delete', name)}
                 variant="destructive"
               >
-                <TrashIcon />
+                <TrashIcon aria-hidden weight="duotone" />
                 Delete
               </ContextMenuItem>
             </ContextMenuContent>

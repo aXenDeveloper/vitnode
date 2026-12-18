@@ -1,3 +1,4 @@
+import { FloppyDiskIcon, HourglassIcon } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
@@ -17,8 +18,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
-import { HourglassIcon } from "@/icons/hourglass";
 import {
   adminErrorCodeOf,
   isAdminConfirmationCancelled,
@@ -107,7 +106,11 @@ const RoleRow = ({
 /** Fades in, because it shows up in response to an answer. */
 const RoleNote = ({ children }: { children: React.ReactNode }) => (
   <span className="text-muted-foreground ease-fluid inline-flex min-w-0 items-center gap-1 text-xs tabular-nums transition-opacity duration-200 starting:opacity-0">
-    <HourglassIcon aria-hidden="true" className="size-3 shrink-0" />
+    <HourglassIcon
+      aria-hidden="true"
+      className="size-3 shrink-0"
+      weight="duotone"
+    />
     <span className="truncate">{children}</span>
   </span>
 );
@@ -444,7 +447,7 @@ const UserRolesForm = ({
             isLoading={isPending}
             type="submit"
           >
-            <FloppyDiskIcon aria-hidden="true" />
+            <FloppyDiskIcon aria-hidden="true" weight="duotone" />
             {tShow("saveRoles")}
           </Button>
         </DialogFooter>

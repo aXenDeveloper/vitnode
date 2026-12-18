@@ -211,7 +211,7 @@ const RailNode = ({ item }: { item: SearchResultItem }) => {
   return (
     <TooltipWithContent text={t(renderer.labelKey)}>
       <span className="bg-card text-muted-foreground ring-foreground/8 flex size-8 shrink-0 items-center justify-center rounded-full shadow-xs ring-1 @2xl:size-9">
-        <Icon aria-hidden className="size-4" />
+        <Icon aria-hidden className="size-4" weight="duotone" />
       </span>
     </TooltipWithContent>
   );

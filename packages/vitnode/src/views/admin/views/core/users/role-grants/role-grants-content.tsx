@@ -1,3 +1,14 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
+import {
+  ArrowUUpLeftIcon,
+  CalendarPlusIcon,
+  HourglassIcon,
+  PlusIcon,
+  SealCheckIcon,
+  ShieldIcon,
+  TrendUpIcon,
+} from "@phosphor-icons/react/ssr";
 import {
   ROLE_GRANT_EXPIRING_DAYS,
   ROLE_GRANT_STATUSES,
@@ -10,7 +21,6 @@ import { useFormatter, useNow, useTranslations } from "use-intl";
 import type { RoleSearch } from "@/components/form/fields/input-roles";
 import type { UserOption } from "@/components/form/fields/input-users";
 import type { FilterDataTable } from "@/components/table/filters";
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
@@ -29,13 +39,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { ArrowUUpLeftIcon } from "@/icons/arrow-u-up-left";
-import { CalendarPlusIcon } from "@/icons/calendar-plus";
-import { HourglassIcon } from "@/icons/hourglass";
-import { PlusIcon } from "@/icons/plus";
-import { SealCheckIcon } from "@/icons/seal-check";
-import { ShieldIcon } from "@/icons/shield";
-import { TrendUpIcon } from "@/icons/trend-up";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 
 import type { RoleGrantFormProps } from "./role-grant-forms";
@@ -125,7 +128,7 @@ export const RoleGrantSourceBadge = ({
 
   return (
     <Badge className={className} variant={variant}>
-      <Icon aria-hidden="true" data-icon="inline-start" />
+      <Icon aria-hidden="true" data-icon="inline-start" weight="duotone" />
       {t(source)}
     </Badge>
   );
@@ -198,7 +201,13 @@ export const useRoleGrantActions = ({
               ? t("end.desc_primary")
               : t("end.desc_secondary")
         }
-        icon={shownEnding?.keep ? <SealCheckIcon /> : <ArrowUUpLeftIcon />}
+        icon={
+          shownEnding?.keep ? (
+            <SealCheckIcon aria-hidden weight="duotone" />
+          ) : (
+            <ArrowUUpLeftIcon aria-hidden weight="duotone" />
+          )
+        }
         onOpenChange={open => {
           if (!open) setEnding(null);
         }}
@@ -222,12 +231,12 @@ export const useRoleGrantActions = ({
         textSubmit={
           shownEnding?.keep ? (
             <>
-              <SealCheckIcon aria-hidden="true" />
+              <SealCheckIcon aria-hidden="true" weight="duotone" />
               {t("keep.button")}
             </>
           ) : (
             <>
-              <ArrowUUpLeftIcon aria-hidden="true" />
+              <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
               {t("end.button")}
             </>
           )
@@ -253,7 +262,7 @@ export const useRoleGrantActions = ({
             size="icon"
             variant="ghost"
           >
-            <CalendarPlusIcon aria-hidden="true" />
+            <CalendarPlusIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
         <TooltipWithContent text={t("keep.button")}>
@@ -265,7 +274,7 @@ export const useRoleGrantActions = ({
             size="icon"
             variant="ghost"
           >
-            <SealCheckIcon aria-hidden="true" />
+            <SealCheckIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
         <TooltipWithContent text={t("end.button")}>
@@ -277,7 +286,7 @@ export const useRoleGrantActions = ({
             size="icon"
             variant="destructive"
           >
-            <ArrowUUpLeftIcon aria-hidden="true" />
+            <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
       </div>
@@ -312,7 +321,7 @@ export const GrantRoleAction = ({
             size="icon-sm"
             variant="ghost"
           >
-            <PlusIcon aria-hidden="true" />
+            <PlusIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
       ) : (
@@ -321,7 +330,7 @@ export const GrantRoleAction = ({
             setOpen(true);
           }}
         >
-          <PlusIcon aria-hidden="true" />
+          <PlusIcon aria-hidden="true" weight="duotone" />
           {t("create")}
         </Button>
       )}
@@ -457,7 +466,7 @@ export const RoleGrantsContent = ({
         ]}
         customNoResults={{
           description: t("empty_desc"),
-          icon: <HourglassIcon />,
+          icon: <HourglassIcon aria-hidden weight="duotone" />,
           title: t("empty_title"),
         }}
         edges={data.edges}

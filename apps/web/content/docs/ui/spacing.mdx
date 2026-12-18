@@ -68,8 +68,10 @@ Switch to `pl-` / `ml-` and watch the Arabic row break. `ps-`, `pe-`, `ms-`,
 serves both.
 
 ```tsx
+import { CaretRightIcon } from '@phosphor-icons/react/ssr'
+
 <div className="flex items-center gap-3 border-s-4 ps-3">
-  <CaretRightIcon className="ms-auto rtl:rotate-180" />
+  <CaretRightIcon aria-hidden className="ms-auto rtl:rotate-180" weight="duotone" />
 </div>
 ```
 

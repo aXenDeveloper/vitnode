@@ -1,3 +1,4 @@
+import { EnvelopeIcon, LockIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
@@ -7,8 +8,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { useFormApi } from "@/components/ui/form";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { LockIcon } from "@/icons/lock";
 
 import type { PasswordReset } from "../../password-reset/form/use-password-reset-form";
 
@@ -81,7 +80,7 @@ export const SignInFormContent = ({
                 {...props}
               >
                 <InputGroupAddon>
-                  <EnvelopeIcon />
+                  <EnvelopeIcon aria-hidden weight="duotone" />
                 </InputGroupAddon>
               </AutoFormInput>
             ),
@@ -101,7 +100,7 @@ export const SignInFormContent = ({
                 {...props}
               >
                 <InputGroupAddon>
-                  <LockIcon />
+                  <LockIcon aria-hidden weight="duotone" />
                 </InputGroupAddon>
               </AutoFormInput>
             ),

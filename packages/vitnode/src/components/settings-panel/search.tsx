@@ -1,7 +1,8 @@
+import {
+  MagnifyingGlassIcon,
+  MagnifyingGlassMinusIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
-
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
-import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
 
 /** The live search text, so rows can mark what matched. */
 export const SettingsSearchContext = React.createContext("");
@@ -50,6 +51,7 @@ export const SettingsSearchInput = ({
     <MagnifyingGlassIcon
       aria-hidden
       className="text-muted-foreground size-4 shrink-0"
+      weight="duotone"
     />
     <input
       aria-label={label}
@@ -86,6 +88,7 @@ export const SettingsNoResults = ({
     <MagnifyingGlassMinusIcon
       aria-hidden
       className="text-muted-foreground size-6"
+      weight="duotone"
     />
     <p className="font-medium">{title}</p>
     <p className="text-muted-foreground text-sm">{description}</p>

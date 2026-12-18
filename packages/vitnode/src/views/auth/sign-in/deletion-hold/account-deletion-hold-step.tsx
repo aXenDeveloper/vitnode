@@ -1,13 +1,15 @@
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowLeftIcon,
+  CalendarDotsIcon,
+  ClockCountdownIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
-import { ArrowLeftIcon } from "@/icons/arrow-left";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
-import { ClockCountdownIcon } from "@/icons/clock-countdown";
 
 import type { CancelDeletionSignInSubmit, HeldSignIn } from "./schema";
 
@@ -108,7 +110,11 @@ export const AccountDeletionHoldStep = ({
                 type="button"
                 variant="link"
               >
-                <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+                <ArrowLeftIcon
+                  aria-hidden
+                  className="rtl:rotate-180"
+                  weight="duotone"
+                />
                 {isExpired ? t("back") : t("keep")}
               </Button>
             }
@@ -122,11 +128,13 @@ export const AccountDeletionHoldStep = ({
                     <ClockCountdownIcon
                       aria-hidden
                       className="text-muted-foreground size-10"
+                      weight="duotone"
                     />
                   ) : (
                     <CalendarDotsIcon
                       aria-hidden
                       className="text-destructive size-10"
+                      weight="duotone"
                     />
                   )}
                   <AuthCardHeading
@@ -144,7 +152,7 @@ export const AccountDeletionHoldStep = ({
                       onClick={onClick}
                       type="button"
                     >
-                      <ArrowCounterClockwiseIcon aria-hidden />
+                      <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
                       {t("confirm")}
                     </Button>
                   </>

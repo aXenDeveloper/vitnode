@@ -1,10 +1,10 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { PencilIcon } from "@phosphor-icons/react/ssr";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
-import { PencilIcon } from "@vitnode/core/icons/pencil";
 import {
   autoTranslateItem,
   AutoTranslateNote,
@@ -124,7 +124,7 @@ const ArticleActions = ({ id, title }: { id: number; title: string }) => {
           className={buttonVariants({ size: "sm", variant: "outline" })}
           href={`/news/${id}/edit`}
         >
-          <PencilIcon aria-hidden="true" />
+          <PencilIcon aria-hidden="true" weight="duotone" />
           {t("edit_link")}
         </HrefLink>
       ) : null}

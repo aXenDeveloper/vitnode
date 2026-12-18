@@ -1,7 +1,7 @@
 const buildCatalog = async () => {
   const [{ canonicalIconName }, { terms }] = await Promise.all([
     import("./icon-source"),
-    import("../../icons/_terms"),
+    import("../../icon-data/_terms"),
   ]);
   const names = Object.keys(terms).sort();
   const keywords = new Map(names.map(name => [name, name + " " + terms[name]]));

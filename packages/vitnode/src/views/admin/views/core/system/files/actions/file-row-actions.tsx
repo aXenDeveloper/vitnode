@@ -1,3 +1,4 @@
+import { ClosedCaptioningIcon } from "@phosphor-icons/react/ssr";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { manifest } from "@vitnode/api/manifest";
 import React from "react";
@@ -16,7 +17,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ClosedCaptioningIcon } from "@/icons/closed-captioning";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 
@@ -56,7 +56,7 @@ const EditAltAction = ({ file }: { file: AdminFileRow }) => {
             <Button aria-label={t("open")} size="icon-sm" variant="ghost" />
           }
         >
-          <ClosedCaptioningIcon />
+          <ClosedCaptioningIcon aria-hidden weight="duotone" />
         </SheetTrigger>
       </TooltipWithContent>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-sm">

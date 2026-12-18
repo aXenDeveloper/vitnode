@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { ArrowLeftIcon, ShareNetworkIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "@tanstack/react-router";
 import { SharePopover } from "@vitnode/core/components/share-popover";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
@@ -9,8 +10,6 @@ import {
   TooltipGroupTrigger,
 } from "@vitnode/core/components/ui/tooltip";
 import { contentTarget } from "@vitnode/core/content";
-import { ArrowLeftIcon } from "@vitnode/core/icons/arrow-left";
-import { ShareNetworkIcon } from "@vitnode/core/icons/share-network";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import {
   autoTranslateItem,
@@ -145,7 +144,7 @@ const BlogPostAccessRequired = () => {
           className={buttonVariants({ variant: "outline" })}
           href={BLOG_HREF}
         >
-          <ArrowLeftIcon aria-hidden="true" />
+          <ArrowLeftIcon aria-hidden="true" weight="duotone" />
           {t("back")}
         </HrefLink>
       </ContentAccessRequired>
@@ -279,7 +278,7 @@ const BlogPostArticle = ({
                       />
                     }
                   >
-                    <ShareNetworkIcon aria-hidden="true" />
+                    <ShareNetworkIcon aria-hidden="true" weight="duotone" />
                   </TooltipGroupTrigger>
                 </SharePopover>
               </TooltipGroup>

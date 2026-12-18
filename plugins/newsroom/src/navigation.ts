@@ -1,5 +1,4 @@
-import { ListIcon } from "@vitnode/core/icons/list";
-import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
+import { ListIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
 import { defineNavItem } from "@vitnode/core/lib/plugin";
 
 export const homeNavItem = defineNavItem({

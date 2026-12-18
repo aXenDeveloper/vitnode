@@ -1,8 +1,8 @@
+import { CheckCircleIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Label } from '@vitnode/core/components/ui/label'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
 import { cn } from 'cn'
 import { useReducedMotion } from 'motion/react'
 import React from 'react'
@@ -37,6 +37,7 @@ export default function MotionReduced() {
           <CheckCircleIcon
             aria-hidden
             className="text-success size-5 shrink-0"
+            weight="duotone"
           />
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="text-sm font-medium">Draft saved</span>

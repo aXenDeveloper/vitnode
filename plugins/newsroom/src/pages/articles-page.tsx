@@ -1,5 +1,10 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  FunnelXIcon,
+  MagnifyingGlassMinusIcon,
+  NewspaperIcon,
+} from "@phosphor-icons/react/ssr";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -15,9 +20,6 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@vitnode/core/components/ui/native-select";
-import { FunnelXIcon } from "@vitnode/core/icons/funnel-x";
-import { MagnifyingGlassMinusIcon } from "@vitnode/core/icons/magnifying-glass-minus";
-import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import {
   contentListPageHead,
@@ -158,7 +160,7 @@ const ArticlesPage = ({
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <NewspaperIcon aria-hidden="true" />
+                <NewspaperIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle render={props => <h2 {...props} />}>
                 {t("empty.title")}
@@ -186,7 +188,7 @@ const ArticlesPage = ({
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <MagnifyingGlassMinusIcon aria-hidden="true" />
+                <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle render={props => <h2 {...props} />}>
                 {t("no_results.title")}
@@ -198,7 +200,7 @@ const ArticlesPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href="/news"
               >
-                <FunnelXIcon aria-hidden="true" />
+                <FunnelXIcon aria-hidden="true" weight="duotone" />
                 {t("no_results.clear")}
               </HrefLink>
             </EmptyContent>

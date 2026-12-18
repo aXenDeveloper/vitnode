@@ -1,3 +1,9 @@
+import {
+  ArrowsClockwiseIcon,
+  FolderOpenIcon,
+  NewspaperIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
@@ -9,10 +15,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { ArrowsClockwiseIcon } from "@vitnode/core/icons/arrows-clockwise";
-import { FolderOpenIcon } from "@vitnode/core/icons/folder-open";
-import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
-import { WarningIcon } from "@vitnode/core/icons/warning";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
   ContentAccessRequired,
@@ -201,12 +203,12 @@ export const BlogIndex = ({
               }}
               variant="outline"
             >
-              <ArrowsClockwiseIcon aria-hidden="true" />
+              <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
               {t("error.retry")}
             </Button>
           }
           description={t("error.desc")}
-          icon={<WarningIcon aria-hidden="true" />}
+          icon={<WarningIcon aria-hidden="true" weight="duotone" />}
           title={t("error.title")}
         />
       );
@@ -224,13 +226,13 @@ export const BlogIndex = ({
             </HrefLink>
           }
           description={t("no_results.desc")}
-          icon={<FolderOpenIcon aria-hidden="true" />}
+          icon={<FolderOpenIcon aria-hidden="true" weight="duotone" />}
           title={t("no_results.title")}
         />
       ) : (
         <BlogEmpty
           description={t("empty.desc")}
-          icon={<NewspaperIcon aria-hidden="true" />}
+          icon={<NewspaperIcon aria-hidden="true" weight="duotone" />}
           title={t("empty.title")}
         />
       );

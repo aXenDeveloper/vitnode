@@ -1,6 +1,5 @@
+import { ArrowCounterClockwiseIcon, PlayIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { PlayIcon } from '@vitnode/core/icons/play'
 import { cn } from 'cn'
 import React from 'react'
 
@@ -46,7 +45,11 @@ export default function MotionEasing() {
           size="sm"
           variant="outline"
         >
-          {isAtEnd ? <ArrowCounterClockwiseIcon /> : <PlayIcon />}
+          {isAtEnd ? (
+            <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          ) : (
+            <PlayIcon aria-hidden weight="duotone" />
+          )}
           {isAtEnd ? 'Back' : 'Race'}
         </Button>
         <span className="text-muted-foreground text-xs">

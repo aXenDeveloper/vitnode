@@ -1,12 +1,14 @@
-import type { PhosphorIcon } from "@/components/ui/phosphor";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
-import { ArrowCircleUpIcon } from "@/icons/arrow-circle-up";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { CircleDashedIcon } from "@/icons/circle-dashed";
-import { ProhibitIcon } from "@/icons/prohibit";
-import { QuestionIcon } from "@/icons/question";
-import { ShieldWarningIcon } from "@/icons/shield-warning";
-import { WarningIcon } from "@/icons/warning";
+import {
+  ArrowCircleUpIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ProhibitIcon,
+  QuestionIcon,
+  ShieldWarningIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 
 import type { AdminComponentUpdate } from "./plugin-updates-query";
 

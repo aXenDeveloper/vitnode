@@ -8,6 +8,15 @@ import type {
   ContentAccessAdminRole,
 } from "@vitnode/api/content/access/schemas";
 
+import {
+  ArrowClockwiseIcon,
+  FloppyDiskIcon,
+  PaperclipIcon,
+  ShieldCheckIcon,
+  ShieldWarningIcon,
+  TreeStructureIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import {
   keepPreviousData,
@@ -37,13 +46,6 @@ import {
 } from "@/components/ui/empty";
 import { useFormApi } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
-import { PaperclipIcon } from "@/icons/paperclip";
-import { ShieldCheckIcon } from "@/icons/shield-check";
-import { ShieldWarningIcon } from "@/icons/shield-warning";
-import { TreeStructureIcon } from "@/icons/tree-structure";
-import { WarningIcon } from "@/icons/warning";
 import { DOCS_URLS } from "@/lib/docs-links";
 
 import type { ContentAccessRuleValue } from "./access-matrix";
@@ -317,6 +319,7 @@ const AccessBody = ({
                 <WarningIcon
                   aria-hidden="true"
                   className="mt-0.5 size-4 shrink-0"
+                  weight="duotone"
                 />
                 {t("warnings.nobody", {
                   action: t(`actions.${warning.action}.label`),
@@ -332,6 +335,7 @@ const AccessBody = ({
             <PaperclipIcon
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"
+              weight="duotone"
             />
             <span>
               {t.rich("attachments.unsupported", { docs: privateStorageLink })}
@@ -344,6 +348,7 @@ const AccessBody = ({
             <TreeStructureIcon
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"
+              weight="duotone"
             />
             {t("descendants", { count: data.report.descendants })}
           </p>
@@ -413,6 +418,7 @@ const FilesPanel = ({ target }: { target: ContentAccessApiTarget }) => {
         <ShieldWarningIcon
           aria-hidden="true"
           className="text-warn mt-0.5 size-4 shrink-0"
+          weight="duotone"
         />
         <span>
           <span className="font-medium">
@@ -434,7 +440,7 @@ const FilesPanel = ({ target }: { target: ContentAccessApiTarget }) => {
           type="button"
           variant="outline"
         >
-          <ShieldCheckIcon aria-hidden="true" />
+          <ShieldCheckIcon aria-hidden="true" weight="duotone" />
           {t("protect", { count: publicCount })}
         </Button>
       ) : null}
@@ -456,7 +462,7 @@ const AccessFooter = ({ submitLabel }: { submitLabel: string }) => {
       <div className="flex items-center gap-2">
         <DialogClose render={<Button variant="ghost">{t("cancel")}</Button>} />
         <Button disabled={!isDirty} isLoading={isSubmitting} type="submit">
-          <FloppyDiskIcon aria-hidden="true" />
+          <FloppyDiskIcon aria-hidden="true" weight="duotone" />
           {submitLabel}
         </Button>
       </div>
@@ -549,7 +555,7 @@ export const ContentAccessFormContent = (props: ContentAccessFormProps) => {
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ShieldWarningIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("loadError.title")}</EmptyTitle>
           <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -562,7 +568,7 @@ export const ContentAccessFormContent = (props: ContentAccessFormProps) => {
             }}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

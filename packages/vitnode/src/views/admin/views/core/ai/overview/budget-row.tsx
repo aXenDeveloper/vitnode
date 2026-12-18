@@ -1,3 +1,4 @@
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import {
   aiMonthOf,
@@ -11,8 +12,6 @@ import { useTranslations } from "use-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { CaretLeftIcon } from "@/icons/caret-left";
-import { CaretRightIcon } from "@/icons/caret-right";
 
 import type { AdminAiOverview } from "../ai-query";
 
@@ -167,7 +166,7 @@ export const AiBudgetRow = ({
             size="icon-sm"
             variant="ghost"
           >
-            <CaretLeftIcon />
+            <CaretLeftIcon aria-hidden weight="duotone" />
           </Button>
           <p aria-live="polite" className="text-muted-foreground text-xs">
             <span className="text-foreground font-medium">
@@ -183,7 +182,7 @@ export const AiBudgetRow = ({
             size="icon-sm"
             variant="ghost"
           >
-            <CaretRightIcon />
+            <CaretRightIcon aria-hidden weight="duotone" />
           </Button>
         </div>
         <p className="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3 text-sm tabular-nums">

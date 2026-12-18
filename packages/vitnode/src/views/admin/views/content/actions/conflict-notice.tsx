@@ -1,3 +1,4 @@
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import React from "react";
@@ -16,7 +17,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { WarningIcon } from "@/icons/warning";
 
 export interface ContentConflictState {
   currentVersion: number;
@@ -109,6 +109,7 @@ export const ConflictNotice = ({
             <WarningIcon
               aria-hidden
               className="text-amber-700 dark:text-amber-300"
+              weight="duotone"
             />
           </AlertDialogMedia>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>

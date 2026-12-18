@@ -1,5 +1,10 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  ChatsIcon,
+  MagnifyingGlassMinusIcon,
+  PencilLineIcon,
+} from "@phosphor-icons/react/ssr";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import {
   BreadcrumbItem,
@@ -16,9 +21,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { ChatsIcon } from "@vitnode/core/icons/chats";
-import { MagnifyingGlassMinusIcon } from "@vitnode/core/icons/magnifying-glass-minus";
-import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
 import { contentPageItem } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -118,7 +120,7 @@ const DeskNotFound = () => {
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <MagnifyingGlassMinusIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle render={<h1 />}>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -207,7 +209,7 @@ const DeskPage = ({
           className={buttonVariants({ className: "self-start" })}
           href={letterNewHref(container.id)}
         >
-          <PencilLineIcon aria-hidden="true" />
+          <PencilLineIcon aria-hidden="true" weight="duotone" />
           {t("new_letter")}
         </HrefLink>
       </header>
@@ -242,7 +244,7 @@ const DeskPage = ({
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <ChatsIcon aria-hidden="true" />
+                <ChatsIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle render={<h3 />}>{t("empty_desk.title")}</EmptyTitle>
               <EmptyDescription>{t("empty_desk.desc")}</EmptyDescription>
@@ -252,7 +254,7 @@ const DeskPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href={letterNewHref(container.id)}
               >
-                <PencilLineIcon aria-hidden="true" />
+                <PencilLineIcon aria-hidden="true" weight="duotone" />
                 {t("new_letter")}
               </HrefLink>
             </EmptyContent>

@@ -6,6 +6,10 @@ import type {
 } from "@vitnode/api/content/containers/policies";
 import type { AnyContentContainerDefinition } from "@vitnode/api/content/containers/types";
 
+import {
+  ArrowClockwiseIcon,
+  ShieldWarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentNouns } from "@vitnode/api/content/admin/labels";
 import {
@@ -40,8 +44,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { ShieldWarningIcon } from "@/icons/shield-warning";
 
 import type {
   AdminContentContainer,
@@ -366,7 +368,7 @@ export const ContentContainerPoliciesFormContent = ({
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ShieldWarningIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("loadError.title")}</EmptyTitle>
           <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -379,7 +381,7 @@ export const ContentContainerPoliciesFormContent = ({
             }}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

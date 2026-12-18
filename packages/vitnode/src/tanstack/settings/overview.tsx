@@ -1,3 +1,4 @@
+import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import {
   useQuery,
   useQueryClient,
@@ -11,7 +12,6 @@ import type { UpdatePersonalInformation } from "@/views/auth/settings/overview/p
 import type { UpdateTimeZone } from "@/views/auth/settings/overview/time-zone-update";
 
 import { Button } from "@/components/ui/button";
-import { ArrowUpRightIcon } from "@/icons/arrow-up-right";
 import {
   AiPointsBreakdown,
   AiUnlimitedPointsSummary,
@@ -60,7 +60,11 @@ const OverviewAiPoints = ({ userId }: { userId: number }) => {
           variant="outline"
         >
           {t("details")}
-          <ArrowUpRightIcon className="rtl:-scale-x-100" />
+          <ArrowUpRightIcon
+            aria-hidden
+            className="rtl:-scale-x-100"
+            weight="duotone"
+          />
         </Button>
       }
       title={t("title")}

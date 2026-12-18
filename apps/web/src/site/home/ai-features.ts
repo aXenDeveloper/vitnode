@@ -1,11 +1,13 @@
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
-import { ClipboardTextIcon } from '@vitnode/core/icons/clipboard-text'
-import { InfinityIcon } from '@vitnode/core/icons/infinity'
-import { PencilLineIcon } from '@vitnode/core/icons/pencil-line'
-import { ScanIcon } from '@vitnode/core/icons/scan'
-import { SlidersHorizontalIcon } from '@vitnode/core/icons/sliders-horizontal'
-import { TranslateIcon } from '@vitnode/core/icons/translate'
+import {
+  ClipboardTextIcon,
+  InfinityIcon,
+  PencilLineIcon,
+  ScanIcon,
+  SlidersHorizontalIcon,
+  TranslateIcon,
+} from '@phosphor-icons/react/ssr'
 
 import actionsSmall from '@/site/home/assets/ai-window-actions-800.webp'
 import actionsLarge from '@/site/home/assets/ai-window-actions.webp'

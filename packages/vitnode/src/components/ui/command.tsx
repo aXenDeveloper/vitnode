@@ -1,3 +1,4 @@
+import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 import React from "react";
@@ -10,8 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
-import { CheckIcon } from "@/icons/check";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 
 /** A `cmdk` command menu: a filterable list of actions. */
 function Command({
@@ -84,7 +83,11 @@ function CommandInput({
           {...props}
         />
         <InputGroupAddon>
-          <MagnifyingGlassIcon className="size-4 shrink-0 opacity-50" />
+          <MagnifyingGlassIcon
+            aria-hidden
+            className="size-4 shrink-0 opacity-50"
+            weight="duotone"
+          />
         </InputGroupAddon>
       </InputGroup>
     </div>
@@ -172,7 +175,11 @@ function CommandItem({
       {...props}
     >
       {children}
-      <CheckIcon className="ms-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
+      <CheckIcon
+        aria-hidden
+        className="ms-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
+        weight="duotone"
+      />
     </CommandPrimitive.Item>
   );
 }

@@ -50,6 +50,7 @@ export const createPluginPackageJSON = async ({
       "drizzle-kit": versionsPackageJson.drizzleKit,
       "drizzle-orm": versionsPackageJson.drizzleOrm,
       hono: versionsPackageJson.hono,
+      "@phosphor-icons/react": versionsPackageJson.phosphor,
       react: versionsPackageJson.react,
       "react-dom": versionsPackageJson.reactDom,
       "react-email": versionsPackageJson.reactEmail,

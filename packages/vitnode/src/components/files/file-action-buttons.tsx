@@ -3,6 +3,11 @@ import type {
   FileInUse,
 } from "@vitnode/api/lib/files/in-use";
 
+import {
+  DownloadIcon,
+  SpinnerGapIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -10,9 +15,6 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { DownloadIcon } from "@/icons/download";
-import { SpinnerGapIcon } from "@/icons/spinner-gap";
-import { TrashIcon } from "@/icons/trash";
 import { saveBlob } from "@/lib/save-blob";
 
 /** Omit a callback when the viewer cannot perform the corresponding action. */
@@ -67,9 +69,13 @@ export const FileActionButtons = ({
             variant="ghost"
           >
             {isDownloading ? (
-              <SpinnerGapIcon className="animate-spin" />
+              <SpinnerGapIcon
+                aria-hidden
+                className="animate-spin"
+                weight="duotone"
+              />
             ) : (
-              <DownloadIcon />
+              <DownloadIcon aria-hidden weight="duotone" />
             )}
           </Button>
         </TooltipWithContent>
@@ -84,7 +90,7 @@ export const FileActionButtons = ({
                 })
               : t("delete.desc")
           }
-          icon={<TrashIcon />}
+          icon={<TrashIcon aria-hidden weight="duotone" />}
           onOpenChange={open => {
             if (!open) setHeldByRevisions(null);
           }}
@@ -126,7 +132,7 @@ export const FileActionButtons = ({
             size="icon-sm"
             variant="destructive"
           >
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </ConfirmActionAlertDialog>
       )}

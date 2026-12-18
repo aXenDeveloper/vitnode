@@ -20,7 +20,7 @@ export type ChartConfig = Record<
     | { color?: never; theme: Record<keyof typeof THEMES, string> }
     | { color?: string; theme?: never }
   ) & {
-    icon?: React.ComponentType;
+    icon?: React.ComponentType<{ weight?: "duotone" }>;
     label?: React.ReactNode;
   }
 >;
@@ -264,7 +264,7 @@ function ChartTooltipContent({
               ) : (
                 <>
                   {itemConfig?.icon ? (
-                    <itemConfig.icon />
+                    <itemConfig.icon aria-hidden weight="duotone" />
                   ) : (
                     !hideIndicator && (
                       <div
@@ -354,7 +354,7 @@ function ChartLegend({
             key={key}
           >
             {itemConfig?.icon && !hideIcon ? (
-              <itemConfig.icon />
+              <itemConfig.icon aria-hidden weight="duotone" />
             ) : (
               <span
                 aria-hidden

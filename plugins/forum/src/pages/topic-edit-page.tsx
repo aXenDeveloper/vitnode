@@ -1,6 +1,18 @@
 import type { ContentApprovalState } from "@vitnode/core/content";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  ArrowLeftIcon,
+  ClockIcon,
+  FloppyDiskIcon,
+  HourglassIcon,
+  MagnifyingGlassMinusIcon,
+  PencilLineIcon,
+  ShieldWarningIcon,
+  SignInIcon,
+  TreeStructureIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AutoForm,
@@ -18,16 +30,6 @@ import {
   parseContentPublicWriteRejection,
   zodRichTextDocument,
 } from "@vitnode/core/content";
-import { ArrowLeftIcon } from "@vitnode/core/icons/arrow-left";
-import { ClockIcon } from "@vitnode/core/icons/clock";
-import { FloppyDiskIcon } from "@vitnode/core/icons/floppy-disk";
-import { HourglassIcon } from "@vitnode/core/icons/hourglass";
-import { MagnifyingGlassMinusIcon } from "@vitnode/core/icons/magnifying-glass-minus";
-import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
-import { ShieldWarningIcon } from "@vitnode/core/icons/shield-warning";
-import { SignInIcon } from "@vitnode/core/icons/sign-in";
-import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
-import { XCircleIcon } from "@vitnode/core/icons/x-circle";
 import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -194,7 +196,10 @@ const ApprovalNotice = ({
 
   if (approval?.status === "rejected") {
     return (
-      <Alert icon={<XCircleIcon />} variant="destructive">
+      <Alert
+        icon={<XCircleIcon aria-hidden weight="duotone" />}
+        variant="destructive"
+      >
         <AlertTitle>{t("rejected.title")}</AlertTitle>
         <AlertDescription>
           {approval.reason
@@ -207,7 +212,10 @@ const ApprovalNotice = ({
 
   if (approval?.status === "pending" && approval.kind === "edit") {
     return (
-      <Alert icon={<HourglassIcon />} variant="info">
+      <Alert
+        icon={<HourglassIcon aria-hidden weight="duotone" />}
+        variant="info"
+      >
         <AlertTitle>{t("pending_edit.title")}</AlertTitle>
         <AlertDescription>{t("pending_edit.desc")}</AlertDescription>
       </Alert>
@@ -216,7 +224,10 @@ const ApprovalNotice = ({
 
   if (approval?.status === "pending" && approval.kind === "create") {
     return (
-      <Alert icon={<HourglassIcon />} variant="info">
+      <Alert
+        icon={<HourglassIcon aria-hidden weight="duotone" />}
+        variant="info"
+      >
         <AlertTitle>{t("pending_create.title")}</AlertTitle>
         <AlertDescription>
           {t("pending_create.desc")}{" "}
@@ -341,7 +352,11 @@ const TopicEditForm = ({
                       : FORUM_HREF
                   }
                 >
-                  <ArrowLeftIcon aria-hidden="true" className="size-4" />
+                  <ArrowLeftIcon
+                    aria-hidden="true"
+                    className="size-4"
+                    weight="duotone"
+                  />
                   {published ? t("edit.back") : t("new.back")}
                 </HrefLink>
                 <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
@@ -354,7 +369,7 @@ const TopicEditForm = ({
               <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
                 <PreviewDialog forumId={forumId} forums={forums} />
                 <AutoFormSubmitButton>
-                  <FloppyDiskIcon aria-hidden="true" />
+                  <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                   {t("edit.submit")}
                 </AutoFormSubmitButton>
               </div>
@@ -417,7 +432,7 @@ const TopicEditPage = ({
           </HrefLink>
         }
         description={t("state.unauthenticated.desc")}
-        icon={<SignInIcon aria-hidden="true" />}
+        icon={<SignInIcon aria-hidden="true" weight="duotone" />}
         title={t("state.unauthenticated.title")}
       />
     );
@@ -444,11 +459,11 @@ const TopicEditPage = ({
         description={t(`state.${key}.desc`)}
         icon={
           key === "forbidden" ? (
-            <ShieldWarningIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" weight="duotone" />
           ) : key === "window_closed" ? (
-            <ClockIcon aria-hidden="true" />
+            <ClockIcon aria-hidden="true" weight="duotone" />
           ) : (
-            <MagnifyingGlassMinusIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
           )
         }
         title={t(`state.${key}.title`)}

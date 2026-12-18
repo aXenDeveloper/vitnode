@@ -1,18 +1,20 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
+import {
+  CaretRightIcon,
+  ChecksIcon,
+  EnvelopeSimpleIcon,
+  PauseIcon,
+  PlayIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import type { PhosphorIcon } from "@/components/ui/phosphor";
-
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { ChecksIcon } from "@/icons/checks";
-import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
-import { PauseIcon } from "@/icons/pause";
-import { PlayIcon } from "@/icons/play";
-import { TrashIcon } from "@/icons/trash";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 import type { AdminNotificationsOverview } from "./notifications-query";
@@ -115,7 +117,7 @@ const DangerRow = ({
               : "bg-muted text-foreground",
           )}
         >
-          <Icon aria-hidden className="size-4" />
+          <Icon aria-hidden className="size-4" weight="duotone" />
         </span>
         <RowText
           description={description}
@@ -126,6 +128,7 @@ const DangerRow = ({
         <CaretRightIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
       </button>,
     )}
@@ -159,7 +162,7 @@ export const NotificationsSettingsSheetBody = ({
             confirm={trigger => (
               <ConfirmActionAlertDialog
                 description={tDanger("resume.confirm_desc")}
-                icon={<PlayIcon aria-hidden />}
+                icon={<PlayIcon aria-hidden weight="duotone" />}
                 onSubmit={async ({ onClose }) => {
                   const mutation = await actions.resume();
                   if (mutation.error !== undefined) {
@@ -194,7 +197,7 @@ export const NotificationsSettingsSheetBody = ({
             confirm={trigger => (
               <ConfirmActionAlertDialog
                 description={tDanger("pause.confirm_desc")}
-                icon={<PauseIcon aria-hidden />}
+                icon={<PauseIcon aria-hidden weight="duotone" />}
                 onSubmit={async ({ onClose }) => {
                   const mutation = await actions.pause();
                   if (mutation.error !== undefined) {
@@ -224,7 +227,7 @@ export const NotificationsSettingsSheetBody = ({
               description={tDanger("cancel_emails.confirm_desc", {
                 count: counts.queuedEmails,
               })}
-              icon={<EnvelopeSimpleIcon aria-hidden />}
+              icon={<EnvelopeSimpleIcon aria-hidden weight="duotone" />}
               onSubmit={async ({ onClose }) => {
                 const mutation = await actions.cancelQueuedEmails();
                 if (mutation.error !== undefined) {
@@ -255,7 +258,7 @@ export const NotificationsSettingsSheetBody = ({
               description={tDanger("read_all.confirm_desc", {
                 count: counts.unreadItems,
               })}
-              icon={<ChecksIcon aria-hidden />}
+              icon={<ChecksIcon aria-hidden weight="duotone" />}
               onSubmit={async ({ onClose }) => {
                 const mutation = await actions.markEverythingRead();
                 if (mutation.error !== undefined) {

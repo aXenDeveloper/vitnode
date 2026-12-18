@@ -1,6 +1,5 @@
+import { PauseIcon, PlayIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { PauseIcon } from '@vitnode/core/icons/pause'
-import { PlayIcon } from '@vitnode/core/icons/play'
 import React from 'react'
 
 const randomCount = () => 1000 + Math.floor(Math.random() * 9000)
@@ -47,7 +46,11 @@ export default function TypographyNumbers() {
         size="sm"
         variant="outline"
       >
-        {isRunning ? <PauseIcon /> : <PlayIcon />}
+        {isRunning ? (
+          <PauseIcon aria-hidden weight="duotone" />
+        ) : (
+          <PlayIcon aria-hidden weight="duotone" />
+        )}
         {isRunning ? 'Pause' : 'Play'}
       </Button>
     </div>

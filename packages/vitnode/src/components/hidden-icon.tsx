@@ -1,7 +1,7 @@
+import { EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { EyeSlashIcon } from "@/icons/eye-slash";
 
 export const HiddenIcon = ({
   className,
@@ -22,7 +22,7 @@ export const HiddenIcon = ({
       role="img"
       tabIndex={focusable ? 0 : undefined}
     >
-      <EyeSlashIcon aria-hidden className="size-full" />
+      <EyeSlashIcon aria-hidden className="size-full" weight="duotone" />
     </span>
   </TooltipWithContent>
 );

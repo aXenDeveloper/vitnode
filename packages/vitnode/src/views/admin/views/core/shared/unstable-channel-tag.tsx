@@ -1,7 +1,7 @@
+import { FlaskIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { FlaskIcon } from "@/icons/flask";
 
 import { unstableChannelLabel, unstableChannelOf } from "./unstable-channel";
 
@@ -24,7 +24,7 @@ export const UnstableChannelTag = ({ version }: { version: string }) => {
       title={t("hint", { channel: label })}
       variant={channel === "rc" ? "outline" : "warning"}
     >
-      <FlaskIcon aria-hidden data-icon="inline-start" />
+      <FlaskIcon aria-hidden data-icon="inline-start" weight="duotone" />
       {label}
       <span className="sr-only">{t("sr")}</span>
     </Badge>

@@ -1,46 +1,48 @@
+import {
+  ArrowBendUpLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  EyeIcon,
+  PaperPlaneTiltIcon,
+  PencilIcon,
+  TrashIcon,
+  WarningIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { ArrowBendUpLeftIcon } from '@vitnode/core/icons/arrow-bend-up-left'
-import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
-import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
-import { EyeIcon } from '@vitnode/core/icons/eye'
-import { PaperPlaneTiltIcon } from '@vitnode/core/icons/paper-plane-tilt'
-import { PencilIcon } from '@vitnode/core/icons/pencil'
-import { TrashIcon } from '@vitnode/core/icons/trash'
-import { WarningIcon } from '@vitnode/core/icons/warning'
 
 export default function ButtonExample() {
   return (
     <div className="not-prose flex flex-wrap items-center justify-center gap-3">
       <Button>
-        <PaperPlaneTiltIcon />
+        <PaperPlaneTiltIcon aria-hidden weight="duotone" />
         Post reply
       </Button>
       <Button variant="secondary">
-        <PencilIcon />
+        <PencilIcon aria-hidden weight="duotone" />
         Edit
       </Button>
       <Button variant="outline">
-        <EyeIcon />
+        <EyeIcon aria-hidden weight="duotone" />
         Preview
       </Button>
       <Button variant="ghost">
-        <ArrowBendUpLeftIcon />
+        <ArrowBendUpLeftIcon aria-hidden weight="duotone" />
         Quote
       </Button>
       <Button variant="link">
         View thread
-        <ArrowRightIcon />
+        <ArrowRightIcon aria-hidden weight="duotone" />
       </Button>
       <Button variant="success">
-        <CheckCircleIcon />
+        <CheckCircleIcon aria-hidden weight="duotone" />
         Approve
       </Button>
       <Button variant="warning">
-        <WarningIcon />
+        <WarningIcon aria-hidden weight="duotone" />
         Unpublish
       </Button>
       <Button variant="destructive">
-        <TrashIcon />
+        <TrashIcon aria-hidden weight="duotone" />
         Delete
       </Button>
     </div>

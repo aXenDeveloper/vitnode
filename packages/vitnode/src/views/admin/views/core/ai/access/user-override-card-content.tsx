@@ -1,3 +1,4 @@
+import { PencilIcon, SparkleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -16,9 +17,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { PencilIcon } from "@/icons/pencil";
-import { SparkleIcon } from "@/icons/sparkle";
-import { TrashIcon } from "@/icons/trash";
 import { formatAiPoints } from "@/lib/ai/format-points";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 import { DetailFrame } from "@/views/admin/views/core/users/detail/user-profile-cards";
@@ -103,7 +101,7 @@ export const AiUserOverrideCardContent = ({
                     />
                   }
                 >
-                  <PencilIcon />
+                  <PencilIcon aria-hidden weight="duotone" />
                 </DialogTrigger>
               </TooltipWithContent>
               <DialogContent>
@@ -131,12 +129,12 @@ export const AiUserOverrideCardContent = ({
                     size="icon-sm"
                     variant="ghost"
                   >
-                    <TrashIcon />
+                    <TrashIcon aria-hidden weight="duotone" />
                   </Button>
                 </TooltipWithContent>
                 <ConfirmActionAlertDialog
                   description={t("remove.desc")}
-                  icon={<TrashIcon />}
+                  icon={<TrashIcon aria-hidden weight="duotone" />}
                   onOpenChange={setRemoveOpen}
                   onSubmit={async ({ onClose }) => {
                     const result = await onDelete(userId);

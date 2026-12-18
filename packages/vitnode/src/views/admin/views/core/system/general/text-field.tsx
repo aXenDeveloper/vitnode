@@ -3,6 +3,7 @@ import type {
   SiteTextGuidance,
 } from "@vitnode/api/lib/site-settings";
 
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import {
   findLangValue,
   upsertLangValue,
@@ -27,7 +28,6 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
 import { TextCount } from "@/views/admin/views/core/system/shared/text-count";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -100,7 +100,7 @@ export const InheritControl = ({
     <Badge variant="secondary">{t("from_config")}</Badge>
   ) : (
     <Button onClick={onUseDefault} size="xs" type="button" variant="ghost">
-      <ArrowCounterClockwiseIcon aria-hidden="true" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("use_default")}
     </Button>
   );

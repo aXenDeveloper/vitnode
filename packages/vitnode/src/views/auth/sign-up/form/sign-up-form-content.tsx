@@ -1,6 +1,7 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
+import { EnvelopeIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { removeSpecialCharacters } from "@vitnode/api/lib/special-characters";
 import { useTranslations } from "use-intl";
@@ -12,8 +13,6 @@ import {
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { UserIcon } from "@/icons/user";
 
 import type { SignUpTermsDocument } from "./schema";
 
@@ -79,7 +78,7 @@ export const SignUpFormContent = ({
                   {...props}
                 >
                   <InputGroupAddon>
-                    <UserIcon />
+                    <UserIcon aria-hidden weight="duotone" />
                   </InputGroupAddon>
                 </AutoFormInput>
                 {value.length >= 3 && (
@@ -107,7 +106,7 @@ export const SignUpFormContent = ({
               {...props}
             >
               <InputGroupAddon>
-                <EnvelopeIcon />
+                <EnvelopeIcon aria-hidden weight="duotone" />
               </InputGroupAddon>
             </AutoFormInput>
           ),

@@ -1,3 +1,11 @@
+import {
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CheckIcon,
+  MagnifyingGlassIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
@@ -6,12 +14,6 @@ import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { CaretLeftIcon } from "@/icons/caret-left";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { CheckIcon } from "@/icons/check";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
-import { XIcon } from "@/icons/x";
 
 import {
   cascaderColumns,
@@ -381,12 +383,18 @@ const CascaderOptionEnd = ({
     return (
       <span className="text-muted-foreground flex shrink-0 items-center gap-0.5 text-xs tabular-nums">
         <span aria-hidden>{count}</span>
-        <CaretRightIcon className="size-4 rtl:rotate-180" />
+        <CaretRightIcon
+          aria-hidden
+          className="size-4 rtl:rotate-180"
+          weight="duotone"
+        />
       </span>
     );
   }
 
-  return isSelected ? <CheckIcon className="size-4 shrink-0" /> : null;
+  return isSelected ? (
+    <CheckIcon aria-hidden className="size-4 shrink-0" weight="duotone" />
+  ) : null;
 };
 
 /** How one option row relates to the open path and the chosen value. */
@@ -664,7 +672,11 @@ const CascaderDrillView = ({ cascader }: { cascader: CascaderController }) => {
                 }}
                 type="button"
               >
-                <CaretLeftIcon className="size-4 rtl:rotate-180" />
+                <CaretLeftIcon
+                  aria-hidden
+                  className="size-4 rtl:rotate-180"
+                  weight="duotone"
+                />
                 <span className="sr-only">{t("go_back")}: </span>
                 <span className="text-foreground min-w-0 flex-1 truncate font-medium">
                   {parent.label}
@@ -717,7 +729,11 @@ const CascaderSearchInput = ({
 
   return (
     <div className="flex items-center gap-2 border-b px-3">
-      <MagnifyingGlassIcon className="text-muted-foreground size-4 shrink-0" />
+      <MagnifyingGlassIcon
+        aria-hidden
+        className="text-muted-foreground size-4 shrink-0"
+        weight="duotone"
+      />
       <input
         aria-label={t("search_placeholder")}
         className="placeholder:text-muted-foreground h-9 min-w-0 flex-1 bg-transparent text-base outline-none pointer-fine:text-sm"
@@ -871,10 +887,12 @@ const CascaderTrigger = ({
           stacked={stacked}
         />
         <CaretDownIcon
+          aria-hidden
           className={cn(
             "text-muted-foreground ease-fluid pointer-events-none size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
             cascader.open && "rotate-180",
           )}
+          weight="duotone"
         />
       </PopoverTrigger>
       {canClear && (
@@ -886,7 +904,7 @@ const CascaderTrigger = ({
           }}
           type="button"
         >
-          <XIcon className="size-3.5" />
+          <XIcon aria-hidden className="size-3.5" weight="duotone" />
         </button>
       )}
     </div>

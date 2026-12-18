@@ -1,3 +1,8 @@
+import {
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import {
@@ -14,10 +19,6 @@ import {
   useLocale,
   useTranslations,
 } from "use-intl";
-
-import { CaretDownIcon } from "@/icons/caret-down";
-import { CaretLeftIcon } from "@/icons/caret-left";
-import { CaretRightIcon } from "@/icons/caret-right";
 
 import { type ButtonProps, buttonVariants } from "./button";
 import { getFirstDayOfWeek, toDateString } from "./calendar-utils";
@@ -51,7 +52,9 @@ const CalendarChevron = ({
   if (orientation === "left") {
     return (
       <CaretLeftIcon
+        aria-hidden
         className={cn("size-4 rtl:rotate-180", className)}
+        weight="duotone"
         {...props}
       />
     );
@@ -60,13 +63,22 @@ const CalendarChevron = ({
   if (orientation === "right") {
     return (
       <CaretRightIcon
+        aria-hidden
         className={cn("size-4 rtl:rotate-180", className)}
+        weight="duotone"
         {...props}
       />
     );
   }
 
-  return <CaretDownIcon className={cn("size-4", className)} {...props} />;
+  return (
+    <CaretDownIcon
+      aria-hidden
+      className={cn("size-4", className)}
+      weight="duotone"
+      {...props}
+    />
+  );
 };
 
 const CalendarWeekNumber = ({

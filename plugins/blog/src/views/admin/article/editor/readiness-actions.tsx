@@ -1,7 +1,7 @@
 import type { ContentFileFieldValue } from "@vitnode/core/content/files";
 
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@vitnode/core/components/ui/button";
-import { SparkleIcon } from "@vitnode/core/icons/sparkle";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -25,7 +25,7 @@ export const CheckActions = ({ actions }: { actions: CheckAction[] }) => (
         type="button"
         variant="ghost"
       >
-        {action.ai ? <SparkleIcon /> : null}
+        {action.ai ? <SparkleIcon aria-hidden weight="duotone" /> : null}
         {action.label}
       </Button>
     ))}

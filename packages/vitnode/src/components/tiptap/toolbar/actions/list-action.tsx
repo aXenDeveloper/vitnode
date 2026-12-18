@@ -1,11 +1,13 @@
+import {
+  ListChecksIcon,
+  ListIcon,
+  ListNumbersIcon,
+} from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
 import { useTranslations } from "use-intl";
 
 import { Toggle } from "@/components/ui/toggle";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ListIcon } from "@/icons/list";
-import { ListChecksIcon } from "@/icons/list-checks";
-import { ListNumbersIcon } from "@/icons/list-numbers";
 
 import { useToolbarEditor } from "../use-toolbar-editor";
 import { TooltipShortcut } from "./utils/tooltip-shortcut";
@@ -42,7 +44,7 @@ export const ListAction = () => {
             pressed={isBulletList}
             size="sm"
           >
-            <ListIcon />
+            <ListIcon aria-hidden weight="duotone" />
           </Toggle>
         </div>
       </TooltipWithContent>
@@ -63,7 +65,7 @@ export const ListAction = () => {
             pressed={isOrderedList}
             size="sm"
           >
-            <ListNumbersIcon />
+            <ListNumbersIcon aria-hidden weight="duotone" />
           </Toggle>
         </div>
       </TooltipWithContent>
@@ -84,7 +86,7 @@ export const ListAction = () => {
             pressed={isTaskList}
             size="sm"
           >
-            <ListChecksIcon />
+            <ListChecksIcon aria-hidden weight="duotone" />
           </Toggle>
         </div>
       </TooltipWithContent>

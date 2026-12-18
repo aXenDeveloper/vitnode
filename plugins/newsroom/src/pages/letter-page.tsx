@@ -1,5 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { EyeSlashIcon, PencilLineIcon } from "@phosphor-icons/react/ssr";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import {
   Alert,
@@ -13,8 +14,6 @@ import {
   zodContentPublicPerson,
   zodRichTextDocument,
 } from "@vitnode/core/content";
-import { EyeSlashIcon } from "@vitnode/core/icons/eye-slash";
-import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
 import {
   autoTranslateItem,
   AutoTranslateNote,
@@ -181,7 +180,10 @@ const LetterView = ({
       </p>
 
       {item.hidden ? (
-        <Alert icon={<EyeSlashIcon />} variant="warning">
+        <Alert
+          icon={<EyeSlashIcon aria-hidden weight="duotone" />}
+          variant="warning"
+        >
           <AlertTitle>{t("hidden.title")}</AlertTitle>
           <AlertDescription>{t("hidden.desc")}</AlertDescription>
         </Alert>
@@ -194,7 +196,7 @@ const LetterView = ({
           className={buttonVariants({ variant: "ghost" })}
           href={letterNewHref(item.desk)}
         >
-          <PencilLineIcon aria-hidden="true" />
+          <PencilLineIcon aria-hidden="true" weight="duotone" />
           {t("new")}
         </HrefLink>
         <LetterActions

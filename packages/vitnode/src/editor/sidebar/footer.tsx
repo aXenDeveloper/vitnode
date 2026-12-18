@@ -1,15 +1,17 @@
 import type { ReactElement } from "react";
 
+import {
+  ArrowUUpLeftIcon,
+  EyeIcon,
+  FloppyDiskIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ArrowUUpLeftIcon } from "@/icons/arrow-u-up-left";
-import { EyeIcon } from "@/icons/eye";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
-import { SignOutIcon } from "@/icons/sign-out";
 
 import type { EditorStatus } from "./status";
 
@@ -103,7 +105,7 @@ export const EditorSidebarFooter = (): ReactElement => {
 
         <ConfirmActionAlertDialog
           description={t("discard_confirm")}
-          icon={<ArrowUUpLeftIcon />}
+          icon={<ArrowUUpLeftIcon aria-hidden weight="duotone" />}
           onSubmit={({ onClose }) => {
             discard();
             onClose();
@@ -134,12 +136,12 @@ export const EditorSidebarFooter = (): ReactElement => {
             size="icon"
             variant="outline"
           >
-            <EyeIcon />
+            <EyeIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
 
         <Button onClick={exit} variant="outline">
-          <SignOutIcon />
+          <SignOutIcon aria-hidden weight="duotone" />
           {t("finish")}
         </Button>
 
@@ -149,7 +151,7 @@ export const EditorSidebarFooter = (): ReactElement => {
           isLoading={saving}
           onClick={save}
         >
-          <FloppyDiskIcon />
+          <FloppyDiskIcon aria-hidden weight="duotone" />
           {t("save")}
         </Button>
       </div>

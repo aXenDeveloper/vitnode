@@ -1,10 +1,12 @@
+import {
+  MinusIcon,
+  TrendDownIcon,
+  TrendUpIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { ShortNumber } from "@/components/ui/short-number";
-import { MinusIcon } from "@/icons/minus";
-import { TrendDownIcon } from "@/icons/trend-down";
-import { TrendUpIcon } from "@/icons/trend-up";
 
 const REPUTATION_TONE = {
   negative: {
@@ -39,7 +41,11 @@ export const ReputationChip = ({ value }: { value: number }) => {
         tone.className,
       )}
     >
-      <tone.Icon aria-hidden="true" className="size-4 shrink-0" />
+      <tone.Icon
+        aria-hidden="true"
+        className="size-4 shrink-0"
+        weight="duotone"
+      />
       <ShortNumber
         formatOptions={{ signDisplay: "exceptZero" }}
         value={value}

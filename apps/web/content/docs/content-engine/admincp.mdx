@@ -283,9 +283,11 @@ export const StoryFormLayout = ({ mode }: ContentFormLayoutProps) => (
 ```
 
 ```tsx title="Example: register the layout in src/admin/content.tsx"
+import { NotePencilIcon } from '@phosphor-icons/react/ssr'
+
 contentTypeAdmin({
   definition: storyContentType,
-  icon: <NotePencilIcon />,
+  icon: <NotePencilIcon aria-hidden weight="duotone" />,
   forms: { layout: StoryFormLayout }, // [!code ++]
 }),
 ```

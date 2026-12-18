@@ -1,3 +1,8 @@
+import {
+  ArrowRightIcon,
+  DeviceMobileIcon,
+  QrCodeIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -5,9 +10,6 @@ import { useTranslations } from "use-intl";
 import { DialogSteps, StepText } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
 import { DialogCancel, DialogContent } from "@/components/ui/dialog";
-import { ArrowRightIcon } from "@/icons/arrow-right";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { QrCodeIcon } from "@/icons/qr-code";
 
 import type { AuthenticatorSecret } from "./authenticator-app";
 import type { TwoFactorActions } from "./two-factor-content";
@@ -48,7 +50,7 @@ export const ChangeAppDialogContent = ({
                 type="button"
                 variant="link"
               >
-                <QrCodeIcon aria-hidden />
+                <QrCodeIcon aria-hidden weight="duotone" />
                 {t("show_qr")}
               </Button>
             ) : null}
@@ -75,7 +77,7 @@ export const ChangeAppDialogContent = ({
                 setStep("code");
               }}
             >
-              <ArrowRightIcon aria-hidden="true" />
+              <ArrowRightIcon aria-hidden="true" weight="duotone" />
               {t("continue")}
             </Button>
           </div>
@@ -106,7 +108,7 @@ export const ChangeAppDialogContent = ({
             }}
             submitLabel={
               <>
-                <DeviceMobileIcon aria-hidden="true" />
+                <DeviceMobileIcon aria-hidden="true" weight="duotone" />
                 {t("submit")}
               </>
             }

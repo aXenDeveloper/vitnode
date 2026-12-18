@@ -1,7 +1,9 @@
+import {
+  ArrowUpRightIcon,
+  RobotIcon,
+  TerminalIcon,
+} from '@phosphor-icons/react/ssr'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
-import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
-import { RobotIcon } from '@vitnode/core/icons/robot'
-import { TerminalIcon } from '@vitnode/core/icons/terminal'
 import { useTranslations } from 'use-intl'
 
 import { HomePet } from '@/site/home/home-pet'
@@ -55,7 +57,7 @@ export const HubInstall = ({
               onClick={() => select(item)}
               type="button"
             >
-              <item.Icon aria-hidden />
+              <item.Icon aria-hidden weight="duotone" />
               {item.name}
             </button>
           ))}
@@ -64,7 +66,7 @@ export const HubInstall = ({
       <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         <article className="ps-sheet flex min-w-0 flex-col gap-5">
           <h3 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-balance">
-            <RobotIcon aria-hidden />
+            <RobotIcon aria-hidden weight="duotone" />
             {t('agent')}
           </h3>
           <p className="text-muted-foreground leading-relaxed">
@@ -90,7 +92,7 @@ export const HubInstall = ({
         </article>
         <article className="ps-sheet grid min-w-0 content-start gap-5">
           <h3 className="flex items-center gap-3 text-2xl font-semibold tracking-tight text-balance">
-            <TerminalIcon aria-hidden />
+            <TerminalIcon aria-hidden weight="duotone" />
             {t('manual')}
           </h3>
           <ol className="grid min-w-0 gap-4 leading-relaxed">
@@ -118,7 +120,8 @@ export const HubInstall = ({
             <li>5. {t('steps.restart')}</li>
           </ol>
           <a className="ps-link" href={guide}>
-            {t('guide', { name })} <ArrowUpRightIcon aria-hidden />
+            {t('guide', { name })}{' '}
+            <ArrowUpRightIcon aria-hidden weight="duotone" />
           </a>
         </article>
       </div>

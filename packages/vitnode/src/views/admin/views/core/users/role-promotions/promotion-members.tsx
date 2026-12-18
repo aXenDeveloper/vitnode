@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon, UsersIcon } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
@@ -14,8 +15,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { UsersIcon } from "@/icons/users";
 
 import type {
   AdminPromotionHistoryItem,
@@ -63,7 +62,7 @@ const PromotionMembers = ({
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UsersIcon aria-hidden="true" />
+            <UsersIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("error")}</EmptyTitle>
         </EmptyHeader>
@@ -75,7 +74,7 @@ const PromotionMembers = ({
             }}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -140,7 +139,7 @@ const PromotionMembers = ({
           ]}
           customNoResults={{
             description: t("empty_desc"),
-            icon: <UsersIcon />,
+            icon: <UsersIcon aria-hidden weight="duotone" />,
             title: t("empty_title"),
           }}
           edges={query.data.edges.map(item => ({ ...item, id: item.user.id }))}

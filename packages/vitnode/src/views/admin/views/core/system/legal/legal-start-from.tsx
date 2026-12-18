@@ -1,5 +1,10 @@
 import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 
+import {
+  FileArrowDownIcon,
+  FileIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { pickLegalTranslation } from "@vitnode/api/lib/legal";
@@ -23,9 +28,6 @@ import {
 } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileIcon } from "@/icons/file";
-import { FileArrowDownIcon } from "@/icons/file-arrow-down";
-import { WarningIcon } from "@/icons/warning";
 import { formatLegalDay } from "@/views/legal/format";
 
 import type { AdminLegalDocument } from "./legal-admin-query";
@@ -169,7 +171,7 @@ export const LegalStartFromButton = ({
         size="sm"
         variant="ghost"
       >
-        <FileArrowDownIcon aria-hidden="true" />
+        <FileArrowDownIcon aria-hidden="true" weight="duotone" />
         {t("start_from_button")}
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>
@@ -221,6 +223,7 @@ export const LegalStartFromButton = ({
                     <FileIcon
                       aria-hidden="true"
                       className="text-muted-foreground mt-0.5 size-4"
+                      weight="duotone"
                     />
                     <span className="text-sm">{t("start_blank")}</span>
                   </Option>
@@ -255,7 +258,11 @@ export const LegalStartFromButton = ({
               )}
             >
               {isDirty ? (
-                <WarningIcon aria-hidden="true" className="size-4" />
+                <WarningIcon
+                  aria-hidden="true"
+                  className="size-4"
+                  weight="duotone"
+                />
               ) : null}
               {isDirty ? t("start_replaces") : t("start_nothing_saved")}
             </p>
@@ -269,7 +276,7 @@ export const LegalStartFromButton = ({
                   onLoad(selected);
                 }}
               >
-                <FileArrowDownIcon aria-hidden="true" />
+                <FileArrowDownIcon aria-hidden="true" weight="duotone" />
                 {selected === null
                   ? t("start_load_blank")
                   : t("start_load", { version: selected })}

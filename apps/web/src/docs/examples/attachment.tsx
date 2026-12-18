@@ -1,3 +1,4 @@
+import { XIcon } from '@phosphor-icons/react/ssr'
 import {
   Attachment,
   AttachmentAction,
@@ -7,7 +8,6 @@ import {
   AttachmentMedia,
   AttachmentTitle,
 } from '@vitnode/core/components/ui/attachment'
-import { XIcon } from '@vitnode/core/icons/x'
 
 import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
 
@@ -31,7 +31,7 @@ export default function AttachmentExample() {
         </AttachmentContent>
         <AttachmentActions>
           <AttachmentAction aria-label="Remove dashboard-screenshot.webp">
-            <XIcon />
+            <XIcon aria-hidden weight="duotone" />
           </AttachmentAction>
         </AttachmentActions>
       </Attachment>

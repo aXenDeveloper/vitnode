@@ -1,6 +1,6 @@
+import { ArrowsLeftRightIcon } from '@phosphor-icons/react/ssr'
 import { MotionFeatures } from '@vitnode/core/components/motion-features'
 import { Button } from '@vitnode/core/components/ui/button'
-import { ArrowsLeftRightIcon } from '@vitnode/core/icons/arrows-left-right'
 import { cn } from 'cn'
 import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
@@ -52,7 +52,7 @@ export default function MotionSpring() {
           size="sm"
           variant="outline"
         >
-          <ArrowsLeftRightIcon />
+          <ArrowsLeftRightIcon aria-hidden weight="duotone" />
           Flip
         </Button>
       </div>

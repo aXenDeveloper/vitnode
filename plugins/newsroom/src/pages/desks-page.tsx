@@ -1,5 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { PencilLineIcon, TreeStructureIcon } from "@phosphor-icons/react/ssr";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   Empty,
@@ -10,8 +11,6 @@ import {
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
 import { contentContainerTree } from "@vitnode/core/content";
-import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
-import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import {
   defineRoute,
@@ -80,7 +79,7 @@ const DesksPage = ({ loaderData }: PluginRoutePageProps<DesksPageData>) => {
           className={buttonVariants({ className: "self-start" })}
           href={letterNewHref()}
         >
-          <PencilLineIcon aria-hidden="true" />
+          <PencilLineIcon aria-hidden="true" weight="duotone" />
           {t("new_letter")}
         </HrefLink>
       </header>
@@ -89,7 +88,7 @@ const DesksPage = ({ loaderData }: PluginRoutePageProps<DesksPageData>) => {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <TreeStructureIcon aria-hidden="true" />
+              <TreeStructureIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
             <EmptyDescription>{t("empty.desc")}</EmptyDescription>

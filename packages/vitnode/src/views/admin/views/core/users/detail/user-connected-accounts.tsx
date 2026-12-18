@@ -1,3 +1,10 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowsClockwiseIcon,
+  KeyIcon,
+  PlugsIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
 import React from "react";
@@ -28,11 +35,6 @@ import {
   TooltipTrigger,
   TooltipWithContent,
 } from "@/components/ui/tooltip";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { KeyIcon } from "@/icons/key";
-import { PlugsIcon } from "@/icons/plugs";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 import {
   SETTINGS_ROW,
   SettingsGroup,
@@ -125,7 +127,7 @@ const EditSsoDialog = ({
             <Button aria-label={t("edit")} size="icon-sm" variant="ghost" />
           }
         >
-          <SlidersHorizontalIcon />
+          <SlidersHorizontalIcon aria-hidden weight="duotone" />
         </DialogTrigger>
       </TooltipWithContent>
       <EditSheetContent
@@ -231,7 +233,7 @@ const DisconnectButton = ({
       <TooltipWithContent text={disabledReason}>
         <span>
           <Button aria-label={label} disabled size="icon-sm" variant="ghost">
-            <PlugsIcon />
+            <PlugsIcon aria-hidden weight="duotone" />
           </Button>
         </span>
       </TooltipWithContent>
@@ -256,7 +258,7 @@ const DisconnectButton = ({
         <TooltipTrigger
           render={<Button aria-label={label} size="icon-sm" variant="ghost" />}
         >
-          <PlugsIcon />
+          <PlugsIcon aria-hidden weight="duotone" />
         </TooltipTrigger>
       </ConfirmActionAlertDialog>
       <TooltipContent>{label}</TooltipContent>
@@ -316,7 +318,7 @@ export const UserConnectedAccountsCard = ({
         <Empty className="md:p-6" role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <PlugsIcon aria-hidden="true" />
+              <PlugsIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("loadError.title")}</EmptyTitle>
             <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -330,7 +332,7 @@ export const UserConnectedAccountsCard = ({
               size="sm"
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tError("try_again")}
             </Button>
           </EmptyContent>
@@ -379,7 +381,7 @@ export const UserConnectedAccountsCard = ({
                       )}
                       {connection.syncOnSignIn && (
                         <Badge variant="secondary">
-                          <ArrowsClockwiseIcon />
+                          <ArrowsClockwiseIcon aria-hidden weight="duotone" />
                           {t("syncsBadge")}
                         </Badge>
                       )}

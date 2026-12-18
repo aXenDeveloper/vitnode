@@ -1,9 +1,8 @@
+import { ArrowFatDownIcon, ArrowFatUpIcon } from "@phosphor-icons/react/ssr";
 import { FEEDBACK_TONE_TEXT } from "@vitnode/core/components/ui/feedback-tone";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { contentTarget } from "@vitnode/core/content";
-import { ArrowFatDownIcon } from "@vitnode/core/icons/arrow-fat-down";
-import { ArrowFatUpIcon } from "@vitnode/core/icons/arrow-fat-up";
 import { useReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
@@ -80,6 +79,7 @@ export const TopicPoints = ({
           points < 0 && FEEDBACK_TONE_TEXT.destructive,
           points === 0 && "text-muted-foreground",
         )}
+        weight="duotone"
       />
       <span className="sr-only">
         {format.number(points, { signDisplay: "exceptZero" })}{" "}

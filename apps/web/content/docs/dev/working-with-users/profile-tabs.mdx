@@ -91,7 +91,7 @@ The file is a separate chunk because core loads it with `import()` (next step). 
 
 ```tsx title="src/profile/index.ts"
 import { defineProfileTab } from '@vitnode/core/lib/plugin'
-import { StarIcon } from '@vitnode/core/icons/star'
+import { StarIcon } from '@phosphor-icons/react/ssr'
 
 export const reviewsTab = defineProfileTab({
   icon: StarIcon,

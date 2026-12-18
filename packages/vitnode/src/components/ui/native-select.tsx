@@ -1,7 +1,6 @@
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
-
-import { CaretDownIcon } from "@/icons/caret-down";
 
 type NativeSelectProps = Omit<React.ComponentProps<"select">, "size"> & {
   size?: "default" | "sm";
@@ -31,6 +30,7 @@ function NativeSelect({
         aria-hidden="true"
         className="text-muted-foreground pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 select-none"
         data-slot="native-select-icon"
+        weight="duotone"
       />
     </div>
   );

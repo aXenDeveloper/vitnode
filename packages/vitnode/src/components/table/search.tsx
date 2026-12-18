@@ -1,8 +1,7 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
-
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 
 import {
   InputGroup,
@@ -46,7 +45,11 @@ export function SearchDataTable({
         value={value}
       />
       <InputGroupAddon>
-        {isPending ? <Spinner /> : <MagnifyingGlassIcon />}
+        {isPending ? (
+          <Spinner />
+        ) : (
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
+        )}
       </InputGroupAddon>
     </InputGroup>
   );

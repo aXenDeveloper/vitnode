@@ -3,7 +3,7 @@ import React from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { beforeAll, expect, test } from "vitest";
 
-import { HouseIcon } from "@/icons/house";
+import { HouseIcon } from "@phosphor-icons/react/ssr";
 
 import { DynamicIcon } from "./dynamic-icon";
 import {
@@ -28,7 +28,9 @@ beforeAll(async () => {
 });
 
 test("renders static Duotone icons without context and respects accessible labels", async () => {
-  const html = await renderToHtml(<HouseIcon aria-label="Home" size={18} />);
+  const html = await renderToHtml(
+    <HouseIcon weight="duotone" aria-label="Home" size={18} />,
+  );
 
   expect(html).toContain('aria-label="Home"');
   expect(html).not.toContain("aria-hidden");

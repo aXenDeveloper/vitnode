@@ -1,13 +1,15 @@
+import {
+  ArrowBendUpLeftIcon,
+  ArrowCounterClockwiseIcon,
+  BellIcon,
+  BookOpenIcon,
+  ChatCircleIcon,
+  HeartIcon,
+  PaperPlaneTiltIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
 import { Pet } from '@vitnode/core/components/pet/pet'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import { ArrowBendUpLeftIcon } from '@vitnode/core/icons/arrow-bend-up-left'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { BellIcon } from '@vitnode/core/icons/bell'
-import { BookOpenIcon } from '@vitnode/core/icons/book-open'
-import { ChatCircleIcon } from '@vitnode/core/icons/chat-circle'
-import { HeartIcon } from '@vitnode/core/icons/heart'
-import { PaperPlaneTiltIcon } from '@vitnode/core/icons/paper-plane-tilt'
-import { UserIcon } from '@vitnode/core/icons/user'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -56,11 +58,11 @@ const Message = ({ id }: { id: (typeof moments)[number]['id'] }) => {
         <>
           <strong>{t('inbox.title')}</strong>
           <span>
-            <HeartIcon aria-hidden className="text-rose-500" />
+            <HeartIcon aria-hidden className="text-rose-500" weight="duotone" />
             {t('inbox.loved')}
           </span>
           <span>
-            <ArrowBendUpLeftIcon aria-hidden />
+            <ArrowBendUpLeftIcon aria-hidden weight="duotone" />
             {t('inbox.replied')}
           </span>
         </>
@@ -141,7 +143,7 @@ export const MembersDemo = () => {
               onClick={() => setStep(i)}
               type="button"
             >
-              <Icon aria-hidden />
+              <Icon aria-hidden weight="duotone" />
               {t(`moments.${id}.title`)}
               <span>{t(`moments.${id}.time`)}</span>
             </button>

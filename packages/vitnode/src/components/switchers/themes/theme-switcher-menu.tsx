@@ -57,7 +57,7 @@ export const ThemeSwitcherMenu = () => {
             key={value}
             value={value}
           >
-            <Icon aria-hidden />
+            <Icon aria-hidden weight="duotone" />
             <span className="w-full truncate text-center">{t(value)}</span>
           </MenuPrimitive.RadioItem>
         ))}

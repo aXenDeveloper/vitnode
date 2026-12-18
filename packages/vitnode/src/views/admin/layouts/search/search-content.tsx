@@ -1,3 +1,4 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -15,7 +16,6 @@ import {
 } from "@/components/ui/input-group-layout";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 import { useSearchDialog } from "@/tanstack/search/use-search-dialog";
 
 import type { AdminSearchNavItem } from "./flatten-nav";
@@ -39,6 +39,7 @@ const SearchAdminDialogSkeleton = () => {
         <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"
+          weight="duotone"
         />
         <span className="text-muted-foreground flex-1 truncate text-lg sm:text-xl">
           {t("search.placeholder")}
@@ -147,7 +148,7 @@ export const SearchAdminContent = ({
         size="icon-sm"
         variant="ghost"
       >
-        <MagnifyingGlassIcon aria-hidden />
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
       </Button>
 
       <InputGroup
@@ -167,7 +168,7 @@ export const SearchAdminContent = ({
           {tCore("search_placeholder")}
         </button>
         <InputGroupAddon>
-          <MagnifyingGlassIcon aria-hidden />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>
 
         {isApple !== undefined && (

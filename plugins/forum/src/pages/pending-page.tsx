@@ -1,5 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { TrayIcon } from "@phosphor-icons/react/ssr";
 import { queryOptions } from "@tanstack/react-query";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
@@ -11,7 +12,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { TrayIcon } from "@vitnode/core/icons/tray";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -195,7 +195,7 @@ const PendingPage = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <TrayIcon aria-hidden="true" />
+              <TrayIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
             <EmptyDescription>{t("empty.desc")}</EmptyDescription>

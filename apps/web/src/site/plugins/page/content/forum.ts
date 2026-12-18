@@ -1,17 +1,19 @@
-import { ArrowsDownUpIcon } from '@vitnode/core/icons/arrows-down-up'
-import { CoinsIcon } from '@vitnode/core/icons/coins'
-import { DoorOpenIcon } from '@vitnode/core/icons/door-open'
-import { GaugeIcon } from '@vitnode/core/icons/gauge'
-import { GlobeIcon } from '@vitnode/core/icons/globe'
-import { HeartIcon } from '@vitnode/core/icons/heart'
-import { KeyIcon } from '@vitnode/core/icons/key'
-import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
-import { PencilLineIcon } from '@vitnode/core/icons/pencil-line'
-import { PushPinIcon } from '@vitnode/core/icons/push-pin'
-import { ShieldCheckIcon } from '@vitnode/core/icons/shield-check'
-import { ShieldWarningIcon } from '@vitnode/core/icons/shield-warning'
-import { TranslateIcon } from '@vitnode/core/icons/translate'
-import { TreeStructureIcon } from '@vitnode/core/icons/tree-structure'
+import {
+  ArrowsDownUpIcon,
+  CoinsIcon,
+  DoorOpenIcon,
+  GaugeIcon,
+  GlobeIcon,
+  HeartIcon,
+  KeyIcon,
+  MagnifyingGlassIcon,
+  PencilLineIcon,
+  PushPinIcon,
+  ShieldCheckIcon,
+  ShieldWarningIcon,
+  TranslateIcon,
+  TreeStructureIcon,
+} from '@phosphor-icons/react/ssr'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { Translator } from '@/site/marketing/messages'

@@ -1,5 +1,10 @@
 import type { AutoFormOnSubmit } from "@vitnode/core/components/form/auto-form";
 
+import {
+  MagnifyingGlassMinusIcon,
+  ShieldWarningIcon,
+  SignInIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -10,9 +15,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { MagnifyingGlassMinusIcon } from "@vitnode/core/icons/magnifying-glass-minus";
-import { ShieldWarningIcon } from "@vitnode/core/icons/shield-warning";
-import { SignInIcon } from "@vitnode/core/icons/sign-in";
 import {
   definePluginRoute,
   type PluginRoutePageProps,
@@ -189,7 +191,7 @@ const LetterEditPage = ({
           </HrefLink>
         }
         description={t("state.unauthenticated.desc")}
-        icon={<SignInIcon aria-hidden="true" />}
+        icon={<SignInIcon aria-hidden="true" weight="duotone" />}
         title={t("state.unauthenticated.title")}
       />
     );
@@ -211,9 +213,9 @@ const LetterEditPage = ({
         description={t(`state.${key}.desc`)}
         icon={
           key === "forbidden" ? (
-            <ShieldWarningIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" weight="duotone" />
           ) : (
-            <MagnifyingGlassMinusIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
           )
         }
         title={t(`state.${key}.title`)}

@@ -1,10 +1,9 @@
+import { ArrowLeftIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeftIcon } from "@/icons/arrow-left";
-import { WarningCircleIcon } from "@/icons/warning-circle";
 
 import type { SSOProvider } from "../providers";
 
@@ -59,7 +58,11 @@ export const SsoNotice = ({
             replace
             to={signInHref}
           >
-            <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+            <ArrowLeftIcon
+              aria-hidden
+              className="rtl:rotate-180"
+              weight="duotone"
+            />
             {t("start_again")}
           </Link>
         )

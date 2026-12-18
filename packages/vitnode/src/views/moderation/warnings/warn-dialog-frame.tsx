@@ -1,9 +1,9 @@
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
-import { WarningIcon } from "@/icons/warning";
 import { AuthDialogHeader } from "@/views/auth/auth-dialog-header";
 
 /** The member record and editor scroll together above the live outcome. */

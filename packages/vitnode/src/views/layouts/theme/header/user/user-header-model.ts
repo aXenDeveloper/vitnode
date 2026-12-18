@@ -1,10 +1,12 @@
-import type { PhosphorIcon } from "@/components/ui/phosphor";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
-import { FileIcon } from "@/icons/file";
-import { GearSixIcon } from "@/icons/gear-six";
-import { KeyIcon } from "@/icons/key";
-import { ShieldIcon } from "@/icons/shield";
-import { UserIcon } from "@/icons/user";
+import {
+  FileIcon,
+  GearSixIcon,
+  KeyIcon,
+  ShieldIcon,
+  UserIcon,
+} from "@phosphor-icons/react/ssr";
 
 export interface UserHeaderUser {
   avatarColor: string;

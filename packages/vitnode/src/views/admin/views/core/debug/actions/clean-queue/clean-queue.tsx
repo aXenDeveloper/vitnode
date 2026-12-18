@@ -1,5 +1,6 @@
 import type { QueueCleanScope } from "@vitnode/api/modules/queue/lib/process-queue-tasks";
 
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -19,7 +20,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { TrashIcon } from "@/icons/trash";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
 
 const SCOPES: readonly QueueCleanScope[] = ["failed", "finished"];
@@ -55,7 +55,7 @@ export const CleanQueueAction = ({
       <AlertDialogTrigger
         render={
           <Button variant="outline">
-            <TrashIcon aria-hidden />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("label")}
           </Button>
         }
@@ -63,7 +63,7 @@ export const CleanQueueAction = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20">
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>{t("desc")}</AlertDialogDescription>
@@ -126,7 +126,7 @@ export const CleanQueueAction = ({
           }}
           textSubmit={
             <>
-              <TrashIcon aria-hidden />
+              <TrashIcon aria-hidden weight="duotone" />
               {t("confirm")}
             </>
           }

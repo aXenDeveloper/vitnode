@@ -1,3 +1,4 @@
+import { SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -13,7 +14,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 
 import type { AiSettingsFormProps } from "./settings-form-content";
@@ -53,7 +53,7 @@ export const AiSettingsSheet = ({
         onPointerEnter={warm}
         render={<Button variant="outline" />}
       >
-        <SlidersHorizontalIcon />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
         {t("open")}
       </SheetTrigger>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">

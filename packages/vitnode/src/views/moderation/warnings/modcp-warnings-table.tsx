@@ -1,3 +1,4 @@
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { cn } from "cn";
 import React from "react";
@@ -8,7 +9,6 @@ import type { ColumnDef } from "@/components/table/data-table-content";
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
 import { useDataTableUrl } from "@/components/table/navigation";
-import { WarningIcon } from "@/icons/warning";
 
 import type { ModcpWarningsPage } from "./warnings-api";
 
@@ -201,7 +201,7 @@ export const ModcpWarningsTable = ({
         columns={columns}
         customNoResults={{
           description: t("list.empty_desc"),
-          icon: <WarningIcon aria-hidden="true" />,
+          icon: <WarningIcon aria-hidden="true" weight="duotone" />,
           title: t("list.empty_title"),
         }}
         edges={data.items}

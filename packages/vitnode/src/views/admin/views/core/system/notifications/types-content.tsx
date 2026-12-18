@@ -1,9 +1,17 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
+import {
+  BellSlashIcon,
+  CaretDownIcon,
+  DeviceMobileIcon,
+  EnvelopeIcon,
+  ListIcon,
+  LockIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
-
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { RevealPanel } from "@/components/reveal-panel";
 import { Badge } from "@/components/ui/badge";
@@ -18,12 +26,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
-import { BellSlashIcon } from "@/icons/bell-slash";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { ListIcon } from "@/icons/list";
-import { LockIcon } from "@/icons/lock";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
 
 import type {
@@ -62,7 +64,7 @@ const SummaryChip = ({
       muted ? "text-muted-foreground border-dashed" : "bg-card text-foreground",
     )}
   >
-    <Icon aria-hidden className="size-3.5 shrink-0" />
+    <Icon aria-hidden className="size-3.5 shrink-0" weight="duotone" />
     <span className="sr-only">{label}:</span>
     {value}
   </li>
@@ -88,7 +90,11 @@ const ChoiceGroup = <V extends string>({
   return (
     <fieldset className="flex min-w-0 flex-col" disabled={disabled}>
       <legend className="mb-3 flex items-center gap-2 text-sm font-medium">
-        <Icon aria-hidden className="text-muted-foreground size-4" />
+        <Icon
+          aria-hidden
+          className="text-muted-foreground size-4"
+          weight="duotone"
+        />
         {legend}
       </legend>
       <RadioGroup
@@ -154,7 +160,7 @@ const TypeBadges = ({
     <span className="flex flex-wrap gap-1">
       {lockBadge ? (
         <Badge variant="outline">
-          <LockIcon aria-hidden />
+          <LockIcon aria-hidden weight="duotone" />
           {lockBadge}
         </Badge>
       ) : null}
@@ -318,6 +324,7 @@ const TypeItem = ({
               "text-muted-foreground size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isOpen && "rotate-180",
             )}
+            weight="duotone"
           />
         </div>
       </div>
@@ -333,6 +340,7 @@ const TypeItem = ({
                 <LockIcon
                   aria-hidden
                   className="text-muted-foreground size-4"
+                  weight="duotone"
                 />
                 {t("member_can_edit.label")}
               </span>
@@ -381,6 +389,7 @@ const TypeItem = ({
                   <EnvelopeIcon
                     aria-hidden
                     className="text-muted-foreground size-4"
+                    weight="duotone"
                   />
                   {t("email.legend")}
                 </p>
@@ -438,7 +447,7 @@ export const NotificationsTypesSection = ({
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <BellSlashIcon aria-hidden />
+                <BellSlashIcon aria-hidden weight="duotone" />
               </EmptyMedia>
               <EmptyTitle>{t("empty.title")}</EmptyTitle>
               <EmptyDescription>{t("empty.desc")}</EmptyDescription>

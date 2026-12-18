@@ -1,8 +1,8 @@
+import { BellIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import { ItemMedia } from "@/components/ui/item";
-import { BellIcon } from "@/icons/bell";
 
 /**
  * A notification type's icon in the muted item tile: the type's Phosphor `icon`,
@@ -20,11 +20,11 @@ export const NotificationTypeIcon = ({
     {icon ? (
       <DynamicIcon
         className="size-4"
-        missing={<BellIcon className="size-4" />}
+        missing={<BellIcon aria-hidden className="size-4" weight="duotone" />}
         name={icon}
       />
     ) : (
-      <BellIcon className="size-4" />
+      <BellIcon aria-hidden className="size-4" weight="duotone" />
     )}
   </ItemMedia>
 );

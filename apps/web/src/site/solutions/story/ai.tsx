@@ -1,11 +1,13 @@
+import {
+  AddressBookIcon,
+  ArrowCounterClockwiseIcon,
+  BriefcaseIcon,
+  CheckIcon,
+  GraduationCapIcon,
+  PencilLineIcon,
+} from '@phosphor-icons/react/ssr'
 import { Pet } from '@vitnode/core/components/pet/pet'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
-import { AddressBookIcon } from '@vitnode/core/icons/address-book'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { BriefcaseIcon } from '@vitnode/core/icons/briefcase'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { GraduationCapIcon } from '@vitnode/core/icons/graduation-cap'
-import { PencilLineIcon } from '@vitnode/core/icons/pencil-line'
 import { useId, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -72,7 +74,7 @@ export const AiDemo = () => {
               }}
               type="button"
             >
-              <Icon aria-hidden className="size-4" />
+              <Icon aria-hidden className="size-4" weight="duotone" />
               {t(`projects.${id}.name`)}
             </button>
           ))}
@@ -96,6 +98,7 @@ export const AiDemo = () => {
                   <CheckIcon
                     aria-hidden
                     className="size-4 shrink-0 text-success"
+                    weight="duotone"
                   />
                   <span>{item}</span>
                 </li>
@@ -109,7 +112,11 @@ export const AiDemo = () => {
           <div className="sa-editor">
             <div className="sa-heading">
               <label htmlFor={promptId}>
-                <PencilLineIcon aria-hidden className="size-4" />
+                <PencilLineIcon
+                  aria-hidden
+                  className="size-4"
+                  weight="duotone"
+                />
                 {t('edit')}
               </label>
               <button
@@ -121,7 +128,11 @@ export const AiDemo = () => {
                 title={t('reset')}
                 type="button"
               >
-                <ArrowCounterClockwiseIcon aria-hidden className="size-4" />
+                <ArrowCounterClockwiseIcon
+                  aria-hidden
+                  className="size-4"
+                  weight="duotone"
+                />
               </button>
             </div>
             <textarea

@@ -1,6 +1,5 @@
+import { MegaphoneIcon } from "@phosphor-icons/react/ssr";
 import { ctaBlockSchema } from "@vitnode/api/blocks/built-in/cta";
-
-import { MegaphoneIcon } from "@/icons/megaphone";
 
 import type { BlockComponentProps, BlockData } from "../types";
 

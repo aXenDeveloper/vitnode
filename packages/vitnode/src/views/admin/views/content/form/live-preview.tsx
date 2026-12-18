@@ -2,6 +2,16 @@ import type { ContentFileDescriptor } from "@vitnode/api/content/files";
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentLivePreviewReferences } from "@vitnode/api/content/live-preview";
 
+import {
+  ArrowClockwiseIcon,
+  ArrowSquareOutIcon,
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  LaptopIcon,
+  MonitorIcon,
+  ScanIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   CONTENT_LIVE_PREVIEW_MESSAGE,
@@ -23,14 +33,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { DeviceTabletIcon } from "@/icons/device-tablet";
-import { LaptopIcon } from "@/icons/laptop";
-import { MonitorIcon } from "@/icons/monitor";
-import { ScanIcon } from "@/icons/scan";
-import { XIcon } from "@/icons/x";
 
 import { useContentEditorialTransport } from "../actions/editorial-transport";
 import { useContentFormOptional } from "./context";
@@ -394,7 +396,7 @@ export const ContentLivePreview = ({
             return (
               <TooltipWithContent key={id} text={t(`devices.${id}`)}>
                 <ToggleGroupItem aria-label={t(`devices.${id}`)} value={id}>
-                  <Icon aria-hidden />
+                  <Icon aria-hidden weight="duotone" />
                 </ToggleGroupItem>
               </TooltipWithContent>
             );
@@ -415,7 +417,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <ArrowClockwiseIcon aria-hidden />
+              <ArrowClockwiseIcon aria-hidden weight="duotone" />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("open")}>
@@ -430,7 +432,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <ArrowSquareOutIcon aria-hidden />
+              <ArrowSquareOutIcon aria-hidden weight="duotone" />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("close")}>
@@ -441,7 +443,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <XIcon aria-hidden />
+              <XIcon aria-hidden weight="duotone" />
             </Button>
           </TooltipWithContent>
         </div>
@@ -467,7 +469,7 @@ export const ContentLivePreview = ({
           <Empty role="alert">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <MonitorIcon aria-hidden="true" />
+                <MonitorIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle>{t("load_error.title")}</EmptyTitle>
               <EmptyDescription>
@@ -482,7 +484,7 @@ export const ContentLivePreview = ({
                   type="button"
                   variant="outline"
                 >
-                  <ArrowClockwiseIcon aria-hidden="true" />
+                  <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                   {tErrors("try_again")}
                 </Button>
               </EmptyContent>

@@ -38,11 +38,6 @@
 .biz :is(input, summary) {
   scroll-margin-block: 7rem;
 }
-.biz svg.phosphor {
-  width: 1.125rem;
-  height: 1.125rem;
-  flex-shrink: 0;
-}
 .biz button:not(.mk-pet),
 .biz-settings summary {
   display: flex;

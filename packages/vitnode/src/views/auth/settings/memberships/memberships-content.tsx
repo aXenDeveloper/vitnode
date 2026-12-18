@@ -1,5 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 
+import { ArrowClockwiseIcon, SealCheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
@@ -14,8 +15,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { SealCheckIcon } from "@/icons/seal-check";
 
 import type { Membership } from "./memberships-api";
 
@@ -46,7 +45,7 @@ const LoadError = ({ query }: { query: UseQueryResult }) => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <SealCheckIcon aria-hidden="true" />
+          <SealCheckIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t("title")}</EmptyTitle>
         <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -61,7 +60,7 @@ const LoadError = ({ query }: { query: UseQueryResult }) => {
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

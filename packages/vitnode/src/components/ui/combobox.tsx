@@ -1,4 +1,5 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
+import { CaretDownIcon, CheckIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import {
   AnimatePresence,
@@ -18,9 +19,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { CheckIcon } from "@/icons/check";
-import { XIcon } from "@/icons/x";
 
 /** Base UI's combobox root: a text input that filters a list of options. */
 const Combobox = ComboboxPrimitive.Root;
@@ -44,7 +42,11 @@ function ComboboxTrigger({
       {...props}
     >
       {children}
-      <CaretDownIcon className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/combobox-trigger:rotate-180 motion-reduce:transition-none" />
+      <CaretDownIcon
+        aria-hidden
+        className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/combobox-trigger:rotate-180 motion-reduce:transition-none"
+        weight="duotone"
+      />
     </ComboboxPrimitive.Trigger>
   );
 }
@@ -57,7 +59,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
       render={<InputGroupButton size="icon-xs" variant="ghost" />}
       {...props}
     >
-      <XIcon className="pointer-events-none" />
+      <XIcon aria-hidden className="pointer-events-none" weight="duotone" />
     </ComboboxPrimitive.Clear>
   );
 }
@@ -242,7 +244,11 @@ function ComboboxItem({
           <span className="ease-fluid pointer-events-none absolute end-2 flex size-4 items-center justify-center transition-[opacity,scale] duration-100 data-ending-style:scale-80 data-ending-style:opacity-0 data-starting-style:scale-80 data-starting-style:opacity-0 motion-reduce:transition-none" />
         }
       >
-        <CheckIcon className="pointer-events-none" />
+        <CheckIcon
+          aria-hidden
+          className="pointer-events-none"
+          weight="duotone"
+        />
       </ComboboxPrimitive.ItemIndicator>
     </ComboboxPrimitive.Item>
   );
@@ -458,7 +464,11 @@ function ComboboxChip({
                 />
               }
             >
-              <XIcon className="pointer-events-none" />
+              <XIcon
+                aria-hidden
+                className="pointer-events-none"
+                weight="duotone"
+              />
             </ComboboxPrimitive.ChipRemove>
           )}
         </ComboboxPrimitive.Chip>
@@ -476,7 +486,7 @@ function ComboboxChip({
               )}
               data-slot="combobox-chip-remove"
             >
-              <XIcon className="size-3" />
+              <XIcon aria-hidden className="size-3" weight="duotone" />
             </span>
           )}
         </span>

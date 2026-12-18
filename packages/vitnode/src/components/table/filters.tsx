@@ -1,9 +1,7 @@
+import { PlusCircleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
-
-import { PlusCircleIcon } from "@/icons/plus-circle";
-import { TrashIcon } from "@/icons/trash";
 
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -133,7 +131,7 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
           />
         }
       >
-        <PlusCircleIcon />
+        <PlusCircleIcon aria-hidden weight="duotone" />
         {filter.label}
         <ValueSwap className="-ms-1.5" swapKey={selected.join(",")}>
           {selected.length > 0 && (
@@ -217,7 +215,8 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
                     className="justify-center text-center"
                     onSelect={() => applySelection([])}
                   >
-                    <TrashIcon /> {t("clear_filters")}
+                    <TrashIcon aria-hidden weight="duotone" />{" "}
+                    {t("clear_filters")}
                   </CommandItem>
                 </CommandGroup>
               </>

@@ -1,3 +1,4 @@
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import {
   InputGroup,
@@ -5,7 +6,6 @@ import {
   InputGroupInput,
 } from '@vitnode/core/components/ui/input-group'
 import { Spinner } from '@vitnode/core/components/ui/spinner'
-import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
 
 export default function SpinnerInlineExample() {
   return (
@@ -22,7 +22,7 @@ export default function SpinnerInlineExample() {
       </div>
       <InputGroup className="max-w-xs">
         <InputGroupAddon>
-          <MagnifyingGlassIcon />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>
         <InputGroupInput aria-label="Search" defaultValue="vitnode" />
         <InputGroupAddon align="inline-end">

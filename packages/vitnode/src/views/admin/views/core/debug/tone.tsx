@@ -1,12 +1,14 @@
+import {
+  CheckCircleIcon,
+  MinusCircleIcon,
+  WarningIcon,
+  WarningOctagonIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { MinusCircleIcon } from "@/icons/minus-circle";
-import { WarningIcon } from "@/icons/warning";
-import { WarningOctagonIcon } from "@/icons/warning-octagon";
 
 import type { DebugTone } from "./health/health";
 
@@ -60,6 +62,7 @@ export const ToneIcon = ({
       aria-label={t(tone)}
       className={cn("size-4 shrink-0", TONE_TEXT[tone], className)}
       role="img"
+      weight="duotone"
     />
   );
 };

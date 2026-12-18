@@ -1,11 +1,13 @@
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { ClockIcon } from "@/icons/clock";
-import { WarningIcon } from "@/icons/warning";
 
 import type { CronJobRow, CronPage } from "./cron-query";
 import type { RunCron } from "./run-action/run-cron";
@@ -27,7 +29,7 @@ const CronStatusBadge = ({ status }: { status: CronJobStatus }) => {
   if (status === "on_schedule") {
     return (
       <Badge className="border-success/50" variant="success">
-        <CheckCircleIcon /> {t(status)}
+        <CheckCircleIcon aria-hidden weight="duotone" /> {t(status)}
       </Badge>
     );
   }
@@ -35,14 +37,14 @@ const CronStatusBadge = ({ status }: { status: CronJobStatus }) => {
   if (status === "overdue") {
     return (
       <Badge className="border-warn/50" variant="warning">
-        <WarningIcon /> {t(status)}
+        <WarningIcon aria-hidden weight="duotone" /> {t(status)}
       </Badge>
     );
   }
 
   return (
     <Badge variant="secondary">
-      <ClockIcon /> {t(status)}
+      <ClockIcon aria-hidden weight="duotone" /> {t(status)}
     </Badge>
   );
 };

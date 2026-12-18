@@ -1,27 +1,29 @@
-import type { PhosphorIcon } from "@/components/ui/phosphor";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
-import { ArrowBendUpLeftIcon } from "@/icons/arrow-bend-up-left";
-import { AtIcon } from "@/icons/at";
-import { BellIcon } from "@/icons/bell";
-import { ClipboardTextIcon } from "@/icons/clipboard-text";
-import { ClockIcon } from "@/icons/clock";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { DevicesIcon } from "@/icons/devices";
-import { FileTextIcon } from "@/icons/file-text";
-import { FingerprintIcon } from "@/icons/fingerprint";
-import { KeyIcon } from "@/icons/key";
-import { LinkIcon } from "@/icons/link";
-import { LinkBreakIcon } from "@/icons/link-break";
-import { LockIcon } from "@/icons/lock";
-import { MegaphoneIcon } from "@/icons/megaphone";
-import { ProhibitIcon } from "@/icons/prohibit";
-import { ShieldIcon } from "@/icons/shield";
-import { ShieldCheckIcon } from "@/icons/shield-check";
-import { ShieldSlashIcon } from "@/icons/shield-slash";
-import { ShieldWarningIcon } from "@/icons/shield-warning";
-import { SmileyStickerIcon } from "@/icons/smiley-sticker";
-import { UserIcon } from "@/icons/user";
-import { UsersIcon } from "@/icons/users";
+import {
+  ArrowBendUpLeftIcon,
+  AtIcon,
+  BellIcon,
+  ClipboardTextIcon,
+  ClockIcon,
+  DeviceMobileIcon,
+  DevicesIcon,
+  FileTextIcon,
+  FingerprintIcon,
+  KeyIcon,
+  LinkBreakIcon,
+  LinkIcon,
+  LockIcon,
+  MegaphoneIcon,
+  ProhibitIcon,
+  ShieldCheckIcon,
+  ShieldIcon,
+  ShieldSlashIcon,
+  ShieldWarningIcon,
+  SmileyStickerIcon,
+  UserIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 
 const TYPE_ICONS: Record<string, PhosphorIcon> = {
   "core.account_suspended": ProhibitIcon,

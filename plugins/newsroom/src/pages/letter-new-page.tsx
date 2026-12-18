@@ -1,6 +1,7 @@
 import type { AutoFormOnSubmit } from "@vitnode/core/components/form/auto-form";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { TreeStructureIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -11,7 +12,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
@@ -108,7 +108,7 @@ const LetterNewPage = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <TreeStructureIcon aria-hidden="true" />
+              <TreeStructureIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("new.no_desks.title")}</EmptyTitle>
             <EmptyDescription>{t("new.no_desks.desc")}</EmptyDescription>

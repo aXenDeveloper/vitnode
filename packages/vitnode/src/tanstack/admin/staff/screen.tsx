@@ -1,3 +1,4 @@
+import { ClockCounterClockwiseIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { manifest } from "@vitnode/api/manifest";
@@ -7,8 +8,6 @@ import { AdminStaffPermissionGate } from "@/components/staff-permission/provider
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
-import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
-import { PlusIcon } from "@/icons/plus";
 import { adminStaffPermissions } from "@/views/admin/views/core/shared/admin-permissions";
 import {
   staffCreateHref,
@@ -45,7 +44,7 @@ const LogsLink = ({ type }: { type: AdminStaffRouteData["type"] }) => {
         className={buttonVariants({ variant: "outline" })}
         to={staffLogsHref(type)}
       >
-        <ClockCounterClockwiseIcon aria-hidden />
+        <ClockCounterClockwiseIcon aria-hidden weight="duotone" />
         {t("open")}
       </Link>
     </AdminStaffPermissionGate>
@@ -81,7 +80,7 @@ export const AdminStaffRouteContent = ({
           <LogsLink type={type} />
           <AdminStaffPermissionGate {...adminStaffPermissions(type).create}>
             <Link className={buttonVariants()} to={staffCreateHref(type)}>
-              <PlusIcon />
+              <PlusIcon aria-hidden weight="duotone" />
               {createLabel}
             </Link>
           </AdminStaffPermissionGate>

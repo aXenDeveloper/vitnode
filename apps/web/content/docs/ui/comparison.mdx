@@ -89,9 +89,11 @@ Pass children to `ComparisonHandle` to draw your own grip. The divider line
 stays and still moves and bends with the slider.
 
 ```tsx
+import { ArrowsOutLineHorizontalIcon } from '@phosphor-icons/react/ssr'
+
 <ComparisonHandle>
   <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full">
-    <ArrowsOutLineHorizontalIcon className="size-4" />
+    <ArrowsOutLineHorizontalIcon aria-hidden className="size-4" weight="duotone" />
   </div>
 </ComparisonHandle>
 ```

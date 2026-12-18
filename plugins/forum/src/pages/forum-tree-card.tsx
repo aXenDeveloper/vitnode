@@ -1,9 +1,7 @@
+import { ClockIcon, LockIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { UserFormat } from "@vitnode/core/components/user-format";
-import { ClockIcon } from "@vitnode/core/icons/clock";
-import { LockIcon } from "@vitnode/core/icons/lock";
-import { NotePencilIcon } from "@vitnode/core/icons/note-pencil";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -79,7 +77,11 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
         </span>
         {post.publishedAt ? (
           <span className="text-muted-foreground flex items-center gap-1.5">
-            <ClockIcon aria-hidden="true" className="size-3.5" />
+            <ClockIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             <TimeAgo date={post.publishedAt} />
           </span>
         ) : null}
@@ -190,6 +192,7 @@ export const ForumTreeCard = ({
                             aria-label={t("members_only")}
                             className="text-muted-foreground size-3.5"
                             role="img"
+                            weight="duotone"
                           />
                         )}
                       </HrefLink>
@@ -203,13 +206,17 @@ export const ForumTreeCard = ({
               className={buttonVariants({ className: "w-full", size: "sm" })}
               href={topicNewHref(node.id)}
             >
-              <NotePencilIcon aria-hidden="true" />
+              <NotePencilIcon aria-hidden="true" weight="duotone" />
               {t("new_topic")}
             </HrefLink>
           </>
         ) : (
           <span className="text-muted-foreground flex items-center gap-1.5 text-sm">
-            <LockIcon aria-hidden="true" className="size-3.5" />
+            <LockIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             {t("access_required")}
           </span>
         )}

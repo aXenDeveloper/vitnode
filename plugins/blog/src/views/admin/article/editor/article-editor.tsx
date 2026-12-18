@@ -1,3 +1,4 @@
+import { PencilLineIcon } from "@phosphor-icons/react/ssr";
 import { AutoFormFileDisplayContext } from "@vitnode/core/components/form/fields/file-display";
 import { MultiLangLanguageContext } from "@vitnode/core/components/form/fields/multi-lang-language";
 import { Separator } from "@vitnode/core/components/ui/separator";
@@ -8,7 +9,6 @@ import {
   ContentFormPublicationLabel,
   ContentFormSaveMenu,
 } from "@vitnode/core/content/admin-form";
-import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
 import { getLangValue } from "@vitnode/core/lib/helpers/multi-lang";
 import { cn } from "cn";
 import React from "react";

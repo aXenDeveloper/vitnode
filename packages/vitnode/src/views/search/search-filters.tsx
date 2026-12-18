@@ -1,3 +1,11 @@
+import {
+  CalendarIcon,
+  CaretDownIcon,
+  CheckIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
@@ -13,12 +21,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { CalendarIcon } from "@/icons/calendar";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { CheckIcon } from "@/icons/check";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
-import { PlusIcon } from "@/icons/plus";
-import { XIcon } from "@/icons/x";
 
 import type { SearchDateRange, SearchDayRange } from "./search-params";
 import type { SearchResultAuthor } from "./types";
@@ -130,7 +132,11 @@ const TypeGroup = ({
                 )
               }
             />
-            <Icon aria-hidden className="text-muted-foreground size-4" />
+            <Icon
+              aria-hidden
+              className="text-muted-foreground size-4"
+              weight="duotone"
+            />
             <span className="text-foreground">{t(renderer.labelKey)}</span>
             {counts && (
               <span className="text-muted-foreground ms-auto text-xs tabular-nums">
@@ -184,11 +190,13 @@ const CustomRangeField = ({
         <CalendarIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <CaretDownIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-auto flex-col gap-0 p-0">
@@ -355,6 +363,7 @@ const AuthorOptions = ({
             <CheckIcon
               aria-hidden
               className={cn("text-primary size-4", !pressed && "invisible")}
+              weight="duotone"
             />
           </button>
         );
@@ -401,7 +410,7 @@ const AuthorGroup = ({
                 onClick={() => toggle(author)}
                 type="button"
               >
-                <XIcon aria-hidden className="size-3.5" />
+                <XIcon aria-hidden className="size-3.5" weight="duotone" />
               </button>
             </span>
           ))}
@@ -420,7 +429,7 @@ const AuthorGroup = ({
                 />
               }
             >
-              <PlusIcon aria-hidden className="size-4" />
+              <PlusIcon aria-hidden className="size-4" weight="duotone" />
               {authors.length > 0 ? t("addAuthor") : t("anyAuthor")}
             </PopoverTrigger>
             <PopoverContent
@@ -432,6 +441,7 @@ const AuthorGroup = ({
                 <MagnifyingGlassIcon
                   aria-hidden
                   className="text-muted-foreground pointer-events-none absolute start-3 size-4"
+                  weight="duotone"
                 />
                 <input
                   autoComplete="off"

@@ -1,9 +1,9 @@
+import { KeyIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { KeyIcon } from "@/icons/key";
 
 import { LastUsedBadge } from "../../last-used-badge";
 import { usePasskeySupport } from "../../passkeys/webauthn";
@@ -85,7 +85,7 @@ export const PasskeySignInButton = ({
         type="button"
         variant="outline"
       >
-        <KeyIcon aria-hidden="true" />
+        <KeyIcon aria-hidden="true" weight="duotone" />
         {t("action")}
         {isLastUsed ? <LastUsedBadge id={lastUsedBadgeId} /> : null}
       </Button>

@@ -16,12 +16,12 @@ submit, spinner, locked Cancel, and a dialog that stays open when things fail.
 ```tsx
 import { ConfirmActionAlertDialog } from '@vitnode/core/components/confirm-action/confirm-action-alert-dialog'
 import { Button } from '@vitnode/core/components/ui/button'
-import { TrashIcon } from '@vitnode/core/icons/trash'
+import { TrashIcon } from '@phosphor-icons/react/ssr'
 ```
 
 ```tsx
 <ConfirmActionAlertDialog
-  icon={<TrashIcon />}
+  icon={<TrashIcon aria-hidden weight="duotone" />}
   onSubmit={async ({ onClose }) => {
     await deleteCategory(id)
     onClose()
@@ -29,7 +29,7 @@ import { TrashIcon } from '@vitnode/core/icons/trash'
   title="Delete General discussion?"
 >
   <Button variant="destructive">
-    <TrashIcon aria-hidden />
+    <TrashIcon aria-hidden weight="duotone" />
     Delete category
   </Button>
 </ConfirmActionAlertDialog>

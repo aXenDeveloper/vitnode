@@ -1,4 +1,9 @@
 import {
+  CopyIcon as Copy,
+  FileTextIcon as FileText,
+  ThumbsUpIcon as ThumbsUp,
+} from '@phosphor-icons/react/ssr'
+import {
   Attachment,
   AttachmentContent,
   AttachmentDescription,
@@ -26,9 +31,6 @@ import {
   MessageGroup,
   MessageHeader,
 } from '@vitnode/core/components/ui/message'
-import { CopyIcon as Copy } from '@vitnode/core/icons/copy'
-import { FileTextIcon as FileText } from '@vitnode/core/icons/file-text'
-import { ThumbsUpIcon as ThumbsUp } from '@vitnode/core/icons/thumbs-up'
 import { toast } from 'sonner'
 
 export default function MessageExample() {
@@ -79,7 +81,7 @@ export default function MessageExample() {
           <MessageHeader className="sr-only">You</MessageHeader>
           <Attachment>
             <AttachmentMedia>
-              <FileText />
+              <FileText aria-hidden weight="duotone" />
             </AttachmentMedia>
             <AttachmentContent>
               <AttachmentTitle>build-log.txt</AttachmentTitle>
@@ -120,7 +122,7 @@ export default function MessageExample() {
               title="Copy message"
               variant="ghost"
             >
-              <Copy />
+              <Copy aria-hidden weight="duotone" />
             </Button>
             <Button
               aria-label="Good response"
@@ -133,7 +135,7 @@ export default function MessageExample() {
               title="Good response"
               variant="ghost"
             >
-              <ThumbsUp />
+              <ThumbsUp aria-hidden weight="duotone" />
             </Button>
           </MessageFooter>
         </MessageContent>

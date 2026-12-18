@@ -1,9 +1,9 @@
+import { PlusIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { PlusIcon } from "@/icons/plus";
 
 import type { AddPasskey } from "./passkeys-mutations";
 
@@ -67,7 +67,7 @@ export const AddPasskeyButton = ({
       type="button"
       variant="outline"
     >
-      <PlusIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" weight="duotone" />
       {t("add")}
     </Button>
   );

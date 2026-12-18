@@ -1,6 +1,5 @@
+import { TextTIcon } from "@phosphor-icons/react/ssr";
 import { textBlockSchema } from "@vitnode/api/blocks/built-in/text";
-
-import { TextTIcon } from "@/icons/text-t";
 
 import type { BlockComponentProps, BlockData } from "../types";
 

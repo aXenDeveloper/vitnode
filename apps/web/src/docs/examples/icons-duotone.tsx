@@ -1,6 +1,4 @@
-import { BellIcon } from '@vitnode/core/icons/bell'
-import { ChatCircleIcon } from '@vitnode/core/icons/chat-circle'
-import { HeartIcon } from '@vitnode/core/icons/heart'
+import { BellIcon, ChatCircleIcon, HeartIcon } from '@phosphor-icons/react/ssr'
 
 const COLORS = ['text-foreground', 'text-primary', 'text-destructive'] as const
 
@@ -16,9 +14,9 @@ export default function IconsDuotone() {
             {color}
           </figcaption>
           <div className={`flex items-center gap-3 ${color}`}>
-            <HeartIcon className="size-6" />
-            <ChatCircleIcon className="size-6" />
-            <BellIcon className="size-6" />
+            <HeartIcon aria-hidden className="size-6" weight="duotone" />
+            <ChatCircleIcon aria-hidden className="size-6" weight="duotone" />
+            <BellIcon aria-hidden className="size-6" weight="duotone" />
           </div>
         </figure>
       ))}

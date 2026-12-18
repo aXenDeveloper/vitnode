@@ -1,3 +1,4 @@
+import { WaveformIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,7 +10,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { WaveformIcon } from "@/icons/waveform";
 
 const AudioForm = React.lazy(async () =>
   import("./audio/audio-form").then(module => ({
@@ -31,7 +31,7 @@ export const AudioDialog = ({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <WaveformIcon className="size-5" />
+            <WaveformIcon aria-hidden className="size-5" weight="duotone" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

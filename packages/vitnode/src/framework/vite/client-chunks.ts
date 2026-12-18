@@ -9,10 +9,10 @@ const core = (subpath: string) =>
     String.raw`[\\/](?:@vitnode[\\/]core|packages[\\/]vitnode)[\\/]dist[\\/]src[\\/]${subpath}`,
   );
 
-// Only single-glyph modules qualify. The picker index, search terms and
-// lazy groups have a leading underscore and stay with their consumers.
+// Phosphor ships each SSR component and its path definitions separately.
+// Match both halves of a glyph, excluding the barrel and VitNode's picker.
 const ICON_MODULE =
-  /[\\/](?:@vitnode[\\/]core|packages[\\/]vitnode)[\\/](?:dist[\\/])?src[\\/]icons[\\/]([a-z][a-z0-9-]*)\.[jt]s$/;
+  /[\\/]node_modules[\\/]@phosphor-icons[\\/]react[\\/]dist[\\/](?:(?:ssr|defs)[\\/]([A-Z]\w*)|lib[\\/]SSRBase)\.es\.js$/;
 
 const CLIENT_CHUNK_GROUPS = [
   { name: "react", test: packages("react|react-dom|scheduler") },
@@ -100,17 +100,16 @@ const CLIENT_CHUNK_GROUPS = [
 ];
 
 // These are rendered by the site shell, including its mobile and error states.
-// Keep their icons together even when the picker is their only other consumer.
+// Keep their icons together even when each has only one consumer.
 const SHELL_ICONS =
-  /[\\/](?:confirm-action-alert-dialog|navigation-icons|mobile-nav-bar|mobile-user-menu|theme-options|notification-type-icon|error-content|sonner)\.[jt]sx?$/;
+  /[\\/](?:confirm-action-alert-dialog|mobile-nav-bar|mobile-user-menu|theme-options|error-content|sonner)\.[jt]sx?$/;
 
 const ICON_IMPORT =
-  /\bimport\s*\{([^{}]*)\}\s*from\s*["'](?:@vitnode\/core\/|@\/|(?:\.\.?\/)+)icons\/([a-z][a-z0-9-]*)(?:\.[jt]s)?["']/g;
+  /\bimport\s*\{([^{}]*)\}\s*from\s*["']@phosphor-icons\/react\/ssr["']/g;
 
 /**
- * Track Phosphor glyphs by their import path for custom chunk rules. Aliased
- * imports and component names all refer to the same per-icon file. VitNode's
- * default build uses Rolldown's initial module tags instead of scanning code.
+ * Track named SSR exports for custom chunk rules. VitNode's default build
+ * uses Rolldown's initial module tags instead of scanning code.
  */
 export const createSharedIcons = () => {
   const sources = new Map<string, Set<string>>();
@@ -122,12 +121,16 @@ export const createSharedIcons = () => {
       // alone should never promote an icon to the public entry.
       if (/[\\/](?:admin|editor)[\\/]/.test(id)) return;
       const inShell = SHELL_ICONS.test(id);
-      for (const [, bindings, name] of code.matchAll(ICON_IMPORT)) {
-        if (!/(?:^|,)\s*(?!type\b)\w/.test(bindings)) continue;
-        if (inShell) shell.add(name);
-        const consumers = sources.get(name) ?? new Set<string>();
-        consumers.add(id);
-        sources.set(name, consumers);
+      for (const [, bindings] of code.matchAll(ICON_IMPORT)) {
+        for (const binding of bindings.split(",")) {
+          const exported = /^\s*([A-Z]\w*)\b/.exec(binding)?.[1];
+          if (!exported) continue;
+          const name = exported.replace(/Icon$/, "");
+          if (inShell) shell.add(name);
+          const consumers = sources.get(name) ?? new Set<string>();
+          consumers.add(id);
+          sources.set(name, consumers);
+        }
       }
     },
     test: (id: string) => {

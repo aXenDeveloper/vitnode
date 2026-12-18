@@ -1,6 +1,7 @@
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
 import type { MultiLangValue } from "@vitnode/api/lib/helpers/multi-lang";
 
+import { ChatCircleIcon } from "@phosphor-icons/react/ssr";
 import {
   isRichTextDocument,
   isRichTextEmpty,
@@ -21,7 +22,6 @@ import {
 import { reusableEditorUploads } from "@/components/tiptap/uploads/reuse";
 import { Editor } from "@/components/ui/editor";
 import { FormControl, FormMessage, useFormField } from "@/components/ui/form";
-import { ChatCircleIcon } from "@/icons/chat-circle";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
@@ -346,6 +346,7 @@ const CollapsedEditor = ({
           <ChatCircleIcon
             aria-hidden="true"
             className="text-muted-foreground mt-0.5 size-4 shrink-0"
+            weight="duotone"
           />
           <span
             className={

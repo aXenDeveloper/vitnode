@@ -1,11 +1,11 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
+import { KeyIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
 import { StepSwap } from "@/components/step-transition";
-import { KeyIcon } from "@/icons/key";
 
 import type { RecoveryLink } from "../recovery-link";
 
@@ -67,7 +67,7 @@ export const ChangePasswordFormContent = ({
               className: "w-full",
               children: (
                 <>
-                  <KeyIcon aria-hidden />
+                  <KeyIcon aria-hidden weight="duotone" />
                   {t("submit")}
                 </>
               ),

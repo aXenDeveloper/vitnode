@@ -252,7 +252,9 @@ describe("core's own blocks", () => {
     expect(offenders(entry, EDITOR_PACKAGES)).toStrictEqual([]);
   });
 
-  it("reaches no third-party modules through the built-in icons", () => {
-    expect(reachedSpecifiers(entry)).toStrictEqual([]);
+  it("only imports Phosphor SSR components from third-party packages", () => {
+    expect(reachedSpecifiers(entry)).toStrictEqual([
+      "@phosphor-icons/react/ssr",
+    ]);
   });
 });

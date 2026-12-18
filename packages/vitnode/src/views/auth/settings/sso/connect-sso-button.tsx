@@ -1,8 +1,8 @@
+import { LinkIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { LinkIcon } from "@/icons/link";
 
 import type { StartSsoConnection } from "./sso-connections-mutations";
 
@@ -36,7 +36,7 @@ export const ConnectSsoButton = ({
       }}
       size="sm"
     >
-      <LinkIcon aria-hidden="true" />
+      <LinkIcon aria-hidden="true" weight="duotone" />
       {t("connect.action")}
     </Button>
   );

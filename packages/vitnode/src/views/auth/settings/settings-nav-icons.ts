@@ -1,14 +1,16 @@
-import type { PhosphorIcon } from "@/components/ui/phosphor";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
-import { BellIcon } from "@/icons/bell";
-import { DatabaseIcon } from "@/icons/database";
-import { DevicesIcon } from "@/icons/devices";
-import { KeyIcon } from "@/icons/key";
-import { LinkIcon } from "@/icons/link";
-import { SealCheckIcon } from "@/icons/seal-check";
-import { ShieldCheckIcon } from "@/icons/shield-check";
-import { SparkleIcon } from "@/icons/sparkle";
-import { UserIcon } from "@/icons/user";
+import {
+  BellIcon,
+  DatabaseIcon,
+  DevicesIcon,
+  KeyIcon,
+  LinkIcon,
+  SealCheckIcon,
+  ShieldCheckIcon,
+  SparkleIcon,
+  UserIcon,
+} from "@phosphor-icons/react/ssr";
 
 import type { SettingsNavKey } from "./settings-nav";
 

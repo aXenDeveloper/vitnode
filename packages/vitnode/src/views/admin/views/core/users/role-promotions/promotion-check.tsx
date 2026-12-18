@@ -1,5 +1,6 @@
 import type { PromotionCondition } from "@vitnode/api/lib/shared/role-automation";
 
+import { CheckIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { flattenConditions } from "@vitnode/api/lib/shared/role-automation";
 import React from "react";
@@ -12,8 +13,6 @@ import { AsyncPicker } from "@/components/form/common/async-picker";
 import { UserOptionRow } from "@/components/form/fields/input-users";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CheckIcon } from "@/icons/check";
-import { XIcon } from "@/icons/x";
 import {
   ADMIN_ROLE_PROMOTIONS_SCREEN,
   adminScopedQueryKey,
@@ -73,11 +72,13 @@ const CheckResult = ({
                 <CheckIcon
                   aria-label={t("passed")}
                   className="text-success size-4 shrink-0"
+                  weight="duotone"
                 />
               ) : (
                 <XIcon
                   aria-label={t("failed")}
                   className="text-destructive size-4 shrink-0"
+                  weight="duotone"
                 />
               )}
               <span className="first-letter:uppercase">

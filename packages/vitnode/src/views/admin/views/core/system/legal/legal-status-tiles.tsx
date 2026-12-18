@@ -1,19 +1,21 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
+import {
+  CalendarDotsIcon,
+  CalendarIcon,
+  CheckCircleIcon,
+  EyeIcon,
+  FileTextIcon,
+  InfoIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
-
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { CalendarIcon } from "@/icons/calendar";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { EyeIcon } from "@/icons/eye";
-import { FileTextIcon } from "@/icons/file-text";
-import { InfoIcon } from "@/icons/info";
 import { formatLegalDay, languageName } from "@/views/legal/format";
 
 import type {
@@ -65,7 +67,7 @@ const Meta = ({
   icon: PhosphorIcon;
 }) => (
   <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
-    <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+    <Icon aria-hidden="true" className="size-3.5 shrink-0" weight="duotone" />
     <span className="min-w-0 truncate">{children}</span>
   </span>
 );
@@ -113,7 +115,7 @@ const Tile = ({
               : TONE[tone].tile,
           )}
         >
-          <Icon />
+          <Icon aria-hidden weight="duotone" />
         </span>
         <h3 className="text-muted-foreground min-w-0 flex-1 truncate text-xs font-medium tracking-wide uppercase">
           {label}
@@ -187,7 +189,7 @@ const Metric = ({
             size="icon-xs"
             variant="ghost"
           >
-            <InfoIcon aria-hidden="true" />
+            <InfoIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
       ) : null}
@@ -228,7 +230,7 @@ export const LegalStatusTiles = ({
           size="icon-sm"
           variant="ghost"
         >
-          <EyeIcon aria-hidden="true" />
+          <EyeIcon aria-hidden="true" weight="duotone" />
         </Button>
       </TooltipWithContent>
     );

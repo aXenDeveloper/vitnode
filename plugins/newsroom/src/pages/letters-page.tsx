@@ -1,6 +1,12 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
+import {
+  ChatsIcon,
+  FunnelXIcon,
+  MagnifyingGlassMinusIcon,
+  PencilLineIcon,
+} from "@phosphor-icons/react/ssr";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -17,10 +23,6 @@ import {
   NativeSelectOption,
 } from "@vitnode/core/components/ui/native-select";
 import { UserFormat } from "@vitnode/core/components/user-format";
-import { ChatsIcon } from "@vitnode/core/icons/chats";
-import { FunnelXIcon } from "@vitnode/core/icons/funnel-x";
-import { MagnifyingGlassMinusIcon } from "@vitnode/core/icons/magnifying-glass-minus";
-import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import {
   contentListPageHead,
@@ -203,7 +205,7 @@ const LettersPage = ({
           className={buttonVariants({ className: "self-start" })}
           href={letterNewHref(search.desk)}
         >
-          <PencilLineIcon aria-hidden="true" />
+          <PencilLineIcon aria-hidden="true" weight="duotone" />
           {t("new")}
         </HrefLink>
       </header>
@@ -268,12 +270,12 @@ const LettersPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href={letterNewHref()}
               >
-                <PencilLineIcon aria-hidden="true" />
+                <PencilLineIcon aria-hidden="true" weight="duotone" />
                 {t("new")}
               </HrefLink>
             }
             description={t("empty.desc")}
-            icon={<ChatsIcon aria-hidden="true" />}
+            icon={<ChatsIcon aria-hidden="true" weight="duotone" />}
             title={t("empty.title")}
           />
         }
@@ -299,12 +301,14 @@ const LettersPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href={LETTERS_HREF}
               >
-                <FunnelXIcon aria-hidden="true" />
+                <FunnelXIcon aria-hidden="true" weight="duotone" />
                 {t("no_results.clear")}
               </HrefLink>
             }
             description={t("no_results.desc")}
-            icon={<MagnifyingGlassMinusIcon aria-hidden="true" />}
+            icon={
+              <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
+            }
             title={t("no_results.title")}
           />
         }

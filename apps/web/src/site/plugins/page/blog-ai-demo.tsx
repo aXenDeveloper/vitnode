@@ -1,15 +1,17 @@
+import {
+  ArrowCounterClockwiseIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  ClipboardTextIcon,
+  EyeIcon,
+  ListChecksIcon,
+  TranslateIcon,
+  WarningCircleIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
-import { ClipboardTextIcon } from '@vitnode/core/icons/clipboard-text'
-import { EyeIcon } from '@vitnode/core/icons/eye'
-import { ListChecksIcon } from '@vitnode/core/icons/list-checks'
-import { TranslateIcon } from '@vitnode/core/icons/translate'
-import { WarningCircleIcon } from '@vitnode/core/icons/warning-circle'
 import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -45,7 +47,7 @@ export const BlogEditorAiDemo = () => {
             )}
             href="/blog"
           >
-            <EyeIcon aria-hidden />
+            <EyeIcon aria-hidden weight="duotone" />
             {t('read_blog')}
           </Link>
         </div>
@@ -116,12 +118,17 @@ export const BlogEditorAiDemo = () => {
                   className="pointer-coarse:min-h-11"
                   items={[
                     {
-                      icon: <CheckIcon aria-hidden />,
+                      icon: <CheckIcon aria-hidden weight="duotone" />,
                       id: 'apply',
                       label: t('review.apply'),
                     },
                     {
-                      icon: <ArrowCounterClockwiseIcon aria-hidden />,
+                      icon: (
+                        <ArrowCounterClockwiseIcon
+                          aria-hidden
+                          weight="duotone"
+                        />
+                      ),
                       id: 'undo',
                       label: t('review.undo'),
                     },
@@ -192,12 +199,17 @@ export const BlogEditorAiDemo = () => {
                   className="pointer-coarse:min-h-11"
                   items={[
                     {
-                      icon: <ArrowCounterClockwiseIcon aria-hidden />,
+                      icon: (
+                        <ArrowCounterClockwiseIcon
+                          aria-hidden
+                          weight="duotone"
+                        />
+                      ),
                       id: 'simulate',
                       label: t('translate.simulate'),
                     },
                     {
-                      icon: <TranslateIcon aria-hidden />,
+                      icon: <TranslateIcon aria-hidden weight="duotone" />,
                       id: 'translate',
                       label: t('translate.run'),
                     },
@@ -237,6 +249,7 @@ export const BlogEditorAiDemo = () => {
                       <CheckCircleIcon
                         aria-hidden
                         className="text-success mt-0.5 size-4 shrink-0"
+                        weight="duotone"
                       />
                       <span>{t(`checks.${check}`)}</span>
                     </li>
@@ -248,6 +261,7 @@ export const BlogEditorAiDemo = () => {
                         'mt-0.5 size-4 shrink-0',
                         isTranslated ? 'text-success' : 'text-warn',
                       )}
+                      weight="duotone"
                     />
                     {t(isTranslated ? 'checks.up_to_date' : 'checks.stale')}
                   </li>

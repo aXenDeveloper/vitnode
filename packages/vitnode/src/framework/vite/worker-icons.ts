@@ -1,10 +1,8 @@
 import type { NitroModule } from "nitro/types";
 
 /**
- * Server rendering needs synchronous access to every Duotone glyph. Combine
- * the generated data modules in one Worker chunk so loading them does not
- * require a separate Worker module for each shared UI icon. The client keeps
- * the catalog split into lazy groups.
+ * Server rendering prepares all Duotone path data for synchronous lookup.
+ * Combine it in one Worker chunk, keeping picker terms and client loads lazy.
  */
 export const workerIconsNitroModule: NitroModule = {
   name: "vitnode:worker-icons",
@@ -16,7 +14,7 @@ export const workerIconsNitroModule: NitroModule = {
           name: "phosphor-icons",
           includeDependenciesRecursively: false,
           test: (id: string) =>
-            /[\\/](?:@vitnode[\\/]core|packages[\\/]vitnode)[\\/]dist[\\/]src[\\/]icons[\\/](?!_terms\.)/.test(
+            /[\\/](?:@vitnode[\\/]core|packages[\\/]vitnode)[\\/]dist[\\/]src[\\/]icon-data[\\/](?!_terms\.)/.test(
               id,
             ),
         });

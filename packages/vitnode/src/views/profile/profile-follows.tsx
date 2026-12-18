@@ -1,3 +1,4 @@
+import { UsersIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -5,7 +6,6 @@ import { formatShortNumber } from "@/components/ui/short-number";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { UsersIcon } from "@/icons/users";
 import { CONTENT_FOLLOW_NAMESPACES } from "@/tanstack/follow/follow-button";
 import {
   MEMBER_FOLLOW_MESSAGES,
@@ -92,7 +92,11 @@ export const ProfileFollowStats = ({
     if (!canOpen) {
       return (
         <li className="flex min-w-0 items-center gap-2 tabular-nums">
-          <UsersIcon aria-hidden="true" className="size-4 shrink-0" />
+          <UsersIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {text}
         </li>
       );
@@ -114,7 +118,11 @@ export const ProfileFollowStats = ({
             }}
             type="button"
           >
-            <UsersIcon aria-hidden="true" className="size-4 shrink-0" />
+            <UsersIcon
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
             {text}
           </button>
         </TooltipWithContent>

@@ -74,9 +74,11 @@ Pass `InputGroupAddon` children to `AutoFormInput` and it renders an
 [Input Group](/docs/ui/input-group): icons, prefixes, buttons.
 
 ```tsx
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
+
 <AutoFormInput {...props} label="Search">
   <InputGroupAddon>
-    <Search />
+    <MagnifyingGlassIcon aria-hidden weight="duotone" />
   </InputGroupAddon>
 </AutoFormInput>
 ```

@@ -1,8 +1,8 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
+import { PencilIcon } from "@phosphor-icons/react/ssr";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { contentTarget } from "@vitnode/core/content";
-import { PencilIcon } from "@vitnode/core/icons/pencil";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { useTranslations } from "use-intl";
@@ -37,7 +37,7 @@ export const LetterActions = ({
           className={buttonVariants({ size, variant: "outline" })}
           href={letterEditHref(id)}
         >
-          <PencilIcon aria-hidden="true" />
+          <PencilIcon aria-hidden="true" weight="duotone" />
           {t("edit")}
         </HrefLink>
       ) : null}

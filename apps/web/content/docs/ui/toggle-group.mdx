@@ -11,6 +11,7 @@ icon: TextAlignCenter
 ## Usage
 
 ```ts
+import { TextBIcon, TextItalicIcon } from '@phosphor-icons/react/ssr'
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -20,10 +21,10 @@ import {
 ```tsx
 <ToggleGroup aria-label="Text formatting" multiple variant="outline">
   <ToggleGroupItem aria-label="Bold" value="bold">
-    <TextBIcon />
+    <TextBIcon aria-hidden weight="duotone" />
   </ToggleGroupItem>
   <ToggleGroupItem aria-label="Italic" value="italic">
-    <TextItalicIcon />
+    <TextItalicIcon aria-hidden weight="duotone" />
   </ToggleGroupItem>
 </ToggleGroup>
 ```

@@ -11,6 +11,7 @@ icon: DotsThreeOutline
 ## Usage
 
 ```ts
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import {
   InputGroup,
   InputGroupAddon,
@@ -25,7 +26,7 @@ import {
 <InputGroup>
   <InputGroupInput aria-label="Search" placeholder="Search..." />
   <InputGroupAddon>
-    <Search />
+    <MagnifyingGlassIcon aria-hidden weight="duotone" />
   </InputGroupAddon>
   <InputGroupAddon align="inline-end">12 results</InputGroupAddon>
 </InputGroup>
@@ -43,11 +44,13 @@ An addon holds an icon, `InputGroupText`, a [`Kbd`](/docs/ui/kbd) or an
 outside its buttons focuses the control.
 
 ```tsx
+import { CopyIcon } from '@phosphor-icons/react/ssr'
+
 <InputGroup>
   <InputGroupInput aria-label="Invite link" readOnly value={inviteUrl} />
   <InputGroupAddon align="inline-end">
     <InputGroupButton aria-label="Copy invite link" size="icon-xs">
-      <Copy />
+      <CopyIcon aria-hidden weight="duotone" />
     </InputGroupButton>
   </InputGroupAddon>
 </InputGroup>

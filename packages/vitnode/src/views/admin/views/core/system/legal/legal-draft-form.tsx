@@ -4,6 +4,11 @@ import type {
   LegalTranslation,
 } from "@vitnode/api/lib/legal";
 
+import {
+  CalendarDotsIcon,
+  FileTextIcon,
+  FloppyDiskIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { multiLangValueSchema } from "@vitnode/api/lib/helpers/multi-lang";
 import { LEGAL_LIMITS, legalDraftIssues } from "@vitnode/api/lib/legal";
@@ -38,9 +43,6 @@ import {
 } from "@/components/ui/frame";
 import { PageTitle } from "@/components/ui/page-title";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
-import { FileTextIcon } from "@/icons/file-text";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
 import {
   adminErrorBodyOf,
   isAdminMutationError,
@@ -146,7 +148,11 @@ const EditorFrame = ({
   action?: React.ReactNode;
   children: React.ReactNode;
   description?: React.ReactNode;
-  icon: React.ElementType<{ "aria-hidden"?: boolean; className?: string }>;
+  icon: React.ElementType<{
+    "aria-hidden"?: boolean;
+    className?: string;
+    weight?: "duotone";
+  }>;
   title: React.ReactNode;
 }) => {
   const titleId = React.useId();
@@ -159,7 +165,11 @@ const EditorFrame = ({
           id={titleId}
           render={<h2 />}
         >
-          <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          <Icon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+            weight="duotone"
+          />
           {title}
         </FrameTitle>
         {description ? (
@@ -471,7 +481,7 @@ export const LegalDraftForm = ({
             />
             {actions}
             <AutoFormSubmitButton variant="outline">
-              <FloppyDiskIcon aria-hidden="true" />
+              <FloppyDiskIcon aria-hidden="true" weight="duotone" />
               {t("editor.save")}
             </AutoFormSubmitButton>
             {announce}
@@ -480,7 +490,7 @@ export const LegalDraftForm = ({
             actions={stickyActions}
             submit={
               <>
-                <FloppyDiskIcon aria-hidden="true" />
+                <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                 {t("editor.save")}
               </>
             }

@@ -4,6 +4,11 @@ import type {
 } from "@vitnode/api/lib/moderation/spam/const";
 
 import {
+  FileArrowUpIcon,
+  UploadIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   FILTER_ACTIONS,
   FILTER_MATCH,
   WORD_FILTER_LIMITS,
@@ -28,9 +33,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { FileArrowUpIcon } from "@/icons/file-arrow-up";
-import { UploadIcon } from "@/icons/upload";
-import { WarningIcon } from "@/icons/warning";
 
 import type { AdminWordFilter, AdminWordFilterInput } from "./word-filter-api";
 import type { WordFilterImportStatus } from "./word-filter-io";
@@ -188,7 +190,7 @@ export const WordFilterImport = ({
               size="sm"
               variant="outline"
             >
-              <FileArrowUpIcon aria-hidden="true" />
+              <FileArrowUpIcon aria-hidden="true" weight="duotone" />
               {t("import.choose_file")}
             </Button>
             <input
@@ -231,7 +233,7 @@ export const WordFilterImport = ({
 
                 return (
                   <ToggleGroupItem key={value} value={value}>
-                    <Icon aria-hidden="true" />
+                    <Icon aria-hidden="true" weight="duotone" />
                     {t(`action_short.${value}`)}
                   </ToggleGroupItem>
                 );
@@ -337,7 +339,11 @@ export const WordFilterImport = ({
                         className="hidden sm:inline-flex"
                         variant={ACTION_TONE[row.input.action]}
                       >
-                        <Icon aria-hidden="true" data-icon="inline-start" />
+                        <Icon
+                          aria-hidden="true"
+                          data-icon="inline-start"
+                          weight="duotone"
+                        />
                         {t(`action.${row.input.action}`)}
                       </Badge>
                     ) : null}
@@ -356,7 +362,7 @@ export const WordFilterImport = ({
           )}
           {overLimit ? (
             <Alert variant="warning">
-              <WarningIcon aria-hidden="true" />
+              <WarningIcon aria-hidden="true" weight="duotone" />
               <AlertDescription>
                 {t("limit", { max: WORD_FILTER_LIMITS.maxFilters })}
               </AlertDescription>
@@ -376,7 +382,7 @@ export const WordFilterImport = ({
             void submit();
           }}
         >
-          <UploadIcon aria-hidden="true" />
+          <UploadIcon aria-hidden="true" weight="duotone" />
           {t("import.submit", { count: total })}
         </Button>
       </DialogFooter>

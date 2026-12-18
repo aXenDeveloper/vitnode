@@ -1,5 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import React from "react";
@@ -14,8 +15,6 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
-import { TrashIcon } from "@/icons/trash";
 import { DRAG_SHIFT_TRANSITION } from "@/lib/dnd/drag-motion";
 
 import type { DashboardWidgetView } from "../widgets/types";
@@ -113,7 +112,7 @@ const WidgetEditTools = ({
           size="icon-sm"
           variant="ghost"
         >
-          <SlidersHorizontalIcon />
+          <SlidersHorizontalIcon aria-hidden weight="duotone" />
         </Button>
       )}
 
@@ -124,7 +123,7 @@ const WidgetEditTools = ({
         size="icon-sm"
         variant="ghost"
       >
-        <TrashIcon />
+        <TrashIcon aria-hidden weight="duotone" />
       </Button>
     </FrameAction>
   );

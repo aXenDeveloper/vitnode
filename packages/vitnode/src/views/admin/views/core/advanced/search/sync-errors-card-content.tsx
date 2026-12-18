@@ -1,3 +1,4 @@
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -8,7 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { WarningIcon } from "@/icons/warning";
 
 import type { SearchSyncError } from "./sync-errors";
 
@@ -32,6 +32,7 @@ export const SyncErrorsCardContent = ({
           <WarningIcon
             aria-hidden
             className="text-destructive size-4 shrink-0"
+            weight="duotone"
           />
           {t("title")}
         </CardTitle>

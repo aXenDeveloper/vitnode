@@ -1,9 +1,9 @@
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 
@@ -25,7 +25,7 @@ export const ResetMembersButton = ({
           <span className="text-foreground font-medium">{t("warning")}</span>
         </span>
       }
-      icon={<ArrowCounterClockwiseIcon aria-hidden />}
+      icon={<ArrowCounterClockwiseIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         const mutation = await onReset();
 
@@ -46,7 +46,7 @@ export const ResetMembersButton = ({
       title={t("title")}
     >
       <Button variant="ghost">
-        <ArrowCounterClockwiseIcon aria-hidden />
+        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         {t("button")}
       </Button>
     </ConfirmActionAlertDialog>

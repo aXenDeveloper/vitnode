@@ -1,5 +1,11 @@
 import type { AbstractIntlMessages } from "use-intl";
 
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowsClockwiseIcon,
+  FloppyDiskIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
@@ -23,10 +29,6 @@ import { Button } from "@/components/ui/button";
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { useBeforeUnload } from "@/hooks/use-before-unload";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
-import { WarningIcon } from "@/icons/warning";
 import {
   headerNavTranslator,
   navigationIntlQueryOptions,
@@ -94,7 +96,7 @@ const UnsavedChangesGuard = () => {
   return (
     <ConfirmActionAlertDialog
       description={t("desc")}
-      icon={<WarningIcon aria-hidden="true" />}
+      icon={<WarningIcon aria-hidden="true" weight="duotone" />}
       onOpenChange={open => {
         if (!open) blocker.reset?.();
       }}
@@ -157,7 +159,7 @@ const ResetToDefault = ({ configDraft }: { configDraft: NavigationDraft }) => {
       type="button"
       variant="ghost"
     >
-      <ArrowCounterClockwiseIcon aria-hidden="true" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("reset")}
     </Button>
   );
@@ -288,7 +290,7 @@ const RevisionAlert = ({
           type="button"
           variant="outline"
         >
-          <ArrowsClockwiseIcon aria-hidden="true" />
+          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("conflict.reload")}
         </Button>
       </AlertDescription>
@@ -459,7 +461,7 @@ export const NavigationForm = ({
               }
               trailing={<ResetToDefault configDraft={config.draft} />}
             >
-              <FloppyDiskIcon aria-hidden="true" />
+              <FloppyDiskIcon aria-hidden="true" weight="duotone" />
               {t("save_bar.save")}
             </AutoFormStickyFooter>
           </div>

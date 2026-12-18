@@ -1,3 +1,9 @@
+import {
+  FlagIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { MODERATION_LIMITS } from "@vitnode/api/lib/moderation/const";
 import React from "react";
 import { toast } from "sonner";
@@ -21,10 +27,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { FlagIcon } from "@/icons/flag";
-import { PencilIcon } from "@/icons/pencil";
-import { PlusIcon } from "@/icons/plus";
-import { TrashIcon } from "@/icons/trash";
 import { resolveReasonText } from "@/views/moderation/report-reasons-query";
 
 import type { ReportReasonFormProps } from "./report-reason-form";
@@ -68,7 +70,7 @@ const DeleteReasonDialog = ({
   return (
     <ConfirmActionAlertDialog
       description={t("desc")}
-      icon={<TrashIcon />}
+      icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={open => {
         if (!open) onClose();
       }}
@@ -115,7 +117,7 @@ export const CreateReportReasonButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon />
+      <PlusIcon aria-hidden weight="duotone" />
       {t("create")}
     </Button>
   );
@@ -203,7 +205,7 @@ export const ReportReasonsContent = ({
                           size="icon"
                           variant="ghost"
                         >
-                          <PencilIcon />
+                          <PencilIcon aria-hidden weight="duotone" />
                         </Button>
                       </TooltipWithContent>
                     ) : null}
@@ -217,7 +219,7 @@ export const ReportReasonsContent = ({
                           size="icon"
                           variant="destructive"
                         >
-                          <TrashIcon />
+                          <TrashIcon aria-hidden weight="duotone" />
                         </Button>
                       </TooltipWithContent>
                     ) : null}
@@ -231,7 +233,7 @@ export const ReportReasonsContent = ({
           ]}
           customNoResults={{
             description: t("desc"),
-            icon: <FlagIcon />,
+            icon: <FlagIcon aria-hidden weight="duotone" />,
             title: t("title"),
           }}
           edges={reasons}

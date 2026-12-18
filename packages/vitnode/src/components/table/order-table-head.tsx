@@ -1,8 +1,6 @@
+import { ArrowUpIcon, CaretUpDownIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
-
-import { ArrowUpIcon } from "@/icons/arrow-up";
-import { CaretUpDownIcon } from "@/icons/caret-up-down";
 
 import type {
   AlignDataTable,
@@ -40,14 +38,16 @@ export function OrderTableHeadDataTable<T extends DataTableTMin>({
   } else if (isActive) {
     icon = (
       <ArrowUpIcon
+        aria-hidden
         className={cn(
           "ease-fluid transition-transform duration-200 motion-reduce:transition-none",
           current.order === "desc" && "rotate-180",
         )}
+        weight="duotone"
       />
     );
   } else {
-    icon = <CaretUpDownIcon />;
+    icon = <CaretUpDownIcon aria-hidden weight="duotone" />;
   }
 
   return (

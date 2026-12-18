@@ -1,4 +1,4 @@
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
 import { cn } from 'cn'
 
@@ -21,7 +21,9 @@ export const BlockEyebrow = ({
   Icon?: PhosphorIcon
 }) => (
   <p className="ps-label">
-    {Icon ? <Icon aria-hidden className="text-primary" /> : null}
+    {Icon ? (
+      <Icon aria-hidden className="text-primary" weight="duotone" />
+    ) : null}
     {children}
   </p>
 )
@@ -94,7 +96,7 @@ export const Segmented = <T extends string>({
         }}
         type="button"
       >
-        {option.Icon ? <option.Icon aria-hidden /> : null}
+        {option.Icon ? <option.Icon aria-hidden weight="duotone" /> : null}
         {option.label}
       </button>
     ))}

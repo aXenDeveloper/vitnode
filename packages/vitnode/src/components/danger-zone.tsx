@@ -1,7 +1,6 @@
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
-
-import { WarningIcon } from "@/icons/warning";
 
 /**
  * A red-tinted section for irreversible actions, such as deleting an account,
@@ -47,7 +46,11 @@ export const DangerZone = ({
           className="text-destructive flex items-center gap-2 text-base leading-normal font-semibold text-balance"
           id={titleId}
         >
-          <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
+          <WarningIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {title}
         </Heading>
         {description ? (

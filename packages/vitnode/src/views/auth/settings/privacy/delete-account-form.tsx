@@ -1,3 +1,4 @@
+import { LockIcon, TrashIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -8,9 +9,6 @@ import {
 } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { LockIcon } from "@/icons/lock";
-import { TrashIcon } from "@/icons/trash";
-import { UserIcon } from "@/icons/user";
 
 import type { RequestAccountDeletionResult } from "./privacy-query";
 
@@ -51,7 +49,7 @@ export const DeleteAccountForm = ({
                     type="password"
                   >
                     <InputGroupAddon>
-                      <LockIcon aria-hidden />
+                      <LockIcon aria-hidden weight="duotone" />
                     </InputGroupAddon>
                   </AutoFormInput>
                 ),
@@ -81,7 +79,7 @@ export const DeleteAccountForm = ({
               spellCheck={false}
             >
               <InputGroupAddon>
-                <UserIcon aria-hidden />
+                <UserIcon aria-hidden weight="duotone" />
               </InputGroupAddon>
             </AutoFormInput>
           ),
@@ -95,7 +93,7 @@ export const DeleteAccountForm = ({
             {rendered.confirmName}
           </div>
           <AutoFormSubmitButton className="w-full" variant="destructive">
-            <TrashIcon aria-hidden />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("confirm")}
           </AutoFormSubmitButton>
         </div>

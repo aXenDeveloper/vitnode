@@ -1,3 +1,8 @@
+import {
+  ArrowUpRightIcon,
+  ListIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { cn } from "cn";
@@ -10,9 +15,6 @@ import { useAdminStaffPermission } from "@/components/staff-permission/provider"
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowUpRightIcon } from "@/icons/arrow-up-right";
-import { ListIcon } from "@/icons/list";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 import {
   searchHighlightPattern,
   searchHighlightWords,
@@ -128,7 +130,9 @@ const PageRow = ({
       )}
       {...optionProps}
     >
-      <IconTile active={active}>{item.icon ?? <ListIcon />}</IconTile>
+      <IconTile active={active}>
+        {item.icon ?? <ListIcon aria-hidden weight="duotone" />}
+      </IconTile>
       <span className="flex min-h-9 min-w-0 flex-1 flex-col justify-center">
         <span className="flex min-w-0 items-baseline gap-2 text-sm">
           <span className="text-foreground min-w-0 truncate font-medium">
@@ -150,7 +154,11 @@ const PageRow = ({
           <span className="text-muted-foreground ms-auto flex max-w-2/5 shrink-0 items-center gap-1 text-xs">
             <span className="truncate">{context}</span>
             {external && (
-              <ArrowUpRightIcon aria-hidden className="size-3.5 shrink-0" />
+              <ArrowUpRightIcon
+                aria-hidden
+                className="size-3.5 shrink-0"
+                weight="duotone"
+              />
             )}
           </span>
         </span>
@@ -460,6 +468,7 @@ export const SearchAdminDialogContent = ({
           <MagnifyingGlassIcon
             aria-hidden
             className="text-muted-foreground size-5 shrink-0 sm:size-6"
+            weight="duotone"
           />
           <div className="relative min-w-0 flex-1">
             <span

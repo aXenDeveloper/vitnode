@@ -1,23 +1,25 @@
 import type { Editor } from "@tiptap/react";
 
+import {
+  ArrowsClockwiseIcon,
+  ArrowsInLineVerticalIcon,
+  BriefcaseIcon,
+  LightbulbIcon,
+  ListIcon,
+  ListNumbersIcon,
+  MagnifyingGlassPlusIcon,
+  PencilLineIcon,
+  ScrollIcon,
+  SmileyIcon,
+  TableIcon,
+  TextAlignLeftIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { AiAssistScope } from "@/lib/ai/stream-client";
 
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { ArrowsInLineVerticalIcon } from "@/icons/arrows-in-line-vertical";
-import { BriefcaseIcon } from "@/icons/briefcase";
-import { LightbulbIcon } from "@/icons/lightbulb";
-import { ListIcon } from "@/icons/list";
-import { ListNumbersIcon } from "@/icons/list-numbers";
-import { MagnifyingGlassPlusIcon } from "@/icons/magnifying-glass-plus";
-import { PencilLineIcon } from "@/icons/pencil-line";
-import { ScrollIcon } from "@/icons/scroll";
-import { SmileyIcon } from "@/icons/smiley";
-import { TableIcon } from "@/icons/table";
-import { TextAlignLeftIcon } from "@/icons/text-align-left";
-import { TreeStructureIcon } from "@/icons/tree-structure";
 import { aiErrorCodeOf } from "@/lib/ai/assist-client";
 import { streamAiAction } from "@/lib/ai/stream-client";
 
@@ -79,68 +81,98 @@ const operation = (
 export const QUICK_ASK_OPERATIONS = {
   proofread: operation(
     "proofread",
-    <MagnifyingGlassPlusIcon />,
+    <MagnifyingGlassPlusIcon aria-hidden weight="duotone" />,
     "fix grammar spelling correct typos",
     { kind: "rewrite", operation: "correct" },
   ),
   rewrite: operation(
     "rewrite",
-    <ArrowsClockwiseIcon />,
+    <ArrowsClockwiseIcon aria-hidden weight="duotone" />,
     "rephrase reword paraphrase",
     { kind: "rewrite", operation: "rewrite" },
   ),
   concise: operation(
     "concise",
-    <ArrowsInLineVerticalIcon />,
+    <ArrowsInLineVerticalIcon aria-hidden weight="duotone" />,
     "shorter shorten trim brief",
     { kind: "rewrite", operation: "shorten" },
   ),
-  friendly: operation("friendly", <SmileyIcon />, "tone casual warm", {
-    kind: "rewrite",
-    operation: "tone",
-    tone: "friendly",
-  }),
+  friendly: operation(
+    "friendly",
+    <SmileyIcon aria-hidden weight="duotone" />,
+    "tone casual warm",
+    {
+      kind: "rewrite",
+      operation: "tone",
+      tone: "friendly",
+    },
+  ),
   professional: operation(
     "professional",
-    <BriefcaseIcon />,
+    <BriefcaseIcon aria-hidden weight="duotone" />,
     "tone formal business",
     { kind: "rewrite", operation: "tone", tone: "formal" },
   ),
-  summary: operation("summary", <TextAlignLeftIcon />, "summarize tldr", {
-    kind: "rewrite",
-    operation: "summarize",
-  }),
+  summary: operation(
+    "summary",
+    <TextAlignLeftIcon aria-hidden weight="duotone" />,
+    "summarize tldr",
+    {
+      kind: "rewrite",
+      operation: "summarize",
+    },
+  ),
   key_points: operation(
     "key_points",
-    <ListIcon />,
+    <ListIcon aria-hidden weight="duotone" />,
     "bullets highlights takeaways",
     { kind: "rewrite", operation: "key_points" },
   ),
-  list: operation("list", <ListNumbersIcon />, "bullets items", {
-    kind: "rewrite",
-    operation: "list",
-  }),
-  table: operation("table", <TableIcon />, "grid columns rows", {
-    kind: "rewrite",
-    operation: "table",
-  }),
+  list: operation(
+    "list",
+    <ListNumbersIcon aria-hidden weight="duotone" />,
+    "bullets items",
+    {
+      kind: "rewrite",
+      operation: "list",
+    },
+  ),
+  table: operation(
+    "table",
+    <TableIcon aria-hidden weight="duotone" />,
+    "grid columns rows",
+    {
+      kind: "rewrite",
+      operation: "table",
+    },
+  ),
   continue: operation(
     "continue",
-    <PencilLineIcon />,
+    <PencilLineIcon aria-hidden weight="duotone" />,
     "write more next autocomplete",
     { kind: "ask", mode: "continue" },
   ),
-  brainstorm: operation("brainstorm", <LightbulbIcon />, "ideas suggestions", {
-    kind: "ask",
-    mode: "brainstorm",
-  }),
-  summarize: operation("summarize", <ScrollIcon />, "summary tldr recap", {
-    kind: "ask",
-    mode: "summarize",
-  }),
+  brainstorm: operation(
+    "brainstorm",
+    <LightbulbIcon aria-hidden weight="duotone" />,
+    "ideas suggestions",
+    {
+      kind: "ask",
+      mode: "brainstorm",
+    },
+  ),
+  summarize: operation(
+    "summarize",
+    <ScrollIcon aria-hidden weight="duotone" />,
+    "summary tldr recap",
+    {
+      kind: "ask",
+      mode: "summarize",
+    },
+  ),
   outline: operation(
     "outline",
-    <TreeStructureIcon />,
+    <TreeStructureIcon aria-hidden weight="duotone" />,
     "structure plan sections",
     {
       kind: "ask",

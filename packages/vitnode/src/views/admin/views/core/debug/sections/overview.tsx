@@ -1,3 +1,4 @@
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
@@ -14,7 +15,6 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -84,7 +84,9 @@ export const DebugOverview = ({
               size="sm"
               variant="outline"
             >
-              {isRechecking ? null : <ArrowsClockwiseIcon aria-hidden />}
+              {isRechecking ? null : (
+                <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+              )}
               {t("overview.recheck")}
             </Button>
           </FrameAction>
@@ -125,6 +127,7 @@ export const DebugOverview = ({
                   <Icon
                     aria-hidden
                     className="text-muted-foreground size-4 shrink-0"
+                    weight="duotone"
                   />
                   <span className="w-32 shrink-0 text-sm font-medium sm:w-40">
                     {t(`nav.${area.id}`)}

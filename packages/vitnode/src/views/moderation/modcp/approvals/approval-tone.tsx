@@ -1,9 +1,10 @@
+import {
+  FilePlusIcon,
+  FunnelIcon,
+  LinkIcon,
+  PencilIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
-
-import { FilePlusIcon } from "@/icons/file-plus";
-import { FunnelIcon } from "@/icons/funnel";
-import { LinkIcon } from "@/icons/link";
-import { PencilIcon } from "@/icons/pencil";
 
 import type { ModcpApprovalItem, ModcpApprovalStatus } from "../modcp-query";
 import type { ToneName } from "../report-tone";

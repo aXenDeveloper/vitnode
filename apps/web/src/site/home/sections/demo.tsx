@@ -1,4 +1,4 @@
-import { CaretDownIcon } from '@vitnode/core/icons/caret-down'
+import { CaretDownIcon } from '@phosphor-icons/react/ssr'
 
 import { AgentCopy } from '@/site/home/sections/actions'
 
@@ -17,6 +17,7 @@ export const Brief = ({ request, task }: { request: string; task: string }) => {
           <CaretDownIcon
             aria-hidden
             className="size-4 shrink-0 motion-safe:transition-transform in-open:rotate-180"
+            weight="duotone"
           />
           {request}
         </summary>

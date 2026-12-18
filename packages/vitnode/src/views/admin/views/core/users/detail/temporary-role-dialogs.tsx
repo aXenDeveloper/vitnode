@@ -1,3 +1,8 @@
+import {
+  ArrowRightIcon,
+  HourglassIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -15,9 +20,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { ArrowRightIcon } from "@/icons/arrow-right";
-import { HourglassIcon } from "@/icons/hourglass";
-import { TrashIcon } from "@/icons/trash";
 
 import type { TemporaryAnswer } from "./role-draft";
 import type { UserRoleRef } from "./user-roles-content";
@@ -68,7 +70,11 @@ const AnswerForm = ({
           className="mb-2 flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm"
         >
           <RoleFormat className="max-w-full" role={role} />
-          <ArrowRightIcon className="text-muted-foreground size-4 shrink-0 rtl:rotate-180" />
+          <ArrowRightIcon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+            weight="duotone"
+          />
           <RoleFormat className="max-w-full" role={next} />
         </div>
         <AlertDialogTitle className="text-xl" id={titleId}>
@@ -160,7 +166,7 @@ export const RemoveTemporaryRoleDialog = ({
   return (
     <ConfirmActionAlertDialog
       description={until ? t("desc", { date: until }) : t("desc_no_date")}
-      icon={<HourglassIcon />}
+      icon={<HourglassIcon aria-hidden weight="duotone" />}
       onOpenChange={onOpenChange}
       onSubmit={({ onClose }) => {
         onConfirm();
@@ -169,7 +175,7 @@ export const RemoveTemporaryRoleDialog = ({
       open={open}
       textSubmit={
         <>
-          <TrashIcon aria-hidden="true" />
+          <TrashIcon aria-hidden="true" weight="duotone" />
           {t("confirm")}
         </>
       }

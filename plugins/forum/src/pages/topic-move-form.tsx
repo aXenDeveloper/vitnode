@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon, FolderOpenIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import {
@@ -7,8 +8,6 @@ import {
 } from "@vitnode/core/components/form/auto-form";
 import { Button } from "@vitnode/core/components/ui/button";
 import { DialogClose, DialogFooter } from "@vitnode/core/components/ui/dialog";
-import { ArrowClockwiseIcon } from "@vitnode/core/icons/arrow-clockwise";
-import { FolderOpenIcon } from "@vitnode/core/icons/folder-open";
 import { FormFieldsPendingSkeleton } from "@vitnode/core/tanstack/pending";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -89,7 +88,7 @@ const TopicMoveForm = ({
           type="button"
           variant="outline"
         >
-          <ArrowClockwiseIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("retry")}
         </Button>
       </div>
@@ -130,7 +129,7 @@ const TopicMoveForm = ({
               }
             />
             <AutoFormSubmitButton>
-              <FolderOpenIcon aria-hidden="true" />
+              <FolderOpenIcon aria-hidden="true" weight="duotone" />
               {bulk ? t("bulk_submit") : t("submit")}
             </AutoFormSubmitButton>
           </DialogFooter>

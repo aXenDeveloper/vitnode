@@ -1,3 +1,8 @@
+import {
+  ArrowRightIcon,
+  LockIcon,
+  ShieldCheckIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -11,9 +16,6 @@ import {
 import { AutoFormInput } from "@/components/form/fields/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { ArrowRightIcon } from "@/icons/arrow-right";
-import { LockIcon } from "@/icons/lock";
-import { ShieldCheckIcon } from "@/icons/shield-check";
 
 import type { AuthenticatorSecret } from "./authenticator-app";
 import type { TwoFactorActions } from "./two-factor-content";
@@ -73,7 +75,7 @@ export const SetupVerification = ({
                       type="password"
                     >
                       <InputGroupAddon>
-                        <LockIcon aria-hidden />
+                        <LockIcon aria-hidden weight="duotone" />
                       </InputGroupAddon>
                     </AutoFormInput>
                   ),
@@ -88,7 +90,7 @@ export const SetupVerification = ({
             <AutoFormSubmitButton className="w-full" disabled={disabled}>
               {submitLabel ?? (
                 <>
-                  <ArrowRightIcon aria-hidden />
+                  <ArrowRightIcon aria-hidden weight="duotone" />
                   {t("continue")}
                 </>
               )}
@@ -174,7 +176,7 @@ export const SetupScan = ({
         }}
         submitLabel={
           <>
-            <ShieldCheckIcon aria-hidden="true" />
+            <ShieldCheckIcon aria-hidden="true" weight="duotone" />
             {t("scan.submit")}
           </>
         }

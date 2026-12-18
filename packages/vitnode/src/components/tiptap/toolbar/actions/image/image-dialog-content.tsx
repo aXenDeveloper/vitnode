@@ -1,3 +1,4 @@
+import { ImageIcon } from "@phosphor-icons/react/ssr";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import {
   EDITOR_IMAGE_MAX_ALT_LENGTH,
@@ -20,7 +21,6 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { ImageIcon } from "@/icons/image";
 
 import type { EditorUploadRuntime } from "../../../uploads/runtime";
 
@@ -68,7 +68,7 @@ const UploadPanel = ({ runtime }: { runtime: EditorUploadRuntime }) => {
         type="button"
       >
         <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full">
-          <ImageIcon className="size-5" />
+          <ImageIcon aria-hidden className="size-5" weight="duotone" />
         </span>
         <span className="text-foreground text-sm font-medium">
           {t("dropzone")}

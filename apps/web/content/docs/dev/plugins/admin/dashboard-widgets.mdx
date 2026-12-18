@@ -7,8 +7,7 @@ icon: SquaresFour
 import { ImgDocs } from "@/components/fumadocs/img";
 import notesWidget from "./dashboard-notes-widget.webp";
 
-import { KeyIcon } from '@vitnode/core/icons/key'
-import { SlidersHorizontalIcon } from '@vitnode/core/icons/sliders-horizontal'
+import { KeyIcon, SlidersHorizontalIcon } from '@phosphor-icons/react/ssr'
 
 A dashboard widget is a card a plugin adds to the AdminCP dashboard. Each
 administrator decides which widgets to show, where, and how big. In this guide
@@ -127,7 +126,7 @@ hands the widgets to the dashboard.
 ```tsx title="plugins/site-notes/src/admin/nav.tsx"
 import type { AdminNavPluginSource } from '@vitnode/core/lib/plugin'
 
-import { NoteIcon } from '@vitnode/core/icons/note'
+import { NoteIcon } from '@phosphor-icons/react/ssr'
 
 import { NotesWidget } from '@/admin/notes-widget' // [!code ++]
 import { NotesWidgetSettings } from '@/admin/notes-widget-settings' // [!code ++]
@@ -143,7 +142,7 @@ export const adminNav = {
           id: 'notes',
           component: NotesWidget,
           settingsComponent: NotesWidgetSettings,
-          icon: <NoteIcon />,
+          icon: <NoteIcon aria-hidden weight="duotone" />,
           defaultEnabled: true,
           defaultSpan: 1,
           defaultRows: 1,
@@ -301,13 +300,13 @@ The drop gap uses `defaultSpan` and `defaultRows`, so pick them to match what th
 
 <Cards>
   <Card
-    icon={<SlidersHorizontalIcon />}
+    icon={<SlidersHorizontalIcon aria-hidden weight="duotone" />}
     title="AdminCP page"
     description="Add a plugin-owned AdminCP screen and its sidebar link."
     href="/docs/dev/plugins/admin"
   />
   <Card
-    icon={<KeyIcon />}
+    icon={<KeyIcon aria-hidden weight="duotone" />}
     title="Staff permissions"
     description="Define permissions before exposing staff-only capabilities."
     href="/docs/dev/working-with-users/staff-permissions"

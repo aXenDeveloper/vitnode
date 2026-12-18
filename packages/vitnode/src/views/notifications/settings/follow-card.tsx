@@ -1,5 +1,11 @@
 import type { FollowPreferences } from "@vitnode/api/lib/notifications/follow";
 
+import {
+  ArrowClockwiseIcon,
+  BellRingingIcon,
+  ChatCircleIcon,
+  EnvelopeIcon,
+} from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { NOTIFICATION_EMAIL_MODES } from "@vitnode/api/lib/notifications/types";
 import React from "react";
@@ -22,10 +28,6 @@ import {
 } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { BellRingingIcon } from "@/icons/bell-ringing";
-import { ChatCircleIcon } from "@/icons/chat-circle";
-import { EnvelopeIcon } from "@/icons/envelope";
 import {
   SETTINGS_ROW,
   SettingsGroup,
@@ -107,7 +109,7 @@ export const FollowPreferencesCard = ({
         <Empty role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <BellRingingIcon aria-hidden="true" />
+              <BellRingingIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("follow.load_error.title")}</EmptyTitle>
             <EmptyDescription>{t("follow.load_error.desc")}</EmptyDescription>
@@ -118,7 +120,7 @@ export const FollowPreferencesCard = ({
               onClick={() => void query.refetch()}
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tErrors("try_again")}
             </Button>
           </EmptyContent>
@@ -142,7 +144,7 @@ export const FollowPreferencesCard = ({
       footer={
         emailAvailable && !followEmailEnabled ? (
           <Alert variant="warning">
-            <EnvelopeIcon aria-hidden="true" />
+            <EnvelopeIcon aria-hidden="true" weight="duotone" />
             <AlertDescription className="text-pretty">
               {t("follow.email_muted")}
             </AlertDescription>

@@ -1,13 +1,15 @@
+import {
+  ImageIcon,
+  LinkIcon,
+  TextBIcon,
+  TextItalicIcon,
+  TextUnderlineIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   TooltipGroup,
   TooltipGroupTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import { ImageIcon } from '@vitnode/core/icons/image'
-import { LinkIcon } from '@vitnode/core/icons/link'
-import { TextBIcon } from '@vitnode/core/icons/text-b'
-import { TextItalicIcon } from '@vitnode/core/icons/text-italic'
-import { TextUnderlineIcon } from '@vitnode/core/icons/text-underline'
 
 const tools = [
   { icon: TextBIcon, label: 'Bold' },
@@ -33,7 +35,7 @@ export default function TooltipGroupExample() {
               <Button aria-label={label} size="icon-sm" variant="ghost" />
             }
           >
-            <Icon />
+            <Icon aria-hidden weight="duotone" />
           </TooltipGroupTrigger>
         ))}
       </div>

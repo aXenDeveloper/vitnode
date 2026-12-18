@@ -1,6 +1,11 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
 import {
+  ArrowClockwiseIcon,
+  SmileyStickerIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useMutation,
   useQuery,
@@ -21,9 +26,6 @@ import { SlidingNumber } from "@/components/ui/sliding-number";
 import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { SmileyStickerIcon } from "@/icons/smiley-sticker";
-import { UsersIcon } from "@/icons/users";
 
 import type {
   ReactionCatalogItem,
@@ -352,7 +354,11 @@ const GuestReactLink = () => {
         search={{ returnTo }}
         to={LOGIN_PATH}
       >
-        <SmileyStickerIcon aria-hidden="true" className="size-4.5" />
+        <SmileyStickerIcon
+          aria-hidden="true"
+          className="size-4.5"
+          weight="duotone"
+        />
       </Link>
     </TooltipWithContent>
   );
@@ -490,7 +496,7 @@ const ReactionBarItems = ({
           size="icon-xs"
           variant="ghost"
         >
-          <UsersIcon aria-hidden="true" className="size-4" />
+          <UsersIcon aria-hidden="true" className="size-4" weight="duotone" />
         </Button>
       ) : null}
       {who ? (
@@ -595,7 +601,7 @@ const ReactionBarInner = ({
           size="xs"
           variant="ghost"
         >
-          <ArrowClockwiseIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("retry")}
         </Button>
       </div>

@@ -1,3 +1,7 @@
+import {
+  ArrowsClockwiseIcon,
+  ShieldSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import React from "react";
 import { toast } from "sonner";
@@ -14,8 +18,6 @@ import { DialogSteps, StepText } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DialogCancel, DialogContent } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { ShieldSlashIcon } from "@/icons/shield-slash";
 
 import type { MfaCodeKind } from "../../mfa-code/mfa-code";
 import type { TwoFactorActions } from "./two-factor-content";
@@ -150,7 +152,7 @@ export const TwoFactorDisableDialogContent = ({
                 {password}
                 {code}
                 <AutoFormSubmitButton className="w-full" variant="destructive">
-                  <ShieldSlashIcon aria-hidden />
+                  <ShieldSlashIcon aria-hidden weight="duotone" />
                   {t("submit")}
                 </AutoFormSubmitButton>
               </>
@@ -268,7 +270,7 @@ export const RecoveryCodesDialogContent = ({
               <>
                 {code}
                 <AutoFormSubmitButton className="w-full">
-                  <ArrowsClockwiseIcon aria-hidden />
+                  <ArrowsClockwiseIcon aria-hidden weight="duotone" />
                   {t("submit")}
                 </AutoFormSubmitButton>
               </>

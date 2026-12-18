@@ -1,3 +1,11 @@
+import {
+  DotsThreeIcon,
+  FlagIcon,
+  LinkIcon,
+  PencilIcon,
+  PushPinIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   DropdownMenu,
@@ -6,12 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
-import { DotsThreeIcon } from '@vitnode/core/icons/dots-three'
-import { FlagIcon } from '@vitnode/core/icons/flag'
-import { LinkIcon } from '@vitnode/core/icons/link'
-import { PencilIcon } from '@vitnode/core/icons/pencil'
-import { PushPinIcon } from '@vitnode/core/icons/push-pin'
-import { TrashIcon } from '@vitnode/core/icons/trash'
 import { toast } from 'sonner'
 
 export default function DropdownMenuActionsExample() {
@@ -29,30 +31,30 @@ export default function DropdownMenuActionsExample() {
         <DropdownMenuTrigger
           render={
             <Button aria-label="Post actions" size="icon-sm" variant="ghost">
-              <DotsThreeIcon />
+              <DotsThreeIcon aria-hidden weight="duotone" />
             </Button>
           }
         />
         <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem>
-            <PencilIcon />
+            <PencilIcon aria-hidden weight="duotone" />
             Edit
           </DropdownMenuItem>
           <DropdownMenuItem>
-            <PushPinIcon />
+            <PushPinIcon aria-hidden weight="duotone" />
             Pin to top
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => toast.success('Link copied')}>
-            <LinkIcon />
+            <LinkIcon aria-hidden weight="duotone" />
             Copy link
           </DropdownMenuItem>
           <DropdownMenuItem disabled>
-            <FlagIcon />
+            <FlagIcon aria-hidden weight="duotone" />
             Report
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive">
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>

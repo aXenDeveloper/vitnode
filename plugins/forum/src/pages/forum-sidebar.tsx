@@ -1,5 +1,4 @@
-import { CaretDownIcon } from "@vitnode/core/icons/caret-down";
-import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
+import { CaretDownIcon, TreeStructureIcon } from "@phosphor-icons/react/ssr";
 import {
   PageWidgetsZone,
   usePageWidgetsZoneActive,
@@ -43,7 +42,7 @@ export const ForumSidebar = ({ stats, subforums }: SidebarProps) => {
           className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm font-medium"
           id="mobile-tree"
         >
-          <TreeStructureIcon aria-hidden className="size-4" />
+          <TreeStructureIcon aria-hidden className="size-4" weight="duotone" />
           {t("subforums")}
           <span className="text-muted-foreground min-w-0 flex-1 truncate font-normal">
             {subforums.map(child => child.name).join(" · ")}
@@ -51,6 +50,7 @@ export const ForumSidebar = ({ stats, subforums }: SidebarProps) => {
           <CaretDownIcon
             aria-hidden
             className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+            weight="duotone"
           />
         </summary>
         <div className="flex flex-col gap-2 p-2">

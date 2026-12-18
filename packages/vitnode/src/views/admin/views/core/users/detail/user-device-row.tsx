@@ -1,3 +1,9 @@
+import {
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  LaptopIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
@@ -9,10 +15,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { DeviceTabletIcon } from "@/icons/device-tablet";
-import { LaptopIcon } from "@/icons/laptop";
-import { SignOutIcon } from "@/icons/sign-out";
 
 import type { AdminUserDevice } from "./user-account-query";
 
@@ -55,7 +57,7 @@ const RevokeDeviceButton = ({
     <Tooltip>
       <ConfirmActionAlertDialog
         description={t("signOutDesc", { device: deviceName, name: userName })}
-        icon={<SignOutIcon />}
+        icon={<SignOutIcon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           await onRevoke();
           onClose();
@@ -66,7 +68,7 @@ const RevokeDeviceButton = ({
         <TooltipTrigger
           render={<Button aria-label={label} size="icon-sm" variant="ghost" />}
         >
-          <SignOutIcon />
+          <SignOutIcon aria-hidden weight="duotone" />
         </TooltipTrigger>
       </ConfirmActionAlertDialog>
       <TooltipContent>{t("signOut")}</TooltipContent>
@@ -92,7 +94,7 @@ export const DeviceRow = ({
   return (
     <li className="flex items-center gap-3">
       <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-        <Icon aria-hidden className="size-4" />
+        <Icon aria-hidden className="size-4" weight="duotone" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col text-sm">
         <span className="flex min-w-0 items-center gap-2">
@@ -134,7 +136,7 @@ export const SignOutAllButton = ({
   return (
     <ConfirmActionAlertDialog
       description={t("signOutAllDesc", { count })}
-      icon={<SignOutIcon />}
+      icon={<SignOutIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         if (await onSignOutAll()) onClose();
       }}
@@ -142,7 +144,7 @@ export const SignOutAllButton = ({
       title={t("signOutAllTitle", { name: userName })}
     >
       <Button size="xs" variant="outline">
-        <SignOutIcon />
+        <SignOutIcon aria-hidden weight="duotone" />
         {t("signOutAll")}
       </Button>
     </ConfirmActionAlertDialog>

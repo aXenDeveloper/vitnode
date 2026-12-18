@@ -1,3 +1,9 @@
+import {
+  ArrowsClockwiseIcon,
+  DeviceMobileIcon,
+  ShieldCheckIcon,
+  ShieldSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -5,10 +11,6 @@ import { useFormatter, useTranslations } from "use-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { ShieldCheckIcon } from "@/icons/shield-check";
-import { ShieldSlashIcon } from "@/icons/shield-slash";
 
 import type { AuthenticatorSecret } from "./authenticator-app";
 import type {
@@ -153,7 +155,7 @@ export const TwoFactorContent = ({
                 size="sm"
                 variant="outline"
               >
-                <ArrowsClockwiseIcon aria-hidden="true" />
+                <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
                 {t("regenerate.button")}
               </Button>
               <Button
@@ -165,7 +167,7 @@ export const TwoFactorContent = ({
                 size="sm"
                 variant="outline"
               >
-                <DeviceMobileIcon aria-hidden="true" />
+                <DeviceMobileIcon aria-hidden="true" weight="duotone" />
                 {t("change.button")}
               </Button>
               {status.required ? null : (
@@ -178,7 +180,7 @@ export const TwoFactorContent = ({
                   size="sm"
                   variant="destructive"
                 >
-                  <ShieldSlashIcon aria-hidden="true" />
+                  <ShieldSlashIcon aria-hidden="true" weight="duotone" />
                   {t("disable.button")}
                 </Button>
               )}
@@ -190,7 +192,7 @@ export const TwoFactorContent = ({
               }}
               size="sm"
             >
-              <ShieldCheckIcon aria-hidden="true" />
+              <ShieldCheckIcon aria-hidden="true" weight="duotone" />
               {t("setup.button")}
             </Button>
           )}

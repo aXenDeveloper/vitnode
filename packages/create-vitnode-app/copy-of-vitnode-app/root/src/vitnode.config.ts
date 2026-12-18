@@ -1,6 +1,6 @@
 import { buildConfig } from "@vitnode/core/vitnode.config";
-import { CompassIcon } from "@vitnode/core/icons/compass";
-import { MagnifyingGlassIcon } from "@vitnode/core/icons/magnifying-glass";
+import { CompassIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+
 
 export const vitNodeConfig = buildConfig({
   i18n: {

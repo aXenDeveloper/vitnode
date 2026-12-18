@@ -1,3 +1,10 @@
+import {
+  ArrowSquareOutIcon,
+  FileArchiveIcon,
+  FileDocIcon,
+  FileTextIcon,
+  PresentationIcon,
+} from "@phosphor-icons/react/ssr";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import { sanitizeRichTextHref } from "@vitnode/api/content/rich-text/elements";
 import {
@@ -11,19 +18,14 @@ import { useTranslations } from "use-intl";
 import { DeletedUpload } from "@/components/rich-text/deleted-upload";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { FileArchiveIcon } from "@/icons/file-archive";
-import { FileDocIcon } from "@/icons/file-doc";
-import { FileTextIcon } from "@/icons/file-text";
-import { PresentationIcon } from "@/icons/presentation";
 
 import { finishedEditorUpload } from "../uploads/flow";
 
 const KIND_ICONS: Record<EditorAttachmentKind, React.ReactElement> = {
-  archive: <FileArchiveIcon />,
-  pdf: <FileTextIcon />,
-  slides: <PresentationIcon />,
-  word: <FileDocIcon />,
+  archive: <FileArchiveIcon aria-hidden weight="duotone" />,
+  pdf: <FileTextIcon aria-hidden weight="duotone" />,
+  slides: <PresentationIcon aria-hidden weight="duotone" />,
+  word: <FileDocIcon aria-hidden weight="duotone" />,
 };
 
 export const EditorAttachmentKindIcon = ({
@@ -88,7 +90,7 @@ export const EditorAttachmentNodeView = ({
           size="icon-sm"
           variant="ghost"
         >
-          <ArrowSquareOutIcon />
+          <ArrowSquareOutIcon aria-hidden weight="duotone" />
         </Button>
       )}
     </NodeViewWrapper>

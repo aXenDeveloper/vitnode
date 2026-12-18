@@ -1,3 +1,8 @@
+import {
+  DeviceMobileIcon,
+  ImagesIcon,
+  UploadIcon,
+} from "@phosphor-icons/react/ssr";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { SITE_SETTINGS_UPLOAD_LIMITS } from "@vitnode/api/lib/site-settings";
 import React from "react";
@@ -10,9 +15,6 @@ import { AutoFormDesc } from "@/components/form/common/desc";
 import { AutoFormLabel } from "@/components/form/common/label";
 import { Button } from "@/components/ui/button";
 import { FormMessage, useFormField } from "@/components/ui/form";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { ImagesIcon } from "@/icons/images";
-import { UploadIcon } from "@/icons/upload";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type { GeneralFormValues } from "./general-model";
@@ -110,7 +112,11 @@ export const AppIconField = ({
           className="rounded-2xl"
           image={icon}
           placeholder={
-            <DeviceMobileIcon aria-hidden="true" className="size-5" />
+            <DeviceMobileIcon
+              aria-hidden="true"
+              className="size-5"
+              weight="duotone"
+            />
           }
         />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -151,7 +157,7 @@ export const AppIconField = ({
               type="button"
               variant="outline"
             >
-              <ImagesIcon aria-hidden="true" />
+              <ImagesIcon aria-hidden="true" weight="duotone" />
               {t("choose")}
             </Button>
             <Button
@@ -161,7 +167,7 @@ export const AppIconField = ({
               type="button"
               variant="outline"
             >
-              <UploadIcon aria-hidden="true" />
+              <UploadIcon aria-hidden="true" weight="duotone" />
               {t("upload")}
             </Button>
             {value ? (

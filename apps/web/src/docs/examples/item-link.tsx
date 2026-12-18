@@ -1,4 +1,9 @@
 import {
+  ArrowSquareOutIcon as ExternalLink,
+  BookOpenIcon as BookOpen,
+  CaretRightIcon as ChevronRight,
+} from '@phosphor-icons/react/ssr'
+import {
   Item,
   ItemActions,
   ItemContent,
@@ -6,9 +11,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { ArrowSquareOutIcon as ExternalLink } from '@vitnode/core/icons/arrow-square-out'
-import { BookOpenIcon as BookOpen } from '@vitnode/core/icons/book-open'
-import { CaretRightIcon as ChevronRight } from '@vitnode/core/icons/caret-right'
 
 export default function ItemLinkExample() {
   return (
@@ -17,7 +19,7 @@ export default function ItemLinkExample() {
         render={
           <a href="/docs/ui/avatar">
             <ItemMedia variant="icon">
-              <BookOpen />
+              <BookOpen aria-hidden weight="duotone" />
             </ItemMedia>
             <ItemContent>
               <ItemTitle>Read the Avatar docs</ItemTitle>
@@ -26,7 +28,7 @@ export default function ItemLinkExample() {
               </ItemDescription>
             </ItemContent>
             <ItemActions>
-              <ChevronRight aria-hidden className="size-4" />
+              <ChevronRight aria-hidden className="size-4" weight="duotone" />
             </ItemActions>
           </a>
         }
@@ -46,7 +48,7 @@ export default function ItemLinkExample() {
               </ItemDescription>
             </ItemContent>
             <ItemActions>
-              <ExternalLink aria-hidden className="size-4" />
+              <ExternalLink aria-hidden className="size-4" weight="duotone" />
               <span className="sr-only">(opens in a new tab)</span>
             </ItemActions>
           </a>

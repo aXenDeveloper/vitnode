@@ -1,5 +1,6 @@
 import type { StaffPermissionSet } from "@vitnode/api/lib/permission-staff";
 
+import { DeviceMobileIcon, ShieldSlashIcon } from "@phosphor-icons/react/ssr";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import { manifest } from "@vitnode/api/manifest";
@@ -11,8 +12,6 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { ShieldSlashIcon } from "@/icons/shield-slash";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
@@ -120,7 +119,11 @@ export const UserTwoFactorSection = ({
       </h3>
       <div className="flex items-center gap-3">
         <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-          <DeviceMobileIcon aria-hidden="true" className="size-4" />
+          <DeviceMobileIcon
+            aria-hidden="true"
+            className="size-4"
+            weight="duotone"
+          />
         </span>
         <span className="text-foreground flex-1 text-sm">
           {query.isPending ? (
@@ -141,7 +144,7 @@ export const UserTwoFactorSection = ({
         {canReset && enabledAt ? (
           <ConfirmActionAlertDialog
             description={t("reset_desc", { name: user.name })}
-            icon={<ShieldSlashIcon />}
+            icon={<ShieldSlashIcon aria-hidden weight="duotone" />}
             onSubmit={async ({ onClose }) => {
               const result = await resetAdminUserMfa(user.id);
               if ("error" in result) {
@@ -163,7 +166,7 @@ export const UserTwoFactorSection = ({
             title={t("reset_title")}
           >
             <Button size="xs" variant="outline">
-              <ShieldSlashIcon aria-hidden="true" />
+              <ShieldSlashIcon aria-hidden="true" weight="duotone" />
               {t("reset")}
             </Button>
           </ConfirmActionAlertDialog>

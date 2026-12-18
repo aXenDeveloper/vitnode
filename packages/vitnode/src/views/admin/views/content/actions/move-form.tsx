@@ -1,6 +1,7 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { AnyContentTypeDefinition } from "@vitnode/api/content/types";
 
+import { FolderOpenIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -15,7 +16,6 @@ import {
   projectFormField,
   referenceOptionSchema,
 } from "@/content/admin/spec";
-import { FolderOpenIcon } from "@/icons/folder-open";
 import { loadContentOptionsInBrowser } from "@/views/admin/views/content/form/mutations-api";
 import { ContentField } from "@/views/admin/views/content/lib/field-component";
 
@@ -121,7 +121,7 @@ export const ContentMoveForm = ({
               }
             />
             <AutoFormSubmitButton>
-              <FolderOpenIcon aria-hidden="true" />
+              <FolderOpenIcon aria-hidden="true" weight="duotone" />
               {t("confirm")}
             </AutoFormSubmitButton>
           </DialogFooter>

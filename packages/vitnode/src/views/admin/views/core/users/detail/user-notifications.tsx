@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon, BellSlashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
@@ -16,8 +17,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { BellSlashIcon } from "@/icons/bell-slash";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
 
 import type { AdminUserNotificationPatch } from "./user-account-mutations";
@@ -117,7 +116,7 @@ export const UserNotificationsPanel = ({
       <Empty className="md:p-6" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <BellSlashIcon aria-hidden="true" />
+            <BellSlashIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("loadError.title")}</EmptyTitle>
           <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -131,7 +130,7 @@ export const UserNotificationsPanel = ({
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {tError("try_again")}
           </Button>
         </EmptyContent>

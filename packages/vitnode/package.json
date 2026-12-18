@@ -32,6 +32,7 @@
     "./src/tanstack/admin/content/form/index.ts"
   ],
   "peerDependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "@tanstack/react-form": "^1.33.x",
     "@tanstack/react-query": "^5.102.8",
     "@tanstack/react-router": "^1.170.x",
@@ -52,6 +53,7 @@
   "devDependencies": {
     "@phosphor-icons/core": "2.1.1",
     "@hono/zod-openapi": "^1.6.4",
+    "@phosphor-icons/react": "^2.1.10",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.8",
     "@tanstack/react-router": "^1.171.0",

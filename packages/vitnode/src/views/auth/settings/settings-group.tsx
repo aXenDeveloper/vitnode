@@ -1,7 +1,7 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
 import { cn } from "cn";
 import React from "react";
-
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import {
   Frame,
@@ -149,7 +149,7 @@ export const SettingsRow = ({
       <div className="flex min-w-0 flex-1 items-center gap-3 @max-sm:contents">
         {Icon ? (
           <ItemMedia aria-hidden className="@max-sm:size-8" variant="tile">
-            <Icon />
+            <Icon aria-hidden weight="duotone" />
           </ItemMedia>
         ) : (
           media

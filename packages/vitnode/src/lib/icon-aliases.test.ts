@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { aliases, names } from "../icons/_index";
+import { aliases, names } from "../icon-data/_index";
 import { legacyIconNames } from "./icon-aliases";
 
 it("maps historical picker IDs directly to glyphs without shadowing Phosphor names", () => {

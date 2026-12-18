@@ -1,4 +1,13 @@
 import {
+  CaretDownIcon,
+  FilmStripIcon,
+  ImageIcon,
+  PaperclipIcon,
+  PlayCircleIcon,
+  PlusIcon,
+  WaveformIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   EDITOR_ATTACHMENT_ACCEPT,
   EDITOR_VIDEO_ACCEPT,
 } from "@vitnode/api/lib/shared/editor-uploads";
@@ -17,13 +26,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { FilmStripIcon } from "@/icons/film-strip";
-import { ImageIcon } from "@/icons/image";
-import { PaperclipIcon } from "@/icons/paperclip";
-import { PlayCircleIcon } from "@/icons/play-circle";
-import { PlusIcon } from "@/icons/plus";
-import { WaveformIcon } from "@/icons/waveform";
 
 import { BLOCK_COMMANDS } from "../../block-commands";
 import { insertEditorFiles } from "../../uploads/flow";
@@ -64,8 +66,12 @@ export const InsertAction = () => {
               />
             }
           >
-            <PlusIcon />
-            <CaretDownIcon className="text-muted-foreground" />
+            <PlusIcon aria-hidden weight="duotone" />
+            <CaretDownIcon
+              aria-hidden
+              className="text-muted-foreground"
+              weight="duotone"
+            />
           </DropdownMenuTrigger>
         </TooltipWithContent>
 
@@ -88,7 +94,7 @@ export const InsertAction = () => {
             ))}
             {canUploadImages && (
               <DropdownMenuItem onClick={() => setIsImageOpen(true)}>
-                <ImageIcon />
+                <ImageIcon aria-hidden weight="duotone" />
                 <span className="flex min-w-0 flex-col">
                   <span>{t("image.label")}</span>
                   <span className="text-muted-foreground text-xs">
@@ -99,7 +105,7 @@ export const InsertAction = () => {
             )}
             {canUploadVideos && (
               <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
-                <FilmStripIcon />
+                <FilmStripIcon aria-hidden weight="duotone" />
                 <span className="flex min-w-0 flex-col">
                   <span>{t("video.label")}</span>
                   <span className="text-muted-foreground text-xs">
@@ -112,7 +118,7 @@ export const InsertAction = () => {
               <DropdownMenuItem
                 onClick={() => attachmentInputRef.current?.click()}
               >
-                <PaperclipIcon />
+                <PaperclipIcon aria-hidden weight="duotone" />
                 <span className="flex min-w-0 flex-col">
                   <span>{t("attachment.label")}</span>
                   <span className="text-muted-foreground text-xs">
@@ -122,7 +128,7 @@ export const InsertAction = () => {
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={() => setIsAudioOpen(true)}>
-              <WaveformIcon />
+              <WaveformIcon aria-hidden weight="duotone" />
               <span className="flex min-w-0 flex-col">
                 <span>{t("audio.label")}</span>
                 <span className="text-muted-foreground text-xs">
@@ -131,7 +137,7 @@ export const InsertAction = () => {
               </span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsYoutubeOpen(true)}>
-              <PlayCircleIcon />
+              <PlayCircleIcon aria-hidden weight="duotone" />
               <span className="flex min-w-0 flex-col">
                 <span>{t("youtube.label")}</span>
                 <span className="text-muted-foreground text-xs">

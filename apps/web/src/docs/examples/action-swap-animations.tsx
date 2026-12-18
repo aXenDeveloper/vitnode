@@ -1,10 +1,9 @@
+import { CheckIcon, PaperPlaneTiltIcon } from '@phosphor-icons/react/ssr'
 import {
   type ActionSwapAnimation,
   ActionSwapButton,
 } from '@vitnode/core/components/ui/action-swap'
 import { Card } from '@vitnode/core/components/ui/card'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { PaperPlaneTiltIcon } from '@vitnode/core/icons/paper-plane-tilt'
 
 const animations: ActionSwapAnimation[] = ['blur', 'roll', 'cascade', 'morph']
 
@@ -18,10 +17,14 @@ export default function ActionSwapAnimationsExample() {
             items={[
               {
                 id: 'send',
-                icon: <PaperPlaneTiltIcon />,
+                icon: <PaperPlaneTiltIcon aria-hidden weight="duotone" />,
                 label: 'Send invite',
               },
-              { id: 'sent', icon: <CheckIcon />, label: 'Sent' },
+              {
+                id: 'sent',
+                icon: <CheckIcon aria-hidden weight="duotone" />,
+                label: 'Sent',
+              },
             ]}
             variant="outline"
           />

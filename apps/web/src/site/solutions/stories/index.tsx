@@ -1,16 +1,18 @@
+import {
+  ArrowDownIcon,
+  CaretRightIcon,
+  CrownIcon,
+  FlagIcon,
+  GameControllerIcon,
+  GitBranchIcon,
+  LifebuoyIcon,
+  NewspaperIcon,
+  RobotIcon,
+  RocketIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link } from '@tanstack/react-router'
-import { ArrowDownIcon } from '@vitnode/core/icons/arrow-down'
-import { CaretRightIcon } from '@vitnode/core/icons/caret-right'
-import { CrownIcon } from '@vitnode/core/icons/crown'
-import { FlagIcon } from '@vitnode/core/icons/flag'
-import { GameControllerIcon } from '@vitnode/core/icons/game-controller'
-import { GitBranchIcon } from '@vitnode/core/icons/git-branch'
-import { LifebuoyIcon } from '@vitnode/core/icons/lifebuoy'
-import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
-import { RobotIcon } from '@vitnode/core/icons/robot'
-import { RocketIcon } from '@vitnode/core/icons/rocket'
-import { ShieldCheckIcon } from '@vitnode/core/icons/shield-check'
-import { UsersIcon } from '@vitnode/core/icons/users'
 import { useTranslations } from 'use-intl'
 
 import { StoryHero } from '@/site/marketing/backdrop'
@@ -56,7 +58,7 @@ export const Stories = () => {
           title={[t('overview.title1'), t('overview.title2')]}
         >
           <a className="sp-button" href="#solutions">
-            <ArrowDownIcon aria-hidden size={18} />
+            <ArrowDownIcon aria-hidden size={18} weight="duotone" />
             {t('overview.explore')}
           </a>
         </StoryHero>
@@ -74,11 +76,12 @@ export const Stories = () => {
                 const Icon = icons[slug]
                 return (
                   <Link key={slug} params={{ slug }} to="/solutions/$slug">
-                    <Icon aria-hidden className="size-4" />
+                    <Icon aria-hidden className="size-4" weight="duotone" />
                     {t(`names.${slug}`)}
                     <CaretRightIcon
                       aria-hidden
                       className="text-muted-foreground ml-auto size-4"
+                      weight="duotone"
                     />
                   </Link>
                 )

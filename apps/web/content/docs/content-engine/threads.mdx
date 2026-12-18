@@ -150,14 +150,19 @@ buildContentAdminModule({ contentTypes: [articleContent, commentContent] }),
 ```
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx"
-import { ChatIcon } from "@vitnode/core/icons/chat";
-import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
+import { ChatIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
 
 import { commentContentType } from "@/content/comment"; // [!code ++]
 
   contentTypes: [
-    { definition: articleContentType, icon: <NewspaperIcon /> },
-    { definition: commentContentType, icon: <ChatIcon /> }, // [!code ++]
+    {
+      definition: articleContentType,
+      icon: <NewspaperIcon aria-hidden weight="duotone" />,
+    },
+    { // [!code ++:4]
+      definition: commentContentType,
+      icon: <ChatIcon aria-hidden weight="duotone" />,
+    },
   ],
 ```
 

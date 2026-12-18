@@ -1,8 +1,6 @@
-import type { PhosphorIcon } from "@/components/ui/phosphor";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
-import { ChatIcon } from "@/icons/chat";
-import { ChatsIcon } from "@/icons/chats";
-import { FileTextIcon } from "@/icons/file-text";
+import { ChatIcon, ChatsIcon, FileTextIcon } from "@phosphor-icons/react/ssr";
 
 export type SearchTypeLabelKey =
   | "types.blog_comment"

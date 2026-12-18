@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactElement } from "react";
+import type { ComponentPropsWithRef } from "react";
 
 export interface PhosphorIconData {
   name: string;
@@ -9,7 +9,6 @@ export interface PhosphorIconData {
 type IconProps = Omit<ComponentPropsWithRef<"svg">, "size"> & {
   size?: number | string;
 };
-export type PhosphorIcon = (props: IconProps) => ReactElement;
 
 /** Render only paths from the packaged Duotone assets, including during SSR. */
 export const renderIcon = (

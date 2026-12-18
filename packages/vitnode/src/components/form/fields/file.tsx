@@ -1,3 +1,4 @@
+import { ArrowCounterClockwiseIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useMutation } from "@tanstack/react-query";
 import {
   fileAcceptAttribute,
@@ -12,8 +13,6 @@ import { useTranslations } from "use-intl";
 import { AttachmentAction } from "@/components/ui/attachment";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormMessage } from "@/components/ui/form";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
-import { XIcon } from "@/icons/x";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { AutoFormFileValue } from "./file-shared";
@@ -269,7 +268,7 @@ export const AutoFormFile = ({
                 type="button"
                 variant="outline"
               >
-                <XIcon />
+                <XIcon aria-hidden weight="duotone" />
               </AttachmentAction>
             </FileCover>
           ) : resolved && !upload.isPending ? (
@@ -285,7 +284,7 @@ export const AutoFormFile = ({
                 onClick={remove}
                 type="button"
               >
-                <XIcon />
+                <XIcon aria-hidden weight="duotone" />
               </AttachmentAction>
             </FileCard>
           ) : (
@@ -312,7 +311,7 @@ export const AutoFormFile = ({
                     type="button"
                     variant="outline"
                   >
-                    <ArrowCounterClockwiseIcon aria-hidden />
+                    <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
                     {t("retry")}
                   </Button>
                 ) : null
@@ -388,7 +387,7 @@ const ReplaceAction = ({
           type="button"
           variant="outline"
         >
-          <ArrowCounterClockwiseIcon aria-hidden />
+          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
           {t("replace")}
         </Button>
       ) : (
@@ -397,7 +396,7 @@ const ReplaceAction = ({
           onClick={() => inputRef.current?.click()}
           type="button"
         >
-          <ArrowCounterClockwiseIcon />
+          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         </AttachmentAction>
       )}
     </>

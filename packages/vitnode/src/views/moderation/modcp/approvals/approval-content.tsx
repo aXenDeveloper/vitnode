@@ -1,4 +1,10 @@
 import {
+  ArrowSquareOutIcon,
+  CheckIcon,
+  FolderIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   useQuery,
   useQueryClient,
   useSuspenseQuery,
@@ -14,10 +20,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { CheckIcon } from "@/icons/check";
-import { FolderIcon } from "@/icons/folder";
-import { XIcon } from "@/icons/x";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ApprovalResult } from "../../approval-mutations";
@@ -267,7 +269,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
           }
         }}
       >
-        <CheckIcon aria-hidden />
+        <CheckIcon aria-hidden weight="duotone" />
         {t("approve.button")}
       </Button>
       <Button
@@ -278,7 +280,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         }}
         variant="destructive"
       >
-        <XIcon aria-hidden />
+        <XIcon aria-hidden weight="duotone" />
         {t("reject.button")}
       </Button>
 
@@ -380,6 +382,7 @@ const Sidebar = ({
                 <FolderIcon
                   aria-hidden
                   className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                  weight="duotone"
                 />
                 <span className="break-words">{containerPath}</span>
               </span>
@@ -421,7 +424,7 @@ const Sidebar = ({
           rel="noopener"
           target="_blank"
         >
-          <ArrowSquareOutIcon aria-hidden />
+          <ArrowSquareOutIcon aria-hidden weight="duotone" />
           {t(data.record.public ? "view_live" : "view_draft")}
           <span className="sr-only">{t("new_tab")}</span>
         </a>

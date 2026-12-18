@@ -1,3 +1,4 @@
+import { UserIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -6,8 +7,6 @@ import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
 import { UserFormat } from "@/components/user-format";
-import { UserIcon } from "@/icons/user";
-import { XIcon } from "@/icons/x";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
@@ -71,7 +70,11 @@ const UserAvatar = ({
       className="bg-muted text-muted-foreground flex shrink-0 items-center justify-center rounded-full"
       style={{ height: size, width: size }}
     >
-      <UserIcon style={{ height: size * 0.6, width: size * 0.6 }} />
+      <UserIcon
+        aria-hidden
+        style={{ height: size * 0.6, width: size * 0.6 }}
+        weight="duotone"
+      />
     </span>
   );
 
@@ -195,7 +198,7 @@ export const AutoFormUser = ({
             type="button"
             variant="ghost"
           >
-            <XIcon aria-hidden className="size-4" />
+            <XIcon aria-hidden className="size-4" weight="duotone" />
           </Button>
         )}
       </div>

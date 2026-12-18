@@ -1,9 +1,9 @@
+import { SidebarSimpleIcon as PanelLeft } from '@phosphor-icons/react/ssr'
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from '@vitnode/core/components/ui/resizable'
-import { SidebarSimpleIcon as PanelLeft } from '@vitnode/core/icons/sidebar-simple'
 
 export default function ResizableCollapsibleDemo() {
   return (
@@ -17,7 +17,11 @@ export default function ResizableCollapsibleDemo() {
           minSize="25%"
         >
           <div className="bg-muted/50 @container flex h-full items-center justify-center gap-2 overflow-hidden p-2">
-            <PanelLeft aria-hidden className="size-4 shrink-0" />
+            <PanelLeft
+              aria-hidden
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
             <span className="hidden text-sm font-medium @[5rem]:inline">
               Sidebar
             </span>

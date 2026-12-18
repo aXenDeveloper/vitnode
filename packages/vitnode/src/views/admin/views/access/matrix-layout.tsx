@@ -1,14 +1,15 @@
 import type { ContentAccessAction } from "@vitnode/api/content/access/policy";
 
+import {
+  BookOpenIcon,
+  ChatIcon,
+  EyeIcon,
+  PaperclipIcon,
+} from "@phosphor-icons/react/ssr";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
-
-import { BookOpenIcon } from "@/icons/book-open";
-import { ChatIcon } from "@/icons/chat";
-import { EyeIcon } from "@/icons/eye";
-import { PaperclipIcon } from "@/icons/paperclip";
 
 export const MATRIX_ROW =
   "grid grid-cols-7 items-center border-b sm:grid-cols-6";
@@ -53,7 +54,11 @@ export const ContentAccessMatrixHeader = () => {
               role="columnheader"
               title={t(`actions.${action}.desc`)}
             >
-              <Icon aria-hidden="true" className="size-4 sm:hidden" />
+              <Icon
+                aria-hidden="true"
+                className="size-4 sm:hidden"
+                weight="duotone"
+              />
               <span className="max-sm:sr-only">
                 {tMatrix(`columns.${action}`)}
               </span>

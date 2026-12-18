@@ -20,15 +20,17 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  DotsSixVerticalIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { ArrowDownIcon } from "@/icons/arrow-down";
-import { ArrowUpIcon } from "@/icons/arrow-up";
-import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
 
 import {
   FlipRowsContext,
@@ -106,7 +108,7 @@ export const DragHandle = ({
       {...attributes}
       {...listeners}
     >
-      <DotsSixVerticalIcon aria-hidden="true" />
+      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
     </Button>
   );
 };
@@ -190,7 +192,7 @@ const SortableRow = ({
         type="button"
         variant="ghost"
       >
-        <ArrowUpIcon aria-hidden="true" />
+        <ArrowUpIcon aria-hidden="true" weight="duotone" />
       </Button>
       <Button
         aria-label={t("move_down", { name })}
@@ -204,7 +206,7 @@ const SortableRow = ({
         type="button"
         variant="ghost"
       >
-        <ArrowDownIcon aria-hidden="true" />
+        <ArrowDownIcon aria-hidden="true" weight="duotone" />
       </Button>
     </>
   );

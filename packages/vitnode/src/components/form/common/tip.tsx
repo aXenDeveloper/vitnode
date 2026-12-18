@@ -1,8 +1,7 @@
+import { QuestionIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useId } from "react";
 import { useTranslations } from "use-intl";
-
-import { QuestionIcon } from "@/icons/question";
 
 import { Popover, PopoverContent, PopoverTrigger } from "../../ui/popover";
 
@@ -60,7 +59,7 @@ export const AutoFormTip = ({
         openOnHover
         type="button"
       >
-        <QuestionIcon aria-hidden className="size-4" />
+        <QuestionIcon aria-hidden className="size-4" weight="duotone" />
         <span className="sr-only">{t("field_tip")}</span>
       </PopoverTrigger>
 

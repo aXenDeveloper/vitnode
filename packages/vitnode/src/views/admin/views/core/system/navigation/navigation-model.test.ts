@@ -1,6 +1,5 @@
+import { BookOpenIcon } from "@phosphor-icons/react/ssr";
 import { describe, expect, it } from "vitest";
-
-import { BookOpenIcon } from "@/icons/book-open";
 
 import {
   copyableHeaderLinks,

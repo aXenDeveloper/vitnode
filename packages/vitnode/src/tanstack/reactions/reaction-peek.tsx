@@ -1,5 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -14,7 +15,6 @@ import {
 import { ShortNumber } from "@/components/ui/short-number";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserFormat } from "@/components/user-format";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
 
 import type { ReactionCatalogItem } from "./query";
 
@@ -61,7 +61,7 @@ const PeekPeople = ({
           size="xs"
           variant="ghost"
         >
-          <ArrowClockwiseIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("retry")}
         </Button>
       </div>

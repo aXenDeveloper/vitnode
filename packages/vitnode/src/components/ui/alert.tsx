@@ -1,15 +1,16 @@
+import {
+  CheckCircleIcon,
+  InfoIcon,
+  WarningIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
-
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { InfoIcon } from "@/icons/info";
-import { WarningIcon } from "@/icons/warning";
-import { XCircleIcon } from "@/icons/x-circle";
 
 const ALERT_VARIANTS: Record<
   "default" | "destructive" | "info" | "success" | "warning",
   {
-    Icon: null | React.ComponentType;
+    Icon: null | typeof InfoIcon;
     icon: string;
     role: "alert" | "status";
     surface: string;
@@ -67,7 +68,8 @@ function Alert({
   variant?: AlertVariant;
 }) {
   const { surface, icon: iconClassName, Icon, role } = ALERT_VARIANTS[variant];
-  const resolvedIcon = icon === undefined ? Icon && <Icon /> : icon;
+  const resolvedIcon =
+    icon === undefined ? Icon && <Icon aria-hidden weight="duotone" /> : icon;
 
   return (
     <div

@@ -1,7 +1,6 @@
+import { PauseIcon, PlayIcon } from '@phosphor-icons/react/ssr'
 import { Pet, type PetState } from '@vitnode/core/components/pet/pet'
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
-import { PauseIcon } from '@vitnode/core/icons/pause'
-import { PlayIcon } from '@vitnode/core/icons/play'
 import { type ReactNode, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -90,9 +89,9 @@ export const Backdrop = ({ children }: { children: ReactNode }) => {
         <span className="grid size-8 place-items-center rounded-full border bg-card/85 text-card-foreground shadow-sm sm:size-10">
           <ActionSwapIcon value={paused ? 'play' : 'pause'}>
             {paused ? (
-              <PlayIcon aria-hidden className="size-4" />
+              <PlayIcon aria-hidden className="size-4" weight="duotone" />
             ) : (
-              <PauseIcon aria-hidden className="size-4" />
+              <PauseIcon aria-hidden className="size-4" weight="duotone" />
             )}
           </ActionSwapIcon>
         </span>

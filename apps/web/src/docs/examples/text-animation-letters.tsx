@@ -1,7 +1,7 @@
+import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Card } from '@vitnode/core/components/ui/card'
 import { TextReveal } from '@vitnode/core/components/ui/text-animation'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
 import React from 'react'
 
 export default function TextAnimationLettersExample() {
@@ -22,7 +22,7 @@ export default function TextAnimationLettersExample() {
         size="sm"
         variant="outline"
       >
-        <ArrowCounterClockwiseIcon aria-hidden="true" />
+        <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
         Replay
       </Button>
     </Card>

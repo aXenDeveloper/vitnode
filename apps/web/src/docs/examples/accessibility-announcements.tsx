@@ -1,12 +1,10 @@
+import { CheckIcon, FloppyDiskIcon, TrashIcon } from '@phosphor-icons/react/ssr'
 import {
   Alert,
   AlertDescription,
   AlertTitle,
 } from '@vitnode/core/components/ui/alert'
 import { Button } from '@vitnode/core/components/ui/button'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { FloppyDiskIcon } from '@vitnode/core/icons/floppy-disk'
-import { TrashIcon } from '@vitnode/core/icons/trash'
 import React from 'react'
 
 const timeNow = () =>
@@ -42,7 +40,7 @@ export default function AccessibilityAnnouncements() {
           }}
           variant="outline"
         >
-          <FloppyDiskIcon />
+          <FloppyDiskIcon aria-hidden weight="duotone" />
           Save draft
         </Button>
         <Button
@@ -52,7 +50,7 @@ export default function AccessibilityAnnouncements() {
           }}
           variant="destructive"
         >
-          <TrashIcon />
+          <TrashIcon aria-hidden weight="duotone" />
           Delete post
         </Button>
       </div>
@@ -67,7 +65,11 @@ export default function AccessibilityAnnouncements() {
         >
           {status && (
             <>
-              <CheckIcon aria-hidden className="text-success size-4" />
+              <CheckIcon
+                aria-hidden
+                className="text-success size-4"
+                weight="duotone"
+              />
               {status}
             </>
           )}

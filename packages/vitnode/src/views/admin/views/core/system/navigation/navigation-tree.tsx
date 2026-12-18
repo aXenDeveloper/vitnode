@@ -9,11 +9,10 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { DotsSixVerticalIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import React from "react";
-
-import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
 
 import type {
   DraftHeaderItem,
@@ -98,7 +97,11 @@ const TreeItem = ({
 /** The grip of the floating row: the same look, nothing to press. */
 const OverlayHandle = () => (
   <span className="text-foreground flex size-8 shrink-0 cursor-grabbing items-center justify-center">
-    <DotsSixVerticalIcon aria-hidden="true" className="size-4" />
+    <DotsSixVerticalIcon
+      aria-hidden="true"
+      className="size-4"
+      weight="duotone"
+    />
   </span>
 );
 

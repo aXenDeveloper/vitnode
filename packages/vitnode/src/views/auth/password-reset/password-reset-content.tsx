@@ -1,9 +1,8 @@
+import { ArrowLeftIcon, KeyIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ArrowLeftIcon } from "@/icons/arrow-left";
-import { KeyIcon } from "@/icons/key";
 
 import { AuthCard } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";
@@ -23,7 +22,7 @@ export const PasswordResetContent = ({
   const t = useTranslations("core.auth.reset_password");
   const back = (
     <>
-      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" weight="duotone" />
       {t("back")}
     </>
   );

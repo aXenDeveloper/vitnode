@@ -50,7 +50,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@vitnode/core/components/ui/alert-dialog'
-import { FlagIcon } from '@vitnode/core/icons/flag'
+import { FlagIcon } from '@phosphor-icons/react/ssr'
 import { toast } from 'sonner'
 import { useTranslations } from 'use-intl'
 
@@ -76,7 +76,7 @@ export const ReportDialog = ({
           }}
           textSubmit={
             <>
-              <FlagIcon aria-hidden="true" />
+              <FlagIcon aria-hidden="true" weight="duotone" />
               {t('submit')}
             </>
           }
@@ -96,7 +96,7 @@ Core mounts the dialog the first time someone picks the item and keeps it mounte
 
 ```tsx title="src/profile/report-item.ts"
 import { defineProfileMenuItem } from '@vitnode/core/lib/plugin'
-import { FlagIcon } from '@vitnode/core/icons/flag'
+import { FlagIcon } from '@phosphor-icons/react/ssr'
 
 import { ReportDialog } from './report-dialog'
 

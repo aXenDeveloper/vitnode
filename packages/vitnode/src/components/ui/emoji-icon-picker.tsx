@@ -1,11 +1,10 @@
 import type { EmojiIconValue } from "@vitnode/api/lib/emoji-icon";
 
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { humanizeIconName } from "@vitnode/api/lib/emoji-icon";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
-
-import { XIcon } from "@/icons/x";
 
 import type { EmojiIconPickerKind } from "./emoji-icon-picker-kinds";
 
@@ -121,7 +120,7 @@ export const EmojiIconPicker = ({
           type="button"
           variant="ghost"
         >
-          <XIcon />
+          <XIcon aria-hidden weight="duotone" />
         </Button>
       ) : null}
     </div>

@@ -26,7 +26,11 @@ export const EditorFrame = ({
   children: React.ReactNode;
   className?: string;
   description?: React.ReactNode;
-  icon: React.ElementType<{ "aria-hidden"?: boolean; className?: string }>;
+  icon: React.ElementType<{
+    "aria-hidden"?: boolean;
+    className?: string;
+    weight?: "duotone";
+  }>;
   panelClassName?: string;
   title: React.ReactNode;
 }) => {
@@ -44,7 +48,11 @@ export const EditorFrame = ({
           id={titleId}
           render={<h2 />}
         >
-          <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          <Icon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+            weight="duotone"
+          />
           {title}
         </FrameTitle>
         {description ? (

@@ -1,9 +1,12 @@
 import type { FilterAction } from "@vitnode/api/lib/moderation/spam/const";
 
+import {
+  ClockIcon,
+  EyeSlashIcon,
+  ProhibitIcon,
+} from "@phosphor-icons/react/ssr";
+
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import { ClockIcon } from "@/icons/clock";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { ProhibitIcon } from "@/icons/prohibit";
 
 /** How each filter action looks everywhere on the Word filter screen. */
 export const ACTION_ICON = {

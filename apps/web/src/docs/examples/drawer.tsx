@@ -1,3 +1,4 @@
+import { FlagIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   Drawer,
@@ -9,7 +10,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@vitnode/core/components/ui/drawer'
-import { FlagIcon } from '@vitnode/core/icons/flag'
 import { toast } from 'sonner'
 
 const reasons = ['Spam', 'Harassment', 'Off-topic', 'Something else']
@@ -19,7 +19,7 @@ export default function DrawerExample() {
     <Drawer>
       <DrawerTrigger asChild>
         <Button variant="outline">
-          <FlagIcon />
+          <FlagIcon aria-hidden weight="duotone" />
           Report post
         </Button>
       </DrawerTrigger>

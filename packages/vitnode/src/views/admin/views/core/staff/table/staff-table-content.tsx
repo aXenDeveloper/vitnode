@@ -1,5 +1,11 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
+import {
+  LockIcon,
+  PencilIcon,
+  ShieldStarIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -18,10 +24,6 @@ import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { LockIcon } from "@/icons/lock";
-import { PencilIcon } from "@/icons/pencil";
-import { ShieldStarIcon } from "@/icons/shield-star";
-import { TrashIcon } from "@/icons/trash";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import { adminStaffPermissions } from "@/views/admin/views/core/shared/admin-permissions";
 import {
@@ -64,7 +66,7 @@ const StaffRowActions = ({
       <div className="flex justify-end">
         <TooltipWithContent text={row.protected ? t("protected") : t("self")}>
           <span className="text-muted-foreground inline-flex p-2">
-            <LockIcon className="size-4" />
+            <LockIcon aria-hidden className="size-4" weight="duotone" />
           </span>
         </TooltipWithContent>
       </div>
@@ -81,14 +83,14 @@ const StaffRowActions = ({
           className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
           to={staffEditHref(type, row.id)}
         >
-          <PencilIcon />
+          <PencilIcon aria-hidden weight="duotone" />
         </Link>
       )}
 
       {canDelete && (
         <ConfirmActionAlertDialog
           description={t("delete.desc")}
-          icon={<TrashIcon />}
+          icon={<TrashIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onDelete({ id: row.id, type });
             if ("error" in result) {
@@ -113,7 +115,7 @@ const StaffRowActions = ({
             size="icon-sm"
             variant="destructive"
           >
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </ConfirmActionAlertDialog>
       )}
@@ -187,7 +189,7 @@ export const StaffTableContent = ({
       ]}
       customNoResults={{
         description: tType("noResults.description"),
-        icon: <ShieldStarIcon />,
+        icon: <ShieldStarIcon aria-hidden weight="duotone" />,
         title: tType("noResults.title"),
       }}
       edges={data.edges}

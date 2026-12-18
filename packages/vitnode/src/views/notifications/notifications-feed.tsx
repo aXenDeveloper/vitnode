@@ -1,3 +1,10 @@
+import {
+  ArrowClockwiseIcon,
+  AtIcon,
+  BellIcon,
+  BellSlashIcon,
+  ChecksIcon,
+} from "@phosphor-icons/react/ssr";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
@@ -17,11 +24,6 @@ import {
 } from "@/components/ui/empty";
 import { glideSidebarIndicators } from "@/components/ui/sidebar-glide";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { AtIcon } from "@/icons/at";
-import { BellIcon } from "@/icons/bell";
-import { BellSlashIcon } from "@/icons/bell-slash";
-import { ChecksIcon } from "@/icons/checks";
 
 import type { NotificationFeedRow } from "./notification-days";
 import type { NotificationItemProps } from "./notification-item";
@@ -121,9 +123,9 @@ const RowSkeleton = () => (
 );
 
 const EMPTY_ICONS: Record<NotificationsFeedFilter, React.ReactNode> = {
-  all: <BellIcon aria-hidden="true" />,
-  mentions: <AtIcon aria-hidden="true" />,
-  unread: <ChecksIcon aria-hidden="true" />,
+  all: <BellIcon aria-hidden="true" weight="duotone" />,
+  mentions: <AtIcon aria-hidden="true" weight="duotone" />,
+  unread: <ChecksIcon aria-hidden="true" weight="duotone" />,
 };
 
 const DayHeader = ({ date, isFirst }: { date: Date; isFirst: boolean }) => {
@@ -177,7 +179,7 @@ const LoadMoreRow = ({ feed }: { feed: NotificationsFeedState }) => {
         size="sm"
         variant="outline"
       >
-        <ArrowClockwiseIcon aria-hidden="true" />
+        <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
         {t("retry")}
       </Button>
     </div>
@@ -272,7 +274,7 @@ export const NotificationsFeed = ({
       <Empty className={cn("p-6", className)} role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <BellSlashIcon aria-hidden="true" />
+            <BellSlashIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -284,7 +286,7 @@ export const NotificationsFeed = ({
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

@@ -1,8 +1,7 @@
 import type { ProfileExtensionProps } from "@vitnode/core/lib/plugin";
 
+import { ChatIcon, ChatsIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { ChatIcon } from "@vitnode/core/icons/chat";
-import { ChatsIcon } from "@vitnode/core/icons/chats";
 import { useLocale } from "@vitnode/core/tanstack/i18n";
 import { ProfileSidebarSection } from "@vitnode/core/tanstack/profile";
 import { searchFacetsQueryOptions } from "@vitnode/core/views/search/search-filters-query";
@@ -29,11 +28,19 @@ const ForumSection = ({ user }: ProfileExtensionProps) => {
     <ProfileSidebarSection icon={ChatsIcon} title={t("section")}>
       <ul className="text-muted-foreground flex flex-col gap-1.5 text-sm">
         <li className="flex items-center gap-2 tabular-nums">
-          <ChatsIcon aria-hidden="true" className="size-4 shrink-0" />
+          <ChatsIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("topics", { count: topics })}
         </li>
         <li className="flex items-center gap-2 tabular-nums">
-          <ChatIcon aria-hidden="true" className="size-4 shrink-0" />
+          <ChatIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("posts", { count: posts })}
         </li>
       </ul>

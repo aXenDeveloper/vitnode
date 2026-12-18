@@ -1,6 +1,6 @@
 import type { WidgetComponentProps, WidgetData } from "@vitnode/core/widgets";
 
-import { SparkleIcon } from "@vitnode/core/icons/sparkle";
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import { defineWidget } from "@vitnode/core/widgets";
 
 import { featuresSchema } from "./features.schema";

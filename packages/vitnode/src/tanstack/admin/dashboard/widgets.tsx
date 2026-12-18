@@ -1,12 +1,14 @@
+import {
+  ArrowsClockwiseIcon,
+  GearIcon,
+  NotePencilIcon,
+  SparkleIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 
 import type { AdminDashboardWidget } from "@/lib/plugin";
 
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { GearIcon } from "@/icons/gear";
-import { NotePencilIcon } from "@/icons/note-pencil";
-import { SparkleIcon } from "@/icons/sparkle";
-import { UsersIcon } from "@/icons/users";
 import { AiUsageWidget } from "@/views/admin/views/core/dashboard/widgets/ai-usage/ai-usage-widget";
 import { BackgroundJobsWidget } from "@/views/admin/views/core/dashboard/widgets/background-jobs/background-jobs-widget";
 import { NewMembersWidget } from "@/views/admin/views/core/dashboard/widgets/new-members/new-members-widget";
@@ -17,7 +19,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "system-updates",
     component: SystemUpdatesWidget,
-    icon: <ArrowsClockwiseIcon aria-hidden />,
+    icon: <ArrowsClockwiseIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 1,
     defaultEnabled: true,
@@ -26,7 +28,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "new-members",
     component: NewMembersWidget,
-    icon: <UsersIcon aria-hidden />,
+    icon: <UsersIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 2,
     defaultEnabled: true,
@@ -35,7 +37,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "ai-usage",
     component: AiUsageWidget,
-    icon: <SparkleIcon aria-hidden />,
+    icon: <SparkleIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 2,
     defaultEnabled: true,
@@ -45,7 +47,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "background-jobs",
     component: BackgroundJobsWidget,
-    icon: <GearIcon aria-hidden />,
+    icon: <GearIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 2,
     defaultEnabled: true,
@@ -54,7 +56,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "notes",
     component: NotesWidget,
-    icon: <NotePencilIcon aria-hidden />,
+    icon: <NotePencilIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 2,
     defaultEnabled: true,

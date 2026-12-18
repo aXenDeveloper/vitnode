@@ -52,7 +52,7 @@ import type { WidgetComponentProps, WidgetData } from "@vitnode/core/widgets";
 
 import { field } from "@vitnode/core/content/fields";
 import { defineWidget } from "@vitnode/core/widgets";
-import { InfoIcon } from "@vitnode/core/icons/info";
+import { InfoIcon } from "@phosphor-icons/react/ssr";
 
 const calloutFields = {
   body: field.textarea({ maxLength: 600, minLength: 1, required: true }),
@@ -263,16 +263,21 @@ And add it next to `articleContent` in the public content module in `src/config.
 In `src/admin/nav.tsx`, import `LayoutIcon` and add the content type after the articles entry. Staff can then find, publish and delete records on the **Pages** screen.
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx (excerpt)"
-import { LayoutIcon } from "@vitnode/core/icons/layout"; // [!code ++]
-import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
+import { LayoutIcon, NewspaperIcon } from "@phosphor-icons/react/ssr"; // [!code ++]
 
 import { pageContentType } from "@/content/page"; // [!code ++]
 
 export const adminNav = {
   pluginId: manifest.id,
   contentTypes: [
-    { definition: articleContentType, icon: <NewspaperIcon /> },
-    { definition: pageContentType, icon: <LayoutIcon /> }, // [!code ++]
+    {
+      definition: articleContentType,
+      icon: <NewspaperIcon aria-hidden weight="duotone" />,
+    },
+    { // [!code ++:4]
+      definition: pageContentType,
+      icon: <LayoutIcon aria-hidden weight="duotone" />,
+    },
   ],
 };
 ```

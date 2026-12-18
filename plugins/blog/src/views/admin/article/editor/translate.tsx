@@ -1,3 +1,10 @@
+import {
+  CaretDownIcon,
+  ChecksIcon,
+  SparkleIcon,
+  SpinnerGapIcon,
+  TranslateIcon,
+} from "@phosphor-icons/react/ssr";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { ActionSwapText } from "@vitnode/core/components/ui/action-swap";
 import { Badge } from "@vitnode/core/components/ui/badge";
@@ -5,11 +12,6 @@ import { Button } from "@vitnode/core/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { ContentLiveLanguagePresence } from "@vitnode/core/content/admin-form";
-import { CaretDownIcon } from "@vitnode/core/icons/caret-down";
-import { ChecksIcon } from "@vitnode/core/icons/checks";
-import { SparkleIcon } from "@vitnode/core/icons/sparkle";
-import { SpinnerGapIcon } from "@vitnode/core/icons/spinner-gap";
-import { TranslateIcon } from "@vitnode/core/icons/translate";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -168,7 +170,7 @@ export const TranslateMissingButton = ({
       type="button"
       variant={variant}
     >
-      <SparkleIcon aria-hidden />
+      <SparkleIcon aria-hidden weight="duotone" />
       <ActionSwapText
         value={
           pending ? "translating" : missing.length > 0 ? "missing" : "changed"
@@ -219,9 +221,10 @@ const FieldTranslateButton = ({
           <SpinnerGapIcon
             aria-hidden
             className="animate-spin motion-reduce:animate-none"
+            weight="duotone"
           />
         ) : (
-          <SparkleIcon aria-hidden />
+          <SparkleIcon aria-hidden weight="duotone" />
         )}
       </Button>
     </TooltipWithContent>
@@ -323,7 +326,7 @@ export const TranslationChecklist = ({
           type="button"
           variant="ghost"
         >
-          <ChecksIcon aria-hidden />
+          <ChecksIcon aria-hidden weight="duotone" />
           {t("admin.article.editor.translate.mark_reviewed")}
         </Button>
       ) : null}
@@ -383,6 +386,7 @@ export const ContentSourceLine = ({
             "size-3.5 shrink-0 transition-[rotate] duration-200 ease-out motion-reduce:transition-none",
             expanded && "rotate-180",
           )}
+          weight="duotone"
         />
         <span className="shrink-0 font-medium">
           {t("source_label", { language: editor.sourceName })}

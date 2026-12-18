@@ -1,11 +1,11 @@
 import type { RichTextMedia } from "@vitnode/api/content/rich-text";
 
+import { PlayIcon } from "@phosphor-icons/react/ssr";
 import { youtubeEmbedUrl } from "@vitnode/api/content/rich-text";
 import {
   LightboxGroup,
   LightboxImage,
 } from "@vitnode/core/components/ui/lightbox";
-import { PlayIcon } from "@vitnode/core/icons/play";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -83,7 +83,7 @@ const YoutubeTile = ({
       />
       <span className="z-10 col-start-1 row-start-1 flex items-center justify-center">
         <span className="flex size-14 items-center justify-center rounded-full bg-black/70 text-white shadow-lg transition-transform group-hover:scale-105 group-focus-visible:scale-105 motion-reduce:transition-none">
-          <PlayIcon aria-hidden="true" className="size-6" />
+          <PlayIcon aria-hidden="true" className="size-6" weight="duotone" />
         </span>
       </span>
     </button>

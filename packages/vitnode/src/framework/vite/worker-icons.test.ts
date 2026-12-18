@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import { load, prepare } from "../../components/ui/icon-source";
-import { groups, groupSize, names } from "../../icons/_index";
+import { groups, groupSize, names } from "../../icon-data/_index";
 
 it("keeps all generated glyphs in bounded groups", async () => {
   expect(groups.length).toBe(Math.ceil(names.length / groupSize));

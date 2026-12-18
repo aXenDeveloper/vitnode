@@ -1,3 +1,4 @@
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -7,7 +8,6 @@ import type { BulkDeleteFilesResult } from "@/lib/files/bulk-delete";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { useDataTableSelection } from "@/components/table/selection";
 import { Button } from "@/components/ui/button";
-import { TrashIcon } from "@/icons/trash";
 
 /** Both file tables supply their own authorized delete callback. */
 export const BulkFileDeleteAction = ({
@@ -54,7 +54,7 @@ export const BulkFileDeleteAction = ({
           ? t("bulk_delete.in_use.revisions.desc", { count: ids.length })
           : t("bulk_delete.desc", { count: ids.length })
       }
-      icon={<TrashIcon />}
+      icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={open => {
         if (!open && isForcing) setHeldByRevisions([]);
       }}
@@ -81,7 +81,7 @@ export const BulkFileDeleteAction = ({
       title={t("bulk_delete.title", { count: ids.length })}
     >
       <Button size="sm" variant="destructive">
-        <TrashIcon />
+        <TrashIcon aria-hidden weight="duotone" />
         {t("actions.delete")}
       </Button>
     </ConfirmActionAlertDialog>

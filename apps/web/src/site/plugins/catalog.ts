@@ -1,13 +1,15 @@
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
-import { ChatTextIcon } from '@vitnode/core/icons/chat-text'
-import { ChatsIcon } from '@vitnode/core/icons/chats'
-import { FileTextIcon } from '@vitnode/core/icons/file-text'
-import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
-import { NotePencilIcon } from '@vitnode/core/icons/note-pencil'
-import { PencilLineIcon } from '@vitnode/core/icons/pencil-line'
-import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
-import { TreeStructureIcon } from '@vitnode/core/icons/tree-structure'
+import {
+  ChatsIcon,
+  ChatTextIcon,
+  FileTextIcon,
+  NewspaperIcon,
+  NotePencilIcon,
+  PencilLineIcon,
+  SquaresFourIcon,
+  TreeStructureIcon,
+} from '@phosphor-icons/react/ssr'
 
 import type { ScreenKey } from '@/site/marketing/screens'
 

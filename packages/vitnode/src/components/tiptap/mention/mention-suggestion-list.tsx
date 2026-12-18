@@ -1,5 +1,6 @@
 import type { SuggestionKeyDownProps } from "@tiptap/suggestion";
 
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
@@ -8,7 +9,6 @@ import { useTranslations } from "use-intl";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
 import {
   MentionsRequestError,
   mentionSuggestionsQueryOptions,
@@ -178,7 +178,7 @@ export const MentionSuggestionList = ({
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         )}

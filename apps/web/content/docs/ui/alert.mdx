@@ -60,7 +60,9 @@ that's on the page from the start, pass `role="note"`:
 Pass any icon to `icon`, or `null` for none.
 
 ```tsx
-<Alert icon={<HardDriveIcon />} variant="info">
+import { HardDriveIcon } from '@phosphor-icons/react/ssr'
+
+<Alert icon={<HardDriveIcon aria-hidden weight="duotone" />} variant="info">
   <AlertTitle>Storage is connected</AlertTitle>
 </Alert>
 ```
@@ -73,11 +75,13 @@ Pass any icon to `icon`, or `null` for none.
 for it.
 
 ```tsx
+import { XIcon } from '@phosphor-icons/react/ssr'
+
 <Alert variant="warning">
   <AlertTitle>Maintenance tonight at 22:00</AlertTitle>
   <AlertAction>
     <Button aria-label="Dismiss" size="icon-sm" variant="ghost">
-      <XIcon />
+      <XIcon aria-hidden weight="duotone" />
     </Button>
   </AlertAction>
 </Alert>

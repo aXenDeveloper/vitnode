@@ -1,5 +1,11 @@
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
+import {
+  AtIcon,
+  EnvelopeIcon,
+  GlobeIcon,
+  PhoneIcon,
+} from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import {
   Frame,
@@ -13,10 +19,6 @@ import {
   ItemContent,
   ItemMedia,
 } from '@vitnode/core/components/ui/item'
-import { AtIcon } from '@vitnode/core/icons/at'
-import { EnvelopeIcon } from '@vitnode/core/icons/envelope'
-import { GlobeIcon } from '@vitnode/core/icons/globe'
-import { PhoneIcon } from '@vitnode/core/icons/phone'
 
 const Fact = ({
   badge,
@@ -31,7 +33,7 @@ const Fact = ({
 }) => (
   <Item render={<li />}>
     <ItemMedia aria-hidden variant="tile">
-      <Icon />
+      <Icon aria-hidden weight="duotone" />
     </ItemMedia>
     <ItemContent className="min-w-0 gap-0">
       <span className="text-muted-foreground">{label}</span>

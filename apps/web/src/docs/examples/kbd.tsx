@@ -1,3 +1,4 @@
+import { FloppyDiskIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   InputGroup,
@@ -6,8 +7,6 @@ import {
 } from '@vitnode/core/components/ui/input-group'
 import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
 import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
-import { FloppyDiskIcon } from '@vitnode/core/icons/floppy-disk'
-import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
 import React from 'react'
 
 const subscribeToNothing = () => () => {}
@@ -86,7 +85,7 @@ export default function KbdExample() {
           }
         >
           <Button aria-label="Save" size="icon-sm" variant="outline">
-            <FloppyDiskIcon />
+            <FloppyDiskIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
       </div>
@@ -94,7 +93,7 @@ export default function KbdExample() {
       <InputGroup>
         <InputGroupInput aria-label="Search" placeholder="Search..." />
         <InputGroupAddon>
-          <MagnifyingGlassIcon />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>
         <InputGroupAddon align="inline-end">
           <KbdGroup>

@@ -1,4 +1,4 @@
-import { ChatsIcon } from "@vitnode/core/icons/chats";
+import { ChatsIcon } from "@phosphor-icons/react/ssr";
 import { defineNavItem } from "@vitnode/core/lib/plugin";
 
 export const forumsNavItem = defineNavItem({

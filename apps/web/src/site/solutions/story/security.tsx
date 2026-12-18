@@ -1,16 +1,18 @@
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
+import {
+  ChatIcon,
+  CheckCircleIcon,
+  FingerprintIcon,
+  FlagIcon,
+  GlobeIcon,
+  KeyIcon,
+  LockKeyIcon,
+  NotePencilIcon,
+  ShieldIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
 import { Pet, type PetState } from '@vitnode/core/components/pet/pet'
-import { ChatIcon } from '@vitnode/core/icons/chat'
-import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
-import { FingerprintIcon } from '@vitnode/core/icons/fingerprint'
-import { FlagIcon } from '@vitnode/core/icons/flag'
-import { GlobeIcon } from '@vitnode/core/icons/globe'
-import { KeyIcon } from '@vitnode/core/icons/key'
-import { LockKeyIcon } from '@vitnode/core/icons/lock-key'
-import { NotePencilIcon } from '@vitnode/core/icons/note-pencil'
-import { ShieldIcon } from '@vitnode/core/icons/shield'
-import { UserIcon } from '@vitnode/core/icons/user'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -106,7 +108,7 @@ const Badge = ({
       </svg>
       <span className="relative flex items-center justify-between gap-2 text-sm font-medium">
         <span className="flex items-center gap-2">
-          <FingerprintIcon aria-hidden className="size-5" />
+          <FingerprintIcon aria-hidden className="size-5" weight="duotone" />
           {t('pass')}
         </span>
         <span aria-hidden className="trust-code" />
@@ -143,7 +145,7 @@ export const SecurityDemo = () => {
             }}
             type="button"
           >
-            <role.icon aria-hidden className="size-4" />
+            <role.icon aria-hidden className="size-4" weight="duotone" />
             {t(`roles.${role.id}.title`)}
           </button>
         ))}
@@ -172,7 +174,11 @@ export const SecurityDemo = () => {
               const granted = allow.some((allowed) => allowed === picked.id)
               return (
                 <li key={id}>
-                  <Icon aria-hidden className="text-muted-foreground size-4" />
+                  <Icon
+                    aria-hidden
+                    className="text-muted-foreground size-4"
+                    weight="duotone"
+                  />
                   {t(`permissions.${id}`)}
                   <span
                     className={
@@ -181,9 +187,17 @@ export const SecurityDemo = () => {
                     key={String(granted)}
                   >
                     {granted ? (
-                      <CheckCircleIcon aria-hidden className="size-4" />
+                      <CheckCircleIcon
+                        aria-hidden
+                        className="size-4"
+                        weight="duotone"
+                      />
                     ) : (
-                      <LockKeyIcon aria-hidden className="size-4" />
+                      <LockKeyIcon
+                        aria-hidden
+                        className="size-4"
+                        weight="duotone"
+                      />
                     )}
                     <span>{t(granted ? 'allowed' : 'locked')}</span>
                   </span>

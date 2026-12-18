@@ -1,3 +1,20 @@
+import {
+  ClockIcon,
+  CubeIcon,
+  DatabaseIcon,
+  ListChecksIcon,
+  ListIcon,
+  MagnifyingGlassIcon,
+  PlugIcon,
+  PuzzlePieceIcon,
+  ScrollIcon,
+  SparkleIcon,
+  SquaresFourIcon,
+  UserMinusIcon,
+  WarningIcon,
+  WarningOctagonIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -18,21 +35,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import { ClockIcon } from "@/icons/clock";
-import { CubeIcon } from "@/icons/cube";
-import { DatabaseIcon } from "@/icons/database";
-import { ListIcon } from "@/icons/list";
-import { ListChecksIcon } from "@/icons/list-checks";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
-import { PlugIcon } from "@/icons/plug";
-import { PuzzlePieceIcon } from "@/icons/puzzle-piece";
-import { ScrollIcon } from "@/icons/scroll";
-import { SparkleIcon } from "@/icons/sparkle";
-import { SquaresFourIcon } from "@/icons/squares-four";
-import { UserMinusIcon } from "@/icons/user-minus";
-import { WarningIcon } from "@/icons/warning";
-import { WarningOctagonIcon } from "@/icons/warning-octagon";
-import { XIcon } from "@/icons/x";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import {
   DEBUG_DIAGNOSTIC_TABS,
@@ -45,7 +47,7 @@ import { isProblem } from "../health/health";
 
 export const DEBUG_TAB_ICONS: Record<
   DebugTab,
-  React.ComponentType<{ className?: string }>
+  React.ComponentType<{ className?: string; weight?: "duotone" }>
 > = {
   ai: SparkleIcon,
   cache: DatabaseIcon,
@@ -75,7 +77,7 @@ const IssueBadge = ({
       className="h-6 min-w-6 gap-1 px-2 font-semibold ring-1 ring-current/25 ring-inset"
       variant={tone === "critical" ? "destructive" : "warning"}
     >
-      <Icon aria-hidden="true" />
+      <Icon aria-hidden="true" weight="duotone" />
       <span aria-hidden="true">{count}</span>
       <span className="sr-only">{t("issues", { count })}</span>
     </Badge>
@@ -195,7 +197,7 @@ export const DebugNav = ({
         <Drawer direction="left" onOpenChange={setIsOpen} open={isOpen}>
           <DrawerTrigger asChild>
             <Button className="w-full justify-start" variant="outline">
-              <ListIcon aria-hidden />
+              <ListIcon aria-hidden weight="duotone" />
               <span className="text-muted-foreground">{t("nav.menu")}</span>
               <span className="truncate">{t(`nav.${active}`)}</span>
             </Button>
@@ -211,7 +213,7 @@ export const DebugNav = ({
                   size="icon"
                   variant="ghost"
                 >
-                  <XIcon />
+                  <XIcon aria-hidden weight="duotone" />
                 </Button>
               </DrawerClose>
             </div>

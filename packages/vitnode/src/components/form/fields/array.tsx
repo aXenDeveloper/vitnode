@@ -1,13 +1,11 @@
 import type { InputParams } from "@vitnode/api/lib/helpers/auto-form";
 
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { getBy, useSelector } from "@tanstack/react-form";
 import { getNestedParam } from "@vitnode/api/lib/helpers/auto-form";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
-
-import { PlusIcon } from "@/icons/plus";
-import { TrashIcon } from "@/icons/trash";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
@@ -246,7 +244,7 @@ export const AutoFormArray = ({
                   type="button"
                   variant="ghost"
                 >
-                  <TrashIcon />
+                  <TrashIcon aria-hidden weight="duotone" />
                 </Button>
               </FieldLegend>
             )}
@@ -271,7 +269,7 @@ export const AutoFormArray = ({
           type="button"
           variant="outline"
         >
-          <PlusIcon />
+          <PlusIcon aria-hidden weight="duotone" />
           {addButtonLabel}
         </Button>
       </FieldGroup>

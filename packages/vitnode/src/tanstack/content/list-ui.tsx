@@ -1,3 +1,4 @@
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
@@ -10,8 +11,6 @@ import {
   PaginationEllipsis,
   PaginationItem,
 } from "@/components/ui/pagination";
-import { CaretLeftIcon } from "@/icons/caret-left";
-import { CaretRightIcon } from "@/icons/caret-right";
 
 import { HrefLink } from "../link/href-link";
 
@@ -79,13 +78,21 @@ export const ContentListPagination = ({
     const content =
       direction === "previous" ? (
         <>
-          <CaretLeftIcon aria-hidden="true" className="rtl:rotate-180" />
+          <CaretLeftIcon
+            aria-hidden="true"
+            className="rtl:rotate-180"
+            weight="duotone"
+          />
           <span className="hidden sm:block">{t("previous")}</span>
         </>
       ) : (
         <>
           <span className="hidden sm:block">{t("next")}</span>
-          <CaretRightIcon aria-hidden="true" className="rtl:rotate-180" />
+          <CaretRightIcon
+            aria-hidden="true"
+            className="rtl:rotate-180"
+            weight="duotone"
+          />
         </>
       );
     const className = buttonVariants({ variant: "ghost" });

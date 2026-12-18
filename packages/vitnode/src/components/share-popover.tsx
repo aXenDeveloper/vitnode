@@ -1,3 +1,4 @@
+import { EnvelopeIcon, ShareNetworkIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
@@ -19,8 +20,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { ShareNetworkIcon } from "@/icons/share-network";
 import { localizeHref } from "@/tanstack/i18n/locale";
 
 interface ShareNetwork {
@@ -183,7 +182,7 @@ const ShareLinks = ({
                 href={emailHref(link)}
                 onClick={onShared}
               >
-                <EnvelopeIcon aria-hidden="true" />
+                <EnvelopeIcon aria-hidden="true" weight="duotone" />
               </a>
             </TooltipWithContent>
           </li>
@@ -198,7 +197,7 @@ const ShareLinks = ({
           }}
           variant="secondary"
         >
-          <ShareNetworkIcon aria-hidden="true" />
+          <ShareNetworkIcon aria-hidden="true" weight="duotone" />
           {t("more")}
         </Button>
       ) : null}

@@ -1,10 +1,9 @@
 import type { EmojiIconValue } from "@vitnode/api/lib/emoji-icon";
 
+import { ShapesIcon, SmileyIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { ShapesIcon } from "@/icons/shapes";
-import { SmileyIcon } from "@/icons/smiley";
 import { isCoarsePointer } from "@/lib/coarse-pointer";
 
 import type { EmojiIconPickerKind } from "./emoji-icon-picker-kinds";
@@ -82,11 +81,11 @@ export const EmojiIconPickerPanel = ({
       <div className="flex items-center gap-2 border-b p-2">
         <TabsList className="flex-1">
           <TabsTrigger value="emoji">
-            <SmileyIcon />
+            <SmileyIcon aria-hidden weight="duotone" />
             {t("emoji")}
           </TabsTrigger>
           <TabsTrigger value="icon">
-            <ShapesIcon />
+            <ShapesIcon aria-hidden weight="duotone" />
             {t("icon")}
           </TabsTrigger>
         </TabsList>

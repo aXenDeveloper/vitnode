@@ -1,6 +1,12 @@
 import type { PermissionStaffScope } from "@vitnode/api/lib/permission-staff";
 
 import {
+  ArrowClockwiseIcon,
+  MagnifyingGlassIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useInfiniteQuery,
   useQuery,
@@ -17,10 +23,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
-import { WarningIcon } from "@/icons/warning";
-import { XIcon } from "@/icons/x";
 
 import {
   staffScopeResourcesQueryOptions,
@@ -177,7 +179,11 @@ export const StaffScopeDialogContent = ({
                       title={gone ? t("removed_desc") : undefined}
                     >
                       {gone ? (
-                        <WarningIcon aria-hidden className="size-3" />
+                        <WarningIcon
+                          aria-hidden
+                          className="size-3"
+                          weight="duotone"
+                        />
                       ) : null}
                       <span>
                         {name}
@@ -191,7 +197,11 @@ export const StaffScopeDialogContent = ({
                         }}
                         type="button"
                       >
-                        <XIcon aria-hidden className="size-3" />
+                        <XIcon
+                          aria-hidden
+                          className="size-3"
+                          weight="duotone"
+                        />
                       </button>
                     </li>
                   );
@@ -205,7 +215,11 @@ export const StaffScopeDialogContent = ({
           )}
 
           <div className="relative">
-            <MagnifyingGlassIcon className="text-muted-foreground pointer-events-none absolute inset-s-2.5 top-1/2 size-4 -translate-y-1/2" />
+            <MagnifyingGlassIcon
+              aria-hidden
+              className="text-muted-foreground pointer-events-none absolute inset-s-2.5 top-1/2 size-4 -translate-y-1/2"
+              weight="duotone"
+            />
             <Input
               aria-label={t("search", { family: family.label })}
               className="ps-8"
@@ -246,7 +260,7 @@ export const StaffScopeDialogContent = ({
                   size="sm"
                   variant="outline"
                 >
-                  <ArrowClockwiseIcon aria-hidden="true" />
+                  <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                   {t("retry")}
                 </Button>
               </div>

@@ -1,9 +1,9 @@
+import { TranslateIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Switch } from "@/components/ui/switch";
-import { TranslateIcon } from "@/icons/translate";
 
 import { SettingsGroup, SettingsRow } from "../settings-group";
 

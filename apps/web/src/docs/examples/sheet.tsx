@@ -1,3 +1,4 @@
+import { BellIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Label } from '@vitnode/core/components/ui/label'
 import {
@@ -11,7 +12,6 @@ import {
   SheetTrigger,
 } from '@vitnode/core/components/ui/sheet'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { BellIcon } from '@vitnode/core/icons/bell'
 
 const preferences = [
   {
@@ -46,7 +46,7 @@ export default function SheetDemo() {
       <SheetTrigger
         render={
           <Button variant="outline">
-            <BellIcon />
+            <BellIcon aria-hidden weight="duotone" />
             Notifications
           </Button>
         }

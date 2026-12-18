@@ -1,3 +1,11 @@
+import {
+  ClockIcon,
+  FileXIcon,
+  GitMergeIcon,
+  HardDriveIcon,
+  LockKeyIcon,
+} from "@phosphor-icons/react/ssr";
+
 import { Oops } from "@/components/pet/parts";
 import { PetSvg } from "@/components/pet/pet-svg";
 import {
@@ -7,11 +15,6 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
-import { ClockIcon } from "@/icons/clock";
-import { FileXIcon } from "@/icons/file-x";
-import { GitMergeIcon } from "@/icons/git-merge";
-import { HardDriveIcon } from "@/icons/hard-drive";
-import { LockKeyIcon } from "@/icons/lock-key";
 
 import { AuthFrame } from "../auth/auth-card";
 
@@ -51,7 +54,7 @@ const ErrorMark = ({ code }: { code: ErrorCode }) => {
       className="text-muted-foreground flex flex-col items-center gap-2 font-mono text-3xl font-medium @lg:text-4xl"
       data-slot="error-numerals"
     >
-      <Icon className="size-16 @lg:size-24" />
+      <Icon aria-hidden className="size-16 @lg:size-24" weight="duotone" />
       {code}
     </div>
   );

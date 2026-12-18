@@ -1,8 +1,10 @@
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  EyeIcon,
+  SquaresFourIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
-import { ArrowDownIcon } from '@vitnode/core/icons/arrow-down'
-import { ArrowLeftIcon } from '@vitnode/core/icons/arrow-left'
-import { EyeIcon } from '@vitnode/core/icons/eye'
-import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -89,14 +91,14 @@ export const StageHero = ({
         slug={plugin.slug}
       >
         <a className="sp-button" href="#add">
-          <ArrowDownIcon aria-hidden size={18} />
+          <ArrowDownIcon aria-hidden size={18} weight="duotone" />
           {content.hero.installLabel}
         </a>
         <Link<RegisteredRouter, string, string>
           className="sp-link"
           href={plugin.live}
         >
-          <EyeIcon aria-hidden size={18} />
+          <EyeIcon aria-hidden size={18} weight="duotone" />
           {content.hero.live}
         </Link>
       </PluginHero>
@@ -110,11 +112,11 @@ export const StageHero = ({
             className="ps-link text-muted-foreground hover:text-foreground"
             to="/plugins"
           >
-            <ArrowLeftIcon aria-hidden />
+            <ArrowLeftIcon aria-hidden weight="duotone" />
             {t('all_plugins')}
           </Link>
           <a className="ps-link" href="#migrate">
-            <ArrowDownIcon aria-hidden />
+            <ArrowDownIcon aria-hidden weight="duotone" />
             {t('why')}
           </a>
         </div>

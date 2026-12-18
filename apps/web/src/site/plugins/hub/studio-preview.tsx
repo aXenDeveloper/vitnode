@@ -1,3 +1,17 @@
+import {
+  BellIcon,
+  BellRingingIcon,
+  BookmarkIcon,
+  CalendarCheckIcon,
+  CalendarPlusIcon,
+  CaretUpIcon,
+  ChatIcon,
+  CheckCircleIcon,
+  GlobeIcon,
+  MapPinIcon,
+  SquaresFourIcon,
+  ThumbsUpIcon,
+} from '@phosphor-icons/react/ssr'
 // The studio's preview: what an agent could build for each idea, drawn with
 // the design system's own card, badge and button. Every idea has a public page
 // and an admin view; all eight share one grid cell, so the window keeps the
@@ -8,18 +22,6 @@ import {
 } from '@vitnode/core/components/ui/action-swap'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
-import { BellIcon } from '@vitnode/core/icons/bell'
-import { BellRingingIcon } from '@vitnode/core/icons/bell-ringing'
-import { BookmarkIcon } from '@vitnode/core/icons/bookmark'
-import { CalendarCheckIcon } from '@vitnode/core/icons/calendar-check'
-import { CalendarPlusIcon } from '@vitnode/core/icons/calendar-plus'
-import { CaretUpIcon } from '@vitnode/core/icons/caret-up'
-import { ChatIcon } from '@vitnode/core/icons/chat'
-import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
-import { GlobeIcon } from '@vitnode/core/icons/globe'
-import { MapPinIcon } from '@vitnode/core/icons/map-pin'
-import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
-import { ThumbsUpIcon } from '@vitnode/core/icons/thumbs-up'
 import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -92,7 +94,7 @@ const VoteRow = ({
         onClick={onToggle}
         type="button"
       >
-        <CaretUpIcon aria-hidden className="size-4" />
+        <CaretUpIcon aria-hidden className="size-4" weight="duotone" />
         {idea.votes + (hasVoted ? 1 : 0)}
       </button>
       <div className="flex min-w-0 flex-col gap-1">
@@ -105,7 +107,7 @@ const VoteRow = ({
           </Badge>
           <span className="truncate">{idea.by}</span>
           <span className="flex items-center gap-1 tabular-nums">
-            <ChatIcon aria-hidden className="size-3" />
+            <ChatIcon aria-hidden className="size-3" weight="duotone" />
             {idea.comments}
           </span>
         </p>
@@ -180,7 +182,11 @@ const EventsPage = ({
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-sm font-semibold">{t('events.meetup')}</p>
               <p className="text-muted-foreground flex items-center gap-1 text-xs">
-                <MapPinIcon aria-hidden className="size-3 shrink-0" />
+                <MapPinIcon
+                  aria-hidden
+                  className="size-3 shrink-0"
+                  weight="duotone"
+                />
                 <span className="truncate">{t('events.place')}</span>
               </p>
             </div>
@@ -210,9 +216,9 @@ const EventsPage = ({
             >
               <ActionSwapIcon value={isGoing ? 'in' : 'going'}>
                 {isGoing ? (
-                  <CalendarCheckIcon aria-hidden />
+                  <CalendarCheckIcon aria-hidden weight="duotone" />
                 ) : (
-                  <CalendarPlusIcon aria-hidden />
+                  <CalendarPlusIcon aria-hidden weight="duotone" />
                 )}
               </ActionSwapIcon>
               <ActionSwapText value={isGoing ? 'in' : 'going'}>
@@ -278,9 +284,9 @@ const JobRow = ({
         variant="ghost"
       >
         {isSaved ? (
-          <CheckCircleIcon aria-hidden />
+          <CheckCircleIcon aria-hidden weight="duotone" />
         ) : (
-          <BookmarkIcon aria-hidden />
+          <BookmarkIcon aria-hidden weight="duotone" />
         )}
       </Button>
     </li>
@@ -360,7 +366,7 @@ const ChangelogPage = ({
               size="sm"
               variant="outline"
             >
-              <ThumbsUpIcon aria-hidden />
+              <ThumbsUpIcon aria-hidden weight="duotone" />
               {24 + (hasReacted ? 1 : 0)}
             </Button>
             <Button
@@ -371,9 +377,9 @@ const ChangelogPage = ({
             >
               <ActionSwapIcon value={isFollowing ? 'following' : 'follow'}>
                 {isFollowing ? (
-                  <BellRingingIcon aria-hidden />
+                  <BellRingingIcon aria-hidden weight="duotone" />
                 ) : (
-                  <BellIcon aria-hidden />
+                  <BellIcon aria-hidden weight="duotone" />
                 )}
               </ActionSwapIcon>
               <ActionSwapText value={isFollowing ? 'following' : 'follow'}>
@@ -584,7 +590,7 @@ export const ViewSwitch = ({
           }}
           type="button"
         >
-          <Icon aria-hidden />
+          <Icon aria-hidden weight="duotone" />
           {t(`views.${value}`)}
         </button>
       ))}

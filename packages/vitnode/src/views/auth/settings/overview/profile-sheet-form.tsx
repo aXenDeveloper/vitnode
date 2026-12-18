@@ -1,5 +1,6 @@
 import type { PersonalInformationFields } from "@vitnode/api/lib/user-personal-information";
 
+import { PhoneIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import {
   PERSONAL_INFORMATION_TEXT_FIELDS,
@@ -24,7 +25,6 @@ import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { Button } from "@/components/ui/button";
 import { setFormFieldError, useFormApi } from "@/components/ui/form";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { PhoneIcon } from "@/icons/phone";
 
 import type { UpdatePersonalInformation } from "./personal-update";
 import type { ProfileSummaryUser } from "./profile-summary";
@@ -188,7 +188,7 @@ export const ProfileSheetForm = ({
             >
               {field === "phone" ? (
                 <InputGroupAddon>
-                  <PhoneIcon />
+                  <PhoneIcon aria-hidden weight="duotone" />
                 </InputGroupAddon>
               ) : null}
             </AutoFormInput>

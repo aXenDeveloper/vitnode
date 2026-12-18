@@ -1,17 +1,19 @@
+import {
+  ArrowCircleUpIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  ProhibitIcon,
+  QuestionIcon,
+  ShieldWarningIcon,
+  SpinnerGapIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowCircleUpIcon } from "@/icons/arrow-circle-up";
-import { ArrowRightIcon } from "@/icons/arrow-right";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { ClockIcon } from "@/icons/clock";
-import { ProhibitIcon } from "@/icons/prohibit";
-import { QuestionIcon } from "@/icons/question";
-import { ShieldWarningIcon } from "@/icons/shield-warning";
-import { SpinnerGapIcon } from "@/icons/spinner-gap";
-import { WarningIcon } from "@/icons/warning";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
 import { ADMIN_PLUGINS_HREF } from "@/views/admin/layouts/sidebar/nav/nav-model";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -77,7 +79,7 @@ const Unknown = () => {
 
 const Warning = ({ children }: { children: React.ReactNode }) => (
   <span className="text-warn inline-flex items-center gap-1">
-    <WarningIcon aria-hidden className="size-4 shrink-0" />
+    <WarningIcon aria-hidden className="size-4 shrink-0" weight="duotone" />
     <span>{children}</span>
   </span>
 );
@@ -113,6 +115,7 @@ const Verdict = ({
           STATUS_TONE[status],
           status === "running" && "motion-safe:animate-spin",
         )}
+        weight="duotone"
       />
       <div aria-live="polite" className="flex min-w-0 flex-col gap-1">
         <p className="font-medium text-balance">{t(`${status}.title`)}</p>
@@ -220,6 +223,7 @@ export const SystemUpdatesWidget = () => {
           <WarningIcon
             aria-hidden
             className="text-warn mt-0.5 size-4 shrink-0"
+            weight="duotone"
           />
           <span className="text-pretty">{t("load_error")}</span>
         </p>
@@ -278,7 +282,11 @@ export const SystemUpdatesWidget = () => {
             <Unknown />
           ) : data.affectedComponents > 0 ? (
             <span className="text-destructive inline-flex items-center gap-1">
-              <ShieldWarningIcon aria-hidden className="size-4 shrink-0" />
+              <ShieldWarningIcon
+                aria-hidden
+                className="size-4 shrink-0"
+                weight="duotone"
+              />
               {t("security.affected", { count: data.affectedComponents })}
             </span>
           ) : (
@@ -313,7 +321,7 @@ const ViewPlugins = () => {
       href={ADMIN_PLUGINS_HREF}
     >
       {t("view_plugins")}
-      <ArrowRightIcon aria-hidden className="size-4" />
+      <ArrowRightIcon aria-hidden className="size-4" weight="duotone" />
     </AdminLink>
   );
 };

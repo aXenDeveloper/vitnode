@@ -1,13 +1,15 @@
 import type { VariantProps } from "class-variance-authority";
 
+import {
+  CaretLeftIcon,
+  CaretRightIcon,
+  DotsThreeIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { buttonVariants } from "@/components/ui/button";
-import { CaretLeftIcon } from "@/icons/caret-left";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { DotsThreeIcon } from "@/icons/dots-three";
 
 /** A `<nav>` for page links, with a translated `aria-label`. */
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
@@ -91,7 +93,12 @@ function PaginationPrevious({
       size="default"
       {...props}
     >
-      <CaretLeftIcon className="rtl:rotate-180" data-icon="inline-start" />
+      <CaretLeftIcon
+        aria-hidden
+        className="rtl:rotate-180"
+        data-icon="inline-start"
+        weight="duotone"
+      />
       <span className="hidden sm:block">{text ?? t("previous")}</span>
     </PaginationLink>
   );
@@ -116,7 +123,12 @@ function PaginationNext({
       {...props}
     >
       <span className="hidden sm:block">{text ?? t("next")}</span>
-      <CaretRightIcon className="rtl:rotate-180" data-icon="inline-end" />
+      <CaretRightIcon
+        aria-hidden
+        className="rtl:rotate-180"
+        data-icon="inline-end"
+        weight="duotone"
+      />
     </PaginationLink>
   );
 }
@@ -137,7 +149,7 @@ function PaginationEllipsis({
       data-slot="pagination-ellipsis"
       {...props}
     >
-      <DotsThreeIcon aria-hidden="true" />
+      <DotsThreeIcon aria-hidden="true" weight="duotone" />
       <span className="sr-only">{t("more_pages")}</span>
     </span>
   );

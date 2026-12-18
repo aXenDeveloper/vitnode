@@ -1,6 +1,12 @@
 import type { ReactElement, ReactNode } from "react";
 
 import {
+  ColumnsIcon,
+  CopyIcon,
+  ExcludeIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   areaLayoutWithDefaults,
   isAreaAlign,
   isAreaColumns,
@@ -8,11 +14,6 @@ import {
 } from "@vitnode/api/blocks/area";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-
-import { ColumnsIcon } from "@/icons/columns";
-import { CopyIcon } from "@/icons/copy";
-import { ExcludeIcon } from "@/icons/exclude";
-import { TrashIcon } from "@/icons/trash";
 
 import type { BlockAreaInstance, BlockAreaLayout } from "../../blocks/types";
 import type { EditorNodeRef } from "../state/types";
@@ -243,7 +244,7 @@ export const AreaPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <CopyIcon />
+                <CopyIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
 
@@ -255,7 +256,7 @@ export const AreaPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <ExcludeIcon />
+                <ExcludeIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
 
@@ -272,13 +273,13 @@ export const AreaPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <TrashIcon />
+                <TrashIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
           </>
         }
         description={t("area.columns_value", { columns })}
-        icon={<ColumnsIcon />}
+        icon={<ColumnsIcon aria-hidden weight="duotone" />}
         leading={<EditorPanelBack />}
         title={t("area.name")}
       />
@@ -362,13 +363,13 @@ export const AreaPropertiesPanelContent = ({
                 size="sm"
                 variant="outline"
               >
-                <ExcludeIcon />
+                <ExcludeIcon aria-hidden weight="duotone" />
                 {t("area.delete.ungroup")}
               </Button>
             </>
           )
         }
-        icon={<TrashIcon />}
+        icon={<TrashIcon aria-hidden weight="duotone" />}
         onOpenChange={setConfirming}
         onSubmit={({ onClose }) => {
           afterDialogExit(onClose, () => {

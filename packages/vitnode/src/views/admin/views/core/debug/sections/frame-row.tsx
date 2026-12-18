@@ -1,8 +1,8 @@
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
-import { CaretRightIcon } from "@/icons/caret-right";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { HrefLink } from "@/tanstack/link";
 
@@ -91,6 +91,7 @@ export const IssueRow = ({ issue }: { issue: DebugCheck }) => {
       <CaretRightIcon
         aria-hidden
         className="text-muted-foreground size-4 shrink-0"
+        weight="duotone"
       />
     </>
   );

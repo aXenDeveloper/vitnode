@@ -1,4 +1,11 @@
 import {
+  ArrowClockwiseIcon,
+  FingerprintIcon,
+  LockIcon,
+  PencilIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   useQuery,
   useQueryClient,
   type UseQueryResult,
@@ -30,11 +37,6 @@ import {
   TooltipTrigger,
   TooltipWithContent,
 } from "@/components/ui/tooltip";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { FingerprintIcon } from "@/icons/fingerprint";
-import { LockIcon } from "@/icons/lock";
-import { PencilIcon } from "@/icons/pencil";
-import { TrashIcon } from "@/icons/trash";
 
 import type { AdminUserPasskey } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -95,7 +97,7 @@ const PasskeyRow = ({
   return (
     <li className="flex items-center gap-3">
       <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-        <FingerprintIcon aria-hidden className="size-4" />
+        <FingerprintIcon aria-hidden className="size-4" weight="duotone" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col text-sm">
         <span className="text-foreground truncate font-medium">
@@ -128,7 +130,7 @@ const PasskeyRow = ({
                   />
                 }
               >
-                <PencilIcon />
+                <PencilIcon aria-hidden weight="duotone" />
               </DialogTrigger>
             </TooltipWithContent>
             <EditSheetContent
@@ -153,7 +155,7 @@ const PasskeyRow = ({
                   size="icon-sm"
                   variant="ghost"
                 >
-                  <TrashIcon />
+                  <TrashIcon aria-hidden weight="duotone" />
                 </Button>
               </span>
             </TooltipWithContent>
@@ -164,7 +166,7 @@ const PasskeyRow = ({
                   name: user.name,
                   passkey: passkey.name,
                 })}
-                icon={<TrashIcon />}
+                icon={<TrashIcon aria-hidden weight="duotone" />}
                 onSubmit={async ({ onClose }) => {
                   const result = await deleteAdminUserPasskey(
                     user.id,
@@ -203,7 +205,7 @@ const PasskeyRow = ({
                     />
                   }
                 >
-                  <TrashIcon />
+                  <TrashIcon aria-hidden weight="duotone" />
                 </TooltipTrigger>
               </ConfirmActionAlertDialog>
               <TooltipContent>{t("passkeyDelete")}</TooltipContent>
@@ -234,7 +236,7 @@ const PasswordSection = ({
       <SubHeading>{t("password")}</SubHeading>
       <div className="flex items-center gap-3">
         <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-          <LockIcon aria-hidden className="size-4" />
+          <LockIcon aria-hidden className="size-4" weight="duotone" />
         </span>
         <span className="text-foreground flex-1 text-sm">
           {sso.isPending ? (
@@ -308,7 +310,7 @@ const PasskeysSection = ({
         <Empty className="md:p-6" role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <FingerprintIcon aria-hidden="true" />
+              <FingerprintIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("passkeysLoadError.title")}</EmptyTitle>
             <EmptyDescription>{t("passkeysLoadError.desc")}</EmptyDescription>
@@ -320,7 +322,7 @@ const PasskeysSection = ({
               size="sm"
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tError("try_again")}
             </Button>
           </EmptyContent>

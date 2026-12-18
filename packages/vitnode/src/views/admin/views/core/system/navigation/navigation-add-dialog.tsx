@@ -1,3 +1,13 @@
+import {
+  CheckIcon,
+  CopyIcon,
+  EraserIcon,
+  LinkIcon,
+  MagnifyingGlassIcon,
+  PencilLineIcon,
+  PlusIcon,
+  RowsIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -20,14 +30,6 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { CheckIcon } from "@/icons/check";
-import { CopyIcon } from "@/icons/copy";
-import { EraserIcon } from "@/icons/eraser";
-import { LinkIcon } from "@/icons/link";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
-import { PencilLineIcon } from "@/icons/pencil-line";
-import { PlusIcon } from "@/icons/plus";
-import { RowsIcon } from "@/icons/rows";
 
 import type { AddPick } from "./navigation-model";
 
@@ -112,14 +114,14 @@ const PickCard = ({
             (card.isCustom ? "bg-primary/10 text-primary" : "bg-muted"),
         )}
       >
-        <Icon aria-hidden="true" className="size-4" />
+        <Icon aria-hidden="true" className="size-4" weight="duotone" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 pe-6">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-sm font-medium">{card.title}</span>
           {card.isAction ? (
             <Badge variant="secondary">
-              <RowsIcon aria-hidden="true" />
+              <RowsIcon aria-hidden="true" weight="duotone" />
               {t("action")}
             </Badge>
           ) : null}
@@ -131,7 +133,11 @@ const PickCard = ({
         ) : null}
         {card.isUsed ? (
           <span className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
-            <CheckIcon aria-hidden="true" className="size-3.5" />
+            <CheckIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             {t("in_menu")}
           </span>
         ) : null}
@@ -146,7 +152,11 @@ const PickCard = ({
         )}
       >
         {isPicked ? (
-          <CheckIcon className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-60 ease-fluid size-3 motion-safe:duration-150" />
+          <CheckIcon
+            aria-hidden
+            className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-60 ease-fluid size-3 motion-safe:duration-150"
+            weight="duotone"
+          />
         ) : null}
       </span>
     </button>
@@ -303,7 +313,7 @@ export const AddDialog = ({
         <div className="border-b px-5 pb-4">
           <InputGroup>
             <InputGroupAddon>
-              <MagnifyingGlassIcon aria-hidden="true" />
+              <MagnifyingGlassIcon aria-hidden="true" weight="duotone" />
             </InputGroupAddon>
             <InputGroupInput
               aria-label={t("search")}
@@ -381,7 +391,7 @@ export const AddDialog = ({
                 type="button"
                 variant="ghost"
               >
-                <EraserIcon aria-hidden="true" />
+                <EraserIcon aria-hidden="true" weight="duotone" />
                 {t("clear")}
               </Button>
             ) : null}
@@ -397,7 +407,7 @@ export const AddDialog = ({
               }}
               type="button"
             >
-              <PlusIcon aria-hidden="true" />
+              <PlusIcon aria-hidden="true" weight="duotone" />
               {t("add")}
               <SlidingNumber value={picked.length} />
             </Button>

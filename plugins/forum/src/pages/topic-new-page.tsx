@@ -1,6 +1,12 @@
 import type { ItemAutoFormComponentProps } from "@vitnode/core/components/form/auto-form";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  ArrowLeftIcon,
+  PaperPlaneTiltIcon,
+  PencilLineIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AutoForm,
@@ -17,10 +23,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { ArrowLeftIcon } from "@vitnode/core/icons/arrow-left";
-import { PaperPlaneTiltIcon } from "@vitnode/core/icons/paper-plane-tilt";
-import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
-import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
@@ -134,7 +136,7 @@ const NoForums = () => {
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <TreeStructureIcon aria-hidden="true" />
+            <TreeStructureIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle render={<h1 />}>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -244,7 +246,11 @@ const TopicNewPage = ({
                     className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
                     href={FORUM_HREF}
                   >
-                    <ArrowLeftIcon aria-hidden="true" className="size-4" />
+                    <ArrowLeftIcon
+                      aria-hidden="true"
+                      className="size-4"
+                      weight="duotone"
+                    />
                     {t("new.back")}
                   </HrefLink>
                   <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
@@ -257,7 +263,7 @@ const TopicNewPage = ({
                 <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
                   <PreviewDialog forums={forums} />
                   <AutoFormSubmitButton disabled={isLeaving}>
-                    <PaperPlaneTiltIcon aria-hidden="true" />
+                    <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
                     {t("new.submit")}
                   </AutoFormSubmitButton>
                 </div>

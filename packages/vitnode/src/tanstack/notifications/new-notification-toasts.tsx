@@ -8,10 +8,6 @@ import {
   playNotificationSound,
   useUnlockNotificationSound,
 } from "@/views/notifications/notification-sound";
-import {
-  NOTIFICATION_TOAST_CLASS_NAME,
-  NotificationToastBanner,
-} from "@/views/notifications/notification-toast-banner";
 import { recentNotificationsQueryOptions } from "@/views/notifications/notifications-query";
 import { takeOwnNotification } from "@/views/notifications/own-action-notifications";
 import { useVitNodeWebSocket } from "@/ws/use-websocket";
@@ -28,27 +24,41 @@ const NewNotificationToastsForUser = ({ userId }: { userId: number }) => {
   useUnlockNotificationSound();
 
   const showToast = async (notificationId: number) => {
-    const page = await queryClient
-      .query({ ...recentNotificationsQueryOptions({ userId }), staleTime: 0 })
-      .catch(() => null);
+    // Load the notification artwork only when a live toast can use it.
+    const [page, banner] = await Promise.all([
+      queryClient
+        .query({ ...recentNotificationsQueryOptions({ userId }), staleTime: 0 })
+        .catch(() => null),
+      import("@/views/notifications/notification-toast-banner").catch(
+        () => null,
+      ),
+    ]);
     const item = page?.items.find(entry => entry.id === notificationId);
     if (!item?.unread || TYPES_WITH_OWN_LIVE_TOAST.has(item.type)) return;
     if (takeOwnNotification(item.type)) return;
 
     playNotificationSound();
     toast.custom(
-      id => (
-        <NotificationToastBanner
-          item={item}
-          onDismiss={() => toast.dismiss(id)}
-          onOpen={() => {
-            toast.dismiss(id);
-            actions.open(item, { newTab: false });
-          }}
-        />
-      ),
+      id => {
+        const onDismiss = () => toast.dismiss(id);
+        const onOpen = () => {
+          onDismiss();
+          actions.open(item, { newTab: false });
+        };
+        return banner ? (
+          <banner.NotificationToastBanner
+            item={item}
+            onDismiss={onDismiss}
+            onOpen={onOpen}
+          />
+        ) : (
+          <button onClick={onOpen} type="button">
+            {item.title}
+          </button>
+        );
+      },
       {
-        classNames: { toast: NOTIFICATION_TOAST_CLASS_NAME },
+        classNames: { toast: banner?.NOTIFICATION_TOAST_CLASS_NAME },
         duration: NOTIFICATION_TOAST_DURATION_MS,
         id: `notification-${item.id}-${item.activitySeq}`,
       },

@@ -1,12 +1,14 @@
+import {
+  ChatIcon,
+  HeartIcon,
+  RepeatIcon,
+  ShareIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   TooltipProvider,
   TooltipWithContent,
 } from '@vitnode/core/components/ui/tooltip'
-import { ChatIcon } from '@vitnode/core/icons/chat'
-import { HeartIcon } from '@vitnode/core/icons/heart'
-import { RepeatIcon } from '@vitnode/core/icons/repeat'
-import { ShareIcon } from '@vitnode/core/icons/share'
 
 const actions = [
   { icon: HeartIcon, label: 'Like' },
@@ -21,7 +23,7 @@ const Row = ({ caption }: { caption: string }) => (
       {actions.map(({ icon: Icon, label }) => (
         <TooltipWithContent key={label} text={label}>
           <Button aria-label={label} size="icon-sm" variant="ghost">
-            <Icon />
+            <Icon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
       ))}

@@ -1,3 +1,4 @@
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -26,7 +27,6 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { SparkleIcon } from "@/icons/sparkle";
 
 import type { FileAlt, FileAltLanguage, FileAltPolicy } from "./file-alt-query";
 
@@ -155,7 +155,7 @@ const RewriteAction = ({
         type="button"
         variant="ghost"
       >
-        <SparkleIcon aria-hidden="true" />
+        <SparkleIcon aria-hidden="true" weight="duotone" />
         {t("button", { language: language.name })}
       </Button>
     </div>

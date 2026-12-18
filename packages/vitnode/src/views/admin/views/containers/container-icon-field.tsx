@@ -1,3 +1,4 @@
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import {
   CONTENT_CONTAINER_ICON_MIME_TYPES,
   parseContentContainerIcon,
@@ -15,7 +16,6 @@ import { FileDropzone } from "@/components/form/fields/file-shared";
 import { Button } from "@/components/ui/button";
 import { EmojiIconPicker } from "@/components/ui/emoji-icon-picker";
 import { FormControl, FormMessage } from "@/components/ui/form";
-import { TrashIcon } from "@/icons/trash";
 
 import type {
   ContentContainerIconUploadErrorCode,
@@ -138,7 +138,7 @@ export const AutoFormContainerIcon = ({
             type="button"
             variant="ghost"
           >
-            <TrashIcon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("remove")}
           </Button>
         </div>

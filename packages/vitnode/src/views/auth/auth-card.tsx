@@ -1,8 +1,8 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
 import { cn } from "cn";
 import { createContext, use } from "react";
 import { useTranslations } from "use-intl";
-
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { ConfirmationFrame } from "@/components/confirmation-frame";
 import { useLogo } from "@/components/logo-context";
@@ -66,7 +66,11 @@ export const AuthCardHeading = ({
   <div className="flex flex-col items-center gap-3 text-center">
     {Icon ? (
       <AuthMark>
-        <Icon aria-hidden className="text-muted-foreground size-10" />
+        <Icon
+          aria-hidden
+          className="text-muted-foreground size-10"
+          weight="duotone"
+        />
       </AuthMark>
     ) : null}
     <div className="flex w-full flex-col gap-1">

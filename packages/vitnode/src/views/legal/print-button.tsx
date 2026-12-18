@@ -1,8 +1,8 @@
+import { PrinterIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { PrinterIcon } from "@/icons/printer";
 
 /** Opens the browser's print dialog; the page's `print:` styles do the rest. */
 export const LegalPrintButton = () => {
@@ -19,7 +19,7 @@ export const LegalPrintButton = () => {
         size="icon-sm"
         variant="ghost"
       >
-        <PrinterIcon aria-hidden="true" />
+        <PrinterIcon aria-hidden="true" weight="duotone" />
       </Button>
     </TooltipWithContent>
   );

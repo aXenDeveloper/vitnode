@@ -1,3 +1,11 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
+  CaretRightIcon,
+  ChatTeardropTextIcon,
+  ShieldSlashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -19,12 +27,6 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { ChatTeardropTextIcon } from "@/icons/chat-teardrop-text";
-import { ShieldSlashIcon } from "@/icons/shield-slash";
-import { WarningIcon } from "@/icons/warning";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
 import { ModcpRequestError } from "@/views/moderation/modcp/modcp-query";
 import { PersonName } from "@/views/moderation/modcp/report-tone";
@@ -97,7 +99,7 @@ const RowAction = ({
           size="icon"
           variant="ghost"
         >
-          <ArrowCounterClockwiseIcon aria-hidden="true" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
         </Button>
       </TooltipWithContent>
     );
@@ -121,7 +123,7 @@ const RowAction = ({
           size="icon"
           variant="ghost"
         >
-          <ShieldSlashIcon aria-hidden="true" />
+          <ShieldSlashIcon aria-hidden="true" weight="duotone" />
         </Button>
       </TooltipWithContent>
     );
@@ -329,7 +331,7 @@ const StandingCard = ({
                 }}
                 variant="outline"
               >
-                <ShieldSlashIcon aria-hidden="true" />
+                <ShieldSlashIcon aria-hidden="true" weight="duotone" />
                 {t("lift")}
               </Button>
             ) : null}
@@ -341,7 +343,7 @@ const StandingCard = ({
                 }}
                 variant="secondary"
               >
-                <WarningIcon aria-hidden="true" />
+                <WarningIcon aria-hidden="true" weight="duotone" />
                 {t("warn")}
               </Button>
             ) : null}
@@ -391,6 +393,7 @@ const StandingCard = ({
             <CaretRightIcon
               aria-hidden="true"
               className="size-4 rtl:-scale-x-100"
+              weight="duotone"
             />
           </Link>
         </div>
@@ -529,7 +532,7 @@ export const ProfileWarnings = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ChatTeardropTextIcon aria-hidden="true" />
+            <ChatTeardropTextIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -540,7 +543,7 @@ export const ProfileWarnings = ({
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

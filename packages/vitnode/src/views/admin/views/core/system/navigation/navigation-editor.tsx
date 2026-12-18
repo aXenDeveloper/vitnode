@@ -4,6 +4,21 @@ import type {
 } from "@vitnode/api/lib/site-navigation";
 
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CursorClickIcon,
+  DeviceMobileIcon,
+  LinkIcon,
+  ListIcon,
+  ListPlusIcon,
+  MonitorIcon,
+  PlusIcon,
+  TextIndentIcon,
+  TextOutdentIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   resolveSiteNavigationText,
   SITE_NAVIGATION_LIMITS,
   siteNavigationItemKey,
@@ -15,19 +30,6 @@ import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ArrowDownIcon } from "@/icons/arrow-down";
-import { ArrowUpIcon } from "@/icons/arrow-up";
-import { CursorClickIcon } from "@/icons/cursor-click";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { LinkIcon } from "@/icons/link";
-import { ListIcon } from "@/icons/list";
-import { ListPlusIcon } from "@/icons/list-plus";
-import { MonitorIcon } from "@/icons/monitor";
-import { PlusIcon } from "@/icons/plus";
-import { TextIndentIcon } from "@/icons/text-indent";
-import { TextOutdentIcon } from "@/icons/text-outdent";
-import { TrashIcon } from "@/icons/trash";
-import { WarningCircleIcon } from "@/icons/warning-circle";
 import { navigationIconOf } from "@/lib/navigation-icons";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -138,7 +140,7 @@ const ItemSource = ({ item }: { item: SiteNavigationItemRef }) => {
   if (!option) {
     return (
       <Alert variant="warning">
-        <WarningCircleIcon aria-hidden="true" />
+        <WarningCircleIcon aria-hidden="true" weight="duotone" />
         <AlertTitle>{t("unavailable.title")}</AlertTitle>
         <AlertDescription>
           {t("unavailable.desc", { plugin: item.pluginId })}
@@ -153,6 +155,7 @@ const ItemSource = ({ item }: { item: SiteNavigationItemRef }) => {
       <Icon
         aria-hidden="true"
         className="text-muted-foreground mt-0.5 size-4 shrink-0"
+        weight="duotone"
       />
       <div className="flex min-w-0 flex-col gap-0.5 text-sm leading-relaxed">
         <span className="font-medium">
@@ -239,6 +242,7 @@ const RowIcon = ({
     <Icon
       aria-hidden="true"
       className="text-muted-foreground size-4 shrink-0"
+      weight="duotone"
     />
   );
 };
@@ -260,7 +264,7 @@ const RemoveRowButton = ({
       type="button"
       variant="destructive"
     >
-      <TrashIcon aria-hidden="true" />
+      <TrashIcon aria-hidden="true" weight="duotone" />
     </Button>
   );
 };
@@ -370,7 +374,11 @@ const TreeRow = ({
         </button>
         {problems > 0 ? (
           <span className="text-destructive flex shrink-0 items-center px-1">
-            <WarningCircleIcon aria-hidden="true" className="size-4" />
+            <WarningCircleIcon
+              aria-hidden="true"
+              className="size-4"
+              weight="duotone"
+            />
             <span className="sr-only">
               {t("problems", { count: problems })}
             </span>
@@ -408,13 +416,18 @@ const SectionHead = ({
 
   return (
     <div className="flex items-center gap-2 px-2 pt-2 pb-1">
-      <Icon aria-hidden="true" className="text-muted-foreground size-4" />
+      <Icon
+        aria-hidden="true"
+        className="text-muted-foreground size-4"
+        weight="duotone"
+      />
       <h2 className="text-sm font-semibold">{title}</h2>
       {hasIssues ? (
         <>
           <WarningCircleIcon
             aria-hidden="true"
             className="text-destructive size-4"
+            weight="duotone"
           />
           <span className="sr-only">{t("has_errors")}</span>
         </>
@@ -503,7 +516,7 @@ const HeaderRowMoves = ({
       type="button"
       variant="ghost"
     >
-      <Icon aria-hidden="true" />
+      <Icon aria-hidden="true" weight="duotone" />
     </Button>
   );
 
@@ -653,7 +666,7 @@ const HeaderSection = ({
                   }
                   usedKeys={usedItemKeys(parent.items)}
                 >
-                  <PlusIcon aria-hidden="true" />
+                  <PlusIcon aria-hidden="true" weight="duotone" />
                   {t("add_child", { name: nameOf(parent) })}
                 </AddDialog>
               </div>
@@ -703,7 +716,7 @@ const HeaderSection = ({
           trigger={<Button size="sm" type="button" variant="ghost" />}
           usedKeys={usedItemKeys(draft.header)}
         >
-          <PlusIcon aria-hidden="true" />
+          <PlusIcon aria-hidden="true" weight="duotone" />
           {t("add_link")}
         </AddDialog>
       </div>
@@ -794,7 +807,7 @@ const MobileSection = ({
           trigger={<Button size="sm" type="button" variant="ghost" />}
           usedKeys={usedItemKeys(draft.mobileBottomBar)}
         >
-          <PlusIcon aria-hidden="true" />
+          <PlusIcon aria-hidden="true" weight="duotone" />
           {t("add_link")}
         </AddDialog>
       </div>
@@ -869,7 +882,7 @@ const InspectorActions = ({
           trigger={<Button size="sm" type="button" variant="outline" />}
           usedKeys={usedItemKeys((link as DraftHeaderItem).items)}
         >
-          <ListPlusIcon aria-hidden="true" />
+          <ListPlusIcon aria-hidden="true" weight="duotone" />
           {t("inspector.add_child")}
         </AddDialog>
       ) : null}
@@ -888,7 +901,7 @@ const InspectorActions = ({
         type="button"
         variant="outline"
       >
-        <DeviceMobileIcon aria-hidden="true" />
+        <DeviceMobileIcon aria-hidden="true" weight="duotone" />
         {t("inspector.add_to_bar")}
       </Button>
     </div>
@@ -1128,6 +1141,7 @@ export const NavigationEditor = ({
             <CursorClickIcon
               aria-hidden="true"
               className="text-muted-foreground size-5"
+              weight="duotone"
             />
             <h2 className="text-base font-semibold">
               {t("inspector.empty_title")}

@@ -1,3 +1,4 @@
+import { FlagIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -5,7 +6,6 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
-import { FlagIcon } from "@/icons/flag";
 import { ReportReasonLabel } from "@/views/moderation/report-reason-label";
 
 import type { ModcpReportDetail } from "./modcp-query";
@@ -208,7 +208,7 @@ const ModcpReportDetailView = ({
               TONE_SURFACE[REASON_TONE],
             )}
           >
-            <FlagIcon aria-hidden className="size-4" />
+            <FlagIcon aria-hidden className="size-4" weight="duotone" />
             <ReportReasonLabel code={report.reason} />
             <span className="sr-only">:</span>
           </span>

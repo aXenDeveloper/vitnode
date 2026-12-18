@@ -1,3 +1,4 @@
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
@@ -5,7 +6,6 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CaretRightIcon } from "@/icons/caret-right";
 
 import {
   ContentAccessMatrixHeader,
@@ -93,7 +93,11 @@ export const ContentAccessMatrixSkeleton = () => {
         <div className={MATRIX_ROW}>
           <div className="col-span-3 min-w-0 px-2 py-1.5 sm:col-span-2 sm:px-4">
             <span className="flex items-center gap-2 px-2 py-1.5">
-              <CaretRightIcon className="text-muted-foreground size-4 shrink-0" />
+              <CaretRightIcon
+                aria-hidden
+                className="text-muted-foreground size-4 shrink-0"
+                weight="duotone"
+              />
               <span className="flex flex-col gap-1">
                 <span className="font-medium">{tMatrix("roles.label")}</span>
                 <Skeleton className="h-3 w-12" />

@@ -1,3 +1,4 @@
+import { ChatsIcon } from "@phosphor-icons/react/ssr";
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
 import { Avatar } from "@vitnode/core/components/avatar";
@@ -18,7 +19,6 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { UserPreview } from "@vitnode/core/components/user-preview";
-import { ChatsIcon } from "@vitnode/core/icons/chats";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
@@ -146,7 +146,7 @@ export const ForumIcon = ({
     >
       <ContainerIcon
         className={isImage ? "size-full rounded-none" : "size-5 text-xl"}
-        fallback={<ChatsIcon className="size-5" />}
+        fallback={<ChatsIcon aria-hidden className="size-5" weight="duotone" />}
         value={icon}
       />
     </span>

@@ -1,11 +1,11 @@
 import { mergeProps } from "@base-ui/react/merge-props";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import React from "react";
 import { flushSync } from "react-dom";
 
-import type { NavigationIcon } from "@/lib/navigation";
-
+import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -15,10 +15,13 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
-import { CaretDownIcon } from "@/icons/caret-down";
 import { isExternalNavigationHref } from "@/lib/navigation";
 
-import type { HeaderNavChildItem, HeaderNavItem } from "./header-nav";
+import type {
+  HeaderNavChildItem,
+  HeaderNavIcon,
+  HeaderNavItem,
+} from "./header-nav";
 
 import { visibleHeaderNavCount } from "./header-nav";
 import { NavPreviewContext } from "./nav-preview-context";
@@ -107,8 +110,13 @@ const NavIcon = ({
   icon: Icon,
 }: {
   className?: string;
-  icon: NavigationIcon | undefined;
-}) => (Icon ? <Icon className={className} /> : null);
+  icon: HeaderNavIcon | undefined;
+}) =>
+  typeof Icon === "string" ? (
+    <DynamicIcon className={className} name={Icon} />
+  ) : Icon ? (
+    <Icon aria-hidden className={className} weight="duotone" />
+  ) : null;
 
 const HeaderNavDropdownLink = ({ item }: { item: HeaderNavChildItem }) => {
   const isActive = useIsNavHrefActive();
@@ -246,7 +254,7 @@ const MeasuredNavLabel = ({
   label,
 }: {
   hasDropdown: boolean;
-  icon?: NavigationIcon;
+  icon?: HeaderNavIcon;
   label: string;
 }) => (
   <span className={cn(navigationMenuTriggerStyle(), "gap-2")}>
@@ -255,7 +263,11 @@ const MeasuredNavLabel = ({
     {hasDropdown ? (
       <>
         {" "}
-        <CaretDownIcon className="ms-1 size-3 shrink-0" />
+        <CaretDownIcon
+          aria-hidden
+          className="ms-1 size-3 shrink-0"
+          weight="duotone"
+        />
       </>
     ) : null}
   </span>

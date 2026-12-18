@@ -1,5 +1,14 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import {
+  CaretDownIcon,
+  EyeIcon,
+  FileIcon,
+  FolderOpenIcon,
+  PaperPlaneTiltIcon,
+  RadioButtonIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
@@ -24,13 +33,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { EyeIcon } from "@/icons/eye";
-import { FileIcon } from "@/icons/file";
-import { FolderOpenIcon } from "@/icons/folder-open";
-import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
-import { RadioButtonIcon } from "@/icons/radio-button";
-import { TrashIcon } from "@/icons/trash";
 import { ContentMoveDialog } from "@/views/admin/views/content/actions/move-dialog";
 import { CONTENT_VISIBILITY_ICONS } from "@/views/admin/views/content/actions/visibility-dialog";
 import {
@@ -52,15 +54,15 @@ const TITLES_IN_TOAST = 3;
 
 const ACTION_ICONS: Record<ContentBulkAction, React.ReactNode> = {
   ...CONTENT_VISIBILITY_ICONS,
-  delete: <TrashIcon />,
-  move: <FolderOpenIcon />,
-  publish: <PaperPlaneTiltIcon />,
-  unpublish: <FileIcon />,
+  delete: <TrashIcon aria-hidden weight="duotone" />,
+  move: <FolderOpenIcon aria-hidden weight="duotone" />,
+  publish: <PaperPlaneTiltIcon aria-hidden weight="duotone" />,
+  unpublish: <FileIcon aria-hidden weight="duotone" />,
 };
 
 const GROUP_ICONS: Record<ContentBulkGroupId, React.ReactNode> = {
-  status: <RadioButtonIcon />,
-  visibility: <EyeIcon />,
+  status: <RadioButtonIcon aria-hidden weight="duotone" />,
+  visibility: <EyeIcon aria-hidden weight="duotone" />,
 };
 
 const CONFIRMS_WITHOUT_LOSS = new Set<ContentBulkAction>(["publish", "unhide"]);
@@ -242,7 +244,11 @@ export const ContentBulkActions = ({
             <span className="max-sm:sr-only">
               {tContent(`${group.id}.label`)}
             </span>
-            <CaretDownIcon className="text-muted-foreground" />
+            <CaretDownIcon
+              aria-hidden
+              className="text-muted-foreground"
+              weight="duotone"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="center" className="w-56" side="top">
             {group.actions.map(action => {

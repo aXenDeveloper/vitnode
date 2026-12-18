@@ -1,8 +1,10 @@
+import {
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  CreditCardIcon,
+  TicketIcon,
+} from '@phosphor-icons/react/ssr'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { CreditCardIcon } from '@vitnode/core/icons/credit-card'
-import { TicketIcon } from '@vitnode/core/icons/ticket'
 import { cn } from 'cn'
 import { useState } from 'react'
 import { useFormatter, useTranslations } from 'use-intl'
@@ -17,7 +19,7 @@ export const PaymentReceivedScene = () => {
     <div className={cn('grid gap-4 p-5 text-sm', SURFACE)}>
       <div className="flex items-center gap-3 font-medium">
         <span className="bg-success/10 text-success grid size-10 place-items-center rounded-xl">
-          <TicketIcon aria-hidden className="size-5" />
+          <TicketIcon aria-hidden className="size-5" weight="duotone" />
         </span>
         {t('products.pass.name')}
       </div>
@@ -26,19 +28,27 @@ export const PaymentReceivedScene = () => {
       </strong>
       <span className="flex min-h-6 items-center gap-2" role="status">
         {paid ? (
-          <CheckIcon aria-hidden className="vn-in text-success size-4" />
+          <CheckIcon
+            aria-hidden
+            className="vn-in text-success size-4"
+            weight="duotone"
+          />
         ) : (
-          <CreditCardIcon aria-hidden className="size-4" />
+          <CreditCardIcon aria-hidden className="size-4" weight="duotone" />
         )}
         {paid ? t('owned') : `${t('pay_with')} Stripe`}
       </span>
       <ActionSwapButton
         className="w-full"
         items={[
-          { id: 'buy', icon: <CreditCardIcon aria-hidden />, label: t('buy') },
+          {
+            id: 'buy',
+            icon: <CreditCardIcon aria-hidden weight="duotone" />,
+            label: t('buy'),
+          },
           {
             id: 'reset',
-            icon: <ArrowCounterClockwiseIcon aria-hidden />,
+            icon: <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />,
             label: t('reset'),
           },
         ]}

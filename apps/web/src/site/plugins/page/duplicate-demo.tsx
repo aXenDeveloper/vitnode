@@ -1,10 +1,12 @@
+import {
+  ChatIcon,
+  CheckCircleIcon,
+  EyeIcon,
+  MagnifyingGlassIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
-import { ChatIcon } from '@vitnode/core/icons/chat'
-import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
-import { EyeIcon } from '@vitnode/core/icons/eye'
-import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
 import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -77,7 +79,11 @@ export const ForumDuplicateDemo = () => {
                   }}
                   type="button"
                 >
-                  <MagnifyingGlassIcon aria-hidden className="size-3.5" />
+                  <MagnifyingGlassIcon
+                    aria-hidden
+                    className="size-3.5"
+                    weight="duotone"
+                  />
                   {preset}
                 </button>
               )
@@ -91,7 +97,7 @@ export const ForumDuplicateDemo = () => {
             )}
             href="/forum"
           >
-            <EyeIcon aria-hidden />
+            <EyeIcon aria-hidden weight="duotone" />
             {t('visit')}
           </Link>
         </div>
@@ -105,6 +111,7 @@ export const ForumDuplicateDemo = () => {
               <MagnifyingGlassIcon
                 aria-hidden
                 className="text-muted-foreground pointer-events-none absolute start-3.5 size-4"
+                weight="duotone"
               />
               <input
                 className="bg-background focus-visible:ring-primary h-12 w-full rounded-xl border ps-10 pe-4 text-base outline-none focus-visible:ring-2"
@@ -127,7 +134,11 @@ export const ForumDuplicateDemo = () => {
                     {t('found_title')}
                   </span>
                   <Badge variant="success">
-                    <CheckCircleIcon aria-hidden className="size-3" />
+                    <CheckCircleIcon
+                      aria-hidden
+                      className="size-3"
+                      weight="duotone"
+                    />
                     {t('found')}
                   </Badge>
                 </div>
@@ -149,7 +160,11 @@ export const ForumDuplicateDemo = () => {
                           {t('points', { count: topic.points })}
                         </span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
-                          <ChatIcon aria-hidden className="size-3" />
+                          <ChatIcon
+                            aria-hidden
+                            className="size-3"
+                            weight="duotone"
+                          />
                           {topic.replies}
                         </span>
                       </div>

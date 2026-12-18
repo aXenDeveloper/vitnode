@@ -4,10 +4,12 @@ description: "Call VitNode API routes with the universal, type-safe fetcher: arg
 icon: ArrowsLeftRight
 ---
 
-import { StackIcon } from '@vitnode/core/icons/stack'
-import { DatabaseIcon } from '@vitnode/core/icons/database'
-import { MapTrifoldIcon } from '@vitnode/core/icons/map-trifold'
-import { HardDrivesIcon } from '@vitnode/core/icons/hard-drives'
+import {
+  DatabaseIcon,
+  HardDrivesIcon,
+  MapTrifoldIcon,
+  StackIcon,
+} from '@phosphor-icons/react/ssr'
 
 `fetcher` from `@vitnode/core/tanstack/fetcher` is how app and plugin code calls a VitNode API route. It is universal, so the same call runs during server-side rendering and in the browser. On the server it forwards the visitor's cookies, user agent and IP to the API; in the browser it calls `/api/*` with `credentials: "include"`. TypeScript checks every call against the plugin's routes, so a typo is a compile error.
 
@@ -242,25 +244,25 @@ Generated AdminCP content modules have no type to infer from, so they use `rawFe
 
 <Cards>
   <Card
-    icon={<MapTrifoldIcon />}
+    icon={<MapTrifoldIcon aria-hidden weight="duotone" />}
     title="Routing"
     description="Declare plugin pages and their loaders."
     href="/docs/dev/routing"
   />
   <Card
-    icon={<DatabaseIcon />}
+    icon={<DatabaseIcon aria-hidden weight="duotone" />}
     title="Cache"
     description="Cache in the app, in the API and as rendered HTML."
     href="/docs/dev/cache"
   />
   <Card
-    icon={<HardDrivesIcon />}
+    icon={<HardDrivesIcon aria-hidden weight="duotone" />}
     title="Server functions"
     description="Cookie relays and other server-only calls."
     href="/docs/dev/server-functions"
   />
   <Card
-    icon={<StackIcon />}
+    icon={<StackIcon aria-hidden weight="duotone" />}
     title="Content Engine"
     description="Content types with typed public routes."
     href="/docs/content-engine"

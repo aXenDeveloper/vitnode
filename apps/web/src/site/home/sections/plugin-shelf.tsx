@@ -1,4 +1,4 @@
-import { PlayIcon } from '@vitnode/core/icons/play'
+import { PlayIcon } from '@phosphor-icons/react/ssr'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -98,7 +98,8 @@ export const PluginPoster = ({ slug }: { slug: Featured }) => {
               width={1280}
             />
             <span className="vn-poster-time">
-              <PlayIcon aria-hidden className="size-3.5" /> 0:09
+              <PlayIcon aria-hidden className="size-3.5" weight="duotone" />{' '}
+              0:09
             </span>
           </button>
         </div>

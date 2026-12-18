@@ -176,7 +176,7 @@ export const Route = createFileRoute('/_main')({
 
 ### 8. Group shared vendor modules
 
-Rolldown can produce dozens of small requests for icons shared by multiple routes. VitNode groups frequently used Phosphor icons together and loads the picker catalog separately. If you configure chunk splitting yourself, match only the individual icon modules.
+Rolldown can produce dozens of small requests for icons shared by multiple routes. VitNode groups frequently used Phosphor icons together and loads the picker catalog separately. If you configure chunk splitting yourself, match each SSR component and its path definitions.
 
 ```ts title="apps/web/vite.config.ts"
 build: {
@@ -186,7 +186,7 @@ build: {
         groups: [
           {
             name: 'reader-icons',
-            test: /[\\/]@vitnode[\\/]core[\\/]dist[\\/]src[\\/]icons[\\/][a-z][a-z0-9-]*\.js$/,
+            test: /[\\/]@phosphor-icons[\\/]react[\\/]dist[\\/](?:ssr|defs)[\\/][A-Z]\w*\.es\.js$/,
             minShareCount: 12,
           },
         ],

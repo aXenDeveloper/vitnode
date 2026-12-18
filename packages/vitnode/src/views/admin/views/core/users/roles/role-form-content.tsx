@@ -1,3 +1,11 @@
+import {
+  IdentificationCardIcon,
+  ImageIcon,
+  PencilLineIcon,
+  ShieldStarIcon,
+  SparkleIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AI_ACTION_LIMITS } from "@vitnode/api/lib/ai/action";
@@ -44,12 +52,6 @@ import { AutoFormColor } from "@/components/form/fields/color";
 import { AutoFormEmojiIcon } from "@/components/form/fields/emoji-icon";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { useDialog } from "@/components/ui/dialog";
-import { IdentificationCardIcon } from "@/icons/identification-card";
-import { ImageIcon } from "@/icons/image";
-import { PencilLineIcon } from "@/icons/pencil-line";
-import { ShieldStarIcon } from "@/icons/shield-star";
-import { SparkleIcon } from "@/icons/sparkle";
-import { UsersIcon } from "@/icons/users";
 import {
   type AiActionTranslate,
   withTranslatedAiActionText,

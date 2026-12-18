@@ -1,9 +1,9 @@
+import { BroomIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
-import { BroomIcon } from "@/icons/broom";
 
 export const ClearCacheAction = ({
   onClearCache,
@@ -16,7 +16,7 @@ export const ClearCacheAction = ({
   return (
     <ConfirmActionAlertDialog
       description={t("desc")}
-      icon={<BroomIcon />}
+      icon={<BroomIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         try {
           await onClearCache();
@@ -35,7 +35,7 @@ export const ClearCacheAction = ({
       title={t("title")}
     >
       <Button>
-        <BroomIcon />
+        <BroomIcon aria-hidden weight="duotone" />
         {t("label")}
       </Button>
     </ConfirmActionAlertDialog>

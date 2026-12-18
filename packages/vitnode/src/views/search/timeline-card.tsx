@@ -1,3 +1,4 @@
+import { ChatsIcon, EyeIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -6,8 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { LightboxGroup, LightboxImage } from "@/components/ui/lightbox";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { userProfileHref } from "@/components/user-profile-href";
-import { ChatsIcon } from "@/icons/chats";
-import { EyeIcon } from "@/icons/eye";
 
 import type { SearchResultItem } from "./types";
 
@@ -232,12 +231,12 @@ export const TimelineCard = ({
           {views !== undefined && replies !== undefined && (
             <span className="text-muted-foreground inline-flex items-center gap-3 text-sm">
               <span className="inline-flex items-center gap-1">
-                <ChatsIcon aria-hidden className="size-3.5" />
+                <ChatsIcon aria-hidden className="size-3.5" weight="duotone" />
                 <span className="sr-only">{t("discover.replies")}</span>
                 <SlidingNumber value={replies} />
               </span>
               <span className="inline-flex items-center gap-1">
-                <EyeIcon aria-hidden className="size-3.5" />
+                <EyeIcon aria-hidden className="size-3.5" weight="duotone" />
                 <span className="sr-only">{t("discover.views")}</span>
                 <SlidingNumber value={views} />
               </span>

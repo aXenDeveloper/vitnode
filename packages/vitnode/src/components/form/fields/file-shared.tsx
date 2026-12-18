@@ -1,5 +1,13 @@
 import type { FileRejectionReason } from "@vitnode/api/lib/file-constraints";
 
+import {
+  ArrowCounterClockwiseIcon,
+  FileIcon,
+  SpinnerGapIcon,
+  UploadIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { fileFormatLabels } from "@vitnode/api/lib/file-constraints";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { cn } from "cn";
@@ -19,12 +27,6 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { Spinner } from "@/components/ui/spinner";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
-import { FileIcon } from "@/icons/file";
-import { SpinnerGapIcon } from "@/icons/spinner-gap";
-import { UploadIcon } from "@/icons/upload";
-import { WarningIcon } from "@/icons/warning";
-import { XIcon } from "@/icons/x";
 
 /**
  * A stored file as a file field shows it - what an upload resolves with and
@@ -339,7 +341,11 @@ export const FileDropzone = ({
       >
         <div className={frameClassName}>
           <span aria-hidden className={iconClassName}>
-            <SpinnerGapIcon className="text-muted-foreground animate-spin motion-reduce:animate-none" />
+            <SpinnerGapIcon
+              aria-hidden
+              className="text-muted-foreground animate-spin motion-reduce:animate-none"
+              weight="duotone"
+            />
           </span>
           <div className={cn(textClassName, "w-full max-w-xs")}>
             <span className="text-sm font-medium">{t("uploading")}</span>
@@ -393,7 +399,7 @@ export const FileDropzone = ({
       >
         <span className={frameClassName}>
           <span aria-hidden className={iconClassName}>
-            <UploadIcon />
+            <UploadIcon aria-hidden weight="duotone" />
           </span>
           <span className={textClassName}>
             <span className="text-sm font-medium text-balance">
@@ -437,7 +443,7 @@ export const FileCard = ({
       {isImageFile(file) ? (
         <img alt="" decoding="async" loading="lazy" src={file.url} />
       ) : (
-        <FileIcon />
+        <FileIcon aria-hidden weight="duotone" />
       )}
     </AttachmentMedia>
     <AttachmentContent>
@@ -490,7 +496,7 @@ export const FileCardSkeleton = ({
       )}
       {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
       <AttachmentMedia>
-        <FileIcon aria-hidden />
+        <FileIcon aria-hidden weight="duotone" />
       </AttachmentMedia>
       <AttachmentContent>
         <AttachmentTitle>{name}</AttachmentTitle>
@@ -519,7 +525,7 @@ export const FileCardSkeleton = ({
             onClick={onCancel}
             type="button"
           >
-            <XIcon />
+            <XIcon aria-hidden weight="duotone" />
           </AttachmentAction>
         )}
       </AttachmentActions>
@@ -546,7 +552,7 @@ export const FileCardFailed = ({
     <Attachment className="bg-destructive/5 w-full" state="error">
       {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
       <AttachmentMedia>
-        <WarningIcon aria-hidden />
+        <WarningIcon aria-hidden weight="duotone" />
       </AttachmentMedia>
       <AttachmentContent>
         <AttachmentTitle>{name}</AttachmentTitle>
@@ -563,14 +569,14 @@ export const FileCardFailed = ({
           onClick={onRetry}
           type="button"
         >
-          <ArrowCounterClockwiseIcon />
+          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         </AttachmentAction>
         <AttachmentAction
           aria-label={t("dismiss_named", { name })}
           onClick={onDismiss}
           type="button"
         >
-          <XIcon />
+          <XIcon aria-hidden weight="duotone" />
         </AttachmentAction>
       </AttachmentActions>
     </Attachment>
@@ -589,7 +595,11 @@ export const FileError = ({
       className="text-destructive flex flex-1 items-start gap-1.5 text-sm"
       role="alert"
     >
-      <WarningIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <WarningIcon
+        aria-hidden
+        className="mt-0.5 size-4 shrink-0"
+        weight="duotone"
+      />
       <span>{children}</span>
     </p>
     {action}

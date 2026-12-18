@@ -72,6 +72,7 @@ const formSchema = z.object({
 <Preview name="attachment" />
 
 ```ts
+import { XIcon } from '@phosphor-icons/react/ssr'
 import {
   Attachment,
   AttachmentAction,
@@ -94,7 +95,7 @@ import {
   </AttachmentContent>
   <AttachmentActions>
     <AttachmentAction aria-label={`Remove ${file.name}`} onClick={remove}>
-      <XIcon />
+      <XIcon aria-hidden weight="duotone" />
     </AttachmentAction>
   </AttachmentActions>
 </Attachment>

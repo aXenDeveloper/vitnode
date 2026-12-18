@@ -1,8 +1,8 @@
+import { EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { isContentHidden } from "@vitnode/api/content/visibility";
 
 import { HiddenIcon } from "@/components/hidden-icon";
 import { Badge } from "@/components/ui/badge";
-import { EyeSlashIcon } from "@/icons/eye-slash";
 
 export const ContentHiddenBadge = ({
   label,
@@ -15,7 +15,7 @@ export const ContentHiddenBadge = ({
 
   return (
     <Badge variant="warning">
-      <EyeSlashIcon aria-hidden />
+      <EyeSlashIcon aria-hidden weight="duotone" />
       {label}
     </Badge>
   );

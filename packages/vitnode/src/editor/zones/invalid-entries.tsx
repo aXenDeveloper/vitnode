@@ -1,10 +1,9 @@
 import type { ReactElement } from "react";
 
+import { TrashIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { TrashIcon } from "@/icons/trash";
-import { WarningIcon } from "@/icons/warning";
 
 import type { EditorZoneInvalidEntry } from "../state/types";
 
@@ -27,7 +26,11 @@ export const InvalidZoneEntries = ({
     <div className="border-destructive/60 bg-destructive/5 flex flex-col gap-3 rounded-md border border-dashed p-4">
       <div className="flex flex-col gap-1">
         <p className="text-destructive flex items-center gap-1.5 text-sm font-medium text-pretty">
-          <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
+          <WarningIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("zone.invalid.title")}
         </p>
         <p className="text-muted-foreground text-xs leading-relaxed text-pretty">
@@ -56,7 +59,7 @@ export const InvalidZoneEntries = ({
               size="sm"
               variant="destructive"
             >
-              <TrashIcon />
+              <TrashIcon aria-hidden weight="duotone" />
               {t("zone.invalid.remove")}
             </Button>
           </li>

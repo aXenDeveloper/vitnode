@@ -1,5 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { ArrowClockwiseIcon, CreditCardIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -8,8 +9,6 @@ import {
 } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@vitnode/core/icons/arrow-clockwise";
-import { CreditCardIcon } from "@vitnode/core/icons/credit-card";
 import { definePluginRoute } from "@vitnode/core/routing";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import React from "react";
@@ -137,13 +136,13 @@ const PurchasePage = ({ params }: PluginRoutePageProps) => {
       <div className="flex flex-wrap items-center gap-3">
         {status === "pending" && (
           <Button isLoading={isStarting} onClick={onContinue}>
-            <CreditCardIcon aria-hidden="true" />
+            <CreditCardIcon aria-hidden="true" weight="duotone" />
             {t("purchase.continue")}
           </Button>
         )}
         {canRetry && (
           <Button isLoading={isStarting} onClick={onContinue}>
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("purchase.try_again")}
           </Button>
         )}

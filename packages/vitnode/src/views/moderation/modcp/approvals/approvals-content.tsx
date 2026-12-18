@@ -1,3 +1,8 @@
+import {
+  CaretRightIcon,
+  ClipboardTextIcon,
+  FolderIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -15,9 +20,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { ClipboardTextIcon } from "@/icons/clipboard-text";
-import { FolderIcon } from "@/icons/folder";
 
 import type {
   ModcpApprovalItem,
@@ -180,7 +182,11 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
             <>
               <span aria-hidden>·</span>
               <span className="flex min-w-0 items-center gap-1">
-                <FolderIcon aria-hidden className="size-3.5 shrink-0" />
+                <FolderIcon
+                  aria-hidden
+                  className="size-3.5 shrink-0"
+                  weight="duotone"
+                />
                 <span className="truncate">
                   {[...item.container.path, item.container.name].join(" / ")}
                 </span>
@@ -201,6 +207,7 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
       <CaretRightIcon
         aria-hidden
         className="text-muted-foreground mt-1 size-4 shrink-0"
+        weight="duotone"
       />
     </Link>
   );
@@ -220,7 +227,7 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
         <Empty className="py-12">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ClipboardTextIcon aria-hidden />
+              <ClipboardTextIcon aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>
               {t(

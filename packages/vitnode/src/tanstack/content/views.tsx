@@ -1,10 +1,10 @@
+import { EyeIcon } from "@phosphor-icons/react/ssr";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { ShortNumber } from "@/components/ui/short-number";
-import { EyeIcon } from "@/icons/eye";
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
 
@@ -192,7 +192,7 @@ const ContentViewCountInner = ({
       className={cn("inline-flex shrink-0 items-center gap-1", className)}
       title={t("label", { count: value })}
     >
-      <EyeIcon aria-hidden="true" className="size-4" />
+      <EyeIcon aria-hidden="true" className="size-4" weight="duotone" />
       <ShortNumber tooltip={false} value={value} />
       <span className="sr-only">{t("count", { count: value })}</span>
     </span>

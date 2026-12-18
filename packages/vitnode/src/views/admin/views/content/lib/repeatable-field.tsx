@@ -1,3 +1,9 @@
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -5,10 +11,6 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 import type { ContentFormFieldSpec } from "@/content/admin/spec";
 
 import { Button } from "@/components/ui/button";
-import { ArrowDownIcon } from "@/icons/arrow-down";
-import { ArrowUpIcon } from "@/icons/arrow-up";
-import { PlusIcon } from "@/icons/plus";
-import { TrashIcon } from "@/icons/trash";
 
 import type { ContentOptionsLoader } from "./field-component";
 
@@ -103,7 +105,7 @@ export const ContentRepeatableField = ({
                     type="button"
                     variant="ghost"
                   >
-                    <ArrowUpIcon aria-hidden />
+                    <ArrowUpIcon aria-hidden weight="duotone" />
                   </Button>
                   <Button
                     aria-label={t("list.move_down", { position: index + 1 })}
@@ -115,7 +117,7 @@ export const ContentRepeatableField = ({
                     type="button"
                     variant="ghost"
                   >
-                    <ArrowDownIcon aria-hidden />
+                    <ArrowDownIcon aria-hidden weight="duotone" />
                   </Button>
                   <Button
                     aria-label={t("list.remove", { position: index + 1 })}
@@ -126,7 +128,7 @@ export const ContentRepeatableField = ({
                     type="button"
                     variant="ghost"
                   >
-                    <TrashIcon aria-hidden />
+                    <TrashIcon aria-hidden weight="duotone" />
                   </Button>
                 </div>
               </div>
@@ -171,7 +173,7 @@ export const ContentRepeatableField = ({
         type="button"
         variant="outline"
       >
-        <PlusIcon aria-hidden />
+        <PlusIcon aria-hidden weight="duotone" />
         {t("list.add", { label: spec.label })}
       </Button>
     </fieldset>

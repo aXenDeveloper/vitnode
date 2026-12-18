@@ -1,3 +1,7 @@
+import {
+  ArrowUpRightIcon as ArrowUpRight,
+  FolderSimpleIcon as FolderCode,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   Empty,
@@ -7,15 +11,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@vitnode/core/components/ui/empty'
-import { ArrowUpRightIcon as ArrowUpRight } from '@vitnode/core/icons/arrow-up-right'
-import { FolderSimpleIcon as FolderCode } from '@vitnode/core/icons/folder-simple'
 
 export default function EmptyExample() {
   return (
     <Empty className="not-prose p-6 md:p-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <FolderCode />
+          <FolderCode aria-hidden weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>No projects yet</EmptyTitle>
         <EmptyDescription>
@@ -31,7 +33,7 @@ export default function EmptyExample() {
       </EmptyContent>
       <Button size="sm" variant="link">
         Learn more
-        <ArrowUpRight />
+        <ArrowUpRight aria-hidden weight="duotone" />
       </Button>
     </Empty>
   )

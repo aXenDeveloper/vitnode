@@ -1,6 +1,6 @@
-import { queryOptions } from "@tanstack/react-query";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
-import type { PhosphorIcon } from "@/components/ui/phosphor";
+import { queryOptions } from "@tanstack/react-query";
 
 /** One result a {@link SearchSource} returns. */
 export interface SearchSourceItem {

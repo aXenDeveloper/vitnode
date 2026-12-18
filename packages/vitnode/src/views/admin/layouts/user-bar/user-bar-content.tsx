@@ -1,3 +1,12 @@
+import {
+  BookOpenIcon,
+  BugIcon,
+  GlobeIcon,
+  HouseIcon,
+  MegaphoneIcon,
+  QuestionIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { cn } from "cn";
@@ -24,13 +33,6 @@ import {
 } from "@/components/ui/sidebar";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserMenuIdentity } from "@/components/user-menu-identity";
-import { BookOpenIcon } from "@/icons/book-open";
-import { BugIcon } from "@/icons/bug";
-import { GlobeIcon } from "@/icons/globe";
-import { HouseIcon } from "@/icons/house";
-import { MegaphoneIcon } from "@/icons/megaphone";
-import { QuestionIcon } from "@/icons/question";
-import { SignOutIcon } from "@/icons/sign-out";
 import {
   VITNODE_DOCS_URL,
   VITNODE_ISSUES_URL,
@@ -109,13 +111,13 @@ export const UserBarAdminContent = ({
       )}
     >
       <UtilityLink href={VITNODE_DOCS_URL} title={tNav("documentation")}>
-        <BookOpenIcon aria-hidden className="size-4" />
+        <BookOpenIcon aria-hidden className="size-4" weight="duotone" />
       </UtilityLink>
       <UtilityLink href={VITNODE_RELEASES_URL} title={tNav("whats_new")}>
-        <MegaphoneIcon aria-hidden className="size-4" />
+        <MegaphoneIcon aria-hidden className="size-4" weight="duotone" />
       </UtilityLink>
       <UtilityLink href={VITNODE_ISSUES_URL} title={t("report_issue")}>
-        <QuestionIcon aria-hidden className="size-4" />
+        <QuestionIcon aria-hidden className="size-4" weight="duotone" />
       </UtilityLink>
       {canViewDebug && (
         <SidebarMenuItem>
@@ -127,7 +129,7 @@ export const UserBarAdminContent = ({
               }}
               to="/admin/core/debug"
             >
-              <BugIcon aria-hidden className="size-4" />
+              <BugIcon aria-hidden className="size-4" weight="duotone" />
               <span className="sr-only">{t("debug")}</span>
               <span className="bg-sidebar absolute end-0 top-0 rounded-full empty:hidden [&>svg]:size-3.5">
                 {debugStatus}
@@ -162,13 +164,13 @@ export const UserBarAdminContent = ({
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem render={<Link target="_blank" to="/" />}>
-                <HouseIcon aria-hidden />
+                <HouseIcon aria-hidden weight="duotone" />
                 {t("home_page")}
                 <NewTabIndicator />
               </DropdownMenuItem>
               {canViewDebug && (
                 <DropdownMenuItem render={<Link to="/admin/core/debug" />}>
-                  <BugIcon aria-hidden />
+                  <BugIcon aria-hidden weight="duotone" />
                   {t("debug")}
                   {debugStatus}
                 </DropdownMenuItem>
@@ -185,7 +187,7 @@ export const UserBarAdminContent = ({
                   />
                 }
               >
-                <GlobeIcon aria-hidden />
+                <GlobeIcon aria-hidden weight="duotone" />
                 {t("website")}
                 <NewTabIndicator />
               </DropdownMenuItem>
@@ -197,7 +199,7 @@ export const UserBarAdminContent = ({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onSignOut} variant="destructive">
-              <SignOutIcon aria-hidden />
+              <SignOutIcon aria-hidden weight="duotone" />
               {t("log_out")}
             </DropdownMenuItem>
           </DropdownMenuContent>

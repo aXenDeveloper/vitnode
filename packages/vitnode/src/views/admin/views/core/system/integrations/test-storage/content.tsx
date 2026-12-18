@@ -1,3 +1,9 @@
+import {
+  HardDriveIcon,
+  ImageIcon,
+  SpinnerGapIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { useMutation } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 import React from "react";
@@ -15,10 +21,6 @@ import {
   AttachmentTitle,
   AttachmentTrigger,
 } from "@/components/ui/attachment";
-import { HardDriveIcon } from "@/icons/hard-drive";
-import { ImageIcon } from "@/icons/image";
-import { SpinnerGapIcon } from "@/icons/spinner-gap";
-import { XIcon } from "@/icons/x";
 import { fetcherClient } from "@/lib/fetcher-client";
 
 export const ContentTestStorage = () => {
@@ -77,7 +79,10 @@ export const ContentTestStorage = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <Alert icon={<HardDriveIcon />} variant="info">
+      <Alert
+        icon={<HardDriveIcon aria-hidden weight="duotone" />}
+        variant="info"
+      >
         <AlertTitle>{t("info.title")}</AlertTitle>
         <AlertDescription>{t("info.desc")}</AlertDescription>
       </Alert>
@@ -109,9 +114,14 @@ export const ContentTestStorage = () => {
               width={40}
             />
           ) : upload.isPending ? (
-            <SpinnerGapIcon className="animate-spin" data-slot="spinner" />
+            <SpinnerGapIcon
+              aria-hidden
+              className="animate-spin"
+              data-slot="spinner"
+              weight="duotone"
+            />
           ) : (
-            <ImageIcon />
+            <ImageIcon aria-hidden weight="duotone" />
           )}
         </AttachmentMedia>
         <AttachmentContent>
@@ -129,7 +139,7 @@ export const ContentTestStorage = () => {
               onClick={reset}
               type="button"
             >
-              <XIcon aria-hidden />
+              <XIcon aria-hidden weight="duotone" />
             </AttachmentAction>
           </AttachmentActions>
         ) : (

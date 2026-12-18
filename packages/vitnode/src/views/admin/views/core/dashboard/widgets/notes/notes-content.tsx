@@ -1,11 +1,13 @@
+import {
+  CheckIcon,
+  SpinnerGapIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Textarea } from "@/components/ui/textarea";
-import { CheckIcon } from "@/icons/check";
-import { SpinnerGapIcon } from "@/icons/spinner-gap";
-import { WarningIcon } from "@/icons/warning";
 
 import { saveWidgetSettingsInBrowser } from "../widget-mutations";
 
@@ -73,19 +75,23 @@ export const NotesContent = ({
       >
         {status === "error" && (
           <>
-            <WarningIcon className="size-3" />
+            <WarningIcon aria-hidden className="size-3" weight="duotone" />
             {t("error")}
           </>
         )}
         {status === "saving" && (
           <>
-            <SpinnerGapIcon className="size-3 animate-spin" />
+            <SpinnerGapIcon
+              aria-hidden
+              className="size-3 animate-spin"
+              weight="duotone"
+            />
             {t("saving")}
           </>
         )}
         {status === "saved" && (
           <>
-            <CheckIcon className="size-3" />
+            <CheckIcon aria-hidden className="size-3" weight="duotone" />
             {t("saved")}
           </>
         )}

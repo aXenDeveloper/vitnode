@@ -1,9 +1,11 @@
+import {
+  ArrowUpRightIcon,
+  ArrowsOutIcon,
+  PauseIcon,
+  PlayIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link } from '@tanstack/react-router'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
-import { ArrowsOutIcon } from '@vitnode/core/icons/arrows-out'
-import { PauseIcon } from '@vitnode/core/icons/pause'
-import { PlayIcon } from '@vitnode/core/icons/play'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -23,7 +25,7 @@ export const Guide = ({ tour }: { tour: Tour }) => {
       to="/solutions/$slug"
     >
       {t('player.guide', { name: t(`names.${tour.slug}`) })}{' '}
-      <ArrowUpRightIcon aria-hidden className="size-4" />
+      <ArrowUpRightIcon aria-hidden className="size-4" weight="duotone" />
     </Link>
   )
 }
@@ -101,7 +103,7 @@ export const Player = ({ tour }: { tour: Tour }) => {
             type="button"
           >
             <span className="grid size-11 place-items-center rounded-full bg-black/70 text-white">
-              <ArrowsOutIcon aria-hidden className="size-4" />
+              <ArrowsOutIcon aria-hidden className="size-4" weight="duotone" />
             </span>
           </button>
           <ActionSwapButton
@@ -109,13 +111,13 @@ export const Player = ({ tour }: { tour: Tour }) => {
             items={[
               {
                 ariaLabel: t('player.play_walkthrough', { name }),
-                icon: <PlayIcon aria-hidden />,
+                icon: <PlayIcon aria-hidden weight="duotone" />,
                 id: 'play',
                 label: t('player.play'),
               },
               {
                 ariaLabel: t('player.pause_walkthrough', { name }),
-                icon: <PauseIcon aria-hidden />,
+                icon: <PauseIcon aria-hidden weight="duotone" />,
                 id: 'pause',
                 label: t('player.pause'),
               },

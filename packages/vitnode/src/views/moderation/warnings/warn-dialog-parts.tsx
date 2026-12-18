@@ -1,6 +1,7 @@
 import type { MultiLangValue } from "@vitnode/api/lib/helpers/multi-lang";
 import type { WarningMessage } from "@vitnode/api/lib/moderation/warnings";
 
+import { ArrowRightIcon, PencilLineIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import {
   isRichTextDocument,
@@ -26,8 +27,6 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { ArrowRightIcon } from "@/icons/arrow-right";
-import { PencilLineIcon } from "@/icons/pencil-line";
 import {
   activeSuspensionOf,
   standingFromModcp,
@@ -103,7 +102,7 @@ const CustomReasonIcon = () => (
     aria-hidden="true"
     className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full"
   >
-    <PencilLineIcon className="size-4" />
+    <PencilLineIcon aria-hidden className="size-4" weight="duotone" />
   </span>
 );
 
@@ -377,6 +376,7 @@ export const OutcomeSummary = ({
         <ArrowRightIcon
           aria-hidden="true"
           className="text-muted-foreground size-3.5 rtl:-scale-x-100"
+          weight="duotone"
         />
         <span>
           {t.rich("points_animated", {

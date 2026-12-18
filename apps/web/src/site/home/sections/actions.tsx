@@ -1,11 +1,13 @@
 import {
+  ArrowUpRightIcon,
+  CheckIcon,
+  CopyIcon,
+} from '@phosphor-icons/react/ssr'
+import {
   ActionSwapIcon,
   ActionSwapText,
 } from '@vitnode/core/components/ui/action-swap'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
-import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { CopyIcon } from '@vitnode/core/icons/copy'
 import { cn } from 'cn'
 import { type ReactNode, useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -32,9 +34,9 @@ export const AgentCopy = ({ prompt }: { prompt: string }) => {
       >
         <ActionSwapIcon value={result ?? 'copy'}>
           {result === 'copied' ? (
-            <CheckIcon aria-hidden />
+            <CheckIcon aria-hidden weight="duotone" />
           ) : (
-            <CopyIcon aria-hidden />
+            <CopyIcon aria-hidden weight="duotone" />
           )}
         </ActionSwapIcon>
         <span aria-live="polite" className="grid text-center">
@@ -83,7 +85,7 @@ export const More = ({
       href={siteHref(href)}
     >
       {children}
-      <ArrowUpRightIcon aria-hidden className="size-4" />
+      <ArrowUpRightIcon aria-hidden className="size-4" weight="duotone" />
     </a>
   )
 }

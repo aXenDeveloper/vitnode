@@ -1,5 +1,10 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import {
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { zodContentPublicPerson } from "@vitnode/api/content/public-person";
 import { cn } from "cn";
@@ -33,9 +38,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserFormat } from "@/components/user-format";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
 
 import { contentCommentAuthorName } from "./author";
 import { useContentCommentsContext } from "./root";
@@ -156,14 +158,14 @@ const HistoryLoadError = ({
     <Empty className="p-6" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <ClockCounterClockwiseIcon aria-hidden="true" />
+          <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t(`${copy}.title`)}</EmptyTitle>
         <EmptyDescription>{t(`${copy}.desc`)}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
-          <ArrowClockwiseIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("retry")}
         </Button>
       </EmptyContent>
@@ -392,7 +394,11 @@ export const ContentCommentEditHistory = ({
           }
         >
           {t("trigger")}
-          <CaretDownIcon aria-hidden="true" className="size-3.5" />
+          <CaretDownIcon
+            aria-hidden="true"
+            className="size-3.5"
+            weight="duotone"
+          />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80 gap-0 p-0 sm:w-96">
           <p className="text-muted-foreground border-b px-4 py-2.5 text-sm">

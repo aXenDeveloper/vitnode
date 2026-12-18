@@ -1,3 +1,11 @@
+import {
+  CalendarIcon,
+  GlobeIcon,
+  HardDrivesIcon,
+  HashIcon,
+  PlugIcon,
+  UserIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
@@ -7,12 +15,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CalendarIcon } from "@/icons/calendar";
-import { GlobeIcon } from "@/icons/globe";
-import { HardDrivesIcon } from "@/icons/hard-drives";
-import { HashIcon } from "@/icons/hash";
-import { PlugIcon } from "@/icons/plug";
-import { UserIcon } from "@/icons/user";
 
 import type { DebugLogRow } from "../../../debug-query";
 
@@ -39,7 +41,7 @@ export const ContentMoreActionSystemLogs = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <HashIcon className="size-4" />
+            <HashIcon aria-hidden className="size-4" weight="duotone" />
             {t("log_overview.title")}
           </CardTitle>
         </CardHeader>
@@ -77,7 +79,7 @@ export const ContentMoreActionSystemLogs = ({
                 className="text-muted-foreground flex items-center gap-1 text-xs font-medium"
                 htmlFor="created-at"
               >
-                <CalendarIcon className="size-3" />
+                <CalendarIcon aria-hidden className="size-3" weight="duotone" />
                 {t("log_overview.created_at")}
               </Label>
               <div className="text-sm" id="created-at">
@@ -89,7 +91,7 @@ export const ContentMoreActionSystemLogs = ({
                 className="text-muted-foreground flex items-center gap-1 text-xs font-medium"
                 htmlFor="plugin-id"
               >
-                <PlugIcon className="size-3" />
+                <PlugIcon aria-hidden className="size-3" weight="duotone" />
                 {t("log_overview.plugin")}
               </Label>
               <Input id="plugin-id" readOnly value={pluginId} />
@@ -100,7 +102,7 @@ export const ContentMoreActionSystemLogs = ({
                   className="text-muted-foreground flex items-center gap-1 text-xs font-medium"
                   htmlFor="user-link"
                 >
-                  <UserIcon className="size-3" />
+                  <UserIcon aria-hidden className="size-3" weight="duotone" />
                   {t("log_overview.user")}
                 </Label>
                 <Link
@@ -119,7 +121,7 @@ export const ContentMoreActionSystemLogs = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <GlobeIcon className="size-4" />
+            <GlobeIcon aria-hidden className="size-4" weight="duotone" />
             {t("request_information.title")}
           </CardTitle>
         </CardHeader>
@@ -185,7 +187,7 @@ export const ContentMoreActionSystemLogs = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <HardDrivesIcon className="size-4" />
+            <HardDrivesIcon aria-hidden className="size-4" weight="duotone" />
             {t("log_content.title")}
           </CardTitle>
         </CardHeader>

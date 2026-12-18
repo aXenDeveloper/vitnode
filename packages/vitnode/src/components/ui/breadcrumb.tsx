@@ -1,11 +1,9 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { CaretRightIcon, DotsThreeIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
-
-import { CaretRightIcon } from "@/icons/caret-right";
-import { DotsThreeIcon } from "@/icons/dots-three";
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   return (
@@ -91,7 +89,13 @@ function BreadcrumbSeparator({
       role="presentation"
       {...props}
     >
-      {children ?? <CaretRightIcon className="rtl:rotate-180" />}
+      {children ?? (
+        <CaretRightIcon
+          aria-hidden
+          className="rtl:rotate-180"
+          weight="duotone"
+        />
+      )}
     </li>
   );
 }
@@ -111,7 +115,7 @@ function BreadcrumbEllipsis({
       data-slot="breadcrumb-ellipsis"
       {...props}
     >
-      <DotsThreeIcon aria-hidden="true" />
+      <DotsThreeIcon aria-hidden="true" weight="duotone" />
       <span className="sr-only">{t("more_navigation")}</span>
     </span>
   );

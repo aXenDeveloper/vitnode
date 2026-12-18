@@ -1,5 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { CheckIcon, PaperPlaneRightIcon } from "@phosphor-icons/react/ssr";
 import {
   emptyRichTextDocument,
   isRichTextEmpty,
@@ -18,8 +19,6 @@ import {
 import { AutoFormEditor } from "@/components/form/fields/editor";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { CheckIcon } from "@/icons/check";
-import { PaperPlaneRightIcon } from "@/icons/paper-plane-right";
 
 import type { ContentCommentWriteOutcome } from "./thread";
 import type { ContentCommentEditable } from "./use-content-comments";
@@ -185,9 +184,9 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
           {unavailable ? null : (
             <AutoFormSubmitButton>
               {props.mode === "edit" ? (
-                <CheckIcon aria-hidden="true" />
+                <CheckIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <PaperPlaneRightIcon aria-hidden="true" />
+                <PaperPlaneRightIcon aria-hidden="true" weight="duotone" />
               )}
               {props.mode === "edit" ? t("form.save") : t("form.submit")}
             </AutoFormSubmitButton>

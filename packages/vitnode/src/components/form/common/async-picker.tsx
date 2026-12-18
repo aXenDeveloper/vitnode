@@ -1,3 +1,4 @@
+import { CaretUpDownIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
@@ -18,7 +19,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
-import { CaretUpDownIcon } from "@/icons/caret-up-down";
 
 /** Anything this picker can offer: an identity and whatever renders it. */
 export interface AsyncPickerOption {
@@ -100,7 +100,11 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
         }
       >
         {trigger}
-        <CaretUpDownIcon className="ms-auto opacity-50" />
+        <CaretUpDownIcon
+          aria-hidden
+          className="ms-auto opacity-50"
+          weight="duotone"
+        />
       </PopoverTrigger>
 
       <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">

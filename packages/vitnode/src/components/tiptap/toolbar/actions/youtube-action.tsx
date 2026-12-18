@@ -1,3 +1,4 @@
+import { PlayCircleIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,7 +10,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { PlayCircleIcon } from "@/icons/play-circle";
 
 const YoutubeForm = React.lazy(async () =>
   import("./youtube/youtube-form").then(module => ({
@@ -31,7 +31,7 @@ export const YoutubeDialog = ({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <PlayCircleIcon className="size-5" />
+            <PlayCircleIcon aria-hidden className="size-5" weight="duotone" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

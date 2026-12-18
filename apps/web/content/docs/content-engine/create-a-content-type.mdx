@@ -153,14 +153,19 @@ The routes live under `/api/newsroom/admin/content/article` and answer only staf
 Create `src/admin/nav.tsx` with the sidebar link:
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx"
-import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
+import { NewspaperIcon } from "@phosphor-icons/react/ssr";
 
 import { articleContentType } from "@/content/article";
 import { manifest } from "@/manifest.gen";
 
 export const adminNav = {
   pluginId: manifest.id,
-  contentTypes: [{ definition: articleContentType, icon: <NewspaperIcon /> }],
+  contentTypes: [
+    {
+      definition: articleContentType,
+      icon: <NewspaperIcon aria-hidden weight="duotone" />,
+    },
+  ],
 };
 ```
 

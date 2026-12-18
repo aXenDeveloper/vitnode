@@ -1,3 +1,4 @@
+import { PlayIcon } from "@phosphor-icons/react/ssr";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { useActionState } from "react";
 import { toast } from "sonner";
@@ -6,7 +7,6 @@ import { useTranslations } from "use-intl";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { PlayIcon } from "@/icons/play";
 
 import type { RunCron } from "./run-cron";
 
@@ -49,7 +49,7 @@ export const RunActionCronTable = ({
           type="submit"
           variant="ghost"
         >
-          <PlayIcon />
+          <PlayIcon aria-hidden weight="duotone" />
         </Button>
       </TooltipWithContent>
     </form>

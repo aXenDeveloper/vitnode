@@ -28,7 +28,7 @@ export const NotificationAvatar = ({
           size === 40 ? "size-10" : "size-9",
         )}
       >
-        {createElement(typeIcon, { className: "size-4" })}
+        {createElement(typeIcon, { weight: "duotone", className: "size-4" })}
       </span>
     );
   }
@@ -42,7 +42,7 @@ export const NotificationAvatar = ({
           surface === "popover" ? "ring-popover" : "ring-background",
         )}
       >
-        {createElement(typeIcon, { className: "size-2.5" })}
+        {createElement(typeIcon, { weight: "duotone", className: "size-2.5" })}
       </span>
     </span>
   );

@@ -1,3 +1,8 @@
+import {
+  IdentificationCardIcon,
+  PencilIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
@@ -14,9 +19,6 @@ import {
   FrameTitle,
 } from "@/components/ui/frame";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { IdentificationCardIcon } from "@/icons/identification-card";
-import { PencilIcon } from "@/icons/pencil";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 import { timeZoneLabel } from "@/views/auth/settings/overview/time-zone-update";
 
 import type { UpdateAdminUser } from "./user-fields-content";
@@ -63,7 +65,7 @@ export const DetailFrame = ({
   children: React.ReactNode;
   contentClassName?: string;
   description?: React.ReactNode;
-  icon: React.ElementType<{ className?: string }>;
+  icon: React.ElementType<{ className?: string; weight?: "duotone" }>;
   title: React.ReactNode;
 }) => {
   const titleId = React.useId();
@@ -76,7 +78,11 @@ export const DetailFrame = ({
           id={titleId}
           render={<h2 />}
         >
-          <Icon className="text-muted-foreground size-4 shrink-0" />
+          <Icon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+            weight="duotone"
+          />
           {title}
         </FrameTitle>
         {description ? (
@@ -107,7 +113,7 @@ const EditGroupDialog = ({
       <DialogTrigger
         render={<Button aria-label={label} size="icon-sm" variant="ghost" />}
       >
-        <PencilIcon />
+        <PencilIcon aria-hidden weight="duotone" />
       </DialogTrigger>
     </TooltipWithContent>
     <EditSheetContent description={description} title={title}>

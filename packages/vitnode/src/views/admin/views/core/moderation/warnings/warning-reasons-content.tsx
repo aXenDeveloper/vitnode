@@ -1,3 +1,4 @@
+import { PencilIcon, PlusIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -17,9 +18,6 @@ import {
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { PencilIcon } from "@/icons/pencil";
-import { PlusIcon } from "@/icons/plus";
-import { WarningIcon } from "@/icons/warning";
 import { resolveReasonText } from "@/views/moderation/report-reasons-query";
 import { WarningDuration } from "@/views/moderation/warnings/warning-format";
 
@@ -60,7 +58,7 @@ export const CreateWarningReasonButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" weight="duotone" />
       {t("create")}
     </Button>
   );
@@ -163,7 +161,7 @@ export const WarningReasonsContent = ({
                       size="icon"
                       variant="ghost"
                     >
-                      <PencilIcon aria-hidden="true" />
+                      <PencilIcon aria-hidden="true" weight="duotone" />
                     </Button>
                   </TooltipWithContent>
                 ) : null;
@@ -175,7 +173,7 @@ export const WarningReasonsContent = ({
           ]}
           customNoResults={{
             description: t("empty_desc"),
-            icon: <WarningIcon />,
+            icon: <WarningIcon aria-hidden weight="duotone" />,
             title: t("empty_title"),
           }}
           edges={reasons}

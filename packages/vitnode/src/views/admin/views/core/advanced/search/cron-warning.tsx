@@ -1,3 +1,4 @@
+import { XIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -8,7 +9,6 @@ import {
   AlertTitle,
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { XIcon } from "@/icons/x";
 import { DOCS_URLS } from "@/lib/docs-links";
 
 export const CronWarning = () => {
@@ -39,7 +39,7 @@ export const CronWarning = () => {
           size="icon"
           variant="ghost"
         >
-          <XIcon />
+          <XIcon aria-hidden weight="duotone" />
         </Button>
       </AlertAction>
     </Alert>

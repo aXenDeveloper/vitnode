@@ -1,4 +1,4 @@
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { PluginSlug } from '@/site/plugins/slugs'

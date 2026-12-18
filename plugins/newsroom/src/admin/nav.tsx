@@ -1,15 +1,17 @@
 import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
-import { CalendarDotsIcon } from "@vitnode/core/icons/calendar-dots";
-import { ChatTextIcon } from "@vitnode/core/icons/chat-text";
-import { EnvelopeIcon } from "@vitnode/core/icons/envelope";
-import { FolderIcon } from "@vitnode/core/icons/folder";
-import { LayoutIcon } from "@vitnode/core/icons/layout";
-import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
-import { NotePencilIcon } from "@vitnode/core/icons/note-pencil";
-import { SparkleIcon } from "@vitnode/core/icons/sparkle";
-import { TagIcon } from "@vitnode/core/icons/tag";
-import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
+import {
+  CalendarDotsIcon,
+  ChatTextIcon,
+  EnvelopeIcon,
+  FolderIcon,
+  LayoutIcon,
+  NewspaperIcon,
+  NotePencilIcon,
+  SparkleIcon,
+  TagIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 
 import { articleContentType } from "@/content/article";
 import { categoryContentType } from "@/content/category";
@@ -27,48 +29,48 @@ export const adminNav = {
   containers: [
     {
       definition: deskContainers,
-      icon: <TreeStructureIcon aria-hidden />,
+      icon: <TreeStructureIcon aria-hidden weight="duotone" />,
     },
   ],
   contentTypes: [
     {
       definition: articleContentType,
-      icon: <NewspaperIcon aria-hidden />,
+      icon: <NewspaperIcon aria-hidden weight="duotone" />,
     },
     {
       definition: categoryContentType,
-      icon: <FolderIcon aria-hidden />,
+      icon: <FolderIcon aria-hidden weight="duotone" />,
     },
     {
       definition: commentContentType,
-      icon: <ChatTextIcon aria-hidden />,
+      icon: <ChatTextIcon aria-hidden weight="duotone" />,
     },
     {
       definition: storyContentType,
-      icon: <NotePencilIcon aria-hidden />,
+      icon: <NotePencilIcon aria-hidden weight="duotone" />,
     },
     {
       definition: tagContentType,
-      icon: <TagIcon aria-hidden />,
+      icon: <TagIcon aria-hidden weight="duotone" />,
     },
     {
       definition: eventContentType,
-      icon: <CalendarDotsIcon aria-hidden />,
+      icon: <CalendarDotsIcon aria-hidden weight="duotone" />,
     },
     {
       definition: pageContentType,
-      icon: <LayoutIcon aria-hidden />,
+      icon: <LayoutIcon aria-hidden weight="duotone" />,
     },
     {
       definition: letterContentType,
-      icon: <EnvelopeIcon aria-hidden />,
+      icon: <EnvelopeIcon aria-hidden weight="duotone" />,
     },
   ],
   admin: {
     nav: [
       {
         href: "/admin/newsroom",
-        icon: <SparkleIcon aria-hidden />,
+        icon: <SparkleIcon aria-hidden weight="duotone" />,
         id: "overview",
       },
     ],

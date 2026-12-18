@@ -1,6 +1,6 @@
+import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { MotionFeatures } from "@vitnode/core/components/motion-features";
-import { ArrowUpRightIcon } from "@vitnode/core/icons/arrow-up-right";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { AnimatePresence, useReducedMotion } from "motion/react";
@@ -213,6 +213,7 @@ export const TopicSimilarDropdown = ({
                         <ArrowUpRightIcon
                           aria-hidden="true"
                           className="text-muted-foreground mt-1 size-4 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                          weight="duotone"
                         />
                         <span className="sr-only">{t("new_tab")}</span>
                       </HrefLink>

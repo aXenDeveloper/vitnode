@@ -1,5 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { FlagIcon, SignInIcon } from "@phosphor-icons/react/ssr";
 import { Link, useRouterState } from "@tanstack/react-router";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -9,8 +10,6 @@ import type { ReportPreview } from "@/views/moderation/report/report-dialog-cont
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FlagIcon } from "@/icons/flag";
-import { SignInIcon } from "@/icons/sign-in";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 import { ReasonSkeleton } from "@/views/moderation/report/reason-skeleton";
 
@@ -118,7 +117,7 @@ const ReportDialogInner = ({
               search={{ returnTo }}
               to={LOGIN_PATH}
             >
-              <SignInIcon aria-hidden />
+              <SignInIcon aria-hidden weight="duotone" />
               {t("sign_in")}
             </Link>
           </ModerationDialogCard>
@@ -149,7 +148,7 @@ const ReportButtonInner = ({
         size="sm"
         variant="ghost"
       >
-        <FlagIcon aria-hidden />
+        <FlagIcon aria-hidden weight="duotone" />
         {t("button")}
       </Button>
 

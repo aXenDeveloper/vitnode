@@ -9,6 +9,7 @@ icon: Flag
 ## Usage
 
 ```ts
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import {
   Marker,
   MarkerContent,
@@ -19,7 +20,7 @@ import {
 ```tsx
 <Marker>
   <MarkerIcon>
-    <Search />
+    <MagnifyingGlassIcon aria-hidden weight="duotone" />
   </MarkerIcon>
   <MarkerContent>Explored 4 files</MarkerContent>
 </Marker>
@@ -51,9 +52,11 @@ Set `tone` when the note carries good or bad news. Colors match `Alert` and
 `Badge`, mixed toward the foreground to stay readable in both themes.
 
 ```tsx
+import { CheckCircleIcon } from '@phosphor-icons/react/ssr'
+
 <Marker tone="success">
   <MarkerIcon>
-    <CircleCheck />
+    <CheckCircleIcon aria-hidden weight="duotone" />
   </MarkerIcon>
   <MarkerContent>Build passed</MarkerContent>
 </Marker>

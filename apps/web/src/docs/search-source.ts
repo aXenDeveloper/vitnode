@@ -3,7 +3,7 @@ import type {
   SearchSourceItem,
 } from '@vitnode/core/tanstack/search'
 
-import { BookOpenIcon } from '@vitnode/core/icons/book-open'
+import { BookOpenIcon } from '@phosphor-icons/react/ssr'
 
 import type { DocsSearchResult } from './search-pages'
 

@@ -1,4 +1,9 @@
 import {
+  MagnifyingGlassIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useInfiniteQuery,
   useQuery,
@@ -25,9 +30,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
-import { XIcon } from "@/icons/x";
 
 import type { SearchFeedVariant } from "./search-feed-content";
 import type {
@@ -103,7 +105,7 @@ const SearchField = ({
   return (
     <InputGroup className="h-14 rounded-2xl shadow-sm">
       <InputGroupAddon className="ps-4">
-        <MagnifyingGlassIcon className="size-5" />
+        <MagnifyingGlassIcon aria-hidden className="size-5" weight="duotone" />
       </InputGroupAddon>
       <InputGroupInput
         aria-label={t("placeholder")}
@@ -126,7 +128,7 @@ const SearchField = ({
             }}
             type="button"
           >
-            <XIcon className="size-4" />
+            <XIcon aria-hidden className="size-4" weight="duotone" />
           </button>
         ) : (
           <Kbd className="max-sm:hidden">/</Kbd>
@@ -228,7 +230,7 @@ export const SearchControlsContent = ({
           <div className="lg:hidden">
             <Sheet>
               <SheetTrigger render={<Button variant="outline" />}>
-                <SlidersHorizontalIcon />
+                <SlidersHorizontalIcon aria-hidden weight="duotone" />
                 {t("filters.title")}
                 {active > 0 && (
                   <span className="bg-foreground text-background flex size-5 items-center justify-center rounded-full text-xs tabular-nums">

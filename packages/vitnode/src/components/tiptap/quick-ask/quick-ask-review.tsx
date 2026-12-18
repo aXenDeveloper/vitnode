@@ -1,5 +1,11 @@
 import type { Editor } from "@tiptap/react";
 
+import {
+  ArrowsClockwiseIcon,
+  ArrowUUpLeftIcon,
+  CheckIcon,
+  SquareIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -8,10 +14,6 @@ import type { AiAssistScope } from "@/lib/ai/stream-client";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { ArrowUUpLeftIcon } from "@/icons/arrow-u-up-left";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { CheckIcon } from "@/icons/check";
-import { SquareIcon } from "@/icons/square";
 import { sendAiFeedback } from "@/lib/ai/assist-client";
 
 import type { QuickAskRequest, useQuickAskRun } from "./quick-ask-actions";
@@ -208,7 +210,7 @@ export const QuickAskStreamingRow = ({
         type="button"
         variant="ghost"
       >
-        <SquareIcon aria-hidden="true" />
+        <SquareIcon aria-hidden="true" weight="duotone" />
       </Button>
     </div>
   );
@@ -270,15 +272,15 @@ export const QuickAskReviewBar = ({
         type="button"
         variant="ghost"
       >
-        <ArrowsClockwiseIcon aria-hidden="true" />
+        <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
         {t("retry")}
       </Button>
       <Button onClick={review.undo} size="sm" type="button" variant="ghost">
-        <ArrowUUpLeftIcon aria-hidden="true" />
+        <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
         {t("undo")}
       </Button>
       <Button autoFocus onClick={review.done} size="sm" type="button">
-        <CheckIcon aria-hidden="true" />
+        <CheckIcon aria-hidden="true" weight="duotone" />
         {t("done")}
       </Button>
     </div>

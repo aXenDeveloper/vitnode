@@ -1,6 +1,7 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentSchedule } from "@vitnode/api/content/schedules";
 
+import { CalendarDotsIcon, CheckIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentScheduleTimingError } from "@vitnode/api/content/schedules";
 import React from "react";
@@ -18,9 +19,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
-import { CheckIcon } from "@/icons/check";
-import { XIcon } from "@/icons/x";
 
 import { contentErrorKey } from "../../lib/mutation-feedback";
 import { contentSchedulesQueryOptions } from "../editorial-query";
@@ -95,13 +93,14 @@ const ScheduleRow = ({
           type="button"
           variant="ghost"
         >
-          <XIcon className="size-4" />
+          <XIcon aria-hidden className="size-4" weight="duotone" />
           {t("cancel")}
         </Button>
       ) : (
         <CheckIcon
           aria-hidden
           className="text-muted-foreground ml-auto size-4"
+          weight="duotone"
         />
       )}
     </li>
@@ -280,7 +279,11 @@ export const SchedulePanel = ({
       />
 
       <p className="text-muted-foreground flex items-start gap-2 text-xs leading-relaxed">
-        <CalendarDotsIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <CalendarDotsIcon
+          aria-hidden
+          className="mt-0.5 size-3.5 shrink-0"
+          weight="duotone"
+        />
         {t("precision")}
       </p>
     </div>

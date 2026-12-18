@@ -1,5 +1,13 @@
 import type { PersonalInformationFields } from "@vitnode/api/lib/user-personal-information";
 
+import {
+  ArrowUpRightIcon,
+  AtIcon,
+  CalendarDotsIcon,
+  EnvelopeIcon,
+  ShieldIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { displayNameOf } from "@vitnode/api/lib/user-personal-information";
 import { useFormatter, useTranslations } from "use-intl";
@@ -17,12 +25,6 @@ import {
   FrameTitle,
 } from "@/components/ui/frame";
 import { userProfileHref } from "@/components/user-profile-href";
-import { ArrowUpRightIcon } from "@/icons/arrow-up-right";
-import { AtIcon } from "@/icons/at";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { ShieldIcon } from "@/icons/shield";
-import { UsersIcon } from "@/icons/users";
 import { SelfUserImageDialog } from "@/views/profile/images/self-image-dialog";
 
 import type { UpdatePersonalInformation } from "./personal-update";
@@ -105,6 +107,7 @@ export const OverviewSettingsContent = ({
                       <ArrowUpRightIcon
                         aria-hidden
                         className="text-muted-foreground inline size-4 align-middle"
+                        weight="duotone"
                       />
                     </Link>
                     <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">

@@ -1,9 +1,8 @@
 import type React from "react";
 
+import { MagnifyingGlassMinusIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { AnimatePresence } from "motion/react";
-
-import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
 
 import type {
   ColumnDef,
@@ -172,7 +171,9 @@ export const EmptyBodyDataTable = ({
         >
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              {customNoResults?.icon ?? <MagnifyingGlassMinusIcon />}
+              {customNoResults?.icon ?? (
+                <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
+              )}
             </EmptyMedia>
             <NoResultsDataTable
               description={customNoResults?.description}

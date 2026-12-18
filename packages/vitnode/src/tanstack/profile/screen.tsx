@@ -1,6 +1,15 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
 import {
+  ArrowClockwiseIcon,
+  BooksIcon,
+  ClockCounterClockwiseIcon,
+  LockIcon,
+  ProhibitIcon,
+  UserCheckIcon,
+  UserGearIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   useQuery,
   useQueryClient,
   useQueryErrorResetBoundary,
@@ -34,13 +43,6 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { UserPresenceStatus } from "@/components/user-presence-status";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { BooksIcon } from "@/icons/books";
-import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
-import { LockIcon } from "@/icons/lock";
-import { ProhibitIcon } from "@/icons/prohibit";
-import { UserCheckIcon } from "@/icons/user-check";
-import { UserGearIcon } from "@/icons/user-gear";
 import { PROFILE_TIMELINE_TAB } from "@/lib/profile-menu";
 import { userBlockStatusQueryOptions } from "@/views/blocks/blocks-query";
 import {
@@ -104,7 +106,7 @@ const EditProfileAction = ({
       className={cn(buttonVariants({ size, variant: "outline" }))}
       to={USER_HEADER_HREF.settings}
     >
-      <UserGearIcon aria-hidden="true" />
+      <UserGearIcon aria-hidden="true" weight="duotone" />
       {t("editProfile")}
     </Link>
   );
@@ -177,7 +179,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <ClockCounterClockwiseIcon aria-hidden="true" />
+          <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t("title")}</EmptyTitle>
         <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -190,7 +192,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
           }}
           variant="outline"
         >
-          <ArrowClockwiseIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {tErrors("try_again")}
         </Button>
       </EmptyContent>
@@ -233,14 +235,14 @@ const ShowAllContentButton = ({ onBrowse }: { onBrowse: () => void }) => {
         size="icon"
         variant="outline"
       >
-        <BooksIcon aria-hidden="true" />
+        <BooksIcon aria-hidden="true" weight="duotone" />
       </Button>
       <Button
         className="hidden lg:inline-flex"
         onClick={onBrowse}
         variant="ghost"
       >
-        <BooksIcon aria-hidden="true" />
+        <BooksIcon aria-hidden="true" weight="duotone" />
         {t("show_all_content")}
       </Button>
     </>
@@ -303,7 +305,7 @@ const ProfileTabs = ({
       <div className="-m-1 min-w-0 overflow-x-auto p-1">
         <TabsList aria-label={t("tabs")} className="shrink-0">
           <TabsTrigger value={PROFILE_TIMELINE_TAB}>
-            <ClockCounterClockwiseIcon aria-hidden="true" />
+            <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("timeline")}
           </TabsTrigger>
           {tabs.map(({ definition }) => {
@@ -311,7 +313,7 @@ const ProfileTabs = ({
 
             return (
               <TabsTrigger key={definition.id} value={definition.id}>
-                {Icon ? <Icon aria-hidden /> : null}
+                {Icon ? <Icon aria-hidden weight="duotone" /> : null}
                 <ProfileTabTitle title={definition.title} />
               </TabsTrigger>
             );
@@ -365,6 +367,7 @@ const NoticeRow = ({
           "size-10",
           tone === "destructive" ? "text-destructive" : "text-muted-foreground",
         )}
+        weight="duotone"
       />
       <div className="flex flex-col gap-1">
         <h2 className="text-2xl font-semibold tracking-tight text-balance wrap-anywhere">
@@ -424,7 +427,7 @@ const YouBlockedNotice = ({
           }
         }}
       >
-        <UserCheckIcon aria-hidden="true" />
+        <UserCheckIcon aria-hidden="true" weight="duotone" />
         {t("unblock")}
       </Button>
     </NoticeRow>

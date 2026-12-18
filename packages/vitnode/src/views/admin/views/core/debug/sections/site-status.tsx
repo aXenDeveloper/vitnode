@@ -1,5 +1,11 @@
 import type { SiteStatusUpdate } from "@vitnode/api/lib/site-status";
 
+import {
+  CheckCircleIcon,
+  FloppyDiskIcon,
+  ToggleLeftIcon,
+  ToggleRightIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import {
   isRichTextDocument,
@@ -30,10 +36,6 @@ import {
   FrameTitle,
 } from "@/components/ui/frame";
 import { ValueSwap } from "@/components/ui/value-swap";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
-import { ToggleLeftIcon } from "@/icons/toggle-left";
-import { ToggleRightIcon } from "@/icons/toggle-right";
 import { getVitNodeConfig } from "@/vitnode.config";
 
 const SITE_STATUS_ANCHOR = "site-status";
@@ -108,8 +110,16 @@ const StatusIcon = ({ offline }: { offline: boolean }) => {
         offline ? "bg-warn/10 text-warn" : "bg-success/10 text-success",
       )}
     >
-      <CheckCircleIcon className={cn(icon, offline ? hidden : shown)} />
-      <ToggleLeftIcon className={cn(icon, offline ? shown : hidden)} />
+      <CheckCircleIcon
+        aria-hidden
+        className={cn(icon, offline ? hidden : shown)}
+        weight="duotone"
+      />
+      <ToggleLeftIcon
+        aria-hidden
+        className={cn(icon, offline ? shown : hidden)}
+        weight="duotone"
+      />
     </span>
   );
 };
@@ -171,7 +181,7 @@ const SubmitButton = ({ data }: { data: AdminSiteStatus }) => {
       type="submit"
       variant={action === "turn_off" ? "destructive" : "default"}
     >
-      <Icon aria-hidden="true" />
+      <Icon aria-hidden="true" weight="duotone" />
       <ValueSwap swapKey={action}>{t(action)}</ValueSwap>
     </Button>
   );

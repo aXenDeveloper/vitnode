@@ -1,6 +1,5 @@
+import { FileIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
-
-import { FileIcon } from "@/icons/file";
 
 export const FilePreview = ({
   mimeType,
@@ -17,7 +16,7 @@ export const FilePreview = ({
   if (!isImage) {
     return (
       <div className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-md">
-        <FileIcon className="size-4" />
+        <FileIcon aria-hidden className="size-4" weight="duotone" />
       </div>
     );
   }

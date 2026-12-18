@@ -1,3 +1,4 @@
+import { DotsSixVerticalIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
 import {
   sanitizeRichTextAlign,
@@ -11,8 +12,6 @@ import { useTranslations } from "use-intl";
 import { DeletedUpload } from "@/components/rich-text/deleted-upload";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
-import { TrashIcon } from "@/icons/trash";
 
 import { editorUploadPreview, finishedEditorUpload } from "../uploads/flow";
 
@@ -100,6 +99,7 @@ export const EditorVideoNodeView = ({
           <DotsSixVerticalIcon
             aria-hidden="true"
             className="size-3.5 shrink-0"
+            weight="duotone"
           />
           <span className="min-w-0 flex-1 truncate">
             {isUploading
@@ -116,7 +116,7 @@ export const EditorVideoNodeView = ({
               size="icon-sm"
               variant="ghost"
             >
-              <TrashIcon aria-hidden="true" />
+              <TrashIcon aria-hidden="true" weight="duotone" />
             </Button>
           )}
         </figcaption>

@@ -1,3 +1,11 @@
+import {
+  ArrowSquareOutIcon,
+  CaretUpDownIcon,
+  PencilIcon,
+  PlusIcon,
+  ShieldIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import React from "react";
@@ -48,12 +56,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { CaretUpDownIcon } from "@/icons/caret-up-down";
-import { PencilIcon } from "@/icons/pencil";
-import { PlusIcon } from "@/icons/plus";
-import { ShieldIcon } from "@/icons/shield";
-import { TrashIcon } from "@/icons/trash";
 import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import type {
@@ -165,7 +167,11 @@ const MoveRolePicker = ({
         ) : (
           <span className="text-muted-foreground">{tRole("selectRole")}</span>
         )}
-        <CaretUpDownIcon className="ms-auto opacity-50" />
+        <CaretUpDownIcon
+          aria-hidden
+          className="ms-auto opacity-50"
+          weight="duotone"
+        />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">
         <Command shouldFilter={false}>
@@ -273,7 +279,7 @@ const DeleteRoleAction = ({
             <Button aria-label={t("title")} size="icon" variant="destructive" />
           }
         >
-          <TrashIcon />
+          <TrashIcon aria-hidden weight="duotone" />
         </AlertDialogTrigger>
       </TooltipWithContent>
 
@@ -290,7 +296,7 @@ const DeleteRoleAction = ({
               type="button"
               variant="destructive"
             >
-              <TrashIcon aria-hidden />
+              <TrashIcon aria-hidden weight="duotone" />
               {t("confirm")}
             </Button>
           </AlertDialogFooter>
@@ -299,7 +305,7 @@ const DeleteRoleAction = ({
       >
         <AlertDialogHeader>
           <AlertDialogMedia aria-hidden className="text-destructive">
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -347,7 +353,7 @@ const EditRoleAction = ({
             <Button aria-label={t("title")} size="icon" variant="ghost" />
           }
         >
-          <PencilIcon />
+          <PencilIcon aria-hidden weight="duotone" />
         </DialogTrigger>
       </TooltipWithContent>
 
@@ -440,7 +446,7 @@ export const CreateRoleAction = ({
   return (
     <Dialog>
       <DialogTrigger render={<Button />}>
-        <PlusIcon />
+        <PlusIcon aria-hidden weight="duotone" />
         {t("title")}
       </DialogTrigger>
 
@@ -493,7 +499,12 @@ export const RolesAdminTableContent = ({
                   className="text-primary inline-flex items-center gap-2"
                   to={`/admin/core/users?roleId=${row.id}`}
                 >
-                  {row.usersCount} <ArrowSquareOutIcon className="size-4" />
+                  {row.usersCount}{" "}
+                  <ArrowSquareOutIcon
+                    aria-hidden
+                    className="size-4"
+                    weight="duotone"
+                  />
                 </Link>
               </TooltipWithContent>
             );
@@ -524,7 +535,7 @@ export const RolesAdminTableContent = ({
       ]}
       customNoResults={{
         description: t("noResults.description"),
-        icon: <ShieldIcon />,
+        icon: <ShieldIcon aria-hidden weight="duotone" />,
         title: t("noResults.title"),
       }}
       edges={data.edges}

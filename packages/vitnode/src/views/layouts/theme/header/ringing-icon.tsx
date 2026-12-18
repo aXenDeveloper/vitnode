@@ -1,14 +1,14 @@
+import { BellIcon } from "@phosphor-icons/react/ssr";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 
 import { MotionFeatures } from "@/components/motion-features";
-import { data as bell, BellIcon } from "@/icons/bell";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const SWING = [0, 18, -14, 10, -6, 3, 0];
 // The clapper lags the swing and knocks each side of the bell.
-const CLAPPER = [0, -26, 23, -15, 8, 0];
+const CLAPPER = ["0%", "-10%", "9%", "-6%", "3%", "0%"];
 const RING = { duration: 0.8, ease: EASE_OUT };
 const WAVE_TIMES = [0, 0.35, 1];
 const WAVES = [
@@ -95,28 +95,32 @@ export const RingingIcon = ({
  */
 export const RingingBellIcon = ({ className }: { className?: string }) => {
   const rings = React.use(RingContext);
-  if (!rings) return <BellIcon className={className} />;
+  if (!rings)
+    return <BellIcon aria-hidden className={className} weight="duotone" />;
 
   // The Duotone bell and clapper share a path and meet at y=200.
   return (
-    <svg
-      aria-hidden
-      className={className}
-      fill="currentColor"
-      height="24"
-      viewBox="0 0 256 256"
-      width="24"
-    >
-      <path d={bell.node[0]} opacity={0.2} />
-      <path d={bell.node[1]} style={{ clipPath: "inset(0 0 21.875% 0)" }} />
-      <m.path
-        animate={{ x: CLAPPER }}
-        d={bell.node[1]}
-        initial={{ x: 0 }}
-        key={rings}
-        style={{ clipPath: "inset(78.125% 0 0)" }}
-        transition={RING}
+    <span className="relative inline-flex">
+      <BellIcon
+        aria-hidden
+        className={className}
+        style={{ clipPath: "inset(0 0 21.875% 0)" }}
+        weight="duotone"
       />
-    </svg>
+      <m.span
+        animate={{ x: CLAPPER }}
+        className="absolute inset-0 inline-flex"
+        initial={{ x: "0%" }}
+        key={rings}
+        transition={RING}
+      >
+        <BellIcon
+          aria-hidden
+          className={className}
+          style={{ clipPath: "inset(78.125% 0 0)" }}
+          weight="duotone"
+        />
+      </m.span>
+    </span>
   );
 };

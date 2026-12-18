@@ -1,3 +1,4 @@
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { useActionState } from "react";
@@ -7,7 +8,6 @@ import { useTranslations } from "use-intl";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
 
 import type { CheckPluginUpdates } from "./plugin-updates-query";
 
@@ -85,7 +85,7 @@ export const CheckUpdatesButton = ({
   return (
     <form action={formAction}>
       <Button isLoading={isPending} type="submit" variant="outline">
-        <ArrowsClockwiseIcon aria-hidden />
+        <ArrowsClockwiseIcon aria-hidden weight="duotone" />
         <ActionSwapText value={retry ? "retry" : "check"}>
           {retry ? t("retry") : t("button")}
         </ActionSwapText>

@@ -1,6 +1,21 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
+import {
+  CalendarDotsIcon,
+  ClockCounterClockwiseIcon,
+  CopySimpleIcon,
+  DotsThreeIcon,
+  EyeIcon,
+  FileIcon,
+  FolderOpenIcon,
+  LinkIcon,
+  LockIcon,
+  PaperPlaneTiltIcon,
+  PencilIcon,
+  PulseIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -40,19 +55,6 @@ import {
   contentEditHref,
   contentPublicationTransition,
 } from "@/content/index";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
-import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
-import { CopySimpleIcon } from "@/icons/copy-simple";
-import { DotsThreeIcon } from "@/icons/dots-three";
-import { EyeIcon } from "@/icons/eye";
-import { FileIcon } from "@/icons/file";
-import { FolderOpenIcon } from "@/icons/folder-open";
-import { LinkIcon } from "@/icons/link";
-import { LockIcon } from "@/icons/lock";
-import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
-import { PencilIcon } from "@/icons/pencil";
-import { PulseIcon } from "@/icons/pulse";
-import { TrashIcon } from "@/icons/trash";
 import { ContentAccessDialog } from "@/views/admin/views/access/access-dialog";
 import { ContentDuplicateDialog } from "@/views/admin/views/content/actions/duplicate-dialog";
 import { ContentMoveDialog } from "@/views/admin/views/content/actions/move-dialog";
@@ -179,7 +181,7 @@ const PublishRowAction = ({
           description
         )
       }
-      icon={<Icon />}
+      icon={<Icon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         const result = await setContentPublication(queryClient, {
           action,
@@ -208,7 +210,7 @@ const PublishRowAction = ({
         render={
           <Button aria-label={label} size="icon" variant="ghost">
             <ActionSwapIcon value={action}>
-              <Icon className="size-4" />
+              <Icon aria-hidden className="size-4" weight="duotone" />
             </ActionSwapIcon>
           </Button>
         }
@@ -241,7 +243,7 @@ const EditRowAction = ({
 
   const button = (
     <Button aria-label={label} size="icon" variant="ghost">
-      <PencilIcon className="size-4" />
+      <PencilIcon aria-hidden className="size-4" weight="duotone" />
     </Button>
   );
 
@@ -257,7 +259,7 @@ const EditRowAction = ({
             size="icon"
             variant="ghost"
           >
-            <PencilIcon className="size-4" />
+            <PencilIcon aria-hidden className="size-4" weight="duotone" />
           </Button>
         }
       />
@@ -288,15 +290,15 @@ const ACTION_ICONS: Record<
   Exclude<ContentRowActionId, "visibility">,
   React.ReactNode
 > = {
-  access: <LockIcon />,
-  activity: <PulseIcon />,
-  delete: <TrashIcon />,
-  delivery: <LinkIcon />,
-  duplicate: <CopySimpleIcon />,
-  history: <ClockCounterClockwiseIcon />,
-  move: <FolderOpenIcon />,
-  preview: <EyeIcon />,
-  schedule: <CalendarDotsIcon />,
+  access: <LockIcon aria-hidden weight="duotone" />,
+  activity: <PulseIcon aria-hidden weight="duotone" />,
+  delete: <TrashIcon aria-hidden weight="duotone" />,
+  delivery: <LinkIcon aria-hidden weight="duotone" />,
+  duplicate: <CopySimpleIcon aria-hidden weight="duotone" />,
+  history: <ClockCounterClockwiseIcon aria-hidden weight="duotone" />,
+  move: <FolderOpenIcon aria-hidden weight="duotone" />,
+  preview: <EyeIcon aria-hidden weight="duotone" />,
+  schedule: <CalendarDotsIcon aria-hidden weight="duotone" />,
 };
 
 interface ContentRowPanelProps {
@@ -575,7 +577,7 @@ const DeleteRowPanel = ({
         title: () => <span className="text-foreground font-bold">{title}</span>,
       })}
       finalFocus={finalFocus}
-      icon={<TrashIcon />}
+      icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={onOpenChange}
       onSubmit={async ({ onClose }) => {
         const result = await deleteContentRow(queryClient, {
@@ -736,7 +738,7 @@ const ContentRowActionsMenu = ({
               />
             }
           >
-            <DotsThreeIcon className="size-4" />
+            <DotsThreeIcon aria-hidden className="size-4" weight="duotone" />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-64">

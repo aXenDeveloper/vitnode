@@ -1,5 +1,6 @@
 import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 
+import { MegaphoneIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
@@ -17,7 +18,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { MegaphoneIcon } from "@/icons/megaphone";
 import {
   adminErrorBodyOf,
   isAdminMutationError,
@@ -221,7 +221,7 @@ export const LegalAnnounceDialog = ({
             {t("cancel")}
           </AlertDialogCancel>
           <Button isLoading={isAnnouncing} onClick={() => void onConfirm()}>
-            <MegaphoneIcon aria-hidden="true" />
+            <MegaphoneIcon aria-hidden="true" weight="duotone" />
             {t(replacing ? "replace_confirm" : "confirm", {
               version: nextVersion,
             })}

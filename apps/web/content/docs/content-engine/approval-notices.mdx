@@ -106,8 +106,7 @@ import {
   AlertTitle,
 } from "@vitnode/core/components/ui/alert";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { HourglassIcon } from "@vitnode/core/icons/hourglass";
-import { XCircleIcon } from "@vitnode/core/icons/x-circle";
+import { HourglassIcon, XCircleIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { FORUM_PENDING_HREF } from "./forum-links";
@@ -123,7 +122,7 @@ const ApprovalNotice = ({
 
   if (approval?.status === "rejected") {
     return (
-      <Alert icon={<XCircleIcon />} variant="destructive">
+      <Alert icon={<XCircleIcon aria-hidden weight="duotone" />} variant="destructive">
         <AlertTitle>{t("rejected.title")}</AlertTitle>
         <AlertDescription>
           {approval.reason
@@ -136,7 +135,7 @@ const ApprovalNotice = ({
 
   if (approval?.status === "pending" && approval.kind === "edit") {
     return (
-      <Alert icon={<HourglassIcon />} variant="info">
+      <Alert icon={<HourglassIcon aria-hidden weight="duotone" />} variant="info">
         <AlertTitle>{t("pending_edit.title")}</AlertTitle>
         <AlertDescription>{t("pending_edit.desc")}</AlertDescription>
       </Alert>
@@ -145,7 +144,7 @@ const ApprovalNotice = ({
 
   if (approval?.status === "pending" && approval.kind === "create") {
     return (
-      <Alert icon={<HourglassIcon />} variant="info">
+      <Alert icon={<HourglassIcon aria-hidden weight="duotone" />} variant="info">
         <AlertTitle>{t("pending_create.title")}</AlertTitle>
         <AlertDescription>
           {t("pending_create.desc")}{" "}

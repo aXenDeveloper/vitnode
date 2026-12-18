@@ -1,10 +1,8 @@
+import { ListIcon, RowsIcon, SquaresFourIcon } from '@phosphor-icons/react/ssr'
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@vitnode/core/components/ui/toggle-group'
-import { ListIcon } from '@vitnode/core/icons/list'
-import { RowsIcon } from '@vitnode/core/icons/rows'
-import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
 
 const VIEWS = [
   { Icon: ListIcon, label: 'List', value: 'list' },
@@ -15,7 +13,7 @@ const VIEWS = [
 const ViewItems = () =>
   VIEWS.map(({ Icon, label, value }) => (
     <ToggleGroupItem key={value} value={value}>
-      <Icon data-icon="inline-start" />
+      <Icon aria-hidden data-icon="inline-start" weight="duotone" />
       {label}
     </ToggleGroupItem>
   ))

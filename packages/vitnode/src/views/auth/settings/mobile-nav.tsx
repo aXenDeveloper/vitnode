@@ -1,3 +1,8 @@
+import {
+  CaretDownIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,9 +14,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
-import { XIcon } from "@/icons/x";
 
 import type { SettingsNavItem } from "./settings-nav";
 
@@ -53,11 +55,12 @@ export const SettingsMobileNav = ({
           className="h-11 max-w-1/2 shrink-0 gap-2 md:hidden"
           variant="outline"
         >
-          <SlidersHorizontalIcon aria-hidden />
+          <SlidersHorizontalIcon aria-hidden weight="duotone" />
           <span className="truncate">{t("title")}</span>
           <CaretDownIcon
             aria-hidden
             className="text-muted-foreground @max-xs:hidden"
+            weight="duotone"
           />
         </Button>
       </DrawerTrigger>
@@ -73,7 +76,7 @@ export const SettingsMobileNav = ({
               size="icon"
               variant="ghost"
             >
-              <XIcon aria-hidden />
+              <XIcon aria-hidden weight="duotone" />
             </Button>
           </DrawerClose>
         </div>

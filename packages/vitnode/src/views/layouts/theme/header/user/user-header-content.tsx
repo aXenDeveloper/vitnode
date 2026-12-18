@@ -1,3 +1,4 @@
+import { SignOutIcon, SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -17,8 +18,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenuIdentity } from "@/components/user-menu-identity";
-import { SignOutIcon } from "@/icons/sign-out";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 
 import type { UserHeaderState, UserHeaderUser } from "./user-header-model";
 
@@ -64,7 +63,7 @@ const PreferencesMenu = ({
           <Button aria-label={t("preferences")} size="icon" variant="ghost" />
         }
       >
-        <SlidersHorizontalIcon />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56 p-2">
@@ -138,7 +137,7 @@ const AuthenticatedUserHeader = ({
                     <Link target={newTab ? "_blank" : undefined} to={href} />
                   }
                 >
-                  <Icon />
+                  <Icon aria-hidden weight="duotone" />
                   <span>{t(key)}</span>
                   {newTab && <NewTabIndicator />}
                 </DropdownMenuItem>
@@ -158,7 +157,7 @@ const AuthenticatedUserHeader = ({
 
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={onSignOut} variant="destructive">
-            <SignOutIcon />
+            <SignOutIcon aria-hidden weight="duotone" />
             <span>{t("log_out")}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

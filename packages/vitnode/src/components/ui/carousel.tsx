@@ -1,3 +1,9 @@
+import {
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CaretUpIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
@@ -7,10 +13,6 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { CaretLeftIcon } from "@/icons/caret-left";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { CaretUpIcon } from "@/icons/caret-up";
 
 import {
   carouselStepFromKey,
@@ -243,9 +245,13 @@ function CarouselPrevious({
       {...props}
     >
       {orientation === "horizontal" ? (
-        <CaretLeftIcon className="rtl:rotate-180" />
+        <CaretLeftIcon
+          aria-hidden
+          className="rtl:rotate-180"
+          weight="duotone"
+        />
       ) : (
-        <CaretUpIcon />
+        <CaretUpIcon aria-hidden weight="duotone" />
       )}
     </Button>
   );
@@ -282,9 +288,13 @@ function CarouselNext({
       {...props}
     >
       {orientation === "horizontal" ? (
-        <CaretRightIcon className="rtl:rotate-180" />
+        <CaretRightIcon
+          aria-hidden
+          className="rtl:rotate-180"
+          weight="duotone"
+        />
       ) : (
-        <CaretDownIcon />
+        <CaretDownIcon aria-hidden weight="duotone" />
       )}
     </Button>
   );

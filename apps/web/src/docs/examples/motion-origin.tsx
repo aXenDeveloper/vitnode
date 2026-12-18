@@ -1,3 +1,4 @@
+import { CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Label } from '@vitnode/core/components/ui/label'
 import {
@@ -9,8 +10,6 @@ import {
   PopoverTrigger,
 } from '@vitnode/core/components/ui/popover'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { XIcon } from '@vitnode/core/icons/x'
 import { cn } from 'cn'
 import React from 'react'
 
@@ -38,9 +37,9 @@ const Lane = ({
       )}
     >
       {good ? (
-        <CheckIcon aria-hidden className="size-3.5" />
+        <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
       ) : (
-        <XIcon aria-hidden className="size-3.5" />
+        <XIcon aria-hidden className="size-3.5" weight="duotone" />
       )}
       {good ? 'Do' : "Don't"}
     </span>

@@ -1,10 +1,12 @@
-import { BooksIcon } from '@vitnode/core/icons/books'
-import { BriefcaseIcon } from '@vitnode/core/icons/briefcase'
-import { BrowserIcon } from '@vitnode/core/icons/browser'
-import { CaretDownIcon } from '@vitnode/core/icons/caret-down'
-import { DatabaseIcon } from '@vitnode/core/icons/database'
-import { GraduationCapIcon } from '@vitnode/core/icons/graduation-cap'
-import { StackIcon } from '@vitnode/core/icons/stack'
+import {
+  BooksIcon,
+  BriefcaseIcon,
+  BrowserIcon,
+  CaretDownIcon,
+  DatabaseIcon,
+  GraduationCapIcon,
+  StackIcon,
+} from '@phosphor-icons/react/ssr'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -109,7 +111,7 @@ export const Studio = () => {
                 onClick={() => setPicked(index)}
                 type="button"
               >
-                <Icon aria-hidden />
+                <Icon aria-hidden weight="duotone" />
                 <span>
                   {t(`types.${option}.label`)}
                   <small>{t(`types.${option}.fields`)}</small>
@@ -135,7 +137,7 @@ export const Studio = () => {
           >
             {outputs.map(([feature, Icon]) => (
               <li key={feature}>
-                <Icon aria-hidden />
+                <Icon aria-hidden weight="duotone" />
                 <span>
                   {t(`outputs.${feature}`)}
                   <small key={id}>{t(`types.${id}.${feature}`)}</small>
@@ -152,6 +154,7 @@ export const Studio = () => {
               <CaretDownIcon
                 aria-hidden
                 className="size-4 shrink-0 motion-safe:transition-transform in-open:rotate-180"
+                weight="duotone"
               />
             </summary>
             <div>

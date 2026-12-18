@@ -61,8 +61,7 @@ an `href` and a `title`, which is the full message key. A new app has these two:
 
 ```ts title="src/vitnode.config.ts"
 import { buildConfig } from '@vitnode/core/vitnode.config'
-import { CompassIcon } from '@vitnode/core/icons/compass'
-import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
+import { CompassIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 
 export const vitNodeConfig = buildConfig({
   // ...
@@ -89,9 +88,11 @@ child can carry a `description` key, shown under its label. Replace the two
 links with one **Community** item that holds them:
 
 ```ts title="src/vitnode.config.ts"
-import { CompassIcon } from "@vitnode/core/icons/compass";
-import { ChatsIcon } from "@vitnode/core/icons/chats";
-import { MagnifyingGlassIcon } from "@vitnode/core/icons/magnifying-glass";
+import {
+  ChatsIcon,
+  CompassIcon,
+  MagnifyingGlassIcon,
+} from '@phosphor-icons/react/ssr'
 
 navigation: {
   header: [
@@ -140,9 +141,9 @@ TypeScript says so.
 | `isOpenInNewTab` | `boolean`                       | No       | `false` | Opens the link in a new tab, with `rel="noopener noreferrer"` |
 | `items`          | item array                      | No       | -       | Header items only: the links of the dropdown                  |
 
-Pass the icon component itself (`CompassIcon`), not an element
-(`<CompassIcon />`). Any component that accepts a `className` works, so your
-own SVG icon fits too. Only the icons you import end up in the bundle.
+Pass the component itself, for example `icon: CompassIcon`. The navigation
+renders Phosphor icons with `weight="duotone"`. Custom SVG components can
+also receive a `className`.
 
 The phone bottom bar takes the same items under `navigation.mobileBottomBar`,
 without `items`. See [Mobile Navigation](/docs/dev/mobile-navigation).

@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
+import { ArrowUpRightIcon } from '@phosphor-icons/react/ssr'
 import { useTranslations } from 'use-intl'
 
 const integrations = [
@@ -46,7 +46,11 @@ export const Integrations = () => {
                   {t(`items.${name}`)}
                 </span>
               </span>
-              <ArrowUpRightIcon aria-hidden className="size-5 shrink-0" />
+              <ArrowUpRightIcon
+                aria-hidden
+                className="size-5 shrink-0"
+                weight="duotone"
+              />
             </a>
           </li>
         ))}

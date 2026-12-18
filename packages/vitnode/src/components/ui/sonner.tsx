@@ -1,12 +1,13 @@
+import {
+  CheckCircleIcon,
+  InfoIcon,
+  SpinnerGapIcon,
+  WarningIcon,
+  XCircleIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
-
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { InfoIcon } from "@/icons/info";
-import { SpinnerGapIcon } from "@/icons/spinner-gap";
-import { WarningIcon } from "@/icons/warning";
-import { XIcon } from "@/icons/x";
-import { XCircleIcon } from "@/icons/x-circle";
 
 import { useTheme } from "../theme-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
@@ -77,12 +78,18 @@ const Toaster = ({
       className="toaster group"
       closeButton={closeButton}
       icons={{
-        success: <CheckCircleIcon />,
-        info: <InfoIcon />,
-        warning: <WarningIcon />,
-        error: <XCircleIcon />,
-        loading: <SpinnerGapIcon className="animate-spin" />,
-        close: <XIcon />,
+        success: <CheckCircleIcon aria-hidden weight="duotone" />,
+        info: <InfoIcon aria-hidden weight="duotone" />,
+        warning: <WarningIcon aria-hidden weight="duotone" />,
+        error: <XCircleIcon aria-hidden weight="duotone" />,
+        loading: (
+          <SpinnerGapIcon
+            aria-hidden
+            className="animate-spin"
+            weight="duotone"
+          />
+        ),
+        close: <XIcon aria-hidden weight="duotone" />,
       }}
       position={position}
       style={
@@ -199,7 +206,7 @@ const ToastCloseButton = ({
     type="button"
     {...props}
   >
-    <XIcon aria-hidden />
+    <XIcon aria-hidden weight="duotone" />
   </button>
 );
 

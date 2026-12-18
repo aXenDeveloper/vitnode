@@ -1,12 +1,14 @@
+import {
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  DeviceMobileIcon,
+  EyeSlashIcon,
+  FingerprintIcon,
+  FlagIcon,
+  LockKeyIcon,
+} from '@phosphor-icons/react/ssr'
 import { Pet } from '@vitnode/core/components/pet/pet'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { DeviceMobileIcon } from '@vitnode/core/icons/device-mobile'
-import { EyeSlashIcon } from '@vitnode/core/icons/eye-slash'
-import { FingerprintIcon } from '@vitnode/core/icons/fingerprint'
-import { FlagIcon } from '@vitnode/core/icons/flag'
-import { LockKeyIcon } from '@vitnode/core/icons/lock-key'
 import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -23,17 +25,24 @@ const Passkey = () => {
   return (
     <div className={cn('grid justify-items-center gap-4 p-5 text-sm', SURFACE)}>
       <span className="flex items-center gap-2 font-medium">
-        <LockKeyIcon aria-hidden className="size-4" /> {t('title')}
+        <LockKeyIcon aria-hidden className="size-4" weight="duotone" />{' '}
+        {t('title')}
       </span>
       <span className="bg-primary/10 text-primary grid size-16 place-items-center rounded-full">
         {signedIn ? (
-          <CheckIcon aria-hidden className="vn-in size-9" />
+          <CheckIcon aria-hidden className="vn-in size-9" weight="duotone" />
         ) : (
-          <FingerprintIcon aria-hidden className="vn-in size-10" />
+          <FingerprintIcon
+            aria-hidden
+            className="vn-in size-10"
+            weight="duotone"
+          />
         )}
       </span>
       <strong className="flex items-center gap-2" role="status">
-        {!signedIn && <DeviceMobileIcon aria-hidden className="size-4" />}
+        {!signedIn && (
+          <DeviceMobileIcon aria-hidden className="size-4" weight="duotone" />
+        )}
         {t(signedIn ? 'welcome' : 'phone')}
       </strong>
       <ActionSwapButton
@@ -41,12 +50,12 @@ const Passkey = () => {
         items={[
           {
             id: 'login',
-            icon: <FingerprintIcon aria-hidden />,
+            icon: <FingerprintIcon aria-hidden weight="duotone" />,
             label: t('sign_in'),
           },
           {
             id: 'reset',
-            icon: <ArrowCounterClockwiseIcon aria-hidden />,
+            icon: <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />,
             label: t('reset'),
           },
         ]}
@@ -64,7 +73,11 @@ const Moderation = () => {
     <div className={cn('overflow-hidden text-sm', SURFACE)}>
       <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
         <strong className="flex items-center gap-2 font-medium">
-          <FlagIcon aria-hidden className="size-4 text-rose-500" />
+          <FlagIcon
+            aria-hidden
+            className="size-4 text-rose-500"
+            weight="duotone"
+          />
           {t('report', { id: 42 })}
         </strong>
         <span className="text-muted-foreground text-xs">
@@ -104,7 +117,7 @@ const Moderation = () => {
             onClick={() => decide(null)}
             type="button"
           >
-            <ArrowCounterClockwiseIcon aria-hidden />
+            <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
             {t('undo')}
           </button>
         ) : (
@@ -114,7 +127,7 @@ const Moderation = () => {
               onClick={() => decide('hidden')}
               type="button"
             >
-              <EyeSlashIcon aria-hidden />
+              <EyeSlashIcon aria-hidden weight="duotone" />
               {t('hide')}
             </button>
             <button
@@ -122,7 +135,7 @@ const Moderation = () => {
               onClick={() => decide('kept')}
               type="button"
             >
-              <CheckIcon aria-hidden />
+              <CheckIcon aria-hidden weight="duotone" />
               {t('keep')}
             </button>
           </div>

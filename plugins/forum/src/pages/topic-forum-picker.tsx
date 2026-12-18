@@ -1,9 +1,9 @@
 import type { ItemAutoFormComponentProps } from "@vitnode/core/components/form/auto-form";
 import type { CascaderOption } from "@vitnode/core/components/ui/cascader";
 
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { AutoFormCascader } from "@vitnode/core/components/form/fields/cascader";
-import { CheckIcon } from "@vitnode/core/icons/check";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -128,6 +128,7 @@ const SuggestedForumChip = ({
       <CheckIcon
         aria-hidden="true"
         className="text-primary size-3.5 shrink-0"
+        weight="duotone"
       />
     ) : null}
   </button>

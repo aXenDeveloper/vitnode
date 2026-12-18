@@ -5,7 +5,7 @@ import {
 } from "@vitnode/core/lib/docs-links";
 import { GLOBAL_NAMESPACE, RouteMessages } from "@vitnode/core/tanstack/i18n";
 import { LegalLinks } from "@vitnode/core/tanstack/legal";
-import { HeartIcon as Heart } from "@vitnode/core/icons/heart";
+import { HeartIcon as Heart } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 export const FOOTER_NAMESPACES = [GLOBAL_NAMESPACE, "app.footer"] as const;
@@ -54,7 +54,7 @@ const MainFooterContent = () => {
             rel="noopener noreferrer"
             target="_blank"
           >
-            <Heart className="size-3.5" />
+            <Heart aria-hidden weight="duotone" className="size-3.5" />
             {t("sponsor")}
           </a>
         </nav>

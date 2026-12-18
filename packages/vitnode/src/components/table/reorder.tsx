@@ -21,12 +21,11 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { DotsSixVerticalIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
-
-import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
 
 import type { DataTableRowId } from "./data-table-content";
 
@@ -186,7 +185,7 @@ export function SortableRowGroupDataTable({
       size="icon-sm"
       variant="ghost"
     >
-      <DotsSixVerticalIcon aria-hidden="true" />
+      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
     </Button>
   ) : (
     <Button
@@ -199,7 +198,7 @@ export function SortableRowGroupDataTable({
       {...attributes}
       {...listeners}
     >
-      <DotsSixVerticalIcon aria-hidden="true" />
+      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
     </Button>
   );
 

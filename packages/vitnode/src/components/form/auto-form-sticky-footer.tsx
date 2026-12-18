@@ -1,10 +1,9 @@
+import { FloppyDiskIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { useTranslations } from "use-intl";
-
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
 
 import { MotionFeatures } from "../motion-features";
 import { Button } from "../ui/button";
@@ -145,7 +144,7 @@ export const AutoFormStickyFooter = ({
         >
           {children ?? (
             <>
-              <FloppyDiskIcon aria-hidden="true" />
+              <FloppyDiskIcon aria-hidden="true" weight="duotone" />
               {t("save")}
             </>
           )}

@@ -1,3 +1,4 @@
+import { PencilIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -11,7 +12,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
-import { PencilIcon } from "@/icons/pencil";
 
 import type { ProfileSheetFormProps } from "./profile-sheet-form";
 
@@ -36,7 +36,7 @@ export const ProfileSheet = (props: Omit<ProfileSheetFormProps, "onDone">) => {
         onPointerEnter={warm}
         render={<Button size="sm" variant="outline" />}
       >
-        <PencilIcon />
+        <PencilIcon aria-hidden weight="duotone" />
         {t("editProfile")}
       </SheetTrigger>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">

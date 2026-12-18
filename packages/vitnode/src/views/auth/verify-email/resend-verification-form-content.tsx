@@ -1,6 +1,7 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type z from "zod";
 
+import { EnvelopeIcon, PencilIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -12,8 +13,6 @@ import { AutoFormInput } from "@/components/form/fields/input";
 import { StepSwap } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { PencilIcon } from "@/icons/pencil";
 
 import type {
   ResendVerificationFormSchema,
@@ -83,7 +82,7 @@ export const ResendVerificationFormContent = ({
                 type="button"
                 variant="link"
               >
-                <PencilIcon aria-hidden />
+                <PencilIcon aria-hidden weight="duotone" />
                 {t("confirmation.edit")}
               </Button>
             </div>
@@ -116,7 +115,7 @@ export const ResendVerificationFormContent = ({
                       label={tSignUp("email.label")}
                     >
                       <InputGroupAddon>
-                        <EnvelopeIcon aria-hidden />
+                        <EnvelopeIcon aria-hidden weight="duotone" />
                       </InputGroupAddon>
                     </AutoFormInput>
                   ),
@@ -128,7 +127,7 @@ export const ResendVerificationFormContent = ({
                 className: "w-full",
                 children: (
                   <>
-                    <EnvelopeIcon aria-hidden />
+                    <EnvelopeIcon aria-hidden weight="duotone" />
                     {t("submit")}
                   </>
                 ),

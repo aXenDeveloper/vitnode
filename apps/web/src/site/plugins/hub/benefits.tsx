@@ -1,8 +1,10 @@
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowUpRightIcon,
+  LockKeyIcon,
+  TranslateIcon,
+} from '@phosphor-icons/react/ssr'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
-import { LockKeyIcon } from '@vitnode/core/icons/lock-key'
-import { TranslateIcon } from '@vitnode/core/icons/translate'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -22,7 +24,7 @@ export const HubBenefits = () => {
         <h2 id="benefits-title">{t('title')}</h2>
         <p>{t('lead')}</p>
         <a className="ps-link" href="/docs/dev/plugins/create">
-          {t('guide')} <ArrowUpRightIcon aria-hidden />
+          {t('guide')} <ArrowUpRightIcon aria-hidden weight="duotone" />
         </a>
       </div>
       <article className="ps-sheet grid gap-5">
@@ -51,12 +53,14 @@ export const HubBenefits = () => {
             items={[
               {
                 id: 'original',
-                icon: <TranslateIcon aria-hidden />,
+                icon: <TranslateIcon aria-hidden weight="duotone" />,
                 label: t('translate'),
               },
               {
                 id: 'translated',
-                icon: <ArrowCounterClockwiseIcon aria-hidden />,
+                icon: (
+                  <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+                ),
                 label: t('show_original'),
               },
             ]}
@@ -71,7 +75,7 @@ export const HubBenefits = () => {
           role="switch"
           type="button"
         >
-          <LockKeyIcon aria-hidden className="size-4" />
+          <LockKeyIcon aria-hidden className="size-4" weight="duotone" />
           {t('members_only')}
           <span aria-hidden />
         </button>

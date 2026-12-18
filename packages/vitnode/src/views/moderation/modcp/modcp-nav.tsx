@@ -1,12 +1,14 @@
+import {
+  ClipboardTextIcon,
+  FlagIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { SideNav, SideNavLink, SideNavList } from "@/components/side-nav";
-import { ClipboardTextIcon } from "@/icons/clipboard-text";
-import { FlagIcon } from "@/icons/flag";
-import { WarningIcon } from "@/icons/warning";
 
 import { modcpNavCountsQueryOptions } from "./modcp-query";
 
@@ -14,7 +16,7 @@ export type ModcpNavKey = "approvals" | "reports" | "warnings";
 
 interface ModcpNavItem {
   href: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; weight?: "duotone" }>;
   key: ModcpNavKey;
 }
 
@@ -60,7 +62,7 @@ const ModcpNavChip = ({
       )}
       to={item.href}
     >
-      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      <Icon aria-hidden="true" className="size-4 shrink-0" weight="duotone" />
       {t(`${item.key}.title`)}
       {count ? (
         <span className="text-xs tabular-nums opacity-70">{count}</span>

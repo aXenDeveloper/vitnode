@@ -1,9 +1,11 @@
+import {
+  ArrowsOutIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  PauseIcon,
+  PlayIcon,
+} from '@phosphor-icons/react/ssr'
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
-import { ArrowsOutIcon } from '@vitnode/core/icons/arrows-out'
-import { CaretLeftIcon } from '@vitnode/core/icons/caret-left'
-import { CaretRightIcon } from '@vitnode/core/icons/caret-right'
-import { PauseIcon } from '@vitnode/core/icons/pause'
-import { PlayIcon } from '@vitnode/core/icons/play'
 import { cn } from 'cn'
 import { useTranslations } from 'use-intl'
 
@@ -71,9 +73,9 @@ export const CoreTour = () => {
             >
               <ActionSwapIcon value={isPaused ? 'paused' : 'playing'}>
                 {isPaused ? (
-                  <PlayIcon aria-hidden />
+                  <PlayIcon aria-hidden weight="duotone" />
                 ) : (
-                  <PauseIcon aria-hidden />
+                  <PauseIcon aria-hidden weight="duotone" />
                 )}
               </ActionSwapIcon>
             </button>
@@ -82,14 +84,14 @@ export const CoreTour = () => {
               onClick={() => goTo(centre - 1)}
               type="button"
             >
-              <CaretLeftIcon aria-hidden />
+              <CaretLeftIcon aria-hidden weight="duotone" />
             </button>
             <button
               aria-label={t('next')}
               onClick={() => goTo(centre + 1)}
               type="button"
             >
-              <CaretRightIcon aria-hidden />
+              <CaretRightIcon aria-hidden weight="duotone" />
             </button>
           </div>
         </div>
@@ -128,7 +130,11 @@ export const CoreTour = () => {
                 aria-hidden
                 className="bg-card text-card-foreground pointer-events-none absolute right-3 bottom-3 grid size-11 place-items-center rounded-full border shadow-sm"
               >
-                <ArrowsOutIcon className="size-4" />
+                <ArrowsOutIcon
+                  aria-hidden
+                  className="size-4"
+                  weight="duotone"
+                />
               </span>
             ) : (
               <button

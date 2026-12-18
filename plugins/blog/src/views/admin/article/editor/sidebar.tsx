@@ -1,8 +1,10 @@
+import {
+  ListChecksIcon,
+  MagnifyingGlassIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 import { Button } from "@vitnode/core/components/ui/button";
 import { ContentFormField } from "@vitnode/core/content/admin-form";
-import { ListChecksIcon } from "@vitnode/core/icons/list-checks";
-import { MagnifyingGlassIcon } from "@vitnode/core/icons/magnifying-glass";
-import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { ContentAccessEffectiveNotice } from "@vitnode/core/views/admin/views/access/effective-notice";
 import { useTranslations } from "use-intl";
 
@@ -102,7 +104,7 @@ const ReadinessFrame = ({ editor }: { editor: ArticleEditorState }) => {
         type="button"
         variant="outline"
       >
-        <MagnifyingGlassIcon aria-hidden />
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
         {t("seo.title")}
       </Button>
     </EditorFrame>

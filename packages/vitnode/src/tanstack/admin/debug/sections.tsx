@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon, PowerIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { PowerIcon } from "@/icons/power";
 import { debugHealth } from "@/views/admin/views/core/debug/health/health";
 import { DebugOverview } from "@/views/admin/views/core/debug/sections/overview";
 import { SiteStatusFrame } from "@/views/admin/views/core/debug/sections/site-status";
@@ -74,7 +73,7 @@ const DebugSiteStatus = () => {
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <PowerIcon aria-hidden="true" />
+            <PowerIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -85,7 +84,7 @@ const DebugSiteStatus = () => {
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

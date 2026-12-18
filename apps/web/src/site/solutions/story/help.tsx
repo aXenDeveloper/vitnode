@@ -1,8 +1,10 @@
+import {
+  ArrowCounterClockwiseIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+} from '@phosphor-icons/react/ssr'
 import { Slider } from '@vitnode/core/components/ui/slider'
 import { SlidingNumber } from '@vitnode/core/components/ui/sliding-number'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
-import { PlusIcon } from '@vitnode/core/icons/plus'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'use-intl'
 
@@ -43,7 +45,7 @@ export const HelpDemo = () => {
             onClick={() => set(defaults)}
             type="button"
           >
-            <ArrowCounterClockwiseIcon aria-hidden size={16} />
+            <ArrowCounterClockwiseIcon aria-hidden size={16} weight="duotone" />
             {t('reset')}
           </button>
         </div>
@@ -108,7 +110,11 @@ export const FindGuide = () => {
       </div>
       <div className="sh-find">
         <label className="flex h-14 items-center gap-3">
-          <MagnifyingGlassIcon aria-hidden className="size-5" />
+          <MagnifyingGlassIcon
+            aria-hidden
+            className="size-5"
+            weight="duotone"
+          />
           <input
             aria-label={t('label')}
             className="min-w-0 flex-1 text-base"
@@ -128,7 +134,7 @@ export const FindGuide = () => {
             >
               <summary>
                 {t(`guides.${id}.title`)}
-                <PlusIcon aria-hidden size={18} />
+                <PlusIcon aria-hidden size={18} weight="duotone" />
               </summary>
               <div>
                 <p>{t(`guides.${id}.answer`)}</p>

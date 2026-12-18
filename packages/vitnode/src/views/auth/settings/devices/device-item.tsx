@@ -1,10 +1,12 @@
+import {
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  MonitorIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { DeviceTabletIcon } from "@/icons/device-tablet";
-import { MonitorIcon } from "@/icons/monitor";
 
 import type { Device } from "./devices-query";
 

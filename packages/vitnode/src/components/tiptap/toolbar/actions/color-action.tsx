@@ -1,3 +1,4 @@
+import { TextAaIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
 import { useTranslations } from "use-intl";
 
@@ -10,8 +11,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { TextAaIcon } from "@/icons/text-aa";
-import { XIcon } from "@/icons/x";
 
 import { useToolbarEditor } from "../use-toolbar-editor";
 
@@ -50,7 +49,7 @@ export const ColorAction = () => {
             />
           }
         >
-          <TextAaIcon className="-mb-0.5" />
+          <TextAaIcon aria-hidden className="-mb-0.5" weight="duotone" />
           <span
             className="border-input h-1 w-4.5 rounded-full border"
             style={{ backgroundColor: activeColor || "currentColor" }}
@@ -70,7 +69,7 @@ export const ColorAction = () => {
           type="button"
           variant="outline"
         >
-          <XIcon />
+          <XIcon aria-hidden weight="duotone" />
           {t("remove")}
         </Button>
       </PopoverContent>

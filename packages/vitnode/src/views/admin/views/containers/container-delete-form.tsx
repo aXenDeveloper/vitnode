@@ -1,5 +1,6 @@
 import type { ContentContainerContentDisposal } from "@vitnode/api/content/containers/types";
 
+import { FolderOpenIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -12,8 +13,6 @@ import {
   AlertDialogFooter,
 } from "@/components/ui/alert-dialog";
 import { useFormApi } from "@/components/ui/form";
-import { FolderOpenIcon } from "@/icons/folder-open";
-import { TrashIcon } from "@/icons/trash";
 
 import type { ContainerSelectOption } from "./container-select";
 
@@ -46,12 +45,12 @@ const DeleteActions = () => {
       <AutoFormSubmitButton variant="destructive">
         {action === "move" ? (
           <>
-            <FolderOpenIcon aria-hidden="true" />
+            <FolderOpenIcon aria-hidden="true" weight="duotone" />
             {t("content.submitMove")}
           </>
         ) : (
           <>
-            <TrashIcon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("content.submitDelete")}
           </>
         )}

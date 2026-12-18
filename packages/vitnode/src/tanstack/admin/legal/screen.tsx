@@ -1,5 +1,6 @@
 import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 
+import { ArrowSquareOutIcon, PencilIcon } from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
@@ -14,8 +15,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { PencilIcon } from "@/icons/pencil";
 import {
   adminLegalDraftQueryOptions,
   adminLegalOverviewQueryOptions,
@@ -84,7 +83,7 @@ const LegalLayout = ({
               render={<Link target="_blank" to={legalDocumentPath(kind)} />}
               variant="outline"
             >
-              <ArrowSquareOutIcon aria-hidden="true" />
+              <ArrowSquareOutIcon aria-hidden="true" weight="duotone" />
               {t("public_page")}
             </Button>
           ) : null}
@@ -93,7 +92,7 @@ const LegalLayout = ({
               nativeButton={false}
               render={<Link to={adminLegalEditorPath(kind)} />}
             >
-              <PencilIcon aria-hidden="true" />
+              <PencilIcon aria-hidden="true" weight="duotone" />
               {hasDraft ? t("edit_draft") : t("start_draft")}
             </Button>
           ) : null}

@@ -1,13 +1,13 @@
 import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
-import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
+import { TreeStructureIcon } from "@phosphor-icons/react/ssr";
 
 import { forumContainers } from "@/content/forums";
 import { manifest } from "@/manifest.gen";
 
 export const forumForumsNav = {
   definition: forumContainers,
-  icon: <TreeStructureIcon aria-hidden />,
+  icon: <TreeStructureIcon aria-hidden weight="duotone" />,
 };
 
 export const adminNav = {

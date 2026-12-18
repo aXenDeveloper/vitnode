@@ -1,3 +1,4 @@
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { Link, useRouter } from "@tanstack/react-router";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -8,7 +9,6 @@ import {
   SettingsSearchContext,
   SettingsSearchInput,
 } from "@/components/settings-panel/search";
-import { CaretRightIcon } from "@/icons/caret-right";
 
 import type { SettingsNavItem } from "./settings-nav";
 import type {
@@ -76,7 +76,7 @@ const SettingsSearchResults = ({
               id={titleId}
             >
               <span className="bg-muted flex size-8 items-center justify-center rounded-md">
-                <Icon aria-hidden className="size-4" />
+                <Icon aria-hidden className="size-4" weight="duotone" />
               </span>
               <span>
                 <SettingsHighlight text={tNav(item.key)} />
@@ -116,6 +116,7 @@ const SettingsSearchResults = ({
                     <CaretRightIcon
                       aria-hidden
                       className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+                      weight="duotone"
                     />
                   </Link>
                 </li>

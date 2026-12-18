@@ -1,5 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { ShieldWarningIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import {
   keepPreviousData,
@@ -30,8 +31,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
-import { ShieldWarningIcon } from "@/icons/shield-warning";
-import { WarningIcon } from "@/icons/warning";
 
 import type { DocumentDraft, MessageDraft } from "./warn-dialog-parts";
 import type {
@@ -491,7 +490,7 @@ const WarnForm = ({
                   {t("cancel")}
                 </DialogClose>
                 <AutoFormSubmitButton variant="destructive">
-                  <WarningIcon aria-hidden="true" />
+                  <WarningIcon aria-hidden="true" weight="duotone" />
                   {t("submit")}
                 </AutoFormSubmitButton>
               </div>
@@ -501,7 +500,10 @@ const WarnForm = ({
           title={t("title", { name: initial.user.name })}
         >
           {base.content || base.reportId ? (
-            <Alert icon={<ShieldWarningIcon />} variant="warning">
+            <Alert
+              icon={<ShieldWarningIcon aria-hidden weight="duotone" />}
+              variant="warning"
+            >
               <AlertTitle>{t("global.title")}</AlertTitle>
               <AlertDescription className="text-pretty">
                 {t("global.desc")}

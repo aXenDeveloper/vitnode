@@ -1,20 +1,22 @@
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowRightIcon,
+  ArrowUUpLeftIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  FlagIcon,
+  TrayIcon,
+} from '@phosphor-icons/react/ssr'
 import { Pet } from '@vitnode/core/components/pet/pet'
 import {
   ActionSwapIcon,
   ActionSwapText,
 } from '@vitnode/core/components/ui/action-swap'
 import { SlidingNumber } from '@vitnode/core/components/ui/sliding-number'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
-import { ArrowUUpLeftIcon } from '@vitnode/core/icons/arrow-u-up-left'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
-import { EyeIcon } from '@vitnode/core/icons/eye'
-import { EyeSlashIcon } from '@vitnode/core/icons/eye-slash'
-import { FlagIcon } from '@vitnode/core/icons/flag'
-import { TrayIcon } from '@vitnode/core/icons/tray'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -41,7 +43,7 @@ const ReviewAction = ({
 }) => (
   <button aria-label={label} onClick={onClick} type="button">
     <ActionSwapIcon value={label}>
-      <Icon aria-hidden />
+      <Icon aria-hidden weight="duotone" />
     </ActionSwapIcon>
     <ActionSwapText value={label}>{label}</ActionSwapText>
   </button>
@@ -68,7 +70,7 @@ export const ModerationDemo = () => {
       <div className="review-panel">
         <div className="review-bar">
           <div className="flex items-center gap-2">
-            <TrayIcon aria-hidden className="size-5" />
+            <TrayIcon aria-hidden className="size-5" weight="duotone" />
             {t('title')}
           </div>
           <div className="text-muted-foreground flex items-center gap-1.5 text-sm font-medium tabular-nums">
@@ -80,7 +82,11 @@ export const ModerationDemo = () => {
             onClick={reset}
             type="button"
           >
-            <ArrowCounterClockwiseIcon aria-hidden className="size-4" />
+            <ArrowCounterClockwiseIcon
+              aria-hidden
+              className="size-4"
+              weight="duotone"
+            />
           </button>
         </div>
         <div className="review-grid">
@@ -96,9 +102,14 @@ export const ModerationDemo = () => {
                   <CheckCircleIcon
                     aria-hidden
                     className="text-success size-4"
+                    weight="duotone"
                   />
                 ) : (
-                  <FlagIcon aria-hidden className="text-warn size-4" />
+                  <FlagIcon
+                    aria-hidden
+                    className="text-warn size-4"
+                    weight="duotone"
+                  />
                 )}
                 <span>
                   #{item.id}
@@ -151,7 +162,11 @@ export const ModerationDemo = () => {
               </blockquote>
               <div className="review-reason">
                 <strong className="flex items-center gap-2 font-medium">
-                  <FlagIcon aria-hidden className="text-warn size-4" />
+                  <FlagIcon
+                    aria-hidden
+                    className="text-warn size-4"
+                    weight="duotone"
+                  />
                   {t(`reports.${report.id}.reason`)}
                 </strong>
                 <span className="text-muted-foreground grid">
@@ -169,6 +184,7 @@ export const ModerationDemo = () => {
                   <CheckIcon
                     aria-hidden
                     className="text-success size-5 shrink-0"
+                    weight="duotone"
                   />
                   <span>
                     <strong>

@@ -1,10 +1,12 @@
+import {
+  ArrowLeftIcon,
+  EnvelopeIcon,
+  MailboxIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { buttonVariants } from "@/components/ui/button";
-import { ArrowLeftIcon } from "@/icons/arrow-left";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { MailboxIcon } from "@/icons/mailbox";
 
 import { AuthCardHeading, AuthMark } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";
@@ -18,7 +20,7 @@ export const BackToSignIn = ({ to = AUTH_HREF.signIn }: { to?: string }) => {
       replace
       to={to}
     >
-      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" weight="duotone" />
       {t("back")}
     </Link>
   );
@@ -29,6 +31,7 @@ export const AuthEmailAddress = ({ email }: { email: string }) => (
     <EnvelopeIcon
       aria-hidden
       className="text-muted-foreground size-5 shrink-0"
+      weight="duotone"
     />
     <span className="text-sm font-medium wrap-anywhere">{email}</span>
   </div>
@@ -48,7 +51,11 @@ export const EmailSentContent = ({
   <div className="flex min-w-0 flex-col gap-5" role="status">
     <div className="flex flex-col items-center gap-3">
       <AuthMark>
-        <MailboxIcon aria-hidden className="text-success size-10" />
+        <MailboxIcon
+          aria-hidden
+          className="text-success size-10"
+          weight="duotone"
+        />
       </AuthMark>
       <AuthCardHeading description={description} title={title} />
     </div>

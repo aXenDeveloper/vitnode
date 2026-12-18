@@ -1,8 +1,10 @@
+import {
+  ArrowDownIcon,
+  ArrowUpRightIcon,
+  CaretDownIcon,
+  PlusIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link } from '@tanstack/react-router'
-import { ArrowDownIcon } from '@vitnode/core/icons/arrow-down'
-import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
-import { CaretDownIcon } from '@vitnode/core/icons/caret-down'
-import { PlusIcon } from '@vitnode/core/icons/plus'
 import { useTranslations } from 'use-intl'
 
 import { HomePet } from '@/site/home/home-pet'
@@ -56,7 +58,7 @@ export const Jump = ({ id }: { id: SolutionSlug }) => {
   const t = useTranslations(`site.solutions.pages.${id}`)
   return (
     <a className="sp-button" href="#try">
-      <ArrowDownIcon aria-hidden size={18} />
+      <ArrowDownIcon aria-hidden size={18} weight="duotone" />
       {t('action')}
     </a>
   )
@@ -75,6 +77,7 @@ export const Brief = ({ id }: { id: SolutionSlug }) => {
             <CaretDownIcon
               aria-hidden
               className="size-4 shrink-0 in-open:rotate-180 motion-safe:transition-transform"
+              weight="duotone"
             />
             {t('brief_instructions')}
           </summary>
@@ -100,7 +103,7 @@ export const Questions = ({ id }: { id: SolutionSlug }) => {
         <HomePet className="h-20 w-18" state="hello" />
         <Link className="sp-link" params={{ slug: next }} to="/solutions/$slug">
           {tStory('explore', { name: tNames(next) })}
-          <ArrowUpRightIcon aria-hidden size={18} />
+          <ArrowUpRightIcon aria-hidden size={18} weight="duotone" />
         </Link>
       </div>
       <div>
@@ -108,7 +111,7 @@ export const Questions = ({ id }: { id: SolutionSlug }) => {
           <details className="mk-fold sp-fold" key={q}>
             <summary>
               {t(`${q}.question`)}
-              <PlusIcon aria-hidden size={18} />
+              <PlusIcon aria-hidden size={18} weight="duotone" />
             </summary>
             <div>
               <p>{t(`${q}.answer`)}</p>

@@ -1,9 +1,9 @@
+import { CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@vitnode/core/components/ui/toggle-group'
-import { CaretRightIcon } from '@vitnode/core/icons/caret-right'
 import React from 'react'
 
 const MODES = {
@@ -52,6 +52,7 @@ const Row = ({ dir, mode }: { dir: 'ltr' | 'rtl'; mode: Mode }) => {
           <CaretRightIcon
             aria-hidden
             className={`text-muted-foreground size-4 ${classes.chevron}`}
+            weight="duotone"
           />
         </div>
       </div>

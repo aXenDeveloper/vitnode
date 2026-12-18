@@ -1,7 +1,7 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
-
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import {
   Item,
@@ -26,7 +26,7 @@ export const OverviewFact = ({
   return (
     <Item className="gap-3 py-3" render={<li />}>
       <ItemMedia aria-hidden variant="tile">
-        <Icon />
+        <Icon aria-hidden weight="duotone" />
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
         <span className="text-muted-foreground text-sm">{label}</span>

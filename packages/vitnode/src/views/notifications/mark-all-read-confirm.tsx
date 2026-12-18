@@ -1,9 +1,9 @@
 import type React from "react";
 
+import { ChecksIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
-import { ChecksIcon } from "@/icons/checks";
 
 export const MarkAllReadConfirm = ({
   children,
@@ -19,7 +19,7 @@ export const MarkAllReadConfirm = ({
   return (
     <ConfirmActionAlertDialog
       description={t("mark_all_read_confirm.desc")}
-      icon={<ChecksIcon aria-hidden="true" />}
+      icon={<ChecksIcon aria-hidden="true" weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         await onConfirm();
         onClose();
@@ -27,7 +27,7 @@ export const MarkAllReadConfirm = ({
       submitVariant="default"
       textSubmit={
         <>
-          <ChecksIcon aria-hidden="true" />
+          <ChecksIcon aria-hidden="true" weight="duotone" />
           {t("mark_all_read")}
         </>
       }

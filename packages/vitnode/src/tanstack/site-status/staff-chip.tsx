@@ -1,5 +1,6 @@
 import type { SiteStatus } from "@vitnode/api/lib/site-status";
 
+import { ClockIcon, GearSixIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,8 +13,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ClockIcon } from "@/icons/clock";
-import { GearSixIcon } from "@/icons/gear-six";
 import { countdownParts } from "@/views/site-offline/countdown-parts";
 
 import { HrefLink } from "../link";
@@ -83,7 +82,11 @@ const ReopenTime = ({ opensAt }: { opensAt: string }) => {
 
   return (
     <p className="text-muted-foreground flex items-start gap-1.5 text-sm leading-relaxed tabular-nums">
-      <ClockIcon aria-hidden="true" className="mt-1 size-3.5 shrink-0" />
+      <ClockIcon
+        aria-hidden="true"
+        className="mt-1 size-3.5 shrink-0"
+        weight="duotone"
+      />
       {parts.done
         ? t("opening_soon")
         : t("label", {
@@ -159,7 +162,7 @@ export const SiteOfflineStaffChip = ({
             className={buttonVariants({ variant: "outline", size: "sm" })}
             href={MANAGE_HREF}
           >
-            <GearSixIcon aria-hidden="true" />
+            <GearSixIcon aria-hidden="true" weight="duotone" />
             {t("manage")}
           </HrefLink>
         </PopoverContent>

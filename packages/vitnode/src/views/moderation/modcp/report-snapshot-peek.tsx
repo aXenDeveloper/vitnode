@@ -3,6 +3,7 @@ import type {
   ModerationSnapshotField,
 } from "@vitnode/api/lib/shared/moderation-snapshot";
 
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -15,7 +16,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
 
 import type { ReportPerson } from "./report-tone";
 
@@ -98,7 +98,11 @@ export const SnapshotPeek = ({
               rel="noopener"
               target="_blank"
             >
-              <ArrowSquareOutIcon aria-hidden className="size-3.5" />
+              <ArrowSquareOutIcon
+                aria-hidden
+                className="size-3.5"
+                weight="duotone"
+              />
               {t("current.open")}
             </a>
           ) : null}

@@ -1,3 +1,4 @@
+import { SmileyStickerIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,7 +10,6 @@ import {
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { SmileyStickerIcon } from "@/icons/smiley-sticker";
 
 const EmojiPicker = React.lazy(async () =>
   import("./emoji/emoji-picker").then(module => ({
@@ -29,7 +29,7 @@ export const EmojiAction = () => {
             <Button aria-label={t("label")} size="icon-sm" variant="ghost" />
           }
         >
-          <SmileyStickerIcon />
+          <SmileyStickerIcon aria-hidden weight="duotone" />
         </PopoverTrigger>
       </TooltipWithContent>
 

@@ -1,13 +1,19 @@
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
-import { XIcon } from '@vitnode/core/icons/x'
-import { XCircleIcon } from '@vitnode/core/icons/x-circle'
+import {
+  CheckCircleIcon,
+  CheckIcon,
+  XCircleIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
 
 const Verdict = ({ good }: { good: boolean }) => (
   <span
     className={`flex items-center gap-1 text-xs font-medium ${good ? 'text-success' : 'text-destructive'}`}
   >
-    {good ? <CheckIcon className="size-3.5" /> : <XIcon className="size-3.5" />}
+    {good ? (
+      <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
+    ) : (
+      <XIcon aria-hidden className="size-3.5" weight="duotone" />
+    )}
     {good ? 'Do' : "Don't"}
   </span>
 )
@@ -49,10 +55,12 @@ export default function ColorsDoDont() {
       <Example caption="Back the color with an icon and a word." good>
         <div className="flex flex-col gap-1 text-sm">
           <span className="text-success flex items-center gap-1.5">
-            <CheckCircleIcon className="size-4" /> Build passed
+            <CheckCircleIcon aria-hidden className="size-4" weight="duotone" />{' '}
+            Build passed
           </span>
           <span className="text-destructive flex items-center gap-1.5">
-            <XCircleIcon className="size-4" /> Build failed
+            <XCircleIcon aria-hidden className="size-4" weight="duotone" />{' '}
+            Build failed
           </span>
         </div>
       </Example>

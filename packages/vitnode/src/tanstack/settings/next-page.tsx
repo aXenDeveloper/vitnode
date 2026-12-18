@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import {
   useQueryClient,
   useQueryErrorResetBoundary,
@@ -20,7 +21,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
 import { SETTINGS_NAV_ICONS } from "@/views/auth/settings/settings-nav-icons";
 import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
 
@@ -124,7 +124,7 @@ const SettingsPageError = ({
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Icon aria-hidden />
+          <Icon aria-hidden weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>
           {t("load_error.title", { page: t(`nav.${page}`) })}
@@ -140,7 +140,7 @@ const SettingsPageError = ({
             }}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden />
+            <ArrowClockwiseIcon aria-hidden weight="duotone" />
             {errors("try_again")}
           </Button>
         </EmptyContent>

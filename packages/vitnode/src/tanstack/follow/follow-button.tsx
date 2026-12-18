@@ -1,14 +1,29 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { FollowDelivery } from "@vitnode/api/lib/notifications/follow";
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
+import {
+  ArrowClockwiseIcon,
+  BellIcon,
+  BellSimpleIcon,
+  BellSlashIcon,
+  CalendarBlankIcon,
+  CalendarDotsIcon,
+  CaretDownIcon,
+  CheckIcon,
+  EnvelopeSimpleIcon,
+  EyeSlashIcon,
+  LightningIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
-
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -26,20 +41,6 @@ import { Separator } from "@/components/ui/separator";
 import { formatShortNumber } from "@/components/ui/short-number";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { BellIcon } from "@/icons/bell";
-import { BellSimpleIcon } from "@/icons/bell-simple";
-import { BellSlashIcon } from "@/icons/bell-slash";
-import { CalendarBlankIcon } from "@/icons/calendar-blank";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { CheckIcon } from "@/icons/check";
-import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { LightningIcon } from "@/icons/lightning";
-import { PlusIcon } from "@/icons/plus";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
-import { UsersIcon } from "@/icons/users";
 import { NOTIFICATION_SETTINGS_HREF } from "@/views/notifications/notifications-query";
 
 import type {
@@ -246,7 +247,7 @@ const GuestFollowButton = ({
       search={{ returnTo }}
       to={LOGIN_PATH}
     >
-      <PlusIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" weight="duotone" />
       {iconOnly ? null : t("follow")}
     </Link>
   );
@@ -309,7 +310,7 @@ const FollowPanel = ({
           onClick={onOpenFollowers}
           type="button"
         >
-          <UsersIcon aria-hidden="true" className="size-4" />
+          <UsersIcon aria-hidden="true" className="size-4" weight="duotone" />
           {t("panel.followers", { count: state.followerCount })}
         </button>
       </div>
@@ -333,7 +334,11 @@ const FollowPanel = ({
               setDelivery(current => ({ ...current, inApp: checked }));
             }}
           />
-          <BellIcon aria-hidden="true" className={iconClassName} />
+          <BellIcon
+            aria-hidden="true"
+            className={iconClassName}
+            weight="duotone"
+          />
           <span className="text-foreground">{t("panel.in_app")}</span>
         </label>
       </section>
@@ -371,7 +376,11 @@ const FollowPanel = ({
                   id={`${id}-${mode}`}
                   value={mode}
                 />
-                <Icon aria-hidden="true" className={iconClassName} />
+                <Icon
+                  aria-hidden="true"
+                  className={iconClassName}
+                  weight="duotone"
+                />
                 <span className="text-foreground">
                   {t(`panel.email_${mode}`)}
                 </span>
@@ -386,7 +395,11 @@ const FollowPanel = ({
           className="text-muted-foreground mx-4 mb-2 flex items-center gap-2 text-sm leading-relaxed"
           role="status"
         >
-          <BellSlashIcon aria-hidden="true" className="size-4 shrink-0" />
+          <BellSlashIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("panel.silent")}
         </p>
       )}
@@ -405,6 +418,7 @@ const FollowPanel = ({
         <EyeSlashIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
         <span className="text-foreground">{t("panel.anonymous")}</span>
       </label>
@@ -417,9 +431,9 @@ const FollowPanel = ({
           type="submit"
         >
           {state.following ? (
-            <CheckIcon aria-hidden="true" />
+            <CheckIcon aria-hidden="true" weight="duotone" />
           ) : (
-            <BellSimpleIcon aria-hidden="true" />
+            <BellSimpleIcon aria-hidden="true" weight="duotone" />
           )}
           {state.following ? t("panel.save") : t("follow")}
         </Button>
@@ -428,7 +442,11 @@ const FollowPanel = ({
           onClick={onSaved}
           to={NOTIFICATION_SETTINGS_HREF}
         >
-          <SlidersHorizontalIcon aria-hidden="true" className="size-4" />
+          <SlidersHorizontalIcon
+            aria-hidden="true"
+            className="size-4"
+            weight="duotone"
+          />
           {t("panel.settings")}
         </Link>
       </div>
@@ -468,7 +486,7 @@ const FollowLoadError = ({
       size="icon"
       variant="outline"
     >
-      <ArrowClockwiseIcon aria-hidden="true" />
+      <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
       {alert}
     </Button>
   ) : (
@@ -479,7 +497,7 @@ const FollowLoadError = ({
       size={size}
       variant="outline"
     >
-      <ArrowClockwiseIcon aria-hidden="true" />
+      <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("retry")}
       {alert}
     </Button>
@@ -630,7 +648,7 @@ const SignedInFollowButton = ({
               />
             }
           >
-            <CaretDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" weight="duotone" />
           </PopoverTrigger>
           <PopoverContent
             align="end"

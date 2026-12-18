@@ -517,7 +517,7 @@ The cache entry needs no registration.
    ```tsx title="plugins/newsroom/src/pages/check-correction.tsx"
    import { Button } from "@vitnode/core/components/ui/button";
    import { fetcher } from "@vitnode/core/tanstack/fetcher";
-   import { PaperPlaneTiltIcon } from "@vitnode/core/icons/paper-plane-tilt";
+   import { PaperPlaneTiltIcon } from "@phosphor-icons/react/ssr";
    import { useState } from "react";
 
    export const CheckCorrection = () => {
@@ -543,7 +543,7 @@ The cache entry needs no registration.
      return (
        <div className="flex items-center gap-3">
          <Button isLoading={isPending} onClick={onClick}>
-           <PaperPlaneTiltIcon aria-hidden="true" />
+           <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
            File a correction
          </Button>
          {result ? <output>{result}</output> : null}

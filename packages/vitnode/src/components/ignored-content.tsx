@@ -1,13 +1,15 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
+import {
+  ArrowsInLineVerticalIcon,
+  CaretUpDownIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
-import { ArrowsInLineVerticalIcon } from "@/icons/arrows-in-line-vertical";
-import { CaretUpDownIcon } from "@/icons/caret-up-down";
 import {
   USER_BLOCK_LEVEL_ICON,
   useUserBlockLevel,
@@ -26,7 +28,7 @@ export const UserBlockLevelLabel = ({
 
   return (
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
-      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      <Icon aria-hidden="true" className="size-4 shrink-0" weight="duotone" />
       <span className="text-pretty">{t(`collapsed.${level}`)}</span>
     </span>
   );
@@ -64,7 +66,11 @@ const IgnoredNotice = ({
         variant="ghost"
       >
         <ActionSwapIcon value={expanded ? "hide" : "show"}>
-          {expanded ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
+          {expanded ? (
+            <ArrowsInLineVerticalIcon aria-hidden weight="duotone" />
+          ) : (
+            <CaretUpDownIcon aria-hidden weight="duotone" />
+          )}
         </ActionSwapIcon>
         <ActionSwapText value={expanded ? "hide" : "show"}>
           {expanded ? t("hide") : t("show")}

@@ -1,3 +1,4 @@
+import { LinkIcon } from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -11,7 +12,6 @@ import {
 } from "@/components/ui/popover";
 import { Toggle } from "@/components/ui/toggle";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { LinkIcon } from "@/icons/link";
 
 import { useToolbarEditor } from "../use-toolbar-editor";
 
@@ -60,7 +60,7 @@ export const LinkAction = () => {
             />
           }
         >
-          <LinkIcon />
+          <LinkIcon aria-hidden weight="duotone" />
         </PopoverTrigger>
       </TooltipWithContent>
 

@@ -38,11 +38,13 @@ A standalone block (widget, stat, teaser)?         → Card (size="sm" in dense 
 Use the default `TabsList`, a pill on a muted track, everywhere: page sections, profile tabs, cards and dialogs. It's the one in the [Tabs docs](../../apps/web/content/docs/ui/tabs.mdx) preview. Don't use `variant="line"` in new code. Always wrap the `TabsContent` panels in `TabsPanels`, which animates the height and crossfades the panels. Don't restyle the list or the indicator; size it with `w-full` or leave it `w-fit`.
 
 ```tsx
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
+
 // Correct: tanstack/profile/screen.tsx
 <Tabs value={active} onValueChange={setActive}>
   <TabsList aria-label={t("tabs")}>
     <TabsTrigger value="timeline">
-      <HistoryIcon aria-hidden="true" />
+      <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("timeline")}
     </TabsTrigger>
     …
@@ -63,5 +65,5 @@ Use the default `TabsList`, a pill on a muted track, everywhere: page sections, 
 - Space with `gap-*` on a flex or grid parent. Never use `space-*`, and never mix margin with `gap`. The steps are: `gap-1`/`1.5` for an icon and its label, `gap-2`/`3` for controls in a row, `gap-4`/`5` for form fields and grids, `gap-6` for sections.
 - Separate sections inside a sheet or form with `border-t pt-6 first:border-t-0 first:pt-0`.
 - Don't use absolute positioning or floats except inside existing slots (`AlertAction`, `CardAction`).
-- Icons are Phosphor Duotone only, and a user-chosen icon is `DynamicIcon`. Don't hand-size icons in buttons or badges. Decorative icons get `aria-hidden`.
+- Use named Phosphor imports from `@phosphor-icons/react/ssr` with `weight="duotone"`. Render a name saved by the picker with `DynamicIcon`. Buttons and badges size their own icons. Mark decorative icons `aria-hidden`.
 - Text links get `underline-offset-4 hover:underline`. Use `text-primary` only for links in running text.

@@ -1,3 +1,7 @@
+import {
+  CloudArrowUpIcon as CloudUpload,
+  UploadIcon as Upload,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   Empty,
@@ -7,15 +11,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@vitnode/core/components/ui/empty'
-import { CloudArrowUpIcon as CloudUpload } from '@vitnode/core/icons/cloud-arrow-up'
-import { UploadIcon as Upload } from '@vitnode/core/icons/upload'
 
 export default function EmptyOutlineExample() {
   return (
     <Empty className="not-prose border p-6 md:p-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <CloudUpload />
+          <CloudUpload aria-hidden weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>No files uploaded</EmptyTitle>
         <EmptyDescription>
@@ -25,7 +27,7 @@ export default function EmptyOutlineExample() {
       </EmptyHeader>
       <EmptyContent>
         <Button variant="outline">
-          <Upload />
+          <Upload aria-hidden weight="duotone" />
           Upload files
         </Button>
       </EmptyContent>

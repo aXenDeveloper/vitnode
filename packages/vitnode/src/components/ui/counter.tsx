@@ -1,9 +1,7 @@
+import { MinusIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
-
-import { MinusIcon } from "@/icons/minus";
-import { PlusIcon } from "@/icons/plus";
 
 import { Button } from "./button";
 import { SlidingNumber } from "./sliding-number";
@@ -70,7 +68,7 @@ function Counter({
         size="icon-sm"
         variant="ghost"
       >
-        <MinusIcon />
+        <MinusIcon aria-hidden weight="duotone" />
       </Button>
       <output
         aria-live="polite"
@@ -89,7 +87,7 @@ function Counter({
         size="icon-sm"
         variant="ghost"
       >
-        <PlusIcon />
+        <PlusIcon aria-hidden weight="duotone" />
       </Button>
     </div>
   );

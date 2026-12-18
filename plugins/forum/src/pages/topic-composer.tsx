@@ -1,5 +1,6 @@
 import type { ItemAutoFormComponentProps } from "@vitnode/core/components/form/auto-form";
 
+import { EyeIcon, ListChecksIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { AutoFormEditor } from "@vitnode/core/components/form/fields/editor";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
@@ -24,8 +25,6 @@ import {
   InputGroupInput,
 } from "@vitnode/core/components/ui/input-group";
 import { isRichTextEmpty, type RichTextDocument } from "@vitnode/core/content";
-import { EyeIcon } from "@vitnode/core/icons/eye";
-import { ListChecksIcon } from "@vitnode/core/icons/list-checks";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -219,7 +218,7 @@ export const PreviewDialog = ({
   return (
     <Dialog>
       <DialogTrigger render={<Button type="button" variant="outline" />}>
-        <EyeIcon aria-hidden="true" />
+        <EyeIcon aria-hidden="true" weight="duotone" />
         {t("action")}
       </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">

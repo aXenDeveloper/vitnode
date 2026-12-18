@@ -1,14 +1,16 @@
 import {
+  ArrowUpRightIcon,
+  CheckIcon,
+  CopyIcon,
+  PencilIcon,
+  RobotIcon,
+  TerminalIcon,
+} from '@phosphor-icons/react/ssr'
+import {
   ActionSwapIcon,
   ActionSwapText,
 } from '@vitnode/core/components/ui/action-swap'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
-import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { CopyIcon } from '@vitnode/core/icons/copy'
-import { PencilIcon } from '@vitnode/core/icons/pencil'
-import { RobotIcon } from '@vitnode/core/icons/robot'
-import { TerminalIcon } from '@vitnode/core/icons/terminal'
 import { cn } from 'cn'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -40,7 +42,7 @@ const Prompt = ({ initialText }: { initialText: string }) => {
     <div className="grid gap-4">
       <label className="ps-prompt">
         <span className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
-          <PencilIcon aria-hidden className="size-4" />
+          <PencilIcon aria-hidden className="size-4" weight="duotone" />
           {t('edit_prompt')}
         </span>
         <textarea
@@ -62,9 +64,9 @@ const Prompt = ({ initialText }: { initialText: string }) => {
         >
           <ActionSwapIcon value={result}>
             {result === 'copied' ? (
-              <CheckIcon aria-hidden />
+              <CheckIcon aria-hidden weight="duotone" />
             ) : (
-              <CopyIcon aria-hidden />
+              <CopyIcon aria-hidden weight="duotone" />
             )}
           </ActionSwapIcon>
           <span aria-live="polite">
@@ -74,7 +76,7 @@ const Prompt = ({ initialText }: { initialText: string }) => {
           </span>
         </button>
         <a className="ps-link" href="/llms-full.txt">
-          {t('agent_docs')} <ArrowUpRightIcon aria-hidden />
+          {t('agent_docs')} <ArrowUpRightIcon aria-hidden weight="duotone" />
         </a>
       </div>
       {result === 'error' && <p role="alert">{t('copy_manually')}</p>}
@@ -111,7 +113,7 @@ const Generator = ({ initialName }: { initialName: string }) => {
         {t('generator_note')}
       </p>
       <a className="ps-link" href="/docs/guides/first-plugin">
-        {t('first_plugin')} <ArrowUpRightIcon aria-hidden />
+        {t('first_plugin')} <ArrowUpRightIcon aria-hidden weight="duotone" />
       </a>
     </div>
   )
@@ -140,7 +142,7 @@ export const HubBuilder = () => {
               onClick={() => select(index)}
               type="button"
             >
-              <Icon aria-hidden />
+              <Icon aria-hidden weight="duotone" />
               {tIdeas(`${key}.label`)}
             </button>
           ))}
@@ -153,7 +155,7 @@ export const HubBuilder = () => {
                 onClick={() => toggle(false)}
                 type="button"
               >
-                <RobotIcon aria-hidden />
+                <RobotIcon aria-hidden weight="duotone" />
                 {t('ai_prompt')}
               </button>
               <button
@@ -161,7 +163,7 @@ export const HubBuilder = () => {
                 onClick={() => toggle(true)}
                 type="button"
               >
-                <TerminalIcon aria-hidden />
+                <TerminalIcon aria-hidden weight="duotone" />
                 {t('generator')}
               </button>
             </div>

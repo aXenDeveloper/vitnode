@@ -1,3 +1,4 @@
+import { LockIcon, SignOutIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
@@ -19,8 +20,6 @@ import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { LockIcon } from "@/icons/lock";
-import { SignOutIcon } from "@/icons/sign-out";
 import { useSignOutAction } from "@/tanstack/auth/actions";
 import { invalidateSession } from "@/tanstack/auth/session-query";
 
@@ -100,7 +99,11 @@ const ProgressIcon = ({ served }: { served: number }) => {
           initial={reduce ? false : { opacity: 0, scale: 0.9 }}
           transition={{ type: "spring", duration: 0.45, bounce: 0.15 }}
         >
-          <LockIcon className={cn("size-6", FEEDBACK_TONE_TEXT.destructive)} />
+          <LockIcon
+            aria-hidden
+            className={cn("size-6", FEEDBACK_TONE_TEXT.destructive)}
+            weight="duotone"
+          />
         </m.span>
       </span>
     </MotionFeatures>
@@ -170,7 +173,7 @@ const DevSignOut = () => {
       }}
       variant="outline"
     >
-      <SignOutIcon aria-hidden="true" />
+      <SignOutIcon aria-hidden="true" weight="duotone" />
       {t("sign_out")}
     </Button>
   );

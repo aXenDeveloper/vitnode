@@ -1,3 +1,4 @@
+import { PaperPlaneTiltIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -11,7 +12,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
 
 import type { SendTestEmail } from "./send-test-email-mutation";
 
@@ -27,14 +27,18 @@ export const SendTestEmailAction = ({ onSend }: { onSend: SendTestEmail }) => {
   return (
     <Dialog>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
-        <PaperPlaneTiltIcon />
+        <PaperPlaneTiltIcon aria-hidden weight="duotone" />
         {t("label")}
       </DialogTrigger>
 
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <PaperPlaneTiltIcon className="size-5" />
+            <PaperPlaneTiltIcon
+              aria-hidden
+              className="size-5"
+              weight="duotone"
+            />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

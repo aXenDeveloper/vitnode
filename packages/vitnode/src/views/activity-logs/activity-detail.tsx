@@ -1,3 +1,4 @@
+import { ArrowSquareOutIcon, FunnelIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
@@ -5,8 +6,6 @@ import { useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { FunnelIcon } from "@/icons/funnel";
 
 import type { ActivityFilterOptions } from "./activity-query";
 
@@ -129,7 +128,7 @@ export const ActivityDetailContent = ({
             className={buttonVariants({ size: "sm", variant: "outline" })}
             to={entry.targetHref}
           >
-            <ArrowSquareOutIcon aria-hidden />
+            <ArrowSquareOutIcon aria-hidden weight="duotone" />
             {t("open_target")}
           </Link>
         ) : null}
@@ -141,7 +140,7 @@ export const ActivityDetailContent = ({
             size="sm"
             variant="ghost"
           >
-            <FunnelIcon aria-hidden />
+            <FunnelIcon aria-hidden weight="duotone" />
             {t("filter_actor")}
           </Button>
         ) : null}

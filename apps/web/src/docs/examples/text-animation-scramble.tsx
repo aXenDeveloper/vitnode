@@ -1,7 +1,7 @@
+import { ArrowRightIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Card } from '@vitnode/core/components/ui/card'
 import { TextScramble } from '@vitnode/core/components/ui/text-animation'
-import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
 import React from 'react'
 
 const steps = ['Checking the database', 'Running migrations', 'Ready to go']
@@ -20,7 +20,7 @@ export default function TextAnimationScrambleExample() {
         size="sm"
         variant="outline"
       >
-        <ArrowRightIcon aria-hidden="true" />
+        <ArrowRightIcon aria-hidden="true" weight="duotone" />
         Next step
       </Button>
     </Card>

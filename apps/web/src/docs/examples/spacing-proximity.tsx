@@ -1,7 +1,6 @@
+import { CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { Input } from '@vitnode/core/components/ui/input'
 import { Label } from '@vitnode/core/components/ui/label'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { XIcon } from '@vitnode/core/icons/x'
 import React from 'react'
 
 const SECTIONS = [
@@ -67,9 +66,9 @@ const Example = ({ caption, good }: { caption: string; good: boolean }) => (
       className={`flex items-center gap-1 text-xs font-medium ${good ? 'text-success' : 'text-destructive'}`}
     >
       {good ? (
-        <CheckIcon className="size-3.5" />
+        <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
       ) : (
-        <XIcon className="size-3.5" />
+        <XIcon aria-hidden className="size-3.5" weight="duotone" />
       )}
       {good ? 'Do' : "Don't"}
     </span>

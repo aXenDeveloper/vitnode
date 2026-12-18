@@ -1,6 +1,8 @@
-import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
-import { BookOpenIcon } from '@vitnode/core/icons/book-open'
-import { PlusIcon } from '@vitnode/core/icons/plus'
+import {
+  ArrowUpRightIcon,
+  BookOpenIcon,
+  PlusIcon,
+} from '@phosphor-icons/react/ssr'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -49,7 +51,7 @@ export const FAQ = () => {
           <h2 id="faq-title">{t('title')}</h2>
           <Tips />
           <a href="/docs/dev">
-            <BookOpenIcon aria-hidden size={18} />
+            <BookOpenIcon aria-hidden size={18} weight="duotone" />
             {t('docs')}
           </a>
         </div>
@@ -58,14 +60,14 @@ export const FAQ = () => {
             <details className="mk-fold" key={id} open={i === 0}>
               <summary>
                 {t(`items.${id}.question`)}
-                <PlusIcon aria-hidden size={19} />
+                <PlusIcon aria-hidden size={19} weight="duotone" />
               </summary>
               <div>
                 <div className="vn-faq-answer">
                   <p>{t(`items.${id}.answer`)}</p>
                   <a href={siteHref(href)}>
                     {t(`items.${id}.link`)}
-                    <ArrowUpRightIcon aria-hidden size={17} />
+                    <ArrowUpRightIcon aria-hidden size={17} weight="duotone" />
                   </a>
                 </div>
               </div>

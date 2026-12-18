@@ -1,3 +1,4 @@
+import { FloppyDiskIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
 import {
@@ -5,7 +6,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import { FloppyDiskIcon } from '@vitnode/core/icons/floppy-disk'
 
 const sides = ['top', 'right', 'bottom', 'left'] as const
 
@@ -30,7 +30,7 @@ export default function TooltipSideDemo() {
         <TooltipTrigger
           render={
             <Button aria-label="Save draft" size="icon" variant="outline">
-              <FloppyDiskIcon />
+              <FloppyDiskIcon aria-hidden weight="duotone" />
             </Button>
           }
         />

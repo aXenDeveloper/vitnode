@@ -1,6 +1,11 @@
 import type { FollowDelivery } from "@vitnode/api/lib/notifications/follow";
 
 import {
+  ArrowClockwiseIcon,
+  UserMinusIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useMutation,
   useQuery,
@@ -34,9 +39,6 @@ import {
 } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { UserFormat } from "@/components/user-format";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { UserMinusIcon } from "@/icons/user-minus";
-import { UsersIcon } from "@/icons/users";
 import { fetcher } from "@/tanstack/fetcher";
 import {
   ownMemberFollowsQueryKey,
@@ -266,7 +268,7 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
         <Empty role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <UsersIcon aria-hidden="true" />
+              <UsersIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("member_follows.load_error.title")}</EmptyTitle>
             <EmptyDescription>
@@ -279,7 +281,7 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
               onClick={() => void query.refetch()}
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tErrors("try_again")}
             </Button>
           </EmptyContent>
@@ -370,7 +372,7 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
           size="sm"
           variant="outline"
         >
-          <UserMinusIcon aria-hidden="true" />
+          <UserMinusIcon aria-hidden="true" weight="duotone" />
           {t("member_follows.unfollow")}
         </Button>
       ),

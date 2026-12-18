@@ -1,14 +1,16 @@
 import type { CascaderOption } from '@vitnode/core/components/ui/cascader'
 
+import {
+  CoffeeIcon,
+  DropIcon,
+  FlameIcon,
+  GearSixIcon,
+  HouseIcon,
+  MegaphoneIcon,
+  WavesIcon,
+} from '@phosphor-icons/react/ssr'
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormCascader } from '@vitnode/core/components/form/fields/cascader'
-import { CoffeeIcon } from '@vitnode/core/icons/coffee'
-import { DropIcon } from '@vitnode/core/icons/drop'
-import { FlameIcon } from '@vitnode/core/icons/flame'
-import { GearSixIcon } from '@vitnode/core/icons/gear-six'
-import { HouseIcon } from '@vitnode/core/icons/house'
-import { MegaphoneIcon } from '@vitnode/core/icons/megaphone'
-import { WavesIcon } from '@vitnode/core/icons/waves'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -21,7 +23,7 @@ const tile = (Icon: typeof CoffeeIcon, color: string) => (
       color,
     }}
   >
-    <Icon className="size-4" />
+    <Icon aria-hidden className="size-4" weight="duotone" />
   </span>
 )
 

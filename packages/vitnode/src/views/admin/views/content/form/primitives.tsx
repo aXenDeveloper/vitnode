@@ -1,3 +1,8 @@
+import {
+  EyeSlashIcon,
+  FloppyDiskIcon,
+  PaperPlaneTiltIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { contentPublicationTransition } from "@vitnode/api/content/publication";
 import { cn } from "cn";
@@ -8,9 +13,6 @@ import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-ac
 import { AutoFormSubmitButton } from "@/components/form/auto-form";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
-import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
 
 import { useContentForm } from "./context";
 import { ContentFormPublication } from "./publication-status";
@@ -40,14 +42,14 @@ const ContentFormCreateButtons = ({
         intent="draft"
         variant={canPublish ? "outline" : "default"}
       >
-        <FloppyDiskIcon />
+        <FloppyDiskIcon aria-hidden weight="duotone" />
         <span className={compact && canPublish ? "max-sm:sr-only" : undefined}>
           {tContent("create.save_draft")}
         </span>
       </AutoFormSubmitButton>
       {canPublish ? (
         <AutoFormSubmitButton intent="publish">
-          <PaperPlaneTiltIcon />
+          <PaperPlaneTiltIcon aria-hidden weight="duotone" />
           {tContent("create.publish")}
         </AutoFormSubmitButton>
       ) : null}
@@ -100,7 +102,7 @@ export const ContentFormSubmit = ({
         <ContentFormPublicationToggle />
       ) : null}
       <AutoFormSubmitButton>
-        <FloppyDiskIcon />
+        <FloppyDiskIcon aria-hidden weight="duotone" />
         {label ?? tContent(mode === "create" ? "create.submit" : "edit.submit")}
       </AutoFormSubmitButton>
     </>
@@ -135,7 +137,7 @@ const ContentFormPublicationToggle = () => {
           description
         )
       }
-      icon={<Icon />}
+      icon={<Icon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         if (await transition(action)) onClose();
       }}
@@ -145,7 +147,7 @@ const ContentFormPublicationToggle = () => {
     >
       <Button type="button" variant="outline">
         <ActionSwapIcon value={action}>
-          <Icon />
+          <Icon aria-hidden weight="duotone" />
         </ActionSwapIcon>
         <ActionSwapText value={action}>
           {tContent(published ? "edit.unpublish" : "edit.publish")}

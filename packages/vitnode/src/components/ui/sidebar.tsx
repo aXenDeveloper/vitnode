@@ -1,5 +1,6 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { SidebarSimpleIcon } from "@phosphor-icons/react/ssr";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import React from "react";
@@ -25,7 +26,6 @@ import {
   useIsInTooltipGroup,
 } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { SidebarSimpleIcon } from "@/icons/sidebar-simple";
 
 import { SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME } from "./sidebar-cookie";
 import { glideSidebarIndicators } from "./sidebar-glide";
@@ -280,7 +280,11 @@ function SidebarTrigger({
       variant="ghost"
       {...props}
     >
-      <SidebarSimpleIcon className="rtl:rotate-180" />
+      <SidebarSimpleIcon
+        aria-hidden
+        className="rtl:rotate-180"
+        weight="duotone"
+      />
     </Button>
   );
 }

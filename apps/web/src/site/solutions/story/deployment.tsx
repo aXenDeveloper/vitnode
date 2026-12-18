@@ -1,9 +1,11 @@
-import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
-import { CloudIcon } from '@vitnode/core/icons/cloud'
-import { HardDrivesIcon } from '@vitnode/core/icons/hard-drives'
-import { ShippingContainerIcon } from '@vitnode/core/icons/shipping-container'
-import { TerminalIcon } from '@vitnode/core/icons/terminal'
-import { TriangleIcon } from '@vitnode/core/icons/triangle'
+import {
+  ArrowUpRightIcon,
+  CloudIcon,
+  HardDrivesIcon,
+  ShippingContainerIcon,
+  TerminalIcon,
+  TriangleIcon,
+} from '@phosphor-icons/react/ssr'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -184,7 +186,7 @@ export const DeploymentDemo = () => {
               onClick={() => setPicked(index)}
               type="button"
             >
-              <Icon aria-hidden className="size-4 shrink-0" />
+              <Icon aria-hidden className="size-4 shrink-0" weight="duotone" />
               {name}
             </button>
           ))}
@@ -203,7 +205,7 @@ export const DeploymentDemo = () => {
             className="underline-offset-4 hover:underline"
             href={`/docs/dev/deployments/${target.path}`}
           >
-            <ArrowUpRightIcon aria-hidden className="size-4" />
+            <ArrowUpRightIcon aria-hidden className="size-4" weight="duotone" />
             {t('guide', { name: target.name })}
           </a>
         </div>

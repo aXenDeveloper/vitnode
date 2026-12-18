@@ -1,6 +1,5 @@
+import { SpeakerHighIcon, SpeakerLowIcon } from '@phosphor-icons/react/ssr'
 import { Slider } from '@vitnode/core/components/ui/slider'
-import { SpeakerHighIcon } from '@vitnode/core/icons/speaker-high'
-import { SpeakerLowIcon } from '@vitnode/core/icons/speaker-low'
 
 export default function SliderExample() {
   return (
@@ -8,11 +7,13 @@ export default function SliderExample() {
       <SpeakerLowIcon
         aria-hidden="true"
         className="text-muted-foreground size-4 shrink-0"
+        weight="duotone"
       />
       <Slider aria-label="Volume" defaultValue={40} showValue />
       <SpeakerHighIcon
         aria-hidden="true"
         className="text-muted-foreground size-4 shrink-0"
+        weight="duotone"
       />
     </div>
   )

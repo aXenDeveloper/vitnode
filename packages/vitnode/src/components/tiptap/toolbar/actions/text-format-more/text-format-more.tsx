@@ -1,3 +1,14 @@
+import {
+  CodeIcon,
+  DotsThreeIcon,
+  EraserIcon,
+  TextAlignCenterIcon,
+  TextAlignJustifyIcon,
+  TextAlignLeftIcon,
+  TextAlignRightIcon,
+  TextStrikethroughIcon,
+  TextUnderlineIcon,
+} from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
@@ -16,24 +27,31 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { CodeIcon } from "@/icons/code";
-import { DotsThreeIcon } from "@/icons/dots-three";
-import { EraserIcon } from "@/icons/eraser";
-import { TextAlignCenterIcon } from "@/icons/text-align-center";
-import { TextAlignJustifyIcon } from "@/icons/text-align-justify";
-import { TextAlignLeftIcon } from "@/icons/text-align-left";
-import { TextAlignRightIcon } from "@/icons/text-align-right";
-import { TextStrikethroughIcon } from "@/icons/text-strikethrough";
-import { TextUnderlineIcon } from "@/icons/text-underline";
 import { CtrlOrCommandCharacter } from "@/lib/ctrl-or-command-character";
 
 import { useToolbarEditor } from "../../use-toolbar-editor";
 
 const ALIGNMENTS = [
-  { value: "left", icon: <TextAlignLeftIcon />, shortcut: "L" },
-  { value: "center", icon: <TextAlignCenterIcon />, shortcut: "E" },
-  { value: "right", icon: <TextAlignRightIcon />, shortcut: "R" },
-  { value: "justify", icon: <TextAlignJustifyIcon />, shortcut: "J" },
+  {
+    value: "left",
+    icon: <TextAlignLeftIcon aria-hidden weight="duotone" />,
+    shortcut: "L",
+  },
+  {
+    value: "center",
+    icon: <TextAlignCenterIcon aria-hidden weight="duotone" />,
+    shortcut: "E",
+  },
+  {
+    value: "right",
+    icon: <TextAlignRightIcon aria-hidden weight="duotone" />,
+    shortcut: "R",
+  },
+  {
+    value: "justify",
+    icon: <TextAlignJustifyIcon aria-hidden weight="duotone" />,
+    shortcut: "J",
+  },
 ] as const;
 
 export const TextFormatMore = () => {
@@ -54,7 +72,7 @@ export const TextFormatMore = () => {
     {
       id: "underline",
       label: t("underline"),
-      icon: <TextUnderlineIcon />,
+      icon: <TextUnderlineIcon aria-hidden weight="duotone" />,
       shortcut: "+U",
       isActive: isUnderline,
       toggle: () => editor.chain().focus().toggleUnderline().run(),
@@ -62,7 +80,7 @@ export const TextFormatMore = () => {
     {
       id: "strike",
       label: t("text_format_more.strike"),
-      icon: <TextStrikethroughIcon />,
+      icon: <TextStrikethroughIcon aria-hidden weight="duotone" />,
       shortcut: "+Shift+S",
       isActive: isStrike,
       toggle: () => editor.chain().focus().toggleStrike().run(),
@@ -70,7 +88,7 @@ export const TextFormatMore = () => {
     {
       id: "code",
       label: t("text_format_more.code"),
-      icon: <CodeIcon />,
+      icon: <CodeIcon aria-hidden weight="duotone" />,
       shortcut: "+E",
       isActive: isCode,
       toggle: () => editor.chain().focus().toggleCode().run(),
@@ -92,7 +110,7 @@ export const TextFormatMore = () => {
             />
           }
         >
-          <DotsThreeIcon />
+          <DotsThreeIcon aria-hidden weight="duotone" />
         </DropdownMenuTrigger>
       </TooltipWithContent>
 
@@ -143,7 +161,7 @@ export const TextFormatMore = () => {
             editor.chain().focus().unsetAllMarks().clearNodes().run()
           }
         >
-          <EraserIcon />
+          <EraserIcon aria-hidden weight="duotone" />
           {t("text_format_more.clear")}
         </DropdownMenuItem>
       </DropdownMenuContent>

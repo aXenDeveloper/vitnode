@@ -1,5 +1,15 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
+import {
+  DotsThreeIcon,
+  FlagIcon,
+  FolderOpenIcon,
+  LockIcon,
+  LockOpenIcon,
+  PencilIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   DropdownMenu,
@@ -8,14 +18,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@vitnode/core/components/ui/dropdown-menu";
-import { DotsThreeIcon } from "@vitnode/core/icons/dots-three";
-import { FlagIcon } from "@vitnode/core/icons/flag";
-import { FolderOpenIcon } from "@vitnode/core/icons/folder-open";
-import { LockIcon } from "@vitnode/core/icons/lock";
-import { LockOpenIcon } from "@vitnode/core/icons/lock-open";
-import { PencilIcon } from "@vitnode/core/icons/pencil";
-import { PushPinIcon } from "@vitnode/core/icons/push-pin";
-import { PushPinSlashIcon } from "@vitnode/core/icons/push-pin-slash";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportDialog } from "@vitnode/core/tanstack/moderation";
 import { lazy, Suspense, useState } from "react";
@@ -91,7 +93,7 @@ const Menu = ({
             />
           }
         >
-          <DotsThreeIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
           {canPin ? (
@@ -101,9 +103,9 @@ const Menu = ({
               }}
             >
               {pinned ? (
-                <PushPinSlashIcon aria-hidden="true" />
+                <PushPinSlashIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <PushPinIcon aria-hidden="true" />
+                <PushPinIcon aria-hidden="true" weight="duotone" />
               )}
               {pinned ? t("pin.unpin") : t("pin.pin")}
             </DropdownMenuItem>
@@ -115,9 +117,9 @@ const Menu = ({
               }}
             >
               {closed ? (
-                <LockOpenIcon aria-hidden="true" />
+                <LockOpenIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <LockIcon aria-hidden="true" />
+                <LockIcon aria-hidden="true" weight="duotone" />
               )}
               {closed ? t("reopen") : t("close")}
             </DropdownMenuItem>
@@ -128,7 +130,7 @@ const Menu = ({
                 setMoveOpen(true);
               }}
             >
-              <FolderOpenIcon aria-hidden="true" />
+              <FolderOpenIcon aria-hidden="true" weight="duotone" />
               {t("move")}
             </DropdownMenuItem>
           ) : null}
@@ -136,7 +138,7 @@ const Menu = ({
             <DropdownMenuItem
               render={<HrefLink href={topicEditHref(topicId)} />}
             >
-              <PencilIcon aria-hidden="true" />
+              <PencilIcon aria-hidden="true" weight="duotone" />
               {t("edit")}
             </DropdownMenuItem>
           ) : null}
@@ -150,7 +152,7 @@ const Menu = ({
                   setReportOpen(true);
                 }}
               >
-                <FlagIcon aria-hidden="true" />
+                <FlagIcon aria-hidden="true" weight="duotone" />
                 {t("report")}
               </DropdownMenuItem>
             </>

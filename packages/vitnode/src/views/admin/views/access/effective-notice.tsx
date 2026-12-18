@@ -1,6 +1,13 @@
 import type { ContentAccessAudience } from "@vitnode/api/content/access/policy";
 import type { ContentAccessEffectiveResponse } from "@vitnode/api/content/access/schemas";
 
+import {
+  CaretDownIcon,
+  CheckCircleIcon,
+  GlobeIcon,
+  LockIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { sameContentAccessAudience } from "@vitnode/api/content/access/policy";
@@ -18,11 +25,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { GlobeIcon } from "@/icons/globe";
-import { LockIcon } from "@/icons/lock";
-import { WarningIcon } from "@/icons/warning";
 import { rawFetcher } from "@/tanstack/fetcher";
 import { RouteMessages } from "@/tanstack/i18n/route-messages";
 
@@ -141,15 +143,15 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
           >
             <ActionSwapIcon value={restricted ? "restricted" : "public"}>
               {restricted ? (
-                <LockIcon aria-hidden="true" />
+                <LockIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <GlobeIcon aria-hidden="true" />
+                <GlobeIcon aria-hidden="true" weight="duotone" />
               )}
             </ActionSwapIcon>
             <ActionSwapText value={restricted ? "restricted" : "public"}>
               {restricted ? t("notice.restricted") : t("notice.public")}
             </ActionSwapText>
-            <CaretDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" weight="duotone" />
           </PopoverTrigger>
           <PopoverContent
             align="start"
@@ -163,11 +165,13 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
                     <CheckCircleIcon
                       aria-hidden="true"
                       className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                      weight="duotone"
                     />
                   ) : (
                     <LockIcon
                       aria-hidden="true"
                       className="mt-0.5 size-4 shrink-0"
+                      weight="duotone"
                     />
                   )}
                   <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
@@ -201,7 +205,11 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
           className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-md p-3 text-sm leading-relaxed text-pretty"
           role="alert"
         >
-          <WarningIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <WarningIcon
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0"
+            weight="duotone"
+          />
           {t("notice.missing")}
         </p>
       ) : null}

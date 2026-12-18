@@ -1,3 +1,10 @@
+import {
+  ArrowSquareOutIcon,
+  ArrowUUpLeftIcon,
+  FlagIcon,
+  LockIcon,
+  ShieldSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
@@ -20,11 +27,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { ArrowUUpLeftIcon } from "@/icons/arrow-u-up-left";
-import { FlagIcon } from "@/icons/flag";
-import { LockIcon } from "@/icons/lock";
-import { ShieldSlashIcon } from "@/icons/shield-slash";
 
 import type { ReportPerson } from "../modcp/report-tone";
 import type {
@@ -124,7 +126,7 @@ const RevokeDialog = ({
             <>
               {fields.reason}
               <ReasonFormFooter>
-                <ArrowUUpLeftIcon aria-hidden="true" />
+                <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
                 {submitLabel}
               </ReasonFormFooter>
             </>
@@ -208,7 +210,11 @@ export const WarningFacts = ({
               href={warning.content.url}
             >
               {warning.content.title ?? t("list.untitled")}
-              <ArrowSquareOutIcon aria-hidden="true" className="size-3.5" />
+              <ArrowSquareOutIcon
+                aria-hidden="true"
+                className="size-3.5"
+                weight="duotone"
+              />
             </a>
           ) : (
             (warning.content.title ?? t("list.untitled"))
@@ -221,7 +227,11 @@ export const WarningFacts = ({
             className="text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline"
             to={`/modcp/reports/${warning.reportId}`}
           >
-            <FlagIcon aria-hidden="true" className="size-3.5" />
+            <FlagIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             {t("list.report_link", { id: warning.reportId })}
           </Link>
         </Detail>
@@ -238,7 +248,7 @@ export const StaffNotes = ({ warning }: { warning: ModcpStaffWarning }) => {
   return (
     <div className="bg-muted/60 flex flex-col gap-3 rounded-lg p-3">
       <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-        <LockIcon aria-hidden="true" className="size-3.5" />
+        <LockIcon aria-hidden="true" className="size-3.5" weight="duotone" />
         {t("list.staff_only")}
       </p>
       {warning.staffNote ? (
@@ -300,7 +310,7 @@ export const RevokeWarningButton = ({
         size="sm"
         variant="outline"
       >
-        <ArrowUUpLeftIcon aria-hidden="true" />
+        <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
         {t("revoke.button")}
       </Button>
       <RevokeDialog
@@ -338,7 +348,7 @@ export const LiftSanctionButton = ({
         size="sm"
         variant="outline"
       >
-        <ShieldSlashIcon aria-hidden="true" />
+        <ShieldSlashIcon aria-hidden="true" weight="duotone" />
         {t("sanctions.lift")}
       </Button>
       <RevokeDialog

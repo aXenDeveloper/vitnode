@@ -59,7 +59,7 @@ Create `src/navigation.tsx` and declare the inbox page:
 
 ```tsx title="src/navigation.tsx"
 import { defineNavItem } from '@vitnode/core/lib/plugin'
-import { TrayIcon } from '@vitnode/core/icons/tray'
+import { TrayIcon } from '@phosphor-icons/react/ssr'
 
 export const inboxNavItem = defineNavItem({
   id: 'inbox',
@@ -93,7 +93,7 @@ An action item has an `action` instead of an `href`:
 ```tsx title="src/navigation.tsx"
 import { defineNavItem } from '@vitnode/core/lib/plugin'
 import { useSessionQuery } from '@vitnode/core/tanstack/auth'
-import { ChatCircleIcon } from '@vitnode/core/icons/chat-circle'
+import { ChatCircleIcon } from '@phosphor-icons/react/ssr'
 import React from 'react'
 
 import { useUnreadMessages } from './hooks/use-unread-messages'
@@ -251,6 +251,8 @@ The menus in `vitnode.config.ts` can show an item too. Reference it by its
 plugin id and its own id, the same pair a menu saved in the AdminCP stores:
 
 ```ts title="src/vitnode.config.ts"
+import { ChatsIcon } from '@phosphor-icons/react/ssr'
+
 navigation: {
   mobileBottomBar: [
     { href: '/forum', icon: ChatsIcon, title: 'app.menu.forum' },

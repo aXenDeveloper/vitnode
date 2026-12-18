@@ -1,4 +1,4 @@
-import { aliases, groups, groupSize, names } from "../../icons/_index";
+import { aliases, groups, groupSize, names } from "../../icon-data/_index";
 import { legacyIconNames } from "../../lib/icon-aliases";
 
 const indices = new Map(names.map((name, index) => [name, index]));

@@ -1,9 +1,9 @@
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
-import { TrashIcon } from "@/icons/trash";
 
 import type { ClearSearchCollection } from "./search-index-mutations";
 
@@ -21,7 +21,7 @@ export const RemoveCollectionDocumentsAction = ({
   return (
     <ConfirmActionAlertDialog
       description={t("removeConfirmDescription")}
-      icon={<TrashIcon />}
+      icon={<TrashIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         const result = await onClear(itemType);
 
@@ -41,7 +41,7 @@ export const RemoveCollectionDocumentsAction = ({
       title={t("removeConfirmTitle", { collection: label })}
     >
       <Button size="sm" variant="ghost">
-        <TrashIcon />
+        <TrashIcon aria-hidden weight="duotone" />
         {t("removeDocuments")}
       </Button>
     </ConfirmActionAlertDialog>

@@ -1,11 +1,11 @@
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { modalScrimClassName } from "@/components/ui/modal-scrim";
-import { XIcon } from "@/icons/x";
 
 /**
  * A panel that slides in from a screen edge (Base UI `Dialog`). Use it for
@@ -93,7 +93,7 @@ function SheetContent({
               />
             }
           >
-            <XIcon />
+            <XIcon aria-hidden weight="duotone" />
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

@@ -1,57 +1,58 @@
 import type { SiteNavigationIconId } from "@vitnode/api/lib/site-navigation";
 
+import {
+  BellIcon,
+  BookmarkIcon,
+  BookOpenIcon,
+  BriefcaseIcon,
+  CalendarIcon,
+  CameraIcon,
+  ChatCircleIcon,
+  ChatsIcon,
+  CodeIcon,
+  CompassIcon,
+  CreditCardIcon,
+  EnvelopeIcon,
+  FileTextIcon,
+  FlameIcon,
+  FolderIcon,
+  GameControllerIcon,
+  GearSixIcon,
+  GiftIcon,
+  GlobeIcon,
+  GraduationCapIcon,
+  HeartIcon,
+  HouseIcon,
+  ImageIcon,
+  InfoIcon,
+  LifebuoyIcon,
+  LightbulbIcon,
+  LightningIcon,
+  LinkIcon,
+  ListIcon,
+  MagnifyingGlassIcon,
+  MapPinIcon,
+  MegaphoneIcon,
+  MusicNotesIcon,
+  NewspaperIcon,
+  PaletteIcon,
+  PuzzlePieceIcon,
+  QuestionIcon,
+  RocketIcon,
+  RssIcon,
+  ShieldIcon,
+  ShoppingBagIcon,
+  SparkleIcon,
+  SquaresFourIcon,
+  StarIcon,
+  StorefrontIcon,
+  TagIcon,
+  TrophyIcon,
+  UserIcon,
+  UsersIcon,
+  VideoIcon,
+} from "@phosphor-icons/react/ssr";
 import { isSiteNavigationIconId } from "@vitnode/api/lib/site-navigation-display";
-
-import { BellIcon } from "@/icons/bell";
-import { BookOpenIcon } from "@/icons/book-open";
-import { BookmarkIcon } from "@/icons/bookmark";
-import { BriefcaseIcon } from "@/icons/briefcase";
-import { CalendarIcon } from "@/icons/calendar";
-import { CameraIcon } from "@/icons/camera";
-import { ChatCircleIcon } from "@/icons/chat-circle";
-import { ChatsIcon } from "@/icons/chats";
-import { CodeIcon } from "@/icons/code";
-import { CompassIcon } from "@/icons/compass";
-import { CreditCardIcon } from "@/icons/credit-card";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { FileTextIcon } from "@/icons/file-text";
-import { FlameIcon } from "@/icons/flame";
-import { FolderIcon } from "@/icons/folder";
-import { GameControllerIcon } from "@/icons/game-controller";
-import { GearSixIcon } from "@/icons/gear-six";
-import { GiftIcon } from "@/icons/gift";
-import { GlobeIcon } from "@/icons/globe";
-import { GraduationCapIcon } from "@/icons/graduation-cap";
-import { HeartIcon } from "@/icons/heart";
-import { HouseIcon } from "@/icons/house";
-import { ImageIcon } from "@/icons/image";
-import { InfoIcon } from "@/icons/info";
-import { LifebuoyIcon } from "@/icons/lifebuoy";
-import { LightbulbIcon } from "@/icons/lightbulb";
-import { LightningIcon } from "@/icons/lightning";
-import { LinkIcon } from "@/icons/link";
-import { ListIcon } from "@/icons/list";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
-import { MapPinIcon } from "@/icons/map-pin";
-import { MegaphoneIcon } from "@/icons/megaphone";
-import { MusicNotesIcon } from "@/icons/music-notes";
-import { NewspaperIcon } from "@/icons/newspaper";
-import { PaletteIcon } from "@/icons/palette";
-import { PuzzlePieceIcon } from "@/icons/puzzle-piece";
-import { QuestionIcon } from "@/icons/question";
-import { RocketIcon } from "@/icons/rocket";
-import { RssIcon } from "@/icons/rss";
-import { ShieldIcon } from "@/icons/shield";
-import { ShoppingBagIcon } from "@/icons/shopping-bag";
-import { SparkleIcon } from "@/icons/sparkle";
-import { SquaresFourIcon } from "@/icons/squares-four";
-import { StarIcon } from "@/icons/star";
-import { StorefrontIcon } from "@/icons/storefront";
-import { TagIcon } from "@/icons/tag";
-import { TrophyIcon } from "@/icons/trophy";
-import { UserIcon } from "@/icons/user";
-import { UsersIcon } from "@/icons/users";
-import { VideoIcon } from "@/icons/video";
 
 import type { NavigationIcon } from "./navigation";
 

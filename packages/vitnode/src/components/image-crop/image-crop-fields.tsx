@@ -1,5 +1,10 @@
 import type { FileConstraints } from "@vitnode/api/lib/file-constraints";
 
+import {
+  ImageIcon,
+  MagnifyingGlassMinusIcon,
+  MagnifyingGlassPlusIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -10,9 +15,6 @@ import {
 } from "@/components/form/fields/file-shared";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { ImageIcon } from "@/icons/image";
-import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
-import { MagnifyingGlassPlusIcon } from "@/icons/magnifying-glass-plus";
 
 import type { Offset, Size } from "./crop-math";
 import type { LoadedSource } from "./crop-render";
@@ -288,6 +290,7 @@ export const ImageCropFields = ({
         <MagnifyingGlassMinusIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
         <Slider
           aria-label={t("zoom")}
@@ -304,6 +307,7 @@ export const ImageCropFields = ({
         <MagnifyingGlassPlusIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
       </div>
 
@@ -320,7 +324,7 @@ export const ImageCropFields = ({
           type="button"
           variant="outline"
         >
-          <ImageIcon />
+          <ImageIcon aria-hidden weight="duotone" />
           {t("change")}
         </Button>
       </div>

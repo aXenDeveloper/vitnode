@@ -1,9 +1,8 @@
+import { WarningIcon, WarningOctagonIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import { WarningIcon } from "@/icons/warning";
-import { WarningOctagonIcon } from "@/icons/warning-octagon";
 import { debugHealth } from "@/views/admin/views/core/debug/health/health";
 
 import { useDebugSources } from "./query";
@@ -24,6 +23,7 @@ export const DebugStatus = () => {
         critical ? FEEDBACK_TONE_TEXT.destructive : FEEDBACK_TONE_TEXT.warning,
       )}
       role="img"
+      weight="duotone"
     />
   );
 };

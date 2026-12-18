@@ -1,9 +1,7 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
-
-import { CaretRightIcon } from "@/icons/caret-right";
-import { CheckIcon } from "@/icons/check";
 
 /** A Base UI menu opened from a trigger button. */
 function DropdownMenu({
@@ -123,7 +121,7 @@ function DropdownMenuCheckboxItem({
         data-slot="dropdown-menu-checkbox-item-indicator"
       >
         <MenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon />
+          <CheckIcon aria-hidden weight="duotone" />
         </MenuPrimitive.CheckboxItemIndicator>
       </span>
       {children}
@@ -165,7 +163,7 @@ function DropdownMenuRadioItem({
         data-slot="dropdown-menu-radio-item-indicator"
       >
         <MenuPrimitive.RadioItemIndicator>
-          <CheckIcon />
+          <CheckIcon aria-hidden weight="duotone" />
         </MenuPrimitive.RadioItemIndicator>
       </span>
       {children}
@@ -253,7 +251,11 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon className="ms-auto rtl:rotate-180" />
+      <CaretRightIcon
+        aria-hidden
+        className="ms-auto rtl:rotate-180"
+        weight="duotone"
+      />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

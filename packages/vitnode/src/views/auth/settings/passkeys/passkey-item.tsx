@@ -1,3 +1,4 @@
+import { KeyIcon, PencilIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -11,8 +12,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { KeyIcon } from "@/icons/key";
-import { PencilIcon } from "@/icons/pencil";
 
 import type { DeletePasskey, RenamePasskey } from "./passkeys-mutations";
 import type { Passkey } from "./passkeys-query";
@@ -118,7 +117,7 @@ export const PasskeyItem = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <PencilIcon />
+                <PencilIcon aria-hidden weight="duotone" />
               </Button>
             }
           />

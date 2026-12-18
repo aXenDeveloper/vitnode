@@ -1,15 +1,17 @@
+import {
+  ArrowCounterClockwiseIcon,
+  BookOpenIcon,
+  ChatsIcon,
+  CheckIcon,
+  CoffeeIcon,
+  CrownIcon,
+  HeadphonesIcon,
+  HeartIcon,
+  LockKeyIcon,
+  NewspaperIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
-import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
-import { BookOpenIcon } from '@vitnode/core/icons/book-open'
-import { ChatsIcon } from '@vitnode/core/icons/chats'
-import { CheckIcon } from '@vitnode/core/icons/check'
-import { CoffeeIcon } from '@vitnode/core/icons/coffee'
-import { CrownIcon } from '@vitnode/core/icons/crown'
-import { HeadphonesIcon } from '@vitnode/core/icons/headphones'
-import { HeartIcon } from '@vitnode/core/icons/heart'
-import { LockKeyIcon } from '@vitnode/core/icons/lock-key'
-import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
-import { UserIcon } from '@vitnode/core/icons/user'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -71,7 +73,7 @@ export const MembershipsDemo = () => {
               onClick={() => update(current.access)}
               type="button"
             >
-              <ArrowCounterClockwiseIcon aria-hidden />
+              <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
               {t('reset')}
             </button>
           </div>
@@ -83,7 +85,7 @@ export const MembershipsDemo = () => {
                 onClick={() => setSelected(i)}
                 type="button"
               >
-                <Icon aria-hidden />
+                <Icon aria-hidden weight="duotone" />
                 {t(`roles.${id}`)}
               </button>
             ))}
@@ -103,7 +105,7 @@ export const MembershipsDemo = () => {
                 role="switch"
                 type="button"
               >
-                <Icon aria-hidden />
+                <Icon aria-hidden weight="duotone" />
                 {t(`perks.${id}`)}
                 <span aria-hidden className="sm-club-switch" />
               </button>
@@ -119,7 +121,7 @@ export const MembershipsDemo = () => {
           <div className="sm-club-stub" key={current.id}>
             <Waves />
             <span>
-              <CoffeeIcon aria-hidden />
+              <CoffeeIcon aria-hidden weight="duotone" />
               Coffee Club
             </span>
             <strong>{role}</strong>
@@ -130,9 +132,9 @@ export const MembershipsDemo = () => {
               <li data-access={access[i]} key={id}>
                 <ActionSwapIcon value={String(access[i])}>
                   {access[i] ? (
-                    <CheckIcon aria-hidden />
+                    <CheckIcon aria-hidden weight="duotone" />
                   ) : (
-                    <LockKeyIcon aria-hidden />
+                    <LockKeyIcon aria-hidden weight="duotone" />
                   )}
                 </ActionSwapIcon>
                 <span className="sr-only">

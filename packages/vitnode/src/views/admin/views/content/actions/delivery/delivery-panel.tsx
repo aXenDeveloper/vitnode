@@ -1,14 +1,12 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { CheckIcon, LinkIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { CheckIcon } from "@/icons/check";
-import { LinkIcon } from "@/icons/link";
-import { XIcon } from "@/icons/x";
 
 import { contentDeliveryQueryOptions } from "../editorial-query";
 import { useContentEditorialTransport } from "../editorial-transport";
@@ -64,16 +62,20 @@ export const DeliveryPanel = ({
           </p>
         ) : (
           <p className="flex items-center gap-2 text-sm">
-            <LinkIcon aria-hidden className="text-muted-foreground size-4" />
+            <LinkIcon
+              aria-hidden
+              className="text-muted-foreground size-4"
+              weight="duotone"
+            />
             <code className="break-all">{canonicalPath}</code>
           </p>
         )}
 
         <Badge className="w-fit" variant={isPublic ? "default" : "secondary"}>
           {isPublic ? (
-            <CheckIcon aria-hidden className="size-3" />
+            <CheckIcon aria-hidden className="size-3" weight="duotone" />
           ) : (
-            <XIcon aria-hidden className="size-3" />
+            <XIcon aria-hidden className="size-3" weight="duotone" />
           )}
           {isPublic ? t("states.published") : t("states.not_published")}
         </Badge>

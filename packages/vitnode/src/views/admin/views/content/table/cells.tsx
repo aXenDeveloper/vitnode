@@ -6,6 +6,14 @@ import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentReferenceListItem } from "@vitnode/api/content/server/list-references";
 import type { ContentLabels } from "@vitnode/api/content/server/service";
 
+import {
+  CheckCircleIcon,
+  CheckIcon,
+  FileIcon,
+  ImageIcon,
+  MinusIcon,
+  NotePencilIcon,
+} from "@phosphor-icons/react/ssr";
 import { isContentPublished } from "@vitnode/api/content/publication";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
@@ -16,12 +24,6 @@ import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { ValueSwap } from "@/components/ui/value-swap";
 import { UserFormat } from "@/components/user-format";
-import { CheckIcon } from "@/icons/check";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { FileIcon } from "@/icons/file";
-import { ImageIcon } from "@/icons/image";
-import { MinusIcon } from "@/icons/minus";
-import { NotePencilIcon } from "@/icons/note-pencil";
 
 import { useContentContainerOptions } from "../lib/container-field";
 import { ContentHiddenIcon } from "../lib/hidden-badge";
@@ -91,9 +93,9 @@ const ContentFileThumbnail = ({
           src={file.url}
         />
       ) : file ? (
-        <FileIcon className="size-4" />
+        <FileIcon aria-hidden className="size-4" weight="duotone" />
       ) : (
-        <ImageIcon className="size-4" />
+        <ImageIcon aria-hidden className="size-4" weight="duotone" />
       )}
     </span>
   );
@@ -233,9 +235,13 @@ const ContentCellValue = ({
   switch (spec.kind) {
     case "boolean":
       return value === true ? (
-        <CheckIcon aria-hidden className="size-4" />
+        <CheckIcon aria-hidden className="size-4" weight="duotone" />
       ) : (
-        <MinusIcon aria-hidden className="text-muted-foreground size-4" />
+        <MinusIcon
+          aria-hidden
+          className="text-muted-foreground size-4"
+          weight="duotone"
+        />
       );
 
     case "container":
@@ -271,9 +277,17 @@ const ContentCellValue = ({
           <ValueSwap swapKey={published ? "published" : "draft"}>
             <span className="flex items-center gap-1">
               {published ? (
-                <CheckCircleIcon aria-hidden className="size-3" />
+                <CheckCircleIcon
+                  aria-hidden
+                  className="size-3"
+                  weight="duotone"
+                />
               ) : (
-                <NotePencilIcon aria-hidden className="size-3" />
+                <NotePencilIcon
+                  aria-hidden
+                  className="size-3"
+                  weight="duotone"
+                />
               )}
               {published ? statusLabels.published : statusLabels.draft}
             </span>

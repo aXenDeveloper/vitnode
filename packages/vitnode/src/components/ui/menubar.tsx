@@ -1,10 +1,8 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Menubar as MenubarPrimitive } from "@base-ui/react/menubar";
+import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
-
-import { CaretRightIcon } from "@/icons/caret-right";
-import { CheckIcon } from "@/icons/check";
 
 /** A horizontal bar of menus, like a desktop app's File / Edit / View. */
 function Menubar({
@@ -158,7 +156,7 @@ function MenubarCheckboxItem({
         data-slot="menubar-checkbox-item-indicator"
       >
         <MenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon />
+          <CheckIcon aria-hidden weight="duotone" />
         </MenuPrimitive.CheckboxItemIndicator>
       </span>
       {children}
@@ -189,7 +187,7 @@ function MenubarRadioItem({
         data-slot="menubar-radio-item-indicator"
       >
         <MenuPrimitive.RadioItemIndicator>
-          <CheckIcon />
+          <CheckIcon aria-hidden weight="duotone" />
         </MenuPrimitive.RadioItemIndicator>
       </span>
       {children}
@@ -273,7 +271,11 @@ function MenubarSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon className="ms-auto rtl:rotate-180" />
+      <CaretRightIcon
+        aria-hidden
+        className="ms-auto rtl:rotate-180"
+        weight="duotone"
+      />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

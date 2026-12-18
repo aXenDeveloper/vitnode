@@ -1,6 +1,7 @@
 import type { ContentLabelTranslator } from "@vitnode/api/content/admin/labels";
 import type { ContentContainerContentDisposal } from "@vitnode/api/content/containers/types";
 
+import { ArrowClockwiseIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentNouns } from "@vitnode/api/content/admin/labels";
 import React from "react";
@@ -25,8 +26,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { TrashIcon } from "@/icons/trash";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 import { isAdminRequestError } from "@/views/admin/admin-request";
 
@@ -299,7 +298,7 @@ const DeleteBody = ({
               type="button"
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {t("delete.content.retry")}
             </Button>
           )}
@@ -354,7 +353,7 @@ const DeleteBody = ({
             type="button"
             variant="destructive"
           >
-            <TrashIcon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("delete.confirm")}
           </Button>
         </AlertDialogFooter>

@@ -1,7 +1,7 @@
+import { PauseIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { PauseIcon } from "@/icons/pause";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 import type { AdminNotificationsOverview } from "./notifications-query";
@@ -27,7 +27,7 @@ export const NotificationsContent = ({
     <div className="flex flex-col gap-8">
       {data.settings.paused ? (
         <Alert variant="warning">
-          <PauseIcon aria-hidden />
+          <PauseIcon aria-hidden weight="duotone" />
           <AlertTitle>{t("title")}</AlertTitle>
           <AlertDescription>{t("desc")}</AlertDescription>
         </Alert>

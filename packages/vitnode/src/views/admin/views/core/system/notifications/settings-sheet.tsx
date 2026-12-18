@@ -1,3 +1,4 @@
+import { SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -10,7 +11,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 
 import type { NotificationsSettingsSheetBodyProps } from "./settings-sheet-content";
 
@@ -45,7 +45,7 @@ export const NotificationsSettingsSheet = (
         }}
         variant="outline"
       >
-        <SlidersHorizontalIcon aria-hidden />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
         {t("button")}
       </Button>
       <Sheet onOpenChange={setOpen} open={open}>

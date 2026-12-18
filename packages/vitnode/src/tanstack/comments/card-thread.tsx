@@ -1,6 +1,14 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { RichTextDocument } from "@vitnode/api/content/rich-text";
 
+import {
+  ArrowBendUpLeftIcon,
+  ArrowsInLineVerticalIcon,
+  CaretUpDownIcon,
+  EyeSlashIcon,
+  QuotesIcon,
+  ShareNetworkIcon,
+} from "@phosphor-icons/react/ssr";
 import { zodRichTextDocument } from "@vitnode/api/content/rich-text";
 import { cn } from "cn";
 import React from "react";
@@ -19,12 +27,6 @@ import { SlidingNumber } from "@/components/ui/sliding-number";
 import { TooltipGroup, TooltipGroupTrigger } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
 import { UserPreview } from "@/components/user-preview";
-import { ArrowBendUpLeftIcon } from "@/icons/arrow-bend-up-left";
-import { ArrowsInLineVerticalIcon } from "@/icons/arrows-in-line-vertical";
-import { CaretUpDownIcon } from "@/icons/caret-up-down";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { QuotesIcon } from "@/icons/quotes";
-import { ShareNetworkIcon } from "@/icons/share-network";
 import { ReactionBar } from "@/tanstack/reactions/reaction-bar";
 import { ReactionPoints } from "@/tanstack/reactions/reaction-points";
 import { useUserBlockLevel } from "@/views/blocks/use-user-block-level";
@@ -345,7 +347,7 @@ const QuoteButton = ({
         />
       }
     >
-      <QuotesIcon aria-hidden="true" />
+      <QuotesIcon aria-hidden="true" weight="duotone" />
     </TooltipGroupTrigger>
   );
 };
@@ -411,7 +413,12 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
         ) : null}
         {entry.node.hidden ? (
           <span className="text-muted-foreground inline-flex items-center gap-1 text-xs font-medium">
-            · <EyeSlashIcon aria-hidden="true" className="size-3.5" />
+            ·{" "}
+            <EyeSlashIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             {t("visibility.hidden_label")}
           </span>
         ) : null}
@@ -484,7 +491,7 @@ const ShareButton = ({ entry }: { entry: Entry }) => {
           />
         }
       >
-        <ShareNetworkIcon aria-hidden="true" />
+        <ShareNetworkIcon aria-hidden="true" weight="duotone" />
       </TooltipGroupTrigger>
     </SharePopover>
   );
@@ -610,7 +617,11 @@ const Notice = ({
             variant="ghost"
           >
             <ActionSwapIcon value={expanded ? "hide" : "show"}>
-              {expanded ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
+              {expanded ? (
+                <ArrowsInLineVerticalIcon aria-hidden weight="duotone" />
+              ) : (
+                <CaretUpDownIcon aria-hidden weight="duotone" />
+              )}
             </ActionSwapIcon>
             <ActionSwapText value={expanded ? "hide" : "show"}>
               {expanded ? t("hidden.hide") : t("hidden.show")}
@@ -781,7 +792,10 @@ const ReplyRow = ({
                                 />
                               }
                             >
-                              <ArrowBendUpLeftIcon aria-hidden="true" />
+                              <ArrowBendUpLeftIcon
+                                aria-hidden="true"
+                                weight="duotone"
+                              />
                             </TooltipGroupTrigger>
                           ) : null}
                           <ShareButton entry={entry} />
@@ -838,6 +852,7 @@ const ThreadReplyField = ({
             <ArrowBendUpLeftIcon
               aria-hidden="true"
               className="size-4 shrink-0"
+              weight="duotone"
             />
             {t("write_reply")}
           </button>

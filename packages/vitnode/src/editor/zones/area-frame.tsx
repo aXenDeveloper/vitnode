@@ -1,6 +1,14 @@
 import type { ReactElement, ReactNode } from "react";
 
 import {
+  ColumnsIcon,
+  ExcludeIcon,
+  PlusIcon,
+  ProhibitIcon,
+  SlidersHorizontalIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   areaLayoutClassNames,
   areaLayoutStyle,
   areaLayoutWithDefaults,
@@ -13,12 +21,6 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ColumnsIcon } from "@/icons/columns";
-import { ExcludeIcon } from "@/icons/exclude";
-import { PlusIcon } from "@/icons/plus";
-import { ProhibitIcon } from "@/icons/prohibit";
-import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
-import { TrashIcon } from "@/icons/trash";
 
 import type { BlockAreaInstance } from "../../blocks/types";
 import type { EditorDropIndicator } from "../dnd/context";
@@ -107,7 +109,7 @@ const AreaDeleteAction = ({
           type="button"
           variant="ghost"
         >
-          <TrashIcon />
+          <TrashIcon aria-hidden weight="duotone" />
         </Button>
       </TooltipWithContent>
     );
@@ -130,12 +132,12 @@ const AreaDeleteAction = ({
             size="sm"
             variant="outline"
           >
-            <ExcludeIcon />
+            <ExcludeIcon aria-hidden weight="duotone" />
             {t("area.delete.ungroup")}
           </Button>
         </span>
       }
-      icon={<TrashIcon />}
+      icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={setConfirming}
       onSubmit={({ onClose }) => {
         onClose();
@@ -153,7 +155,7 @@ const AreaDeleteAction = ({
         size="icon-sm"
         variant="ghost"
       >
-        <TrashIcon />
+        <TrashIcon aria-hidden weight="duotone" />
       </Button>
     </ConfirmActionAlertDialog>
   );
@@ -201,7 +203,7 @@ const AreaToolbar = ({
             type="button"
             variant="ghost"
           >
-            <SlidersHorizontalIcon />
+            <SlidersHorizontalIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
 
@@ -214,7 +216,7 @@ const AreaToolbar = ({
             type="button"
             variant="ghost"
           >
-            <ExcludeIcon />
+            <ExcludeIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
 
@@ -247,7 +249,11 @@ const AreaRejectionNotice = ({
 
   return (
     <p className="text-destructive flex items-center gap-1.5 text-xs leading-relaxed text-pretty">
-      <ProhibitIcon aria-hidden="true" className="size-3.5 shrink-0" />
+      <ProhibitIcon
+        aria-hidden="true"
+        className="size-3.5 shrink-0"
+        weight="duotone"
+      />
       {t(AREA_REJECTION_LABELS[rejection])}
     </p>
   );
@@ -269,7 +275,7 @@ const AreaOpenSlot = ({
         DROP_TARGET_CLASSES[tone],
       )}
     >
-      <PlusIcon aria-hidden="true" className="size-5" />
+      <PlusIcon aria-hidden="true" className="size-5" weight="duotone" />
       <p className="text-xs leading-relaxed text-pretty">
         {full ? t("zone.full") : t("area.drop_here")}
       </p>
@@ -388,7 +394,11 @@ export const EditableAreaFrame = ({
           onClick={select}
           type="button"
         >
-          <ColumnsIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          <ColumnsIcon
+            aria-hidden="true"
+            className="size-3.5 shrink-0"
+            weight="duotone"
+          />
           <span className="sr-only">{t("area.select")} </span>
           {t("area.summary", { columns: layout.columns })}
         </button>
@@ -438,7 +448,7 @@ export const EditableAreaFrame = ({
             size="sm"
             variant="ghost"
           >
-            <PlusIcon />
+            <PlusIcon aria-hidden weight="duotone" />
             {t("area.add_block")}
           </Button>
         )}

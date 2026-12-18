@@ -1,5 +1,11 @@
 import type { RichTextNodeRenderer } from "@vitnode/core/components/rich-text";
 
+import {
+  ArrowLeftIcon,
+  CaretDownIcon,
+  EyeSlashIcon,
+  TextAlignLeftIcon,
+} from "@phosphor-icons/react/ssr";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
@@ -23,10 +29,6 @@ import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { UserPreview } from "@vitnode/core/components/user-preview";
 import { richTextNodeElement } from "@vitnode/core/content/rich-text";
-import { ArrowLeftIcon } from "@vitnode/core/icons/arrow-left";
-import { CaretDownIcon } from "@vitnode/core/icons/caret-down";
-import { EyeSlashIcon } from "@vitnode/core/icons/eye-slash";
-import { TextAlignLeftIcon } from "@vitnode/core/icons/text-align-left";
 import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
@@ -232,12 +234,14 @@ const PostTocCollapsible = ({
           <TextAlignLeftIcon
             aria-hidden="true"
             className="text-muted-foreground size-4 shrink-0"
+            weight="duotone"
           />
           {t("on_this_page")}
         </span>
         <CaretDownIcon
           aria-hidden="true"
           className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
+          weight="duotone"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
@@ -321,6 +325,7 @@ const PostSidebar = ({
               <TextAlignLeftIcon
                 aria-hidden="true"
                 className="size-4 shrink-0"
+                weight="duotone"
               />
               {t("on_this_page")}
             </p>
@@ -400,6 +405,7 @@ export const BlogArticle = ({
         <ArrowLeftIcon
           aria-hidden="true"
           className="size-4 transition-transform duration-150 ease-out group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+          weight="duotone"
         />
         {t("back")}
       </HrefLink>
@@ -456,7 +462,10 @@ export const BlogArticle = ({
           )}
         >
           {hidden ? (
-            <Alert icon={<EyeSlashIcon />} variant="warning">
+            <Alert
+              icon={<EyeSlashIcon aria-hidden weight="duotone" />}
+              variant="warning"
+            >
               <AlertTitle>{t("hidden.title")}</AlertTitle>
               <AlertDescription>{t("hidden.desc")}</AlertDescription>
             </Alert>

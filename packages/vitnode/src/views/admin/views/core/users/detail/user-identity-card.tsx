@@ -1,3 +1,9 @@
+import {
+  ArrowSquareOutIcon,
+  EnvelopeSimpleIcon,
+  SealCheckIcon,
+  ShieldIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import React from "react";
 import { toast } from "sonner";
@@ -11,10 +17,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserCoverImage } from "@/components/user-cover-image";
-import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
-import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
-import { SealCheckIcon } from "@/icons/seal-check";
-import { ShieldIcon } from "@/icons/shield";
 
 import type { UpdateAdminUser } from "./user-fields-content";
 import type {
@@ -154,18 +156,18 @@ export const UserIdentityCard = ({
           <div className="flex flex-wrap justify-center gap-1.5 pt-1">
             {user.isStaff && (
               <Badge variant="secondary">
-                <ShieldIcon />
+                <ShieldIcon aria-hidden weight="duotone" />
                 {t("badges.staff")}
               </Badge>
             )}
             {user.emailVerified ? (
               <Badge variant="success">
-                <SealCheckIcon />
+                <SealCheckIcon aria-hidden weight="duotone" />
                 {t("badges.verified")}
               </Badge>
             ) : (
               <Badge variant="warning">
-                <EnvelopeSimpleIcon />
+                <EnvelopeSimpleIcon aria-hidden weight="duotone" />
                 {t("badges.unverified")}
               </Badge>
             )}
@@ -200,7 +202,8 @@ export const UserIdentityCard = ({
                 render={<Link target="_blank" to={`/users/${user.nameCode}`} />}
                 variant="outline"
               >
-                {t("goToProfile")} <ArrowSquareOutIcon />
+                {t("goToProfile")}{" "}
+                <ArrowSquareOutIcon aria-hidden weight="duotone" />
               </Button>
             ) : null}
           </div>

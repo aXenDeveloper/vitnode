@@ -1,8 +1,6 @@
-import type { PhosphorIcon } from "@/components/ui/phosphor";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
-import { MonitorIcon } from "@/icons/monitor";
-import { MoonIcon } from "@/icons/moon";
-import { SunIcon } from "@/icons/sun";
+import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react/ssr";
 
 export const THEME_OPTIONS = [
   { Icon: SunIcon, value: "light" },

@@ -1,3 +1,9 @@
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowsClockwiseIcon,
+  CaretDownIcon,
+  FloppyDiskIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { SITE_SETTINGS_LIMITS } from "@vitnode/api/lib/site-settings";
 import React from "react";
@@ -20,10 +26,6 @@ import {
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
-import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { FloppyDiskIcon } from "@/icons/floppy-disk";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -199,7 +201,7 @@ const RestoreDefaultsButton = ({
       type="button"
       variant="outline"
     >
-      <ArrowCounterClockwiseIcon aria-hidden="true" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("restore.button")}
     </Button>
   );
@@ -224,6 +226,7 @@ const AdditionalOptions = ({ children }: { children: React.ReactNode }) => {
         <CaretDownIcon
           aria-hidden="true"
           className="transition-transform duration-150 ease-out motion-reduce:transition-none"
+          weight="duotone"
         />
         {t("additional")}
       </CollapsibleTrigger>
@@ -266,7 +269,7 @@ const RevisionAlert = ({
             type="button"
             variant="outline"
           >
-            <ArrowsClockwiseIcon aria-hidden="true" />
+            <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("conflict.reload")}
           </Button>
         </AlertDescription>
@@ -282,7 +285,7 @@ const RevisionAlert = ({
       <AlertDescription className="flex flex-col items-start gap-3">
         <span>{t("newer.desc")}</span>
         <Button onClick={onTakeNewer} size="sm" type="button" variant="outline">
-          <ArrowsClockwiseIcon aria-hidden="true" />
+          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("conflict.reload")}
         </Button>
       </AlertDescription>
@@ -516,7 +519,7 @@ export const GeneralSettingsForm = ({
                     ) : null
                   }
                 >
-                  <FloppyDiskIcon aria-hidden="true" />
+                  <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                   {t("save_bar.save")}
                 </AutoFormStickyFooter>
               </div>

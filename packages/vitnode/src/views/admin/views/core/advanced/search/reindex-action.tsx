@@ -1,10 +1,10 @@
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
 
 import type { RebuildSearchIndex } from "./search-index-mutations";
 
@@ -42,7 +42,11 @@ export const ReindexCollectionAction = ({
       size="sm"
       variant="ghost"
     >
-      <ArrowsClockwiseIcon className={cn(isPending && "animate-spin")} />
+      <ArrowsClockwiseIcon
+        aria-hidden
+        className={cn(isPending && "animate-spin")}
+        weight="duotone"
+      />
       {t("admin.reindex")}
     </Button>
   );

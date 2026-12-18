@@ -1,10 +1,8 @@
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field";
+import { MinusIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
-
-import { MinusIcon } from "@/icons/minus";
-import { PlusIcon } from "@/icons/plus";
 
 type NumberFieldSize = "default" | "lg" | "sm";
 
@@ -88,7 +86,7 @@ function NumberFieldDecrement({
       data-slot="number-field-decrement"
       {...props}
     >
-      {children ?? <MinusIcon />}
+      {children ?? <MinusIcon aria-hidden weight="duotone" />}
     </NumberFieldPrimitive.Decrement>
   );
 }
@@ -108,7 +106,7 @@ function NumberFieldIncrement({
       data-slot="number-field-increment"
       {...props}
     >
-      {children ?? <PlusIcon />}
+      {children ?? <PlusIcon aria-hidden weight="duotone" />}
     </NumberFieldPrimitive.Increment>
   );
 }

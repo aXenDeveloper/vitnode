@@ -1,5 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import React from "react";
@@ -10,7 +11,6 @@ import type { ContentFormSpec } from "@/content/admin/spec";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
 
 import { useContentFormNavigation } from "../../form/navigation";
 import {
@@ -87,7 +87,11 @@ export const RevisionHistory = ({
     return (
       <HistoryNotice>
         <span className="bg-muted text-muted-foreground flex size-11 items-center justify-center rounded-full">
-          <ClockCounterClockwiseIcon aria-hidden className="size-5" />
+          <ClockCounterClockwiseIcon
+            aria-hidden
+            className="size-5"
+            weight="duotone"
+          />
         </span>
         <p className="text-muted-foreground max-w-xs text-sm text-balance">
           {error !== null && error !== "" ? error : t("empty")}

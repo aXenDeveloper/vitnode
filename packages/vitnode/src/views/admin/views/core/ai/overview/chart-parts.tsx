@@ -1,15 +1,16 @@
 import type { ChartValue } from "@tanstack/charts";
 import type { RendererChartProps } from "@tanstack/charts/react/tooltip";
 
+import {
+  ArrowDownRightIcon,
+  ArrowUpRightIcon,
+} from "@phosphor-icons/react/ssr";
 import { motion as chartMotion } from "@tanstack/charts/motion";
 import { RendererChart } from "@tanstack/charts/react/tooltip";
 import { cn } from "cn";
 import { cubicBezier, useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
-
-import { ArrowDownRightIcon } from "@/icons/arrow-down-right";
-import { ArrowUpRightIcon } from "@/icons/arrow-up-right";
 
 import type { AiDeltaTone } from "./overview-metrics";
 
@@ -157,7 +158,7 @@ export const AiDelta = ({
         good === false && "text-destructive",
       )}
     >
-      <Icon aria-hidden className="size-3.5" />
+      <Icon aria-hidden className="size-3.5" weight="duotone" />
       <span className="sr-only">{up ? t("up") : t("down")}</span>
       {formatter.percent(Math.abs(change))}
     </span>

@@ -1,5 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { ArrowFatDownIcon, ArrowFatUpIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
@@ -10,8 +11,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { ArrowFatDownIcon } from "@/icons/arrow-fat-down";
-import { ArrowFatUpIcon } from "@/icons/arrow-fat-up";
 
 import type { ReactionsCatalog, ReactionSummary } from "./query";
 
@@ -89,6 +88,7 @@ const PointsBadge = ({
           value < 0 && FEEDBACK_TONE_TEXT.destructive,
           value === 0 && "text-muted-foreground",
         )}
+        weight="duotone"
       />
       {Math.abs(value) >= 1000 ? (
         <TooltipWithContent text={full}>{number}</TooltipWithContent>

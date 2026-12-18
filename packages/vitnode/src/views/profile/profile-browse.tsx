@@ -1,12 +1,14 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowLeftIcon,
+  StackIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { ArrowLeftIcon } from "@/icons/arrow-left";
-import { StackIcon } from "@/icons/stack";
 import { useLocale } from "@/tanstack/i18n/locale";
 import { getSearchTypeRenderer } from "@/views/search/registry";
 import { SearchFeedContent } from "@/views/search/search-feed-content";
@@ -18,7 +20,11 @@ const ALL = "all";
 
 interface NavEntry {
   count: number;
-  icon: React.ComponentType<{ "aria-hidden"?: boolean; className?: string }>;
+  icon: React.ComponentType<{
+    "aria-hidden"?: boolean;
+    className?: string;
+    weight?: "duotone";
+  }>;
   id: string;
   label: string;
 }
@@ -55,7 +61,11 @@ const TypeNav = ({
                 }}
                 type="button"
               >
-                <entry.icon aria-hidden className="size-4 shrink-0" />
+                <entry.icon
+                  aria-hidden
+                  className="size-4 shrink-0"
+                  weight="duotone"
+                />
                 <span className="min-w-0 flex-1 truncate text-start">
                   {entry.label}
                 </span>
@@ -128,7 +138,11 @@ export const ProfileBrowse = ({
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-24">
         <Button className="self-start" onClick={onExit} variant="ghost">
-          <ArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
+          <ArrowLeftIcon
+            aria-hidden="true"
+            className="rtl:-scale-x-100"
+            weight="duotone"
+          />
           {tProfile("back_to_profile")}
         </Button>
         {facets.isPending ? (
@@ -145,7 +159,7 @@ export const ProfileBrowse = ({
               size="sm"
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {t("retry")}
             </Button>
           </div>

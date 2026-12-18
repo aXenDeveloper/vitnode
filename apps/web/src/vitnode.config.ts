@@ -1,12 +1,14 @@
+import {
+  BookOpenIcon,
+  ChatsIcon,
+  CompassIcon,
+  LightbulbIcon,
+  ListIcon,
+  NewspaperIcon,
+  PuzzlePieceIcon,
+} from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
-import { BookOpenIcon } from '@vitnode/core/icons/book-open'
-import { ChatsIcon } from '@vitnode/core/icons/chats'
-import { CompassIcon } from '@vitnode/core/icons/compass'
-import { LightbulbIcon } from '@vitnode/core/icons/lightbulb'
-import { ListIcon } from '@vitnode/core/icons/list'
-import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
-import { PuzzlePieceIcon } from '@vitnode/core/icons/puzzle-piece'
 import { buildConfig } from '@vitnode/core/vitnode.config'
 import { forumPlugin } from '@vitnode/forum/config'
 import { newsroomPlugin } from 'newsroom/config'

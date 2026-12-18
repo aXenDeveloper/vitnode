@@ -1,5 +1,6 @@
 import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 
+import { ArrowsClockwiseIcon, GitDiffIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   diffLegalDocuments,
@@ -27,8 +28,6 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { GitDiffIcon } from "@/icons/git-diff";
 import { useAdminPermission } from "@/tanstack/admin/permissions";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
 import {
@@ -102,7 +101,7 @@ const LoadError = ({
         size="sm"
         variant="outline"
       >
-        <ArrowsClockwiseIcon aria-hidden="true" />
+        <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
         {t("load_error.retry")}
       </Button>
     </Empty>
@@ -187,7 +186,7 @@ const RetryFailed = ({
       size="sm"
       variant="outline"
     >
-      <ArrowsClockwiseIcon aria-hidden="true" />
+      <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("retry.action", { count: failed })}
     </Button>
   );
@@ -449,7 +448,7 @@ export const LegalVersionSheet = ({
                         {t("sheet.full_text")}
                       </ToggleGroupItem>
                       <ToggleGroupItem value="changes">
-                        <GitDiffIcon aria-hidden="true" />
+                        <GitDiffIcon aria-hidden="true" weight="duotone" />
                         {t("sheet.compare", { version: detail.version - 1 })}
                       </ToggleGroupItem>
                     </ToggleGroup>

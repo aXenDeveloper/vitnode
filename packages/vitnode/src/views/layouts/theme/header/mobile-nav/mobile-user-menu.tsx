@@ -1,10 +1,10 @@
+import { UserIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UserIcon } from "@/icons/user";
 
 import type { HeaderNavItem } from "../header-nav";
 import type { UserHeaderState } from "../user/user-header-model";
@@ -51,7 +51,7 @@ export const MobileUserMenuContent = (props: MobileUserMenuProps) => {
         {state.status === "authenticated" ? (
           <Avatar size={24} user={state.user} />
         ) : (
-          <UserIcon />
+          <UserIcon aria-hidden weight="duotone" />
         )}
       </Button>
       {open !== null && (

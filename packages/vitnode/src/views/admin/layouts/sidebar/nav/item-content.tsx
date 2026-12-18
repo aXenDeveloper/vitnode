@@ -1,3 +1,4 @@
+import { CaretRightIcon, ListIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useState } from "react";
 
@@ -22,8 +23,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { ListIcon } from "@/icons/list";
 
 import type { AdminNavItem, AdminNavSubItem } from "./nav-model";
 
@@ -87,11 +86,11 @@ export const ItemNavAdminContent = ({
     <>
       {isIconOnly && badge ? (
         <span className="relative flex shrink-0 [&>svg]:size-4">
-          {icon ?? <ListIcon aria-hidden />}
+          {icon ?? <ListIcon aria-hidden weight="duotone" />}
           <NavBadgeDot badge={badge} />
         </span>
       ) : (
-        (icon ?? <ListIcon aria-hidden />)
+        (icon ?? <ListIcon aria-hidden weight="duotone" />)
       )}
       <span
         className="ease-fluid min-w-0 truncate transition-opacity duration-150 group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none motion-safe:starting:opacity-0"
@@ -183,6 +182,7 @@ export const ItemNavAdminContent = ({
               "ease-fluid transition-transform duration-250 group-data-panel-open/collapsible:rotate-90 motion-reduce:transition-none",
               !badge && "ms-auto",
             )}
+            weight="duotone"
           />
         </CollapsibleTrigger>
       )}

@@ -1,12 +1,12 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
+import { SignInIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { SignInIcon } from "@/icons/sign-in";
 
 import { AuthCard, AuthFrame } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";

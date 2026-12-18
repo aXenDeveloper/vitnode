@@ -1,3 +1,4 @@
+import { TranslateIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -13,7 +14,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { TranslateIcon } from "@/icons/translate";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 
 import { adminContentTranslationQueryOptions } from "./content-translation-query";
@@ -48,7 +48,7 @@ export const ContentTranslationSheet = ({
         onPointerEnter={warm}
         render={<Button variant="outline" />}
       >
-        <TranslateIcon aria-hidden="true" />
+        <TranslateIcon aria-hidden="true" weight="duotone" />
         {t("open")}
       </SheetTrigger>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">

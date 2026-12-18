@@ -1,3 +1,4 @@
+import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Checkbox } from '@vitnode/core/components/ui/checkbox'
 import { Input } from '@vitnode/core/components/ui/input'
@@ -11,8 +12,6 @@ import {
   SelectValue,
 } from '@vitnode/core/components/ui/select'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { EyeIcon } from '@vitnode/core/icons/eye'
-import { EyeSlashIcon } from '@vitnode/core/icons/eye-slash'
 import React from 'react'
 
 const SORT_ITEMS = [
@@ -101,9 +100,13 @@ export default function AccessibilityFocus() {
         ) : (
           <>
             {focus.isRingVisible ? (
-              <EyeIcon aria-hidden className="text-primary size-4" />
+              <EyeIcon
+                aria-hidden
+                className="text-primary size-4"
+                weight="duotone"
+              />
             ) : (
-              <EyeSlashIcon aria-hidden className="size-4" />
+              <EyeSlashIcon aria-hidden className="size-4" weight="duotone" />
             )}
             <span>
               <span className="text-foreground font-medium">

@@ -1,8 +1,8 @@
+import { UserPlusIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UserPlusIcon } from "@/icons/user-plus";
 
 import { AuthCard } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";

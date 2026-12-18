@@ -1,9 +1,27 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type {
   PromotionCondition,
   PromotionConditionGroup,
   PromotionConditions,
 } from "@vitnode/api/lib/shared/role-automation";
 
+import {
+  CalendarDotsIcon,
+  CameraIcon,
+  ClockIcon,
+  EnvelopeSimpleOpenIcon,
+  EyeIcon,
+  FileTextIcon,
+  HeartIcon,
+  KeyIcon,
+  ListPlusIcon,
+  MedalIcon,
+  PlusIcon,
+  ProhibitIcon,
+  UsersIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import {
   flattenConditions,
   isPromotionConditionGroup,
@@ -16,7 +34,6 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { RoleSearch } from "@/components/form/fields/input-roles";
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -33,21 +50,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
-import { CameraIcon } from "@/icons/camera";
-import { ClockIcon } from "@/icons/clock";
-import { EnvelopeSimpleOpenIcon } from "@/icons/envelope-simple-open";
-import { EyeIcon } from "@/icons/eye";
-import { FileTextIcon } from "@/icons/file-text";
-import { HeartIcon } from "@/icons/heart";
-import { KeyIcon } from "@/icons/key";
-import { ListPlusIcon } from "@/icons/list-plus";
-import { MedalIcon } from "@/icons/medal";
-import { PlusIcon } from "@/icons/plus";
-import { ProhibitIcon } from "@/icons/prohibit";
-import { UsersIcon } from "@/icons/users";
-import { WarningIcon } from "@/icons/warning";
-import { XIcon } from "@/icons/x";
 
 import type { KnownRoles, useKnownRoles } from "./promotion-shared";
 import type { AdminPromotionCriteria } from "./role-promotions-api";
@@ -186,7 +188,7 @@ const ConditionMenu = ({
                         }}
                         value={option.label}
                       >
-                        <Icon aria-hidden="true" />
+                        <Icon aria-hidden="true" weight="duotone" />
                         {option.label}
                       </CommandItem>
                     );
@@ -266,6 +268,7 @@ const ConditionRow = ({
         <Icon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
         {label}
       </span>
@@ -323,7 +326,7 @@ const ConditionRow = ({
           type="button"
           variant="ghost"
         >
-          <XIcon aria-hidden="true" />
+          <XIcon aria-hidden="true" weight="duotone" />
         </Button>
       </span>
       {Array.isArray(value) ? (
@@ -467,7 +470,7 @@ export const ConditionEditor = ({
               type="button"
               variant={isEmpty ? "outline" : "ghost"}
             >
-              <PlusIcon aria-hidden="true" />
+              <PlusIcon aria-hidden="true" weight="duotone" />
               {t("editor.add_condition")}
             </Button>
           </ConditionMenu>
@@ -486,7 +489,7 @@ export const ConditionEditor = ({
                 type="button"
                 variant="ghost"
               >
-                <ListPlusIcon aria-hidden="true" />
+                <ListPlusIcon aria-hidden="true" weight="duotone" />
                 {t("editor.add_group")}
               </Button>
             </ConditionMenu>

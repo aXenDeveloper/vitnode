@@ -1,3 +1,9 @@
+import {
+  BellIcon,
+  EnvelopeIcon,
+  EnvelopeSimpleIcon,
+  SpeakerHighIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -5,10 +11,6 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { BellIcon } from "@/icons/bell";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
-import { SpeakerHighIcon } from "@/icons/speaker-high";
 import {
   SettingsGroup,
   SettingsRow,
@@ -133,7 +135,7 @@ export const NotificationChannelsGroup = ({
       <ConfirmActionAlertDialog
         description={t("channels.email.stop_desc")}
         finalFocus={emailSwitchRef}
-        icon={<EnvelopeSimpleIcon />}
+        icon={<EnvelopeSimpleIcon aria-hidden weight="duotone" />}
         onOpenChange={setConfirmOpen}
         onSubmit={({ onClose }) => {
           onClose();

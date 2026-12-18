@@ -1,3 +1,10 @@
+import {
+  ArrowsClockwiseIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ScalesIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { useLocale, useTranslations } from "use-intl";
@@ -8,11 +15,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
-import { CheckCircleIcon } from "@/icons/check-circle";
-import { CircleDashedIcon } from "@/icons/circle-dashed";
-import { ScalesIcon } from "@/icons/scales";
-import { WarningIcon } from "@/icons/warning";
 import { formatLegalDay, languageName } from "@/views/legal/format";
 
 import { DetailFrame } from "./user-profile-cards";
@@ -66,7 +68,7 @@ const Standing = ({ standing }: { standing: MemberTerms["standing"] }) => {
   if (standing.status === "required") {
     return (
       <Badge variant="warning">
-        <WarningIcon aria-hidden="true" />
+        <WarningIcon aria-hidden="true" weight="duotone" />
         {t("standing.required", { version: standing.effectiveVersion ?? 0 })}
       </Badge>
     );
@@ -74,7 +76,7 @@ const Standing = ({ standing }: { standing: MemberTerms["standing"] }) => {
   if (standing.status === "cleared") {
     return (
       <Badge variant="success">
-        <CheckCircleIcon aria-hidden="true" />
+        <CheckCircleIcon aria-hidden="true" weight="duotone" />
         {t("standing.cleared")}
       </Badge>
     );
@@ -100,6 +102,7 @@ const VersionRow = ({ row }: { row: VisibleRow }) => {
       <Icon
         aria-hidden="true"
         className={cn("mt-0.5 size-4 shrink-0", className)}
+        weight="duotone"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-2">
@@ -171,7 +174,7 @@ export const UserTermsCard = ({
             size="sm"
             variant="outline"
           >
-            <ArrowsClockwiseIcon aria-hidden="true" />
+            <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </div>

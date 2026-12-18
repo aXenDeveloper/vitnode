@@ -1,8 +1,8 @@
 import type { Folder } from 'fumadocs-core/page-tree'
 
+import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
-import { CaretRightIcon as ChevronRight } from '@vitnode/core/icons/caret-right'
 import { useTreePath } from 'fumadocs-ui/contexts/tree'
 import {
   DocsDescription,
@@ -37,7 +37,11 @@ const SectionPath = ({ folders }: { folders: Folder[] }) => (
     {folders.map((folder, index) => (
       <Fragment key={folder.$id ?? folder.index?.url}>
         {index > 0 && (
-          <ChevronRight aria-hidden="true" className="size-3.5 opacity-60" />
+          <ChevronRight
+            aria-hidden="true"
+            className="size-3.5 opacity-60"
+            weight="duotone"
+          />
         )}
         {folder.name}
       </Fragment>

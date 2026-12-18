@@ -1,5 +1,4 @@
-import { DotsThreeIcon } from '@vitnode/core/icons/dots-three'
-import { TranslateIcon } from '@vitnode/core/icons/translate'
+import { DotsThreeIcon, TranslateIcon } from '@phosphor-icons/react/ssr'
 import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -38,6 +37,7 @@ export const TranslatedPostScene = () => {
           <DotsThreeIcon
             aria-hidden
             className="text-muted-foreground ml-auto size-4 shrink-0"
+            weight="duotone"
           />
         </span>
         <span className="flex flex-col gap-3 p-4">
@@ -49,7 +49,11 @@ export const TranslatedPostScene = () => {
             ))}
           </span>
           <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-            <TranslateIcon aria-hidden className="size-3.5 shrink-0" />
+            <TranslateIcon
+              aria-hidden
+              className="size-3.5 shrink-0"
+              weight="duotone"
+            />
             <span className="grid min-w-0">
               <Variant className="leading-relaxed" shown={translated}>
                 {t('notice')} ·{' '}

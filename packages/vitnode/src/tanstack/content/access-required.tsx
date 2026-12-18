@@ -1,3 +1,4 @@
+import { LockIcon, SignInIcon } from "@phosphor-icons/react/ssr";
 import { Link, useRouterState } from "@tanstack/react-router";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -12,8 +13,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { LockIcon } from "@/icons/lock";
-import { SignInIcon } from "@/icons/sign-in";
 
 import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
@@ -65,7 +64,7 @@ const Inner = ({
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <LockIcon aria-hidden="true" />
+          <LockIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle render={<Heading />}>
           {t(`${key}.title` as "read.guest.title")}
@@ -82,7 +81,7 @@ const Inner = ({
               search={{ returnTo }}
               to={LOGIN_PATH}
             >
-              <SignInIcon aria-hidden="true" />
+              <SignInIcon aria-hidden="true" weight="duotone" />
               {t("sign_in")}
             </Link>
           )}

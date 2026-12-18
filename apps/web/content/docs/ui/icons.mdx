@@ -4,9 +4,11 @@ description: Add Phosphor Duotone icons to VitNode buttons and menus, render sav
 icon: Shapes
 ---
 
-VitNode includes [Phosphor Duotone](https://phosphoricons.com/). Import a
-component when you know the icon at build time. For a choice saved by a user,
-render the name with [DynamicIcon](#icons-by-name).
+VitNode uses [Phosphor Duotone](https://phosphoricons.com/). For a static
+icon, import the named component from `@phosphor-icons/react/ssr` and set
+`weight="duotone"`. The same component works on the server and in the browser
+without an icon provider. For a choice saved by a user, render the name with
+[DynamicIcon](#icons-by-name).
 
 ## Size scale
 
@@ -14,7 +16,7 @@ render the name with [DynamicIcon](#icons-by-name).
 
 Use `size-4` next to `text-sm` in buttons, menus and inputs. Go up for
 navigation and empty states, down for badges. Outside a component that
-sizes its icons, the SVG defaults to 24 pixels.
+sizes its icons, a Phosphor component defaults to `1em`, the current font size.
 
 ## Icons in components
 
@@ -25,16 +27,20 @@ class. Add `data-icon="inline-start"` or `"inline-end"` so the button trims
 its padding on that side.
 
 ```tsx
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { PlusIcon } from '@vitnode/core/icons/plus'
 
 export const NewPostButton = () => (
   <Button>
-    <PlusIcon data-icon="inline-start" />
+    <PlusIcon aria-hidden data-icon="inline-start" weight="duotone" />
     New post
   </Button>
 )
 ```
+
+When an option expects a component, pass the import itself. For example,
+[Navigation](/docs/dev/navigation) takes `icon: CompassIcon` and applies the
+Duotone weight when it renders the link.
 
 ## Color
 
@@ -48,15 +54,20 @@ together. Both layers use filled paths, so you can leave `strokeWidth` unset.
 
 <Preview name="icons-dynamic" />
 
-Pass a kebab-case name such as `shield-check` to `DynamicIcon`. An unknown name
-renders nothing by default. Use `missing` to display an alternative.
+Pass a kebab-case name such as `shield-check` to `DynamicIcon`. It loads the
+Duotone paths for you. An unknown name renders nothing by default. Use
+`missing` to display an alternative.
 
 ```tsx
+import { QuestionIcon } from '@phosphor-icons/react/ssr'
 import { DynamicIcon } from '@vitnode/core/components/ui/dynamic-icon'
-import { QuestionIcon } from '@vitnode/core/icons/question'
 
 export const MenuItemIcon = ({ name }: { name: string }) => (
-  <DynamicIcon className="size-5" name={name} missing={<QuestionIcon className="size-5" />} />
+  <DynamicIcon
+    className="size-5"
+    missing={<QuestionIcon aria-hidden className="size-5" weight="duotone" />}
+    name={name}
+  />
 )
 ```
 
@@ -70,7 +81,7 @@ icon's SVG, for example `phosphor-shield-check`.
 
 <Preview name="icons-do-dont" className="*:max-w-full" />
 
-- Decorative icons are hidden from screen readers by default.
+- Add `aria-hidden` to decorative icons so screen readers skip them.
 - Give icon-only buttons an `aria-label` that describes the action, such as
   `Delete post`.
 - For a branded action, use the actual brand mark and the service name.

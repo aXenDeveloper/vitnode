@@ -1,13 +1,18 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
+import {
+  CalendarDotsIcon,
+  CaretRightIcon,
+  InfoIcon,
+  SealCheckIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { createPortal } from "react-dom";
 import { useFormatter, useNow, useTranslations } from "use-intl";
-
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { Avatar } from "@/components/avatar";
 import { MotionFeatures } from "@/components/motion-features";
@@ -22,10 +27,6 @@ import {
 } from "@/components/ui/drawer";
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { UserCoverImage } from "@/components/user-cover-image";
-import { CalendarDotsIcon } from "@/icons/calendar-dots";
-import { CaretRightIcon } from "@/icons/caret-right";
-import { InfoIcon } from "@/icons/info";
-import { SealCheckIcon } from "@/icons/seal-check";
 
 import type { UserImageEditor } from "./images/types";
 import type { UserProfile } from "./profile-query";
@@ -253,7 +254,7 @@ export const ProfileBadge = ({
   icon: PhosphorIcon;
 }) => (
   <span className="bg-muted text-muted-foreground inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium">
-    <Icon aria-hidden="true" className="size-3.5" />
+    <Icon aria-hidden="true" className="size-3.5" weight="duotone" />
     {children}
   </span>
 );
@@ -302,7 +303,11 @@ export const ProfileSidebarSection = ({
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="text-muted-foreground flex items-center gap-2">
-        <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+        <Icon
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          weight="duotone"
+        />
         <h2 className="text-xs font-medium tracking-wide uppercase" id={id}>
           {title}
         </h2>
@@ -338,6 +343,7 @@ const AboutSections = ({
               <CalendarDotsIcon
                 aria-hidden="true"
                 className="size-4 shrink-0"
+                weight="duotone"
               />
               <span className="sr-only">{t("memberSince")}: </span>
               <time dateTime={joinedAt.toISOString()}>
@@ -572,6 +578,7 @@ export const ProfileContent = ({
                     <CalendarDotsIcon
                       aria-hidden="true"
                       className="size-3.5 shrink-0"
+                      weight="duotone"
                     />
                     <span className="sr-only">{t("memberSince")}: </span>
                     <time dateTime={joinedAt.toISOString()}>{joinedLabel}</time>
@@ -661,7 +668,11 @@ export const ProfileContent = ({
                         type="button"
                       >
                         <span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg">
-                          <InfoIcon aria-hidden="true" className="size-4" />
+                          <InfoIcon
+                            aria-hidden="true"
+                            className="size-4"
+                            weight="duotone"
+                          />
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="text-foreground text-sm font-medium">
@@ -674,6 +685,7 @@ export const ProfileContent = ({
                         <CaretRightIcon
                           aria-hidden="true"
                           className="text-muted-foreground size-4 shrink-0"
+                          weight="duotone"
                         />
                       </button>
                     </DrawerTrigger>

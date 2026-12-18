@@ -1,6 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  ChatsIcon,
+  NotePencilIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -13,9 +18,6 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentContainerTree } from "@vitnode/core/content";
-import { ChatsIcon } from "@vitnode/core/icons/chats";
-import { NotePencilIcon } from "@vitnode/core/icons/note-pencil";
-import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import {
@@ -123,7 +125,7 @@ const ForumsPage = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ChatsIcon aria-hidden="true" />
+              <ChatsIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
             <EmptyDescription>{t("empty.desc")}</EmptyDescription>
@@ -156,7 +158,7 @@ const ForumsPage = ({
             <div className="flex items-center gap-2">
               <MarkAllReadButton reads={feed.reads} />
               <HrefLink className={buttonVariants()} href={topicNewHref()}>
-                <NotePencilIcon aria-hidden="true" />
+                <NotePencilIcon aria-hidden="true" weight="duotone" />
                 {t("new_topic")}
               </HrefLink>
             </div>
@@ -171,11 +173,11 @@ const ForumsPage = ({
           >
             <TabsList aria-label={t("title")} className="min-h-12 w-full">
               <TabsTrigger value="topics">
-                <ChatsIcon aria-hidden="true" />
+                <ChatsIcon aria-hidden="true" weight="duotone" />
                 {t("topics")}
               </TabsTrigger>
               <TabsTrigger value="forums">
-                <TreeStructureIcon aria-hidden="true" />
+                <TreeStructureIcon aria-hidden="true" weight="duotone" />
                 {t("tree")}
               </TabsTrigger>
             </TabsList>

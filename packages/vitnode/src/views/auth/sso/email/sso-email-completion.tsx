@@ -1,3 +1,8 @@
+import {
+  ArrowClockwiseIcon,
+  EnvelopeIcon,
+  PencilIcon,
+} from "@phosphor-icons/react/ssr";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -8,9 +13,6 @@ import { AutoFormInput } from "@/components/form/fields/input";
 import { StepSwap } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
 import { InputGroupAddon } from "@/components/ui/input-group";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { EnvelopeIcon } from "@/icons/envelope";
-import { PencilIcon } from "@/icons/pencil";
 
 import type { SSOSendEmailLinkResult } from "./sso-email-mutations";
 
@@ -110,7 +112,7 @@ export const SSOEmailCompletion = ({
                   size="sm"
                   variant="link"
                 >
-                  <ArrowClockwiseIcon aria-hidden />
+                  <ArrowClockwiseIcon aria-hidden weight="duotone" />
                   {t("sent.resend")}
                 </Button>
                 <Button
@@ -121,7 +123,7 @@ export const SSOEmailCompletion = ({
                   size="sm"
                   variant="link"
                 >
-                  <PencilIcon aria-hidden />
+                  <PencilIcon aria-hidden weight="duotone" />
                   {t("sent.change_email")}
                 </Button>
               </div>
@@ -156,7 +158,7 @@ export const SSOEmailCompletion = ({
                       type="email"
                     >
                       <InputGroupAddon>
-                        <EnvelopeIcon aria-hidden />
+                        <EnvelopeIcon aria-hidden weight="duotone" />
                       </InputGroupAddon>
                     </AutoFormInput>
                   ),
@@ -170,7 +172,7 @@ export const SSOEmailCompletion = ({
                 className: "w-full",
                 children: (
                   <>
-                    <EnvelopeIcon aria-hidden />
+                    <EnvelopeIcon aria-hidden weight="duotone" />
                     {t("email.submit")}
                   </>
                 ),

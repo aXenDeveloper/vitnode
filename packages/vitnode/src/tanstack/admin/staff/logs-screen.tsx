@@ -1,5 +1,6 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
+import { DownloadIcon } from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 import React from "react";
@@ -11,7 +12,6 @@ import type { ActivityRouteSearch } from "@/views/activity-logs/activity-search"
 
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
-import { DownloadIcon } from "@/icons/download";
 import {
   activityPluginNamespaces,
   useActivityStaffFilters,
@@ -67,7 +67,7 @@ const ExportButton = ({
       }}
       variant="outline"
     >
-      <DownloadIcon aria-hidden />
+      <DownloadIcon aria-hidden weight="duotone" />
       {t("export")}
     </Button>
   );

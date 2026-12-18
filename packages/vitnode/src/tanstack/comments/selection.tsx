@@ -1,5 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { EyeIcon, EyeSlashIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -19,9 +20,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { EyeIcon } from "@/icons/eye";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { TrashIcon } from "@/icons/trash";
 
 import type { ContentCommentNode } from "./thread";
 import type {
@@ -250,7 +248,7 @@ const BulkActions = () => {
                 />
               }
             >
-              <EyeSlashIcon aria-hidden="true" />
+              <EyeSlashIcon aria-hidden="true" weight="duotone" />
               <span className="max-sm:sr-only">
                 {tComments("visibility.hide.action")}
               </span>
@@ -290,7 +288,7 @@ const BulkActions = () => {
             size="sm"
             variant="ghost"
           >
-            <EyeIcon aria-hidden="true" />
+            <EyeIcon aria-hidden="true" weight="duotone" />
             <span className="max-sm:sr-only">
               {tComments("visibility.unhide.action")}
             </span>
@@ -314,13 +312,13 @@ const BulkActions = () => {
             size="sm"
             variant="destructive"
           >
-            <TrashIcon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             <span className="max-sm:sr-only">{tComments("delete.action")}</span>
             <SlidingNumber value={counts.delete} />
           </Button>
           <ConfirmActionAlertDialog
             description={t("delete.desc", { count: deleteCount })}
-            icon={<TrashIcon />}
+            icon={<TrashIcon aria-hidden weight="duotone" />}
             onOpenChange={setIsDeleteOpen}
             onSubmit={async ({ onClose }) => {
               const result = await run("delete");
@@ -330,7 +328,7 @@ const BulkActions = () => {
             open={isDeleteOpen}
             textSubmit={
               <>
-                <TrashIcon aria-hidden="true" />
+                <TrashIcon aria-hidden="true" weight="duotone" />
                 {t("delete.confirm", { count: deleteCount })}
               </>
             }

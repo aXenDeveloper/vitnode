@@ -1,5 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -7,7 +8,6 @@ import type { IssuedWarning } from "@/views/moderation/warnings/warnings-api";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { WarningIcon } from "@/icons/warning";
 import { WarnDialogSkeleton } from "@/views/moderation/warnings/warn-dialog-frame";
 
 import { RouteMessages } from "../i18n/route-messages";
@@ -143,7 +143,7 @@ const WarnAuthorButtonLabel = ({
       onClick={onClick}
       variant="outline"
     >
-      <WarningIcon aria-hidden="true" />
+      <WarningIcon aria-hidden="true" weight="duotone" />
       {t("button")}
     </Button>
   );

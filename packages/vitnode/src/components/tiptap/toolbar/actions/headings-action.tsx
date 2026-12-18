@@ -1,3 +1,11 @@
+import {
+  CaretDownIcon,
+  ParagraphIcon,
+  TextHFourIcon,
+  TextHOneIcon,
+  TextHThreeIcon,
+  TextHTwoIcon,
+} from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
 import { useTranslations } from "use-intl";
 
@@ -10,23 +18,17 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { ParagraphIcon } from "@/icons/paragraph";
-import { TextHFourIcon } from "@/icons/text-h-four";
-import { TextHOneIcon } from "@/icons/text-h-one";
-import { TextHThreeIcon } from "@/icons/text-h-three";
-import { TextHTwoIcon } from "@/icons/text-h-two";
 import { CtrlOrCommandCharacter } from "@/lib/ctrl-or-command-character";
 
 import { SUPPORTED_HEADINGS_LEVELS } from "../../extension";
 import { useToolbarEditor } from "../use-toolbar-editor";
 
 const ICONS = {
-  paragraph: <ParagraphIcon />,
-  heading_1: <TextHOneIcon />,
-  heading_2: <TextHTwoIcon />,
-  heading_3: <TextHThreeIcon />,
-  heading_4: <TextHFourIcon />,
+  paragraph: <ParagraphIcon aria-hidden weight="duotone" />,
+  heading_1: <TextHOneIcon aria-hidden weight="duotone" />,
+  heading_2: <TextHTwoIcon aria-hidden weight="duotone" />,
+  heading_3: <TextHThreeIcon aria-hidden weight="duotone" />,
+  heading_4: <TextHFourIcon aria-hidden weight="duotone" />,
 };
 
 export const HeadingsAction = () => {
@@ -68,7 +70,7 @@ export const HeadingsAction = () => {
         {activeOption.icon}
         {activeOption.label}
 
-        <CaretDownIcon className="ml-auto" />
+        <CaretDownIcon aria-hidden className="ml-auto" weight="duotone" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent className="min-w-56">

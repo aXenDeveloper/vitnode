@@ -89,7 +89,7 @@ export const SideNavLink = ({
 }: {
   badge?: React.ReactNode;
   count?: number;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; weight?: "duotone" }>;
   isActive: boolean;
   label: string;
   onNavigate?: () => void;
@@ -111,7 +111,7 @@ export const SideNavLink = ({
       onClick={onNavigate}
       to={to}
     >
-      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      <Icon aria-hidden="true" className="size-4 shrink-0" weight="duotone" />
       <span className="truncate">{label}</span>
       {badge ? <span className="ms-auto flex shrink-0">{badge}</span> : null}
       {!badge && count ? (

@@ -3,6 +3,7 @@ import type {
   SiteNavigationTextKind,
 } from "@vitnode/api/lib/site-navigation";
 
+import { MagicWandIcon } from "@phosphor-icons/react/ssr";
 import {
   findLangValue,
   upsertLangValue,
@@ -26,7 +27,6 @@ import {
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { MagicWandIcon } from "@/icons/magic-wand";
 import { TextCount } from "@/views/admin/views/core/system/shared/text-count";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -298,7 +298,7 @@ export const NavigationHrefField = ({
               type="button"
               variant="outline"
             >
-              <MagicWandIcon aria-hidden="true" />
+              <MagicWandIcon aria-hidden="true" weight="duotone" />
               {t("href_use_unprefixed", { path: unprefixed })}
             </Button>
           </>

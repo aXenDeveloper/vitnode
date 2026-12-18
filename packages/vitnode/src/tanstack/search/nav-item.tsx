@@ -1,3 +1,4 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import React from "react";
@@ -5,7 +6,6 @@ import { useTranslations } from "use-intl";
 
 import type { NavItemActionStatus, NavItemPanelProps } from "@/lib/nav-items";
 
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 import { defineNavItem } from "@/lib/nav-items";
 
 import { useLocale } from "../i18n/locale";

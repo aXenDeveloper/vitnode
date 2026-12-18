@@ -41,6 +41,7 @@ export const VITNODE_CLIENT_DEPENDENCIES = [
   "@dnd-kit/sortable",
   "@dnd-kit/utilities",
   "@ferrucc-io/emoji-picker",
+  "@phosphor-icons/react/ssr",
   "@simplewebauthn/browser",
   "@tanstack/charts",
   "@tanstack/charts/crosshair",

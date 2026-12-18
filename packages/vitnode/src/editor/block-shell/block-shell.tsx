@@ -1,13 +1,11 @@
 import type { ReactElement, ReactNode } from "react";
 
+import { PencilIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { PencilIcon } from "@/icons/pencil";
-import { TrashIcon } from "@/icons/trash";
-import { WarningIcon } from "@/icons/warning";
 
 import type { AnyBlockInstance } from "../../blocks/types";
 import type { EditorNodeRef, EditorZoneState } from "../state/types";
@@ -164,7 +162,7 @@ export const EditableBlockShell = ({
             type="button"
             variant="ghost"
           >
-            <PencilIcon />
+            <PencilIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
 
@@ -182,14 +180,14 @@ export const EditableBlockShell = ({
             type="button"
             variant="ghost"
           >
-            <TrashIcon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
       </NodeToolbar>
 
       {issue === null ? null : (
         <p className="border-destructive/40 bg-card text-destructive pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs leading-relaxed shadow-xs">
-          <WarningIcon aria-hidden="true" className="size-3" />
+          <WarningIcon aria-hidden="true" className="size-3" weight="duotone" />
           {t(ISSUE_LABELS[issue.kind])}
         </p>
       )}

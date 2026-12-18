@@ -1,10 +1,10 @@
+import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { RoleFormat } from "@/components/role-format";
 import { buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
-import { ArrowLeftIcon } from "@/icons/arrow-left";
 import { EditStaffFormContent } from "@/views/admin/views/core/staff/edit/edit-staff-form-content";
 import { StaffUserFormatContent } from "@/views/admin/views/core/staff/table/staff-user-format-content";
 
@@ -95,7 +95,7 @@ const StaffEditHeader = ({
       h1={title}
     >
       <Link className={buttonVariants({ variant: "outline" })} to={backHref}>
-        <ArrowLeftIcon />
+        <ArrowLeftIcon aria-hidden weight="duotone" />
         {backLabel}
       </Link>
     </PageTitle>

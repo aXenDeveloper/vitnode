@@ -3,13 +3,19 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 
-import { data as house } from "../../icons/house";
 import { DynamicIcon } from "./dynamic-icon";
 import {
   createPhosphorIconCollector,
   PhosphorIconCollectorContext,
   seedPhosphorIcons,
 } from "./icon-registry";
+import { load } from "./icon-source";
+
+const loadHouse = async () => {
+  const icon = await load("house");
+  if (!icon) throw new Error("house must resolve");
+  return icon;
+};
 
 test("shows the placeholder, then swaps in the icon once it loads", async () => {
   const { container } = render(
@@ -25,7 +31,8 @@ test("shows the placeholder, then swaps in the icon once it loads", async () => 
   expect(container.querySelector("span.size-5")).toBeNull();
 });
 
-test("renders a seeded icon synchronously on the first paint", () => {
+test("renders a seeded icon synchronously on the first paint", async () => {
+  const house = await loadHouse();
   seedPhosphorIcons({ "seeded-icon": { ...house, name: "seeded-icon" } });
 
   const { container } = render(<DynamicIcon name="seeded-icon" />);
@@ -33,7 +40,7 @@ test("renders a seeded icon synchronously on the first paint", () => {
   expect(container.querySelector("svg.phosphor-seeded-icon")).not.toBeNull();
 });
 
-test("hydrates the server SVG for a legacy ID without replacing it", () => {
+test("hydrates the server SVG for a legacy ID without replacing it", async () => {
   const icon = (collector = createPhosphorIconCollector()) => (
     <PhosphorIconCollectorContext.Provider value={collector}>
       <DynamicIcon name="home" />
@@ -41,7 +48,7 @@ test("hydrates the server SVG for a legacy ID without replacing it", () => {
   );
   const server = createPhosphorIconCollector();
   const container = document.createElement("div");
-  seedPhosphorIcons({ home: house });
+  seedPhosphorIcons({ home: await loadHouse() });
   container.innerHTML = renderToString(icon(server));
   const svg = container.querySelector("svg.phosphor-house");
   expect(svg).not.toBeNull();

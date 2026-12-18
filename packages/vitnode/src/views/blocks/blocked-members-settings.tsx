@@ -1,5 +1,11 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
+import {
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  UserCheckIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { USER_BLOCK_LEVELS } from "@vitnode/api/lib/user-blocks/const";
@@ -25,10 +31,6 @@ import {
 } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-profile-href";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { CaretDownIcon } from "@/icons/caret-down";
-import { UserCheckIcon } from "@/icons/user-check";
-import { UserMinusIcon } from "@/icons/user-minus";
 
 import {
   SETTINGS_ROW,
@@ -150,7 +152,7 @@ const BlockedMemberRow = ({ entry }: { entry: BlockedMember }) => {
         size="sm"
         variant="outline"
       >
-        <UserCheckIcon aria-hidden="true" />
+        <UserCheckIcon aria-hidden="true" weight="duotone" />
         {t("remove")}
       </Button>
     </SettingsRow>
@@ -172,7 +174,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UserMinusIcon aria-hidden="true" />
+            <UserMinusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -183,7 +185,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {tErrors("try_again")}
           </Button>
         </EmptyContent>
@@ -202,7 +204,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
             size="sm"
             variant="outline"
           >
-            <CaretDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" weight="duotone" />
             {t("load_more")}
           </Button>
         ) : undefined

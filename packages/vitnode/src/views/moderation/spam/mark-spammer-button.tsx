@@ -1,3 +1,4 @@
+import { ProhibitIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 import React from "react";
@@ -11,7 +12,6 @@ import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { ProhibitIcon } from "@/icons/prohibit";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
@@ -124,7 +124,7 @@ export const MarkSpammerButton = ({
         size={size}
         variant="destructive"
       >
-        <ProhibitIcon aria-hidden="true" />
+        <ProhibitIcon aria-hidden="true" weight="duotone" />
         {label ?? t("button")}
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>
@@ -156,7 +156,7 @@ export const MarkSpammerButton = ({
                     className="w-full"
                     variant="destructive"
                   >
-                    <ProhibitIcon aria-hidden />
+                    <ProhibitIcon aria-hidden weight="duotone" />
                     {t("submit")}
                   </AutoFormSubmitButton>
                 </>

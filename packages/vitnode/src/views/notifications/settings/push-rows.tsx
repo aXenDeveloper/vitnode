@@ -1,9 +1,21 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
+import {
+  ArrowClockwiseIcon,
+  BellRingingIcon,
+  BellSlashIcon,
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  EyeSlashIcon,
+  MonitorIcon,
+  PaperPlaneTiltIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import type { PhosphorIcon } from "@/components/ui/phosphor";
 import type { BrowserPushSupport } from "@/push/subscribe";
 
 import { DateFormat } from "@/components/date-format";
@@ -12,15 +24,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
-import { BellRingingIcon } from "@/icons/bell-ringing";
-import { BellSlashIcon } from "@/icons/bell-slash";
-import { DeviceMobileIcon } from "@/icons/device-mobile";
-import { DeviceTabletIcon } from "@/icons/device-tablet";
-import { EyeSlashIcon } from "@/icons/eye-slash";
-import { MonitorIcon } from "@/icons/monitor";
-import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
-import { TrashIcon } from "@/icons/trash";
 import {
   getBrowserPushSubscription,
   readBrowserPushSupport,
@@ -98,7 +101,7 @@ const ThisBrowserControl = ({
   if (state === "off") {
     return (
       <Button isLoading={isTurningOn} onClick={onTurnOn} size="sm">
-        <BellRingingIcon aria-hidden />
+        <BellRingingIcon aria-hidden weight="duotone" />
         {tChannels("push.enable_short")}
       </Button>
     );
@@ -113,7 +116,7 @@ const ThisBrowserControl = ({
         size="sm"
         variant="outline"
       >
-        <PaperPlaneTiltIcon aria-hidden />
+        <PaperPlaneTiltIcon aria-hidden weight="duotone" />
         {t("send_test")}
       </Button>
       <Button
@@ -123,7 +126,7 @@ const ThisBrowserControl = ({
         size="sm"
         variant="outline"
       >
-        <BellSlashIcon aria-hidden />
+        <BellSlashIcon aria-hidden weight="duotone" />
         {t("turn_off")}
       </Button>
     </>
@@ -153,7 +156,7 @@ export const PushUnavailableRow = () => {
         size="sm"
         variant="outline"
       >
-        <BellRingingIcon aria-hidden />
+        <BellRingingIcon aria-hidden weight="duotone" />
         {tChannels("push.enable_short")}
       </Button>
     </SettingsRow>
@@ -294,7 +297,7 @@ export const PushRows = ({
           size="sm"
           variant="outline"
         >
-          <ArrowClockwiseIcon aria-hidden />
+          <ArrowClockwiseIcon aria-hidden weight="duotone" />
           {tErrors("try_again")}
         </Button>
       </SettingsRow>
@@ -334,7 +337,7 @@ export const PushRows = ({
                 size="sm"
                 variant="outline"
               >
-                <ArrowClockwiseIcon aria-hidden />
+                <ArrowClockwiseIcon aria-hidden weight="duotone" />
                 {tErrors("try_again")}
               </Button>
             </div>
@@ -397,7 +400,7 @@ export const PushRows = ({
             size="sm"
             variant="ghost"
           >
-            <TrashIcon aria-hidden />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("remove")}
           </Button>
         </SettingsRow>

@@ -1,11 +1,13 @@
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
-import { FlagIcon } from '@vitnode/core/icons/flag'
-import { HardDrivesIcon } from '@vitnode/core/icons/hard-drives'
-import { ShieldCheckIcon } from '@vitnode/core/icons/shield-check'
-import { SparkleIcon } from '@vitnode/core/icons/sparkle'
-import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
-import { UsersIcon } from '@vitnode/core/icons/users'
+import {
+  FlagIcon,
+  HardDrivesIcon,
+  ShieldCheckIcon,
+  SparkleIcon,
+  SquaresFourIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
 import { cn } from 'cn'
 
 import { WindowDots } from '@/site/marketing/screen-frame'
@@ -54,7 +56,7 @@ export const SidebarItem = ({
   label: string
 }) => (
   <li className={cn(SIDEBAR_ROW, isActive && SIDEBAR_ROW_ACTIVE)}>
-    <Icon aria-hidden className="size-4 shrink-0" />
+    <Icon aria-hidden className="size-4 shrink-0" weight="duotone" />
     <span className="truncate">{label}</span>
   </li>
 )

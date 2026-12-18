@@ -1,3 +1,13 @@
+import {
+  DotsThreeIcon,
+  PencilIcon,
+  PlayIcon,
+  PlusIcon,
+  TrashIcon,
+  TrendUpIcon,
+  UserFocusIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -39,14 +49,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { DotsThreeIcon } from "@/icons/dots-three";
-import { PencilIcon } from "@/icons/pencil";
-import { PlayIcon } from "@/icons/play";
-import { PlusIcon } from "@/icons/plus";
-import { TrashIcon } from "@/icons/trash";
-import { TrendUpIcon } from "@/icons/trend-up";
-import { UserFocusIcon } from "@/icons/user-focus";
-import { UsersIcon } from "@/icons/users";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 
@@ -209,7 +211,7 @@ const RuleCard = ({
               size="icon-sm"
               variant="ghost"
             >
-              <PencilIcon aria-hidden="true" />
+              <PencilIcon aria-hidden="true" weight="duotone" />
             </Button>
           </TooltipWithContent>
           <DropdownMenu>
@@ -223,11 +225,11 @@ const RuleCard = ({
                 />
               }
             >
-              <DotsThreeIcon aria-hidden="true" />
+              <DotsThreeIcon aria-hidden="true" weight="duotone" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem disabled={isRunDisabled} onClick={onRun}>
-                <PlayIcon aria-hidden="true" />
+                <PlayIcon aria-hidden="true" weight="duotone" />
                 {t("run.button")}
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -235,7 +237,7 @@ const RuleCard = ({
                   onOpen("members");
                 }}
               >
-                <UsersIcon aria-hidden="true" />
+                <UsersIcon aria-hidden="true" weight="duotone" />
                 {t("history.button")}
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -243,7 +245,7 @@ const RuleCard = ({
                   onOpen("check");
                 }}
               >
-                <UserFocusIcon aria-hidden="true" />
+                <UserFocusIcon aria-hidden="true" weight="duotone" />
                 {t("check.button")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -253,7 +255,7 @@ const RuleCard = ({
                 }}
                 variant="destructive"
               >
-                <TrashIcon aria-hidden="true" />
+                <TrashIcon aria-hidden="true" weight="duotone" />
                 {t("delete.button")}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -385,7 +387,7 @@ export const RolePromotionsContent = ({
     <div className="flex flex-col gap-6">
       <RolesTabHeader tab="promotions">
         <Button onClick={create}>
-          <PlusIcon aria-hidden="true" />
+          <PlusIcon aria-hidden="true" weight="duotone" />
           {t("create")}
         </Button>
       </RolesTabHeader>
@@ -394,14 +396,14 @@ export const RolePromotionsContent = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <TrendUpIcon aria-hidden="true" />
+              <TrendUpIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={create} variant="outline">
-              <PlusIcon aria-hidden="true" />
+              <PlusIcon aria-hidden="true" weight="duotone" />
               {t("create")}
             </Button>
           </EmptyContent>
@@ -489,7 +491,7 @@ export const RolePromotionsContent = ({
 
       <ConfirmActionAlertDialog
         description={t("delete.desc")}
-        icon={<TrashIcon />}
+        icon={<TrashIcon aria-hidden weight="duotone" />}
         onOpenChange={open => {
           if (!open) close();
         }}
@@ -512,7 +514,7 @@ export const RolePromotionsContent = ({
         submitVariant="destructive"
         textSubmit={
           <>
-            <TrashIcon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("delete.button")}
           </>
         }

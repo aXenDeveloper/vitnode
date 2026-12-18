@@ -251,7 +251,7 @@ Create `src/admin/nav.tsx`. VitNode finds the file by name and adds a **Site Not
 ```tsx title="plugins/site-notes/src/admin/nav.tsx"
 import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
-import { NoteIcon } from "@vitnode/core/icons/note";
+import { NoteIcon } from "@phosphor-icons/react/ssr";
 
 import { manifest } from "@/manifest.gen";
 import { staffPermissions } from "@/staff-permissions";
@@ -263,7 +263,7 @@ export const adminNav = {
       {
         id: "notes",
         href: "/admin/site-notes",
-        icon: <NoteIcon />,
+        icon: <NoteIcon aria-hidden weight="duotone" />,
         permission: staffPermissions.admin.notes.canCreate,
       },
     ],

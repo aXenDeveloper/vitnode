@@ -1,15 +1,17 @@
 // The data of the /plugins hub; its words are `site.plugins.hub`.
 // Every claim in them was checked against the code: the CLI in packages/api/scripts/cli,
 // create-vitnode-app, plugins/blog/src and apps/web/content/docs.
-import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
-import { BriefcaseIcon } from '@vitnode/core/icons/briefcase'
-import { CalendarDotsIcon } from '@vitnode/core/icons/calendar-dots'
-import { CheckSquareIcon } from '@vitnode/core/icons/check-square'
-import { LayoutIcon } from '@vitnode/core/icons/layout'
-import { ListChecksIcon } from '@vitnode/core/icons/list-checks'
-import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
-import { UsersIcon } from '@vitnode/core/icons/users'
+import {
+  BriefcaseIcon,
+  CalendarDotsIcon,
+  CheckSquareIcon,
+  LayoutIcon,
+  ListChecksIcon,
+  SquaresFourIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
 
 import type { ScreenKey } from '@/site/marketing/screens'
 import type { PackageManager } from '@/site/marketing/use-package-manager'

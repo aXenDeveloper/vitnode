@@ -1,11 +1,10 @@
 import type { ReactElement } from "react";
 
+import { PencilIcon, SignOutIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { PencilIcon } from "@/icons/pencil";
-import { SignOutIcon } from "@/icons/sign-out";
 
 import { useVisualEditor } from "../context";
 
@@ -37,12 +36,12 @@ export const EditorPreviewBar = ({
           size="sm"
           variant="secondary"
         >
-          <PencilIcon />
+          <PencilIcon aria-hidden weight="duotone" />
           {t("back_to_editing")}
         </Button>
 
         <Button onClick={exit} size="sm">
-          <SignOutIcon />
+          <SignOutIcon aria-hidden weight="duotone" />
           {t("finish")}
         </Button>
       </nav>

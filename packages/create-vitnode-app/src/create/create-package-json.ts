@@ -283,6 +283,7 @@ const tanstackWebDeps = {
     versionsPackageJson.tanstackRouterSsrQuery,
   "@tanstack/react-start": versionsPackageJson.tanstackReactStart,
   "@vitnode/core": "",
+  "@phosphor-icons/react": versionsPackageJson.phosphor,
   nitro: versionsPackageJson.nitro,
   react: versionsPackageJson.react,
   "react-dom": versionsPackageJson.reactDom,

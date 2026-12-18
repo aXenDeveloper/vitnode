@@ -1,13 +1,15 @@
-import { ChatsIcon } from '@vitnode/core/icons/chats'
-import { ClipboardTextIcon } from '@vitnode/core/icons/clipboard-text'
-import { CoinsIcon } from '@vitnode/core/icons/coins'
-import { GlobeIcon } from '@vitnode/core/icons/globe'
-import { LayoutIcon } from '@vitnode/core/icons/layout'
-import { ListDashesIcon } from '@vitnode/core/icons/list-dashes'
-import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
-import { SmileyStickerIcon } from '@vitnode/core/icons/smiley-sticker'
-import { TranslateIcon } from '@vitnode/core/icons/translate'
-import { UsersIcon } from '@vitnode/core/icons/users'
+import {
+  ChatsIcon,
+  ClipboardTextIcon,
+  CoinsIcon,
+  GlobeIcon,
+  LayoutIcon,
+  ListDashesIcon,
+  NewspaperIcon,
+  SmileyStickerIcon,
+  TranslateIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { Translator } from '@/site/marketing/messages'

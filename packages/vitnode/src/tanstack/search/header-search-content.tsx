@@ -1,3 +1,10 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
+import {
+  ArrowRightIcon,
+  ClockIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react/ssr";
 import {
   keepPreviousData,
   type QueryClient,
@@ -9,16 +16,11 @@ import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
-import type { PhosphorIcon } from "@/components/ui/phosphor";
-
 import { DateFormat } from "@/components/date-format";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowRightIcon } from "@/icons/arrow-right";
-import { ClockIcon } from "@/icons/clock";
-import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 import { getSearchTypeRenderer } from "@/views/search/registry";
 import {
   searchHighlightPattern,
@@ -142,7 +144,7 @@ const rememberRecentSearch = (term: string) => {
 
 const IconThumbnail = ({ icon: Icon }: { icon: PhosphorIcon }) => (
   <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
-    <Icon aria-hidden className="size-4" />
+    <Icon aria-hidden className="size-4" weight="duotone" />
   </span>
 );
 
@@ -173,7 +175,9 @@ const SourceItemThumbnail = ({
     >
       <DynamicIcon
         className="size-4"
-        fallback={<FallbackIcon aria-hidden className="size-4" />}
+        fallback={
+          <FallbackIcon aria-hidden className="size-4" weight="duotone" />
+        }
         name={item.icon}
       />
     </span>
@@ -505,6 +509,7 @@ const HeaderSearchMorph = ({
           <MagnifyingGlassIcon
             aria-hidden
             className="text-muted-foreground size-5 shrink-0 sm:size-6"
+            weight="duotone"
           />
           <div className="relative min-w-0 flex-1">
             <span
@@ -556,6 +561,7 @@ const HeaderSearchMorph = ({
               aria-label={t("dialog.recent")}
               className="text-muted-foreground size-3.5"
               role="img"
+              weight="duotone"
             />
             {recent.map(entry => (
               <button
@@ -639,7 +645,11 @@ const HeaderSearchMorph = ({
                         key={entry.id}
                         {...optionProps(entry, positionOf(entry))}
                       >
-                        <ArrowRightIcon aria-hidden className="size-4" />
+                        <ArrowRightIcon
+                          aria-hidden
+                          className="size-4"
+                          weight="duotone"
+                        />
                         {t("dialog.see_all", { term: trimmedQuery })}
                       </div>
                     ),

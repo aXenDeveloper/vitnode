@@ -1,10 +1,9 @@
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
-
-import { CaretRightIcon } from "@/icons/caret-right";
 
 import type { DataTableRowId } from "./data-table-content";
 
@@ -100,6 +99,7 @@ export function ExpandToggleDataTable({
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           expanded ? "rotate-90" : "rtl:rotate-180",
         )}
+        weight="duotone"
       />
     </Button>
   );

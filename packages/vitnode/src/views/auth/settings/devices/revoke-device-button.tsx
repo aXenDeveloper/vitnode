@@ -1,3 +1,4 @@
+import { MonitorIcon, SignOutIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -9,8 +10,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { MonitorIcon } from "@/icons/monitor";
-import { SignOutIcon } from "@/icons/sign-out";
 
 import type { RevokeDevice } from "./devices-revoke";
 
@@ -34,7 +33,7 @@ export const RevokeDeviceButton = ({
       <Tooltip>
         <ConfirmActionAlertDialog
           description={t("desc", { os })}
-          icon={<MonitorIcon aria-hidden />}
+          icon={<MonitorIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onRevoke({ publicId });
 
@@ -61,7 +60,7 @@ export const RevokeDeviceButton = ({
                 size="icon-sm"
                 variant="destructive"
               >
-                <SignOutIcon />
+                <SignOutIcon aria-hidden weight="duotone" />
               </Button>
             }
           />
