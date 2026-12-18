@@ -52,7 +52,8 @@ const harness = ({
     core: {
       searchIndexers: indexers.map(itemType => ({
         itemType,
-        load: async () => await Promise.resolve({ documents: [], itemsRead: 0 }),
+        load: async () =>
+          await Promise.resolve({ documents: [], itemsRead: 0 }),
         pluginId: "@vitnode/example",
       })),
     },

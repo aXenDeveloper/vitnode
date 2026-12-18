@@ -43,7 +43,9 @@ export const searchCollectionsOutOfSync = async (
     .from(core_search_index)
     .where(inArray(core_search_index.itemType, candidates))
     .groupBy(core_search_index.itemType);
-  const canonicalByType = new Map(rows.map(row => [row.itemType, row.documents]));
+  const canonicalByType = new Map(
+    rows.map(row => [row.itemType, row.documents]),
+  );
 
   const counted = await Promise.all(
     candidates.map(async itemType => ({
