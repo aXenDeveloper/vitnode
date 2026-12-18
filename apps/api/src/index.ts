@@ -75,6 +75,16 @@ if (staticStorage) {
 // requests can't use a wildcard origin, and CSRF must trust it too.
 const webOrigin = process.env.VITNODE_WEB_URL ?? "http://localhost:3000";
 
+// A compiled API cannot resolve plugin exports from node_modules at startup.
+// Bundle the public definitions for the same URL checks as the source server.
+if (Bun.isStandaloneExecutable) {
+  vitNodeApiConfig.contentModules ??= {
+    "@vitnode/blog": await import("@vitnode/blog/content"),
+    "@vitnode/forum": await import("@vitnode/forum/content"),
+    newsroom: await import("newsroom/content"),
+  };
+}
+
 VitNodeAPI({
   app,
   vitNodeApiConfig,

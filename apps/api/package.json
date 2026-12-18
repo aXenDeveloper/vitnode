@@ -10,6 +10,7 @@
     "dev": "vitnode dev",
     "dev:email": "email dev --dir src/emails",
     "build": "vitnode build",
+    "build:aot": "bun compile src/index.ts --outfile dist/vitnode-api",
     "start": "vitnode start",
     "lint": "oxlint --type-aware",
     "lint:fix": "oxlint --type-aware --fix",
