@@ -56,6 +56,9 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - For AdminCP tables, reuse the URL helpers in `tanstack/admin/table-search.ts`. When another screen needs the adapter in `tanstack/admin/debug/tables.tsx`, move `useTableNavigation` into a shared module. Keep custom filters in the route's search converters and preserve `resetScroll: false`.
 - Derive form types from existing row and input types where the fields match. Keep the write payload explicit. Role settings, reaction limits and AI grants use separate writes. AI grants require `admin.ai.canManage`.
 - In the Content Engine, keep route permissions explicit and validate service input even when the route validates it. Plugins can call services directly. Shared create logic must use the caller's transaction for file, container and thread checks, row insertion and collection writes. Preserve each path's audit and revision behavior.
+- In API batch code, group rows in one pass. Use `Map.groupBy` for whole rows or append to a locally owned bucket as in `src/adapters/events/local.ts`. Copying the bucket on every insert or scanning all results once per ID can turn a batch into quadratic work.
+- Check database and cache calls per batch, including calls inside helpers. Bound batches by the rows they affect (one notification event can reach many inboxes). Preserve transaction boundaries, lock order, per-user counters, audit entries and post-commit events. Check call counts with a fake store.
+- Share Zod schemas, column selections and operations across matching API routes. Keep actor resolution, permission checks and response differences explicit at each entry point. For example, the roles list adds fields to the single-role response.
 
 ### Front end (TanStack Start)
 
