@@ -134,23 +134,3 @@ Sharding is a trade: each push now costs one RPC per shard, and each shard is a 
 | `Realtime was used outside a VitNode execution scope`                              | Background code pushed or queried without `runWithVitNodeCloudflare`.                                                                                                                                                            |
 | The hub never hibernates                                                           | Something keeps it busy: an open database connection created outside `scopedDatabase`, a timer in a plugin, an active live-editing or live-refresh member. The log says "cannot hibernate" when the class has no SQLite storage. |
 | Sockets close with `1008` after a quiet period                                     | Their session ended while the hub slept; the client reconnects with its current session. Expected.                                                                                                                               |
-
-## Related
-
-<Cards>
-  <Card
-    title="Cloudflare Workers"
-    description="Build, configure and deploy the app as one Worker"
-    href="/docs/dev/deployments/cloud/cloudflare"
-  />
-  <Card
-    title="Reconnects and missed messages"
-    description="What clients restore after the hub restarts"
-    href="/docs/dev/websocket/reconnects"
-  />
-  <Card
-    title="Rooms"
-    description="Join and target rooms; the same API inside the hub"
-    href="/docs/dev/websocket/rooms"
-  />
-</Cards>

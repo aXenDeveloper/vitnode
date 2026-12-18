@@ -6,7 +6,39 @@ icon: ToggleRight
 
 ## Preview
 
-<Preview name="switch" />
+<Playground
+  name="switch"
+  type={{
+    size: {
+      description: 'Track and thumb size.',
+      type: 'default | sm',
+      default: 'default',
+    },
+    checked: {
+      description:
+        'Whether it is on (controlled). Pair it with `onCheckedChange`.',
+      type: 'boolean',
+    },
+    defaultChecked: {
+      description: 'Whether it starts on when uncontrolled.',
+      type: 'boolean',
+      default: 'false',
+    },
+    onCheckedChange: {
+      description: 'Called with the new state when it is flipped.',
+      type: '(checked: boolean, eventDetails) => void',
+    },
+    disabled: {
+      description: 'Dims it and blocks interaction.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'aria-invalid': {
+      description: 'Adds a red ring. Point `aria-describedby` at the error.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,6 +46,8 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
+
+<Preview name="switch" />
 
 ```tsx
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
@@ -55,8 +89,6 @@ import { Switch } from '@vitnode/core/components/ui/switch'
 
 ## States
 
-<Preview name="switch-states" />
-
 - `size="sm"` fits dense lists. The default is `"default"`.
 - `disabled` dims it. Add `data-disabled` to the parent [Field](/docs/ui/field)
   to dim the label too.
@@ -80,11 +112,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
-    size: {
-      description: 'Track and thumb size.',
-      type: '"default" | "sm"',
-      default: '"default"',
-    },
     label: {
       description: 'AutoFormSwitch only. Shown next to the switch.',
       type: 'ReactNode',

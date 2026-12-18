@@ -6,7 +6,29 @@ icon: AppWindow
 
 ## Preview
 
-<Preview name="dialog" />
+<Playground
+  name="dialog"
+  type={{
+    showCloseButton: {
+      description: 'Shows the × button in the corner.',
+      type: 'boolean',
+      default: '!framed',
+    },
+    framed: {
+      description:
+        'Removes the outer padding and hides the corner close button by default. Supply a Frame with a dismissal action in FrameFooter.',
+      type: 'boolean',
+      default: 'false',
+    },
+    children: {
+      description:
+        'Dialog content: a `DialogHeader` with a `DialogTitle` and an optional `DialogDescription`, your content, then a `DialogFooter`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
+
+`showCloseButton` and `framed` live on `DialogContent`.
 
 ## Usage
 
@@ -22,21 +44,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@vitnode/core/components/ui/dialog'
-```
-
-```tsx
-<Dialog>
-  <DialogTrigger render={<Button variant="outline">Share</Button>} />
-  <DialogContent>
-    <DialogHeader>
-      <DialogTitle>Share this page</DialogTitle>
-      <DialogDescription>Anyone with the link can read it.</DialogDescription>
-    </DialogHeader>
-    <DialogFooter>
-      <DialogClose render={<Button>Done</Button>} />
-    </DialogFooter>
-  </DialogContent>
-</Dialog>
 ```
 
 Always add a `DialogTitle`. It names the dialog for screen readers.
@@ -113,16 +120,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
-    'DialogContent.framed': {
-      description: 'Removes the outer padding and hides the corner close button by default. Supply a Frame with a dismissal action in FrameFooter.',
-      type: 'boolean',
-      default: 'false',
-    },
-    'DialogContent.showCloseButton': {
-      description: 'Shows the × button in the corner.',
-      type: 'boolean',
-      default: '!framed',
-    },
     'DialogFooter.showCloseButton': {
       description: 'Adds an outline Close button to the footer.',
       type: 'boolean',

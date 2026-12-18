@@ -6,30 +6,51 @@ icon: ChatCircleDots
 
 ## Preview
 
-<Preview name="tooltip" />
+<Playground
+  name="tooltip"
+  type={{
+    side: {
+      description:
+        'Side of the trigger the tooltip shows on. It flips when there is no room.',
+      type: 'top | right | bottom | left | inline-start | inline-end',
+      default: 'top',
+    },
+    align: {
+      description: 'Alignment against the trigger.',
+      type: 'start | center | end',
+      default: 'center',
+    },
+    sideOffset: {
+      description: 'Gap from the trigger in pixels.',
+      type: 'number',
+      default: '8',
+    },
+    alignOffset: {
+      description: 'Shift along the alignment axis in pixels.',
+      type: 'number',
+      default: '0',
+    },
+    variant: {
+      description:
+        'Surface style: frosted glass with an arrow, or a solid popover card without one. Also on TooltipWithContent and TooltipGroup.',
+      type: 'default | card',
+      default: 'default',
+    },
+    children: {
+      description: 'Tooltip content. Add a `Kbd` to show a shortcut.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
-import { BookmarkIcon } from '@phosphor-icons/react/ssr'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-```
-
-```tsx
-<Tooltip>
-  <TooltipTrigger
-    render={
-      <Button aria-label="Bookmark thread" size="icon" variant="outline">
-        <BookmarkIcon aria-hidden weight="duotone" />
-      </Button>
-    }
-  />
-  <TooltipContent>Bookmark thread</TooltipContent>
-</Tooltip>
 ```
 
 A tooltip is a hint, not a label. Icon buttons still need their own
@@ -41,7 +62,6 @@ A tooltip is a hint, not a label. Icon buttons still need their own
 on the trigger.
 
 ```ts
-import { ChatIcon } from '@phosphor-icons/react/ssr'
 import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
 ```
 
@@ -71,8 +91,6 @@ another one to change its timing:
 
 ## Side and shortcuts
 
-<Preview name="tooltip-side" />
-
 `TooltipContent` takes `side` (default `top`), `align` and `sideOffset`
 (default `8`). Drop a `Kbd` inside to show a shortcut.
 
@@ -95,7 +113,6 @@ They share one tooltip that glides from button to button, resizes to fit and
 slides the text in from the direction you came.
 
 ```ts
-import { TextBIcon } from '@phosphor-icons/react/ssr'
 import {
   TooltipGroup,
   TooltipGroupTrigger,
@@ -166,12 +183,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
         'Hover another trigger within this many ms of a close and it skips the delay.',
       type: 'number',
       default: '400',
-    },
-    'TooltipContent.variant': {
-      description:
-        'Surface style: frosted glass with an arrow, or a solid popover card without one. Also on TooltipWithContent and TooltipGroup.',
-      type: '"default" | "card"',
-      default: '"default"',
     },
     'TooltipWithContent.text': {
       description: 'Tooltip content.',

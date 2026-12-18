@@ -1,27 +1,45 @@
 ---
-title: Update checks
-description: How VitNode tells administrators about new versions and security updates for core and plugins, using public JSON manifests checked once a day.
+title: Configure update checks
+description: Schedule manifest checks, choose a release channel and handle manual check responses.
 icon: ArrowsClockwise
 ---
 
-VitNode checks once a day whether a newer version of core or any installed plugin is published, and whether the version you run is affected by a published security update. The results appear in **AdminCP → System → Plugins**, as a count next to that menu item, as a security alert in the AdminCP header and in the **System updates** dashboard widget.
+import { ImgDocs } from '@/components/fumadocs/img'
+import status from './admin-plugin-updates.webp'
 
-Each package says where its **update manifest** lives - a public JSON file on GitHub Raw or any other HTTPS host. VitNode reads those files from the server. It does not ask npm, and it does not install, download or change anything.
+VitNode reads the [update manifest](/docs/dev/updates/manifest) declared by each package. A check reports newer versions and [security updates](/docs/dev/updates/security-updates). You still need to update dependencies, rebuild and redeploy.
 
-## Pick a guide
+## Set up the daily check
 
-| You want to...                                                          | Read                                                                 |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| See updates and security warnings, run a check, choose a channel        | [Check for updates in the AdminCP](/docs/dev/updates/admin)          |
-| Understand the update count, security alert and dashboard widget       | [Update alerts in the AdminCP](/docs/dev/updates/alerts)             |
-| Learn how checks stay exclusive across API instances                    | [How update checks share one lease](/docs/dev/updates/lease)         |
-| Make your own plugin report updates                                     | [Publish updates for your plugin](/docs/dev/updates/plugin-authors)  |
-| Look up every field of the JSON format                                  | [Update manifest reference](/docs/dev/updates/manifest)              |
-| Warn installations about a vulnerability                                | [Publish a security update](/docs/dev/updates/security-updates) |
-| Understand how VitNode's own release workflow updates the official feed | [Official release feed](/docs/dev/updates/official-releases)         |
+1. Run `vitnode db migrate` after upgrading to create the update tables.
+2. Configure [cron](/docs/dev/cron). The first scheduler tick runs the initial check. Later checks run at 03:17 in the API server's time zone.
+3. Allow outbound HTTPS to the manifest hosts, including `raw.githubusercontent.com` for VitNode. The checker connects directly and ignores `HTTPS_PROXY`.
 
-## What the checks can and cannot tell you
+Each run requests a shared manifest once, with up to four sources in parallel, a ten-second timeout and a 1 MB limit per source.
 
-- **Informational only.** A check never installs an update or edits your dependencies. You upgrade the way you always do, then rebuild and redeploy.
-- **Only what publishers declare.** A package without an update source shows a _No update source_ badge. Private and local plugins work exactly as before.
-- **Not a vulnerability scanner.** A security warning means a publisher listed your installed version in a security update. No warning is not proof a version is secure, and dependencies of your plugins are not checked at all. Keep using `pnpm audit` or your usual scanner for those.
+<ImgDocs withoutBackground className="*:max-w-full" src={status} alt="Installed plugins with their release channels and the results of the last check" />
+
+## Choose a channel
+
+By default, `2.1.0` follows stable and `2.1.0-canary.4` follows canary. To follow stable releases, set `updates.channel` in your existing API config. VitNode never suggests a downgrade.
+
+```ts title="src/vitnode.api.config.ts"
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  updates: { channel: 'stable' },
+})
+```
+
+For offline installations, use `updates: { enabled: false }`. The catalog hides stored results until you enable checks again.
+
+## Handle manual checks
+
+The [Check for updates button](/docs/dev/updates/admin) calls `POST /api/@vitnode/core/admin/plugins/updates/check`. The AdminCP session needs `plugins.can_check_updates`. Scheduled and manual runs share a [database lease](/docs/dev/updates/lease).
+
+| Response | What to do |
+| --- | --- |
+| `409 running` | Let the active check finish. |
+| `409 interrupted` | Retry after the lease expires. Completed results are kept. |
+| `409 disabled` | Check `updates.enabled`. |
+| `429` | Wait for the two-minute cooldown to end. |

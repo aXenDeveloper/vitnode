@@ -6,7 +6,45 @@ icon: UserCircle
 
 ## Preview
 
-<Preview name="user" />
+<Playground
+  name="user"
+  type={{
+    search: {
+      description: 'Looks up people.',
+      type: '(value: string) => Promise<UserOption[]>',
+      required: true,
+    },
+    label: { description: 'Field label.', type: 'ReactNode' },
+    description: {
+      description: 'Help text under the control.',
+      type: 'ReactNode',
+    },
+    placeholder: {
+      description: 'Shown while nobody is chosen.',
+      type: 'string',
+      default: 'Select an option',
+    },
+    searchPlaceholder: {
+      description: 'Placeholder inside the search box.',
+      type: 'string',
+      default: 'Search...',
+    },
+    selected: {
+      description: 'The person the field opens on.',
+      type: 'PartialUserOption | null',
+    },
+    clearable: {
+      description: 'Adds a button that sets `null`.',
+      type: 'boolean',
+      default: 'false',
+    },
+    disabled: {
+      description: 'Blocks opening the picker and clearing.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -42,9 +80,11 @@ The value is the user id, a plain number. `search` is required. In the
 AdminCP, `searchAdminUsersInBrowser` reads the AdminCP users list, so it needs
 an AdminCP session and returns only what that route allows.
 
-## Editing an existing record
+`UserOption` is `{ id, name, nameCode, avatarColor, role? }`, where `role` is
+`{ color: string | null, prefix?: string | null }`. `PartialUserOption` makes
+`nameCode` and `avatarColor` optional.
 
-<Preview name="user-selected" />
+## Editing an existing record
 
 A picker can't show a name it never fetched. Pass the saved person as
 `selected`, or the field opens on the placeholder. `clearable` adds a button
@@ -64,8 +104,6 @@ that sets the value to `null`, so pair it with `z.number().nullable()`.
 field draws a neutral placeholder avatar instead of guessing a color.
 
 ## Role colors
-
-<Preview name="user-roles" />
 
 Add a `role` to each option and the picker draws the name the way the rest of
 the site does: in the role's color, with its prefix icon or emoji in front.
@@ -101,23 +139,6 @@ types. Results are never cached, so deleted users don't linger.
   search={(value) => searchReviewers(value)}
 />
 ```
-
-## Props
-
-| Prop                | Type                                       | Default            | What it does                           |
-| ------------------- | ------------------------------------------ | ------------------ | -------------------------------------- |
-| `search`            | `(value: string) => Promise<UserOption[]>` | required           | Looks up people                        |
-| `label`             | `ReactNode`                                | -                  | Field label                            |
-| `description`       | `ReactNode`                                | -                  | Help text under the control            |
-| `placeholder`       | `string`                                   | `Select an option` | Shown while nobody is chosen           |
-| `searchPlaceholder` | `string`                                   | `Search...`        | Placeholder inside the search box      |
-| `selected`          | `PartialUserOption \| null`                | -                  | The person the field opens on          |
-| `clearable`         | `boolean`                                  | `false`            | Adds a button that sets `null`         |
-| `disabled`          | `boolean`                                  | `false`            | Blocks opening the picker and clearing |
-
-`UserOption` is `{ id, name, nameCode, avatarColor, role? }`, where `role` is
-`{ color: string | null, prefix?: string | null }`. `PartialUserOption` makes
-`nameCode` and `avatarColor` optional.
 
 ## In the Content Engine
 

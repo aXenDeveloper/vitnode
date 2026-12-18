@@ -1,25 +1,33 @@
 ---
-title: Roles
-description: How VitNode roles group users for name badges, upload and profile allowances and staff permissions, including default, primary and secondary roles.
+title: Role IDs
+description: Read primary and secondary role IDs in a plugin API route.
 icon: Users
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import rolesList from './roles-list.webp'
 
-A role groups users. It decides how their name looks (colour and prefix), what they may upload and edit on their profile, and, through [staff permissions](/docs/dev/working-with-users/staff-permissions), whether they are administrators or moderators.
+Use `getUserRoleIds` on the server when a feature depends on membership. For admin or moderator actions, [check staff permissions](/docs/dev/working-with-users/staff-permissions).
 
 ## Read a user's roles in an API route
 
-`getUserRoleIds` returns every role id a user holds, primary and secondary, without duplicates. It reads the database on each call:
+In a route handler, `c` is the Hono context. This example returns an empty list for guests.
 
-```ts
+```ts title="src/api/modules/notes/routes/list.route.ts"
 import { getUserRoleIds } from '@vitnode/api/lib/check-staff-permission'
 
-// inside a route handler, where `c` is the Hono context
+// Inside the handler
 const user = c.get('user')
 const roleIds = user ? await getUserRoleIds(c, user) : []
 ```
+
+## Primary and secondary roles
+
+The first ID is the primary role (`core_users.roleId`). Secondary roles come from `core_users_secondary_roles`. VitNode removes duplicates and reuses the lookup within the request.
+
+[Assign a secondary role](/docs/guides/users/assign-role) to a test account. On its next request, check that `roleIds` includes both IDs.
+
+<ImgDocs withoutBackground src={rolesList} alt="AdminCP Roles list with a member count for each role" />
 
 ## Seeded roles
 
@@ -46,55 +54,17 @@ A fresh install gets four protected roles:
 - `default`: the role new members get.
 - `guest`: the role used for visitors who are not signed in.
 
-A role can also [require two-factor sign-in](/docs/dev/working-with-users/two-factor-policy#require-it-for-a-role). Roles also carry allowances: file uploads and editing, deleting, hiding and closing own content on the **Content** tab, and personal information, **Browse anonymously**, and avatar and cover limits on the **Profile** tab. [Profile fields](/docs/dev/working-with-users/profile-fields#who-may-edit), [User Presence](/docs/dev/working-with-users/presence#role-settings) and [Avatars and covers](/docs/dev/working-with-users/avatars#role-settings) explain how several roles combine.
+See [Create a role](/docs/guides/users/create-role) for the settings and [Two-factor policy](/docs/dev/working-with-users/two-factor-policy) for sign-in requirements.
 
 ### Editing own content
 
-**Allow editing own content** (on by default) lets members of the role edit the comments, topics and other Content Engine records they wrote from the site. Under it, **Time to edit** sets how many minutes after posting the edit stays open, or tick **Unlimited** to keep it open forever. Once the time runs out, **Edit** disappears from the member's comments and the API answers `edit_window_closed`.
+VitNode combines allowances across all roles. Any role can allow an action. The longest edit window wins, with `null` meaning unlimited. [Container policies](/docs/content-engine/container-policies-api) can narrow that window.
 
-Three more switches, all off by default:
+| Role field | Default | Effect on the author's own content |
+| --- | --- | --- |
+| `allowEditOwnContent` | `true` | After `editOwnContentMinutes`, the API returns `edit_window_closed`. |
+| `allowDeleteOwnContent` | `false` | Deletion is permanent. A comment with replies leaves a placeholder. |
+| `allowHideOwnContent` | `false` | Authors can hide and restore their own posts. |
+| `allowCloseOwnContent` | `false` | Authors can [close and reopen](/docs/content-engine/close) supported records. |
 
-- **Allow deleting own content** puts **Delete** on the member's own comments. A deleted record cannot be restored. A comment that has replies stays in the thread as a **[deleted]** placeholder reading "Comment deleted by user", so its replies keep their place.
-- **Allow hiding own content** puts **Hide** on them. A hidden record disappears for everyone else; the member still sees it and can **Unhide** it. If a moderator hid it, it stays hidden.
-- **Allow closing own content** puts **Close** on the member's own forum topics, and on records of any content type with [`close`](/docs/content-engine/close). A closed record takes no new comments or replies. The member can reopen what they closed; if a moderator closed it, it stays closed.
-
-With several roles the most generous one wins: each action is allowed when any of the member's roles allows it, and the longest time to edit applies, with **Unlimited** beating any number. A forum board's own [edit window](/docs/content-engine/container-policies-api) still applies on top, so both have to allow the edit.
-
-Moderators don't need any of this. Every content type members write gets moderator permissions in **AdminCP → Staff → Moderators**, such as **Edit any comment**, **Delete any comment**, **Hide and unhide comments** and, for topics, **Close and reopen topics** and **Comment in closed topics**, which work on everyone's content at any age.
-
-## Primary and secondary roles
-
-Every user has exactly one **primary role** (`core_users.roleId`) and any number of **secondary roles** (`core_users_secondary_roles`). VitNode combines staff permissions across all of them. Staff change both in the **Roles** card on the user's AdminCP page ([Manage users](/docs/dev/working-with-users/admin-users)).
-
-## Manage roles in the AdminCP
-
-<ImgDocs
-  withoutBackground
-  className="*:max-w-full"
-  src={rolesList}
-  alt="The AdminCP Roles page with Roles, Promotions and Temporary roles tabs: a Create role button above a table of roles with their colours, number of users, last update and edit buttons"
-/>
-
-Roles live at **AdminCP → Core → Users → Roles** (`/admin/core/users/roles`). The table shows each **Role**, its **Number of users** and when it was last updated. **Create role** and the edit button open a dialog with **General**, **Content** and **Profile** tabs, plus **Artificial intelligence (AI)** when AI is configured. **General** holds the **Name**, the **Color** that tints member names, and the **Prefix**.
-
-Deleting a role that still has users asks which role to move them to first.
-
-## Related
-
-<Cards>
-  <Card
-    title="Temporary roles"
-    description="Give a role for a limited time and restore the previous one"
-    href="/docs/dev/working-with-users/temporary-roles"
-  />
-  <Card
-    title="Permissions"
-    description="Grant admin and moderator permissions to roles"
-    href="/docs/dev/working-with-users/staff-permissions"
-  />
-  <Card
-    title="Current user"
-    description="Read the signed-in user and their role in routes and components"
-    href="/docs/dev/working-with-users/users"
-  />
-</Cards>
+Authors can't undo a moderator's hide or close action. Moderators need the corresponding permission for that content type.

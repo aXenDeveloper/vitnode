@@ -30,6 +30,8 @@ const RENAMED_PAGES: Readonly<Record<string, string>> = {
   'dev/tanstack/initial-bundle': 'dev/performance',
   'dev/tanstack/navigation': 'dev/routing/navigation',
   'dev/tanstack/plugin': 'dev/plugins/create',
+  'guides/first-plugin': 'dev/plugins/create',
+  'guides/users/edit-role': 'guides/users/create-role',
   'ui/editor-images': 'ui/editor',
 }
 

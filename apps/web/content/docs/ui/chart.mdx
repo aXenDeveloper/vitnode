@@ -4,7 +4,52 @@ description: Bar, area, line and pie charts built with TanStack Charts, plus too
 icon: ChartBar
 ---
 
-<Preview name="chart" />
+<Playground
+  name="chart"
+  type={{
+    points: {
+      description: 'Focused points from renderTooltipBody.',
+      type: 'readonly ChartPoint[]',
+      required: true,
+    },
+    indicator: {
+      description: 'Shape next to each value.',
+      type: 'dot | line | dashed',
+      default: 'dot',
+    },
+    hideLabel: {
+      description: 'Hides the heading, such as the month.',
+      type: 'boolean',
+      default: 'false',
+    },
+    hideIndicator: {
+      description: 'Hides the indicator shape.',
+      type: 'boolean',
+      default: 'false',
+    },
+    labelKey: {
+      description: 'Data field for the heading. Defaults to the x value.',
+      type: 'string',
+    },
+    nameKey: {
+      description:
+        'Data field (or config key) for each value name. Defaults to the series.',
+      type: 'string',
+    },
+    valueKey: {
+      description: 'Data field for each value. Defaults to the y value.',
+      type: 'string',
+    },
+    labelFormatter: {
+      description: 'Formats the heading.',
+      type: '(label, points) => ReactNode',
+    },
+    formatter: {
+      description: 'Renders each row yourself.',
+      type: '(value, name, point, index) => ReactNode',
+    },
+  }}
+/>
 
 ## Installation
 
@@ -307,52 +352,6 @@ and colors from your config. Hover the previews to compare `dashed` (bar),
 ```
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    points: {
-      description: 'Focused points from renderTooltipBody.',
-      type: 'readonly ChartPoint[]',
-      required: true,
-    },
-    indicator: {
-      description: 'Shape next to each value.',
-      type: "'dot' | 'line' | 'dashed'",
-      default: "'dot'",
-    },
-    hideLabel: {
-      description: 'Hides the heading, such as the month.',
-      type: 'boolean',
-      default: 'false',
-    },
-    hideIndicator: {
-      description: 'Hides the indicator shape.',
-      type: 'boolean',
-      default: 'false',
-    },
-    labelKey: {
-      description: 'Data field for the heading. Defaults to the x value.',
-      type: 'string',
-    },
-    nameKey: {
-      description:
-        'Data field (or config key) for each value name. Defaults to the series.',
-      type: 'string',
-    },
-    valueKey: {
-      description: 'Data field for each value. Defaults to the y value.',
-      type: 'string',
-    },
-    labelFormatter: {
-      description: 'Formats the heading.',
-      type: '(label, points) => ReactNode',
-    },
-    formatter: {
-      description: 'Renders each row yourself.',
-      type: '(value, name, point, index) => ReactNode',
-    },
-  }}
-/>
 
 Placement and behavior live in the definition. A few useful options:
 

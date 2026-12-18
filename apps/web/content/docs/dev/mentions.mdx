@@ -55,7 +55,7 @@ The server option stops notifications. The editor option hides the `@` list. If 
 
 ## Set who can mention
 
-Open **AdminCP → Users → Roles**, edit a role and open the **Content** tab.
+Open **AdminCP → Users → Roles**, edit a role and open **Community → Mentions**.
 
 <ImgDocs
   src={roleSettings}
@@ -171,8 +171,3 @@ Sign in as one member, post `Hi @` plus another member's name, and pick them fro
 | `GET /users/mentioned?ids=1,2,3` | Everyone | The current `name` and `nameCode` of up to 50 members. Deleted members are left out. |
 
 The session (`GET /users/session`) includes `canMention`. Mention events are listed in [Built-in events](/docs/dev/events/built-in-events#mention-events).
-
-## Related
-
-- [Notification types](/docs/dev/notifications/notification-types)
-- [Built-in events](/docs/dev/events/built-in-events#mention-events)

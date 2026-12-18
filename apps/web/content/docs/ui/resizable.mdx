@@ -6,7 +6,46 @@ icon: SquareSplitHorizontal
 
 ## Preview
 
-<Preview name="resizable" />
+<Playground
+  name="resizable"
+  type={{
+    orientation: {
+      description: 'Direction panels are laid out and resized in.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    defaultLayout: {
+      description: 'Initial layout as panel id → percentage (0-100).',
+      type: 'Record<string, number>',
+    },
+    onLayoutChange: {
+      description: 'Fires on every change, including each drag move.',
+      type: '(layout: Layout) => void',
+    },
+    onLayoutChanged: {
+      description: 'Fires once a resize finishes. The place to save a layout.',
+      type: '(layout: Layout, meta: { isUserInteraction: boolean; requestedLayout?: Layout }) => void',
+    },
+    disabled: {
+      description: 'Turns resizing off for the whole group.',
+      type: 'boolean',
+      default: 'false',
+    },
+    groupRef: {
+      description: 'Imperative API: `getLayout()`, `setLayout(layout)`.',
+      type: 'Ref<GroupImperativeHandle>',
+    },
+    id: {
+      description: 'Unique group id. Falls back to `useId`.',
+      type: 'string | number',
+    },
+    children: {
+      description:
+        '`ResizablePanel`s with a `ResizableHandle` between each pair. Nest a group in a panel to split it again.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -18,16 +57,6 @@ import {
 } from '@vitnode/core/components/ui/resizable'
 ```
 
-```tsx
-<div className="h-80">
-  <ResizablePanelGroup className="rounded-lg border">
-    <ResizablePanel defaultSize="35%">Sidebar</ResizablePanel>
-    <ResizableHandle />
-    <ResizablePanel>Content</ResizablePanel>
-  </ResizablePanelGroup>
-</div>
-```
-
 The group sets an inline `height: 100%`, so a height class on it is ignored.
 Give the **parent** a height instead.
 
@@ -36,15 +65,11 @@ again, like the terminal in the preview.
 
 ## Vertical
 
-<Preview name="resizable-vertical" />
-
 ```tsx
 <ResizablePanelGroup orientation="vertical">
 ```
 
 ## With handle
-
-<Preview name="resizable-handle" />
 
 `withHandle` adds a grip, so people know the divider can be grabbed.
 
@@ -68,8 +93,6 @@ Panels without `defaultSize` share the leftover space. Double-click a handle to
 reset its panel to `defaultSize`.
 
 ## Collapsible
-
-<Preview name="resizable-collapsible" />
 
 A `collapsible` panel snaps to `collapsedSize` once dragged below `minSize`.
 For a toggle button, call `collapse()` or `expand()` on its `panelRef`.
@@ -144,43 +167,6 @@ exists. It's what the user asked for, before a small screen squeezed it.
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### ResizablePanelGroup
-
-<TypeTable
-  type={{
-    orientation: {
-      description: 'Direction panels are laid out and resized in.',
-      type: '"horizontal" | "vertical"',
-      default: '"horizontal"',
-    },
-    defaultLayout: {
-      description: 'Initial layout as panel id → percentage (0-100).',
-      type: 'Record<string, number>',
-    },
-    onLayoutChange: {
-      description: 'Fires on every change, including each drag move.',
-      type: '(layout: Layout) => void',
-    },
-    onLayoutChanged: {
-      description: 'Fires once a resize finishes. The place to save a layout.',
-      type: '(layout: Layout, meta: { isUserInteraction: boolean; requestedLayout?: Layout }) => void',
-    },
-    disabled: {
-      description: 'Turns resizing off for the whole group.',
-      type: 'boolean',
-      default: 'false',
-    },
-    groupRef: {
-      description: 'Imperative API: `getLayout()`, `setLayout(layout)`.',
-      type: 'Ref<GroupImperativeHandle>',
-    },
-    id: {
-      description: 'Unique group id. Falls back to `useId`.',
-      type: 'string | number',
-    },
-  }}
-/>
 
 ### ResizablePanel
 

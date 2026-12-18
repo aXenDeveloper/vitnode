@@ -6,7 +6,20 @@ icon: TreeStructure
 
 ## Preview
 
-<Preview name="data-table-grouped" withoutBackground />
+<Playground
+  name="data-table-grouped-rows"
+  type={{
+    key: {
+      description: 'Returns the group a row belongs to.',
+      required: true,
+      type: '(row: T) => string',
+    },
+    label: {
+      description: 'Renders the group heading. Defaults to the key.',
+      type: '(group: { key: string; rows: T[] }) => ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -57,21 +70,3 @@ appears on both, with the count for that page.
   across a heading would move it into another category, and only your data can
   say whether that is allowed.
 </Callout>
-
-## API
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    key: {
-      description: 'Returns the group a row belongs to.',
-      required: true,
-      type: '(row: T) => string',
-    },
-    label: {
-      description: 'Renders the group heading. Defaults to the key.',
-      type: '(group: { key: string; rows: T[] }) => ReactNode',
-    },
-  }}
-/>

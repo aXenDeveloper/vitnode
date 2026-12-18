@@ -6,20 +6,52 @@ icon: CursorClick
 
 ## Preview
 
-<Preview name="button" />
+<Playground
+  name="button"
+  type={{
+    variant: {
+      description: 'Visual weight of the action.',
+      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
+      default: 'default',
+    },
+    size: {
+      description: 'Height and padding. Icon sizes require aria-label.',
+      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
+      default: 'default',
+    },
+    children: {
+      description: 'Label, with an optional icon before or after it.',
+      type: 'ReactNode',
+    },
+    isLoading: {
+      description: 'Shows a spinner and always disables the button.',
+      type: 'boolean',
+    },
+    disabled: {
+      description: 'Disables the button.',
+      type: 'boolean',
+    },
+    disabledTooltip: {
+      description:
+        'Explains why the button is disabled. Shown on hover and focus while `disabled` is true.',
+      type: 'ReactNode',
+    },
+    render: {
+      description: 'Element to render instead of the native button.',
+      type: 'ReactElement',
+    },
+    nativeButton: {
+      description: 'Set to false when `render` is not a native button.',
+      type: 'boolean',
+      default: 'true',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
-import { PaperPlaneTiltIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-```
-
-```tsx
-<Button>
-  <PaperPlaneTiltIcon aria-hidden weight="duotone" />
-  Post reply
-</Button>
 ```
 
 A press dips the button to `active:scale-97`, so every click feels
@@ -41,15 +73,11 @@ Colour never carries the meaning alone. A green button still says "Approve".
 
 ## Sizes
 
-<Preview name="button-sizes" />
-
 Icon-only sizes (`icon`, `icon-xs`, `icon-sm`, `icon-lg`) require an
 `aria-label`, and TypeScript will remind you. On touch screens, `icon`,
 `icon-sm` and `icon-xs` get an invisible 44px hit area.
 
 ## Loading
-
-<Preview name="button-loading" />
 
 `isLoading` swaps the content for a spinner and disables the button. Loading
 always wins: `disabled={false}` won't re-enable it, and screen readers hear
@@ -60,8 +88,6 @@ always wins: `disabled={false}` won't re-enable it, and screen readers hear
 ```
 
 ## Disabled with a reason
-
-<Preview name="button-disabled" />
 
 A greyed-out button with no explanation is a riddle. Add `disabledTooltip` to
 say _why_.
@@ -90,43 +116,6 @@ import { Link } from '@tanstack/react-router'
   Home
 </Button>
 ```
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'Visual weight of the action.',
-      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
-      default: 'default',
-    },
-    size: {
-      description: 'Height and padding. Icon sizes require aria-label.',
-      type: 'default | sm | lg | icon | icon-xs | icon-sm | icon-lg',
-      default: 'default',
-    },
-    isLoading: {
-      description: 'Shows a spinner and always disables the button.',
-      type: 'boolean',
-    },
-    disabledTooltip: {
-      description:
-        'Explains why the button is disabled. Shown on hover and focus while `disabled` is true.',
-      type: 'ReactNode',
-    },
-    render: {
-      description: 'Element to render instead of the native button.',
-      type: 'ReactElement',
-    },
-    nativeButton: {
-      description: 'Set to false when `render` is not a native button.',
-      type: 'boolean',
-      default: 'true',
-    },
-  }}
-/>
 
 ## API Reference
 

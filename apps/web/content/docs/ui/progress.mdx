@@ -4,7 +4,43 @@ description: A progress bar for uploads, exports and setup steps, with a label, 
 icon: Hourglass
 ---
 
-<Preview name="progress" />
+<Playground
+  name="progress"
+  type={{
+    value: {
+      description: 'Current value. `null` makes the bar indeterminate.',
+      type: 'number | null',
+      required: true,
+    },
+    min: {
+      description: 'Lowest value.',
+      type: 'number',
+      default: '0',
+    },
+    max: {
+      description: 'Highest value.',
+      type: 'number',
+      default: '100',
+    },
+    format: {
+      description: 'Number format for the value.',
+      type: 'Intl.NumberFormatOptions',
+    },
+    children: {
+      description:
+        'A `ProgressLabel` and an optional `ProgressValue`, shown above the bar.',
+      type: 'ReactNode',
+    },
+    locale: {
+      description: 'Locale for the number format.',
+      type: 'Intl.LocalesArgument',
+    },
+    getAriaValueText: {
+      description: 'Builds the text screen readers announce.',
+      type: '(formattedValue, value) => string',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,13 +50,6 @@ import {
   ProgressLabel,
   ProgressValue,
 } from '@vitnode/core/components/ui/progress'
-```
-
-```tsx
-<Progress value={42}>
-  <ProgressLabel>Uploading photos</ProgressLabel>
-  <ProgressValue />
-</Progress>
 ```
 
 `ProgressLabel` names the bar for screen readers. `ProgressValue` uses tabular
@@ -59,40 +88,6 @@ and `ProgressValue` takes a function for full control. Use
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Progress
-
-<TypeTable
-  type={{
-    value: {
-      description: 'Current value. `null` makes the bar indeterminate.',
-      type: 'number | null',
-      required: true,
-    },
-    min: {
-      description: 'Lowest value.',
-      type: 'number',
-      default: '0',
-    },
-    max: {
-      description: 'Highest value.',
-      type: 'number',
-      default: '100',
-    },
-    format: {
-      description: 'Number format for the value.',
-      type: 'Intl.NumberFormatOptions',
-    },
-    locale: {
-      description: 'Locale for the number format.',
-      type: 'Intl.LocalesArgument',
-    },
-    getAriaValueText: {
-      description: 'Builds the text screen readers announce.',
-      type: '(formattedValue, value) => string',
-    },
-  }}
-/>
 
 ### ProgressValue
 

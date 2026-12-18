@@ -1,6 +1,6 @@
 {
-  "title": "Users",
-  "description": "The user model, roles, and the staff permission system - how VitNode decides who somebody is and what they are allowed to do.",
+  "title": "Users and roles",
+  "description": "Read user profiles, check permissions and manage accounts in code.",
   "icon": "Users",
   "pages": [
     "users",
@@ -13,7 +13,6 @@
     "confirm-identity",
     "roles",
     "temporary-roles",
-    "promotions",
     "staff-permissions",
     "staff-permission-refs",
     "presence",
@@ -24,6 +23,7 @@
     "profile-blocks",
     "account-deletion",
     "personal-data",
+    "!promotions",
     "..."
   ]
 }

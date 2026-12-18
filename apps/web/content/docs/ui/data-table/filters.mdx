@@ -6,7 +6,21 @@ icon: Funnel
 
 ## Preview
 
-<Preview name="data-table-filters" withoutBackground />
+<Playground
+  name="data-table-filters"
+  type={{
+    filters: {
+      description: 'Faceted filters.',
+      type: 'FilterDataTable[]',
+    },
+    filtersLayout: {
+      description:
+        'How filters show: a dropdown each next to the search, or one Filters button that opens a panel.',
+      type: 'inline | panel',
+      default: 'inline',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -44,8 +58,6 @@ and one **Filters** button that shows how many filters are on. It opens a panel
 under the toolbar with a select per filter. Pick values, then press
 **Show results** to apply them together and go back to page one. **Clear all**
 empties the selects.
-
-<Preview name="data-table-filters-panel" withoutBackground />
 
 ```tsx
 <ContentDataTable

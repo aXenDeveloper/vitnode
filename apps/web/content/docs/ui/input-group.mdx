@@ -6,7 +6,41 @@ icon: DotsThreeOutline
 
 ## Preview
 
-<Preview name="input-group" />
+<Playground
+  name="input-group"
+  type={{
+    control: {
+      description:
+        'The field inside the group: `InputGroupInput` or `InputGroupTextarea`. Put it before the addons.',
+      type: 'InputGroupInput | InputGroupTextarea',
+    },
+    align: {
+      description:
+        'Where `InputGroupAddon` sits, whatever the markup order. Block positions take the full width.',
+      type: 'inline-start | inline-end | block-start | block-end',
+      default: 'inline-start',
+    },
+    children: {
+      description:
+        'What the addon holds: an icon, `InputGroupText`, a `Kbd` or an `InputGroupButton`.',
+      type: 'ReactNode',
+    },
+    size: {
+      description:
+        'Size of `InputGroupButton`. Icon sizes need an `aria-label`. It defaults to `variant="ghost"` and `type="button"`.',
+      type: 'xs | sm | icon-xs | icon-sm',
+      default: 'xs',
+    },
+    placeholder: {
+      description: 'Placeholder of the control.',
+      type: 'string',
+    },
+    disabled: {
+      description: 'Disables the control. The whole group dims with it.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -36,8 +70,6 @@ Put the control first and the addons after it. `align` moves each addon into
 place, whatever the markup order.
 
 ## Addons
-
-<Preview name="input-group-addons" />
 
 An addon holds an icon, `InputGroupText`, a [`Kbd`](/docs/ui/kbd) or an
 `InputGroupButton`. Icon-only buttons need an `aria-label`. Clicking an addon

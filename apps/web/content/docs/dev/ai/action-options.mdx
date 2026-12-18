@@ -4,6 +4,9 @@ description: "Reference for defineAiAction in VitNode: every AI action field, de
 icon: ListChecks
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './ai-action-sheet.webp'
+
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 This page lists everything an AI action can declare and everything a run accepts and returns. Use it when you change an action you already built; to build your first one, follow [AI actions](/docs/dev/ai/actions). The examples continue that page's `@vitnode/forum` **Summarize topic** action.
@@ -125,6 +128,8 @@ Two plugins may both have a `topic.summarize`, because their canonical keys diff
 Every action appears on **Artificial Intelligence (AI) → Actions**, on the role form's **Artificial intelligence (AI)** tab and on the member's AI usage page. `title` and `description` are message keys such as `ai_actions.@vitnode/forum.topic_summarize.title`. The API returns them untranslated and each page translates them, falling back to the default language. Keep them in your plugin's `src/locales/en.json` under `ai_actions` → your plugin id, and translate them like any other [plugin message](/docs/dev/i18n/messages).
 
 A value that is not a message key is shown as written and never translated, which is handy while prototyping. A blank title or description, or an icon that is not a kebab-case name, throws at boot.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={exampleScreen} alt="Review article settings for models, editorial instructions and action limits" />
 
 ## Prompt and instructions
 

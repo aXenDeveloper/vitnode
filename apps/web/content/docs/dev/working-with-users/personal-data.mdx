@@ -1,12 +1,15 @@
 ---
-title: Export and Erase Plugin Data
-description: Make a VitNode plugin include its rows in a member's GDPR data download and erase them when the account is deleted, with definePersonalData.
+title: Export and erase plugin data
+description: Use definePersonalData to export a member’s plugin data and erase it on account deletion.
 icon: Database
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import data from './account-deletion-settings.webp'
+
 When a member downloads their data or deletes their account, VitNode asks every plugin for its part. Declare `personalData` with `definePersonalData` in any plugin that stores something about members, so its rows land in the download and are deleted or anonymized with the account.
 
-The member and staff side of this is covered in [Account Deletion and Data Export](/docs/dev/working-with-users/account-deletion).
+[Members download their data](/docs/guides/account/privacy#download-your-data) immediately. Erasure runs after the [grace period](/docs/dev/working-with-users/account-deletion).
 
 ## Add personal data handlers to a plugin
 
@@ -109,11 +112,8 @@ Both handlers are optional. Plugins run in the order they are registered, and co
 
 ## Check the result
 
-1. Sign in as a test member who has rows in your plugin, open **Settings → Privacy & data** and press **Download my data**. The file's `plugins` object has a key named after your plugin id, for example `@vitnode/polls`, holding what `export` returned.
+<ImgDocs withoutBackground className="*:max-w-full" src={data} alt="Download JSON in Privacy and data settings" />
+
+1. In a local app, sign in with a disposable test account that has rows in your plugin, open **Settings → Privacy & data** and press **Download JSON**. The file's `plugins` object has a key named after your plugin id, for example `@vitnode/polls`, holding what `export` returned.
 2. As an admin, open the member in **AdminCP → Users**, press **Delete account** with **Delete immediately** switched on, and confirm.
 3. Query your table. The member's rows are deleted or anonymized the way `erase` describes. If the erasure failed, the error is on the request in **Debug Panel → Diagnostics → Account deletions**.
-
-## Related
-
-- [Account Deletion and Data Export](/docs/dev/working-with-users/account-deletion)
-- [Built-in events](/docs/dev/events/built-in-events)

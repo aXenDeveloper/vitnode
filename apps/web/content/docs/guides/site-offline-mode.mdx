@@ -1,0 +1,25 @@
+---
+title: Take the site offline
+description: Show a maintenance message, set an optional countdown and reopen the site.
+icon: Power
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import siteOfflineAdmin from '../dev/site-offline-admin.webp'
+
+Open **AdminCP → Debug Panel → Overview**. You need **View debug panel** and permission to view and change **Site status**.
+
+## Turn the site off
+
+1. Switch on **Take the site offline**. Visitors still see the site until you save.
+2. Enter a **Message** in the default language. Use the language picker for translations. Missing translations use the default message.
+3. Optionally set **Opening time**. Turn off **Show countdown** to display only the date. **The site must be reopened manually**, even after the countdown ends.
+4. Choose **Turn off site**. Open a signed-out window to check the message.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={siteOfflineAdmin} alt="Unsaved maintenance message with Opening time left blank and the Turn off site button" />
+
+Administrators can still sign in at `/admin`. To allow moderators in, grant **Site status → Access the site while it's offline** under **Staff → Moderators**.
+
+## Reopen the site
+
+Turn off **Take the site offline** and select **Turn on site**. Visitors with the page open return to the site within a minute.

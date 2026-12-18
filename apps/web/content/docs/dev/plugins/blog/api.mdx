@@ -1,0 +1,43 @@
+---
+title: Read blog articles
+description: Fetch localized categories, articles and author profiles in a page loader.
+icon: BracketsCurly
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import blog from '../../../guides/blog-index.webp'
+
+[Install Blog](/docs/dev/plugins/blog) and [publish an article](/docs/guides/blog) with at least one author.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={blog} alt="Published blog articles with their categories and authors" />
+
+## Read categories and authors
+
+Use these calls in a page loader. The first returns localized categories and counts. The second returns up to one article, with public author profiles in `edges[0].authorId` when an article exists.
+
+```ts title="src/blog.ts"
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+export const loadBlog = async (locale: string) => {
+  const categories = await fetcher({
+    plugin: '@vitnode/blog',
+    module: 'categories',
+    method: 'get',
+    path: '/',
+    args: { query: { locale } },
+  })
+  if (categories.status !== 200) throw new Error('Cannot load categories')
+
+  const posts = await fetcher({
+    plugin: '@vitnode/blog',
+    module: 'content/blog',
+    method: 'get',
+    path: '/',
+    args: { query: { locale, first: '1' } },
+  })
+  if (posts.status !== 200) throw new Error('Cannot load posts')
+  return { categories: await categories.json(), posts: await posts.json() }
+}
+```
+
+The list uses `/blog/category/:slug` for categories and `/blog/article/:slug` for articles. Add `/blog` separately to your [sitemap](/docs/content-engine/seo#sitemap). The article sitemap only lists individual posts.

@@ -1,33 +1,21 @@
 ---
 title: Widgets
-description: Widgets are configurable page sections that VitNode plugins define and moderators place. See how they are defined, stored, rendered and edited.
+description: Define a widget in a plugin, store its fields and render it on a page.
 icon: Shapes
 ---
 
-A **widget** is a page section somebody can place, in an order they choose: a hero, a paragraph of prose, a call to action, a list of features. A plugin defines it once, with the fields it holds and one React component that renders them, and any content type or editable page in the installation can offer it.
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './visual-editor-edit-mode.webp'
 
-<Callout title="Widget or block?">
-  "Widget" is the name people see in the UI. In code the same thing is a
-  **block**: `defineBlock`, `field.blocks()`, `blocksRegistry`. Most APIs export
-  both names (`defineWidget` is `defineBlock`), so use whichever reads better.
-</Callout>
+A widget combines fields with a React component. Use `defineWidget` (an alias for `defineBlock`) to register it. The [visual editor](/docs/dev/widgets/visual-editor) lets moderators change the fields and move the widget.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="A Callout widget and its editable fields beside a Sidebar zone" />
 
 ## How the pieces fit
 
-```text
-defineWidget()            a widget: fields + one component, in a plugin
-  ↓
-src/widgets.tsx           exported as `blocks`, and passed to buildApiPlugin({ blocks })
-  ↓
-stored in                 a blocks() field on a content record
-                          or an editable page's layout (core stores it)
-  ↓
-<ContentZone>             a named place on a page that renders them
-  ↓
-visual editor             Edit widgets in the user menu, for moderators
-```
-
-Registration is two lines in the plugin: the `blocks` export, which VitNode's Vite plugin collects into the app's generated `src/blocks.gen.ts`, and `buildApiPlugin({ blocks })`, which lets the API validate every write. [First widget](/docs/dev/widgets/end-to-end#export-the-plugins-widgets) shows both.
+1. [Define the fields and component](/docs/dev/widgets/defining-a-block) and register the plugin's `blocks` with `buildApiPlugin`.
+2. Store instances in a [blocks field](/docs/dev/widgets/blocks-field) or an [editable page layout](/docs/dev/widgets/editable-pages). Reordering updates the stored layout.
+3. Render a [content zone](/docs/dev/widgets/content-zones) on the page. VitNode [validates the fields](/docs/dev/widgets/rendering#validation) before rendering each widget.
 
 ## What a widget is made of
 
@@ -37,8 +25,6 @@ Registration is two lines in the plugin: the `blocks` export, which VitNode's Vi
 | **Fields**    | Content Engine field builders, the same `field.text()`, `field.enum()` and friends a content type uses.             |
 | **Component** | One React component. It receives the data stored for that instance and renders during SSR like any other component. |
 
-A widget is **not** a content type. It has no table, no permissions and no API routes of its own. It is a value inside a record or a page layout, so re-ordering a page is one `UPDATE`, not a migration. The API validates data once, when it is written; the renderer only checks that it still fits the widget's fields (see [Validation](/docs/dev/widgets/rendering#validation)).
-
 ## Widgets that ship with core
 
 | Id          | What it renders                                                                          |
@@ -46,22 +32,3 @@ A widget is **not** a content type. It has no table, no permissions and no API r
 | `core:hero` | A page heading with an optional eyebrow, lead paragraph and one link.                    |
 | `core:text` | Plain paragraphs of prose. Blank lines separate paragraphs; nothing is parsed as markup. |
 | `core:cta`  | A short call to action with one link.                                                    |
-
-## Find your guide
-
-| I want to                                                      | Guide                                                      |
-| :------------------------------------------------------------- | :--------------------------------------------------------- |
-| Build a widget from definition to a public page                | [First widget](/docs/dev/widgets/end-to-end)               |
-| Define a widget's fields, icon and component                   | [Define a widget](/docs/dev/widgets/defining-a-block)      |
-| Store widgets on a content type                                | [Blocks field](/docs/dev/widgets/blocks-field)             |
-| Render a stored list of widgets                                | [Render widgets](/docs/dev/widgets/rendering)              |
-| Give widgets a named place on a page                           | [Content zones](/docs/dev/widgets/content-zones)           |
-| Put several zones on one page, around application UI           | [Several zones](/docs/dev/widgets/several-zones)           |
-| Limit which widgets a place accepts                            | [Restrict widgets](/docs/dev/widgets/restrict-widgets)     |
-| Let moderators arrange a page in the browser                   | [Editable pages](/docs/dev/widgets/editable-pages)         |
-| Load and save an editable page yourself                        | [Custom loader](/docs/dev/widgets/custom-loader)           |
-| Understand how layouts are saved, checked and conflict-proofed | [Saving layouts](/docs/dev/widgets/saving-layouts)         |
-| Give one widget several looks                                  | [Variants](/docs/dev/widgets/block-variants)               |
-| Put widgets side by side in columns                            | [Layout areas](/docs/dev/widgets/layout-areas)             |
-| Arrange widgets as a moderator                                 | [Visual editor](/docs/dev/widgets/visual-editor)           |
-| Edit widgets stored in your own table                          | [Custom editor host](/docs/dev/widgets/custom-editor-host) |

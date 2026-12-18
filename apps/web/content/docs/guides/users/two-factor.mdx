@@ -1,0 +1,30 @@
+---
+title: Set up an authenticator app
+description: Turn on two-factor sign-in, save recovery codes or move to a new phone.
+icon: ShieldCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import security from './two-factor.webp'
+
+Open **Settings → Security → Two-factor sign-in**. Have your authenticator app ready. Setup signs you out on other devices.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={security} alt="Authenticator app switched off with the Set up button on the right" />
+
+## Turn on two-factor sign-in
+
+1. Select **Set up**. Enter your password if asked.
+2. Scan the QR code in your authenticator app or choose **Can't scan? Enter this key**.
+3. Enter the six-digit code and choose **Turn on**.
+4. Save the ten recovery codes somewhere private. Check **I saved my recovery codes**. You can only see them once.
+
+When you sign in with a password or connected account, enter the current code. If you lose your phone, choose **Use a recovery code instead**. Each recovery code works once.
+
+## Change the authenticator app
+
+On the same card, select **Change app**. Confirm your identity, scan the new QR code and enter the first code from the new app. The old app works until you confirm the new code. Your recovery codes stay valid.
+
+## Replace codes or turn off two-factor sign-in
+
+- Choose **New recovery codes** and confirm with an app code to replace the old set.
+- Choose **Turn off** and confirm with your password and an app or recovery code. This option is hidden if your site or role requires two-factor sign-in.

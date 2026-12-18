@@ -4,6 +4,9 @@ description: How VitNode prices every AI call, converts it to AI points, reserve
 icon: Coins
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './ai-overview.webp'
+
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 Every [AI action](/docs/dev/ai/actions) run is priced in **USD** and charged to the site's budget. Runs started by users are also charged in **AI points**. VitNode reserves the worst case before calling a provider, then settles the real cost afterwards. Users pay only for results they receive.
@@ -13,6 +16,8 @@ Every [AI action](/docs/dev/ai/actions) run is priced in **USD** and charged to 
   200 output tokens × $15 / 1M = $0.003
                          total = $0.006  →  6 AI points
 ```
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="AI overview with the current budget, spend and cost per run" />
 
 ## Usage and cost of a call
 
@@ -334,18 +339,3 @@ History is kept for **365 days** by default (adjustable from 7 to 3,650). Prunin
 ## No Redis required
 
 Budgets, reservations, rate limits, concurrency and idempotency keys live in PostgreSQL and change inside transactions. AI accounting is correct with any number of API instances, with or without `REDIS_URL`.
-
-## Learn more
-
-<Cards>
-  <Card
-    title="AI actions"
-    description="Define and run managed AI features"
-    href="/docs/dev/ai/actions"
-  />
-  <Card
-    title="AI setup"
-    description="Configure models, capabilities and pricing"
-    href="/docs/dev/ai"
-  />
-</Cards>

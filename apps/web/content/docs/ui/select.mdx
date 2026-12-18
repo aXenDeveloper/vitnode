@@ -6,7 +6,38 @@ icon: CaretCircleDown
 
 ## Preview
 
-<Preview name="select" />
+<Playground
+  name="select"
+  type={{
+    size: {
+      description: 'On `SelectTrigger`. `sm` fits toolbars and filters.',
+      type: 'default | sm',
+      default: 'default',
+    },
+    placeholder: {
+      description: 'On `SelectValue`. Shown while nothing is picked.',
+      type: 'string',
+    },
+    items: {
+      description:
+        'Lets `SelectValue` show the label instead of the raw value.',
+      type: '{ label: ReactNode; value: string }[]',
+    },
+    defaultValue: {
+      description: 'The option picked at first when uncontrolled.',
+      type: 'string',
+    },
+    disabled: {
+      description: 'Dims the trigger and blocks opening.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'aria-invalid': {
+      description: 'On `SelectTrigger`. Error style.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,6 +45,8 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
+
+<Preview name="select" />
 
 Options come from the `z.enum`. `labels` names them; a value without a label
 shows as is.

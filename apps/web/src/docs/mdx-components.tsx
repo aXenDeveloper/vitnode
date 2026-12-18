@@ -5,13 +5,14 @@ import defaultMdxComponents from 'fumadocs-ui/mdx'
 
 import { Callout } from './callout'
 import { Card } from './card'
-import { Preview } from './preview'
+import { Playground, Preview } from './preview'
 
 export const getMDXComponents = (components?: MDXComponents) =>
   ({
     ...defaultMdxComponents,
     Callout,
     Card,
+    Playground,
     Preview,
     Step,
     Steps,

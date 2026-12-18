@@ -25,6 +25,9 @@ implementation:
       href: /docs/dev/ai/admin
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './ai-actions.webp'
+
 An **AI action** is one AI feature a plugin offers, such as "write an excerpt", "translate a field" or "summarize a topic". Your plugin describes the prompt and the shape of the input and output. VitNode Core runs it. It picks the model, checks permissions, enforces limits, holds budget, calls the provider through the [Vercel AI SDK](https://ai-sdk.dev), validates the answer and records what it cost.
 
 On this page you add a **Summarize topic** action to the `@vitnode/forum` plugin, run it from an AdminCP route, and find the run in the AI logs.
@@ -34,6 +37,8 @@ On this page you add a **Summarize topic** action to the `@vitnode/forum` plugin
   budgets, AI points and run history. Use an action for anything people can
   trigger, and keep [direct SDK calls](/docs/dev/ai/usage) for internal tooling.
 </Callout>
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Registered AI actions grouped by plugin, including Blog and Core" />
 
 ## Before you begin
 
@@ -322,23 +327,3 @@ Start or restart the dev server so the API loads the new action, then sign in to
 If the call answers an error instead, the body names it, for example `{ "code": "AI_NOT_CONFIGURED", ... }` when `ai.models` is empty. [AI errors and limits](/docs/dev/ai/errors) lists every code and its fix.
 
 Your own React code calls the route the same way, with `fetcher`. See [Fetcher](/docs/dev/fetcher).
-
-## Related
-
-<Cards>
-  <Card
-    title="Streaming"
-    description="Show the summary while the model is still writing it"
-    href="/docs/dev/ai/streaming"
-  />
-  <Card
-    title="Action options"
-    description="Every defineAiAction field, run option and default"
-    href="/docs/dev/ai/action-options"
-  />
-  <Card
-    title="Errors and limits"
-    description="Error codes, background jobs and run events"
-    href="/docs/dev/ai/errors"
-  />
-</Cards>

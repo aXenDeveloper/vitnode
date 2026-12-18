@@ -7,15 +7,12 @@ icon: Fingerprint
 import { Tab, Tabs } from "fumadocs-ui/components/tabs"
 import { TypeTable } from "fumadocs-ui/components/type-table"
 
-Passkeys let members sign in with their fingerprint, face or screen lock instead of a password. They are built on WebAuthn, can't be phished, and there is nothing to leak - the server only ever stores a **public** key.
+import { ImgDocs } from '@/components/fumadocs/img'
+import keys from './passkeys.webp'
 
-VitNode ships passkeys in core. Members add them under **Settings → Security** and use them with **Sign in with a passkey** on `/login`. Staff can use the same passkey on the AdminCP login at `/admin` - see [AdminCP passkey sign-in](/docs/dev/passkeys/admincp). Under the hood it uses [SimpleWebAuthn](https://simplewebauthn.dev) (`@simplewebauthn/server` and `@simplewebauthn/browser`) - the same libraries Better Auth uses - while sessions, users and permissions stay 100% VitNode.
+Enable WebAuthn for [member sign-in](/docs/dev/passkeys/using-passkeys) and [AdminCP sign-in](/docs/dev/passkeys/admincp). The server stores the public key. The authenticator keeps the private key.
 
-<Callout type="info">
-  Looking for the member-facing walkthrough? See [Using
-  passkeys](/docs/dev/passkeys/using-passkeys) - it's written so you can link
-  your community straight to it.
-</Callout>
+<ImgDocs withoutBackground className="*:max-w-full" src={keys} alt="Passkeys card in Security after enabling passkey registration" />
 
 ## Quick start
 

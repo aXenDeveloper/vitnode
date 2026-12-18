@@ -1,0 +1,53 @@
+---
+title: Create a forum
+description: Create a forum in AdminCP and choose who can post without approval.
+icon: Chats
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import createForum from '../create-forum.webp'
+
+You need the [Forum plugin](/docs/dev/plugins/forum), **View forums** and either **Create forums** or **Edit, move and set policies of forums**.
+
+<Steps>
+<Step>
+
+### Name the forum
+
+Open **AdminCP → Forum → Forums** and choose **Create Forum**. To change one, select **Edit** on its row. Enter `Announcements` for **Name** and `announcements` for **Slug**.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={createForum} alt="Create Forum with Announcements at the top level and the slug announcements" />
+
+</Step>
+<Step>
+
+### Choose where it appears
+
+Leave **Place it in** set to **Top level** or select a parent forum. Choose **Create** or **Save changes**. You can drag forums to reorder them or nest them up to four levels deep.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open `/forum` and select **Announcements**. The address should end in `/forum/announcements`. Members with posting access can [start a topic](/docs/guides/forum/topics).
+
+## Choose who publishes straight away
+
+Open **More actions → Publishing** on the forum row. [Set approval rules](/docs/guides/forum/moderation) for topics and comments separately.
+
+## Grant moderators a forum
+
+In **AdminCP → Staff → Moderators**, [limit a moderator to this forum](/docs/guides/forum/moderation#grant-moderators-a-forum) or include its subforums.
+
+## Sort the feed
+
+Open **Top → This month** to [find topics by points](/docs/guides/forum/topics#sort-the-feed). Pins only affect the individual forum.
+
+## Comments
+
+[Reply to a topic](/docs/guides/forum/topics#comments) or choose **Most points** to find popular comments.
+
+## Arrange widgets on the forum home
+
+With **Edit forum page widgets**, open `/forum`, choose **Edit widgets** from the account menu, [arrange the widgets](/docs/dev/widgets/visual-editor) and choose **Save**. Forum and topic pages have their own shared layouts. Sidebar widgets appear on wide screens.

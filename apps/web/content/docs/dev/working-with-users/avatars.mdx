@@ -4,7 +4,10 @@ description: Where VitNode members and staff upload or remove avatar and cover i
 icon: UserCircle
 ---
 
-Every member can have an uploaded avatar and a profile cover. Without one, VitNode draws a letter avatar or a colour gradient. This page covers where people edit the images, the role settings that allow and cap them, and the routes behind the upload dialog.
+import { ImgDocs } from '@/components/fumadocs/img'
+import profile from './role-profile.webp'
+
+Read the image policy before uploading an avatar or cover. Without an image, VitNode shows a letter avatar or a color gradient.
 
 ## Where images are edited
 
@@ -14,7 +17,9 @@ Every member can have an uploaded avatar and a profile cover. Without one, VitNo
 
 ## Role settings
 
-Each role sets these on its **Profile** tab at **AdminCP → Core → Users → Roles**:
+[Edit a role](/docs/guides/users/create-role#profile--privacy) to change its upload limits under **Profile & privacy**.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={profile} alt="Avatar and cover uploads allowed with limits of 2,048 and 5,120 kB" />
 
 | Setting                  | Column              | Default |
 | :----------------------- | :------------------ | :------ |
@@ -38,8 +43,3 @@ A user with several roles may upload as soon as one role allows it, and gets the
 Accepted types are JPEG, PNG and WebP. The browser crops an avatar to `512×512` and a cover to `1800×600` and sends WebP where it can encode it, so uploads usually land far under the cap. A refused file answers `400` with an `{ error }` message meant for the person who picked it, and a role that does not allow the image answers `403`.
 
 Both writes emit [`user.avatar.updated` or `user.cover.updated`](/docs/dev/events/built-in-events) with the new `core_files` id, or `null` when the image was removed.
-
-## Related
-
-- [Current user](/docs/dev/working-with-users/users) covers `avatarUrl` and `coverUrl` on every user payload.
-- [Storage](/docs/dev/storage) explains where VitNode keeps the uploaded files.

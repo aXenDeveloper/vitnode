@@ -65,4 +65,4 @@ Then create your first forums in **AdminCP → Forums** and open `/forum`.
 
 ## Documentation
 
-[Run a community forum](https://vitnode.com/docs/guides/forum)
+[Run a community forum](https://vitnode.com/docs/dev/plugins/forum)

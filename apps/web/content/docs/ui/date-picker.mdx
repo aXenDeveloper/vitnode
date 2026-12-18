@@ -8,7 +8,42 @@ The Date Picker is a [Calendar](/docs/ui/calendar) tucked inside a popover. It t
 
 ## Preview
 
-<Preview name="date-picker-auto-form" />
+<Playground
+  name="date-picker"
+  type={{
+    value: { description: 'The selected date.', type: 'Date' },
+    onChange: {
+      description: 'Called with the picked date, or `undefined` when cleared.',
+      type: '(date: Date | undefined) => void',
+    },
+    placeholder: {
+      description: 'Text shown before a date is picked.',
+      type: 'string',
+      default: "'Pick a date'",
+    },
+    allowClear: {
+      description: 'Show a Clear button in the popover.',
+      type: 'boolean',
+      default: 'false (AutoForm: true for optional fields)',
+    },
+    dateFormat: {
+      description: 'How the button formats the date.',
+      type: 'Intl.DateTimeFormatOptions',
+      default: "{ dateStyle: 'long' }",
+    },
+    calendarProps: {
+      description: 'Props for the inner Calendar, minus the selection ones.',
+      type: 'CalendarProps',
+    },
+    disabled: {
+      description:
+        'Disables the button. `DatePicker` also takes every other `<button>` prop.',
+      type: 'boolean',
+    },
+  }}
+/>
+
+`AutoFormDatePicker` takes the same props, except its `onChange` receives the `YYYY-MM-DD` string.
 
 ## Usage
 
@@ -16,6 +51,8 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
+
+<Preview name="date-picker-auto-form" />
 
 ```ts
 import { z } from 'zod'
@@ -54,17 +91,8 @@ The value is a `YYYY-MM-DD` string, so use `z.iso.date()` in the schema. It is t
 
   <Tab value="Manual">
 
-<Preview name="date-picker" />
-
 ```ts
 import { DatePicker } from '@vitnode/core/components/ui/date-picker'
-```
-
-```tsx
-const [date, setDate] = React.useState<Date>()
-
-<Label htmlFor="event-date">Event date</Label>
-<DatePicker allowClear id="event-date" onChange={setDate} value={date} />
 ```
 
   </Tab>
@@ -151,41 +179,6 @@ You own the presets: `onPresetSelect` hands you the key and you work out the dat
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### DatePicker
-
-`DatePicker` also takes every `<button>` prop.
-
-<TypeTable
-  type={{
-    value: { description: 'The selected date.', type: 'Date' },
-    onChange: {
-      description: 'Called with the picked date, or `undefined` when cleared.',
-      type: '(date: Date | undefined) => void',
-    },
-    placeholder: {
-      description: 'Text shown before a date is picked.',
-      type: 'string',
-      default: "'Pick a date'",
-    },
-    allowClear: {
-      description: 'Show a Clear button in the popover.',
-      type: 'boolean',
-      default: 'false (AutoForm: true for optional fields)',
-    },
-    dateFormat: {
-      description: 'How the button formats the date.',
-      type: 'Intl.DateTimeFormatOptions',
-      default: "{ dateStyle: 'long' }",
-    },
-    calendarProps: {
-      description: 'Props for the inner Calendar, minus the selection ones.',
-      type: 'CalendarProps',
-    },
-  }}
-/>
-
-`AutoFormDatePicker` takes the same props, except its `onChange` receives the `YYYY-MM-DD` string.
 
 ### DateRangePicker
 

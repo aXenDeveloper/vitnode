@@ -10,7 +10,28 @@ its own as a controlled component.
 
 ## Preview
 
-<Preview name="color" />
+<Playground
+  name="color"
+  type={{
+    label: { description: 'Label above the field.', type: 'string' },
+    description: { description: 'Help text below the field.', type: 'string' },
+    placeholder: {
+      description: 'Trigger text when empty.',
+      type: 'string',
+      default: '"Pick a color"',
+    },
+    allowRemoveColor: {
+      description: 'Show a "Remove" button that clears the value to `""`.',
+      type: 'boolean',
+      default: 'false',
+    },
+    disabled: {
+      description:
+        'Disables the trigger. Other props go to the trigger button too.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 The popover holds, from top to bottom:
 
@@ -136,26 +157,3 @@ shake and puts back the current color.
 
 The [editor](/docs/ui/editor)'s text color action uses the same preset palette,
 with no free-form picker. Its popover ends with a "Remove color" button.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    label: { description: 'Label above the field.', type: 'string' },
-    description: { description: 'Help text below the field.', type: 'string' },
-    placeholder: {
-      description: 'Trigger text when empty.',
-      type: 'string',
-      default: '"Pick a color"',
-    },
-    allowRemoveColor: {
-      description: 'Show a "Remove" button that clears the value to `""`.',
-      type: 'boolean',
-      default: 'false',
-    },
-  }}
-/>
-
-Other props, like `disabled`, go to the trigger button.

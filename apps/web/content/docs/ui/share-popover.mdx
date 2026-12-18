@@ -6,22 +6,51 @@ icon: ShareNetwork
 
 ## Preview
 
-<Preview name="share-popover" />
+<Playground
+  name="share-popover"
+  type={{
+    url: {
+      description:
+        'The link to share: absolute, or relative to the current page.',
+      type: 'string',
+      required: true,
+    },
+    title: {
+      description:
+        'Text the networks prefill next to the link, and the email subject.',
+      type: 'string',
+    },
+    heading: {
+      description: 'The popover heading.',
+      type: 'React.ReactNode',
+      default: 'Share',
+    },
+    description: {
+      description: 'A line under the heading, such as what is being shared.',
+      type: 'React.ReactNode',
+    },
+    side: {
+      description: 'Popover side.',
+      type: 'top | bottom | left | right',
+      default: 'bottom',
+    },
+    align: {
+      description: 'Popover alignment.',
+      type: 'start | center | end',
+      default: 'start',
+    },
+    children: {
+      description: 'The trigger element.',
+      type: 'React.ReactElement',
+      required: true,
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
-import { ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { SharePopover } from '@vitnode/core/components/share-popover'
-```
-
-```tsx
-<SharePopover title="Hello world" url="/blog/article/hello-world">
-  <Button variant="outline">
-    <ShareNetworkIcon aria-hidden="true" weight="duotone" />
-    Share
-  </Button>
-</SharePopover>
 ```
 
 The child is the trigger. Any button that forwards its ref and props works.
@@ -56,40 +85,6 @@ Blog comments use exactly this, so a shared comment lands on its spot in the thr
 - Each network button is labelled "Share on X" (and so on), with a tooltip that glides between them.
 - Network links open in a new tab with `rel="noopener noreferrer"`.
 - Canceling the native share sheet stays quiet. A real failure shows an error toast.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    url: {
-      description: 'The link to share: absolute, or relative to the current page.',
-      type: 'string',
-      required: true,
-    },
-    children: {
-      description: 'The trigger element.',
-      type: 'React.ReactElement',
-      required: true,
-    },
-    title: {
-      description: 'Text the networks prefill next to the link, and the email subject.',
-      type: 'string',
-    },
-    heading: {
-      description: 'The popover heading.',
-      type: 'React.ReactNode',
-      default: '"Share"',
-    },
-    description: {
-      description: 'A line under the heading, such as what is being shared.',
-      type: 'React.ReactNode',
-    },
-    side: { description: 'Popover side.', type: 'top | bottom | left | right', default: 'bottom' },
-    align: { description: 'Popover alignment.', type: 'start | center | end', default: 'start' },
-  }}
-/>
 
 ## Related
 

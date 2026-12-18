@@ -6,7 +6,83 @@ icon: TreeStructure
 
 ## Preview
 
-<Preview name="cascader" />
+<Playground
+  name="cascader"
+  type={{
+    options: {
+      description: 'The tree of options.',
+      type: 'CascaderOption[]',
+      required: true,
+    },
+    value: {
+      description: 'Picked option value (controlled).',
+      type: 'string | null',
+    },
+    defaultValue: {
+      description: 'Starting value when uncontrolled.',
+      type: 'string | null',
+      default: 'null',
+    },
+    onValueChange: {
+      description: 'Called with the leaf value and its full path.',
+      type: '(value: string | null, path: CascaderOption[]) => void',
+    },
+    searchable: {
+      description: 'Adds a search box across every leaf.',
+      type: 'boolean',
+      default: 'false',
+    },
+    selectableBranches: {
+      description:
+        'Lets a branch be picked too: an open branch starts with a row that picks it, and search finds branches.',
+      type: 'boolean',
+      default: 'false',
+    },
+    branchLabel: {
+      description:
+        'The text of the row that picks an open branch, with selectableBranches.',
+      type: '(option: CascaderOption) => ReactNode',
+      default: '"Choose {label}"',
+    },
+    display: {
+      description:
+        'How the trigger shows the choice: one joined path, or the parents above the label.',
+      type: 'inline | stacked',
+      default: 'inline',
+    },
+    layout: {
+      description: 'One level at a time, or every level side by side.',
+      type: 'drill | columns',
+      default: 'drill',
+    },
+    expandTrigger: {
+      description: 'Columns layout: open branches on click or on hover.',
+      type: 'click | hover',
+      default: 'click',
+    },
+    showClear: {
+      description:
+        'Shows a clear button. AutoForm turns it on for optional fields.',
+      type: 'boolean',
+      default: 'false',
+    },
+    separator: {
+      description: 'Between labels in the trigger and search results.',
+      type: 'string',
+      default: '" / "',
+    },
+    placeholder: {
+      description: 'Shown while nothing is picked.',
+      type: 'string',
+      default: '"Select an option"',
+    },
+    disabled: {
+      description: 'Disables the trigger.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -175,8 +251,6 @@ const categories: CascaderOption[] = [
 
 ## Columns
 
-<Preview name="cascader-columns" />
-
 By default a branch **replaces the list** with its children, with a back button
 on top. The popup stays the field's width.
 
@@ -202,84 +276,3 @@ everything instantly.
   selected.
 - Label it. `AutoFormCascader` does it for you; a standalone `Cascader` needs
   `aria-labelledby`.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    options: {
-      description: 'The tree of options.',
-      type: 'CascaderOption[]',
-      required: true,
-    },
-    value: {
-      description: 'Picked option value (controlled).',
-      type: 'string | null',
-    },
-    defaultValue: {
-      description: 'Starting value when uncontrolled.',
-      type: 'string | null',
-      default: 'null',
-    },
-    onValueChange: {
-      description: 'Called with the leaf value and its full path.',
-      type: '(value: string | null, path: CascaderOption[]) => void',
-    },
-    searchable: {
-      description: 'Adds a search box across every leaf.',
-      type: 'boolean',
-      default: 'false',
-    },
-    selectableBranches: {
-      description:
-        'Lets a branch be picked too: an open branch starts with a row that picks it, and search finds branches.',
-      type: 'boolean',
-      default: 'false',
-    },
-    branchLabel: {
-      description:
-        'The text of the row that picks an open branch, with selectableBranches.',
-      type: '(option: CascaderOption) => ReactNode',
-      default: '"Choose {label}"',
-    },
-    display: {
-      description:
-        'How the trigger shows the choice: one joined path, or the parents above the label.',
-      type: '"inline" | "stacked"',
-      default: '"inline"',
-    },
-    layout: {
-      description: 'One level at a time, or every level side by side.',
-      type: '"drill" | "columns"',
-      default: '"drill"',
-    },
-    expandTrigger: {
-      description: 'Columns layout: open branches on click or on hover.',
-      type: '"click" | "hover"',
-      default: '"click"',
-    },
-    showClear: {
-      description:
-        'Shows a clear button. AutoForm turns it on for optional fields.',
-      type: 'boolean',
-      default: 'false',
-    },
-    separator: {
-      description: 'Between labels in the trigger and search results.',
-      type: 'string',
-      default: '" / "',
-    },
-    placeholder: {
-      description: 'Shown while nothing is picked.',
-      type: 'string',
-      default: '"Select an option"',
-    },
-    disabled: {
-      description: 'Disables the trigger.',
-      type: 'boolean',
-      default: 'false',
-    },
-  }}
-/>

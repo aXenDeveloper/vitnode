@@ -15,10 +15,10 @@ These are fixed facts of this repository. Use them directly; re-check only when 
 | --- | --- |
 | Pages | `apps/web/content/docs/**/*.mdx` |
 | Sidebar order and titles | `meta.json` in each folder (`pages` array, `---Group---` separators) |
-| Globally available MDX components | `apps/web/src/docs/mdx-components.tsx`: Fumadocs defaults plus `Callout`, `Card`, `Preview`, `Step`, `Steps` |
+| Globally available MDX components | `apps/web/src/docs/mdx-components.tsx`: Fumadocs defaults plus `Callout`, `Card`, `Playground`, `Preview`, `Step`, `Steps` |
 | Components you must import | `Tab`, `Tabs` from `fumadocs-ui/components/tabs`; `TypeTable` from `fumadocs-ui/components/type-table`; `File`, `Files`, `Folder` from `fumadocs-ui/components/files`; `Accordion`, `Accordions` from `fumadocs-ui/components/accordion` |
 | Screenshots | `import { ImgDocs } from '@/components/fumadocs/img'`, the image imported as a module from a `.webp` next to the page (see section 6) |
-| Live previews | `<Preview name="x" />` renders `apps/web/src/docs/examples/x.tsx` |
+| Live previews | `<Preview name="x" />` renders `apps/web/src/docs/examples/x.tsx`; `<Playground name="x" type={{…}} />` renders `apps/web/src/docs/playground/components/x.tsx` (`definePlayground`) |
 | Package-manager commands | `<Tabs items={["bun", "pnpm", "npm"]}>` in that order |
 | Markdown exports (already built) | `/docs/<page>.md`, `/llms.txt`, `/llms-full.txt`, the **Copy Markdown** button, and an `Accept: text/markdown` redirect |
 | Copy implementation prompt | Optional `implementation` frontmatter, schema in "Implementation prompts" in `apps/web/content/docs/dev/contribution.mdx` |
@@ -38,6 +38,17 @@ Markdown image syntax `![]()` is not mapped to `ImgDocs`. Don't use it, a raw `<
 
 ## 3. Plan the page
 
+### Choose the reader first
+
+Choose between **Guides** and **Dev** by what the reader will do. Keep **Content Engine**, **User Interface (UI)** and **Brand** as separate top-level sections with their own navigation and URLs.
+
+- **Guides** covers tasks in AdminCP, Moderator CP and the public site. Use the exact menu path, the permission names people see, a realistic example, the save action and a visible result. Keep shell commands, API fields, database names and implementation notes out. Cover creation and editing together when they share a form. Give the two entry points and save labels once, then explain the fields once. Split plugin guides by plugin (Blog, Forum), then by task. For example, [create or edit a role](../../../apps/web/content/docs/guides/users/create-role.mdx).
+- **Dev** covers code, configuration, CLI, deployments and technical reference. Give the file path, a minimal working change and a way to verify it. For example, [connect an email provider](../../../apps/web/content/docs/dev/email/resend.mdx).
+- Split mixed tasks at the handoff. Link from plugin installation to the first dashboard task, and link back once under prerequisites. Keep each instruction in one place. For new pages, use an existing topic folder and update its `meta.json` and the relevant overview.
+- Check both the sidebar and `/llms.txt`. A page should appear once in the right group. Use descriptive Markdown links so the task is clear without a sidebar or screenshot.
+
+### Choose the page type
+
 Choose one page type and one reader outcome before drafting.
 
 | Type | Use it to | Main content, in order |
@@ -53,17 +64,17 @@ Every page has:
 1. **Frontmatter:** a short, searchable `title` and a one-sentence `description`. The renderer prints the title, so don't repeat it as an H1.
 2. **Opening:** one or two sentences answering the page's main question: what the feature does, its scope, and when to use it.
 3. **Main content** from the table, plus at least one real screenshot or live preview (section 6). Skip conditional sections that add nothing.
-4. **`## Related`** with up to three specific links, only when they help. Never end with "Next step", "Next" or "What's next": the sidebar and page footer already link the following page. No recap or generic conclusion.
+4. Stop at the last useful instruction, result or troubleshooting case. Put links and exceptions beside the step they affect. Do not append recaps, isolated tips, reading lists or a prompt to visit the next page. Fumadocs already links it.
 
 ### Keep pages focused
 
 - Default to a short page that completes one task. Cover the useful path first, not everything the implementation supports.
 - Split into separate `.mdx` files when sections solve independently useful tasks, need different prerequisites, or mix a substantial tutorial with an API reference or explanation. Do the split as part of the task unless the user asks for one file.
-- Treat about 300–600 words of prose for a how-to and 500–900 for a tutorial (excluding code and tables) as review signals, not limits. Also review scope when a page has two independent step sequences, more than four substantial code blocks, or repeated setup.
+- Start with the first useful action. There is no minimum length. Review a dashboard task over 250 words or a coding walkthrough over 500 words of prose. Cut repeated introductions, tours of every field and commentary that restates the code. Also review scope when a page has two independent step sequences, more than four substantial code blocks, or repeated setup.
 - Keep the smallest complete workflow, its prerequisites, correctness-critical caveats, and verification on one page. Move full option tables to a reference page, and internals or edge cases to an explanation. Link where the reader needs them.
 - Reuse existing prerequisite and reference pages. Don't create near-duplicates or pages with one paragraph and a link.
 - Keep sidebar titles short (one to three words) and distinct, such as `Content list`, `Content page`, `Reports`. Put the fuller goal in the description.
-- Preserve public URLs. When splitting a page, keep its URL as the overview. When moving or renaming one, add the old path to `RENAMED_PAGES` in `apps/web/src/docs/redirects.ts`. Update `meta.json`, incoming links, and related pages together, and check every new link resolves. Don't add placeholder pages for planned features.
+- Preserve public URLs. Reorganize existing pages with relative entries in `meta.json` before considering a file move. For example, `guides/users/meta.json` points to `../../dev/working-with-users/promotions`. Keep the old URL canonical, remove the original sidebar entry and exclude it from any `...` catch-all. When splitting a page, keep its URL as the overview. When moving or renaming one, add the old path to `RENAMED_PAGES` in `apps/web/src/docs/redirects.ts`. Update `meta.json`, incoming links, and related pages together, and check every new link resolves. Verify permanent redirects for HTML and Markdown, canonical URLs and the docs sitemap. Don't add placeholder pages for planned features.
 
 ## 4. Write in plain language
 
@@ -111,7 +122,7 @@ Components: `Tabs` only for equivalent alternatives, with required steps outside
 
 | Page documents | Show |
 | --- | --- |
-| A UI component from `@vitnode/core` | `<Preview name="…" />` with an example in `apps/web/src/docs/examples/` |
+| A UI component from `@vitnode/core` | `<Playground name="…" type={{…}} />` under `## Preview`: live preview, presets showing the variants, generated code and the props table with controls. `type` is the `TypeTable` object, kept inline so `.md`/llms output lists every prop; the main component gets no separate `TypeTable` and no `<Preview>` that only shows one prop value. Extra `<Preview>`s are for composition the playground can't show |
 | An AdminCP, ModCP, or member workflow | Screenshots of the screens the reader uses, beside the steps they illustrate |
 | An API, hook, event, config option, or CLI command | A screenshot of where its result appears in the app: the rendered page, the AdminCP setting it controls, the notification, the email preview, or the state after the action |
 | An overview | A screenshot of the feature as members or admins meet it |
@@ -119,7 +130,7 @@ Components: `Tabs` only for equivalent alternatives, with required steps outside
 
 Rules:
 
-- **Only real captures.** Never generate, draw, or fabricate a screenshot, mockup, diagram, or illustration, and don't claim a capture you didn't take. A code block or text diagram is not a substitute for the image.
+- **Only real captures.** Refresh older images when controls, labels or examples differ from the current app. Never generate, draw, or fabricate a screenshot, mockup, diagram, or illustration, and don't claim a capture you didn't take. A code block or text diagram is not a substitute for the image.
 - **WebP only.** Every image under `apps/web/content/docs` is `.webp`. No PNG, JPG, GIF, or SVG files.
 - When a page truly has no screen in the app to show, say so in your report and ask; don't fill the gap with a drawing.
 - When you touch a page that has no visual, or one with a PNG, JPG, SVG, or non-app image, fix it in the same change.
@@ -130,9 +141,9 @@ Rules:
 2. Prepare harmless demo data first. Never show personal data, tokens, cookies, private URLs, or real user records.
 3. Walk through the workflow and capture the state the text describes. Wait for fonts, images, data, and animations to settle. Dismiss unrelated overlays and hover states.
 4. Use a consistent viewport, light theme, English locale, and a 2x device scale factor. Capture the relevant panel with enough surrounding UI to orient the reader. Add a mobile capture only when mobile behavior matters, and a second image only for a distinct state.
-5. Save next to the page as descriptive kebab-case `.webp`. If the tool writes PNG, convert with `sharp` (in the repo's Bun store) at `webp({ quality: 90, effort: 6 })`, or lossless when small text blurs, then delete the PNG.
+5. Save next to the page as descriptive kebab-case `.webp`. Reuse an existing capture by relative import when the same state illustrates a linked guide and its API. If the tool writes PNG, convert with `sharp` (in the repo's Bun store) at `webp({ quality: 90, effort: 6 })`, or lossless when small text blurs, then delete the PNG.
 6. Open each saved WebP and retake it if labels are unreadable, content is clipped, or unrelated loading or error states show.
-7. When replacing an existing image, update its import and delete the old file. Leave no reference to it.
+7. When replacing an existing image, update its import and delete the old file once no page references it.
 
 If the app, data, or browser tools are unavailable, finish the text and report each missing capture with its exact prerequisite. Never commit placeholders or broken image references.
 
@@ -170,6 +181,6 @@ import bell from './notifications-bell.webp'
 - [ ] At least one real app screenshot (WebP, `ImgDocs`) or live `Preview`, with no generated or drawn images.
 - [ ] Every step and check works from the declared prerequisites, with every helper and record accounted for.
 - [ ] Examples have file paths and expected results, and call VitNode routes with `fetcher` or `rawFetcher`.
-- [ ] Ends with `## Related` or nothing, never "Next step".
+- [ ] Ends at the last useful detail, without a recap or next-page link.
 - [ ] Independent workflows and reference material split into linked pages, with URLs, `meta.json`, and links updated.
 - [ ] Lint passes and the rendered page, Markdown export, links, and images were checked. Any skipped check or missing capture is reported.

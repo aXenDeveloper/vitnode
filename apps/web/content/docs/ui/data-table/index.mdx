@@ -6,7 +6,105 @@ icon: Table
 
 ## Preview
 
-<Preview name="data-table" withoutBackground />
+<Playground
+  name="data-table"
+  type={{
+    id: {
+      description: 'DOM id of the table.',
+      required: true,
+      type: 'string',
+    },
+    columns: {
+      description:
+        'Accessor columns (`accessorKey: keyof T`) or display columns (`id: string`). Leave out when you pass `renderRow`.',
+      type: `ColumnDef<T>[]`,
+    },
+    renderRow: {
+      description:
+        'Renders each row as one full-width layout instead of column cells. Takes over from `columns`.',
+      type: '(data: { row: T; allData: T[] }) => ReactNode',
+    },
+    groupBy: {
+      description: 'Puts rows under a heading for each group.',
+      type: 'GroupByDataTable<T>',
+    },
+    edges: {
+      description: 'The rows of the current page.',
+      required: true,
+      type: 'T[]',
+    },
+    pageInfo: {
+      description: 'Pagination info from the API, passed straight through.',
+      required: true,
+      type: `{
+        count: number;
+        totalCount: number;
+        totalPages: number;
+        pageSize: number;
+        currentPage: number | null;
+        hasNextPage: boolean;
+        hasPreviousPage: boolean;
+        startCursor: string | null;
+        endCursor: string | null;
+      }`,
+    },
+    order: {
+      description: 'Sortable columns and the default sort.',
+      required: true,
+      type: `{
+        columns?: (keyof T)[];
+        defaultOrder: { column: keyof T; order: 'asc' | 'desc' };
+      }`,
+    },
+    rowOpens: {
+      description: 'Makes each row clickable and keyboard-focusable.',
+      type: '(row: T) => void',
+    },
+    header: {
+      description: 'A band above the toolbar, for a title or actions.',
+      type: 'ReactNode',
+    },
+    customNoResults: {
+      description: 'Replaces the empty state.',
+      type: `{
+        title?: string;
+        description?: string;
+        icon?: ReactNode;
+        footer?: ReactNode;
+      }`,
+    },
+    search: {
+      description: 'Shows a search input.',
+      type: 'boolean',
+    },
+    searchPlaceholder: {
+      description: 'Placeholder for the search input.',
+      type: 'string',
+    },
+    filters: {
+      description: 'Faceted filters.',
+      type: 'FilterDataTable[]',
+    },
+    filtersLayout: {
+      description:
+        'How filters show: a dropdown each next to the search, or one Filters button that opens a panel.',
+      type: 'inline | panel',
+      default: 'inline',
+    },
+    bulkActions: {
+      description: 'Turns on row selection.',
+      type: 'ReactNode',
+    },
+    expandable: {
+      description: 'Turns on detail panels.',
+      type: 'ExpandableDataTable<T>',
+    },
+    reorderable: {
+      description: 'Turns on drag-and-drop ordering.',
+      type: 'ReorderableDataTable<T>',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -165,106 +263,5 @@ rowOpens={user => navigate({ to: `/admin/core/users/${user.id}` })}
 </Cards>
 
 ## API
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    id: {
-      description: 'DOM id of the table.',
-      required: true,
-      type: 'string',
-    },
-    columns: {
-      description:
-        'Accessor columns (`accessorKey: keyof T`) or display columns (`id: string`). Leave out when you pass `renderRow`.',
-      type: `ColumnDef<T>[]`,
-    },
-    renderRow: {
-      description:
-        'Renders each row as one full-width layout instead of column cells. Takes over from `columns`.',
-      type: '(data: { row: T; allData: T[] }) => ReactNode',
-    },
-    groupBy: {
-      description: 'Puts rows under a heading for each group.',
-      type: 'GroupByDataTable<T>',
-    },
-    edges: {
-      description: 'The rows of the current page.',
-      required: true,
-      type: 'T[]',
-    },
-    pageInfo: {
-      description: 'Pagination info from the API, passed straight through.',
-      required: true,
-      type: `{
-        count: number;
-        totalCount: number;
-        totalPages: number;
-        pageSize: number;
-        currentPage: number | null;
-        hasNextPage: boolean;
-        hasPreviousPage: boolean;
-        startCursor: string | null;
-        endCursor: string | null;
-      }`,
-    },
-    order: {
-      description: 'Sortable columns and the default sort.',
-      required: true,
-      type: `{
-        columns?: (keyof T)[];
-        defaultOrder: { column: keyof T; order: 'asc' | 'desc' };
-      }`,
-    },
-    rowOpens: {
-      description: 'Makes each row clickable and keyboard-focusable.',
-      type: '(row: T) => void',
-    },
-    header: {
-      description: 'A band above the toolbar, for a title or actions.',
-      type: 'ReactNode',
-    },
-    customNoResults: {
-      description: 'Replaces the empty state.',
-      type: `{
-        title?: string;
-        description?: string;
-        icon?: ReactNode;
-        footer?: ReactNode;
-      }`,
-    },
-    search: {
-      description: 'Shows a search input.',
-      type: 'boolean',
-    },
-    searchPlaceholder: {
-      description: 'Placeholder for the search input.',
-      type: 'string',
-    },
-    filters: {
-      description: 'Faceted filters.',
-      type: 'FilterDataTable[]',
-    },
-    filtersLayout: {
-      description:
-        'How filters show: a dropdown each next to the search, or one Filters button that opens a panel.',
-      type: `'inline' | 'panel'`,
-      default: `'inline'`,
-    },
-    bulkActions: {
-      description: 'Turns on row selection.',
-      type: 'ReactNode',
-    },
-    expandable: {
-      description: 'Turns on detail panels.',
-      type: 'ExpandableDataTable<T>',
-    },
-    reorderable: {
-      description: 'Turns on drag-and-drop ordering.',
-      type: 'ReorderableDataTable<T>',
-    },
-  }}
-/>
 
 Other props go to the underlying `Table`.

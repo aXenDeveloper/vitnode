@@ -6,22 +6,51 @@ icon: MagnifyingGlassPlus
 
 ## Preview
 
-<Preview name="image-zoom" />
+<Playground
+  name="image-zoom"
+  type={{
+    src: {
+      description: 'The image shown on the page.',
+      type: 'string',
+      required: true,
+    },
+    alt: {
+      description: 'Describes the image, on the page and when zoomed.',
+      type: 'string',
+      required: true,
+    },
+    zoomSrc: {
+      description: 'A larger image for the zoomed view. Defaults to `src`.',
+      type: 'string',
+    },
+    imageClassName: {
+      description: 'Classes for the image on the page.',
+      type: 'string',
+    },
+    width: {
+      description:
+        'Intrinsic width of `src`. With `height`, it reserves space so the page does not jump while the image loads.',
+      type: 'number',
+    },
+    height: {
+      description: 'Intrinsic height of `src`.',
+      type: 'number',
+    },
+    loading: {
+      description: 'Pass `"lazy"` for images below the fold.',
+      type: 'eager | lazy',
+    },
+    className: {
+      description: 'Classes for the clickable wrapper.',
+      type: 'string',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
 import { ImageZoom } from '@vitnode/core/components/ui/image-zoom'
-```
-
-```tsx
-<ImageZoom
-  alt="The VitNode AdminCP dashboard"
-  height={433}
-  imageClassName="w-full rounded-md border"
-  src="/screenshots/dashboard.webp"
-  width={800}
-/>
 ```
 
 Click the image, or focus it and press <kbd>Enter</kbd>, and it grows from its
@@ -85,47 +114,3 @@ size when `width` and `height` are given.
 - In a gallery, the position ("Image 2 of 4") is announced as it changes.
 - Every gesture has a button or key, and arrow keys move without animation.
 - Reduced motion swaps the growth for a fade and zooms without animating.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    src: {
-      description: 'The image shown on the page.',
-      type: 'string',
-      required: true,
-    },
-    alt: {
-      description: 'Describes the image, on the page and when zoomed.',
-      type: 'string',
-      required: true,
-    },
-    zoomSrc: {
-      description: 'A larger image for the zoomed view. Defaults to `src`.',
-      type: 'string',
-    },
-    className: {
-      description: 'Classes for the clickable wrapper.',
-      type: 'string',
-    },
-    imageClassName: {
-      description: 'Classes for the image on the page.',
-      type: 'string',
-    },
-    width: {
-      description:
-        'Intrinsic width of `src`. With `height`, it reserves space so the page does not jump while the image loads.',
-      type: 'number',
-    },
-    height: {
-      description: 'Intrinsic height of `src`.',
-      type: 'number',
-    },
-    loading: {
-      description: 'Pass `"lazy"` for images below the fold.',
-      type: '"eager" | "lazy"',
-    },
-  }}
-/>

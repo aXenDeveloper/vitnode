@@ -6,7 +6,78 @@ icon: ClipboardText
 
 ## Preview
 
-<Preview name="auto-form" className="*:max-w-full" />
+<Playground
+  name="auto-form"
+  type={{
+    formSchema: {
+      description:
+        'Zod object that drives validation, defaults and attributes.',
+      type: 'z.ZodObject',
+      required: true,
+    },
+    fields: {
+      description: 'Field definitions, rendered in order.',
+      type: '{ id, component, tab?, hidden?, children? }[]',
+      required: true,
+    },
+    onSubmit: {
+      description: 'Runs with valid values only.',
+      type: '(values, form, { captchaToken, intent }) => void | Promise<void>',
+    },
+    mode: {
+      description: 'When field messages appear.',
+      type: 'onTouched | onBlur | onChange | all | onSubmit',
+      default: 'onTouched',
+    },
+    fieldLayout: {
+      description:
+        'How each field is laid out. `split` puts label, tip and description on the left and the control on the right.',
+      type: 'stacked | split',
+      default: 'stacked',
+    },
+    tabs: {
+      description: 'Splits fields into tabs. Fields pick one with `tab`.',
+      type: '{ value: string; label: ReactNode }[]',
+    },
+    layout: {
+      description:
+        'Places rendered fields yourself. No submit button is added, use `AutoFormSubmitButton`.',
+      type: '(rendered: Record<string, ReactNode>) => ReactNode',
+    },
+    submitButtonProps: {
+      description: 'Props for the default submit button.',
+      type: 'ButtonProps',
+    },
+    stickyFooter: {
+      description:
+        'Replaces the submit button with a save bar fixed to the bottom of the screen. Ignored in a Dialog.',
+      type: 'boolean',
+      default: 'false',
+    },
+    stickyHeader: {
+      description:
+        "Adds a save bar that slides in at the top once the form's start scrolls away. Ignored in a Dialog.",
+      type: 'boolean',
+      default: 'false',
+    },
+    captcha: {
+      description: "The route's captcha config. Adds the widget and a token.",
+      type: 'RouteCaptcha',
+    },
+    canSubmitWhenInvalid: {
+      description: "Passed to TanStack Form's option of the same name.",
+      type: 'boolean',
+      default: 'true',
+    },
+    children: {
+      description: 'Rendered after the fields, before the submit button.',
+      type: 'ReactNode',
+    },
+  }}
+/>
+
+Any other `<form>` prop (`className`, `id`, `onKeyDown`) goes to the form
+element.
 
 ## Usage
 
@@ -155,10 +226,8 @@ const formSchema = z.object({
 
 ## Validation
 
-<Preview name="auto-form-validation" className="*:max-w-full" />
-
 By default a message appears once you leave a field, then updates live as you
-type. Switch the modes above to feel the difference.
+type. Switch `mode` in the [preview](#preview) to feel the difference.
 
 | `mode`                  | A field's message appears…     |
 | ----------------------- | ------------------------------ |
@@ -627,79 +696,3 @@ To prefill an edit form, query `core_languages_words` by the same
 `(pluginCode, tableName, variable, itemId)` and return
 `{ languageCode, value }[]`, like
 [`resolveRoleNames`](/docs/dev/working-with-users/roles) does.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    formSchema: {
-      description:
-        'Zod object that drives validation, defaults and attributes.',
-      type: 'z.ZodObject',
-      required: true,
-    },
-    fields: {
-      description: 'Field definitions, rendered in order.',
-      type: '{ id, component, tab?, hidden?, children? }[]',
-      required: true,
-    },
-    onSubmit: {
-      description: 'Runs with valid values only.',
-      type: '(values, form, { captchaToken, intent }) => void | Promise<void>',
-    },
-    mode: {
-      description: 'When field messages appear.',
-      type: '"onTouched" | "onBlur" | "onChange" | "all" | "onSubmit"',
-      default: '"onTouched"',
-    },
-    fieldLayout: {
-      description:
-        'How each field is laid out. `split` puts label, tip and description on the left and the control on the right.',
-      type: '"stacked" | "split"',
-      default: '"stacked"',
-    },
-    tabs: {
-      description: 'Splits fields into tabs. Fields pick one with `tab`.',
-      type: '{ value: string; label: ReactNode }[]',
-    },
-    layout: {
-      description:
-        'Places rendered fields yourself. No submit button is added, use `AutoFormSubmitButton`.',
-      type: '(rendered: Record<string, ReactNode>) => ReactNode',
-    },
-    submitButtonProps: {
-      description: 'Props for the default submit button.',
-      type: 'ButtonProps',
-    },
-    stickyFooter: {
-      description:
-        'Replaces the submit button with a save bar fixed to the bottom of the screen. Ignored in a Dialog.',
-      type: 'boolean',
-      default: 'false',
-    },
-    stickyHeader: {
-      description:
-        "Adds a save bar that slides in at the top once the form's start scrolls away. Ignored in a Dialog.",
-      type: 'boolean',
-      default: 'false',
-    },
-    captcha: {
-      description: "The route's captcha config. Adds the widget and a token.",
-      type: 'RouteCaptcha',
-    },
-    canSubmitWhenInvalid: {
-      description: "Passed to TanStack Form's option of the same name.",
-      type: 'boolean',
-      default: 'true',
-    },
-    children: {
-      description: 'Rendered after the fields, before the submit button.',
-      type: 'ReactNode',
-    },
-  }}
-/>
-
-Any other `<form>` prop (`className`, `id`, `onKeyDown`) goes to the form
-element.

@@ -1,6 +1,6 @@
 import {
-  ArrowUpRightIcon,
   ArrowsOutIcon,
+  ArrowUpRightIcon,
   PauseIcon,
   PlayIcon,
 } from '@phosphor-icons/react/ssr'

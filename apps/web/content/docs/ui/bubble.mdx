@@ -6,7 +6,25 @@ icon: ChatCircleDots
 
 ## Preview
 
-<Preview name="bubble" />
+<Playground
+  name="bubble"
+  type={{
+    variant: {
+      description: 'Visual treatment.',
+      type: 'default | secondary | muted | tinted | outline | ghost | destructive',
+      default: 'default',
+    },
+    align: {
+      description: 'Which side of the conversation it sits on.',
+      type: 'start | end',
+      default: 'start',
+    },
+    children: {
+      description: 'A `BubbleContent`, plus optional `BubbleReactions`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -19,18 +37,10 @@ import {
 } from '@vitnode/core/components/ui/bubble'
 ```
 
-```tsx
-<Bubble>
-  <BubbleContent>I removed the stale route. You are welcome.</BubbleContent>
-</Bubble>
-```
-
 A bubble shrinks to fit its text and never grows past 80% of the row. New
 bubbles grow in from their tail corner; with reduced motion they only fade.
 
 ## Variants
-
-<Preview name="bubble-variants" />
 
 `default` is usually the current user, `secondary` the standard reply. `ghost`
 drops the frame and takes the full width.
@@ -46,6 +56,8 @@ Your messages go on the end side, everyone else's on the start.
 ```
 
 ## Grouping
+
+<Preview name="bubble" />
 
 `BubbleGroup` tightens the spacing between consecutive bubbles from one
 sender. Set `align` on each `Bubble`, not on the group.
@@ -106,23 +118,6 @@ For an avatar, sender name or read receipt, wrap bubbles in a
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Bubble
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'Visual treatment.',
-      type: 'default | secondary | muted | tinted | outline | ghost | destructive',
-      default: 'default',
-    },
-    align: {
-      description: 'Which side of the conversation it sits on.',
-      type: 'start | end',
-      default: 'start',
-    },
-  }}
-/>
 
 ### BubbleContent
 

@@ -6,7 +6,40 @@ icon: Chat
 
 ## Preview
 
-<Preview name="popover" />
+<Playground
+  name="popover"
+  type={{
+    side: {
+      description: 'Preferred side of the trigger.',
+      type: 'top | right | bottom | left | inline-start | inline-end',
+      default: 'bottom',
+    },
+    align: {
+      description: 'Alignment against the trigger.',
+      type: 'start | center | end',
+      default: 'center',
+    },
+    sideOffset: {
+      description: 'Gap from the trigger in pixels.',
+      type: 'number',
+      default: '4',
+    },
+    alignOffset: {
+      description: 'Shift along the alignment axis in pixels.',
+      type: 'number',
+      default: '0',
+    },
+    anchor: {
+      description: 'Position against another element instead of the trigger.',
+      type: 'Element | RefObject<Element>',
+    },
+    children: {
+      description:
+        'Panel content: a `PopoverHeader` with a `PopoverTitle` and an optional `PopoverDescription`, then your own content.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -20,18 +53,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@vitnode/core/components/ui/popover'
-```
-
-```tsx
-<Popover>
-  <PopoverTrigger render={<Button variant="outline">Invite</Button>} />
-  <PopoverContent>
-    <PopoverHeader>
-      <PopoverTitle>Invite friends</PopoverTitle>
-      <PopoverDescription>The link works for 7 days.</PopoverDescription>
-    </PopoverHeader>
-  </PopoverContent>
-</Popover>
 ```
 
 `PopoverContent` is `w-72` with a `gap-4` column, so stacked children space
@@ -67,43 +88,8 @@ changes.
 
 ## Position
 
-<Preview name="popover-side" />
-
 Set `side` and `align` on `PopoverContent`. It flips when there's no room and
 grows out of the trigger.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    side: {
-      description: 'Preferred side of the trigger.',
-      type: '"top" | "right" | "bottom" | "left" | "inline-start" | "inline-end"',
-      default: '"bottom"',
-    },
-    align: {
-      description: 'Alignment against the trigger.',
-      type: '"start" | "center" | "end"',
-      default: '"center"',
-    },
-    sideOffset: {
-      description: 'Gap from the trigger in pixels.',
-      type: 'number',
-      default: '4',
-    },
-    alignOffset: {
-      description: 'Shift along the alignment axis in pixels.',
-      type: 'number',
-      default: '0',
-    },
-    anchor: {
-      description: 'Position against another element instead of the trigger.',
-      type: 'Element | RefObject<Element>',
-    },
-  }}
-/>
 
 ## API Reference
 

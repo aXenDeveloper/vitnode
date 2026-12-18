@@ -6,7 +6,43 @@ icon: TextB
 
 ## Preview
 
-<Preview name="toggle" />
+<Playground
+  name="toggle"
+  type={{
+    variant: {
+      description: 'Visual style.',
+      type: 'default | outline',
+      default: 'default',
+    },
+    size: {
+      description: 'Height and padding.',
+      type: 'sm | default | lg',
+      default: 'default',
+    },
+    children: {
+      description: 'Label, with an optional icon before it.',
+      type: 'ReactNode',
+    },
+    pressed: {
+      description: 'Controlled pressed state.',
+      type: 'boolean',
+    },
+    defaultPressed: {
+      description: 'Initial pressed state when uncontrolled.',
+      type: 'boolean',
+      default: 'false',
+    },
+    onPressedChange: {
+      description: 'Called when the pressed state changes.',
+      type: '(pressed: boolean, eventDetails) => void',
+    },
+    disabled: {
+      description: 'Blocks interaction.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -37,8 +73,6 @@ need the state.
 
 ## Outline
 
-<Preview name="toggle-outline" />
-
 The `outline` variant adds a border, so the toggle reads as a control even when
 it's off.
 
@@ -50,13 +84,7 @@ import { PushPinIcon } from '@phosphor-icons/react/ssr'
 </Toggle>
 ```
 
-## Sizes
-
-<Preview name="toggle-sizes" />
-
 ## With text
-
-<Preview name="toggle-text" />
 
 Put `data-icon="inline-start"` (or `inline-end`) on the icon to tighten the
 padding on that side.
@@ -72,8 +100,6 @@ import { BookmarkIcon } from '@phosphor-icons/react/ssr'
 
 ## Disabled
 
-<Preview name="toggle-disabled" />
-
 ```tsx
 <Toggle disabled>Lock topic</Toggle>
 ```
@@ -84,43 +110,6 @@ import { BookmarkIcon } from '@phosphor-icons/react/ssr'
 - Keep the label the same in both states. "Bold" pressed says it all;
   swapping it to "Not bold" confuses screen readers.
 - Need several related toggles? Use [Toggle Group](/docs/ui/toggle-group).
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'Visual style.',
-      type: 'default | outline',
-      default: 'default',
-    },
-    size: {
-      description: 'Height and padding.',
-      type: 'sm | default | lg',
-      default: 'default',
-    },
-    pressed: {
-      description: 'Controlled pressed state.',
-      type: 'boolean',
-    },
-    defaultPressed: {
-      description: 'Initial pressed state when uncontrolled.',
-      type: 'boolean',
-      default: 'false',
-    },
-    onPressedChange: {
-      description: 'Called when the pressed state changes.',
-      type: '(pressed: boolean, eventDetails) => void',
-    },
-    disabled: {
-      description: 'Blocks interaction.',
-      type: 'boolean',
-      default: 'false',
-    },
-  }}
-/>
 
 ## API Reference
 

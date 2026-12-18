@@ -10,15 +10,9 @@ import { ImgDocs } from '@/components/fumadocs/img'
 
 import catalog from './admin-plugins-catalog.webp'
 
-**AdminCP → System → Plugins** lists every plugin the running application is configured with: its icon, title, package ID, description and installed version, with the VitNode core version shown separately above the list. The version and description come from each plugin's own `package.json` at build time, so nobody types a version number by hand. The title and icon come from a small file in the plugin.
+Open **AdminCP → System → Plugins** to check the package ID, description and installed version. Expand the row to see the author, license and [update source](/docs/dev/updates).
 
-<ImgDocs
-  src={catalog}
-  alt="System → Plugins page showing the VitNode core version, a plugin count of 3, a search field and the Blog, Example and Forum plugins with their icons, versions, package IDs and descriptions"
-  withoutBackground
-/>
-
-The catalog reports what is installed. It also shows available updates and security updates for core and for plugins that declare an update source - see [Update checks](/docs/dev/updates). It never installs or removes plugins, or switches them on and off.
+<ImgDocs withoutBackground className="*:max-w-full" src={catalog} alt="Blog expanded in the plugin catalog with its version, author, license and update source" />
 
 ## Add your plugin to the catalog
 

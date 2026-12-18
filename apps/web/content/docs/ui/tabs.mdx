@@ -6,7 +6,47 @@ icon: Layout
 
 ## Preview
 
-<Preview className="items-start" name="tabs" />
+<Playground
+  name="tabs"
+  type={{
+    variant: {
+      description:
+        'On `TabsList`: a filled pill on a muted track, or an underline.',
+      type: 'default | line',
+      default: 'default',
+    },
+    orientation: {
+      description:
+        'Lays the triggers out in a row or a column beside the panels.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    defaultValue: {
+      description: 'The tab selected on the first render.',
+      type: 'string | number | null',
+      default: '0',
+    },
+    value: {
+      description: 'Controls the selected tab.',
+      type: 'string | number | null',
+    },
+    onValueChange: {
+      description: 'Called when another tab is selected.',
+      type: '(value, eventDetails) => void',
+    },
+    disabled: {
+      description: 'On `TabsTrigger`: shows the tab but blocks selecting it.',
+      type: 'boolean',
+      default: 'false',
+    },
+    keepMounted: {
+      description:
+        'On `TabsContent`: keeps the panel in the DOM while it is hidden.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -18,20 +58,6 @@ import {
   TabsPanels,
   TabsTrigger,
 } from '@vitnode/core/components/ui/tabs'
-```
-
-```tsx
-<Tabs defaultValue="overview">
-  <TabsList>
-    <TabsTrigger value="overview">Overview</TabsTrigger>
-    <TabsTrigger value="activity">Activity</TabsTrigger>
-  </TabsList>
-
-  <TabsPanels>
-    <TabsContent value="overview">Overview panel</TabsContent>
-    <TabsContent value="activity">Activity panel</TabsContent>
-  </TabsPanels>
-</Tabs>
 ```
 
 ## Motion
@@ -54,8 +80,6 @@ so focus rings aren't clipped.
 
 ## Line variant
 
-<Preview className="items-start" name="tabs-line" />
-
 An underline instead of a filled pill. Same motion.
 
 ```tsx
@@ -63,8 +87,6 @@ An underline instead of a filled pill. Same motion.
 ```
 
 ## Vertical
-
-<Preview className="items-start" name="tabs-vertical" />
 
 Triggers stack beside the panels. The indicator and panels move up and down.
 

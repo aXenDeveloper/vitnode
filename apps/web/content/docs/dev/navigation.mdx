@@ -197,6 +197,12 @@ npm run dev
 
 </Tabs>
 
+## Published menus
+
+Grant `site_navigation.can_manage` to let administrators publish changes. Each save emits [`site.navigation.updated`](/docs/dev/events/built-in-events#site-navigation-events) and records `settings.updated` with target `site_navigation` in the [audit log](/docs/dev/audit-logs).
+
+While overrides are active, [prerendered pages](/docs/dev/deployments/prerendering) use server rendering and the [page cache](/docs/dev/cache/pages). A save invalidates cached menus. Other server instances pick it up within 15 seconds. With a separate API origin, the browser applies overrides after the built HTML loads.
+
 ## Moving from the old AdminCP menu
 
 Earlier versions stored the menu in the `core_navigation` table, one row per

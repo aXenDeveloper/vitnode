@@ -6,7 +6,22 @@ icon: Chats
 
 ## Preview
 
-<Preview name="message" />
+<Playground
+  name="message"
+  type={{
+    align: {
+      description:
+        'Which side the message sits on. Everything inside follows it.',
+      type: 'start | end',
+      default: 'start',
+    },
+    children: {
+      description:
+        'An optional `MessageAvatar` and a `MessageContent` with an optional `MessageHeader`, a `Bubble` and an optional `MessageFooter`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -19,22 +34,6 @@ import {
   MessageGroup,
   MessageHeader,
 } from '@vitnode/core/components/ui/message'
-```
-
-```tsx
-<Message>
-  <MessageAvatar>
-    <Avatar>
-      <AvatarImage alt="VitNode assistant" src="/logo_vitnode_icon.svg" />
-      <AvatarFallback>VN</AvatarFallback>
-    </Avatar>
-  </MessageAvatar>
-  <MessageContent>
-    <Bubble variant="muted">
-      <BubbleContent>How can I help you today?</BubbleContent>
-    </Bubble>
-  </MessageContent>
-</Message>
 ```
 
 `Message` owns the row: who's talking, which side, and what sits above or
@@ -73,6 +72,8 @@ languages.
 `MessageFooter`, it lifts to line up with the bubble instead.
 
 ## Group
+
+<Preview name="message" />
 
 `MessageGroup` tightens the spacing between messages from one sender. Give the
 earlier ones an empty `MessageAvatar` so their bubbles line up.
@@ -140,21 +141,6 @@ Drop an [Attachment](/docs/ui/attachment) next to the bubble in
   `role="status"`.
 
 ## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Message
-
-<TypeTable
-  type={{
-    align: {
-      description:
-        'Which side the message sits on. Everything inside follows it.',
-      type: 'start | end',
-      default: 'start',
-    },
-  }}
-/>
 
 The other parts accept every `div` prop, including `className`.
 

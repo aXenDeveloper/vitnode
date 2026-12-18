@@ -4,6 +4,9 @@ description: "How VitNode's typed staff permission references work: defineStaffP
 icon: Key
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from '../moderation/moderation-scope-editor.webp'
+
 `defineStaffPermissions(manifest, { admin, moderator })` from `@vitnode/core/lib/staff-permissions` declares a plugin's staff permissions and returns a typed reference for each one. Route guards, AdminCP navigation items and dashboard widgets accept only these references, so a typo, an undeclared permission or a moderator permission on an admin route is a compile error. [Permissions](/docs/dev/working-with-users/staff-permissions) walks through declaring and granting one; this page is the lookup for how references behave.
 
 ## What `defineStaffPermissions` returns
@@ -43,6 +46,8 @@ defineStaffPermissions: admin permissions in module "notes" collide on reference
 ```
 
 Listing the same name twice, or the same name under `admin` and `moderator`, is fine.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Moderator permission labels and selected scopes in the staff editor" />
 
 ## Admin and moderator references
 
@@ -113,18 +118,3 @@ Front-end checks such as `useAdminPermission({ plugin, module, permission })` an
 ## What a reference does not check
 
 A guard decides who may call a route. It does not decide which record they may change: an administrator with **Edit notes** passes the guard on every note. Check ownership, a content type's [access rules](/docs/content-engine/access) or a moderator's [scope](/docs/dev/moderation/scoped-permissions) in the handler or service when that matters.
-
-## Related
-
-<Cards>
-  <Card
-    title="Permissions"
-    description="Declare, label and grant staff permissions"
-    href="/docs/dev/working-with-users/staff-permissions"
-  />
-  <Card
-    title="Protect an admin endpoint"
-    description="Generate a guarded admin route"
-    href="/docs/dev/plugins/api/admin-routes"
-  />
-</Cards>

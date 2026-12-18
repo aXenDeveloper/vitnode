@@ -8,7 +8,32 @@ icon: Hash
 
 ## Preview
 
-<Preview name="short-number" />
+<Playground
+  name="short-number"
+  type={{
+    value: {
+      description: 'The number to show.',
+      type: 'number',
+      required: true,
+    },
+    tooltip: {
+      description:
+        'Show the full number on hover. Turn it off when the parent already explains it, such as a button with its own label.',
+      type: 'boolean',
+      default: 'true',
+    },
+    formatOptions: {
+      description:
+        'Applied to both forms, without `notation`. `{ signDisplay: "exceptZero" }` gives `+1.3K` and `-37`.',
+      type: 'Intl.NumberFormatOptions',
+    },
+    threshold: {
+      description: 'Values below this are shown in full.',
+      type: 'number',
+      default: '1000',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -16,22 +41,9 @@ icon: Hash
 import { ShortNumber } from '@vitnode/core/components/ui/short-number'
 ```
 
-```tsx
-<ShortNumber value={12480} />
-```
-
 Numbers under 1,000 stay as they are. The component inherits font size and color and uses tabular figures, so a number does not shift its neighbors when it changes.
 
 ## Options
-
-<Preview name="short-number-options" />
-
-| Name            | Type                       | Required | Default | Description                                                                                                          |
-| --------------- | -------------------------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
-| `value`         | `number`                   | Yes      | -       | The number to show.                                                                                                  |
-| `tooltip`       | `boolean`                  | No       | `true`  | Show the full number on hover. Turn it off when the parent already explains it, such as a button with its own label. |
-| `formatOptions` | `Intl.NumberFormatOptions` | No       | -       | Applied to both forms, without `notation`. `{ signDisplay: "exceptZero" }` gives `+1.3K` and `-37`.                  |
-| `threshold`     | `number`                   | No       | `1000`  | Values below this are shown in full.                                                                                 |
 
 Any other prop goes to the `<span>`. The tooltip appears only when the number was shortened.
 

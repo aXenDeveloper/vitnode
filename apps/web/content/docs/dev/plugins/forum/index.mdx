@@ -1,0 +1,101 @@
+---
+title: Install Forum
+description: Register @vitnode/forum in an existing app and check its public and AdminCP pages.
+icon: Chats
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import editor from '../../../guides/create-forum.webp'
+
+Add `@vitnode/forum` to a [VitNode 2.0 app](/docs/dev/setup). Stop the dev server before changing the plugin list.
+
+<Steps>
+<Step>
+
+### Install the package
+
+Run this in the web app folder. If the API runs in a separate package, install it there too.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install @vitnode/forum">
+
+```bash tab="bun"
+bun add @vitnode/forum@canary
+```
+
+```bash tab="pnpm"
+pnpm add @vitnode/forum@canary
+```
+
+```bash tab="npm"
+npm install @vitnode/forum@canary
+```
+
+</Tabs>
+
+</Step>
+<Step>
+
+### Register the API
+
+In the app serving the API, add this import and append `forumApiPlugin()` to the existing `plugins` array. Keep your other settings.
+
+```ts title="src/vitnode.api.config.ts"
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+import { forumApiPlugin } from '@vitnode/forum/config.api'
+
+export const vitNodeApiConfig = buildApiConfig({
+  plugins: [forumApiPlugin()],
+})
+```
+
+</Step>
+<Step>
+
+### Register the web plugin
+
+In the web app, add the import and append `forumPlugin()` to `plugins` in the existing config.
+
+```ts title="src/vitnode.config.ts"
+import { buildConfig } from '@vitnode/core/vitnode.config'
+import { forumPlugin } from '@vitnode/forum/config'
+
+export const vitNodeConfig = buildConfig({
+  plugins: [forumPlugin()],
+})
+```
+
+</Step>
+<Step>
+
+### Migrate and start
+
+Run these commands at the project root. The migration creates the topic, comment and read tracking tables.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Migrate and start the forum">
+
+```bash tab="bun"
+bun run db:migrate
+bun run dev
+```
+
+```bash tab="pnpm"
+pnpm db:migrate
+pnpm dev
+```
+
+```bash tab="npm"
+npm run db:migrate
+npm run dev
+```
+
+</Tabs>
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open `/forum`. An empty list is normal on a fresh install. Sign in as an administrator and [create a forum](/docs/guides/forum) under **Forum → Forums**.
+
+<ImgDocs className="*:max-w-sm" src={editor} alt="Create Forum with a name, slug and parent selector" />

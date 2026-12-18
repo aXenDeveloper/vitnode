@@ -10,7 +10,20 @@ profiles, member tables and filters.
 
 ## Preview
 
-<Preview name="role-format" />
+<Playground
+  name="role-format"
+  type={{
+    role: {
+      description: 'The role to show.',
+      type: '{ id, color, name: { languageCode, name }[], prefix? }',
+      required: true,
+    },
+    className: {
+      description: 'Extra classes on the outer `<span>`.',
+      type: 'string',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -58,13 +71,6 @@ ellipsis instead of pushing the layout wider:
 ```tsx
 <RoleFormat className="truncate" role={role} />
 ```
-
-## Props
-
-| Name        | Type                                                     | Required | Default | Description                         |
-| ----------- | -------------------------------------------------------- | -------- | ------- | ----------------------------------- |
-| `role`      | `{ id, color, name: { languageCode, name }[], prefix? }` | Yes      | -       | The role to show                    |
-| `className` | `string`                                                 | No       | -       | Extra classes on the outer `<span>` |
 
 Other `<span>` props, such as `style` or `title`, go to the outer `<span>`.
 

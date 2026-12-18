@@ -6,7 +6,29 @@ icon: Textbox
 
 ## Preview
 
-<Preview name="input" />
+<Playground
+  name="input"
+  type={{
+    type: {
+      description: 'Native input type.',
+      type: 'string',
+      default: 'text',
+    },
+    placeholder: {
+      description: 'Hint shown while empty. Not a label replacement.',
+      type: 'string',
+    },
+    disabled: {
+      description: 'Dims the input and blocks typing.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'aria-invalid': {
+      description: 'Error style. Point `aria-describedby` at the error.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,6 +36,8 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
+
+<Preview name="input" />
 
 ```tsx
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
@@ -57,8 +81,6 @@ import { Input } from '@vitnode/core/components/ui/input'
 </Tabs>
 
 ## States
-
-<Preview name="input-states" />
 
 Set `aria-invalid` for the error style and `disabled` to dim it. `type="file"`
 gets a styled picker button. Wrap it in a [Field](/docs/ui/field) for the
@@ -124,15 +146,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       description:
         "Shown below the input. Defaults to the schema's `.describe()`.",
       type: 'ReactNode',
-    },
-    type: {
-      description: 'Native input type.',
-      type: 'string',
-      default: '"text"',
-    },
-    placeholder: {
-      description: 'Hint shown while empty. Not a label replacement.',
-      type: 'string',
     },
     multiLang: {
       description:

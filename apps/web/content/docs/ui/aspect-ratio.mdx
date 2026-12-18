@@ -6,22 +6,21 @@ icon: FrameCorners
 
 ## Preview
 
-<Preview name="aspect-ratio" />
+<Playground
+  name="aspect-ratio"
+  type={{
+    ratio: {
+      description: 'Width divided by height, for example `16 / 9`.',
+      type: 'number',
+      default: '1',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
 import { AspectRatio } from '@vitnode/core/components/ui/aspect-ratio'
-```
-
-```tsx
-<AspectRatio className="overflow-hidden rounded-lg" ratio={16 / 9}>
-  <img
-    alt="Forum dashboard"
-    className="size-full object-cover"
-    src="/dashboard.webp"
-  />
-</AspectRatio>
 ```
 
 The box fills its width and derives its height from `ratio`, so nothing jumps
@@ -49,17 +48,5 @@ see the shape.
 Give every `iframe` a `title`, so screen readers can name it.
 
 ## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    ratio: {
-      description: 'Width divided by height, for example `16 / 9`.',
-      type: 'number',
-      default: '1',
-    },
-  }}
-/>
 
 Every other prop goes to the underlying `div`.

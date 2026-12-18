@@ -6,10 +6,39 @@ icon: Paperclip
 
 ## Preview
 
-<Preview name="attachment-auto-form" />
-
-Drop files on the drop zone or click it to browse. Each upload fills its row
-from left to right with the percentage at the end. Hit × mid-upload to cancel.
+<Playground
+  name="attachment"
+  type={{
+    state: {
+      description:
+        'Upload state of `Attachment`. Dashed while `idle`, red on `error`. In `error`, say what went wrong.',
+      type: 'idle | uploading | processing | done | error',
+      default: 'done',
+    },
+    size: {
+      description: 'Smaller sizes fit chat composers and tight lists.',
+      type: 'default | sm | xs',
+      default: 'default',
+    },
+    orientation: {
+      description:
+        '`vertical` turns the attachment into a card with a big preview.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    variant: {
+      description:
+        'What `AttachmentMedia` holds. `image` dims the thumbnail until the upload is done.',
+      type: 'icon | image',
+      default: 'icon',
+    },
+    children: {
+      description:
+        'File name in `AttachmentTitle` (the extension stays visible while the rest truncates) and secondary text in `AttachmentDescription`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -17,6 +46,11 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
+
+<Preview name="attachment-auto-form" />
+
+Drop files on the drop zone or click it to browse. Each upload fills its row
+from left to right with the percentage at the end. Hit × mid-upload to cancel.
 
 `AutoFormFile` takes one file, `AutoFormFiles` takes many. The form stores
 **file ids**: a number for one file, an array of numbers for many.
@@ -69,10 +103,7 @@ const formSchema = z.object({
 
   <Tab value="Manual">
 
-<Preview name="attachment" />
-
 ```ts
-import { XIcon } from '@phosphor-icons/react/ssr'
 import {
   Attachment,
   AttachmentAction,
@@ -82,23 +113,6 @@ import {
   AttachmentMedia,
   AttachmentTitle,
 } from '@vitnode/core/components/ui/attachment'
-```
-
-```tsx
-<Attachment>
-  <AttachmentMedia variant="image">
-    <img alt="" src={file.url} />
-  </AttachmentMedia>
-  <AttachmentContent>
-    <AttachmentTitle>{file.name}</AttachmentTitle>
-    <AttachmentDescription>48 KB</AttachmentDescription>
-  </AttachmentContent>
-  <AttachmentActions>
-    <AttachmentAction aria-label={`Remove ${file.name}`} onClick={remove}>
-      <XIcon aria-hidden weight="duotone" />
-    </AttachmentAction>
-  </AttachmentActions>
-</Attachment>
 ```
 
   </Tab>
@@ -176,8 +190,6 @@ Files reorder by drag or keyboard. Check the same limits on your server: the
 browser check can't stop someone determined.
 
 ## States
-
-<Preview name="attachment-states" />
 
 Set `state` on `Attachment`: `idle`, `uploading`, `processing`, `done`
 (default) or `error`. In `error`, say what went wrong.

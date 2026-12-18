@@ -1,28 +1,21 @@
 ---
-title: Introduction
-description: Build your first VitNode plugin with an AI coding agent or follow the lessons yourself to add a page, an API and an AdminCP screen.
-icon: Power
+title: Start building
+description: Build a VitNode plugin or connect a service to an existing app.
+icon: BracketsCurly
 ---
 
-import { BookOpenIcon, HardDrivesIcon, StackIcon } from '@phosphor-icons/react/ssr'
+import { ImgDocs } from '@/components/fumadocs/img'
+import adminNotes from './plugins/admin/admin-notes-page.webp'
 
-import { ImgDocs } from "@/components/fumadocs/img";
-import adminNotes from "./plugins/admin/admin-notes-page.webp";
+VitNode 2.0 (`canary`) uses TanStack Start for pages, Hono for the API and PostgreSQL for data. Plugins share accounts, permissions and AdminCP.
 
-VitNode is an open-source, **plugin-first app framework for AI coding agents**. It uses TanStack Start for pages, Hono.js for the API and PostgreSQL for data.
-
-You can install [Blog](/docs/guides/blog) or [Forum](/docs/guides/forum), or build your own plugin. Each plugin can ship pages, API routes, tables, translations and AdminCP screens together. They all share the app's accounts and permissions.
-
-<Callout type="info" title="Canary documentation">
-  These pages follow VitNode 2.0 on the `canary` branch. It moves quickly; when
-  code and prose disagree, trust the code and send the prose a friendly PR.
-</Callout>
+- For an existing app, [install Blog](/docs/dev/plugins/blog), [install Forum](/docs/dev/plugins/forum) or [connect an email provider](/docs/dev/email).
+- For AdminCP tasks such as creating roles and publishing articles, see [Guides](/docs/guides).
+- For an AI agent, share your project's `AGENTS.md` and the [Markdown index](/llms.txt) or a [single lesson](/docs/dev/plugins/create.md).
 
 ## Learn by building one plugin
 
-The **Learn** lessons build one small plugin, `site-notes`, which publishes short notes on your site. Each lesson starts from the previous one and says which files change and how to check the result.
-
-If you're working with an AI coding agent, ask it to read the `AGENTS.md` file that `create-vitnode-app` generates for your project. Give it the [docs index](/llms.txt) or the Markdown for one lesson, such as [Create plugin](/docs/dev/plugins/create.md).
+Build `site-notes` in order. Each lesson adds one piece to the same plugin.
 
 | # | Lesson | What `site-notes` can do afterwards |
 | --- | --- | --- |
@@ -35,8 +28,6 @@ If you're working with an AI coding agent, ask it to read the `AGENTS.md` file t
 | 7 | [Permissions](/docs/dev/working-with-users/staff-permissions) | Only administrators with **Create notes** can add a note. |
 | 8 | [AdminCP page](/docs/dev/plugins/admin) | Staff create notes from a **Notes** screen in the AdminCP. |
 
-After the last lesson, staff with the **Create notes** permission can publish a note from the AdminCP.
-
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
@@ -46,33 +37,9 @@ After the last lesson, staff with the **Create notes** permission can publish a 
   alt="The Site Notes plugin in AdminCP with a New note form and Fire drill on Wednesday at the top of the list"
 />
 
-The same plugin then continues in [Events](/docs/dev/events), [Queue](/docs/dev/advanced/queue), [Email templates](/docs/dev/email/templates) and [Storage](/docs/dev/storage).
-
-<Callout title="Want tables, APIs and AdminCP screens generated for you?">
-  The [Content Engine](/docs/content-engine) builds all of them from one
-  content type definition. Choose it for editorial content such as articles or
-  events; choose the lessons above to learn how a plugin works by hand.
-</Callout>
-
 ## Find the right reference
 
-<Cards>
-  <Card
-    icon={<StackIcon aria-hidden weight="duotone" />}
-    title="Architecture"
-    description="How the app, the API and plugins fit together."
-    href="/docs/dev/architecture"
-  />
-  <Card
-    icon={<BookOpenIcon aria-hidden weight="duotone" />}
-    title="Routing"
-    description="Public and AdminCP pages owned by a plugin."
-    href="/docs/dev/routing"
-  />
-  <Card
-    icon={<HardDrivesIcon aria-hidden weight="duotone" />}
-    title="Deploy"
-    description="Build, migrate and run VitNode on your own server."
-    href="/docs/dev/deployments/self-hosted"
-  />
-</Cards>
+- [Content Engine](/docs/content-engine) generates tables, routes and editors from a content type.
+- [UI components](/docs/ui) include live examples of forms, tables and dialogs.
+- [Routing](/docs/dev/routing) covers pages, loaders and navigation.
+- [Deployment](/docs/dev/deployments/self-hosted) covers builds, migrations and hosting.

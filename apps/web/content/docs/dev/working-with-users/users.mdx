@@ -4,6 +4,9 @@ description: Read the signed-in VitNode user in Hono API handlers, React compone
 icon: User
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './presence-profile.webp'
+
 VitNode resolves the session cookie before your code runs, so the signed-in user is one call away on the server and in React. Use this page when a route or a component needs to know who is asking, or whether anybody is signed in at all.
 
 ## In an API route
@@ -89,6 +92,8 @@ export const CurrentAdmin = () => {
 
 [Auth and sessions](/docs/dev/advanced/auth) explains why there are two sessions and how long each lasts.
 
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Public profile showing the member name, handle and primary role" />
+
 ## The user record
 
 Users live in the `core_users` table. These are the fields `c.get("user")` and the session carry:
@@ -118,23 +123,3 @@ Users live in the `core_users` table. These are the fields `c.get("user")` and t
 | `hideOnlineStatus` | `boolean`  | **Browse anonymously** - hide presence from other members |
 
 Every user payload the API hands out (the session, the public profile, the AdminCP list and detail, search hit authors) carries the two images as URLs, `avatarUrl` and `coverUrl`, instead of the file ids. Both are `null` until someone uploads an image. The `Avatar` component then draws a letter avatar from the first character of `nameCode`, never of the displayed name, so a member who switches to showing their real name keeps the same face everywhere.
-
-## Related
-
-<Cards>
-  <Card
-    title="Profile fields"
-    description="Personal information, time zone, real names and who may edit them"
-    href="/docs/dev/working-with-users/profile-fields"
-  />
-  <Card
-    title="Avatars and covers"
-    description="Profile images, the role caps and the upload routes"
-    href="/docs/dev/working-with-users/avatars"
-  />
-  <Card
-    title="Manage users"
-    description="Find, create and edit accounts in the AdminCP"
-    href="/docs/dev/working-with-users/admin-users"
-  />
-</Cards>

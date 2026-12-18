@@ -6,7 +6,31 @@ icon: WarningCircle
 
 ## Preview
 
-<Preview name="alert" />
+<Playground
+  name="alert"
+  type={{
+    variant: {
+      description: 'Color, icon and default role.',
+      type: 'default | info | success | warning | destructive',
+      default: 'default',
+    },
+    icon: {
+      description: "Replaces the variant's icon. null hides it.",
+      type: 'ReactNode',
+      default: "the variant's icon (none for default)",
+    },
+    children: {
+      description:
+        'An `AlertTitle`, an optional `AlertDescription` and an optional `AlertAction`.',
+      type: 'ReactNode',
+    },
+    role: {
+      description: 'Overrides the ARIA role.',
+      type: 'AriaRole',
+      default: 'alert for warning and destructive, status otherwise',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -16,15 +40,6 @@ import {
   AlertDescription,
   AlertTitle,
 } from '@vitnode/core/components/ui/alert'
-```
-
-```tsx
-<Alert variant="warning">
-  <AlertTitle>Cron adapter missing</AlertTitle>
-  <AlertDescription>
-    Scheduled jobs won&apos;t run until you configure one.
-  </AlertDescription>
-</Alert>
 ```
 
 Alerts match the callouts in these docs and the
@@ -54,8 +69,6 @@ that's on the page from the start, pass `role="note"`:
 ```
 
 ## Custom icon
-
-<Preview name="alert-icon" />
 
 Pass any icon to `icon`, or `null` for none.
 
@@ -122,28 +135,6 @@ With reduced motion on, the alert only fades.
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Alert
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'Color, icon and default role.',
-      type: 'default | info | success | warning | destructive',
-      default: 'default',
-    },
-    icon: {
-      description: "Replaces the variant's icon. null hides it.",
-      type: 'ReactNode',
-      default: "the variant's icon (none for default)",
-    },
-    role: {
-      description: 'Overrides the ARIA role.',
-      type: 'AriaRole',
-      default: 'alert for warning and destructive, status otherwise',
-    },
-  }}
-/>
 
 ### AlertReveal
 

@@ -6,7 +6,28 @@ icon: Intersect
 
 ## Preview
 
-<Preview name="scroll-fade" />
+<Playground
+  name="scroll-fade"
+  type={{
+    edges: {
+      description:
+        'Which edges fade. `scroll-fade` and `scroll-fade-y` are the same. `-s` and `-e` mirror in RTL, `-l` and `-r` ignore reading direction.',
+      type: 'scroll-fade | scroll-fade-y | scroll-fade-x | scroll-fade-t | scroll-fade-b | scroll-fade-s | scroll-fade-e | scroll-fade-l | scroll-fade-r | scroll-fade-none',
+      default: 'scroll-fade',
+    },
+    size: {
+      description:
+        'Fade size, from the spacing scale or any length or percentage. `scroll-fade-t-*`, `-b-*`, `-s-*` and `-e-*` size one edge.',
+      type: 'scroll-fade-<number> | scroll-fade-[<length>]',
+      default: '12%, max 40px',
+    },
+    '--scroll-fade-reveal': {
+      description: 'How far you scroll before the fade is fully in.',
+      type: 'length',
+      default: '96px',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -42,8 +63,6 @@ works on any background.
 | `scroll-fade-none` | Nothing, turns the fade off              |
 
 ## Vertical
-
-<Preview name="scroll-fade-vertical" />
 
 Keep the card's background and border on a wrapper. Put `scroll-fade` on the
 inner scroller, so the list fades and the card doesn't:

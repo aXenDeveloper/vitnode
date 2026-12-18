@@ -105,18 +105,3 @@ Confirmation needs an [email adapter](/docs/dev/email#configuring-email-adapters
 | `POST` | `/users/sso/pending/{providerId}/confirm` | `{ token }` | `200 { id }` signed in, `409` link offer, `400 invalid_pending` (other browser) or `invalid_link` |
 
 The email uses the `core.auth.sso_confirm_email.email` translations, so it follows the visitor's language.
-
-## Related
-
-<Cards>
-  <Card
-    title="How SSO accounts link"
-    description="Returning members, matching emails and new visitors"
-    href="/docs/dev/sso#how-accounts-link"
-  />
-  <Card
-    title="Custom adapter"
-    description="Report email trust from your own provider"
-    href="/docs/dev/sso/custom-adapter"
-  />
-</Cards>

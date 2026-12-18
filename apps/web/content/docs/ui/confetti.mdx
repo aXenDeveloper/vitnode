@@ -6,20 +6,48 @@ icon: Confetti
 
 ## Preview
 
-<Preview name="confetti" />
+<Playground
+  name="confetti"
+  type={{
+    origin: {
+      description:
+        'Where the burst starts. An element launches from its centre; a point is in viewport pixels.',
+      type: 'Element | { x: number; y: number }',
+      default: 'viewport centre',
+    },
+    count: {
+      description: 'How many pieces to launch.',
+      type: 'number',
+      default: '80',
+    },
+    angle: {
+      description: 'Launch direction in degrees. `90` is up, `0` is right.',
+      type: 'number',
+      default: '90',
+    },
+    spread: {
+      description: 'Width of the fan around `angle`, in degrees.',
+      type: 'number',
+      default: '70',
+    },
+    power: {
+      description:
+        'Launch speed multiplier: `0.5` for a puff, `1.5` for a big pop.',
+      type: 'number',
+      default: '1',
+    },
+    colors: {
+      description: 'Any CSS colors, `var(--…)` included.',
+      type: 'string[]',
+      default: 'theme colors',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
-import { ConfettiIcon } from '@phosphor-icons/react/ssr'
 import { confetti } from '@vitnode/core/components/ui/confetti'
-```
-
-```tsx
-<Button onClick={(event) => void confetti({ origin: event.currentTarget })}>
-  <ConfettiIcon aria-hidden weight="duotone" />
-  Celebrate
-</Button>
 ```
 
 `confetti()` works like `toast()`: call it from an event handler and it draws
@@ -31,8 +59,6 @@ Save confetti for real wins: a first post, a finished setup, a goal reached.
 Firing it on every save turns a celebration into noise.
 
 ## Direction and power
-
-<Preview name="confetti-options" />
 
 `angle` aims the burst (`90` is up, `0` is right, `180` is left), `spread`
 sets how wide it fans out, and `power` scales the launch speed.
@@ -70,49 +96,6 @@ await navigate({ to: '/' })
 - With reduced motion, nothing is drawn and the promise resolves at once.
   Confetti is decoration: tell the user what happened in text too, for example
   with a [toast](/docs/ui/toast).
-
-## Options
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    origin: {
-      description:
-        'Where the burst starts. An element launches from its centre; a point is in viewport pixels.',
-      type: 'Element | { x: number; y: number }',
-      default: 'viewport centre',
-    },
-    count: {
-      description: 'How many pieces to launch.',
-      type: 'number',
-      default: '80',
-    },
-    angle: {
-      description: 'Launch direction in degrees. `90` is up, `0` is right.',
-      type: 'number',
-      default: '90',
-    },
-    spread: {
-      description: 'Width of the fan around `angle`, in degrees.',
-      type: 'number',
-      default: '70',
-    },
-    power: {
-      description:
-        'Launch speed multiplier: `0.5` for a puff, `1.5` for a big pop.',
-      type: 'number',
-      default: '1',
-    },
-    colors: {
-      description: 'Any CSS colors, `var(--…)` included.',
-      type: 'string[]',
-      default: 'theme colors',
-    },
-  }}
-/>
-
-Returns `Promise<void>`, resolved when every piece on screen has gone.
 
 ## Related
 

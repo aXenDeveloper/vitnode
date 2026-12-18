@@ -9,7 +9,50 @@ submit, spinner, locked Cancel, and a dialog that stays open when things fail.
 
 ## Preview
 
-<Preview name="confirm-action-alert-dialog" />
+<Playground
+  name="confirm-action-alert-dialog"
+  type={{
+    onSubmit: {
+      description: 'Runs on confirm. Call `onClose` to close the dialog.',
+      type: '(params: { onClose: () => void }) => Promise<void> | void',
+      required: true,
+    },
+    children: {
+      description: 'The trigger. Leave it out when you control `open`.',
+      type: 'ReactElement',
+    },
+    title: {
+      description: 'Dialog title.',
+      type: 'ReactNode',
+      default: 'Are you sure?',
+    },
+    description: {
+      description: 'What happens on confirm.',
+      type: 'ReactNode',
+      default: 'This action cannot be undone.',
+    },
+    icon: {
+      description:
+        'Decorative icon above the title. Defaults to a warning symbol.',
+      type: 'ReactNode',
+    },
+    textSubmit: {
+      description: 'Confirm button label. Plain text gets a check icon.',
+      type: 'ReactNode',
+      default: 'Yes, confirm',
+    },
+    submitVariant: {
+      description:
+        'Confirm button variant. `destructive` also tints the icon red.',
+      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
+      default: 'destructive',
+    },
+    finalFocus: {
+      description: 'Where focus goes after the dialog closes.',
+      type: 'AlertDialogContent["finalFocus"]',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -19,23 +62,10 @@ import { Button } from '@vitnode/core/components/ui/button'
 import { TrashIcon } from '@phosphor-icons/react/ssr'
 ```
 
-```tsx
-<ConfirmActionAlertDialog
-  icon={<TrashIcon aria-hidden weight="duotone" />}
-  onSubmit={async ({ onClose }) => {
-    await deleteCategory(id)
-    onClose()
-  }}
-  title="Delete General discussion?"
->
-  <Button variant="destructive">
-    <TrashIcon aria-hidden weight="duotone" />
-    Delete category
-  </Button>
-</ConfirmActionAlertDialog>
-```
-
 The child opens the dialog. Pass an `icon` to replace the warning symbol above the title.
+
+It also takes every `AlertDialog` prop, such as `open` and `onOpenChange`.
+Default texts are translated.
 
 ## Async and errors
 
@@ -60,54 +90,3 @@ onSubmit={async ({ onClose }) => {
   onClose()
 }}
 ```
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    onSubmit: {
-      description: 'Runs on confirm. Call `onClose` to close the dialog.',
-      type: '(params: { onClose: () => void }) => Promise<void> | void',
-      required: true,
-    },
-    children: {
-      description: 'The trigger. Leave it out when you control `open`.',
-      type: 'ReactElement',
-    },
-    title: {
-      description: 'Dialog title.',
-      type: 'ReactNode',
-      default: '"Are you sure?"',
-    },
-    description: {
-      description: 'What happens on confirm.',
-      type: 'ReactNode',
-      default: '"This action cannot be undone."',
-    },
-    icon: {
-      description:
-        'Decorative icon above the title. Defaults to a warning symbol.',
-      type: 'ReactNode',
-    },
-    textSubmit: {
-      description: 'Confirm button label. Plain text gets a check icon.',
-      type: 'ReactNode',
-      default: '"Yes, confirm"',
-    },
-    submitVariant: {
-      description:
-        'Confirm button variant. `destructive` also tints the icon red.',
-      type: 'Button["variant"]',
-      default: '"destructive"',
-    },
-    finalFocus: {
-      description: 'Where focus goes after the dialog closes.',
-      type: 'AlertDialogContent["finalFocus"]',
-    },
-  }}
-/>
-
-It also takes every `AlertDialog` prop, such as `open` and `onOpenChange`.
-Default texts are translated.

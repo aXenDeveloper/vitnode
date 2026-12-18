@@ -1,0 +1,39 @@
+---
+title: Start and follow topics
+description: Post a topic, find new replies and sort the forum feed.
+icon: Chat
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import editor from './new-topic.webp'
+import feed from './forum-feed.webp'
+
+Sign in and open `/forum`. You need permission to post in the forum you select.
+
+## Start a topic
+
+1. Choose **New topic**. Enter a **Title** between 3 and 200 characters, for example `How fine should I grind for a V60?`.
+2. Write your **Message**. Include what you tried and the result.
+3. Under **Where it goes**, choose a forum. Check **Ready to post**, then choose **Preview** and **Post topic**.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="Start a topic with Title and Message on the left and the forum picker and checklist on the right" />
+
+If you see **Sent for approval**, check `/forum/me/pending`. To edit a published topic, open **More topic actions → Edit** while your editing window is open.
+
+## Sort the feed
+
+| Choose | Shows first |
+| --- | --- |
+| **Hot** | Recent topics with lots of activity |
+| **New** | The latest topics |
+| **Active** | Topics with the newest replies |
+| **Top** | Topics with the most [reaction points](/docs/dev/reactions/manage-reactions) in the selected period |
+| **Most viewed** | Topics with the most views in the selected period |
+
+<ImgDocs withoutBackground className="*:max-w-full" src={feed} alt="Top topics for This month with points, views and a reply preview" />
+
+Select **Show new topics** to load recent posts. Open a topic or select its dot to mark it read. New replies bring the dot back. **Mark all read** applies to all forums.
+
+## Comments
+
+Choose **Write a reply** beneath a comment. Replies stay with their parent when you sort by **Newest** or **Most points**. Select **edited** to see a comment's history.

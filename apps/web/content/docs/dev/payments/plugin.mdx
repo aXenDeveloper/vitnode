@@ -227,18 +227,3 @@ still means one purchase.
 The demo also listens to `payment.succeeded` to write a log line. That is fine
 for side effects, but with the default events adapter a failing listener is not
 retried, so never make an event the only record of a sale.
-
-## Related
-
-<Cards>
-  <Card
-    title="Stripe"
-    description="Set up Stripe Checkout and forward webhooks locally"
-    href="/docs/dev/payments/stripe"
-  />
-  <Card
-    title="Built-in events"
-    description="Payload of the payment.* events"
-    href="/docs/dev/events/built-in-events#payment-events"
-  />
-</Cards>

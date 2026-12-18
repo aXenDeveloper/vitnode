@@ -6,7 +6,55 @@ icon: Browser
 
 ## Preview
 
-<Preview name="menubar" />
+<Playground
+  name="menubar"
+  type={{
+    loopFocus: {
+      description: 'Arrow keys wrap from the last menu to the first.',
+      type: 'boolean',
+      default: 'true',
+    },
+    modal: {
+      description: 'An open menu locks page scroll and blocks outside clicks.',
+      type: 'boolean',
+      default: 'true',
+    },
+    orientation: {
+      description: 'Which arrow keys move between menus.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    disabled: {
+      description: 'Disables every menu in the bar.',
+      type: 'boolean',
+      default: 'false',
+    },
+    side: {
+      description:
+        'On `MenubarContent`: preferred side of the trigger. Flips when there is no room.',
+      type: 'top | bottom | left | right | inline-start | inline-end',
+      default: 'bottom',
+    },
+    align: {
+      description:
+        'On `MenubarContent`: how the menu aligns against the trigger.',
+      type: 'start | center | end',
+      default: 'start',
+    },
+    sideOffset: {
+      description:
+        'On `MenubarContent`: gap from the trigger in pixels. Clears the bar padding, so the menu sits 4px below the bar.',
+      type: 'number',
+      default: '8',
+    },
+    alignOffset: {
+      description:
+        'On `MenubarContent`: shift along the alignment axis. Lines the menu up with the bar edge.',
+      type: 'number',
+      default: '-4',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -20,30 +68,6 @@ import {
   MenubarShortcut,
   MenubarTrigger,
 } from '@vitnode/core/components/ui/menubar'
-```
-
-```tsx
-<Menubar>
-  <MenubarMenu>
-    <MenubarTrigger>File</MenubarTrigger>
-    <MenubarContent className="w-56">
-      <MenubarItem>
-        New tab
-        <MenubarShortcut>⌘T</MenubarShortcut>
-      </MenubarItem>
-      <MenubarItem>New window</MenubarItem>
-      <MenubarSeparator />
-      <MenubarItem>Print...</MenubarItem>
-    </MenubarContent>
-  </MenubarMenu>
-  <MenubarMenu>
-    <MenubarTrigger>Edit</MenubarTrigger>
-    <MenubarContent className="w-56">
-      <MenubarItem>Undo</MenubarItem>
-      <MenubarItem>Redo</MenubarItem>
-    </MenubarContent>
-  </MenubarMenu>
-</Menubar>
 ```
 
 Each `MenubarMenu` is a trigger plus its content. Open one, then hover the next
@@ -109,63 +133,6 @@ sub-triggers in the same menu so their text lines up.
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Menubar
-
-<TypeTable
-  type={{
-    loopFocus: {
-      description: 'Arrow keys wrap from the last menu to the first.',
-      type: 'boolean',
-      default: 'true',
-    },
-    modal: {
-      description: 'An open menu locks page scroll and blocks outside clicks.',
-      type: 'boolean',
-      default: 'true',
-    },
-    orientation: {
-      description: 'Which arrow keys move between menus.',
-      type: 'horizontal | vertical',
-      default: 'horizontal',
-    },
-    disabled: {
-      description: 'Disables every menu in the bar.',
-      type: 'boolean',
-      default: 'false',
-    },
-  }}
-/>
-
-### MenubarContent
-
-<TypeTable
-  type={{
-    side: {
-      description:
-        'Preferred side of the trigger. Flips when there is no room.',
-      type: 'top | bottom | left | right | inline-start | inline-end',
-      default: 'bottom',
-    },
-    align: {
-      description: 'How the menu aligns against the trigger.',
-      type: 'start | center | end',
-      default: 'start',
-    },
-    sideOffset: {
-      description:
-        'Gap from the trigger in pixels. Clears the bar padding, so the menu sits 4px below the bar.',
-      type: 'number',
-      default: '8',
-    },
-    alignOffset: {
-      description:
-        'Shift along the alignment axis. Lines the menu up with the bar edge.',
-      type: 'number',
-      default: '-4',
-    },
-  }}
-/>
 
 ### MenubarItem
 

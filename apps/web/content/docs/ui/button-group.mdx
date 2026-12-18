@@ -6,7 +6,25 @@ icon: SelectionAll
 
 ## Preview
 
-<Preview name="button-group" />
+<Playground
+  name="button-group"
+  type={{
+    orientation: {
+      description: 'Lays the items out in a row or a column.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    'aria-label': {
+      description: 'Describes what the group does.',
+      type: 'string',
+    },
+    children: {
+      description:
+        'Buttons, inputs and menus, with optional `ButtonGroupText` and `ButtonGroupSeparator` parts.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -28,6 +46,8 @@ import {
 
 Inner borders merge and only the outer corners stay round. The buttons need no
 extra props.
+
+<Preview name="button-group" />
 
 ## Orientation
 
@@ -168,22 +188,6 @@ match.
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### ButtonGroup
-
-<TypeTable
-  type={{
-    orientation: {
-      description: 'Lays the items out in a row or a column.',
-      type: 'horizontal | vertical',
-      default: 'horizontal',
-    },
-    'aria-label': {
-      description: 'Describes what the group does.',
-      type: 'string',
-    },
-  }}
-/>
 
 ### ButtonGroupText
 

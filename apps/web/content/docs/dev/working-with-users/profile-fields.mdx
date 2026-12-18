@@ -65,11 +65,11 @@ The **Privacy** group on **Settings → Privacy & data** (`/settings/privacy`) h
 
 ## Who may edit
 
-Each role has **Allow editing personal information** on its **Profile** tab at **AdminCP → Core → Users → Roles** (`allowEditPersonalInfo`, default `true`). A user may edit only when **every** role they hold allows it; one role that switches it off locks the fields.
+Each role has **Allow editing personal information** on its **Profile & privacy** section at **AdminCP → Core → Users → Roles** (`allowEditPersonalInfo`, default `true`). A user may edit only when **every** role they hold allows it; one role that switches it off locks the fields.
 
 That is the opposite of the [image allowances](/docs/dev/working-with-users/avatars#role-settings), which any single role can grant. Since this setting defaults to `true`, "any role grants" would let every other role a member holds quietly undo an administrator who switched it off on one role.
 
-A locked member's **Edit profile** sheet shows only the time zone, which everyone may change, and `PATCH /users/me` answers `403` whatever the UI showed. Staff can still edit locked fields from [the AdminCP](/docs/dev/working-with-users/admin-users).
+A locked member's **Edit profile** sheet shows only the time zone, which everyone may change, and `PATCH /users/me` answers `403` whatever the UI showed. Staff can still edit locked fields from [the AdminCP](/docs/guides/users/add-user).
 
 ## Turn fields off for the whole install
 
@@ -91,8 +91,3 @@ export const vitNodeApiConfig = buildApiConfig({
 The keys are `firstName`, `lastName`, `phone`, `headline` and `showRealName`. A field switched off disappears from the settings card and its form, and `PATCH /users/me` refuses to write it even when a request sends it, so a stale browser tab cannot get around the switch.
 
 Switching a field off never deletes data. The column keeps what members had set, and turning it back on restores it. With `showRealName` off, every profile is headed by the nickname. With **every** field off there is nothing left to edit, so the **Edit profile** button disappears too.
-
-## Related
-
-- [Current user](/docs/dev/working-with-users/users) shows the full user record and how to read it.
-- [Avatars and covers](/docs/dev/working-with-users/avatars) covers the profile images.

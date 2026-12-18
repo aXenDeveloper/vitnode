@@ -6,7 +6,25 @@ icon: ArrowsOutLineVertical
 
 ## Preview
 
-<Preview name="data-table-expandable" withoutBackground />
+<Playground
+  name="data-table-expandable-rows"
+  type={{
+    render: {
+      description: 'Renders the detail panel for an open row.',
+      required: true,
+      type: '(row: T) => ReactNode',
+    },
+    canExpand: {
+      description:
+        "Return false to hide a row's chevron. All rows expand by default.",
+      type: '(row: T) => boolean',
+    },
+    defaultExpanded: {
+      description: 'Row ids open on the first render.',
+      type: 'number[]',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -41,26 +59,3 @@ job's error log. Each row gets a chevron that opens a panel in place.
   didn't load, fetch it inside the panel with TanStack Query, so re-opening is
   instant.
 </Callout>
-
-## API
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    render: {
-      description: 'Renders the detail panel for an open row.',
-      required: true,
-      type: '(row: T) => ReactNode',
-    },
-    canExpand: {
-      description:
-        "Return false to hide a row's chevron. All rows expand by default.",
-      type: '(row: T) => boolean',
-    },
-    defaultExpanded: {
-      description: 'Row ids open on the first render.',
-      type: 'number[]',
-    },
-  }}
-/>

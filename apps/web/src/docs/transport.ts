@@ -4,7 +4,8 @@ import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb'
 import { z } from 'zod'
 
 import { DOCS_PAGE_TREE_PATH } from './asset-path'
-import { docsSectionTitle, readDocsPageTree } from './icons.server'
+import { docsSection, readDocsPageTree } from './icons.server'
+import { docsSectionOf } from './section'
 import { docsGithubUrl, encodeMarkdownUrl } from './shared'
 
 const docsSlugSchema = z
@@ -22,23 +23,22 @@ export const getDocsPage = createServerFn({ method: 'GET' })
     if (!page) throw notFound()
 
     const tree = source.getPageTree()
-    const ancestors = getBreadcrumbItems(page.url, tree, {})
-      .slice(0, -1)
-      .flatMap(({ name, url }) =>
+    const ancestors = getBreadcrumbItems(page.url, tree, {}).flatMap(
+      ({ name, url }) =>
         typeof name === 'string' ? [{ name, url: url ?? null }] : [],
-      )
-    const section = page.slugs[0]
-    const sectionTitle = docsSectionTitle(tree, page.url)
+    )
+    const root = docsSection(tree, page.url)
+    const section = root && docsSectionOf(root.url)
+    const sectionTitle = root?.title
     const titleTrail =
       ancestors.length > 0 || !sectionTitle
         ? ancestors.map(({ name }) => name).reverse()
         : [sectionTitle]
-    const sectionUrl = section ? `/docs/${section}` : null
 
     return {
       breadcrumbs: [
-        ...(sectionTitle && sectionUrl && sectionUrl !== page.url
-          ? [{ name: sectionTitle, url: sectionUrl }]
+        ...(root && root.url !== page.url
+          ? [{ name: root.title, url: root.url }]
           : []),
         ...ancestors,
         { name: page.data.title, url: page.url },

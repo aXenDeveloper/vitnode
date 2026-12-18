@@ -1,0 +1,35 @@
+---
+title: Moderate a forum
+description: Require approval for new topics, assign moderators and manage open discussions.
+icon: ShieldCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import rules from './forum-publishing.webp'
+import actions from './forum-actions.webp'
+
+## Require approval for new topics
+
+With **Edit, move and set policies of forums**, open **AdminCP → Forum → Forums**.
+
+1. Find **Announcements** and choose **More actions → Publishing**.
+2. Under **Topics**, set **New posts** to **Wait for approval**. Leave **Comments** unchanged to keep the current reply policy.
+3. Choose **Save rules**. Moderators can [review submissions](/docs/dev/moderation/review-approvals) in **Moderator CP → Approvals**.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={rules} alt="Publishing rules for Announcements before changing New posts from inherited immediate publishing" />
+
+**Inherit** uses the parent forum's rules or the site defaults. **Edits to published posts** controls what happens when authors change an existing topic.
+
+## Grant moderators a forum
+
+In **AdminCP → Staff → Moderators**, [choose a moderator](/docs/dev/moderation/configure-moderators). Set permissions for **Topics** and **Comments** separately. Give **Approve** to review posts and **Edit** to edit them. Limit each permission to one forum or include its subforums.
+
+## Pin or close a topic
+
+Open the topic and choose **More topic actions** beside the title.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={actions} alt="More topic actions with Pin, Close, Move, Edit and Report" />
+
+- **Pin** keeps the topic first in its own forum. It requires **Edit** and leaves the combined feed unchanged. Choose **Unpin** to restore normal sorting.
+- **Close** stops replies. Moderators need **Close and reopen topics**. Those with **Comment in closed topics** can still reply.
+- **Reopen** allows replies again. Authors with **Allow closing own content** can reopen only topics they closed themselves.

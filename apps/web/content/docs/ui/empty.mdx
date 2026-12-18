@@ -4,12 +4,38 @@ description: Empty states for lists, tables and searches with nothing to show ye
 icon: Package
 ---
 
-<Preview name="empty" />
+<Playground
+  name="empty"
+  type={{
+    'EmptyMedia variant': {
+      description:
+        '`icon` puts the child on a muted tile and sizes it. `default` adds no styles.',
+      type: 'default | icon',
+      default: 'default',
+    },
+    EmptyTitle: {
+      description:
+        "Says what's missing. Renders an `h3`, or pass `render` for another tag.",
+      type: 'ReactNode',
+    },
+    EmptyDescription: {
+      description: "Says why it's empty. Links inside get underlined.",
+      type: 'ReactNode',
+    },
+    EmptyContent: {
+      description: 'Holds actions, a search box or anything clickable.',
+      type: 'ReactNode',
+    },
+    className: {
+      description: 'Classes on `Empty`. Add `border` for a drop-zone look.',
+      type: 'string',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
-import { FolderSimpleIcon } from '@phosphor-icons/react/ssr'
 import {
   Empty,
   EmptyContent,
@@ -18,23 +44,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@vitnode/core/components/ui/empty'
-```
-
-```tsx
-<Empty>
-  <EmptyHeader>
-    <EmptyMedia variant="icon">
-      <FolderSimpleIcon aria-hidden weight="duotone" />
-    </EmptyMedia>
-    <EmptyTitle>No projects yet</EmptyTitle>
-    <EmptyDescription>
-      Start a fresh one or import a repository.
-    </EmptyDescription>
-  </EmptyHeader>
-  <EmptyContent>
-    <Button>Create project</Button>
-  </EmptyContent>
-</Empty>
 ```
 
 Use it wherever a screen would otherwise show nothing: a blank table, a fresh
@@ -46,8 +55,6 @@ dashboard, a search with zero hits.
 - `EmptyContent` holds actions, a search box or anything clickable.
 
 ## Media
-
-<Preview name="empty-avatar" />
 
 `variant="icon"` puts the icon on a muted tile and sizes it. The `default`
 variant adds no styles, so use it for avatars and illustrations.
@@ -62,8 +69,6 @@ variant adds no styles, so use it for avatars and illustrations.
 ```
 
 ## Outline
-
-<Preview name="empty-outline" />
 
 The dashed border style is built in. Add `border` for a drop-zone look, or
 `border-2` when it sits alone on a page.
@@ -128,21 +133,6 @@ The default padding is `p-6 md:p-12`. In a card, sidebar or popover, keep it at
 
 All parts take regular `div` props. `EmptyTitle` takes `h3` props plus
 `render`.
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### EmptyMedia
-
-<TypeTable
-  type={{
-    variant: {
-      description:
-        '`icon` puts the child on a muted tile and sizes it. `default` adds no styles.',
-      type: 'default | icon',
-      default: 'default',
-    },
-  }}
-/>
 
 ## API Reference
 

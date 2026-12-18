@@ -101,7 +101,7 @@ export const forumPage = (t: Translator): PluginPageContent => {
       text: t('add.text'),
       title: marked(t, 'add.title'),
     },
-    guide: 'guides/forum',
+    guide: 'dev/plugins/forum',
     hero: {
       installLabel: t('hero.install'),
       lead: t('hero.lead'),

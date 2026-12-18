@@ -6,7 +6,21 @@ icon: UserCircle
 
 ## Preview
 
-<Preview name="avatar" />
+<Playground
+  name="avatar"
+  type={{
+    size: {
+      description: 'Size of the avatar.',
+      type: 'sm | default | lg',
+      default: 'default',
+    },
+    children: {
+      description:
+        'An `AvatarImage`, an `AvatarFallback` and an optional `AvatarBadge`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -56,6 +70,8 @@ A dot alone doesn't tell everyone someone is online. Say it in text too, or
 give the badge an `aria-label`.
 
 ## Group
+
+<Preview name="avatar-group" />
 
 `AvatarGroup` stacks avatars. Wrap each in `AvatarGroupItem` to lift it on
 hover and show a tooltip, and end with `AvatarGroupCount`:
@@ -114,18 +130,6 @@ optional `avatarUrl`. A broken `avatarUrl` falls back to the letter.
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Avatar
-
-<TypeTable
-  type={{
-    size: {
-      description: 'Size of the avatar.',
-      type: '"sm" | "default" | "lg"',
-      default: '"default"',
-    },
-  }}
-/>
 
 ### AvatarGroupItem
 

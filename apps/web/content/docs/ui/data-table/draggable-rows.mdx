@@ -6,7 +6,31 @@ icon: DotsSixVertical
 
 ## Preview
 
-<Preview name="data-table-reorderable" withoutBackground />
+<Playground
+  name="data-table-draggable-rows"
+  type={{
+    onReorder: {
+      description:
+        'Called after a drop with every row id on the page in its new order. Reject to roll back.',
+      required: true,
+      type: `(ids: number[], details: {
+        activeId: number;
+        overId: number;
+        from: number;
+        to: number;
+      }) => void | Promise<void>`,
+    },
+    getRowLabel: {
+      description:
+        'The handle\'s accessible name, like "Reorder Fix the login loop". Defaults to the row position.',
+      type: '(row: T) => string',
+    },
+    disabled: {
+      description: 'Shows the handles but locks them, e.g. without permission.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -45,35 +69,6 @@ row gets a grip handle.
   dragging there would shuffle rows nobody can see. Hovering says why. Make
   `defaultOrder` your stored order, like `position` ascending.
 </Callout>
-
-## API
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    onReorder: {
-      description:
-        'Called after a drop with every row id on the page in its new order. Reject to roll back.',
-      required: true,
-      type: `(ids: number[], details: {
-        activeId: number;
-        overId: number;
-        from: number;
-        to: number;
-      }) => void | Promise<void>`,
-    },
-    getRowLabel: {
-      description:
-        'The handle\'s accessible name, like "Reorder Fix the login loop". Defaults to the row position.',
-      type: '(row: T) => string',
-    },
-    disabled: {
-      description: 'Shows the handles but locks them, e.g. without permission.',
-      type: 'boolean',
-    },
-  }}
-/>
 
 ## Save the order
 

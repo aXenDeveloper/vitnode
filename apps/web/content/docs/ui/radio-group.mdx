@@ -6,7 +6,30 @@ icon: RadioButton
 
 ## Preview
 
-<Preview name="radio-group" />
+<Playground
+  name="radio-group"
+  type={{
+    value: {
+      description:
+        'The picked option (controlled). Pair it with `onValueChange`.',
+      type: 'string',
+    },
+    defaultValue: {
+      description: 'The option picked at first when uncontrolled.',
+      type: 'string',
+    },
+    onValueChange: {
+      description: 'Called with the newly picked value.',
+      type: '(value: string, eventDetails) => void',
+    },
+    disabled: {
+      description:
+        'Disables every option. Put `disabled` on a `RadioGroupItem` for just one.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,6 +37,8 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
+
+<Preview name="radio-group" />
 
 ```tsx
 import { AutoForm } from '@vitnode/core/components/form/auto-form'

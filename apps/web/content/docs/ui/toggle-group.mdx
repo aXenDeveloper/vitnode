@@ -6,7 +6,53 @@ icon: TextAlignCenter
 
 ## Preview
 
-<Preview name="toggle-group" />
+<Playground
+  name="toggle-group"
+  type={{
+    multiple: {
+      description: 'Allow more than one pressed item.',
+      type: 'boolean',
+      default: 'false',
+    },
+    value: {
+      description: 'Controlled pressed values.',
+      type: 'string[]',
+    },
+    defaultValue: {
+      description: 'Initial pressed values when uncontrolled.',
+      type: 'string[]',
+    },
+    onValueChange: {
+      description: 'Called with the new pressed values.',
+      type: '(value: string[], eventDetails) => void',
+    },
+    variant: {
+      description: 'Visual style for every item.',
+      type: 'default | outline',
+      default: 'default',
+    },
+    size: {
+      description: 'Size for every item.',
+      type: 'sm | default | lg',
+      default: 'default',
+    },
+    spacing: {
+      description: 'Gap between items on the spacing scale. 0 joins them.',
+      type: 'number',
+      default: '0',
+    },
+    disabled: {
+      description: 'Blocks every item.',
+      type: 'boolean',
+      default: 'false',
+    },
+    orientation: {
+      description: 'Lays items out in a row or a column.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -64,8 +110,6 @@ picked:
 
 ## Spacing and orientation
 
-<Preview name="toggle-group-layout" />
-
 `spacing` pulls the items apart on the spacing scale. At `0` (the default) they
 share borders, or sit on one track when the group is single-select.
 `orientation="vertical"` stacks them.
@@ -80,52 +124,6 @@ share borders, or sit on one track when the group is single-select.
 - Give the group an `aria-label` and every icon-only item its own.
 - Arrow keys move focus between items, and <kbd>Space</kbd> or <kbd>Enter</kbd>
   presses one.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    multiple: {
-      description: 'Allow more than one pressed item.',
-      type: 'boolean',
-      default: 'false',
-    },
-    value: {
-      description: 'Controlled pressed values.',
-      type: 'string[]',
-    },
-    defaultValue: {
-      description: 'Initial pressed values when uncontrolled.',
-      type: 'string[]',
-    },
-    onValueChange: {
-      description: 'Called with the new pressed values.',
-      type: '(value: string[], eventDetails) => void',
-    },
-    variant: {
-      description: 'Visual style for every item.',
-      type: 'default | outline',
-      default: 'default',
-    },
-    size: {
-      description: 'Size for every item.',
-      type: 'sm | default | lg',
-      default: 'default',
-    },
-    spacing: {
-      description: 'Gap between items on the spacing scale. 0 joins them.',
-      type: 'number',
-      default: '0',
-    },
-    orientation: {
-      description: 'Lays items out in a row or a column.',
-      type: 'horizontal | vertical',
-      default: 'horizontal',
-    },
-  }}
-/>
 
 ## API Reference
 

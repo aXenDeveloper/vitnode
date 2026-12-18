@@ -1,18 +1,19 @@
 ---
 title: API modules
-description: Add a notes module to the site-notes VitNode plugin, register it in config.api.ts, and call its typed endpoint through the host API.
+description: Register a notes module and return two records at GET /api/site-notes/notes.
 icon: Cube
 ---
 
-An API module groups a plugin's Hono routes under one URL segment. In this lesson you add a `notes` module to `site-notes` whose endpoint returns two sample notes. A later lesson swaps the sample data for a database table.
+import { ImgDocs } from '@/components/fumadocs/img'
+import notes from '../page-notes-list.webp'
 
-<Callout type="idea" title="Prefer to generate it?">
-  `pnpm vitnode g module notes` creates and registers an empty module in one step. See [Generate a module](/docs/dev/plugins/api/generate-module). This lesson writes it by hand so you see every part.
-</Callout>
+A module groups routes under one path. Here, `site-notes` is the plugin and `notes` is the module. The [notes page](/docs/dev/plugins/page) displays the two records returned by this endpoint.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={notes} alt="Site notes page displaying Welcome to site notes and Office closed on Friday from the notes module" />
 
 ## Before you begin
 
-- The `site-notes` plugin from [Create plugin](/docs/dev/plugins/create), with `pnpm dev` running at the workspace root. `dev` rebuilds the plugin every time you save.
+[Create the plugin](/docs/dev/plugins/create) and leave the dev server running. To scaffold the module, use the [module generator](/docs/dev/plugins/api/generate-module). The steps below create it by hand.
 
 <Steps>
 
@@ -133,13 +134,13 @@ curl http://localhost:3000/api/site-notes/notes
 ]
 ```
 
-The endpoint also appears in the app's API reference; see [Swagger](/docs/dev/swagger).
-
 ## How the fetcher knows your routes
 
-Pages call plugin APIs through the [fetcher](/docs/dev/fetcher), which infers `module`, `path`, the arguments and the response from a registry of plugin types. You never edit that registry by hand:
+Check the endpoint in [Swagger](/docs/dev/swagger). The [fetcher](/docs/dev/fetcher) reads the plugin ID, module, paths and response types from generated registries.
 
-- **In the plugin**, every `vitnode build` and `vitnode dev` (both run by `pnpm dev`) writes `types/api-registry.gen.d.ts`. It registers only this plugin, as a type import of `VitNodeApiPlugin` from `src/config.api.ts`, so the plugin's own pages type-check before any app installs it. The plugin's `tsconfig.json` includes `types/`, `.npmignore` keeps the folder out of the published package, and you commit it like `src/manifest.gen.ts`.
-- **In the app**, `vitnode dev` and `vitnode build` write `src/api-registry.gen.ts` from the plugins the app configured. That file, not the plugin's, decides what the app's pages can call.
+| Generated file | Used by |
+| --- | --- |
+| `types/api-registry.gen.d.ts` in the plugin | Plugin pages, even before installation |
+| `src/api-registry.gen.ts` in the app | Host pages calling any configured plugin |
 
-The `VitNodeApiPlugin` type at the bottom of `config.api.ts` is the link between the two. It keeps the plugin id, module paths and route definitions and drops the Hono app, database and listener code, so a type-only import never pulls server code into a browser build. The generator writes it; keep it when you edit the file.
+Keep the `VitNodeApiPlugin` type in `config.api.ts`. Both `vitnode dev` and `vitnode build` regenerate the registries. Commit the plugin's declaration file and keep it out of the published package with `.npmignore`.

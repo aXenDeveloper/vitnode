@@ -4,6 +4,9 @@ description: How VitNode warnings, active points, thresholds and account suspens
 icon: Warning
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './warning-form.webp'
+
 A **warning** records a moderator's decision about a member. It can carry **points**, and when a warning brings a member's **active points** up to an administrator's **threshold**, VitNode suspends the account automatically. Warnings, points and suspensions are separate records, so revoking one never silently rewrites another.
 
 | Concept | What it is |
@@ -21,6 +24,8 @@ A **warning** records a moderator's decision about a member. It can carry **poin
 | Warn a member, revoke a warning or lift a suspension | [Issue warnings](/docs/dev/moderation/issue-warnings) |
 | Add **Warn author** to your plugin's content | [Warn content authors](/docs/dev/moderation/warn-content) |
 | Look up routes, permissions and events | [Moderation reference](/docs/dev/moderation/reference#warnings) |
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Warning preview showing the points before and after the warning" />
 
 ## How a warning becomes a suspension
 
@@ -77,8 +82,3 @@ Nobody can warn themselves. A member who holds a root role cannot be warned at a
 
 - Suspensions are the only sanction. There is no manual "suspend without a warning" action, no appeal workflow and no per-plugin posting restriction yet. The data model leaves room for them.
 - Suspension state is cached for up to a minute per member. Applying or lifting a suspension clears that cache, and with Redis every instance sees it at once. Without Redis, other instances may take up to a minute.
-
-## Related
-
-- [Scoped permissions](/docs/dev/moderation/scoped-permissions)
-- [Configure moderators](/docs/dev/moderation/configure-moderators)

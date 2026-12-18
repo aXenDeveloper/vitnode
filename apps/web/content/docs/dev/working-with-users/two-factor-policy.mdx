@@ -4,6 +4,9 @@ description: Make VitNode administrators or whole roles set up two-factor sign-i
 icon: ShieldWarning
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import policy from './role-two-factor-sign-in.webp'
+
 Members turn on [two-factor sign-in](/docs/dev/working-with-users/two-factor) themselves by default. You can require it for everyone who uses the AdminCP, for chosen roles, or both.
 
 ## Require it for the AdminCP
@@ -32,7 +35,9 @@ While it is off, **AdminCP → Debug** lists a warning, because a stolen passwor
 
 ## Require it for a role
 
-Open **AdminCP → Core → Users → Roles**, edit the role and turn on **Require two-factor sign-in** under **Profile**. It applies to everyone who has the role, as a primary or a secondary one. The Guest role doesn't have this option.
+[Require two-factor sign-in for the role](/docs/guides/users/create-role#profile--privacy). It applies to everyone who has the role, as a primary or a secondary one. The Guest role doesn't have this option.
+
+<ImgDocs withoutBackground src={policy} alt="Require two-factor sign-in switched off in the role settings" />
 
 ## What people see
 
@@ -43,7 +48,7 @@ Nobody is signed out. Someone who must use two-factor sign-in and hasn't set it 
 | An administrator, in the AdminCP | `/admin/two-factor` | Signing out                                                                                  |
 | A member whose role requires it  | `/two-factor/setup` | Signing out, the Terms and Privacy Policy, **Settings → Privacy** and **Settings → Devices** |
 
-Once it is on, **Turn off** disappears from **Settings → Security** for as long as it is required. They can still [change the app](/docs/dev/working-with-users/two-factor#change-the-authenticator-app). If staff reset their two-factor sign-in, they have to set it up again.
+Once it is on, **Turn off** disappears from **Settings → Security** for as long as it is required. They can still [change the app](/docs/guides/users/two-factor#change-the-authenticator-app). If staff reset their two-factor sign-in, they have to set it up again.
 
 ## Let passkeys count
 
@@ -93,9 +98,3 @@ It has no effect on `/admin/` routes or on guests. `GET /users/session` and `GET
 An administrator sets up their own app on the AdminCP session with `GET /mfa`, `POST /mfa/totp/setup` and `POST /mfa/totp/enable` under `/api/@vitnode/core/admin`. They work like the [member routes](/docs/dev/working-with-users/two-factor#api-routes) and need no staff permission.
 
 The role switch is stored as `core_roles.requireMfa`. `GET /admin/debug/integrations` reports `twoFactor.requiredForAdmins`.
-
-## Related
-
-- [Two-factor sign-in](/docs/dev/working-with-users/two-factor)
-- [Confirm it's you](/docs/dev/working-with-users/confirm-identity)
-- [Roles](/docs/dev/working-with-users/roles)

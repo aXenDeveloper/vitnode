@@ -1,0 +1,26 @@
+---
+title: Change the site name and logo
+description: Update browser titles, header logos and shared link previews in AdminCP.
+icon: SlidersHorizontal
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import general from './site-general.webp'
+
+Open **AdminCP → Core → System → General**. You need permission to change **General settings**. Use **Site identity** to check the browser tab and shared link as you type.
+
+## Set the site name
+
+1. Enter a **Site name**, for example `Brew Notes`. Use **Short name** for compact spaces.
+2. Set **Home page title** and **Site description**. Use the language picker to translate each field.
+3. Check the preview. Use **Use config default** beside a field to restore its original value.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={general} alt="Site identity with live browser tab and link previews beside the localized name and description" />
+
+## Choose images
+
+- Under **Branding**, choose **Choose image** for **Header logo**. Add a **Dark header logo** if the main logo is hard to see on dark backgrounds.
+- Set **Favicon** for the browser tab.
+- Under **Social sharing**, choose **Generate automatically** for a different card per page, **Choose image** for one shared 1200 × 630 image or **No default image** for text only.
+
+Choose **Save changes**. Open the public site in a new tab and check the title and logo in both light and dark mode.

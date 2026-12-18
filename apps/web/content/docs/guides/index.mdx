@@ -1,37 +1,46 @@
 ---
-title: Guides
-description: Follow concise VitNode tutorials that build real plugin-owned features from the first command to a working result.
+title: Manage your site
+description: Find the steps for a task in AdminCP or Moderator CP.
 icon: Compass
 ---
 
-import { NotePencilIcon, PackageIcon, ScalesIcon } from '@phosphor-icons/react/ssr'
+import { ImgDocs } from '@/components/fumadocs/img'
+import roles from '../dev/working-with-users/roles-list.webp'
 
-Guides are the shortest trustworthy path from an empty workspace to a feature
-you can click. They start in a plugin on purpose: reusable code deserves a
-proper home before it acquires a spare drawer in the host app.
+Open `/admin` to manage your site. To review posts, sign in on the public site and choose **Moderator CP** from your account menu.
 
-<Cards>
-  <Card
-    icon={<PackageIcon aria-hidden weight="duotone" />}
-    href="/docs/guides/first-plugin"
-    title="Build your first plugin"
-    description="Generate a plugin, add a page, register it, and visit its route."
-  />
-  <Card
-    icon={<NotePencilIcon aria-hidden weight="duotone" />}
-    href="/docs/guides/blog"
-    title="Install the Blog plugin"
-    description="Enable @vitnode/blog, publish an article in AdminCP, and deliver it from a plugin."
-  />
-  <Card
-    icon={<ScalesIcon aria-hidden weight="duotone" />}
-    href="/docs/guides/legal-documents"
-    title="Publish Terms of Service and Privacy Policy updates"
-    description="Write a new version in AdminCP, announce it to every member, and check what they see."
-  />
-</Cards>
+## Users and roles
 
-Already have an app? Great. If not, [Getting started](/docs/dev/setup) prepares
-the database and your first AdminCP account. Need a precise option instead of a
-walkthrough? The [development reference](/docs/dev) is close by, wearing its
-tiny lab coat.
+- [Add a user](/docs/guides/users/add-user) or [grant AdminCP access](/docs/guides/users/administrators)
+- [Create or edit a role](/docs/guides/users/create-role) or [assign it to a member](/docs/guides/users/assign-role)
+- [Give a role for a limited time](/docs/guides/users/temporary-roles) or [promote members automatically](/docs/dev/working-with-users/promotions)
+- [Handle account deletions](/docs/guides/users/account-deletion)
+
+<ImgDocs withoutBackground className="*:max-w-full" src={roles} alt="AdminCP Roles list with Create role and tabs for Promotions and Temporary roles" />
+
+## Moderation
+
+- [Add moderators](/docs/dev/moderation/configure-moderators) and [choose report reasons](/docs/dev/moderation/manage-report-reasons)
+- [Filter words](/docs/guides/moderation/word-filter) and [review pending posts](/docs/dev/moderation/review-approvals)
+- [Handle reports](/docs/dev/moderation/process-reports), [set warning rules](/docs/dev/moderation/configure-warnings) or [warn a member](/docs/dev/moderation/issue-warnings)
+
+## Site settings
+
+- [Change the site name and logo](/docs/guides/site/identity)
+- [Edit the site menus](/docs/dev/navigation-admincp) or [arrange page widgets](/docs/dev/widgets/visual-editor)
+- [Set reaction points](/docs/dev/reactions/manage-reactions) or [change notification defaults](/docs/dev/notifications/admincp)
+- [Set AI budgets and access](/docs/dev/ai/admin)
+- [Update the Terms or Privacy Policy](/docs/guides/legal-documents) or [take the site offline](/docs/guides/site-offline-mode)
+- [Check for updates](/docs/dev/updates/admin) or [read update alerts](/docs/dev/updates/alerts)
+
+## Blog
+
+[Manage categories](/docs/guides/blog/categories), [publish an article](/docs/guides/blog) or [translate it](/docs/guides/blog/translations).
+
+## Forum
+
+[Create a forum](/docs/guides/forum), [start a topic](/docs/guides/forum/topics) or [moderate discussions](/docs/guides/forum/moderation).
+
+## Security and privacy
+
+[Add a passkey](/docs/dev/passkeys/using-passkeys) or [set up an authenticator app](/docs/guides/users/two-factor). [Control your online status or download your data](/docs/guides/account/privacy), or [ignore or block a member](/docs/guides/account/ignore-block).

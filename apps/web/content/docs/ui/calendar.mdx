@@ -8,7 +8,55 @@ The Calendar shows a month and lets people pick dates from it. Use it inline for
 
 ## Preview
 
-<Preview name="calendar" />
+<Playground
+  name="calendar"
+  type={{
+    mode: {
+      description:
+        'Pick one day, an array of days or a `DateRange`. Keep the selection in state.',
+      type: 'single | multiple | range',
+    },
+    numberOfMonths: {
+      description:
+        'Months side by side on wider screens. They stack on phones.',
+      type: 'number',
+      default: '1',
+    },
+    max: {
+      description: 'Caps how many days `mode="multiple"` can pick.',
+      type: 'number',
+    },
+    disabled: {
+      description: 'Days that cannot be picked.',
+      type: 'Matcher | Matcher[]',
+    },
+    captionLayout: {
+      description: 'Plain caption or month/year dropdowns.',
+      type: 'label | dropdown | dropdown-months | dropdown-years',
+      default: 'label',
+    },
+    showWeekNumber: {
+      description: 'Adds a column of week numbers.',
+      type: 'boolean',
+      default: 'false',
+    },
+    showOutsideDays: {
+      description: 'Show days from the previous and next months.',
+      type: 'boolean',
+      default: 'true',
+    },
+    buttonVariant: {
+      description: 'Button variant for the previous and next month buttons.',
+      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
+      default: 'ghost',
+    },
+    locale: {
+      description:
+        'A date-fns locale. Leave empty to follow the active VitNode language.',
+      type: 'Locale',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -16,17 +64,9 @@ The Calendar shows a month and lets people pick dates from it. Use it inline for
 import { Calendar } from '@vitnode/core/components/ui/calendar'
 ```
 
-```tsx
-const [date, setDate] = React.useState<Date>()
-
-<Calendar mode="single" onSelect={setDate} selected={date} />
-```
-
 `Calendar` is built on [React DayPicker](https://daypicker.dev), so every DayPicker prop works.
 
 ## Date range
-
-<Preview name="calendar-range" className="*:max-w-none" />
 
 Set `mode="range"` and keep a `DateRange` in state. `numberOfMonths` shows months side by side on wider screens and stacks them on phones.
 
@@ -42,8 +82,6 @@ const [range, setRange] = React.useState<DateRange>()
 
 ## Multiple days
 
-<Preview name="calendar-multiple" />
-
 `mode="multiple"` collects an array of dates. `max` caps how many can be picked.
 
 ```tsx
@@ -51,8 +89,6 @@ const [range, setRange] = React.useState<DateRange>()
 ```
 
 ## Disabled days
-
-<Preview name="calendar-disabled" />
 
 `disabled` takes a date, an array of dates or a matcher. Here: no past days and no weekends.
 
@@ -64,8 +100,6 @@ const [range, setRange] = React.useState<DateRange>()
 ```
 
 ## Month and year dropdowns
-
-<Preview name="calendar-dropdown" />
 
 Typing a birthday by clicking "previous month" 300 times is nobody's idea of fun. `captionLayout="dropdown"` adds month and year selects. Set `startMonth` and `endMonth` to bound the years.
 
@@ -81,8 +115,6 @@ Typing a birthday by clicking "previous month" 300 times is nobody's idea of fun
 Use `dropdown-months` or `dropdown-years` for only one of them.
 
 ## Week numbers
-
-<Preview name="calendar-week-numbers" />
 
 ```tsx
 <Calendar mode="single" showWeekNumber />
@@ -164,7 +196,7 @@ Need a date-fns locale for something `Intl` can't do? Add `react-day-picker` to 
 ```tsx
 import { pl } from 'react-day-picker/locale'
 
-<Calendar locale={pl} mode="single" />
+;<Calendar locale={pl} mode="single" />
 ```
 
 Force a different first day with `weekStartsOn={1}`.
@@ -175,37 +207,6 @@ Force a different first day with `weekStartsOn={1}`.
 - Each day reads as its full date, plus "Today" and "selected" when they apply.
 - Navigation and dropdown labels are translated through `core.global.calendar`.
 - Arrows flip in right-to-left languages.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-`Calendar` accepts every [DayPicker prop](https://daypicker.dev/api/type-aliases/DayPickerProps), plus:
-
-<TypeTable
-  type={{
-    buttonVariant: {
-      description: 'Button variant for the previous and next month buttons.',
-      type: "'ghost' | 'outline' | 'secondary' | …",
-      default: "'ghost'",
-    },
-    captionLayout: {
-      description: 'Plain caption or month/year dropdowns.',
-      type: "'label' | 'dropdown' | 'dropdown-months' | 'dropdown-years'",
-      default: "'label'",
-    },
-    showOutsideDays: {
-      description: 'Show days from the previous and next months.',
-      type: 'boolean',
-      default: 'true',
-    },
-    locale: {
-      description:
-        'A date-fns locale. Leave empty to follow the active VitNode language.',
-      type: 'Locale',
-    },
-  }}
-/>
 
 ## API Reference
 

@@ -1,6 +1,6 @@
 import {
-  SidebarSimpleIcon,
   SidebarSimpleIcon as PanelLeftOpenIcon,
+  SidebarSimpleIcon,
 } from '@phosphor-icons/react/ssr'
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
 import { Button } from '@vitnode/core/components/ui/button'

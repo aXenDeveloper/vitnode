@@ -4,6 +4,9 @@ description: Let VitNode moderators warn the author of your plugin's content, wi
 icon: UserMinus
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './warning-form.webp'
+
 A content-linked warning names a piece of content, so moderators limited to one section can warn for that section only. This guide adds **Warn author** to your plugin's content.
 
 ## How the server decides
@@ -80,11 +83,8 @@ export const topicTarget = defineReportTarget({
 
 With `resolveAuthors`, the target's module gets a `can_warn` permission. Without it, the target stays reportable but not warnable.
 
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Moderator warning form with reason, active points and message" />
+
 ## Check the result
 
 Sign in as a moderator with **Warn authors of this content** for your module and open a record written by someone else: **Warn author** appears. Sign in as a moderator without it: the button is gone, and `POST /moderation/warnings` with that content answers `403`.
-
-## Related
-
-- [Issue warnings](/docs/dev/moderation/issue-warnings)
-- [Custom report targets](/docs/dev/moderation/reference#custom-report-targets)

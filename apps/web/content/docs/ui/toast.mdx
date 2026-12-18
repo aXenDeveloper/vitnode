@@ -6,7 +6,47 @@ icon: BellRinging
 
 ## Preview
 
-<Preview name="toast" />
+<Playground
+  name="toast"
+  type={{
+    variant: {
+      description:
+        'Which function fires it: `toast()`, or `toast.info()`, `toast.success()`, `toast.warning()` and `toast.error()`.',
+      type: 'default | info | success | warning | error',
+      default: 'default',
+    },
+    title: {
+      description: 'The first argument: one short line on what happened.',
+      type: 'ReactNode',
+      required: true,
+    },
+    description: {
+      description: 'A second line with the details, like what changed.',
+      type: 'ReactNode',
+    },
+    action: {
+      description: "A button in the variant's colour.",
+      type: '{ label: ReactNode; onClick: (event) => void }',
+    },
+    cancel: {
+      description: 'A quieter second button.',
+      type: '{ label: ReactNode; onClick: (event) => void }',
+    },
+    duration: {
+      description: 'Milliseconds before the toast closes. Hovering pauses it.',
+      type: 'number',
+      default: '4000',
+    },
+    icon: {
+      description: 'Replaces the variant icon, for example with `ToastAvatar`.',
+      type: 'ReactNode',
+    },
+    classNames: {
+      description: 'Classes per part, merged with the defaults.',
+      type: '{ toast?, title?, description?, icon?, actionButton?, cancelButton? }',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -41,8 +81,6 @@ toast.error('Could not save the post')
 After a create, edit or delete, always add a `description` saying what changed.
 
 ## Actions
-
-<Preview name="toast-action" />
 
 `action` adds a button in the variant's colour. `cancel` adds a quieter second
 one.

@@ -6,7 +6,33 @@ icon: Calculator
 
 ## Preview
 
-<Preview name="counter" />
+<Playground
+  name="counter"
+  type={{
+    value: { description: 'Current value (controlled).', type: 'number' },
+    defaultValue: {
+      description: 'Starting value when uncontrolled.',
+      type: 'number',
+      default: '0',
+    },
+    onValueChange: {
+      description: 'Called with the new value after a click.',
+      type: '(value: number) => void',
+    },
+    min: { description: 'Lowest allowed value.', type: 'number' },
+    max: { description: 'Highest allowed value.', type: 'number' },
+    step: {
+      description: 'Amount one click adds or removes.',
+      type: 'number',
+      default: '1',
+    },
+    disabled: {
+      description: 'Disables both buttons.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -24,8 +50,6 @@ Digits roll the short way round: 9 → 10 rolls to 0 as a new 1 slides in. For
 uncontrolled use, pass `defaultValue`.
 
 ## Steps and limits
-
-<Preview name="counter-steps" />
 
 A step that would pass a limit stops at it: with `max={12}` and `step={5}`,
 10 goes to 12. Buttons disable at `min` and `max`.
@@ -62,35 +86,6 @@ Counter is a standalone control. To save a number with AutoForm, use
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Counter
-
-<TypeTable
-  type={{
-    value: { description: 'Current value (controlled).', type: 'number' },
-    defaultValue: {
-      description: 'Starting value when uncontrolled.',
-      type: 'number',
-      default: '0',
-    },
-    onValueChange: {
-      description: 'Called with the new value after a click.',
-      type: '(value: number) => void',
-    },
-    min: { description: 'Lowest allowed value.', type: 'number' },
-    max: { description: 'Highest allowed value.', type: 'number' },
-    step: {
-      description: 'Amount one click adds or removes.',
-      type: 'number',
-      default: '1',
-    },
-    disabled: {
-      description: 'Disables both buttons.',
-      type: 'boolean',
-      default: 'false',
-    },
-  }}
-/>
 
 ### SlidingNumber
 

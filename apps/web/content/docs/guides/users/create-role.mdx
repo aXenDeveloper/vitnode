@@ -1,0 +1,36 @@
+---
+title: Create or edit a role
+description: Set posting and upload limits for a role in AdminCP.
+icon: Users
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import createRole from './create-role.webp'
+import editRole from './edit-role.webp'
+
+Open **AdminCP → Core → Users → Roles**. You need **View roles list** and either **Create roles** or **Edit roles**.
+
+| Task | Open the form | Save with |
+| --- | --- | --- |
+| Add a role | Choose **Create role**. Under **General**, enter `Regular` in **Name**. | **Create** |
+| Change a role | Find **Regular** and choose **Edit role**. Changes apply to everyone with the role. | **Save changes** |
+
+New roles start empty. [Assign the role](/docs/guides/users/assign-role) to members after saving. [Moderator permissions](/docs/dev/moderation/configure-moderators) are separate.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={createRole} alt="General settings for the new Regular role with name, color and prefix" />
+
+## Posting
+
+Allow members to edit their own posts. Clear **Unlimited** to set a time limit in minutes. If several roles allow editing, the longest limit applies. A forum can set a shorter limit.
+
+## Profile & privacy
+
+- Enable **Require two-factor sign-in** to require [an authenticator app](/docs/guides/users/two-factor) or a permitted passkey. This applies to primary and secondary roles.
+- Enable **Allow browsing anonymously** to let members [hide their status](/docs/guides/account/privacy). **Always browse anonymously** hides it for everyone with the role.
+- Turn off **Allow deleting own account** to require [staff assistance](/docs/guides/users/account-deletion). Members need this permission on every role to request deletion themselves.
+
+To limit avatars to 1,024 kB, turn on **Allow avatar upload** and enter `1024` in **Maximum avatar size**. Use **Uploads & media** for general upload limits.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editRole} alt="Editing Regular with Maximum avatar size set to 1,024 kB and Save changes enabled" />
+
+If a member can upload a larger avatar, check their other roles. VitNode uses the largest limit among roles that allow avatar uploads.

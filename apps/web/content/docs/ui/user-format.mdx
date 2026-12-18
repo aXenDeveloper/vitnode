@@ -4,16 +4,56 @@ description: Show a member's name in their role color, with the role's icon or e
 icon: UserCheck
 ---
 
-import { ImgDocs } from "@/components/fumadocs/img";
-import previewCard from "./user-format-preview.webp";
-import previewSheet from "./user-format-preview-sheet.webp";
+import { ImgDocs } from '@/components/fumadocs/img'
+import previewCard from './user-format-preview.webp'
+import previewSheet from './user-format-preview-sheet.webp'
 
 `UserFormat` prints a member's name the way the rest of the site does. Use it
 anywhere a name shows up: article bylines, tables, comments, notifications.
 
 ## Preview
 
-<Preview name="user-format" />
+<Playground
+  name="user-format"
+  type={{
+    user: {
+      description: 'The member to show.',
+      type: '{ name, fullName?, nameCode?, avatarColor?, avatarUrl?, role: { color, prefix? } }',
+      required: true,
+    },
+    avatar: {
+      description:
+        'Puts the avatar before the name, in place of the role prefix.',
+      type: 'boolean',
+      default: 'false',
+    },
+    avatarSize: {
+      description: "The avatar's width and height in pixels.",
+      type: 'number',
+      default: '20',
+    },
+    format: {
+      description: 'Adds the role color and prefix.',
+      type: 'boolean',
+      default: 'false',
+    },
+    link: {
+      description: 'Links to `/users/<nameCode>` when it is set.',
+      type: 'boolean',
+      default: 'false',
+    },
+    preview: {
+      description:
+        'With `link`, opens the profile preview (hover card, or bottom sheet on touch).',
+      type: 'boolean',
+      default: 'true',
+    },
+    className: {
+      description: 'Extra classes on the outer element.',
+      type: 'string',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -103,13 +143,19 @@ line of counts follows: how much content they wrote, their reputation (the same
 green or red chip as the profile page) and their followers. **View profile**
 sits at the bottom.
 
-<ImgDocs alt="A profile preview card under a linked username: a cover photo with the avatar over its edge and a Follow button beside it, then the name, handle, role, last seen time and headline, a line with 51 Content, +216 Reputation and 0 Followers, and a View profile button" src={previewCard} />
+<ImgDocs
+  alt="A profile preview card under a linked username: a cover photo with the avatar over its edge and a Follow button beside it, then the name, handle, role, last seen time and headline, a line with 51 Content, +216 Reputation and 0 Followers, and a View profile button"
+  src={previewCard}
+/>
 
 Phones and tablets have no hover, so there a tap opens the same preview as a
 bottom sheet. Swipe it down to close it, or tap **View profile** to go on to
 the profile.
 
-<ImgDocs alt="The same profile preview as a bottom sheet on a phone, with a drag handle over the cover" src={previewSheet} />
+<ImgDocs
+  alt="The same profile preview as a bottom sheet on a phone, with a drag handle over the cover"
+  src={previewSheet}
+/>
 
 Moderators also see the member's warnings in the preview: their active warning
 points, how many warnings are active and in total, and a **Review** link to the
@@ -138,7 +184,7 @@ pass the `nameCode`:
 import { Avatar } from '@vitnode/core/components/avatar'
 import { UserPreview } from '@vitnode/core/components/user-preview'
 
-<UserPreview decorative nameCode={user.nameCode}>
+;<UserPreview decorative nameCode={user.nameCode}>
   <Avatar alt="" size={32} user={user} />
 </UserPreview>
 ```
@@ -159,18 +205,6 @@ words around it:
   Written by <UserFormat className="align-bottom" format link user={user} />
 </p>
 ```
-
-## Props
-
-| Name         | Type                                                                                 | Required | Default | Description                                                  |
-| ------------ | ------------------------------------------------------------------------------------ | -------- | ------- | ------------------------------------------------------------ |
-| `user`       | `{ name, fullName?, nameCode?, avatarColor?, avatarUrl?, role: { color, prefix? } }` | Yes      | -       | The member to show                                           |
-| `avatar`     | `boolean`                                                                            | No       | `false` | Puts the avatar before the name, in place of the role prefix |
-| `avatarSize` | `number`                                                                             | No       | `20`    | The avatar's width and height in pixels                      |
-| `format`     | `boolean`                                                                            | No       | `false` | Adds the role color and prefix                               |
-| `link`       | `boolean`                                                                            | No       | `false` | Links to `/users/<nameCode>` when it is set                  |
-| `preview`    | `boolean`                                                                            | No       | `true`  | With `link`, opens the profile preview (hover card, or bottom sheet on touch) |
-| `className`  | `string`                                                                             | No       | -       | Extra classes on the outer element                           |
 
 Other `<span>` props go to the outer `<span>`. With `link`, only `className`,
 `style` and `title` reach the link.

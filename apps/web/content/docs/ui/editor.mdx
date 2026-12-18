@@ -10,7 +10,66 @@ import imageSettings from './editor-image-settings.webp'
 
 ## Preview
 
-<Preview name="editor" />
+<Playground
+  name="editor"
+  type={{
+    label: {
+      description: 'AutoFormEditor only. Names the writing area.',
+      type: 'ReactNode',
+    },
+    description: {
+      description: 'AutoFormEditor only. Help text under the editor.',
+      type: 'ReactNode',
+    },
+    value: {
+      description: 'Initial HTML content.',
+      type: 'string',
+      default: '""',
+    },
+    onChange: {
+      description: 'Called on every change with the current HTML.',
+      type: '(value: string) => void',
+    },
+    placeholder: {
+      description: 'Shown while the editor is empty.',
+      type: 'string',
+      default: '"Write something…"',
+    },
+    disableScroll: {
+      description:
+        'Removes the max-height scroll area so the editor grows with its content.',
+      type: 'boolean',
+      default: 'false',
+    },
+    className: {
+      description: 'Extra classes for the editor wrapper.',
+      type: 'string',
+    },
+    collapsed: {
+      description:
+        'AutoFormEditor only. Starts as a one-line field (placeholder or a plain-text preview) and loads the editor, focused, when clicked.',
+      type: 'boolean',
+      default: 'false',
+    },
+    multiLang: {
+      description:
+        'AutoFormEditor only. Edit per language; the value becomes { languageCode, value }[].',
+      type: 'boolean',
+      default: 'false',
+    },
+    reusableUploads: {
+      description:
+        'Images and files from other language versions, shown in a Reuse bar under the toolbar. AutoFormEditor with multiLang fills it in.',
+      type: 'EditorReusableUpload[]',
+    },
+    uploads: {
+      description:
+        'Lets people drop, paste and insert images, stored in core_files. `{ session: "admin" }` uploads with the AdminCP session; add `videos: true` for MP4 and WebM clips and `files: true` for PDF, Word, PowerPoint and ZIP attachments. Member editors offer only the kinds their roles allow. See Images and files.',
+      type: 'boolean | { session?: "admin" | "member"; contentType?: string; files?: boolean; videos?: boolean }',
+      default: 'false',
+    },
+  }}
+/>
 
 Type <kbd>/</kbd> for blocks or <kbd>:</kbd> for emoji. Your fingers never leave
 the keyboard, and your coffee stays safe.
@@ -440,59 +499,3 @@ import { EditorContent } from '@vitnode/core/components/ui/editor-content'
 
 ;<EditorContent content={post.content} />
 ```
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    value: {
-      description: 'Initial HTML content.',
-      type: 'string',
-      default: '""',
-    },
-    onChange: {
-      description: 'Called on every change with the current HTML.',
-      type: '(value: string) => void',
-    },
-    placeholder: {
-      description: 'Shown while the editor is empty.',
-      type: 'string',
-      default: '"Write something…"',
-    },
-    disableScroll: {
-      description:
-        'Removes the max-height scroll area so the editor grows with its content.',
-      type: 'boolean',
-      default: 'false',
-    },
-    className: {
-      description: 'Extra classes for the editor wrapper.',
-      type: 'string',
-    },
-    collapsed: {
-      description:
-        'AutoFormEditor only. Starts as a one-line field (placeholder or a plain-text preview) and loads the editor, focused, when clicked.',
-      type: 'boolean',
-      default: 'false',
-    },
-    multiLang: {
-      description:
-        'AutoFormEditor only. Edit per language; the value becomes { languageCode, value }[].',
-      type: 'boolean',
-      default: 'false',
-    },
-    reusableUploads: {
-      description:
-        'Images and files from other language versions, shown in a Reuse bar under the toolbar. AutoFormEditor with multiLang fills it in.',
-      type: 'EditorReusableUpload[]',
-    },
-    uploads: {
-      description:
-        'Lets people drop, paste and insert images, stored in core_files. `{ session: "admin" }` uploads with the AdminCP session; add `videos: true` for MP4 and WebM clips and `files: true` for PDF, Word, PowerPoint and ZIP attachments. Member editors offer only the kinds their roles allow. See Images and files.',
-      type: 'boolean | { session?: "admin" | "member"; contentType?: string; files?: boolean; videos?: boolean }',
-      default: 'false',
-    },
-  }}
-/>

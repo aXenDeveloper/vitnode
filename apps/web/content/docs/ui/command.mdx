@@ -6,7 +6,44 @@ icon: Command
 
 ## Preview
 
-<Preview name="command" />
+<Playground
+  name="command"
+  type={{
+    label: {
+      description: 'Accessible label for the command menu input.',
+      type: 'string',
+    },
+    shouldFilter: {
+      description:
+        'Turn off the built-in filtering and sorting when you filter the items yourself.',
+      type: 'boolean',
+      default: 'true',
+    },
+    filter: {
+      description:
+        'Custom ranking function. Return `0` to hide an item and a higher number to rank it higher.',
+      type: '(value: string, search: string, keywords?: string[]) => number',
+    },
+    value: {
+      description: 'Controls the highlighted item.',
+      type: 'string',
+    },
+    onValueChange: {
+      description: 'Called when the highlighted item changes.',
+      type: '(value: string) => void',
+    },
+    loop: {
+      description: 'Wrap the keyboard selection around at the top and bottom.',
+      type: 'boolean',
+      default: 'false',
+    },
+    vimBindings: {
+      description: 'Enable the `Ctrl+N/J/P/K` navigation shortcuts.',
+      type: 'boolean',
+      default: 'true',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -21,19 +58,6 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from '@vitnode/core/components/ui/command'
-```
-
-```tsx
-<Command>
-  <CommandInput placeholder="Type a command or search..." />
-  <CommandList>
-    <CommandEmpty>No results found.</CommandEmpty>
-    <CommandGroup heading="Suggestions">
-      <CommandItem>Calendar</CommandItem>
-      <CommandItem>Search Emoji</CommandItem>
-    </CommandGroup>
-  </CommandList>
-</Command>
 ```
 
 Type and the list filters itself, best matches first. Empty groups hide. Built
@@ -151,47 +175,7 @@ The AdminCP search works this way.
 
 ## Props
 
-### Command
-
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    label: {
-      description: 'Accessible label for the command menu input.',
-      type: 'string',
-    },
-    shouldFilter: {
-      description:
-        'Turn off the built-in filtering and sorting when you filter the items yourself.',
-      type: 'boolean',
-      default: 'true',
-    },
-    filter: {
-      description:
-        'Custom ranking function. Return `0` to hide an item and a higher number to rank it higher.',
-      type: '(value: string, search: string, keywords?: string[]) => number',
-    },
-    value: {
-      description: 'Controls the highlighted item.',
-      type: 'string',
-    },
-    onValueChange: {
-      description: 'Called when the highlighted item changes.',
-      type: '(value: string) => void',
-    },
-    loop: {
-      description: 'Wrap the keyboard selection around at the top and bottom.',
-      type: 'boolean',
-      default: 'false',
-    },
-    vimBindings: {
-      description: 'Enable the `Ctrl+N/J/P/K` navigation shortcuts.',
-      type: 'boolean',
-      default: 'true',
-    },
-  }}
-/>
 
 ### CommandDialog
 

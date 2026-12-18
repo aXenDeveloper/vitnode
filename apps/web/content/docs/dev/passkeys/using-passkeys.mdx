@@ -1,68 +1,38 @@
 ---
-title: Using passkeys
-description: A friendly guide for members - how to create a passkey, sign in with it, and remove it when you no longer need it.
+title: Use a passkey
+description: Add a passkey, sign in with your device and remove a key you no longer use.
 icon: Key
 ---
 
-A passkey lets you sign in with your fingerprint, your face or your device's screen lock - no password to remember, and nothing a phishing site can steal. It's the same thing your phone already uses to unlock itself, just pointed at this site.
+import { ImgDocs } from '@/components/fumadocs/img'
+import keys from './passkeys.webp'
 
-Your passkey is stored on your device or in your password manager (iCloud Keychain, Google Password Manager, 1Password, Bitwarden and friends). The site only ever keeps a public key, which is useless to anyone who gets hold of it.
-
-## Before you start
-
-- Use a recent browser: Chrome, Safari, Edge or Firefox.
-- Your device needs a screen lock - a PIN, pattern, password, fingerprint or face unlock. A hardware security key with a PIN works too.
-- You need to be signed in the usual way to add your first passkey.
+Use a device with a screen lock or a security key with a PIN. Sign in to your account first. Administrators also need an active [AdminCP session](/docs/dev/passkeys/admincp) in the same browser.
 
 ## Create a passkey
 
-1. Sign in with your email and password (or your social login).
-2. Open your avatar menu, go to **Settings**, then **Security**.
-3. Select **Add a passkey**.
-4. Your browser asks you to confirm - use your fingerprint, face, PIN or security key.
-5. Done! You'll see "Passkey added", and the new passkey shows up in the list.
+1. Open **Settings → Security → Passkeys** and select **Add a passkey**.
+2. Confirm with your fingerprint, face, PIN or security key. If your last sign-in was over an hour ago, sign in again first.
+3. Look for the key in the list. Choose the pencil to rename it, for example `Work laptop`, and select **Save**.
 
-The passkey gets a name automatically, like "iCloud Keychain" or "Chrome (Mac OS)". Want something clearer, like "Work laptop"? Select the pencil icon next to it, type a new name and select **Save**.
+<ImgDocs withoutBackground className="*:max-w-full" src={keys} alt="Passkeys with one synced key and controls to add, rename or remove a key" />
 
-<Callout type="info">
-  If you see "Already set up", this device or password manager already has a
-  passkey for your account - you're good to go.
-</Callout>
-
-Adding a passkey needs a sign-in from the last hour, so someone holding an old session can't sneak their own key into your account. If you signed in earlier than that, sign out, sign back in and add it right away. If you use [two-factor sign-in](/docs/dev/working-with-users/two-factor), the site may also ask for a code from your app first, both when you add and when you remove a passkey.
-
-You can add as many passkeys as you like - for example one on your phone and one on your laptop. If your password manager syncs passkeys, one passkey follows you to all your devices; these show a **Synced** badge. Passkeys marked **This device only** live on one device or security key.
+**Synced** means your password manager can share the key across your devices. **This device only** means you need that device or security key to sign in.
 
 ## Sign in with a passkey
 
-1. Go to the login page.
-2. Select **Sign in with a passkey**. You don't need to type your email.
-3. Pick your passkey in the browser prompt and confirm with your fingerprint, face or PIN.
+Select **Sign in with a passkey** on the login screen. Choose your key and confirm on your device. If the key is on your phone, your browser may offer a QR code to scan.
 
-That's it - you'll land wherever you were heading. Some sites also ask for a code from your authenticator app, if you have set one up. Signing in on a computer with a passkey that lives on your phone? Most browsers offer a QR code to scan with your phone.
+## Sign in to AdminCP
 
-<Callout type="info">
-  **On the staff team?** The same passkey signs you in to the AdminCP too. To
-  add one, sign in to the AdminCP with your password first, then add the
-  passkey from **Settings → Security** in the same browser. See [AdminCP
-  passkey sign-in](/docs/dev/passkeys/admincp).
-</Callout>
+At `/admin`, choose **Sign in with a passkey** and verify on your device within two minutes. If you lose the key, sign in with your password. To reset it, open **Forgot password?** on the public login page.
 
 ## Remove a passkey
 
-1. Go to **Settings → Security**.
-2. Select the red bin icon next to the passkey.
-3. Confirm with **Remove**.
-
-The site forgets the passkey straight away, so it can't be used to sign in anymore. It may still appear in your password manager - delete it there too to keep things tidy.
-
-<Callout type="warn">
-  You can't remove your **last** passkey if it's the only way into your account.
-  Add another passkey, or set a password with "Forgot password?" on the login
-  page first. This keeps you from accidentally locking yourself out.
-</Callout>
+In **Settings → Security**, select the bin beside the key and confirm with **Remove**. If it is your only sign-in method, add another passkey or set a password first. Remove any remaining copy from your password manager separately.
 
 ## Something went wrong?
+
 
 | Message                        | What to do                                                                                 |
 | ------------------------------ | ------------------------------------------------------------------------------------------ |

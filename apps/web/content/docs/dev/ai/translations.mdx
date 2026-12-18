@@ -4,7 +4,12 @@ description: "Make VitNode AI translations safe: reject HTML structure changes w
 icon: Translate
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from '../../guides/blog/blog-translate.webp'
+
 Two helpers make AI translation of Content Engine fields trustworthy. `assertSameHtmlStructure()` rejects a rich-text translation that changed the markup, and `useTranslationFreshness()` shows which translated fields no longer match their source. The `@vitnode/blog` plugin uses both in its article editor; the examples below are its code.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Translation fields with source values shown in the Blog editor" />
 
 ## Before you begin
 
@@ -91,8 +96,3 @@ freshness.markReviewed('pl', freshness.outdatedFields('pl'))
 ## Check the result
 
 In the blog's article editor, translate a field into another language with AI and save. Then change the same field in the default language and save again. The editor lists that language as outdated, and `freshness.outdatedFields()` returns the field.
-
-## Related
-
-- [Custom UI](/docs/dev/ai/custom-ui) runs your translate action from your own form button.
-- [Field suggestions](/docs/dev/ai/fields-and-editor) adds the no-code AI button to a single field.

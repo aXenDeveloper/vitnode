@@ -9,7 +9,46 @@ and after editing, or a screen in light and dark themes.
 
 ## Preview
 
-<Preview name="comparison" />
+<Playground
+  name="comparison"
+  type={{
+    mode: {
+      description: 'Drag the divider, or have it follow the pointer.',
+      type: 'drag | hover',
+      default: 'drag',
+    },
+    defaultPosition: {
+      description: 'Where the divider starts when uncontrolled, from 0 to 100.',
+      type: 'number',
+      default: '50',
+    },
+    position: {
+      description: 'Controlled position, from 0 to 100.',
+      type: 'number',
+    },
+    onPositionChange: {
+      description: 'Called with the new position as the user moves it.',
+      type: '(position: number) => void',
+    },
+    hint: {
+      description:
+        'Sweep the divider once when the slider first scrolls into view. Drag mode only.',
+      type: 'boolean',
+      default: 'true',
+    },
+    disabled: {
+      description:
+        'Locks the divider, removes it from the tab order and skips the hint.',
+      type: 'boolean',
+      default: 'false',
+    },
+    children: {
+      description:
+        'Two `ComparisonItem`s, optional `ComparisonLabel`s and a `ComparisonHandle`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -58,8 +97,6 @@ its side. Pass translated text to them, like any other UI string.
 
 ## Hover mode
 
-<Preview name="comparison-hover" />
-
 With `mode="hover"` the divider follows the pointer, no click needed. Fun for
 quick looks; stick with dragging for anything precise. Hover mode has no grip
 and no hint.
@@ -82,8 +119,6 @@ A new `position` from outside glides the divider there. `disabled` locks it in
 place.
 
 ## Custom handle
-
-<Preview name="comparison-handle" />
 
 Pass children to `ComparisonHandle` to draw your own grip. The divider line
 stays and still moves and bends with the slider.
@@ -113,43 +148,6 @@ import { ArrowsOutLineHorizontalIcon } from '@phosphor-icons/react/ssr'
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Comparison
-
-<TypeTable
-  type={{
-    mode: {
-      description: 'Drag the divider, or have it follow the pointer.',
-      type: '"drag" | "hover"',
-      default: '"drag"',
-    },
-    defaultPosition: {
-      description: 'Where the divider starts when uncontrolled, from 0 to 100.',
-      type: 'number',
-      default: '50',
-    },
-    position: {
-      description: 'Controlled position, from 0 to 100.',
-      type: 'number',
-    },
-    onPositionChange: {
-      description: 'Called with the new position as the user moves it.',
-      type: '(position: number) => void',
-    },
-    hint: {
-      description:
-        'Sweep the divider once when the slider first scrolls into view. Drag mode only.',
-      type: 'boolean',
-      default: 'true',
-    },
-    disabled: {
-      description:
-        'Locks the divider, removes it from the tab order and skips the hint.',
-      type: 'boolean',
-      default: 'false',
-    },
-  }}
-/>
 
 ### ComparisonItem and ComparisonLabel
 

@@ -1,0 +1,37 @@
+---
+title: Assign a role
+description: Give a member a second role or change their primary role in AdminCP.
+icon: UserCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import editRoles from './edit-roles.webp'
+
+Each member has one primary role. Add a secondary role to keep the current primary role and grant additional permissions.
+
+You need **View users list**, **Edit users** and a role you can assign. [Create Regular](/docs/guides/users/create-role) if it doesn't exist.
+
+<Steps>
+<Step>
+
+### Find the member
+
+Open **AdminCP → Core → Users → User List**. Search by email or username and choose **Edit profile**. On the **Roles** card, choose **Edit roles**.
+
+</Step>
+<Step>
+
+### Choose the role
+
+For a member whose primary role is **Member**, tick **Secondary** next to **Regular**. To replace **Member** instead, select **Primary** next to **Regular**.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={editRoles} alt="Edit roles with Member selected as primary and Regular checked as secondary" />
+
+Choose **Save roles**. Confirm your identity if prompted.
+
+</Step>
+</Steps>
+
+## Check the result
+
+The **Roles** card now lists **Member** and **Regular**. Both roles count toward staff permissions. If a role should expire, [give a temporary role](/docs/guides/users/temporary-roles) instead.

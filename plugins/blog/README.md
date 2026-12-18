@@ -64,4 +64,4 @@ Then create a category in **AdminCP → Blog → Categories**, publish an articl
 
 ## Documentation
 
-[Install the blog plugin](https://vitnode.com/docs/guides/blog)
+[Install the blog plugin](https://vitnode.com/docs/dev/plugins/blog)

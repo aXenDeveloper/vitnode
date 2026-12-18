@@ -1,19 +1,19 @@
 import {
+  TextAlignCenterIcon as AlignCenter,
+  TextAlignLeftIcon as AlignLeft,
+  TextAlignRightIcon as AlignRight,
   ArchiveIcon as Archive,
   ArrowLeftIcon as ArrowLeft,
   CalendarDotsIcon as CalendarClock,
   CaretDownIcon as ChevronDown,
   ClockIcon as Clock,
   FlagIcon as Flag,
-  MagnifyingGlassIcon as Search,
-  MagnifyingGlassMinusIcon as ZoomOut,
-  MagnifyingGlassPlusIcon as ZoomIn,
   MinusIcon as Minus,
   PlusIcon as Plus,
-  TextAlignCenterIcon as AlignCenter,
-  TextAlignLeftIcon as AlignLeft,
-  TextAlignRightIcon as AlignRight,
+  MagnifyingGlassIcon as Search,
   TrashIcon as Trash2,
+  MagnifyingGlassPlusIcon as ZoomIn,
+  MagnifyingGlassMinusIcon as ZoomOut,
 } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {

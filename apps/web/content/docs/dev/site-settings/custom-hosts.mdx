@@ -4,7 +4,12 @@ description: Wire AdminCP → System → General into a customized VitNode web a
 icon: Wrench
 ---
 
-New apps from `create-vitnode-app` already apply the settings saved in **AdminCP → System → General** on every page. Follow this guide if you changed `src/routes/__root.tsx` or `src/server.ts`, run the API on its own origin, or want the saved values in your own components.
+import { ImgDocs } from '@/components/fumadocs/img'
+import general from '../../guides/site/site-general.webp'
+
+New apps already use [the site name, branding and sharing settings](/docs/guides/site/identity). Follow these steps if you replaced the root route or server, or serve the API from a separate origin.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={general} alt="Site identity in AdminCP with browser tab and shared link previews" />
 
 ## Wire the web app
 
@@ -205,8 +210,3 @@ To react to a save on the server, listen to the [`site.settings.updated` event](
 1. Open `/site.webmanifest` on the web origin. It answers `200` with `content-type: application/manifest+json`.
 2. Change **Short name** in **AdminCP → System → General** and save.
 3. Reload the manifest. `short_name` shows the new value, and a public page's tab title ends with it.
-
-## Related
-
-- [Configuration](/docs/dev/configuration)
-- [Page cache](/docs/dev/cache/pages)

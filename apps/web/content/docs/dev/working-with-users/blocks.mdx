@@ -1,16 +1,15 @@
 ---
-title: Ignore and Block Members
-description: How VitNode members ignore or block each other, what core enforces on the server, and how a plugin collapses content from ignored members with IgnoredContent.
+title: Respect member blocks
+description: Collapse ignored content and filter notifications in a plugin.
 icon: Prohibit
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 
-import blockDialog from './blocks-dialog.webp'
 import blockedProfile from './blocks-blocked-profile.webp'
 import collapsedComment from './blocks-collapsed-comment.webp'
 
-Members can shut another member out at two levels. Core stores the choice, drops the notifications that member causes, and keeps them out of mentions. Content stays public: ignoring is a reading preference, not moderation, so a plugin only collapses what the member already chose not to see.
+Wrap posts in `IgnoredContent` to respect a viewer's [ignore and block preferences](/docs/guides/account/ignore-block). The posts stay public. Staff accounts are protected, and mandatory notifications still arrive.
 
 | Level      | What the member who acts gets                                                                                                             |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,18 +22,6 @@ Ignoring is private: the ignored member never finds out. Blocking shows only on 
   src={blockedProfile}
   alt="aXen's profile as seen by a member aXen blocked: name and avatar, then 'aXen blocked you' instead of the activity"
 />
-
-## Where members manage it
-
-- **Profile → ⋯ menu**: **Ignore** applies at once, and its toast offers **Undo**. **Block** first asks for confirmation in a dialog that says what the member can still do: see public posts, but no longer mention the member who blocked them. On a member already in the list, an **Ignored** or **Blocked** label sits beside the menu, which offers **Stop ignoring** or **Unblock** instead. Plugins can add their own items to this menu, see [Profile menu items](/docs/dev/working-with-users/profile-menu).
-- **Settings → Privacy → Ignored and blocked members**: the full list, with the level of each member and **Remove**. One member can ignore or block up to 1,000 members.
-
-<ImgDocs
-  src={blockDialog}
-  alt="The Block Priya Raman? dialog: they can still see public posts but can no longer mention you, with Cancel and Block buttons"
-/>
-
-Staff (anyone with an admin or moderator entry) can't be ignored or blocked, so moderators can always reach a member. Mandatory notifications, such as warnings and suspensions, are always delivered.
 
 ## What core enforces
 
@@ -127,9 +114,3 @@ const response = await fetcher({
 ```
 
 Each change emits `user.blocked` or `user.unblocked` with `{ userId, blockedUserId, level }`. Treat the payload as private: the blocked member must never see it.
-
-## Related
-
-- [Built-in events](/docs/dev/events/built-in-events#member-block-events)
-- [Mentions](/docs/dev/mentions)
-- [Profile menu items](/docs/dev/working-with-users/profile-menu)

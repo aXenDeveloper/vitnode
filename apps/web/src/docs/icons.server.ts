@@ -56,12 +56,15 @@ const treePathOf = (nodes: readonly Node[], url: string): Node[] | null => {
   return null
 }
 
-export const docsSectionTitle = (tree: Root, url: string) => {
+export const docsSection = (tree: Root, url: string) => {
   const [top] = treePathOf(tree.children, url) ?? []
 
-  return top?.type === 'folder' && top.root && typeof top.name === 'string'
-    ? top.name
-    : undefined
+  if (top?.type !== 'folder' || !top.root || typeof top.name !== 'string')
+    return null
+
+  // Older guides keep their /docs/dev URLs. Use the tab's own landing page.
+  const landing = top.index ?? top.children.find((node) => node.type === 'page')
+  return landing ? { title: top.name, url: landing.url } : null
 }
 
 // Both the serialized navigation and the icon nodes are build-time data.

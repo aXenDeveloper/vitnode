@@ -6,18 +6,25 @@ icon: Scroll
 
 ## Preview
 
-<Preview name="scroll-area" />
+<Playground
+  name="scroll-area"
+  type={{
+    className: {
+      description:
+        'Classes for the container. Give it a fixed height: everything taller scrolls.',
+      type: 'string',
+    },
+    children: {
+      description: 'The content to scroll.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
 import { ScrollArea } from '@vitnode/core/components/ui/scroll-area'
-```
-
-```tsx
-<ScrollArea className="h-72 w-56 rounded-lg border">
-  <ul className="flex flex-col divide-y p-4">...</ul>
-</ScrollArea>
 ```
 
 Give it a fixed height. Everything taller than that scrolls.

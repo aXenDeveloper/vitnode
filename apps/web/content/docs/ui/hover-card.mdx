@@ -6,7 +6,51 @@ icon: Cursor
 
 ## Preview
 
-<Preview name="hover-card" />
+<Playground
+  name="hover-card"
+  type={{
+    side: {
+      description:
+        'Preferred side of the trigger. Flips when there is no room.',
+      type: 'top | right | bottom | left | inline-start | inline-end',
+      default: 'bottom',
+    },
+    align: {
+      description: 'Alignment against the trigger.',
+      type: 'start | center | end',
+      default: 'center',
+    },
+    sideOffset: {
+      description: 'Gap from the trigger in pixels.',
+      type: 'number',
+      default: '4',
+    },
+    alignOffset: {
+      description: 'Shift along the alignment axis in pixels.',
+      type: 'number',
+      default: '0',
+    },
+    anchor: {
+      description: 'Element to position against instead of the trigger.',
+      type: 'Element | RefObject<Element> | VirtualElement',
+    },
+    delay: {
+      description: 'On `HoverCardTrigger`: milliseconds before the card opens.',
+      type: 'number',
+      default: '600',
+    },
+    closeDelay: {
+      description:
+        'On `HoverCardTrigger`: milliseconds before the card closes once the pointer leaves.',
+      type: 'number',
+      default: '300',
+    },
+    href: {
+      description: 'On `HoverCardTrigger`: where the link goes when clicked.',
+      type: 'string',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -18,15 +62,9 @@ import {
 } from '@vitnode/core/components/ui/hover-card'
 ```
 
-```tsx
-<HoverCard>
-  <HoverCardTrigger href="/profile/axendev">@axendev</HoverCardTrigger>
-  <HoverCardContent>Creator of VitNode.</HoverCardContent>
-</HoverCard>
-```
-
 `HoverCardTrigger` renders a real link, so give it an `href`. Clicking it goes
-there like any other link.
+there like any other link. The card is `w-64` by default, positioned like a
+[Popover](/docs/ui/popover).
 
 ## Inside text
 
@@ -48,12 +86,6 @@ Mentions and thread links in a post are the classic use. The card opens after
   everything in it must also live on the page the link opens.
 - Don't put buttons or forms in it. Use a [Popover](/docs/ui/popover) for
   anything interactive.
-
-## Props
-
-`HoverCardContent` takes `side` (default `bottom`), `align` (default
-`center`), `sideOffset` (default `4`), `alignOffset` (default `0`) and
-`anchor`, like a [Popover](/docs/ui/popover). It's `w-64` by default.
 
 ## API Reference
 

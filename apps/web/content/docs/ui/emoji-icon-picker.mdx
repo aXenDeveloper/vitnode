@@ -6,7 +6,44 @@ icon: Smiley
 
 ## Preview
 
-<Preview name="emoji-icon-picker-auto-form" />
+<Playground
+  name="emoji-icon-picker"
+  type={{
+    value: {
+      description: 'The current selection.',
+      type: 'EmojiIconValue | undefined',
+      default: 'undefined',
+    },
+    onChange: {
+      description:
+        'Called with the new selection, or `undefined` when cleared. Picking closes the popover.',
+      type: '(value: EmojiIconValue | undefined) => void',
+      required: true,
+    },
+    allow: {
+      description: 'Which tabs to offer. One kind shows that picker alone.',
+      type: "readonly ('emoji' | 'icon')[]",
+      default: "['emoji', 'icon']",
+    },
+    allowRemove: {
+      description: 'Shows a clear button once something is picked.',
+      type: 'boolean',
+      default: 'false',
+    },
+    placeholder: {
+      description: 'Trigger text while nothing is picked.',
+      type: 'string',
+      default: '"Pick an emoji or icon"',
+    },
+    disabled: {
+      description: 'Disables the trigger.',
+      type: 'boolean',
+    },
+  }}
+/>
+
+Other `button` props go to the trigger. `AutoFormEmojiIcon` takes the same props
+except `value` and `onChange`.
 
 ## Usage
 
@@ -15,6 +52,8 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 <Tabs items={['Auto Form', 'Standalone']}>
 
   <Tab value="Auto Form">
+
+<Preview name="emoji-icon-picker-auto-form" />
 
 The field stores the serialized string, so a plain `z.string()` does the job.
 
@@ -46,15 +85,9 @@ const formSchema = z.object({
 
   <Tab value="Standalone">
 
-<Preview name="emoji-icon-picker-standalone" />
-
-```tsx
+```ts
 import { EmojiIconPicker } from '@vitnode/core/components/ui/emoji-icon-picker'
 import type { EmojiIconValue } from '@vitnode/core/lib/emoji-icon'
-
-const [icon, setIcon] = useState<EmojiIconValue | undefined>()
-
-<EmojiIconPicker allowRemove onChange={setIcon} value={icon} />
 ```
 
   </Tab>
@@ -156,42 +189,6 @@ prefix shows before the role name and before every member's name wherever
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### EmojiIconPicker
-
-<TypeTable
-  type={{
-    value: {
-      description: 'The current selection.',
-      type: 'EmojiIconValue | undefined',
-      default: 'undefined',
-    },
-    onChange: {
-      description:
-        'Called with the new selection, or `undefined` when cleared. Picking closes the popover.',
-      type: '(value: EmojiIconValue | undefined) => void',
-      required: true,
-    },
-    allow: {
-      description: 'Which tabs to offer. One kind shows that picker alone.',
-      type: "readonly ('emoji' | 'icon')[]",
-      default: "['emoji', 'icon']",
-    },
-    allowRemove: {
-      description: 'Shows a clear button once something is picked.',
-      type: 'boolean',
-      default: 'false',
-    },
-    placeholder: {
-      description: 'Trigger text while nothing is picked.',
-      type: 'string',
-      default: '"Pick an emoji or icon"',
-    },
-  }}
-/>
-
-Other `button` props go to the trigger. `AutoFormEmojiIcon` takes the same props
-except `value` and `onChange`.
 
 ### EmojiPicker and IconPicker
 

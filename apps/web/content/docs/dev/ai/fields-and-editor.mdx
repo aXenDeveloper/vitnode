@@ -4,6 +4,9 @@ description: Add an AI suggestion button to a Content Engine text field in the V
 icon: Textbox
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './ai-role-access.webp'
+
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 Give a Content Engine `text` or `textarea` field an `ai` option and the AdminCP form shows an **AI** button next to it. The button runs a registered [AI action](/docs/dev/ai/actions) with other fields of the item as input, shows the suggestion for review, and writes nothing until the editor accepts it. You write no route, no button and no form code.
@@ -142,11 +145,13 @@ excerpt: field.textarea({
 
 ### Give editors access
 
-A root role can use the button right away. Any other editor's role needs the action's permission and an AI points allowance. Open **Users → Roles**, edit the role and use its **Artificial intelligence (AI)** tab. With `defaultGranted: true` the permission is on until a role says otherwise, but the default monthly points are `0`. See [AI access](/docs/dev/ai/admin#ai-access).
+A root role can use the button right away. Any other editor's role needs the action's permission and an AI points allowance. Open **Users → Roles**, edit the role and use its **AI** section. With `defaultGranted: true` the permission is on until a role says otherwise, but the default monthly points are `0`. See [AI access](/docs/dev/ai/admin#ai-access).
 
 </Step>
 
 </Steps>
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="AI actions available to a role in the permission editor" />
 
 ## Check the result
 
@@ -196,23 +201,3 @@ The **AI** button appears only when this admin may start the action. That means 
 - **At boot**, VitNode throws if no installed plugin registers the action, or the action is system-only (`actors: ["system"]`).
 
 The input shape is not checked at boot. A mismatch between `sourceFields` and `inputSchema` shows up as `AI_INVALID_INPUT` on the first click.
-
-## Related
-
-<Cards>
-  <Card
-    title="Custom UI"
-    description="Run any AI action from your own AdminCP component"
-    href="/docs/dev/ai/custom-ui"
-  />
-  <Card
-    title="Quick Ask"
-    description="The AI popover next to the cursor in the rich text editor"
-    href="/docs/dev/ai/quick-ask"
-  />
-  <Card
-    title="Translations"
-    description="Keep rich-text structure and track outdated translations"
-    href="/docs/dev/ai/translations"
-  />
-</Cards>

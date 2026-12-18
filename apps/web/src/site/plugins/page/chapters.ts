@@ -6,11 +6,11 @@ import type { PluginSlug } from '../slugs'
 export const pluginChapters: Record<PluginSlug, StoryChapters> = {
   forum: [
     {
-      guide: '/docs/guides/forum#comments',
+      guide: '/docs/guides/forum/topics#comments',
       film: 'members-0',
     },
     {
-      guide: '/docs/guides/forum#sort-the-feed',
+      guide: '/docs/guides/forum/topics#sort-the-feed',
       screen: 'forumFeed',
     },
     {
@@ -19,7 +19,7 @@ export const pluginChapters: Record<PluginSlug, StoryChapters> = {
       inset: 'vip',
     },
     {
-      guide: '/docs/guides/forum#grant-moderators-a-forum',
+      guide: '/docs/guides/forum/moderation#grant-moderators-a-forum',
       screen: 'forumTopic',
       inset: 'scope',
     },
@@ -30,7 +30,7 @@ export const pluginChapters: Record<PluginSlug, StoryChapters> = {
   ],
   blog: [
     {
-      guide: '/docs/guides/blog#use-ai-helpers',
+      guide: '/docs/guides/blog/translations#use-ai-helpers',
       film: 'ai-0',
     },
     {
@@ -48,7 +48,7 @@ export const pluginChapters: Record<PluginSlug, StoryChapters> = {
       inset: 'bell',
     },
     {
-      guide: '/docs/guides/blog#translate-an-article',
+      guide: '/docs/guides/blog/translations#translate-an-article',
       film: 'help-center-1',
     },
   ],

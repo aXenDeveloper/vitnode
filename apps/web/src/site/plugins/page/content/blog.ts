@@ -111,7 +111,7 @@ export const blogPage = (t: Translator): PluginPageContent => {
       text: t('add.text'),
       title: marked(t, 'add.title'),
     },
-    guide: 'guides/blog',
+    guide: 'dev/plugins/blog',
     hero: {
       installLabel: t('hero.install'),
       lead: t('hero.lead'),

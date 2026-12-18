@@ -1,20 +1,18 @@
 ---
 title: Enable reports
-description: Where to turn on reporting for VitNode content and for your own plugin's items, and what the moderators need next.
+description: Register a report target and check that moderators can see the report.
 icon: Flag
 ---
 
-Readers report content with a **Report** button, and every report lands in the moderators' queue. How you turn it on depends on what is being reported:
+import { ImgDocs } from '@/components/fumadocs/img'
+import queue from './moderation-modcp-queue.webp'
 
-| What readers report                         | Guide                                                                                   |
-| ------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Records of a Content Engine content type    | [Reports](/docs/content-engine/reports): the `reports` option and `ReportButton` |
-| Anything else your plugin stores            | [Custom report targets](/docs/dev/moderation/reference#custom-report-targets) with `defineReportTarget` |
+For a [Content Engine record](/docs/content-engine/reports), set `reports: true` in the content type definition and render `ReportButton`. For records in your own table, register a [custom target](/docs/dev/moderation/reference#custom-report-targets) with `defineReportTarget`.
 
-For a content type, the switch is one line, `reports: true` on its definition. The Reports guide then adds the button and follows a report to the ModCP. Turning reports on grants nothing by itself, so nobody sees a report until a moderator holds `can_view_reports`.
+## Check access
 
-Then set up the people who handle the reports:
+[Grant a moderator](/docs/dev/moderation/configure-moderators) `can_view_reports` for the target. Add `can_manage_reports` to let them claim and resolve reports.
 
-1. [Manage report reasons](/docs/dev/moderation/manage-report-reasons) to choose what readers can pick.
-2. [Configure moderators](/docs/dev/moderation/configure-moderators) to give someone `can_view_reports` and `can_manage_reports`.
-3. [Process reports](/docs/dev/moderation/process-reports) to work the queue in the ModCP.
+On a test site, report a published record using a [report reason](/docs/dev/moderation/manage-report-reasons). Sign in as the moderator and check **Moderator CP → Reports → New** for a card with the record title.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={queue} alt="Reported comments in the New column of the moderation queue" />

@@ -301,9 +301,3 @@ Fixed the bug behind a pile of failed tasks? Clear them without waiting a month.
 Either way the tasks are deleted for good, whatever their age, and pending or running tasks stay put. The button needs the `queue → can_clean` staff permission (on top of `queue → can_view`). Each clean-up records a **Cleaned up the queue** entry in the [Activity Logs](/docs/dev/audit-logs) with how many tasks went, and emits [`queue.cleaned`](/docs/dev/events/built-in-events#queue-events).
 
 Every option, type and error is listed in the [queue reference](/docs/dev/advanced/queue-reference).
-
-## Related
-
-- [Change a task payload](/docs/dev/advanced/queue-typed-payloads): evolve a task's schema without breaking queued rows.
-- [Cron](/docs/dev/cron): recurring jobs, and the adapters that run the queue.
-- [Events](/docs/dev/events): react to something that happened, inside the request.

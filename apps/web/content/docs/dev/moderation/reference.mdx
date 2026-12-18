@@ -4,6 +4,9 @@ description: "Reference for VitNode moderation: the reports option, scope famili
 icon: BookOpen
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './moderation-modcp-report.webp'
+
 Exact names, types and behavior of the moderation APIs. For step-by-step guides, start at [Moderation](/docs/dev/moderation).
 
 ## `reports` on a content type
@@ -145,6 +148,8 @@ The dialog has three screens: pick a reason, add details, and **Report sent**. P
 | `done`        | Resolving with `no_violation`, `action_taken` or `duplicate` |
 
 A report stores its reason's `code`. Admins manage the reasons in [Report reasons](/docs/dev/moderation/manage-report-reasons); the four starter codes are `spam`, `abusive`, `rule_violation` and `other`, and only a reason with `requiresDetails` needs details. Every change except a note needs `expectedVersion`. A stale version answers `409` with `{ error: "conflict", current }`, and taking a report someone else holds answers `409 already_claimed`.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Report detail showing a stored snapshot and its current status" />
 
 ## ModCP API routes
 

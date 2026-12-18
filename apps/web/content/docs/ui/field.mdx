@@ -6,7 +6,29 @@ icon: ListChecks
 
 ## Preview
 
-<Preview name="field" />
+<Playground
+  name="field"
+  type={{
+    orientation: {
+      description: "`responsive` follows the parent `FieldGroup`'s width.",
+      type: 'vertical | horizontal | responsive',
+      default: 'vertical',
+    },
+    'data-invalid': {
+      description: 'Colors the field as an error.',
+      type: 'boolean',
+    },
+    'data-disabled': {
+      description: 'Fades the field and its label.',
+      type: 'boolean',
+    },
+    children: {
+      description:
+        'The control with its `FieldLabel`, `FieldDescription` and `FieldError`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -72,8 +94,6 @@ The markup order decides the side: control first puts it on the left.
 
 ### Responsive
 
-<Preview name="field-responsive" />
-
 `responsive` stacks on narrow screens and goes side by side once its
 `FieldGroup` is wide enough. It's a container query, so it follows the group's
 width, not the window's.
@@ -91,6 +111,8 @@ width, not the window's.
 ```
 
 ## Fieldset and legend
+
+<Preview name="field" />
 
 Screen readers read the legend before each field inside, so "Mentions" becomes
 "Notifications, Mentions". Free context, zero extra pixels.
@@ -223,19 +245,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
-    'Field.orientation': {
-      description: "`responsive` follows the parent `FieldGroup`'s width.",
-      type: 'vertical | horizontal | responsive',
-      default: 'vertical',
-    },
-    'Field.data-invalid': {
-      description: 'Colors the field as an error.',
-      type: 'boolean',
-    },
-    'Field.data-disabled': {
-      description: 'Fades the field and its label.',
-      type: 'boolean',
-    },
     'FieldLegend.variant': {
       description: 'Section-sized or label-sized legend.',
       type: 'legend | label',

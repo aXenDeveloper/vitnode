@@ -224,9 +224,3 @@ Signed out, the page shows the saved widgets and no menu entry, and no editor co
 ## Core does this too
 
 Core's account settings page, `/settings`, is an editable page with two zones, `header` and `footer`, that ship empty and accept every installed widget, up to ten each. It is built exactly like this guide, with `loadPageWidgets` in its loader and `PageWidgetsZone` for both zones, and is edited with the moderator permission **Rearrange widgets on core's pages**.
-
-## Related
-
-- [Custom loader](/docs/dev/widgets/custom-loader): load and save the layout yourself, with `EditablePage`, when `PageWidgets` does not fit.
-- [Saving layouts](/docs/dev/widgets/saving-layouts): the two routes, storage, limits, refusals and what happens when two moderators save.
-- [Restrict widgets](/docs/dev/widgets/restrict-widgets): what each zone accepts, and narrowing it at the call site.

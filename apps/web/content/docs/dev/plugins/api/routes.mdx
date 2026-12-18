@@ -1,18 +1,17 @@
 ---
 title: API routes
-description: Add a route with a validated path parameter to the site-notes VitNode plugin, answer 404 for a missing note, and see how invalid input is refused.
+description: Validate a note ID and return 200, 400 or 404 from a plugin route.
 icon: Path
 ---
 
-Each route declares its inputs and outputs with Zod, and VitNode validates the request before your handler runs. In this lesson you add `GET /api/site-notes/notes/{id}`, which returns one note, refuses an id that is not a positive number, and answers `404` when no note has that id.
+import { ImgDocs } from '@/components/fumadocs/img'
+import notes from '../page-notes-list.webp'
 
-<Callout type="idea" title="Prefer to generate it?">
-  `pnpm vitnode g route notes/show --id-type number` scaffolds a starter for this route (sample data, no `404` handling yet) and registers it. See [Generate an endpoint](/docs/dev/plugins/api/generate-route).
-</Callout>
+Add `GET /api/site-notes/notes/{id}` to the [notes module](/docs/dev/plugins/api/modules). Use the same sample data as the list. The second record is **Office closed on Friday**.
 
-## Before you begin
+<ImgDocs withoutBackground className="*:max-w-full" src={notes} alt="The notes list containing the second sample record, Office closed on Friday" />
 
-- The `notes` module from [API modules](/docs/dev/plugins/api/modules), still returning the sample notes in `lib/sample-notes.ts`.
+The [route generator](/docs/dev/plugins/api/generate-route) can scaffold a handler. The example below also handles missing notes.
 
 <Steps>
 

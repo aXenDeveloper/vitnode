@@ -148,9 +148,3 @@ Open a member's profile at `/users/{nameCode}`. A tab bar with **Timeline** and 
 | `visible`  | `(props) => boolean`                    | No       | Always  | Return `false` to hide the tab on a profile, such as `({ isOwner }) => isOwner` for an owner-only tab. Keep it synchronous.                                          |
 
 `buildPlugin` throws when a plugin lists a tab id twice, uses `timeline`, or uses characters outside lowercase letters, digits and dashes. A tab whose component throws renders nothing instead of breaking the profile.
-
-## Related
-
-- [Profile blocks](/docs/dev/working-with-users/profile-blocks)
-- [Profile menu items](/docs/dev/working-with-users/profile-menu)
-- [Translations](/docs/dev/i18n)

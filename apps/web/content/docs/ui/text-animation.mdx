@@ -10,7 +10,65 @@ Cascade animate a label when its value changes.
 
 ## Preview
 
-<Preview name="text-animation" />
+<Playground
+  name="text-animation"
+  type={{
+    text: {
+      description: 'Text to reveal. An array puts each string on its own line.',
+      type: 'string | string[]',
+      required: true,
+    },
+    as: {
+      description: 'Element rendered as the root.',
+      type: 'ElementType',
+      default: 'span',
+    },
+    split: {
+      description: 'Animate word by word or letter by letter.',
+      type: 'word | char',
+      default: 'word',
+    },
+    stagger: {
+      description: 'Delay between words or letters, in seconds.',
+      type: 'number',
+      default: '0.09',
+    },
+    delay: {
+      description: 'Delay before the first word or letter, in seconds.',
+      type: 'number',
+      default: '0',
+    },
+    blur: {
+      description: 'Starting blur of each word or letter, in pixels.',
+      type: 'number',
+      default: '12',
+    },
+    yOffset: {
+      description: 'How far below each word or letter starts.',
+      type: 'string | number',
+      default: '40%',
+    },
+    spring: {
+      description: 'Overrides the rise spring.',
+      type: '{ stiffness?, damping?, mass? }',
+      default: '{ stiffness: 140, damping: 26, mass: 1.2 }',
+    },
+    startOnView: {
+      description: 'Wait until the text scrolls into view before playing.',
+      type: 'boolean',
+      default: 'false',
+    },
+    once: {
+      description:
+        'With `startOnView`, play only on the first scroll into view.',
+      type: 'boolean',
+      default: 'true',
+    },
+    className: { description: 'Classes on the root element.', type: 'string' },
+  }}
+/>
+
+The playground shows `TextReveal`. The other three components are below.
 
 ## Usage
 
@@ -49,8 +107,6 @@ It plays once on mount. Change its `key` to replay it, or set `startOnView` to
 wait until the text scrolls into view.
 
 ### Letter by letter
-
-<Preview name="text-animation-letters" />
 
 Set `split="char"` for a short title. Lower `stagger`, because every letter
 waits for the one before it.
@@ -130,65 +186,6 @@ It plays the same motion as [Action Swap](/docs/ui/action-swap) with
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### TextReveal
-
-<TypeTable
-  type={{
-    text: {
-      description: 'Text to reveal. An array puts each string on its own line.',
-      type: 'string | string[]',
-      required: true,
-    },
-    as: {
-      description: 'Element rendered as the root.',
-      type: 'ElementType',
-      default: "'span'",
-    },
-    split: {
-      description: 'Animate word by word or letter by letter.',
-      type: "'word' | 'char'",
-      default: "'word'",
-    },
-    stagger: {
-      description: 'Delay between words or letters, in seconds.',
-      type: 'number',
-      default: '0.09',
-    },
-    delay: {
-      description: 'Delay before the first word or letter, in seconds.',
-      type: 'number',
-      default: '0',
-    },
-    blur: {
-      description: 'Starting blur of each word or letter, in pixels.',
-      type: 'number',
-      default: '12',
-    },
-    yOffset: {
-      description: 'How far below each word or letter starts.',
-      type: 'string | number',
-      default: "'40%'",
-    },
-    spring: {
-      description: 'Overrides the rise spring.',
-      type: '{ stiffness?, damping?, mass? }',
-      default: '{ stiffness: 140, damping: 26, mass: 1.2 }',
-    },
-    startOnView: {
-      description: 'Wait until the text scrolls into view before playing.',
-      type: 'boolean',
-      default: 'false',
-    },
-    once: {
-      description:
-        'With `startOnView`, play only on the first scroll into view.',
-      type: 'boolean',
-      default: 'true',
-    },
-    className: { description: 'Classes on the root element.', type: 'string' },
-  }}
-/>
 
 ### TextSweep
 

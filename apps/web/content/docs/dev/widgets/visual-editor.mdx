@@ -1,55 +1,35 @@
 ---
-title: Visual editor
-description: "Arrange widgets on a VitNode page in the browser: open the visual editor from the user menu, add, move and edit widgets, preview and save."
+title: Arrange page widgets
+description: Add, move and edit widgets on a public page, then preview and save the layout.
 icon: CursorClick
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import editMode from "./visual-editor-edit-mode.webp";
 
-The visual editor lets a moderator rearrange a page's widgets on the page itself. They open **Edit widgets** from the user menu, the page grows outlines around its [content zones](/docs/dev/widgets/content-zones) and a sidebar slides in, and they drag, edit and save without leaving the page.
-
-```text
-public page  →  Edit widgets  →  the same page, editable  →  Save  →  public page
-```
-
-<ImgDocs
-  withoutBackground
-  className="*:max-w-full"
-  src={editMode}
-  alt="The newsroom zones page in edit mode: dashed outlines labelled Before profile and Sidebar, a selected Callout widget with Edit and Remove actions, an Add widget button in the sidebar zone, and the Callout's Body, Title and Tone fields in the editor sidebar above the Finish editing and Save buttons"
-/>
-
-## Before you begin
-
-- **A page with editing turned on.** An [editable page](/docs/dev/widgets/editable-pages) gets the editor, storage and saving from core; that is the usual way. A page that stores widgets somewhere else uses a [custom editor host](/docs/dev/widgets/custom-editor-host).
-- **The page's moderator permission.** An editable page names it, such as **Widgets → Edit page widgets** for the newsroom plugin. Administrators with full access hold it already.
-
-To try everything below, open `/newsroom/zones` from the newsroom plugin, signed in as an administrator.
-
 ## Open the editor
 
-Open the user menu in the header and choose **Edit widgets**. The entry only appears on a page you can edit.
+Sign in on the public site and open the page you want to change. In your account menu, choose **Edit widgets**. If the option is missing, check that the page supports editing and your moderator role has permission for that page.
 
-The whole site moves over to make room for the **Widgets** sidebar, and every zone gets a dashed outline with its name. An empty zone, which renders nothing for visitors, shows **Drag and drop widgets here** and an **Add widget** button.
-
-Nothing on the page restarts. A half-filled form or a playing video around the zones keeps its state. A link with `?edit=true` can ask for edit mode on arrival, but it never grants it.
+For example, **Edit blog page widgets** lets you change the layout shared by all blog articles.
 
 ## Add a widget
 
-The **Widgets** sidebar lists every widget the page's zones accept, grouped by plugin, with a search field on top.
+Select **Add widget** in a dashed area. Pick a widget in the sidebar or drag one onto the page. A blue line marks the drop position. A red area cannot accept that widget.
 
-- **Click** a widget to add it to the targeted zone, or to the first zone that accepts it.
-- **Drag** it onto the page. A blue line shows exactly where it will land.
-- **Add widget** on a zone targets that zone. The sidebar says _Adding to …_ and lists only what that zone accepts.
+To put widgets side by side, add **Layout → Area** and choose up to four columns. Areas cannot contain other areas.
 
-The new widget is selected and its fields open in the sidebar, ready to fill in. The **Layout** section adds an **Area**, which places widgets side by side in up to four columns; see [Layout areas](/docs/dev/widgets/layout-areas).
+## Edit a widget
+
+Select a widget to open **Properties**. For example, choose **Callout** and change **Title**, **Body** or **Tone**. The page updates as you type. If the widget has a **Variant** picker, switch styles without losing the text.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editMode} alt="Selected Callout beside the Sidebar area, with Body, Title and Tone in the editor" />
+
+Use **Duplicate** to make a copy or **Remove** to delete it. **Back to widgets** returns to the list.
 
 ## Move a widget
 
-Drag a widget by any part of it. Drop it above or below another widget, into another zone, or onto an empty zone. A zone that does not accept the widget turns red and refuses it; nothing moves.
-
-Everything works from the keyboard too:
+Drag the widget to a new position. On a touchscreen, press and hold first.
 
 | Key | What it does |
 | --- | --- |
@@ -59,50 +39,16 @@ Everything works from the keyboard too:
 | <kbd>↑</kbd> <kbd>↓</kbd> | Moves it through the positions of its zone and into the next zone. |
 | <kbd>Esc</kbd> | Puts it back where it started. |
 
-Screen readers hear each step with the widget's name and the zone, such as _Callout was dropped into the after-profile zone, position 1 of 2._ On a touchscreen, press and hold a widget to pick it up.
-
-## Edit a widget
-
-Click a widget to select it. Its **Edit** and **Remove** actions appear on the widget, and its fields open in the sidebar under **Properties**, with **Duplicate** and **Remove**. The widget on the page changes as you type, so the page is the preview.
-
-A widget with [variants](/docs/dev/widgets/block-variants) shows a **Variant** picker above its fields. Changing it changes the look and keeps the content.
-
-**Back to widgets** at the top of the sidebar returns to the list and clears the selection.
-
 ## Preview, save and finish
 
-The sidebar footer shows the page's state (**Saved**, **Unsaved changes**, **Saving…**, **Save failed**) and these buttons:
+Choose **Preview** to try links and buttons. Choose **Back to editing** to make changes.
 
-| Button | What it does |
-| --- | --- |
-| **Preview** | Hides outlines and handles, so links and buttons inside widgets work. **Back to editing** returns. |
-| **Discard changes** | Puts every zone back to how the page loaded. |
-| **Save** | Stores the changes and stays in edit mode. A **Page saved** toast confirms it. |
-| **Finish editing** | Leaves edit mode. With unsaved changes it asks first: **Save and finish**, **Leave without saving** or **Keep editing**. |
-
-The browser asks the same question when you navigate away with unsaved changes. If somebody else saved the same zone since you opened the editor, the server refuses the save with **Somebody else saved this page first**, and your changes stay in the editor. Two people editing different zones of one page both succeed.
+**Save** publishes the layout immediately. Wait for **Page saved** and choose **Finish editing**. To undo unsaved edits, choose **Discard changes**.
 
 ## When the editor refuses to save
 
-- **A zone holds content the editor cannot read**, such as an entry without a widget type. The zone says _This zone holds content the editor cannot read_ and **Save** is disabled. Choose **Remove invalid entry** for each one. The editor never drops content silently.
-- **A widget's stored data no longer matches its fields**, for example after a plugin update. The widget shows _Widget data needs fixing_. You can move or remove it, but not edit it.
-- **A zone leaves the page while you edit**, for example behind a tab. It leaves the editor too, and the footer names it if it had unsaved changes.
-
-## What the editor does not do
-
-- No areas inside areas, and no widgets that contain zones.
-- No drafts or revisions. **Save** writes the live layout.
-- No per-breakpoint layouts. Widgets are responsive on their own.
-- No images, files, relations or rich text in widget fields yet.
-- No live collaboration, so nobody sees anybody else editing.
-- No dimming of the parts of the page that cannot be edited.
-
-## Visitors never download it
-
-The editor's code loads on the first click of **Edit widgets**, never before. A visitor who only reads the page downloads none of it; a test in `@vitnode/core` fails the build if the editor ever reaches the public bundle.
-
-## Related
-
-- [Editable pages](/docs/dev/widgets/editable-pages): make a page editable, with storage and permissions from core.
-- [Custom editor host](/docs/dev/widgets/custom-editor-host): edit widgets stored anywhere else, with your own save route.
-- [Content zones](/docs/dev/widgets/content-zones): where widgets render on a page.
+| Message | What to do |
+| --- | --- |
+| **Somebody else saved this page first** | Copy your edits before reloading the latest layout. |
+| **This zone holds content the editor cannot read** | Review each affected item before choosing **Remove invalid entry**. |
+| **Widget data needs fixing** | Ask a developer to check the widget fields. You can still move or remove the widget. |

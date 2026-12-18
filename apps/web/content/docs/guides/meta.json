@@ -1,16 +1,18 @@
 {
   "title": "Guides",
-  "description": "End-to-end walkthroughs that build a real feature on VitNode, one ordered step at a time.",
+  "description": "Manage a site, moderate discussions, publish articles and set up your account.",
   "icon": "BookOpenText",
   "root": true,
   "pages": [
     "index",
-    "first-plugin",
-    "---Run your site---",
-    "legal-documents",
-    "---Plugins by VitNode---",
+    "users",
+    "moderation",
+    "site",
+    "---Plugins---",
     "blog",
     "forum",
+    "---Member settings---",
+    "account",
     "..."
   ]
 }

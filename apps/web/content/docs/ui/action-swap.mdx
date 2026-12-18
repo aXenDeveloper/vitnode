@@ -10,7 +10,52 @@ arrive in the same spot, and the button's width glides instead of jumping.
 
 ## Preview
 
-<Preview name="action-swap" />
+<Playground
+  name="action-swap"
+  type={{
+    items: {
+      description:
+        'The states the button steps through: `{ id, label, icon?, ariaLabel? }`.',
+      type: 'ActionSwapItem[]',
+      required: true,
+    },
+    animation: {
+      description: 'How the icon and label swap.',
+      type: 'blur | roll | cascade | morph',
+      default: 'blur',
+    },
+    variant: {
+      description: 'Button variant.',
+      type: 'default | outline | secondary | ghost | destructive | success | warning | link',
+      default: 'default',
+    },
+    size: {
+      description: 'Button size. Icon sizes show only the icon.',
+      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
+      default: 'default',
+    },
+    cycle: {
+      description:
+        'Advance to the next item on each press, wrapping at the end.',
+      type: 'boolean',
+      default: 'true',
+    },
+    value: {
+      description: 'The active item id, for controlled use.',
+      type: 'string',
+    },
+    defaultValue: {
+      description: 'The first active item id when uncontrolled.',
+      type: 'string',
+      default: 'items[0].id',
+    },
+    onValueChange: {
+      description:
+        'Called with the next item when a press advances the button.',
+      type: '(value: string, item: ActionSwapItem) => void',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -106,8 +151,6 @@ press yourself. `event.preventDefault()` in your `onClick` also skips the step.
 
 ## Animations
 
-<Preview name="action-swap-animations" />
-
 | Animation | Use it for                                                                      |
 | --------- | ------------------------------------------------------------------------------- |
 | `blur`    | The default. Most toggles: follow, pin, publish, show/hide.                     |
@@ -161,54 +204,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       default: "'blur'",
     },
     className: { description: 'Classes on the wrapper.', type: 'string' },
-  }}
-/>
-
-### ActionSwapButton
-
-<TypeTable
-  type={{
-    items: {
-      description:
-        'The states the button steps through: `{ id, label, icon?, ariaLabel? }`.',
-      type: 'ActionSwapItem[]',
-      required: true,
-    },
-    value: {
-      description: 'The active item id, for controlled use.',
-      type: 'string',
-    },
-    defaultValue: {
-      description: 'The first active item id when uncontrolled.',
-      type: 'string',
-      default: 'items[0].id',
-    },
-    onValueChange: {
-      description:
-        'Called with the next item when a press advances the button.',
-      type: '(value: string, item: ActionSwapItem) => void',
-    },
-    cycle: {
-      description:
-        'Advance to the next item on each press, wrapping at the end.',
-      type: 'boolean',
-      default: 'true',
-    },
-    animation: {
-      description: 'How the icon and label swap.',
-      type: "'blur' | 'roll' | 'cascade' | 'morph'",
-      default: "'blur'",
-    },
-    variant: {
-      description: 'Button variant.',
-      type: 'default | outline | secondary | ghost | destructive | success | warning | link',
-      default: 'default',
-    },
-    size: {
-      description: 'Button size. Icon sizes show only the icon.',
-      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
-      default: 'default',
-    },
   }}
 />
 

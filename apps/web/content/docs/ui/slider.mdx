@@ -6,7 +6,51 @@ icon: SlidersHorizontal
 
 ## Preview
 
-<Preview name="slider" />
+<Playground
+  name="slider"
+  type={{
+    defaultValue: {
+      description:
+        'The starting value when uncontrolled. Pass an array for one thumb per entry.',
+      type: 'number | number[]',
+    },
+    showValue: {
+      description:
+        "Shows each thumb's value in a bubble while it's hovered, focused with the keyboard or dragged.",
+      type: 'boolean',
+      default: '`false`, `true` in AutoFormSlider',
+    },
+    format: {
+      description: 'Formats the bubble and the announced value.',
+      type: 'Intl.NumberFormatOptions',
+    },
+    orientation: {
+      description: 'Direction of the track.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    min: {
+      description: 'Lowest value.',
+      type: 'number',
+      default: '0',
+    },
+    max: {
+      description: 'Highest value.',
+      type: 'number',
+      default: '100',
+    },
+    step: {
+      description: 'Snaps the value to multiples of this amount.',
+      type: 'number',
+      default: '1',
+    },
+    disabled: {
+      description: 'Dims the slider and ignores input.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -61,10 +105,6 @@ to it, and shows the value bubble by default. Turn the bubble off with
 import { Slider } from '@vitnode/core/components/ui/slider'
 ```
 
-```tsx
-<Slider aria-label="Volume" defaultValue={40} showValue />
-```
-
 Name every slider. Use `aria-label`, or point `aria-labelledby` at a visible
 label. The name reaches each thumb's range input, which is what screen readers
 announce.
@@ -107,8 +147,6 @@ readers announce. `minStepsBetweenValues` stops the thumbs from crossing.
 
 ## States
 
-<Preview name="slider-states" />
-
 - `step` snaps the value. Combine it with `min` and `max` for small scales,
   like a 1–5 rating.
 - `disabled` dims the slider and ignores input.
@@ -145,12 +183,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
-    showValue: {
-      description:
-        "Shows each thumb's value in a bubble while it's hovered, focused with the keyboard or dragged.",
-      type: 'boolean',
-      default: '`false`, `true` in AutoFormSlider',
-    },
     label: {
       description:
         'AutoFormSlider only. Shown above the slider and used as its name.',
@@ -159,25 +191,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     description: {
       description: 'AutoFormSlider only. Shown below the slider.',
       type: 'ReactNode',
-    },
-    format: {
-      description: 'Formats the bubble and the announced value.',
-      type: 'Intl.NumberFormatOptions',
-    },
-    orientation: {
-      description: 'Direction of the track.',
-      type: '"horizontal" | "vertical"',
-      default: '"horizontal"',
-    },
-    min: {
-      description: 'Lowest value.',
-      type: 'number',
-      default: '0',
-    },
-    max: {
-      description: 'Highest value.',
-      type: 'number',
-      default: '100',
     },
   }}
 />

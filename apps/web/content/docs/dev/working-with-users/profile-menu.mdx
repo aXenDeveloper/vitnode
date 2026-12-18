@@ -4,9 +4,14 @@ description: Add your plugin's own items to the "⋯" menu on member profiles, n
 icon: DotsThree
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './profile-more.webp'
+
 A plugin can add items to the **⋯** menu beside a member's name on their profile. Your items appear above **Ignore** and **Block**, separated by a line. The menu shows only to a signed-in member looking at someone else's profile.
 
 This guide adds a **Report** item for a plugin called `@acme/reports`. It opens a dialog that asks for a reason.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="The default profile menu before adding the Report action" />
 
 ## Add a Report item
 
@@ -160,10 +165,3 @@ Give each item exactly one of `href`, `onSelect` or `dialog`.
 | `visible`  | `(context) => boolean`                  | No       | Always      | Return `false` to hide the item on a profile. Called while the menu renders: keep it synchronous. |
 
 `context` is a `ProfileMenuContext`: `user` (`id`, `name`, `nameCode`) is the profile's member and `viewerId` is the signed-in member.
-
-## Related
-
-- [Profile tabs](/docs/dev/working-with-users/profile-tabs)
-- [Ignore and block members](/docs/dev/working-with-users/blocks)
-- [Header buttons](/docs/dev/header-buttons)
-- [Translations](/docs/dev/i18n)

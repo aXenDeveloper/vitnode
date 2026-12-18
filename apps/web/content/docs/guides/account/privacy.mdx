@@ -1,0 +1,38 @@
+---
+title: Manage privacy and account data
+description: Hide your online status, download a copy of your data or cancel an account deletion.
+icon: EyeSlash
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import online from '../../dev/working-with-users/presence-browse-anonymously.webp'
+import data from '../../dev/working-with-users/account-deletion-settings.webp'
+import locked from '../../dev/working-with-users/presence-browse-anonymously-locked.webp'
+
+Open **Settings → Privacy & data** on the public site.
+
+## Hide your online status
+
+Under **Online status**, turn on **Browse anonymously**. Other members see **Activity hidden** instead of your status and last activity. Staff with permission can still see both.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={online} alt="Online status with Browse anonymously switched off" />
+
+If a role controls this setting, the switch is locked. Focus it to see why.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={locked} alt="A disabled switch explaining that the member's role requires anonymous browsing" />
+
+## Download your data
+
+Under **Download your data**, choose **Download JSON**. The file contains your profile, sign-in details, devices, files, payments and data supplied by plugins. Store it privately.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={data} alt="Download JSON beside Your personal data" />
+
+## Delete your account
+
+1. Under **Danger zone**, choose **Delete my account**. If the option is unavailable, contact staff. Administrators must first have another administrator remove their AdminCP access.
+2. Check the deletion date. Enter your current password or, for a passwordless account, sign in again and return within 15 minutes.
+3. Type your name exactly as shown. **Delete account** signs you out on all devices and hides your public profile.
+
+## Cancel a scheduled deletion
+
+Before the deletion date, use the cancellation link in your email or sign in on the public site. At **Keep your account?**, choose **Keep my account and sign in**. Choosing **Stay signed out** leaves the deletion scheduled.

@@ -1,7 +1,7 @@
 import {
-  ArrowSquareOutIcon as ExternalLink,
   BookOpenIcon as BookOpen,
   CaretRightIcon as ChevronRight,
+  ArrowSquareOutIcon as ExternalLink,
 } from '@phosphor-icons/react/ssr'
 import {
   Item,

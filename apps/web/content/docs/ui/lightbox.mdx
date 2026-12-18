@@ -11,7 +11,25 @@ between images without closing the viewer. For a single image, use
 
 ## Preview
 
-<Preview name="lightbox" />
+<Playground
+  name="lightbox"
+  type={{
+    children: {
+      description: 'Content containing the `LightboxImage` elements.',
+      type: 'React.ReactNode',
+      required: true,
+    },
+    footer: {
+      description: 'Rendered under the image in the viewer.',
+      type: '(item: LightboxItem, index: number) => React.ReactNode',
+    },
+    label: {
+      description: 'Accessible name of the viewer.',
+      type: 'string',
+      default: 'Image viewer',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -136,27 +154,6 @@ download it until a reader shows interest.
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### LightboxGroup
-
-<TypeTable
-  type={{
-    children: {
-      description: 'Content containing the `LightboxImage` elements.',
-      type: 'React.ReactNode',
-      required: true,
-    },
-    footer: {
-      description: 'Rendered under the image in the viewer.',
-      type: '(item: LightboxItem, index: number) => React.ReactNode',
-    },
-    label: {
-      description: 'Accessible name of the viewer.',
-      type: 'string',
-      default: '"Image viewer"',
-    },
-  }}
-/>
 
 ### LightboxImage
 
