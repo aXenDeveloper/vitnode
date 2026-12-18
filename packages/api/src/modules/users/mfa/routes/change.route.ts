@@ -3,7 +3,6 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 
 import { requireSignedInUser } from "../../passkeys/lib/failure";
-import { confirmTotpChange, startTotpChange } from "../lib/totp-setup";
 import { MFA_INVALID, zodMfaCode, zodTotpSecret } from "../mfa.schema";
 
 export const mfaTotpChangeRoute = buildRoute({
@@ -31,6 +30,7 @@ export const mfaTotpChangeRoute = buildRoute({
   },
   handler: async c => {
     const user = requireSignedInUser(c.get("user"));
+    const { startTotpChange } = await import("../lib/totp-setup");
     const secret = await startTotpChange(c, user);
 
     return secret
@@ -82,6 +82,7 @@ export const mfaTotpChangeConfirmRoute = buildRoute({
   handler: async c => {
     const user = requireSignedInUser(c.get("user"));
     const { code } = c.req.valid("json");
+    const { confirmTotpChange } = await import("../lib/totp-setup");
     const error = await confirmTotpChange(c, { code, userId: user.id });
     if (error === MFA_INVALID) return c.json({ error }, 400);
     if (error) return c.json({ error }, 409);

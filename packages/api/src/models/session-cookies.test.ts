@@ -45,11 +45,20 @@ const fakeDb = () => {
       }
       if (op.kind === "select" && op.table === core_users) {
         return [
-          { avatarKey: null, coverKey: null, id: 7, name: "Test", roleId: 1 },
+          {
+            avatarKey: null,
+            coverKey: null,
+            id: 7,
+            name: "Test",
+            roleId: 1,
+            userId: 7,
+          },
         ];
       }
       if (op.kind === "select" && op.table === core_admin_permissions) {
-        return [{ id: 1 }];
+        return [
+          { permissions: [], roleId: null, unrestricted: false, userId: 7 },
+        ];
       }
 
       return [];

@@ -102,3 +102,37 @@ describe("AdminCP passkey sign-in operations", () => {
     ).toEqual({ ok: false, reason: "server_error" });
   });
 });
+
+describe("shared session operations", () => {
+  it("only reads session JSON after a 200 response", async () => {
+    const json = vi.fn(async () => Promise.resolve({ user: null }));
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const auth = createAuthOperations(
+        requester({
+          readSession: async () => Promise.resolve({ json, status: 403 }),
+        }),
+      );
+      await expect(auth.readSession()).rejects.toThrow(
+        "The session could not be read.",
+      );
+      expect(json).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("keeps a denied admin sign-out distinct from a successful user sign-out", async () => {
+    const auth = createAuthOperations(
+      requester({
+        signOut: async ({ isAdmin }) =>
+          Promise.resolve({ status: isAdmin ? 403 : 200 }),
+      }),
+    );
+    expect(await auth.signOut({ isAdmin: true })).toEqual({
+      ok: false,
+      reason: "server_error",
+    });
+    expect(await auth.signOut({})).toEqual({ ok: true });
+  });
+});

@@ -14,6 +14,7 @@ import type { BlogPostPreviewSearch } from "./post-preview-search";
 
 import { blogCategoriesQueryOptions } from "./blog-queries";
 import { BlogArticle } from "./post-article";
+import { postCategories } from "./post-categories";
 import { applyBlogLivePreview } from "./post-preview";
 
 const loadBlogPostPreview = async (
@@ -70,12 +71,13 @@ const BlogPostPreviewPage = ({
   loaderData: { categories, item, locale },
 }: PluginRoutePageProps<BlogPostPreviewData, BlogPostPreviewSearch>) => {
   const live = useContentLivePreview();
+  const preview = applyBlogLivePreview(item, live);
 
   return (
     <BlogArticle
-      categories={categories}
+      categories={postCategories(preview.categoryId, categories).categories}
       hidden={false}
-      item={applyBlogLivePreview(item, live)}
+      item={preview}
       locale={live?.locale ?? locale}
     />
   );

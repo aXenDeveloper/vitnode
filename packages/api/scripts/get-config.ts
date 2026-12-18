@@ -57,22 +57,18 @@ export const findConfigFile = (
         return configPath;
       }
 
-      const items = readdirSync(dir);
-      for (const item of items) {
-        // Skip node_modules, hidden directories, and build output folders
+      if (depth === maxDepth) return null;
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const { name } = entry;
         if (
-          item === "node_modules" ||
-          item.startsWith(".") ||
-          item === "dist" ||
-          item === "build" ||
-          item === "out"
-        ) {
+          name.startsWith(".") ||
+          ["build", "dist", "node_modules", "out"].includes(name)
+        )
           continue;
-        }
-
-        const itemPath = join(dir, item);
+        if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+        const itemPath = join(dir, name);
         try {
-          if (statSync(itemPath).isDirectory()) {
+          if (entry.isDirectory() || statSync(itemPath).isDirectory()) {
             const found = searchRecursively(itemPath, depth + 1);
             if (found) return found;
           }

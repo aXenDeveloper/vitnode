@@ -2,7 +2,6 @@ import { AI_FEATURES, type AiFeatureKey } from '@/site/home/ai-features'
 import adminArticlesDarkSmall from '@/site/home/assets/admin-articles-dark-800.webp'
 import adminArticlesDark from '@/site/home/assets/admin-articles-dark.webp'
 import adminArticlesLightSmall from '@/site/home/assets/admin-articles-light-800.webp'
-import adminArticlesLight from '@/site/home/assets/admin-articles-light.webp'
 import adminContentCreateDarkSmall from '@/site/home/assets/admin-content-create-dark-800.webp'
 import adminContentCreateDark from '@/site/home/assets/admin-content-create-dark.webp'
 import adminContentCreateLightSmall from '@/site/home/assets/admin-content-create-light-800.webp'
@@ -26,7 +25,6 @@ import adminRolesLight from '@/site/home/assets/admin-roles-light.webp'
 import publicBlogIndexDarkSmall from '@/site/home/assets/public-blog-index-dark-800.webp'
 import publicBlogIndexDark from '@/site/home/assets/public-blog-index-dark.webp'
 import publicBlogIndexLightSmall from '@/site/home/assets/public-blog-index-light-800.webp'
-import publicBlogIndexLight from '@/site/home/assets/public-blog-index-light.webp'
 import publicBlogPostDarkSmall from '@/site/home/assets/public-blog-post-dark-800.webp'
 import publicBlogPostDark from '@/site/home/assets/public-blog-post-dark.webp'
 import publicBlogPostLightSmall from '@/site/home/assets/public-blog-post-light-800.webp'
@@ -34,7 +32,6 @@ import publicBlogPostLight from '@/site/home/assets/public-blog-post-light.webp'
 import publicForumFeedDarkSmall from '@/site/home/assets/public-forum-feed-dark-800.webp'
 import publicForumFeedDark from '@/site/home/assets/public-forum-feed-dark.webp'
 import publicForumFeedLightSmall from '@/site/home/assets/public-forum-feed-light-800.webp'
-import publicForumFeedLight from '@/site/home/assets/public-forum-feed-light.webp'
 import publicForumPageDarkSmall from '@/site/home/assets/public-forum-page-dark-800.webp'
 import publicForumPageDark from '@/site/home/assets/public-forum-page-dark.webp'
 import publicForumPageLightSmall from '@/site/home/assets/public-forum-page-light-800.webp'
@@ -56,6 +53,10 @@ import publicShopDark from '@/site/home/assets/public-shop-dark.webp'
 import publicShopLightSmall from '@/site/home/assets/public-shop-light-800.webp'
 import publicShopLight from '@/site/home/assets/public-shop-light.webp'
 
+import { SOCIAL_IMAGES } from './social-images'
+
+export { SCREEN_SIZE } from './social-images'
+
 export interface ScreenImage {
   large: string
   small: string
@@ -68,7 +69,6 @@ export interface Screen {
   url: string
 }
 
-export const SCREEN_SIZE = { height: 866, width: 1600 }
 export const SCREEN_SMALL_WIDTH = 800
 
 // The AI walkthrough was captured in the dark theme only.
@@ -86,7 +86,10 @@ export const SCREENS = {
   aiUsage: aiScreen('more'),
   adminArticles: {
     dark: { large: adminArticlesDark, small: adminArticlesDarkSmall },
-    light: { large: adminArticlesLight, small: adminArticlesLightSmall },
+    light: {
+      large: SOCIAL_IMAGES.adminArticles,
+      small: adminArticlesLightSmall,
+    },
     url: 'yourcommunity.com/admin/blog/articles',
   },
   adminForums: {
@@ -96,7 +99,7 @@ export const SCREENS = {
   },
   blogIndex: {
     dark: { large: publicBlogIndexDark, small: publicBlogIndexDarkSmall },
-    light: { large: publicBlogIndexLight, small: publicBlogIndexLightSmall },
+    light: { large: SOCIAL_IMAGES.blogIndex, small: publicBlogIndexLightSmall },
     url: 'yourcommunity.com/blog',
   },
   blogPost: {
@@ -119,7 +122,7 @@ export const SCREENS = {
   },
   forumFeed: {
     dark: { large: publicForumFeedDark, small: publicForumFeedDarkSmall },
-    light: { large: publicForumFeedLight, small: publicForumFeedLightSmall },
+    light: { large: SOCIAL_IMAGES.forumFeed, small: publicForumFeedLightSmall },
     url: 'yourcommunity.com/forum',
   },
   forumPage: {

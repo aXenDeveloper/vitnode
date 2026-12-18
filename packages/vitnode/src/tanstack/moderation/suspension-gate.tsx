@@ -1,24 +1,29 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { redirect, useLocation, useNavigate } from "@tanstack/react-router";
+import {
+  ClientOnly,
+  redirect,
+  useLocation,
+  useNavigate,
+} from "@tanstack/react-router";
 import React from "react";
 
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
+import { framedPopupClassName } from "@/components/ui/modal-scrim";
+import { PendingDialog } from "@/components/ui/pending-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { sessionQueryOptions, useSessionQuery } from "../auth/session-query";
 import { RouteMessages } from "../i18n/route-messages";
-import { REPORT_NAMESPACES } from "./report-button";
+import { REPORT_NAMESPACES } from "./namespaces";
 
-const SuspensionDialogContent = React.lazy(
-  async () =>
-    await import("@/views/moderation/warnings/suspension-dialog-content"),
-);
+const SuspensionDialog = React.lazy(async () => {
+  const { SuspensionDialog } =
+    await import("@/views/moderation/warnings/suspension-dialog-content");
+  return { default: SuspensionDialog };
+});
 
 export const SUSPENDED_HOME_PATH = "/";
-
-const keepDialogOpen = () => {};
 
 export const redirectSuspendedSession = (
   queryClient: QueryClient,
@@ -56,16 +61,6 @@ const DialogSkeleton = ({ timed }: { timed: boolean }) => (
   </Frame>
 );
 
-const SuspensionDialog = ({ endsAt }: { endsAt: Date | null }) => (
-  <Dialog disablePointerDismissal onOpenChange={keepDialogOpen} open>
-    <DialogContent framed>
-      <React.Suspense fallback={<DialogSkeleton timed={!!endsAt} />}>
-        <SuspensionDialogContent endsAt={endsAt} />
-      </React.Suspense>
-    </DialogContent>
-  </Dialog>
-);
-
 export const SuspensionGate = () => {
   const { data } = useSessionQuery();
   const suspension = data?.suspension;
@@ -80,10 +75,20 @@ export const SuspensionGate = () => {
   if (!suspension || away) return null;
 
   return (
-    <RouteMessages namespaces={REPORT_NAMESPACES}>
-      <SuspensionDialog
-        endsAt={suspension.endsAt ? new Date(suspension.endsAt) : null}
-      />
-    </RouteMessages>
+    <ClientOnly>
+      <React.Suspense
+        fallback={
+          <PendingDialog className={framedPopupClassName}>
+            <DialogSkeleton timed={!!suspension.endsAt} />
+          </PendingDialog>
+        }
+      >
+        <RouteMessages namespaces={REPORT_NAMESPACES}>
+          <SuspensionDialog
+            endsAt={suspension.endsAt ? new Date(suspension.endsAt) : null}
+          />
+        </RouteMessages>
+      </React.Suspense>
+    </ClientOnly>
   );
 };

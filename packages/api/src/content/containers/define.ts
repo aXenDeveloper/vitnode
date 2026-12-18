@@ -270,11 +270,10 @@ const resolvePublicApi = (
     fail(id, `publicApi.path "${path}" is reserved.`);
   }
 
-  const exposed = [...(publicApi.fields ?? [])].map(String);
-  for (const [index, name] of exposed.entries()) {
-    if (exposed.indexOf(name) !== index) {
-      fail(id, `publicApi.fields lists "${name}" twice.`);
-    }
+  const exposed = new Set<string>();
+  for (const name of [...(publicApi.fields ?? [])].map(String)) {
+    if (exposed.has(name)) fail(id, `publicApi.fields lists "${name}" twice.`);
+    exposed.add(name);
 
     if (fields[name] === undefined) {
       fail(
@@ -286,7 +285,7 @@ const resolvePublicApi = (
     }
   }
 
-  return { enabled: true, fields: exposed, path };
+  return { enabled: true, fields: [...exposed], path };
 };
 
 const resolveIndexPath = (id: string, indexPath: unknown): string => {

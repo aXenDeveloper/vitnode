@@ -1,6 +1,6 @@
 import type { ContentId } from "./ids";
 
-import { contentIdKey } from "./ids";
+import { contentIdKey } from "./id-key";
 
 /**
  * One record a public action points at, such as the item a `ReportButton`

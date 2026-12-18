@@ -11,6 +11,7 @@ import type {
 } from "@/content/live/protocol";
 import type { WebSocketRegistry } from "@/ws/create-registry";
 import type { VitNodeRealtime } from "@/ws/realtime";
+import type { RealtimeRuntime } from "@/ws/runtime";
 
 import { contentAnyIdSchema } from "@/content/ids";
 import {
@@ -36,7 +37,7 @@ import {
 } from "./auth";
 import { createContentDocumentStore } from "./document-store";
 import { createContentDocuments } from "./documents";
-import { markLiveDocumentFileDeleted } from "./file-references";
+import { markDeletedFiles } from "./file-references";
 import { contentLiveUserLeft } from "./hooks";
 import { clientIdOf, contentLiveClientMessageSchema } from "./messages";
 import { createContentLivePresence } from "./presence";
@@ -473,13 +474,15 @@ export const createContentLiveServer = ({
       if (reset.success) documents.resetRecord(reset.data.room);
     },
     /**
-     * Marks `fileId` deleted in every document loaded here and relays the
+     * Marks the files deleted in every document loaded here and relays the
      * change to its editors. Returns the rooms it patched, so the stored copies
      * of those documents are left alone.
      */
-    patchLoadedFileDeleted: (fileId: number): string[] =>
+    patchLoadedFileDeleted: (fileIds: number | readonly number[]): string[] =>
       documents
-        .patch(doc => markLiveDocumentFileDeleted(doc, fileId))
+        .patch(
+          markDeletedFiles(typeof fileIds === "number" ? [fileIds] : fileIds),
+        )
         .map(ref => contentLiveDocRoom(ref)),
     /** Unloads the record's documents here and deletes their stored copies. */
     onReset: async ({
@@ -502,3 +505,35 @@ export const createContentLiveServer = ({
 };
 
 export type ContentLiveServer = ReturnType<typeof createContentLiveServer>;
+
+const CONTENT_LIVE_SERVICE = "vitnode.content.live";
+
+/**
+ * The Content Engine live server of the runtime that owns the sockets - one
+ * per Node/Bun process, one per Cloudflare hub - wired to that runtime's
+ * registry, delivery and cross-instance messages on first use.
+ */
+export const contentLiveServerOf = (
+  runtime: RealtimeRuntime,
+): ContentLiveServer =>
+  runtime.service(CONTENT_LIVE_SERVICE, owner => {
+    const { registry } = owner;
+    if (!registry) {
+      throw new Error(
+        `[VitNode] The Content Engine live server needs a socket host; the ${owner.kind} runtime owns no sockets.`,
+      );
+    }
+    const server = createContentLiveServer({
+      bind: owner.bind,
+      publish: snapshot => {
+        owner.publishToInstances(CONTENT_LIVE_PRESENCE_TOPIC, snapshot);
+      },
+      realtime: owner.realtime,
+      registry,
+    });
+    registry.onConnectionClose(server.onConnectionClose);
+    owner.onRemoteRoomMessage(server.onRemoteRoomMessage);
+    owner.onInstanceMessage(server.onInstanceMessage);
+
+    return server;
+  });

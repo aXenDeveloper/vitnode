@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
@@ -70,18 +70,30 @@ export const updateAiRoleAccessAdminRoute = buildRoute({
             ),
           );
       }
-      for (const grant of grants) {
-        if (grant.granted === null) continue;
+      // Removals run first. The last non-null grant wins for a repeated key.
+      const assignments = new Map<
+        string,
+        typeof core_ai_role_permissions.$inferInsert
+      >();
+      for (const { dailyLimit, permission, granted } of grants) {
+        if (granted !== null)
+          assignments.set(permission, {
+            dailyLimit,
+            permission,
+            granted,
+            roleId,
+          });
+      }
+      const rows = [...assignments.values()];
+      for (let offset = 0; offset < rows.length; offset += 500) {
         await tx
           .insert(core_ai_role_permissions)
-          .values({
-            dailyLimit: grant.dailyLimit,
-            granted: grant.granted,
-            permission: grant.permission,
-            roleId,
-          })
+          .values(rows.slice(offset, offset + 500))
           .onConflictDoUpdate({
-            set: { dailyLimit: grant.dailyLimit, granted: grant.granted },
+            set: {
+              dailyLimit: sql`excluded."dailyLimit"`,
+              granted: sql`excluded.granted`,
+            },
             target: [
               core_ai_role_permissions.roleId,
               core_ai_role_permissions.permission,

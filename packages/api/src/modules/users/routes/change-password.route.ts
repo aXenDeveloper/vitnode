@@ -66,7 +66,7 @@ export const changePasswordRoute = buildRoute({
 
     const [user] = await c
       .get("db")
-      .select()
+      .select({ id: core_users_forgot_password.id })
       .from(core_users_forgot_password)
       .where(
         and(

@@ -1,3 +1,4 @@
+import { isNull } from "drizzle-orm";
 import { camelCase, customType, index, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { CONTENT_ID_KEY_LENGTH } from "../content/const";
@@ -24,6 +25,8 @@ export const core_content_documents = camelCase.table.withRLS(
     field: t.varchar({ length: 100 }).notNull(),
     language: t.varchar({ length: 35 }).notNull().default(""),
     state: bytea().notNull(),
+    // NULL means unindexed legacy state. An empty array means no uploads.
+    fileIds: t.integer().array(),
     baseVersion: t.integer(),
     updatedAt: t.timestamp().notNull().defaultNow(),
     updatedBy: t.integer().references(() => core_users.id, {
@@ -38,6 +41,10 @@ export const core_content_documents = camelCase.table.withRLS(
       t.field,
       t.language,
     ),
+    index("core_content_documents_file_ids_idx").using("gin", t.fileIds),
+    index("core_content_documents_unindexed_idx")
+      .on(t.id)
+      .where(isNull(t.fileIds)),
     index("core_content_documents_updated_at_idx").on(t.updatedAt),
     index("core_content_documents_updated_by_idx").on(t.updatedBy),
   ],

@@ -4,14 +4,13 @@ import { readDocsAsset } from '@/docs/assets.server'
 import { collectDocsText } from '@/docs/collect-text'
 import {
   DOCS_TEXT_CACHE_HEADERS,
-  getLLMText,
   memoizeDocsText,
-  source,
-} from '@/docs/source.server'
+} from '@/docs/text-cache.server'
 
-const readFullText = memoizeDocsText(async () =>
-  collectDocsText(source.getPages(), getLLMText),
-)
+const readFullText = memoizeDocsText(async () => {
+  const { source, getLLMText } = await import('@/docs/source.server')
+  return collectDocsText(source.getPages(), getLLMText)
+})
 
 export const Route = createFileRoute('/llms-full.txt')({
   server: {

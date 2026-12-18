@@ -1,20 +1,9 @@
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { cn } from "cn";
-import { LogOutIcon, XIcon } from "lucide-react";
+import { LogOutIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "../confirm-action/confirm-action-alert-dialog";
-import { Button } from "./button";
-import { DialogStackContext, useDialogStack } from "./dialog-stack";
-import {
-  dialogFooterFrameClassName,
-  dialogFrameClassName,
-  dialogPopupMotionClassName,
-  dialogScrimClassName,
-  dialogStackClassName,
-  framedPopupClassName,
-} from "./modal-scrim";
+import { type DialogProps, DialogSurface } from "./dialog-surface";
 
 const DialogContext = React.createContext<{
   isDirty?: boolean;
@@ -42,19 +31,13 @@ const alwaysRestoreFocus = () => true;
  * inside it reports unsaved changes, closing asks for confirmation first;
  * clicks on a toast do not count as clicking outside.
  */
-function Dialog({
-  onOpenChange,
-  open: openProp,
-  ...props
-}: Omit<DialogPrimitive.Root.Props, "children" | "onOpenChange"> & {
-  children?: React.ReactNode;
-  onOpenChange?: (open: boolean) => void;
-}) {
+function Dialog({ onOpenChange, open: openProp, ...props }: DialogProps) {
   const t = useTranslations("core.global");
   const [open, setOpen] = React.useState(false);
   const [isDirty, setIsDirty] = React.useState(false);
+  // Mount on first use and keep the alert through its exit and focus return.
   const [openAlertDialogBeforeClose, setOpenAlertDialogBeforeClose] =
-    React.useState(false);
+    React.useState<boolean | null>(null);
 
   const isOpen = openProp ?? open;
 
@@ -65,31 +48,6 @@ function Dialog({
     },
     [onOpenChange],
   );
-
-  const handleOpenChange = (
-    newOpen: boolean,
-    eventDetails: DialogPrimitive.Root.ChangeEventDetails,
-  ) => {
-    if (!newOpen) {
-      if (isDirty) {
-        eventDetails.cancel();
-        setOpenAlertDialogBeforeClose(true);
-
-        return;
-      }
-
-      if (eventDetails.reason === "outside-press") {
-        const target = eventDetails.event.target as Element | null;
-        if (target?.closest("[data-sonner-toaster]")) {
-          eventDetails.cancel();
-
-          return;
-        }
-      }
-    }
-
-    changeOpen(newOpen);
-  };
 
   const contextValue = React.useMemo(
     () => ({
@@ -104,224 +62,37 @@ function Dialog({
 
   return (
     <DialogContext value={contextValue}>
-      <DialogPrimitive.Root
-        data-slot="dialog"
-        onOpenChange={handleOpenChange}
-        open={isOpen}
+      <DialogSurface
         {...props}
+        onDirtyClose={
+          isDirty ? () => setOpenAlertDialogBeforeClose(true) : undefined
+        }
+        onOpenChange={changeOpen}
+        open={isOpen}
       />
 
-      <ConfirmActionAlertDialog
-        description={t("are_you_sure_want_to_leave_form.desc")}
-        finalFocus={alwaysRestoreFocus}
-        icon={<LogOutIcon />}
-        onOpenChange={setOpenAlertDialogBeforeClose}
-        onSubmit={({ onClose }) => {
-          setIsDirty(false);
-          onClose();
-          changeOpen(false);
-        }}
-        open={openAlertDialogBeforeClose}
-        textSubmit={t("are_you_sure_want_to_leave_form.confirm")}
-        title={t("are_you_sure_want_to_leave_form.title")}
-      />
+      {openAlertDialogBeforeClose !== null && (
+        <ConfirmActionAlertDialog
+          description={t("are_you_sure_want_to_leave_form.desc")}
+          finalFocus={alwaysRestoreFocus}
+          icon={<LogOutIcon />}
+          onOpenChange={setOpenAlertDialogBeforeClose}
+          onSubmit={({ onClose }) => {
+            setIsDirty(false);
+            onClose();
+            changeOpen(false);
+          }}
+          open={openAlertDialogBeforeClose}
+          textSubmit={t("are_you_sure_want_to_leave_form.confirm")}
+          title={t("are_you_sure_want_to_leave_form.title")}
+        />
+      )}
     </DialogContext>
   );
 }
 
-/** The element that opens the dialog. */
-function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
-}
-
-function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
-}
-
-/** An element that closes the dialog. */
-function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
-}
-
-/** A translated Cancel link for the footer of a framed dialog. */
-function DialogCancel() {
-  const t = useTranslations("core.global");
-
-  return (
-    <DialogClose render={<Button size="sm" type="button" variant="link" />}>
-      {t("cancel")}
-    </DialogClose>
-  );
-}
-
-function DialogOverlay({
-  className,
-  ...props
-}: DialogPrimitive.Backdrop.Props) {
-  return (
-    <DialogPrimitive.Backdrop
-      className={cn(dialogScrimClassName, className)}
-      data-slot="dialog-overlay"
-      // Base UI skips a nested dialog's backdrop, leaving the one below it lit.
-      forceRender
-      {...props}
-    />
-  );
-}
-
-/**
- * The dialog panel, rendered in a portal over a scrim. `showCloseButton`
- * adds a translated close button by default. With `framed`, provide a Frame
- * and its own dismissal action instead. `overlayClassName` styles the scrim.
- */
-function DialogContent({
-  className,
-  children,
-  overlayClassName,
-  framed = false,
-  showCloseButton = !framed,
-  style,
-  ...props
-}: DialogPrimitive.Popup.Props & {
-  /** Let a child Frame supply the panel and footer, without a second gutter. */
-  framed?: boolean;
-  overlayClassName?: string;
-  showCloseButton?: boolean;
-}) {
-  const t = useTranslations("core.global");
-  const {
-    initialFocus,
-    observePopup,
-    reportNested,
-    style: stackStyle,
-  } = useDialogStack();
-
-  return (
-    <DialogPortal>
-      <DialogOverlay className={overlayClassName} />
-      <DialogPrimitive.Popup
-        className={cn(
-          dialogStackClassName,
-          "fixed top-1/2 left-1/2 z-50 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)]",
-          dialogPopupMotionClassName,
-          framed
-            ? framedPopupClassName
-            : cn(
-                dialogFrameClassName,
-                "max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] gap-4 overflow-y-auto overscroll-contain p-6 sm:max-h-[calc(100dvh-6rem)] sm:max-w-lg",
-              ),
-          className,
-        )}
-        data-slot="dialog-content"
-        initialFocus={initialFocus}
-        ref={observePopup}
-        style={state => ({
-          ...stackStyle,
-          ...(typeof style === "function" ? style(state) : style),
-        })}
-        {...props}
-      >
-        <DialogStackContext value={reportNested}>{children}</DialogStackContext>
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            className="absolute end-4 top-4"
-            data-slot="dialog-close"
-            render={
-              <Button
-                aria-label={t("close")}
-                className="pointer-coarse:size-10"
-                size="icon-sm"
-                variant="ghost"
-              />
-            }
-          >
-            <XIcon />
-          </DialogPrimitive.Close>
-        )}
-      </DialogPrimitive.Popup>
-    </DialogPortal>
-  );
-}
-
-/** Holds the title and description. */
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("flex flex-col gap-2", className)}
-      data-slot="dialog-header"
-      {...props}
-    />
-  );
-}
-
-/**
- * Holds the dialog's actions. `showCloseButton` (default `false`) adds an
- * outline "Close" button.
- */
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showCloseButton?: boolean;
-}) {
-  const t = useTranslations("core.global");
-
-  return (
-    <div
-      className={cn(
-        dialogFooterFrameClassName,
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
-      )}
-      data-slot="dialog-footer"
-      {...props}
-    >
-      {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close
-          data-slot="dialog-close"
-          render={<Button variant="outline">{t("close")}</Button>}
-        />
-      )}
-    </div>
-  );
-}
-
-/** The dialog's accessible title. */
-function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
-  return (
-    <DialogPrimitive.Title
-      className={cn(
-        "font-heading text-lg leading-tight font-semibold text-balance wrap-break-word",
-        className,
-      )}
-      data-slot="dialog-title"
-      {...props}
-    />
-  );
-}
-
-/** The dialog's accessible description. */
-function DialogDescription({
-  className,
-  ...props
-}: DialogPrimitive.Description.Props) {
-  return (
-    <DialogPrimitive.Description
-      className={cn(
-        "text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3",
-        className,
-      )}
-      data-slot="dialog-description"
-      {...props}
-    />
-  );
-}
-
+export { Dialog, useDialog };
 export {
-  Dialog,
   DialogCancel,
   DialogClose,
   DialogContent,
@@ -332,5 +103,4 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
-  useDialog,
-};
+} from "./dialog-surface";

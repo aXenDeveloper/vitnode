@@ -1,51 +1,17 @@
-import { z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
+import { deleteFileContract } from "@/lib/api/file-contracts";
 
 export const deleteUserFileRoute = buildRoute({
   route: {
     method: "delete",
     description: "Delete one of the current user's files.",
     path: "/{id}",
-    request: {
-      params: z.object({
-        id: z.string().openapi({ example: "1" }),
-      }),
-      /** See the admin route: history can be forced past, live content cannot. */
-      query: z.object({
-        force: z.enum(["true", "false"]).optional(),
-      }),
-    },
+    ...deleteFileContract,
     responses: {
-      200: {
-        description: "File deleted",
-      },
-      401: {
-        description: "Not signed in",
-      },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "File not found",
-      },
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              code: z.string(),
-              content: z.boolean(),
-              id: z.number(),
-              revisions: z.number(),
-            }),
-          },
-        },
-        description:
-          "Still referenced by content or by a retained revision, so the file was kept",
-      },
+      ...deleteFileContract.responses,
+      401: { description: "Not signed in" },
     },
   },
   handler: async c => {

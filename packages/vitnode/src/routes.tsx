@@ -1,5 +1,4 @@
 import { defineRoutes, index, layout, lazy, page } from "./routing";
-import { ADMIN_AI_NAMESPACES } from "./tanstack/admin/ai/route";
 import {
   normalizeAiHistoryRouteSearch,
   normalizeAiOverviewSearch,
@@ -20,41 +19,48 @@ import {
   DebugServicesPending,
   DebugVitnodePending,
 } from "./tanstack/admin/debug/pending";
-import { ADMIN_DEBUG_NAMESPACES } from "./tanstack/admin/debug/route";
 import {
   normalizeDebugDeletionsSearch,
   normalizeDebugLogsSearch,
 } from "./tanstack/admin/debug/route-search";
-import { ADMIN_FILES_NAMESPACES } from "./tanstack/admin/files/route";
 import { normalizeAdminFilesRouteSearch } from "./tanstack/admin/files/route-search";
-import { ADMIN_GENERAL_NAMESPACES } from "./tanstack/admin/general/route";
 import { ADMIN_LEGAL_NAMESPACES } from "./tanstack/admin/legal/namespaces";
 import { normalizeAdminLegalVersionsSearch } from "./tanstack/admin/legal/route-search";
-import { ADMIN_NAVIGATION_NAMESPACES } from "./tanstack/admin/navigation/route";
-import { ADMIN_NOTIFICATIONS_NAMESPACES } from "./tanstack/admin/notifications/route";
-import { ADMIN_PLUGINS_NAMESPACES } from "./tanstack/admin/plugins/route";
+import {
+  ADMIN_AI_NAMESPACES,
+  ADMIN_DEBUG_NAMESPACES,
+  ADMIN_FILES_NAMESPACES,
+  ADMIN_GENERAL_NAMESPACES,
+  ADMIN_NAVIGATION_NAMESPACES,
+  ADMIN_NOTIFICATIONS_NAMESPACES,
+  ADMIN_PLUGINS_NAMESPACES,
+  ADMIN_REACTIONS_NAMESPACES,
+  ADMIN_REPORT_REASONS_NAMESPACES,
+  ADMIN_ROLES_NAMESPACES,
+  ADMIN_STAFF_CREATE_NAMESPACES,
+  ADMIN_STAFF_EDIT_NAMESPACES,
+  ADMIN_STAFF_LOGS_NAMESPACES,
+  ADMIN_STAFF_NAMESPACES,
+  ADMIN_USER_NAMESPACES,
+  ADMIN_USERS_NAMESPACES,
+  ADMIN_WARNINGS_NAMESPACES,
+  ADMIN_WORD_FILTER_NAMESPACES,
+} from "./tanstack/admin/namespaces";
 import { normalizeQueueRouteSearch } from "./tanstack/admin/queue/route-search";
-import { ADMIN_REACTIONS_NAMESPACES } from "./tanstack/admin/reactions/route";
-import { ADMIN_REPORT_REASONS_NAMESPACES } from "./tanstack/admin/report-reasons/route";
 import { normalizeRoleGrantsRouteSearch } from "./tanstack/admin/roles/grants-route-search";
-import { ADMIN_ROLES_NAMESPACES } from "./tanstack/admin/roles/route";
 import { normalizeRolesRouteSearch } from "./tanstack/admin/roles/route-search";
 import { normalizeSearchIndexRouteSearch } from "./tanstack/admin/search-index/route-search";
 import { ADMIN_SIGN_IN_NAMESPACES } from "./tanstack/admin/sign-in-route";
 import { normalizeAdminSignInSearch } from "./tanstack/admin/sign-in-search";
-import { ADMIN_STAFF_CREATE_NAMESPACES } from "./tanstack/admin/staff/create-route";
-import { ADMIN_STAFF_EDIT_NAMESPACES } from "./tanstack/admin/staff/edit-route";
-import { ADMIN_STAFF_LOGS_NAMESPACES } from "./tanstack/admin/staff/logs-route";
-import { ADMIN_STAFF_NAMESPACES } from "./tanstack/admin/staff/route";
 import { normalizeStaffRouteSearch } from "./tanstack/admin/staff/route-search";
 import { ADMIN_TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/admin/two-factor/route";
-import { ADMIN_USER_NAMESPACES } from "./tanstack/admin/users/detail-route";
-import { ADMIN_USERS_NAMESPACES } from "./tanstack/admin/users/route";
 import { normalizeUsersRouteSearch } from "./tanstack/admin/users/route-search";
-import { ADMIN_WARNINGS_NAMESPACES } from "./tanstack/admin/warnings/route";
-import { ADMIN_WORD_FILTER_NAMESPACES } from "./tanstack/admin/word-filter/route";
 import { normalizeWordFilterRouteSearch } from "./tanstack/admin/word-filter/route-search";
-import { LOGIN_NAMESPACES } from "./tanstack/auth/login-route";
+import {
+  LOGIN_NAMESPACES,
+  REGISTER_NAMESPACES,
+  SSO_CALLBACK_NAMESPACES,
+} from "./tanstack/auth/namespaces";
 import {
   AdminSignInPendingSkeleton,
   LoginPendingSkeleton,
@@ -68,18 +74,18 @@ import {
   normalizePasswordResetSearch,
   PASSWORD_RESET_BASE_NAMESPACES,
 } from "./tanstack/auth/recovery";
-import { REGISTER_NAMESPACES } from "./tanstack/auth/register-route";
 import {
   normalizeLoginSearch,
   normalizeSsoCallbackSearch,
 } from "./tanstack/auth/route-search";
-import { SSO_CALLBACK_NAMESPACES } from "./tanstack/auth/sso-route";
 import {
   normalizeVerifyEmailSearch,
   VERIFY_EMAIL_NAMESPACES,
 } from "./tanstack/auth/verify-email";
-import { MY_FILES_NAMESPACES } from "./tanstack/files/route";
-import { normalizeMyFilesRouteSearch } from "./tanstack/files/route-search";
+import {
+  MY_FILES_NAMESPACES,
+  normalizeMyFilesRouteSearch,
+} from "./tanstack/files/route-search";
 import { LEGAL_NAMESPACES } from "./tanstack/legal/namespaces";
 import { TermsAcceptPendingSkeleton } from "./tanstack/legal/pending";
 import {
@@ -89,7 +95,7 @@ import {
 import { normalizeModcpApprovalsSearch } from "./tanstack/moderation/approvals-route-search";
 import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
 import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
-import { normalizeModcpWarningsSearch } from "./tanstack/moderation/warnings-route";
+import { normalizeModcpWarningsSearch } from "./tanstack/moderation/warnings-route-search";
 import {
   CardsPendingSkeleton,
   DiscoverPendingSkeleton,
@@ -102,18 +108,20 @@ import {
 import {
   normalizeProfileSearch,
   PROFILE_NAMESPACES,
-} from "./tanstack/profile/route";
+} from "./tanstack/profile/route-search";
 import {
   DISCOVER_NAMESPACES,
   SEARCH_NAMESPACES,
 } from "./tanstack/search/namespaces";
 import { normalizeSearchRouteSearch } from "./tanstack/search/route-search";
-import { MEMBERSHIPS_NAMESPACES } from "./tanstack/settings-memberships/route";
 import {
   normalizeStandingSearch,
   STANDING_NAMESPACES,
-} from "./tanstack/settings-standing/route";
-import { SETTINGS_NAMESPACES } from "./tanstack/settings/route";
+} from "./tanstack/settings-standing/route-search";
+import {
+  MEMBERSHIPS_NAMESPACES,
+  SETTINGS_NAMESPACES,
+} from "./tanstack/settings/route";
 import { normalizeSsoSettingsSearch } from "./tanstack/sso-connections/route-search";
 import { TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/two-factor/route";
 import { normalizeActivitySearch } from "./views/activity-logs/activity-search";

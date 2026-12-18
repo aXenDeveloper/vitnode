@@ -1,9 +1,9 @@
-import { z } from "@hono/zod-openapi";
 import { and, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { core_files } from "@/database/files";
+import { downloadFileContract } from "@/lib/api/file-contracts";
 import { attachStoredFile } from "@/lib/file-download";
 
 export const downloadUserFileRoute = buildRoute({
@@ -12,35 +12,10 @@ export const downloadUserFileRoute = buildRoute({
     description:
       "Download one of the current user's files as an attachment with its original name.",
     path: "/{id}/download",
-    request: {
-      params: z.object({
-        id: z.string().openapi({ example: "1" }),
-      }),
-      query: z.object({
-        /** `true` shows an image in the page instead of downloading it. */
-        inline: z.enum(["true", "false"]).optional(),
-      }),
-    },
+    ...downloadFileContract,
     responses: {
-      200: {
-        content: {
-          "application/octet-stream": {
-            schema: z.string().openapi({ format: "binary", type: "string" }),
-          },
-        },
-        description: "File contents",
-      },
-      401: {
-        description: "Not signed in",
-      },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "File not found",
-      },
+      ...downloadFileContract.responses,
+      401: { description: "Not signed in" },
     },
   },
   handler: async c => {

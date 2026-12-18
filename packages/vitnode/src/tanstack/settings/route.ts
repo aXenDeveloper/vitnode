@@ -9,3 +9,8 @@ export const SETTINGS_NAMESPACES = [
 ] as const;
 
 export type { SettingsNavKey };
+
+export const MEMBERSHIPS_NAMESPACES = [
+  ...SETTINGS_NAMESPACES,
+  "core.memberships",
+] as const;

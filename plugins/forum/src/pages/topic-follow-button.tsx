@@ -3,7 +3,7 @@ import type { ContentFollowConfig } from "@vitnode/core/tanstack/follow";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { ContentFollowButton } from "@vitnode/core/tanstack/follow";
 
-import { topicContentType } from "@/content/topic";
+import { topicRef } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
 /** The topic's follow routes, for the button and for warming it in a loader. */
@@ -11,7 +11,7 @@ export const topicFollowConfig = (
   topicId: number,
   read = fetcher,
 ): ContentFollowConfig => ({
-  contentTypeId: topicContentType.id,
+  contentTypeId: topicRef.id,
   followers: async ({ cursor }) =>
     await fetcher({
       plugin: manifest.id,

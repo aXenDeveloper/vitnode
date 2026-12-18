@@ -3,11 +3,13 @@ import type {
   MyFilesOrderBy,
   MyFilesParams,
   RawMyFilesParams,
-} from "@/views/files/my-files-query";
+} from "@/views/files/my-files-params";
 
 import { DEFAULT_TABLE_PAGE_SIZE } from "@/components/table/url-state";
 import { asSearchValue } from "@/lib/table-params";
-import { normalizeMyFilesParams } from "@/views/files/my-files-query";
+import { normalizeMyFilesParams } from "@/views/files/my-files-params";
+
+export const MY_FILES_NAMESPACES = ["core.files", "core.global"] as const;
 
 const DEFAULT_PAGE_SIZE = String(DEFAULT_TABLE_PAGE_SIZE);
 

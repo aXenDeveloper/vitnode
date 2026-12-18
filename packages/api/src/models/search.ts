@@ -7,6 +7,7 @@ import {
   desc,
   eq,
   exists,
+  gt,
   ilike,
   inArray,
   sql,
@@ -33,6 +34,7 @@ import { core_search_index, core_search_popularity } from "@/database/search";
 import { core_users } from "@/database/users";
 import { containsLikePattern } from "@/lib/api/like-pattern";
 import { parseImageDimensions } from "@/lib/api/upload";
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
 import {
   deleteSearchPopularity,
   recordSearchPopularity,
@@ -45,6 +47,25 @@ import { storageUrlOf } from "@/lib/storage-url";
 import { stripHtml } from "@/lib/strip-html";
 
 const authorAvatarFile = alias(core_files, "search_author_avatar_file");
+const authorColumns = {
+  id: core_users.id,
+  name: core_users.name,
+  nameCode: core_users.nameCode,
+  avatarColor: core_users.avatarColor,
+  avatarKey: authorAvatarFile.key,
+};
+const toAuthor = (
+  c: Context,
+  {
+    avatarKey,
+    ...row
+  }: Omit<SearchHitAuthor, "avatarUrl"> & {
+    avatarKey: null | string;
+  },
+): SearchHitAuthor => ({
+  ...row,
+  avatarUrl: storageUrlOf(c, avatarKey),
+});
 
 /**
  * The ids of the most credited authors on what everybody may read, `limit` at
@@ -170,20 +191,26 @@ export const searchLanguageFallbacks = (
 
 const NUMERIC_KEY = /^[1-9][0-9]{0,14}$/;
 
+const parseItemKey = (
+  contentTypes: readonly RegisteredContentType[],
+  itemType: string,
+) => {
+  const contentType = contentTypes.find(
+    entry => entry.definition.id === itemType,
+  );
+  return (key: string): ContentId =>
+    contentType
+      ? (contentIdFromKey(contentType.definition.idStrategy, key) ?? key)
+      : NUMERIC_KEY.test(key)
+        ? Number(key)
+        : key;
+};
+
 export const searchItemIdFromKey = (
   contentTypes: readonly RegisteredContentType[],
   itemType: string,
   key: string,
-): ContentId => {
-  const contentType = contentTypes.find(
-    entry => entry.definition.id === itemType,
-  );
-  if (contentType) {
-    return contentIdFromKey(contentType.definition.idStrategy, key) ?? key;
-  }
-
-  return NUMERIC_KEY.test(key) ? Number(key) : key;
-};
+): ContentId => parseItemKey(contentTypes, itemType)(key);
 
 export interface SearchHitAuthor {
   avatarColor: string;
@@ -390,6 +417,15 @@ export interface SearchProviderApiPlugin {
     params: SearchQueryParams,
   ) => Promise<Record<string, number>>;
   /**
+   * Exact all-language document counts for diagnostics, including hidden and
+   * private rows. Omit unknown collections and return an explicit zero for
+   * empty ones. Separate from viewer-filtered search facets.
+   */
+  countCollections?: (
+    c: Context,
+    itemTypes: readonly string[],
+  ) => Promise<ReadonlyMap<string, number>>;
+  /**
    * Removes one item's documents.
    *
    * `languageCode` narrows it to a single language, for content that is indexed
@@ -434,17 +470,11 @@ const searchPrivateImageUrl = (
   fileId: number,
 ): null | string => {
   if (edge.itemId === undefined || edge.itemType === undefined) return null;
-  const entry = (
-    (c.get("core")?.contentModels ?? []) as {
-      model: {
-        definition: {
-          id: string;
-          publicApi: { enabled: boolean; path: string };
-        };
-      };
-      pluginId: string;
-    }[]
-  ).find(candidate => candidate.model.definition.id === edge.itemType);
+  const entry = c
+    .get("core")
+    ?.contentModels?.find(
+      candidate => candidate.model.definition.id === edge.itemType,
+    );
   if (!entry?.model.definition.publicApi.enabled) return null;
 
   return contentProtectedFileUrl({
@@ -490,6 +520,16 @@ export class SearchModel {
 
   protected readonly c: Context;
 
+  private async authorsById(ids: number[]) {
+    const rows = await this.c
+      .get("db")
+      .select(authorColumns)
+      .from(core_users)
+      .leftJoin(authorAvatarFile, eq(authorAvatarFile.id, core_users.avatarId))
+      .where(inArray(core_users.id, ids));
+    return new Map(rows.map(row => [row.id, toAuthor(this.c, row)]));
+  }
+
   private async hydrateAuthors(edges: SearchHit[]): Promise<SearchHit[]> {
     const idsOf = (edge: SearchHit): number[] =>
       edge.authorIds.length > 0
@@ -502,25 +542,7 @@ export class SearchModel {
       return edges.map(edge => ({ ...edge, authorIds: [], authors: [] }));
     }
 
-    const rows = await this.c
-      .get("db")
-      .select({
-        id: core_users.id,
-        name: core_users.name,
-        nameCode: core_users.nameCode,
-        avatarColor: core_users.avatarColor,
-        avatarKey: authorAvatarFile.key,
-      })
-      .from(core_users)
-      .leftJoin(authorAvatarFile, eq(authorAvatarFile.id, core_users.avatarId))
-      .where(inArray(core_users.id, wanted));
-
-    const byId = new Map(
-      rows.map(({ avatarKey, ...row }) => [
-        row.id,
-        { ...row, avatarUrl: storageUrlOf(this.c, avatarKey) },
-      ]),
-    );
+    const byId = await this.authorsById(wanted);
 
     return edges.map(edge => {
       const authorIds = idsOf(edge);
@@ -750,26 +772,9 @@ export class SearchModel {
         ? sql`${core_search_index.accessScopes} <@ ${sql.param(allowedScopes)}::text[]`
         : undefined,
     );
-    const columns = {
-      id: core_users.id,
-      name: core_users.name,
-      nameCode: core_users.nameCode,
-      avatarColor: core_users.avatarColor,
-      avatarKey: authorAvatarFile.key,
-    };
-    const toAuthor = ({
-      avatarKey,
-      ...row
-    }: Omit<SearchHitAuthor, "avatarUrl"> & {
-      avatarKey: null | string;
-    }): SearchHitAuthor => ({
-      ...row,
-      avatarUrl: storageUrlOf(this.c, avatarKey),
-    });
-
     if (term) {
       const rows = await db
-        .select(columns)
+        .select(authorColumns)
         .from(core_users)
         .leftJoin(
           authorAvatarFile,
@@ -794,7 +799,7 @@ export class SearchModel {
         .orderBy(asc(core_users.name))
         .limit(limit);
 
-      return rows.map(toAuthor);
+      return rows.map(row => toAuthor(this.c, row));
     }
 
     const loadTopAuthors = async () => {
@@ -826,13 +831,7 @@ export class SearchModel {
           .remember(loadTopAuthors);
     if (topAuthorIds.length === 0) return [];
 
-    const rows = await db
-      .select(columns)
-      .from(core_users)
-      .leftJoin(authorAvatarFile, eq(authorAvatarFile.id, core_users.avatarId))
-      .where(inArray(core_users.id, topAuthorIds));
-    const byId = new Map(rows.map(row => [row.id, toAuthor(row)]));
-
+    const byId = await this.authorsById(topAuthorIds);
     return topAuthorIds.flatMap(authorId => {
       const author = byId.get(authorId);
 
@@ -873,6 +872,53 @@ export class SearchModel {
       this.c,
       this.withFallbacks(await this.withAccess(params)),
     );
+  }
+
+  /**
+   * Count mirrored documents without fetching them. Only the admin status
+   * panel tolerates failed counts. Cron and queue failures must still surface.
+   */
+  async countCollections(
+    itemTypes: readonly string[],
+    { tolerateErrors = false } = {},
+  ): Promise<ReadonlyMap<string, number>> {
+    const provider = this.provider();
+    const counts = new Map<string, number>();
+    if (
+      !itemTypes.length ||
+      provider.capabilities?.canonicalStorage ||
+      !(provider.count || provider.countCollections)
+    )
+      return counts;
+
+    // Bound both the filter count per request and concurrent requests for
+    // providers that can only count one collection at a time.
+    const size = provider.countCollections ? 100 : 1;
+    const batches = Array.from(
+      { length: Math.ceil(itemTypes.length / size) },
+      (_, i) => itemTypes.slice(i * size, (i + 1) * size),
+    );
+    await runWithConcurrency(
+      batches,
+      4,
+      async batch => {
+        try {
+          if (provider.countCollections) {
+            const result = await provider.countCollections(this.c, batch);
+            for (const [type, count] of result) counts.set(type, count);
+          } else {
+            const itemType = batch[0];
+            const count = await this.countDocuments({ itemType });
+            if (count !== null) counts.set(itemType, count);
+          }
+        } catch (error) {
+          if (!tolerateErrors) throw error;
+        }
+      },
+      "stop-on-error",
+    );
+
+    return counts;
   }
 
   /**
@@ -938,51 +984,46 @@ export class SearchModel {
     itemType: string;
   }): Promise<void> {
     const db = this.c.get("db");
-    const rows = await db
-      .selectDistinct({ itemId: core_search_index.itemId })
-      .from(core_search_index)
-      .where(
-        and(
-          eq(core_search_index.itemType, itemType),
-          eq(core_search_index.containerType, containerType),
-          eq(core_search_index.containerId, containerId),
-        ),
-      );
-    const itemKeys = rows.map(row => row.itemId);
-    if (itemKeys.length === 0) return;
-
-    // The provider first, the canonical rows last: if the provider call fails,
-    // the rows are still there for a retry to find what it has to delete.
     const contentTypes = this.c.get("core")?.contentTypes ?? [];
-    const itemIds = itemKeys.map(key =>
-      searchItemIdFromKey(contentTypes, itemType, key),
-    );
-    const provider = this.provider();
-    if (provider.deleteMany) {
-      await provider.deleteMany(this.c, itemType, itemIds);
-    } else {
-      for (const itemId of itemIds) {
-        await provider.delete(this.c, itemType, itemId);
+    const parse = parseItemKey(contentTypes, itemType);
+    let after: string | undefined;
+    for (;;) {
+      const index = core_search_index;
+      const rows = await db
+        .selectDistinct({ itemId: index.itemId })
+        .from(index)
+        .where(
+          and(
+            eq(index.itemType, itemType),
+            eq(index.containerType, containerType),
+            eq(index.containerId, containerId),
+            after === undefined ? undefined : gt(index.itemId, after),
+          ),
+        )
+        .orderBy(asc(index.itemId))
+        .limit(BULK_UPSERT_CHUNK);
+      if (!rows.length) break;
+      const keys = rows.map(row => row.itemId);
+      const ids = keys.map(parse);
+      const provider = this.provider();
+      if (provider.deleteMany) await provider.deleteMany(this.c, itemType, ids);
+      else {
+        for (const id of ids) await provider.delete(this.c, itemType, id);
       }
+      // Delete all languages and popularity together after the provider.
+      // A failure leaves this page discoverable for the retry.
+      await db.transaction(async tx => {
+        const remove = (table: typeof core_search_popularity | typeof index) =>
+          tx
+            .delete(table)
+            .where(
+              and(eq(table.itemType, itemType), inArray(table.itemId, keys)),
+            );
+        await Promise.all([remove(index), remove(core_search_popularity)]);
+      });
+      if (rows.length < BULK_UPSERT_CHUNK) break;
+      after = keys[keys.length - 1];
     }
-
-    // Every language of every item, not only the rows filed under the container.
-    await db
-      .delete(core_search_index)
-      .where(
-        and(
-          eq(core_search_index.itemType, itemType),
-          inArray(core_search_index.itemId, itemKeys),
-        ),
-      );
-    await db
-      .delete(core_search_popularity)
-      .where(
-        and(
-          eq(core_search_popularity.itemType, itemType),
-          inArray(core_search_popularity.itemId, itemKeys),
-        ),
-      );
   }
 
   /**
@@ -1090,12 +1131,12 @@ export class SearchModel {
     if (items.length === 0) return 0;
 
     const db = this.c.get("db");
-    const byType = new Map<string, string[]>();
+    const byType = new Map<string, Set<string>>();
     for (const item of items) {
-      byType.set(item.itemType, [
-        ...(byType.get(item.itemType) ?? []),
-        contentIdKey(item.itemId),
-      ]);
+      const key = contentIdKey(item.itemId);
+      const keys = byType.get(item.itemType);
+      if (keys) keys.add(key);
+      else byType.set(item.itemType, new Set([key]));
     }
 
     let changed = 0;
@@ -1106,12 +1147,15 @@ export class SearchModel {
         .where(
           and(
             eq(core_search_index.itemType, itemType),
-            inArray(core_search_index.itemId, [...new Set(keys)]),
+            inArray(core_search_index.itemId, [...keys]),
           ),
         );
       if (rows.length === 0) continue;
 
-      const contentTypes = this.c.get("core")?.contentTypes ?? [];
+      const parse = parseItemKey(
+        this.c.get("core")?.contentTypes ?? [],
+        itemType,
+      );
       const docs: SearchDocument[] = rows.map(row => ({
         accessScopes: row.accessScopes,
         authorIds: row.authorIds,
@@ -1122,7 +1166,7 @@ export class SearchModel {
         imageId: row.imageId,
         isHidden: row.isHidden,
         isPublic: row.isPublic,
-        itemId: searchItemIdFromKey(contentTypes, row.itemType, row.itemId),
+        itemId: parse(row.itemId),
         itemType: row.itemType,
         languageCode: row.languageCode,
         metadata: row.metadata,
@@ -1132,11 +1176,14 @@ export class SearchModel {
         url: row.url ?? undefined,
       }));
       const stamped = await withContentSearchAccessScopes(this.c, docs);
-      const stale = stamped.filter(
-        (doc, index) =>
-          JSON.stringify([...(doc.accessScopes ?? [])].sort()) !==
-          JSON.stringify([...(rows[index]?.accessScopes ?? [])].sort()),
-      );
+      const stale = stamped.filter((doc, index) => {
+        const previous = rows[index].accessScopes ?? [];
+        const next = doc.accessScopes ?? [];
+        if (previous.length !== next.length) return true;
+        if (previous.every((value, i) => value === next[i])) return false;
+        const sorted = [...next].sort();
+        return [...previous].sort().some((value, i) => value !== sorted[i]);
+      });
       if (stale.length === 0) continue;
 
       changed += stale.length;

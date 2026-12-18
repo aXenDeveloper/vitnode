@@ -69,6 +69,19 @@ export const isSharedResponse = (res: Response): boolean =>
 /** A feed: every readable forum, or `forumId` and its direct children. `page` is not used. */
 export type FeedRequest = ForumSearch & { forumId?: number };
 
+// Individual topics share this module. Only feed responses need these schemas.
+let feedTopics: undefined | z.ZodArray<typeof zodFeedTopic>;
+const createLiveTopics = () =>
+  z.array(
+    zodFeedTopic.pick({
+      commentCount: true,
+      id: true,
+      lastActivityAt: true,
+      replies: true,
+    }),
+  );
+let liveTopics: ReturnType<typeof createLiveTopics> | undefined;
+
 /** One page of a feed, read now. */
 export const fetchFeedPage = async (
   request: FeedRequest,
@@ -97,7 +110,8 @@ export const fetchFeedPage = async (
 
   const { items, pageInfo, latestIds } = await res.json();
 
-  return { pageInfo, latestIds, topics: z.array(zodFeedTopic).parse(items) };
+  feedTopics ??= z.array(zodFeedTopic);
+  return { pageInfo, latestIds, topics: feedTopics.parse(items) };
 };
 
 /**
@@ -141,16 +155,8 @@ export const fetchFeedLive = async (ids: readonly number[]) => {
   if (res.status !== 200) throw new Error("Loading live topic data failed.");
   const { items } = await res.json();
 
-  return z
-    .array(
-      zodFeedTopic.pick({
-        commentCount: true,
-        id: true,
-        lastActivityAt: true,
-        replies: true,
-      }),
-    )
-    .parse(items);
+  liveTopics ??= createLiveTopics();
+  return liveTopics.parse(items);
 };
 
 /**

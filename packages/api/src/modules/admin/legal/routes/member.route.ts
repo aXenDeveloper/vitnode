@@ -70,44 +70,41 @@ export const showMemberTermsAdminRoute = buildRoute({
     const { id } = c.req.valid("param");
     const { locale } = c.req.valid("query");
     const db = c.get("db");
-    const [[user], rows, acceptances, now] = await Promise.all([
+    const [[user], rows, now] = await Promise.all([
       db
         .select({ id: core_users.id })
         .from(core_users)
         .where(eq(core_users.id, id))
         .limit(1),
       db
-        .select()
-        .from(core_legal_versions)
-        .where(eq(core_legal_versions.kind, "terms"))
-        .orderBy(desc(core_legal_versions.version)),
-      db
         .select({
+          action: core_legal_versions.action,
+          defaultLanguageCode: core_legal_versions.defaultLanguageCode,
+          effectiveAt: core_legal_versions.effectiveAt,
+          translations: core_legal_versions.translations,
+          version: core_legal_versions.version,
           acceptedAt: core_legal_acceptances.acceptedAt,
           languageCode: core_legal_acceptances.languageCode,
           source: core_legal_acceptances.source,
-          version: core_legal_versions.version,
         })
-        .from(core_legal_acceptances)
-        .innerJoin(
-          core_legal_versions,
-          eq(core_legal_versions.id, core_legal_acceptances.versionId),
-        )
-        .where(
+        .from(core_legal_versions)
+        .leftJoin(
+          core_legal_acceptances,
           and(
+            eq(core_legal_acceptances.versionId, core_legal_versions.id),
             eq(core_legal_acceptances.userId, id),
-            eq(core_legal_versions.kind, "terms"),
           ),
-        ),
+        )
+        .where(eq(core_legal_versions.kind, "terms"))
+        .orderBy(desc(core_legal_versions.version)),
       readLegalClock(db),
     ]);
     if (!user) throw new HTTPException(404);
 
     const language = locale ?? c.get("i18n").resolveLocale();
-    const acceptanceOf = new Map(acceptances.map(row => [row.version, row]));
     const { standing, versions } = resolveMemberTermsStates(
       rows,
-      acceptances.map(row => row.version),
+      rows.flatMap(row => (row.acceptedAt ? [row.version] : [])),
       now,
     );
     const effectiveVersion =
@@ -124,30 +121,27 @@ export const showMemberTermsAdminRoute = buildRoute({
               : standing.lastAcceptedVersion,
           status: standing.status,
         },
-        versions: versions.map(({ state, version: row }) => {
-          const acceptance = acceptanceOf.get(row.version);
-
-          return {
-            acceptance: acceptance
+        versions: versions.map(({ state, version: row }) => ({
+          acceptance:
+            row.acceptedAt && row.languageCode !== null && row.source !== null
               ? {
-                  acceptedAt: acceptance.acceptedAt.toISOString(),
-                  languageCode: acceptance.languageCode,
-                  source: acceptance.source,
+                  acceptedAt: row.acceptedAt.toISOString(),
+                  languageCode: row.languageCode,
+                  source: row.source,
                 }
               : null,
-            action: row.action,
-            effectiveAt: row.effectiveAt.toISOString(),
-            state,
-            status: legalVersionStatus(row, effectiveVersion, now),
-            title:
-              pickLegalTranslation(
-                row.translations,
-                language,
-                row.defaultLanguageCode,
-              )?.translation.title ?? "",
-            version: row.version,
-          };
-        }),
+          action: row.action,
+          effectiveAt: row.effectiveAt.toISOString(),
+          state,
+          status: legalVersionStatus(row, effectiveVersion, now),
+          title:
+            pickLegalTranslation(
+              row.translations,
+              language,
+              row.defaultLanguageCode,
+            )?.translation.title ?? "",
+          version: row.version,
+        })),
       },
       200,
     );

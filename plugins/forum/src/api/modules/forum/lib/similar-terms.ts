@@ -34,3 +34,26 @@ export const similarTopicTerms = (title: string): string[] =>
         .filter(word => word.length >= 3 && !STOPWORDS.has(word)),
     ),
   ].slice(0, MAX_TERMS);
+
+interface Candidate {
+  forumId: null | number;
+  id: string;
+  title: string;
+  url: null | string;
+}
+
+/** Rows arrive in descending search rank. Stable sorting keeps that order for ties. */
+export const matchSimilarTopics = (rows: Candidate[], terms: string[]) => {
+  const seen = new Set<string>();
+  const items: (Candidate & { matched: string[]; url: string })[] = [];
+  for (const { forumId, id, title, url } of rows) {
+    if (url === null) continue;
+    // Identical titles share all terms, so keep only the highest-ranked link.
+    const key = normalizeSimilarText(title.trim());
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const matched = terms.filter(term => key.includes(term));
+    if (matched.length) items.push({ forumId, id, matched, title, url });
+  }
+  return items.sort((a, b) => b.matched.length - a.matched.length);
+};

@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 
 import { core_reactions, core_reactions_entries } from "@/database/reactions";
 import { core_users } from "@/database/users";
@@ -27,29 +27,6 @@ export const authorsOfReaction = async (
   return rows.flatMap(row => (row.userId === null ? [] : [row.userId]));
 };
 
-/** Everyone whose reputation could be off: anyone with points or who received a reaction. */
-const everyoneToRecount = async (c: Context): Promise<number[]> => {
-  const rows = await c
-    .get("db")
-    .select({ id: core_users.id })
-    .from(core_users)
-    .where(
-      or(
-        ne(core_users.reputation, 0),
-        inArray(
-          core_users.id,
-          c
-            .get("db")
-            .selectDistinct({ id: core_reactions_entries.targetAuthorId })
-            .from(core_reactions_entries)
-            .where(isNotNull(core_reactions_entries.targetAuthorId)),
-        ),
-      ),
-    );
-
-  return rows.map(row => row.id);
-};
-
 /**
  * Sets the reputation of `userIds` (everyone, without it) to the sum of the
  * current points of the reactions they received, in batches of 500, and emits
@@ -59,48 +36,79 @@ export const recountReputation = async (
   c: Context,
   userIds?: readonly number[],
 ): Promise<number> => {
-  const ids = [...new Set(userIds ?? (await everyoneToRecount(c)))];
+  const db = c.get("db");
+  const ids = userIds ? [...new Set(userIds)] : undefined;
   let changed = 0;
-
-  for (let index = 0; index < ids.length; index += BATCH) {
-    const batch = ids.slice(index, index + BATCH);
-    const db = c.get("db");
-    const [sums, current] = await Promise.all([
-      db
+  let after: number | undefined;
+  for (let offset = 0; !ids || offset < ids.length; offset += BATCH) {
+    const where = ids
+      ? inArray(core_users.id, ids.slice(offset, offset + BATCH))
+      : and(
+          after === undefined ? undefined : gt(core_users.id, after),
+          or(
+            ne(core_users.reputation, 0),
+            inArray(
+              core_users.id,
+              db
+                .select({ id: core_reactions_entries.targetAuthorId })
+                .from(core_reactions_entries)
+                .where(isNotNull(core_reactions_entries.targetAuthorId)),
+            ),
+          ),
+        );
+    const { users, updates } = await db.transaction(async tx => {
+      // Lock in ID order before reading reactions. Concurrent deltas either
+      // commit before the sum or are applied on top of it after this commit.
+      const users = await tx
+        .select({ id: core_users.id, reputation: core_users.reputation })
+        .from(core_users)
+        .where(where)
+        .orderBy(asc(core_users.id))
+        .limit(BATCH)
+        .for("no key update");
+      if (!users.length) return { users, updates: [] };
+      const author = core_reactions_entries.targetAuthorId;
+      const sums = await tx
         .select({
           total: sql<number>`coalesce(sum(${core_reactions.points}), 0)::int`,
-          userId: core_reactions_entries.targetAuthorId,
+          userId: author,
         })
         .from(core_reactions_entries)
         .innerJoin(
           core_reactions,
           eq(core_reactions.id, core_reactions_entries.reactionId),
         )
-        .where(inArray(core_reactions_entries.targetAuthorId, batch))
-        .groupBy(core_reactions_entries.targetAuthorId),
-      db
-        .select({ id: core_users.id, reputation: core_users.reputation })
-        .from(core_users)
-        .where(inArray(core_users.id, batch)),
-    ]);
-
-    for (const user of current) {
-      const total = sums.find(row => row.userId === user.id)?.total ?? 0;
-      if (total === user.reputation) continue;
-
-      await db
-        .update(core_users)
-        .set({ reputation: total })
-        .where(eq(core_users.id, user.id));
-      await c.get("events").emit(reputationChangedEvent, {
-        delta: total - user.reputation,
-        reason: "recount",
-        total,
-        userId: user.id,
+        .where(
+          inArray(
+            author,
+            users.map(user => user.id),
+          ),
+        )
+        .groupBy(author);
+      const totals = new Map(sums.map(row => [row.userId, row.total]));
+      const updates = users.flatMap(({ id, reputation }) => {
+        const total = totals.get(id) ?? 0;
+        return total === reputation
+          ? []
+          : [{ userId: id, total, delta: total - reputation }];
       });
-      changed++;
+      if (updates.length) {
+        const values = updates.map(
+          ({ userId, total }) => sql`(${userId}::int,${total}::int)`,
+        );
+        await tx.execute(sql`UPDATE ${core_users} AS u SET reputation = v.total
+          FROM (VALUES ${sql.join(values, sql`, `)}) AS v(id,total) WHERE u.id = v.id`);
+      }
+      return { users, updates };
+    });
+    for (const entry of updates) {
+      await c
+        .get("events")
+        .emit(reputationChangedEvent, { ...entry, reason: "recount" });
     }
+    changed += updates.length;
+    if (!ids && users.length < BATCH) break;
+    after = users.at(-1)?.id;
   }
-
   return changed;
 };

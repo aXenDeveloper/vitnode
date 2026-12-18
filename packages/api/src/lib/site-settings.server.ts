@@ -24,6 +24,7 @@ import { auditDiff } from "./audit/diff";
 import { writeAuditLog } from "./audit/write";
 import { defineCacheEntry } from "./cache-entry";
 import { invalidatePageCacheTags } from "./page-cache";
+import { createRequestSnapshot } from "./request-scope";
 import {
   resolveSiteIdentity,
   SITE_APP_ICON_SOURCE,
@@ -55,19 +56,22 @@ const NOTHING_SAVED: StoredSiteSettings = {
 
 type SettingsRow = typeof core_site_settings.$inferSelect;
 
+const storedTextSchema = () =>
+  zodStoredSiteSettingsOverrides.omit({
+    appIcon: true,
+    favicon: true,
+    logo: true,
+    logoDark: true,
+    socialImage: true,
+  });
+let textSchema: ReturnType<typeof storedTextSchema> | undefined;
+
 /** The stored row's columns as one overrides object. */
 export const overridesOfRow = (
   row: SettingsRow,
 ): SiteSettingsSavedOverrides => {
-  const parsed = zodStoredSiteSettingsOverrides
-    .omit({
-      appIcon: true,
-      favicon: true,
-      logo: true,
-      logoDark: true,
-      socialImage: true,
-    })
-    .safeParse(row.overrides);
+  textSchema ??= storedTextSchema();
+  const parsed = textSchema.safeParse(row.overrides);
   const { socialImageMode, ...text } = row.overrides;
   const overrides: SiteSettingsSavedOverrides = parsed.success
     ? parsed.data
@@ -356,8 +360,6 @@ export const siteSettingsRevisionStamp = defineCacheEntry({
 
 const cacheOf = (c: Context): DomainCache | undefined => c.get("cache");
 
-const perRequest = new WeakMap<Context, Promise<PublicSiteSettings>>();
-
 const loadFromDatabase = async (c: Context): Promise<PublicSiteSettings> => {
   const db = c.get("db");
 
@@ -384,25 +386,18 @@ const loadThroughCache = async (c: Context): Promise<PublicSiteSettings> => {
   return settings;
 };
 
+const snapshot = createRequestSnapshot(
+  async c =>
+    await loadThroughCache(c).catch(async () => await loadFromDatabase(c)),
+);
+
 /**
- * The saved overrides in public form, read at most once per request and
+ * The saved overrides in public form, read at most once per page render and
  * shared across requests through the cache: a warm hit makes no Postgres
  * query. A cache failure falls back to Postgres, the source of truth.
  * Server-only.
  */
-export const loadPublicSiteSettings = async (
-  c: Context,
-): Promise<PublicSiteSettings> => {
-  const remembered = perRequest.get(c);
-  if (remembered) return await remembered;
-
-  const loading = loadThroughCache(c).catch(
-    async () => await loadFromDatabase(c),
-  );
-  perRequest.set(c, loading);
-
-  return await loading;
-};
+export const loadPublicSiteSettings = snapshot.get;
 
 /**
  * The API's effective identity: the saved overrides over the API config's
@@ -600,7 +595,7 @@ export const afterSiteSettingsSaved = async (
   revision: number,
   dispatch?: SiteSettingsRevalidationDispatch,
 ): Promise<void> => {
-  perRequest.delete(c);
+  snapshot.forget(c);
   notifySiteSettingsChanged();
   const cache = cacheOf(c);
   await cache

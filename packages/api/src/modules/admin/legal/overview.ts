@@ -1,7 +1,7 @@
 import type { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 
-import { count, desc, inArray } from "drizzle-orm";
+import { and, count, desc, eq, getColumns, inArray } from "drizzle-orm";
 
 import type { LegalDocumentKind } from "@/lib/legal";
 
@@ -30,6 +30,24 @@ type AdminLegalVersion = z.output<typeof zodAdminLegalVersion>;
 
 type Database = Omit<Context["var"]["db"], "$client">;
 
+export const findLegalVersionId = async (
+  db: Database,
+  kind: LegalDocumentKind,
+  version: number,
+) => {
+  const [row] = await db
+    .select({ id: core_legal_versions.id })
+    .from(core_legal_versions)
+    .where(
+      and(
+        eq(core_legal_versions.kind, kind),
+        eq(core_legal_versions.version, version),
+      ),
+    )
+    .limit(1);
+  return row?.id;
+};
+
 const readNames = async (db: Database, ids: (null | number)[]) => {
   const unique = [...new Set(ids.filter((id): id is number => id !== null))];
   if (unique.length === 0) return new Map<number, string>();
@@ -49,73 +67,80 @@ const readNames = async (db: Database, ids: (null | number)[]) => {
 export const loadAdminLegalVersions = async (
   c: Context,
   kinds: readonly LegalDocumentKind[] = LEGAL_DOCUMENT_KINDS,
+  version?: number,
 ) => {
   const db = c.get("db");
-  const [rows, now] = await Promise.all([
+  const [history, now] = await Promise.all([
     db
-      .select()
+      .select({
+        ...getColumns(core_legal_versions),
+        publisher: core_users.name,
+        campaignStatus: core_legal_email_campaigns.status,
+        completedAt: core_legal_email_campaigns.completedAt,
+      })
       .from(core_legal_versions)
+      .leftJoin(
+        core_users,
+        eq(core_users.id, core_legal_versions.publishedById),
+      )
+      .leftJoin(
+        core_legal_email_campaigns,
+        eq(core_legal_email_campaigns.versionId, core_legal_versions.id),
+      )
       .where(inArray(core_legal_versions.kind, [...kinds]))
       .orderBy(desc(core_legal_versions.version)),
     readLegalClock(db),
   ]);
-  const snapshot = legalSnapshotOf(rows, now);
+  // Status depends on the full history. Counts only need the requested versions.
+  const snapshot = legalSnapshotOf(history, now);
+  const rows =
+    version === undefined
+      ? history
+      : history.filter(row => row.version === version);
+  if (!rows.length) return { now, snapshot, versions: [] };
   const ids = rows.map(row => row.id);
-  const [campaigns, deliveries, acceptances, names] = await Promise.all([
-    ids.length === 0
-      ? []
-      : db
-          .select()
-          .from(core_legal_email_campaigns)
-          .where(inArray(core_legal_email_campaigns.versionId, ids)),
-    ids.length === 0
-      ? []
-      : db
-          .select({
-            status: core_legal_email_deliveries.status,
-            value: count(),
-            versionId: core_legal_email_deliveries.versionId,
-          })
-          .from(core_legal_email_deliveries)
-          .where(inArray(core_legal_email_deliveries.versionId, ids))
-          .groupBy(
-            core_legal_email_deliveries.versionId,
-            core_legal_email_deliveries.status,
-          ),
-    ids.length === 0
-      ? []
-      : db
-          .select({
-            value: count(),
-            versionId: core_legal_acceptances.versionId,
-          })
-          .from(core_legal_acceptances)
-          .where(inArray(core_legal_acceptances.versionId, ids))
-          .groupBy(core_legal_acceptances.versionId),
-    readNames(
-      db,
-      rows.map(row => row.publishedById),
-    ),
+  const [deliveries, acceptances] = await Promise.all([
+    db
+      .select({
+        status: core_legal_email_deliveries.status,
+        value: count(),
+        versionId: core_legal_email_deliveries.versionId,
+      })
+      .from(core_legal_email_deliveries)
+      .where(inArray(core_legal_email_deliveries.versionId, ids))
+      .groupBy(
+        core_legal_email_deliveries.versionId,
+        core_legal_email_deliveries.status,
+      ),
+    db
+      .select({
+        value: count(),
+        versionId: core_legal_acceptances.versionId,
+      })
+      .from(core_legal_acceptances)
+      .where(inArray(core_legal_acceptances.versionId, ids))
+      .groupBy(core_legal_acceptances.versionId),
   ]);
   const defaultLanguage = c.get("i18n").defaultLocale;
 
+  const byVersion = Map.groupBy(deliveries, delivery => delivery.versionId);
+  const acceptedById = new Map(
+    acceptances.map(entry => [entry.versionId, entry.value] as const),
+  );
+
   const versions = rows.map((row): AdminLegalVersion & { row: typeof row } => {
     const counts = emptyLegalDeliveryCounts();
-    for (const entry of deliveries) {
-      if (entry.versionId === row.id) {
-        counts[entry.status] = entry.value;
-      }
+    for (const entry of byVersion.get(row.id) ?? []) {
+      counts[entry.status] = entry.value;
     }
-    const campaign = campaigns.find(entry => entry.versionId === row.id);
 
     return {
       ...legalVersionSummaryOf(row, snapshot[row.kind], now, defaultLanguage),
-      acceptances:
-        acceptances.find(entry => entry.versionId === row.id)?.value ?? 0,
-      campaign: campaign
+      acceptances: acceptedById.get(row.id) ?? 0,
+      campaign: row.campaignStatus
         ? {
-            completedAt: campaign.completedAt?.toISOString() ?? null,
-            status: campaign.status,
+            completedAt: row.completedAt?.toISOString() ?? null,
+            status: row.campaignStatus,
           }
         : null,
       deliveries: counts,
@@ -124,7 +149,7 @@ export const loadAdminLegalVersions = async (
           ? null
           : {
               id: row.publishedById,
-              name: names.get(row.publishedById) ?? "",
+              name: row.publisher ?? "",
             },
       row,
     };
@@ -138,30 +163,25 @@ export const loadAdminLegalOverview = async (
   c: Context,
 ): Promise<z.output<typeof zodAdminLegalOverview>> => {
   const db = c.get("db");
-  const { now, snapshot, versions } = await loadAdminLegalVersions(c);
-  const drafts = await Promise.all(
-    LEGAL_DOCUMENT_KINDS.map(async kind => await readLegalDraft(db, kind)),
-  );
+  const [{ now, versions }, drafts] = await Promise.all([
+    loadAdminLegalVersions(c),
+    Promise.all(
+      LEGAL_DOCUMENT_KINDS.map(async kind => readLegalDraft(db, kind)),
+    ),
+  ]);
   const names = await readNames(
     db,
     drafts.map(draft => draft.updatedById),
   );
-  const strip = ({ row: _row, ...version }: (typeof versions)[number]) =>
-    version;
-
+  const byKind = Map.groupBy(
+    versions.map(({ row: _row, ...version }) => version),
+    version => version.kind,
+  );
   return {
     defaultLanguageCode: c.get("i18n").defaultLocale,
     documents: LEGAL_DOCUMENT_KINDS.map((kind, index) => {
       const draft = drafts[index];
-      const ofKind = versions.filter(version => version.kind === kind);
-      const effective = snapshot[kind].effective;
-      const upcoming = snapshot[kind].upcoming;
-
-      const stripped = (version: number | undefined) => {
-        const row = ofKind.find(v => v.version === version);
-
-        return row ? strip(row) : null;
-      };
+      const ofKind = byKind.get(kind) ?? [];
 
       return {
         draft: {
@@ -180,10 +200,10 @@ export const loadAdminLegalOverview = async (
                   name: names.get(draft.updatedById) ?? "",
                 },
         },
-        effective: stripped(effective?.version),
+        effective: ofKind.find(v => v.status === "effective") ?? null,
         kind,
-        upcoming: stripped(upcoming?.version),
-        versions: ofKind.map(strip),
+        upcoming: ofKind.find(v => v.status === "upcoming") ?? null,
+        versions: ofKind,
       };
     }),
     emailConfigured: Boolean(c.get("core").email?.adapter),

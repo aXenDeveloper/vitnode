@@ -1,23 +1,20 @@
 import { generateText, type LanguageModel, Output } from "ai";
 import { config as loadEnv } from "dotenv";
 import { writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { z } from "zod";
 
 import type { AIModelDefinition } from "../src/models/ai.js";
-import type { I18nContext } from "./i18n-shared.js";
+import type { AppLocaleFile, I18nContext } from "./i18n-shared.js";
 
 import { EXIT_CODE, RuntimeError, UserError } from "./cli/errors.js";
 import { findConfigFile, getConfig } from "./get-config.js";
 import {
-  appScope,
-  effectiveDefaultTree,
-  listAppLocaleFiles,
-  noConfigError,
-  readJsonTree,
+  isPlainObject,
+  loadI18nConfig,
+  translationFiles,
 } from "./i18n-shared.js";
 import { reconcileTree } from "./i18n-update.js";
-import { findRepoRoot } from "./shared/file-utils.js";
 
 /** Strings translated per model call. Small enough to stay well within output
  *  limits and keep a single provider hiccup from dropping a whole locale. */
@@ -32,9 +29,6 @@ const DEFAULT_CONCURRENCY = 6;
  *  transient 429/timeout should not sink the whole run, so each batch retries
  *  with backoff; if it still fails its strings are left in English for next time. */
 const MAX_ATTEMPTS = 3;
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The provider id string of a configured model - the string itself, or the
  *  `modelId` of a provider instance - shown to the user next to its name. */
@@ -54,8 +48,6 @@ export interface TranslatableLeaf {
   path: string[];
   source: string;
 }
-
-type AppLocaleFile = ReturnType<typeof listAppLocaleFiles>[number];
 
 /** One file's translation work: its reconciled tree, the leaves still in
  *  English, and where to write it back. */
@@ -259,16 +251,7 @@ export const i18nUpdateAi = async ({
   const cyan = colors.command;
   const appDir = cwd;
 
-  // Both configs describe the app's shape; the AI models come from the API
-  // config specifically, since AI is configured there (`ai.models`).
-  const [webConfig, apiConfig] = await Promise.all([
-    getConfig({ baseDir: cwd, optional: true }),
-    getConfig({ baseDir: cwd, optional: true, type: "api.config" }),
-  ]);
-  const config = webConfig ?? apiConfig;
-
-  if (!config) throw noConfigError();
-
+  const { config, apiConfig, defaultLocale, scope } = await loadI18nConfig(cwd);
   // The AI models live in the API config. In a monorepo the API app is usually
   // a sibling of the app you run this from (e.g. `apps/web` next to `apps/api`),
   // so its `ai.models` are not in this app's tree at all. When the local config
@@ -311,26 +294,16 @@ export const i18nUpdateAi = async ({
     });
   }
 
-  const scope = appScope({ api: apiConfig !== null, web: webConfig !== null });
-  const defaultLocale = config.i18n?.defaultLocale ?? "en";
   const localeNames = new Map(
     (config.i18n?.locales ?? []).map(locale => [locale.code, locale.name]),
   );
 
-  let repoRoot = appDir;
-  try {
-    repoRoot = findRepoRoot(appDir);
-  } catch {
-    // Not inside a project root (unusual) - `effectiveDefaultTree` finds no
-    // source strings and every file is left untouched, the safe outcome.
-  }
-
-  // Only the app's own overrides are translated - the default locale is the
-  // English source, never a target.
-  const appFiles = listAppLocaleFiles(appDir).filter(
-    file => file.locale !== defaultLocale,
+  const { appFiles, readOverride } = translationFiles(
+    appDir,
+    defaultLocale,
+    scope,
+    ui,
   );
-
   if (appFiles.length === 0) {
     ui.note(
       `No translation files to translate. Run ${cyan("vitnode i18n create")} first.`,
@@ -340,12 +313,7 @@ export const i18nUpdateAi = async ({
     return EXIT_CODE.ok;
   }
 
-  const byLocale = new Map<string, typeof appFiles>();
-  for (const file of appFiles) {
-    const list = byLocale.get(file.locale) ?? [];
-    list.push(file);
-    byLocale.set(file.locale, list);
-  }
+  const byLocale = Map.groupBy(appFiles, file => file.locale);
   const locales = [...byLocale.keys()].sort((a, b) => a.localeCompare(b));
 
   // Anything given on the command line skips its question, so the command is
@@ -428,41 +396,14 @@ export const i18nUpdateAi = async ({
   );
   ui.line();
 
-  // The English tree per package is the same for every locale, so cache it.
-  const englishCache = new Map<string, Record<string, unknown>>();
-  const englishFor = (pluginId: string): Record<string, unknown> => {
-    const cached = englishCache.get(pluginId);
-    if (cached) return cached;
-
-    const tree = effectiveDefaultTree(pluginId, {
-      appDir,
-      defaultLocale,
-      repoRoot,
-      scope,
-    });
-    englishCache.set(pluginId, tree);
-
-    return tree;
-  };
-
   // 1. One job per (locale, file): reconcile against English and collect the
   //    leaves still in English.
   const jobs: FileJob[] = [];
   for (const locale of selectedLocales) {
     for (const file of byLocale.get(locale) ?? []) {
-      const location = relative(appDir, file.path);
-      const english = englishFor(file.pluginId);
-
-      // No source of truth (package ships nothing for this scope, or is not
-      // installed). Translating nothing would be misleading, so skip it.
-      if (Object.keys(english).length === 0) {
-        ui.line(
-          dim(`  skipped  ${location} - no "${defaultLocale}" source strings`),
-        );
-        continue;
-      }
-
-      const current = readJsonTree(file.path);
+      const input = readOverride(file);
+      if (!input) continue;
+      const { current, english, location } = input;
       const reconciled = reconcileTree(english, current);
       jobs.push({
         current,
@@ -478,10 +419,8 @@ export const i18nUpdateAi = async ({
   // 2. Dedup each locale's leaves into unique sources and cut uniform batches
   //    across every locale into one work list for the pool.
   const tasks: BatchTask[] = [];
-  for (const locale of selectedLocales) {
-    const leaves = jobs
-      .filter(job => job.locale === locale)
-      .flatMap(job => job.untranslated);
+  for (const [locale, localeJobs] of Map.groupBy(jobs, job => job.locale)) {
+    const leaves = localeJobs.flatMap(job => job.untranslated);
     const sources = uniqueSources(leaves);
     if (sources.length === 0) continue;
 

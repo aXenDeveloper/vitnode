@@ -1,5 +1,5 @@
 /**
- * The three primitives every table's URL parameters are read through.
+ * The primitives every table's URL parameters are read through.
  *
  * Only the parts that are genuinely the same everywhere: which of a repeated
  * parameter counts, how a value that is not a string becomes one, and what a
@@ -50,4 +50,31 @@ export const readPageSize = (raw: string, max: number): string | undefined => {
   if (!Number.isSafeInteger(size) || size < 1) return undefined;
 
   return String(Math.min(size, max));
+};
+
+/** Reject out-of-range IDs and page numbers instead of clamping to another record. */
+export const readPositiveInt = (input: unknown, max: number) => {
+  const raw = asSearchValue(input);
+  if (raw === undefined || !/^\d+$/.test(raw)) return undefined;
+  const value = Number(raw);
+
+  return Number.isSafeInteger(value) && value > 0 && value <= max
+    ? value
+    : undefined;
+};
+
+/** Offset tables omit the first page and default size from their URLs. */
+export const offsetPagination = (
+  input: Record<string, unknown>,
+  defaultSize: number,
+) => {
+  const page = readPositiveInt(input.page, 10_000);
+  const first = readPageSize(asSearchValue(input.first) ?? "", 100);
+
+  return {
+    ...(page === undefined || page === 1 ? {} : { page }),
+    ...(first === undefined || Number(first) === defaultSize
+      ? {}
+      : { first: Number(first) }),
+  };
 };

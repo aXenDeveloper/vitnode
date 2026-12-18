@@ -2,7 +2,7 @@ import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
 import { zodContentPublicPerson } from "@vitnode/api/content";
-import { richTextToPlainText } from "@vitnode/api/content/rich-text";
+import { richTextPreview } from "@vitnode/api/content/rich-text";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
@@ -18,10 +18,10 @@ const REPLY_EXCERPT_LENGTH = 200;
 const LATEST_REPLIES = 2;
 
 export const excerptOf = (
-  body: Parameters<typeof richTextToPlainText>[0],
+  body: Parameters<typeof richTextPreview>[0],
   length = EXCERPT_LENGTH,
 ): string => {
-  const text = richTextToPlainText(body).replaceAll(/\s+/g, " ").trim();
+  const text = richTextPreview(body, length + 1);
   if (text.length <= length) return text;
 
   const cut = text.slice(0, length);

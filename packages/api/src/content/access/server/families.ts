@@ -16,6 +16,7 @@ import type { ContentAccessRuleMap } from "./rules";
 
 import { core_content_containers } from "../../../database/content-containers";
 import { createRequestMemo } from "../../../lib/request-scope";
+import { contentDefinitionOf } from "../../server/model";
 import { CONTENT_ACCESS_ACTIONS } from "../const";
 import {
   CONTENT_ACCESS_DENY_ALL,
@@ -43,44 +44,31 @@ export interface ContentAccessFamily {
 export const listContentAccessFamilies = (
   c: Context,
 ): ContentAccessFamily[] => {
-  const core = c.get("core") as
-    | undefined
-    | {
-        contentContainers?: {
-          definition: AnyContentContainerDefinition;
-          pluginId: string;
-        }[];
-        contentModels?: { model: AnyContentModel; pluginId: string }[];
-      };
-
-  return [
-    ...(core?.contentContainers ?? []).flatMap(({ definition, pluginId }) =>
-      definition.access?.enabled
-        ? [
-            {
-              container: definition,
-              defaults: definition.access.defaults,
-              id: definition.id,
-              kind: "container" as const,
-              pluginId,
-            },
-          ]
-        : [],
-    ),
-    ...(core?.contentModels ?? []).flatMap(({ model, pluginId }) =>
-      model.definition.access?.scope.enabled
-        ? [
-            {
-              defaults: model.definition.access.scope.defaults,
-              id: model.definition.id,
-              kind: "contentType" as const,
-              model,
-              pluginId,
-            },
-          ]
-        : [],
-    ),
-  ];
+  const core = c.get("core");
+  const families: ContentAccessFamily[] = [];
+  for (const { definition: container, pluginId } of core?.contentContainers ??
+    []) {
+    if (container.access?.enabled)
+      families.push({
+        container,
+        defaults: container.access.defaults,
+        id: container.id,
+        kind: "container",
+        pluginId,
+      });
+  }
+  for (const { model, pluginId } of core?.contentModels ?? []) {
+    const { id, access } = contentDefinitionOf(model);
+    if (access?.scope.enabled)
+      families.push({
+        defaults: access.scope.defaults,
+        id,
+        kind: "contentType",
+        model,
+        pluginId,
+      });
+  }
+  return families;
 };
 
 export const findContentAccessFamily = (
@@ -173,32 +161,35 @@ export const contentAccessChainOf = (
  * (deleted, or an id nobody resolved) asks for something nobody has, so it
  * never reads as open.
  */
-export const contentAccessScopeRequirements = (
-  state: ContentAccessFamilyState,
+export const requirementsOfScope = (
+  state: ContentAccessFamilyState | string,
   scopeId: string,
-  action: ContentAccessAction,
-): ContentAccessRequirement[] => {
-  const chain = contentAccessChainOf(state, scopeId);
-  if (!chain) {
-    return [
+) => {
+  const chain =
+    typeof state === "string" ? null : contentAccessChainOf(state, scopeId);
+  if (typeof state === "string" || !chain) {
+    const family = typeof state === "string" ? state : state.family.id;
+    return (action: ContentAccessAction): ContentAccessRequirement[] => [
       {
         action,
         audience: CONTENT_ACCESS_DENY_ALL,
-        family: state.family.id,
+        family,
         scopeId,
         source: { kind: "fallback" },
         via: "self",
       },
     ];
   }
-
-  return contentAccessRequirements({
-    action,
-    chain,
-    defaults: state.family.defaults,
-    family: state.family.id,
-  });
+  const { defaults, id: family } = state.family;
+  return (action: ContentAccessAction) =>
+    contentAccessRequirements({ action, chain, defaults, family });
 };
+
+export const contentAccessScopeRequirements = (
+  state: ContentAccessFamilyState,
+  scopeId: string,
+  action: ContentAccessAction,
+) => requirementsOfScope(state, scopeId)(action);
 
 /** Which scopes of a family allow `action` for `actor`. */
 export interface ContentAccessAllowedScopes {

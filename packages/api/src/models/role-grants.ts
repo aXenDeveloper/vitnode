@@ -289,8 +289,13 @@ export const roleNotificationName = async (
   c: Context,
   roleId: number,
 ): Promise<{ languageCode: string; value: string }[]> => {
-  const names = await resolveRoleNames(c, [roleId]);
+  return notificationNameOf(await resolveRoleNames(c, [roleId]), roleId);
+};
 
+const notificationNameOf = (
+  names: Awaited<ReturnType<typeof resolveRoleNames>>,
+  roleId: number,
+) => {
   return (names.get(roleId) ?? []).map(({ languageCode, name }) => ({
     languageCode,
     value: name,
@@ -831,6 +836,10 @@ export class RoleGrantsModel {
       .orderBy(asc(core_users_role_grants.expiresAt))
       .limit(limit);
 
+    const names = await resolveRoleNames(
+      this.c,
+      due.map(grant => grant.roleId),
+    );
     let sent = 0;
     for (const grant of due) {
       const claimed = await this.db
@@ -850,7 +859,7 @@ export class RoleGrantsModel {
         data: {
           expiresAt: grant.expiresAt?.toISOString() ?? null,
           grantId: grant.id,
-          roleName: await roleNotificationName(this.c, grant.roleId),
+          roleName: notificationNameOf(names, grant.roleId),
         },
         idempotencyKey: `role-expiring:${grant.id}:${grant.expiresAt?.getTime() ?? 0}`,
         recipients: [grant.userId],

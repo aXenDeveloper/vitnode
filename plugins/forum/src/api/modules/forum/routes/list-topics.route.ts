@@ -1,12 +1,6 @@
 import { z } from "@hono/zod-openapi";
-import {
-  CONTENT_ACCESS_REQUIRED_CODE,
-  zodContentPublicPerson,
-} from "@vitnode/api/content";
-import {
-  createContentAccess,
-  readContentViewCounts,
-} from "@vitnode/api/content/server";
+import { zodContentPublicPerson } from "@vitnode/api/content";
+import { readContentViewCounts } from "@vitnode/api/content/server";
 import {
   zodPaginationPageInfo,
   zodPaginationQuery,
@@ -14,9 +8,10 @@ import {
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/api/builders";
-import { forumContainers } from "@/content/forums";
 import { topicContent } from "@/database/topics";
 
+import { forumReadError, forumReadErrors } from "../lib/feed-scope";
+import { json } from "../lib/json-response";
 import { forumStatsHeaders, iso, loadTopicStats } from "../lib/stats";
 
 /**
@@ -42,42 +37,26 @@ export const forumTopicsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                z.object({
-                  author: zodContentPublicPerson.nullable(),
-                  commentCount: z.number(),
-                  forum: z.number(),
-                  id: z.number(),
-                  lastCommentAt: z.string().nullable(),
-                  publishedAt: z.string().nullable(),
-                  slug: z.string(),
-                  title: z.string(),
-                  viewCount: z.number(),
-                }),
-              ),
-              pageInfo: zodPaginationPageInfo,
+      200: json(
+        z.object({
+          edges: z.array(
+            z.object({
+              author: zodContentPublicPerson.nullable(),
+              commentCount: z.number(),
+              forum: z.number(),
+              id: z.number(),
+              lastCommentAt: z.string().nullable(),
+              publishedAt: z.string().nullable(),
+              slug: z.string(),
+              title: z.string(),
+              viewCount: z.number(),
             }),
-          },
-        },
-        description: "A page of topics, newest first",
-      },
-      400: { description: "Invalid query parameters" },
-      403: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              accessRequired: z.literal(true),
-              code: z.literal(CONTENT_ACCESS_REQUIRED_CODE),
-            }),
-          },
-        },
-        description: "The viewer may see the forum but not read its topics",
-      },
-      404: { description: "No forum the viewer may see" },
+          ),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "A page of topics, newest first",
+      ),
+      ...forumReadErrors,
     },
   },
   handler: async c => {
@@ -87,35 +66,23 @@ export const forumTopicsRoute = buildRoute({
       throw new HTTPException(500, { message: "Topics have no public API." });
     }
 
-    // A forum the viewer may not see is not found; one they may see but not
-    // read says so, without listing anything in it.
-    const access = createContentAccess(c);
-    if (!(await access.canScope(forumContainers.id, forumId, "view"))) {
-      throw new HTTPException(404, { message: "Forum not found." });
-    }
-    if (!(await access.canScope(forumContainers.id, forumId, "read"))) {
-      return c.json(
-        { accessRequired: true as const, code: CONTENT_ACCESS_REQUIRED_CODE },
-        403,
-        { "Cache-Control": "private, no-store" },
-      );
-    }
+    const error = await forumReadError(c, forumId);
+    if (error) return error;
 
     const { edges, pageInfo } = await service.findMany({
       filters: { forum: forumId },
       query: { cursor, first, last, page },
     });
     const ids = edges.map(edge => edge.id);
-    const [topicStats, viewCounts] = await Promise.all([
+    const [topicStats, viewCounts, headers] = await Promise.all([
       loadTopicStats(c, ids),
       readContentViewCounts(c.get("db"), {
         contentTypeId: topicContent.definition.id,
         itemIds: ids,
       }),
+      forumStatsHeaders(c),
     ]);
     const stats = new Map(topicStats.map(item => [item.topicId, item]));
-
-    const headers = await forumStatsHeaders(c);
 
     return c.json(
       {

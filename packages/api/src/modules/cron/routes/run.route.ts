@@ -3,15 +3,8 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_cron } from "@/database/cron";
-import { getNextCronRunDate } from "@/lib/api/get-next-cron-run-date";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
 import { cronAuthMiddleware } from "@/middlewares/cron-auth.middleware";
-
-import {
-  cleanupOutdatedCronJobs,
-  processCronJobs,
-  updateCronJobs,
-} from "../lib/process-cron-jobs";
 
 const sameMillisecond = (lastRun: Date) =>
   and(
@@ -46,7 +39,15 @@ export const runCronRoute = buildRoute({
     const cronJobs = c.get("core").cron;
 
     try {
-      const cronFromDb = await db.select().from(core_cron);
+      const [
+        cronFromDb,
+        { cleanupOutdatedCronJobs, processCronJobs, updateCronJobs },
+        { getNextCronRunDate },
+      ] = await Promise.all([
+        db.select().from(core_cron),
+        import("../lib/process-cron-jobs"),
+        import("@/lib/api/get-next-cron-run-date"),
+      ]);
       await cleanupOutdatedCronJobs(db, cronFromDb, cronJobs);
 
       const now = new Date();

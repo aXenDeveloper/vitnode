@@ -32,7 +32,7 @@ import {
 
 import type { ForumSearch } from "./forum-links";
 
-import { indexBy } from "./forum-data";
+import { forumTreeStats, indexBy } from "./forum-data";
 import { feedHref, topicNewHref } from "./forum-links";
 import {
   feedInfiniteQueryOptions,
@@ -61,12 +61,7 @@ const loadForums = async (
     loadPageWidgets(queryClient, forumHomePage),
   ]);
 
-  return {
-    forums,
-    search,
-    stats,
-    tree: contentContainerTree(forums),
-  };
+  return { forums, search, stats: stats.map(forumTreeStats) };
 };
 
 type ForumsPageData = Awaited<ReturnType<typeof loadForums>>;
@@ -92,7 +87,9 @@ const ForumsPage = ({
   loaderData,
 }: PluginRoutePageProps<ForumsPageData, ForumSearch>) => {
   const t = useTranslations("@vitnode/forum.forums");
-  const { forums, search, tree } = loaderData;
+  const { forums, search } = loaderData;
+  // Serialize the directory only once. The tree and feed index share its rows.
+  const tree = React.useMemo(() => contentContainerTree(forums), [forums]);
   const stats = indexBy(loaderData.stats, item => item.forumId);
   const forumsById = indexBy(forums, item => item.id);
   const feed = useTopicFeed(search);

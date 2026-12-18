@@ -437,7 +437,7 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
     const cacheUrl = shareableUrl(url);
     if (cacheUrl === null) return await bypass();
 
-    const plan = handleLocaleRequest(request, localeRouting);
+    const plan = handleLocaleRequest(request, localeRouting, url);
     if (plan.redirect) return await render(request, ...rest);
 
     if ((pageCacheRuntime()?.bypassUntil ?? 0) > Date.now()) {

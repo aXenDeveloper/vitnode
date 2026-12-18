@@ -33,6 +33,7 @@ export interface ContentDocumentStore {
     doc: ContentLiveDocRef,
     state: Uint8Array,
     meta: { baseVersion: null | number; userId: null | number },
+    live?: Y.Doc,
   ) => Promise<void>;
 }
 
@@ -189,12 +190,10 @@ export const createContentDocuments = <TConnection>({
 
     entry.dirty = false;
     try {
-      const state = Y.encodeStateAsUpdate(entry.doc);
+      const { baseVersion, doc, updatedBy: userId } = entry;
+      const state = Y.encodeStateAsUpdate(doc);
       entry.sizeUpperBound = state.byteLength;
-      await entry.store.save(entry.ref, state, {
-        baseVersion: entry.baseVersion,
-        userId: entry.updatedBy,
-      });
+      await entry.store.save(entry.ref, state, { baseVersion, userId }, doc);
       entry.claimed = false;
     } catch (error) {
       entry.dirty = true;

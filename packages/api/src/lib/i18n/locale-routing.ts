@@ -174,6 +174,7 @@ export const createLocaleRouting = ({
   const domainForHost = (
     host: null | string | undefined,
   ): ResolvedLocaleDomain | undefined => {
+    if (!domains.length) return undefined;
     const normalized = normalizeHost(host);
     if (!normalized) return undefined;
 
@@ -246,7 +247,7 @@ export const createLocaleRouting = ({
       return { locale: cookieLocale, source: "cookie" };
     }
 
-    const negotiated = negotiateLocale(acceptLanguage, [...locales]);
+    const negotiated = negotiateLocale(acceptLanguage, locales);
     if (negotiated) return { locale: negotiated, source: "accept-language" };
 
     return {

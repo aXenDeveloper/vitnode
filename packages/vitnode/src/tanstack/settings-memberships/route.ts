@@ -2,12 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { membershipsQueryOptions } from "@/views/auth/settings/memberships/memberships-api";
 
-import { SETTINGS_NAMESPACES } from "../settings/route";
-
-export const MEMBERSHIPS_NAMESPACES = [
-  ...SETTINGS_NAMESPACES,
-  "core.memberships",
-] as const;
+export { MEMBERSHIPS_NAMESPACES } from "../settings/route";
 
 /**
  * Warms the member's memberships. A failed read is left to the page, which

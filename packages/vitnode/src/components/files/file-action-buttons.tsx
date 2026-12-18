@@ -1,0 +1,133 @@
+import type {
+  DeleteFileResult,
+  FileInUse,
+} from "@vitnode/api/lib/files/in-use";
+
+import { DownloadIcon, LoaderCircleIcon, Trash2Icon } from "lucide-react";
+import React from "react";
+import { toast } from "sonner";
+import { useTranslations } from "use-intl";
+
+import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { Button } from "@/components/ui/button";
+import { TooltipWithContent } from "@/components/ui/tooltip";
+import { saveBlob } from "@/lib/save-blob";
+
+/** Omit a callback when the viewer cannot perform the corresponding action. */
+export const FileActionButtons = ({
+  download,
+  id,
+  name,
+  namespace,
+  onDelete,
+}: {
+  download?: () => Promise<Pick<Response, "blob" | "ok" | "text">>;
+  id: number;
+  name: string;
+  namespace: "admin.system.files" | "core.files";
+  onDelete?: (args: {
+    force: boolean;
+    id: number;
+  }) => Promise<DeleteFileResult>;
+}) => {
+  const t = useTranslations(namespace);
+  const tGlobal = useTranslations("core.global.errors");
+  const [isDownloading, setIsDownloading] = React.useState(false);
+  const [heldByRevisions, setHeldByRevisions] =
+    React.useState<FileInUse | null>(null);
+
+  const handleDownload = async () => {
+    if (!download) return;
+    setIsDownloading(true);
+    try {
+      const res = await download();
+      if (!res.ok) throw new Error(await res.text());
+
+      saveBlob(await res.blob(), name, "attached");
+    } catch {
+      toast.error(tGlobal("title"), {
+        description: t("download.error"),
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  return (
+    <>
+      {download && (
+        <TooltipWithContent text={t("actions.download")}>
+          <Button
+            aria-label={t("actions.download")}
+            disabled={isDownloading}
+            onClick={handleDownload}
+            size="icon-sm"
+            variant="ghost"
+          >
+            {isDownloading ? (
+              <LoaderCircleIcon className="animate-spin" />
+            ) : (
+              <DownloadIcon />
+            )}
+          </Button>
+        </TooltipWithContent>
+      )}
+
+      {onDelete && (
+        <ConfirmActionAlertDialog
+          description={
+            heldByRevisions
+              ? t("delete.in_use.revisions.desc", {
+                  count: heldByRevisions.revisions,
+                })
+              : t("delete.desc")
+          }
+          icon={<Trash2Icon />}
+          onOpenChange={open => {
+            if (!open) setHeldByRevisions(null);
+          }}
+          onSubmit={async ({ onClose }) => {
+            const result = await onDelete({
+              force: heldByRevisions !== null,
+              id,
+            });
+            if (result.error) {
+              const { inUse } = result.error;
+
+              if (inUse && !inUse.content && inUse.revisions > 0) {
+                setHeldByRevisions(inUse);
+
+                return;
+              }
+
+              toast.error(tGlobal("title"), {
+                description: inUse
+                  ? t("delete.in_use.content")
+                  : tGlobal("internal_server_error"),
+              });
+
+              return;
+            }
+
+            toast.success(t("delete.success"));
+            onClose();
+          }}
+          textSubmit={
+            heldByRevisions
+              ? t("delete.in_use.revisions.confirm")
+              : t("delete.confirm")
+          }
+          title={t("delete.title")}
+        >
+          <Button
+            aria-label={t("actions.delete")}
+            size="icon-sm"
+            variant="destructive"
+          >
+            <Trash2Icon />
+          </Button>
+        </ConfirmActionAlertDialog>
+      )}
+    </>
+  );
+};

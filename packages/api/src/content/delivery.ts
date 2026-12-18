@@ -19,7 +19,7 @@ import {
   CONTENT_DELIVERY_TITLE_KINDS,
   isContentSitemapChangeFrequency,
 } from "./const";
-import { contentOptionConfig } from "./define-shared";
+import { contentOptionConfig, resolveFieldTarget } from "./define-shared";
 import { ContentEngineError } from "./errors";
 import { normalizeContentLocale } from "./locale";
 import { readContentPath, splitContentFieldPath } from "./paths";
@@ -52,33 +52,6 @@ export const contentDeliveryDisabled: ResolvedContentDeliveryConfig<false> = {
   },
   sitemap: { changeFrequency: null, enabled: false, priority: null },
   slugScope: "none",
-};
-
-const resolveSeoTarget = (
-  fields: ContentFieldMap,
-  name: string,
-): null | {
-  container: "group" | "repeatable" | "row";
-  descriptor: ContentFieldDescriptor;
-} => {
-  const path = splitContentFieldPath(name);
-  if (!path) {
-    const fieldValue = fields[name];
-
-    return fieldValue ? { container: "row", descriptor: fieldValue } : null;
-  }
-
-  const [owner, leaf] = path;
-  const container = fields[owner];
-  if (container?.kind !== "group" && container?.kind !== "repeatable") {
-    return null;
-  }
-
-  const leafValue = (container as { fields: ContentFieldMap }).fields[leaf];
-
-  return leafValue
-    ? { container: container.kind, descriptor: leafValue }
-    : null;
 };
 
 const assertOpenGraphImageField = ({
@@ -139,7 +112,7 @@ const assertSeoField = ({
   /** Whether the slot refuses a localized field. Only `noIndexField` does. */
   shared?: boolean;
 }): void => {
-  const target = resolveSeoTarget(fields, name);
+  const target = resolveFieldTarget(fields, name);
   if (!target) {
     throw new ContentEngineError(
       `${label} references unknown field "${name}".`,
@@ -523,7 +496,7 @@ export const contentDeliveryInternalPath = ({
   definition,
   slug,
 }: {
-  definition: AnyContentTypeDefinition;
+  definition: { delivery: Pick<AnyContentTypeDefinition["delivery"], "path"> };
   slug: string;
 }): null | string => {
   const route = definition.delivery.path;

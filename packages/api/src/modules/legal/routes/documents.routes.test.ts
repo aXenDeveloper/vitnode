@@ -3,6 +3,8 @@ import type { Context } from "hono";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { describe, expect, it } from "vitest";
 
+import type { Route } from "@/lib/route";
+
 import { core_legal_documents } from "@/database/legal";
 import { createMemoryDb } from "@/tests/memory-db";
 
@@ -31,7 +33,8 @@ describe("GET /legal/links", () => {
         c.set("db", db as unknown as Context["var"]["db"]);
         await next();
       });
-      app.openapi(legalLinksRoute.route, legalLinksRoute.handler);
+      const { route, handler }: Route = legalLinksRoute;
+      app.openapi(route, handler);
 
       const res = await app.request("/links");
       expect(res.status).toBe(200);

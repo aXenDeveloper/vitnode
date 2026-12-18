@@ -1,7 +1,6 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import React from "react";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
 import type {
   WordFilterActions,
   WordFilterSheetState,
@@ -37,6 +36,7 @@ import type { WordFilterRouteSearch } from "./route-search";
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { useAdminIdentity } from "../identity";
+import { useTableNavigation } from "../table-navigation";
 import { ADMIN_WORD_FILTER_NAMESPACES } from "./route";
 import {
   visibleWordFilters,
@@ -71,17 +71,11 @@ const WordFilterScreen = ({
     setSheetOpen(true);
   };
 
-  const navigation = React.useMemo<DataTableNavigation>(
-    () => ({
-      navigate: async nextSearch => {
-        await navigate({
-          resetScroll: false,
-          search: wordFilterSearchFrom(nextSearch),
-        });
-      },
-      searchParams: wordFilterSearchParams(search),
-    }),
-    [navigate, search],
+  const navigation = useTableNavigation(
+    search,
+    navigate,
+    wordFilterSearchParams,
+    wordFilterSearchFrom,
   );
   const rows = React.useMemo(
     () => visibleWordFilters(data, navigation.searchParams),

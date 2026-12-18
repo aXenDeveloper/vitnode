@@ -32,7 +32,7 @@ export const checkSearchDrift = async (c: Context): Promise<void> => {
   const availableAt = new Date(Date.now() + SEARCH_DRIFT_GRACE_MS);
   const queued: string[] = [];
 
-  for (const { itemType } of drifted) {
+  for (const { itemType, engine, canonical } of drifted) {
     const { deduplicated } = await c
       .get("queue")
       .dispatch(
@@ -40,18 +40,14 @@ export const checkSearchDrift = async (c: Context): Promise<void> => {
         { ifOutOfSync: true, itemType },
         { availableAt, dedupeKey: searchSyncDedupeKey(itemType) },
       );
-    if (!deduplicated) queued.push(itemType);
+    if (!deduplicated) queued.push(`${itemType} ${engine}/${canonical}`);
   }
   if (queued.length === 0) return;
 
-  const counts = drifted
-    .filter(row => queued.includes(row.itemType))
-    .map(row => `${row.itemType} ${row.engine}/${row.canonical}`)
-    .join(", ");
   await c
     .get("log")
     .warn(
-      `[search] The search engine is out of sync with the canonical table (engine/canonical documents: ${counts}). Those collections are rebuilt if it lasts.`,
+      `[search] The search engine is out of sync with the canonical table (engine/canonical documents: ${queued.join(", ")}). Those collections are rebuilt if it lasts.`,
     );
 };
 
@@ -59,7 +55,7 @@ export const searchDriftCron = buildCron({
   name: "search-drift",
   description:
     "Compare the search engine's documents with the canonical index, and rebuild the collections that drifted apart.",
-  // Every ten minutes: two counts per collection, no documents fetched.
+  // Every ten minutes: grouped counts, no documents fetched.
   schedule: "*/10 * * * *",
   handler: checkSearchDrift,
 });

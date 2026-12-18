@@ -83,7 +83,10 @@ import {
   saveCommentSort,
   useSavedCommentSort,
 } from "./sort-cookie";
-import { CONTENT_COMMENT_ANCHOR_PREFIX } from "./thread";
+import {
+  CONTENT_COMMENT_ANCHOR_PREFIX,
+  countContentCommentReplies,
+} from "./thread";
 
 const EDITED_AFTER_MS = 60_000;
 
@@ -629,28 +632,43 @@ type CommentSort = ContentCommentSort;
 type PointTotals = ReadonlyMap<ContentId, number>;
 
 const latestTime = (node: CommentTreeNode): number =>
-  Math.max(nodeTime(node), ...node.children.map(latestTime));
-
-const replyTotal = (node: CommentTreeNode): number =>
-  node.children.reduce((sum, child) => sum + 1 + replyTotal(child), 0);
+  node.children.reduce(
+    (latest, child) => Math.max(latest, latestTime(child)),
+    nodeTime(node),
+  );
 
 const sortConversations = (
   nodes: readonly CommentTreeNode[],
   sort: CommentSort,
   points: PointTotals,
-) =>
-  nodes.toSorted((a, b) => {
-    if (sort === "oldest") return nodeTime(a) - nodeTime(b);
+) => {
+  if (nodes.length < 2) return [...nodes];
+  // Read each subtree at most once per tie-breaker, only when needed.
+  interface Rank {
+    node: CommentTreeNode;
+    replies?: number;
+    time?: number;
+  }
+  const rank: Rank[] = nodes.map(node => ({ node }));
+  const time = (entry: Rank) =>
+    (entry.time ??=
+      sort === "oldest" ? nodeTime(entry.node) : latestTime(entry.node));
+  const replies = (entry: Rank) =>
+    (entry.replies ??= countContentCommentReplies(entry.node));
+  rank.sort((a, b) => {
+    if (sort === "oldest") return time(a) - time(b);
     if (sort === "top") {
       return (
-        (points.get(b.id) ?? 0) - (points.get(a.id) ?? 0) ||
-        replyTotal(b) - replyTotal(a) ||
-        latestTime(b) - latestTime(a)
+        (points.get(b.node.id) ?? 0) - (points.get(a.node.id) ?? 0) ||
+        replies(b) - replies(a) ||
+        time(b) - time(a)
       );
     }
-
-    return latestTime(b) - latestTime(a);
+    return time(b) - time(a);
   });
+
+  return rank.map(entry => entry.node);
+};
 
 interface StableOrder {
   ids: readonly ContentId[];
@@ -681,15 +699,13 @@ const useStableOrder = (
   const byId = new Map(tree.map(node => [node.id, node]));
   const known = new Set(ids);
   const kept = ids.flatMap(id => byId.get(id) ?? []);
-  const fresh = sortConversations(
-    tree.filter(node => !known.has(node.id)),
-    sort,
-    points,
-  );
-  const visible = sort === "newest" ? [...fresh, ...kept] : [...kept, ...fresh];
-  if (resorted || fresh.length > 0) {
-    setOrder({ ids: visible.map(node => node.id), points, sort });
-  }
+  const fresh = tree.filter(node => !known.has(node.id));
+  if (!resorted && !fresh.length) return kept;
+
+  const sorted = sortConversations(fresh, sort, points);
+  const visible =
+    sort === "newest" ? [...sorted, ...kept] : [...kept, ...sorted];
+  setOrder({ ids: visible.map(node => node.id), points, sort });
 
   return visible;
 };

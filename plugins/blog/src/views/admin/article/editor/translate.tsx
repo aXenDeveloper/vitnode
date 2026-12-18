@@ -25,53 +25,38 @@ import {
   ProgressMeter,
   type TranslationState,
 } from "./progress";
-import { articleContent, fieldText, type TranslatedField } from "./readiness";
+import {
+  articleContent,
+  fieldText,
+  TRANSLATED_FIELDS,
+  type TranslatedField,
+} from "./readiness";
 
-/** The fields a translation covers, in the order the editor shows them. */
-const TRANSLATION_FIELDS = [
-  "title",
-  "friendlyUrl",
-  "content",
-  "coverImageAlt",
-] as const satisfies readonly TranslatedField[];
-
-type FieldState = "unavailable" | TranslationState;
-
-const fieldState = (
-  editor: ArticleEditorState,
-  field: TranslatedField,
-  to: string,
-): FieldState => {
-  const status = editor.statusOf(field, to);
-  if (status !== "done") return status;
-
-  return (editor.freshness.outdatedFields(to) as string[]).includes(field)
-    ? "outdated"
-    : "done";
+const translationRows = (editor: ArticleEditorState, to: string) => {
+  const outdated = editor.freshness.outdatedFields(to);
+  const stale = new Set<string>(outdated);
+  const rows: { field: TranslatedField; state: TranslationState }[] = [];
+  for (const field of TRANSLATED_FIELDS) {
+    const status = editor.statusOf(field, to);
+    if (status === "unavailable") continue;
+    const state = status === "done" && stale.has(field) ? "outdated" : status;
+    rows.push({ field, state });
+  }
+  return {
+    rows,
+    outdated,
+    done: rows.filter(row => row.state === "done").length,
+  };
 };
 
 /** Fields with something to translate into `to`, and how many are done. */
 export const translationProgress = (editor: ArticleEditorState, to: string) => {
-  const states = TRANSLATION_FIELDS.map(field =>
-    fieldState(editor, field, to),
-  ).filter(state => state !== "unavailable");
-
+  const { rows, done } = translationRows(editor, to);
   return {
-    done: states.filter(state => state === "done").length,
-    outdated: states.filter(state => state === "outdated").length,
-    total: states.length,
+    done,
+    outdated: rows.filter(row => row.state === "outdated").length,
+    total: rows.length,
   };
-};
-
-const languageState = (
-  editor: ArticleEditorState,
-  code: string,
-): TranslationState => {
-  const language = editor.translationLanguages.find(item => item.code === code);
-  if (!language) return "done";
-  if (language.missing > 0) return "missing";
-
-  return language.outdated ? "outdated" : "done";
 };
 
 const isPending = (
@@ -121,7 +106,12 @@ export const LanguageTabs = ({
           </span>
         </TabsTrigger>
         {editor.translationLanguages.map(language => {
-          const state = languageState(editor, language.code);
+          const state =
+            language.missing > 0
+              ? "missing"
+              : language.outdated
+                ? "outdated"
+                : "done";
 
           return (
             <TabsTrigger key={language.code} value={language.code}>
@@ -167,9 +157,7 @@ export const TranslateMissingButton = ({
   const missing = editor.missingFields(to);
   const fields = missing.length > 0 ? missing : editor.aiUpdatableFields(to);
   if (fields.length === 0) return null;
-  const pending = TRANSLATION_FIELDS.some(field =>
-    isPending(editor, field, to),
-  );
+  const pending = TRANSLATED_FIELDS.some(field => isPending(editor, field, to));
 
   return (
     <Button
@@ -277,15 +265,7 @@ export const TranslationChecklist = ({
   to: string;
 }) => {
   const t = useTranslations("@vitnode/blog");
-  const rows = TRANSLATION_FIELDS.map(field => ({
-    field,
-    state: fieldState(editor, field, to),
-  })).filter(
-    (row): row is { field: (typeof row)["field"]; state: TranslationState } =>
-      row.state !== "unavailable",
-  );
-  const done = rows.filter(row => row.state === "done").length;
-  const outdated = editor.freshness.outdatedFields(to);
+  const { rows, done, outdated } = translationRows(editor, to);
 
   return (
     <EditorFrame

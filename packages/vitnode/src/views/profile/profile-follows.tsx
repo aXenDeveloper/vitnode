@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { formatShortNumber } from "@/components/ui/short-number";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { CONTENT_FOLLOW_NAMESPACES } from "@/tanstack/follow/follow-button";
 import {
@@ -47,17 +48,15 @@ export const ProfileFollowStats = ({
   const t = useTranslations("core.profile.follows");
   const tStats = useTranslations("core.profile.stats");
   const locale = useLocale();
-  const numberFormat = React.useMemo(
-    () => new Intl.NumberFormat(locale),
-    [locale],
-  );
   const [open, setOpen] = React.useState<FollowList | null>(null);
   // Mounted on first open and kept, so the dialog still animates out.
   const [mounted, setMounted] = React.useState<FollowList | null>(null);
 
   const stat = (list: FollowList, count: number) => {
     const label = tStats(list, { count });
-    const value = <SlidingNumber formatter={numberFormat} value={count} />;
+    const value = (
+      <SlidingNumber formatter={countFormatter(locale, false)} value={count} />
+    );
     if (!canOpen) return <ProfileStat label={label}>{value}</ProfileStat>;
 
     return (
@@ -86,11 +85,10 @@ export const ProfileFollowStats = ({
   };
 
   const item = (list: FollowList, count: number) => {
-    const short = formatShortNumber(count, { locale }).short;
     const text =
       list === "followers"
         ? t("followers", { count })
-        : t("following", { count: short });
+        : t("following", { count: formatShortNumber(count, { locale }).short });
     if (!canOpen) {
       return (
         <li className="flex min-w-0 items-center gap-2 tabular-nums">

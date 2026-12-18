@@ -10,6 +10,7 @@ import { json } from "../lib/json-response";
 import {
   countPublicComments,
   loadReadCounts,
+  parseTopicIds,
   zodTopicIds,
   zodTopicIdsQuery,
 } from "../lib/reads";
@@ -49,14 +50,9 @@ export const topicReadsRoute = buildRoute({
   handler: async c => {
     const user = c.get("user");
     if (!user) throw new HTTPException(401);
-    const parsed = zodTopicIds.safeParse(
-      c.req.valid("query").ids.split(",").map(Number),
-    );
-    if (!parsed.success) {
-      throw new HTTPException(400, { message: "Invalid topic ids." });
-    }
+    const ids = parseTopicIds(c.req.valid("query").ids);
 
-    const counts = await loadReadCounts(c, user.id, parsed.data);
+    const counts = await loadReadCounts(c, user.id, ids);
 
     return c.json(
       {

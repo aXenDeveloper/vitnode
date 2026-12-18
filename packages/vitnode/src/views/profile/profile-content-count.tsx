@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import React from "react";
 import { useLocale } from "use-intl";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { searchFacetsQueryOptions } from "@/views/search/search-filters-query";
 
 /**
@@ -37,14 +37,12 @@ export const ProfileContentCount = ({
   userId: number;
 }) => {
   const locale = useLocale();
-  const numberFormat = React.useMemo(
-    () => new Intl.NumberFormat(locale),
-    [locale],
-  );
   const { count, facets } = useProfileContentCount(userId);
 
   if (facets.isPending) return <Skeleton className={pendingClassName} />;
   if (facets.isError) return <span className="text-muted-foreground">-</span>;
 
-  return <SlidingNumber formatter={numberFormat} value={count} />;
+  return (
+    <SlidingNumber formatter={countFormatter(locale, false)} value={count} />
+  );
 };

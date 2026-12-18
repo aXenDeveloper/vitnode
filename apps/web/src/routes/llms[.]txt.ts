@@ -1,15 +1,17 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { llms } from 'fumadocs-core/source'
 
 import {
   DOCS_TEXT_CACHE_HEADERS,
   memoizeDocsText,
-  source,
-} from '@/docs/source.server'
+} from '@/docs/text-cache.server'
 
-const readIndex = memoizeDocsText(async () =>
-  Promise.resolve(llms(source).index()),
-)
+const readIndex = memoizeDocsText(async () => {
+  const [{ llms }, { source }] = await Promise.all([
+    import('fumadocs-core/source'),
+    import('@/docs/source.server'),
+  ])
+  return llms(source).index()
+})
 
 export const Route = createFileRoute('/llms.txt')({
   server: {

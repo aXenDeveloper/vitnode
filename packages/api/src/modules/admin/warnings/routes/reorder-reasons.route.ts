@@ -1,11 +1,12 @@
-import { z } from "@hono/zod-openapi";
-import { inArray, sql } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_moderation_warning_reasons } from "@/database/warnings";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+
+import { hasExactIds, positionById, reorderRequest } from "../../reorder";
 
 export const reorderWarningReasonsAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.warning_settings.canManage,
@@ -14,16 +15,7 @@ export const reorderWarningReasonsAdminRoute = buildRoute({
     path: "/reasons/reorder",
     description:
       "Set the order of every warning reason at once (Admin only). `ids` must list each reason exactly once",
-    request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ ids: z.array(z.number().int()).min(1) }),
-          },
-        },
-      },
-    },
+    request: reorderRequest,
     responses: {
       200: { description: "Order saved" },
       400: json(errorSchema, "`ids` does not match the current reasons"),
@@ -36,26 +28,16 @@ export const reorderWarningReasonsAdminRoute = buildRoute({
     const current = await db
       .select({ id: core_moderation_warning_reasons.id })
       .from(core_moderation_warning_reasons);
-    const known = new Set(current.map(row => row.id));
-    if (
-      ids.length !== known.size ||
-      new Set(ids).size !== ids.length ||
-      ids.some(id => !known.has(id))
-    ) {
+    if (!hasExactIds(current, ids)) {
       return c.json({ error: "mismatch" }, 400);
     }
 
-    const positionById = sql.join(
-      ids.map(
-        (id, position) =>
-          sql`when ${core_moderation_warning_reasons.id} = ${id} then ${position}::integer`,
-      ),
-      sql` `,
-    );
     await db.transaction(async tx => {
       await tx
         .update(core_moderation_warning_reasons)
-        .set({ position: sql`case ${positionById} end` })
+        .set({
+          position: positionById(core_moderation_warning_reasons.id, ids),
+        })
         .where(inArray(core_moderation_warning_reasons.id, ids));
       await writeAuditLog(
         c,

@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { animate } from "motion/react";
+import { cubicBezier } from "motion/react";
 import React from "react";
 import { createPortal } from "react-dom";
 
@@ -13,7 +13,8 @@ export interface ReactionFlightPlan {
   id: number;
 }
 
-const FLIGHT = { duration: 0.46, ease: [0.45, 0, 0.2, 1] } as const;
+const FLIGHT_MS = 460;
+const easeFlight = cubicBezier(0.45, 0, 0.2, 1);
 /** How far above the straight line the icon arcs, in px. */
 const ARC = 24;
 /** The tilt and growth at the top of the arc. */
@@ -24,8 +25,10 @@ const TARGET_TIMEOUT_MS = 800;
 
 export const REACTION_ICON_ATTRIBUTE = "data-reaction-icon";
 
-export const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reducedMotionQuery = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)");
+
+export const prefersReducedMotion = () => reducedMotionQuery().matches;
 
 /** Squashes the icon as if it caught something, then lets it wobble back. */
 export const popReactionIcon = (element: HTMLElement | null) => {
@@ -130,52 +133,41 @@ export const ReactionFlight = ({
     place(0, from);
     ghost.style.visibility = "visible";
 
-    let frame = 0;
-    let flying: null | ReturnType<typeof animate> = null;
     const startedAt = performance.now();
+    const motion = reducedMotionQuery();
+    let target = findTarget();
+    let takeoff = startedAt;
 
-    const fly = (target: HTMLElement) => {
-      flying = animate(0, 1, {
-        ...FLIGHT,
-        onComplete: () => {
-          if (target.isConnected) {
-            popReactionIcon(target);
-            burstSparks(target.getBoundingClientRect());
-          }
-          land();
-        },
-        onUpdate: progress => {
-          if (!target.isConnected) {
-            flying?.stop();
-            land();
-
-            return;
-          }
-          place(progress, target.getBoundingClientRect());
-        },
-      });
-    };
-
-    const waitForTarget = () => {
-      const target = findTarget();
-      if (target) {
-        fly(target);
-
-        return;
+    // Wait for the optimistic pill, then follow its live position as the
+    // other pills move. Both phases share one cancellable frame.
+    const tick = (now: number): void => {
+      if (motion.matches) return land();
+      if (!target) {
+        target = findTarget();
+        if (!target) {
+          if (now - startedAt > TARGET_TIMEOUT_MS) return land();
+          frame = requestAnimationFrame(tick);
+          return;
+        }
+        takeoff = now;
       }
-      if (performance.now() - startedAt > TARGET_TIMEOUT_MS) {
+      if (!target.isConnected) return land();
+
+      const elapsed = Math.max(0, now - takeoff);
+      const rect = target.getBoundingClientRect();
+      if (elapsed >= FLIGHT_MS) {
+        popReactionIcon(target);
+        burstSparks(rect);
         land();
-
         return;
       }
-      frame = requestAnimationFrame(waitForTarget);
-    };
-    waitForTarget();
 
-    return () => {
-      cancelAnimationFrame(frame);
-      flying?.stop();
+      place(easeFlight(elapsed / FLIGHT_MS), rect);
+      frame = requestAnimationFrame(tick);
     };
+    let frame = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(frame);
   }, [flight, list]);
 
   return createPortal(

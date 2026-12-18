@@ -3,6 +3,7 @@ import {
   asc,
   desc,
   eq,
+  gt,
   inArray,
   isNotNull,
   isNull,
@@ -29,7 +30,7 @@ import { withPagination } from "@/lib/with-pagination";
 import type { NotificationActor, NotificationEventRow } from "./render";
 import type { NotificationsContext, NotificationsDb } from "./shared";
 
-import { applyUnreadDeltas, lockUserStates } from "./fanout";
+import { applyUnreadDeltas, lockUserStates, valuesList } from "./fanout";
 import {
   checkNotificationAccess,
   createTranslatorCache,
@@ -593,6 +594,31 @@ export const reconcileNotificationCounts = async (
   return { checked: userIds.length, corrected };
 };
 
+// Caller holds the user locks. Recheck retention predicates under the lock.
+const deleteInboxItems = async (
+  tx: NotificationsDb,
+  ids: number[],
+  deltas: Map<number, number>,
+  where?: ReturnType<typeof and>,
+) => {
+  const items = await tx
+    .delete(core_notifications)
+    .where(and(where, inArray(core_notifications.id, ids)))
+    .returning({
+      activitySeq: core_notifications.activitySeq,
+      archivedAt: core_notifications.archivedAt,
+      readSeq: core_notifications.readSeq,
+      userId: core_notifications.userId,
+    });
+  for (const item of items) {
+    deltas.set(
+      item.userId,
+      (deltas.get(item.userId) ?? 0) - Number(isCounted(item)),
+    );
+  }
+  return items.length;
+};
+
 export const removeNotificationItems = async (
   c: NotificationsContext,
   { where }: { where: ReturnType<typeof and> },
@@ -617,36 +643,15 @@ export const removeNotificationItems = async (
         targets.map(row => row.userId),
       );
 
-      // `where` again, under the lock: an item that gained activity since the
-      // read above may no longer match.
-      const deleted = await tx
-        .delete(core_notifications)
-        .where(
-          and(
-            where,
-            inArray(
-              core_notifications.id,
-              targets.map(row => row.id),
-            ),
-          ),
-        )
-        .returning({
-          activitySeq: core_notifications.activitySeq,
-          archivedAt: core_notifications.archivedAt,
-          readSeq: core_notifications.readSeq,
-          userId: core_notifications.userId,
-        });
-
       const deltas = new Map<number, number>();
-      for (const item of deleted) {
-        deltas.set(
-          item.userId,
-          (deltas.get(item.userId) ?? 0) - Number(isCounted(item)),
-        );
-      }
-
+      const count = await deleteInboxItems(
+        tx,
+        targets.map(row => row.id),
+        deltas,
+        where,
+      );
       return {
-        count: deleted.length,
+        count,
         updates: await applyUnreadDeltas(tx, deltas, "removed"),
       };
     });
@@ -657,6 +662,54 @@ export const removeNotificationItems = async (
   }
 
   return removed;
+};
+
+const refreshDetachedItems = async (
+  tx: NotificationsDb,
+  ids: number[],
+  perItem: ReadonlyMap<number, number>,
+  deltas: Map<number, number>,
+) => {
+  const receipts = core_notification_receipts;
+  const latest = await tx
+    .selectDistinctOn([receipts.notificationId], {
+      id: receipts.notificationId,
+      eventId: receipts.eventId,
+      subjectId: core_notification_events.subjectId,
+      subjectType: core_notification_events.subjectType,
+    })
+    .from(receipts)
+    .innerJoin(
+      core_notification_events,
+      eq(core_notification_events.id, receipts.eventId),
+    )
+    .where(and(inArray(receipts.notificationId, ids), isNotNull(receipts.seq)))
+    .orderBy(asc(receipts.notificationId), desc(receipts.seq));
+
+  const empty = new Set(ids);
+  if (latest.length) {
+    const rows = latest.map(row => {
+      // IN excludes NULL (email-only receipts).
+      const id = Number(row.id);
+      empty.delete(id);
+      return [
+        sql`${id}::bigint`,
+        sql`${perItem.get(id)}::integer`,
+        sql`${row.eventId}::bigint`,
+        sql`${row.subjectId}::text`,
+        sql`${row.subjectType}::text`,
+      ];
+    });
+    await tx.execute(sql`UPDATE ${core_notifications} AS n
+     SET "eventCount" = greatest(n."eventCount" - v.dropped, 1),
+         "latestEventId" = v.event_id, "subjectId" = v.subject_id, "subjectType" = v.subject_type
+     FROM (VALUES ${valuesList(rows)}) AS v(id, dropped, event_id, subject_id, subject_type)
+     WHERE n.id = v.id`);
+  }
+  const removed = empty.size
+    ? await deleteInboxItems(tx, [...empty], deltas)
+    : 0;
+  return { removed, updated: latest.length };
 };
 
 /**
@@ -681,92 +734,70 @@ export const detachNotificationEvents = async (
     start += ITEMS_PER_REMOVE_BATCH
   ) {
     const chunk = eventIds.slice(start, start + ITEMS_PER_REMOVE_BATCH);
-    const receipts = await c
-      .get("db")
-      .select({ userId: core_notification_receipts.userId })
-      .from(core_notification_receipts)
-      .where(inArray(core_notification_receipts.eventId, chunk));
-    if (receipts.length === 0) continue;
-
+    const receipts = core_notification_receipts;
     const batch = await c.get("db").transaction(async tx => {
-      await lockUserStates(tx, [...new Set(receipts.map(row => row.userId))]);
-
-      const dropped = await tx
-        .delete(core_notification_receipts)
-        .where(inArray(core_notification_receipts.eventId, chunk))
-        .returning({
-          notificationId: core_notification_receipts.notificationId,
-        });
-      const perItem = new Map<number, number>();
-      for (const { notificationId } of dropped) {
-        if (notificationId !== null) {
-          perItem.set(notificationId, (perItem.get(notificationId) ?? 0) + 1);
-        }
-      }
-
-      const deltas = new Map<number, number>();
+      const updates: StateUpdate[] = [];
       let itemsRemoved = 0;
       let itemsUpdated = 0;
-      for (const [notificationId, count] of perItem) {
-        const [latest] = await tx
-          .select({
-            eventId: core_notification_receipts.eventId,
-            subjectId: core_notification_events.subjectId,
-            subjectType: core_notification_events.subjectType,
-          })
-          .from(core_notification_receipts)
-          .innerJoin(
-            core_notification_events,
-            eq(core_notification_events.id, core_notification_receipts.eventId),
-          )
+      // Keep one transaction per event batch and lock users in ascending
+      // order throughout. One event can reach far more than 500 users.
+      let after: number | undefined;
+      for (;;) {
+        const recipients = await tx
+          .selectDistinct({ userId: receipts.userId })
+          .from(receipts)
           .where(
             and(
-              eq(core_notification_receipts.notificationId, notificationId),
-              isNotNull(core_notification_receipts.seq),
+              inArray(receipts.eventId, chunk),
+              after === undefined ? undefined : gt(receipts.userId, after),
             ),
           )
-          .orderBy(desc(core_notification_receipts.seq))
-          .limit(1);
-
-        if (latest) {
-          await tx
-            .update(core_notifications)
-            .set({
-              eventCount: sql`greatest(${core_notifications.eventCount} - ${count}, 1)`,
-              latestEventId: latest.eventId,
-              subjectId: latest.subjectId,
-              subjectType: latest.subjectType,
-            })
-            .where(eq(core_notifications.id, notificationId));
-          itemsUpdated++;
-          continue;
+          .orderBy(asc(receipts.userId))
+          .limit(ITEMS_PER_REMOVE_BATCH);
+        if (!recipients.length) break;
+        const users = recipients.map(row => row.userId);
+        after = users[users.length - 1];
+        await lockUserStates(tx, users);
+        const dropped = await tx
+          .delete(core_notification_receipts)
+          .where(
+            and(
+              inArray(core_notification_receipts.eventId, chunk),
+              inArray(core_notification_receipts.userId, users),
+            ),
+          )
+          .returning({
+            notificationId: core_notification_receipts.notificationId,
+          });
+        const perItem = new Map<number, number>();
+        for (const { notificationId } of dropped) {
+          if (notificationId !== null)
+            perItem.set(notificationId, (perItem.get(notificationId) ?? 0) + 1);
         }
 
-        const [item] = await tx
-          .delete(core_notifications)
-          .where(eq(core_notifications.id, notificationId))
-          .returning({
-            activitySeq: core_notifications.activitySeq,
-            archivedAt: core_notifications.archivedAt,
-            readSeq: core_notifications.readSeq,
-            userId: core_notifications.userId,
-          });
-        if (!item) continue;
-        itemsRemoved++;
-        deltas.set(
-          item.userId,
-          (deltas.get(item.userId) ?? 0) - Number(isCounted(item)),
-        );
+        const ids = [...perItem.keys()];
+        const deltas = new Map<number, number>();
+        for (
+          let index = 0;
+          index < ids.length;
+          index += ITEMS_PER_REMOVE_BATCH
+        ) {
+          const result = await refreshDetachedItems(
+            tx,
+            ids.slice(index, index + ITEMS_PER_REMOVE_BATCH),
+            perItem,
+            deltas,
+          );
+          itemsRemoved += result.removed;
+          itemsUpdated += result.updated;
+        }
+        updates.push(...(await applyUnreadDeltas(tx, deltas, "removed")));
+        if (users.length < ITEMS_PER_REMOVE_BATCH) break;
       }
-
-      return {
-        removed: itemsRemoved,
-        updated: itemsUpdated,
-        updates: await applyUnreadDeltas(tx, deltas, "removed"),
-      };
+      return { removed: itemsRemoved, updated: itemsUpdated, updates };
     });
 
-    sendNotificationStates(c, batch.updates);
+    if (batch.updates.length) sendNotificationStates(c, batch.updates);
     removed += batch.removed;
     updated += batch.updated;
   }

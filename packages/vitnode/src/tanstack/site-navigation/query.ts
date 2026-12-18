@@ -2,7 +2,6 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { PublicSiteNavigation } from "@vitnode/api/lib/site-navigation";
 
 import { queryOptions } from "@tanstack/react-query";
-import { zodPublicSiteNavigation } from "@vitnode/api/lib/site-navigation";
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcher } from "../fetcher";
@@ -83,13 +82,18 @@ export const newerSiteNavigationSnapshot = (
 export const fetchPublicSiteNavigation = async (
   signal?: AbortSignal,
 ): Promise<PublicSiteNavigation> => {
-  const response = await fetcher({
-    plugin: manifest.id,
-    method: "get",
-    module: "site",
-    options: signal ? { signal } : undefined,
-    path: "/navigation",
-  });
+  // Server-rendered snapshots need no validator download. For a live read,
+  // start the validator alongside the request and always parse the response.
+  const [response, { zodPublicSiteNavigation }] = await Promise.all([
+    fetcher({
+      plugin: manifest.id,
+      method: "get",
+      module: "site",
+      options: signal ? { signal } : undefined,
+      path: "/navigation",
+    }),
+    import("@vitnode/api/lib/site-navigation"),
+  ]);
   if (!response.ok) {
     throw new Error(`The site navigation did not load (${response.status}).`);
   }

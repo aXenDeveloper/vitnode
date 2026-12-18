@@ -9,7 +9,7 @@ import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import type { ForumTreeNode } from "./forum-cover";
-import type { ForumStats } from "./forum-data";
+import type { ForumTreeStats } from "./forum-data";
 
 import { forumColor } from "./forum-cover";
 import { forumDescription } from "./forum-description";
@@ -27,7 +27,7 @@ const CLOSE_DELAY = 150;
 const AIM_DELAY = 150;
 const SPRING = { type: "spring", visualDuration: 0.28, bounce: 0.12 } as const;
 
-type Stats = ReadonlyMap<number, ForumStats>;
+type Stats = ReadonlyMap<number, ForumTreeStats>;
 
 interface Point {
   x: number;

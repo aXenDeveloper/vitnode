@@ -21,7 +21,7 @@ import {
 } from "./const";
 import { contentContainerSourceOf } from "./containers/association";
 import { ContentEngineError } from "./errors";
-import { contentIdKey } from "./ids";
+import { contentIdKey } from "./id-key";
 import { partitionContentFields } from "./localization";
 
 /** A definition plus the plugin that registered it. */

@@ -145,76 +145,61 @@ export const searchStatusDebugAdminRoute = buildRoute({
 
     const statsByType = new Map(indexedByType.map(row => [row.itemType, row]));
 
-    const languagesByType = new Map<
-      string,
-      { documents: number; languageCode: string; lastIndexedAt: Date | null }[]
-    >();
-    for (const row of byLanguage) {
-      const entries = languagesByType.get(row.itemType) ?? [];
-      entries.push({
-        documents: row.documents,
-        languageCode: row.languageCode,
-        lastIndexedAt: row.lastIndexedAt,
-      });
-      languagesByType.set(row.itemType, entries);
-    }
-
-    // Start from every registered indexer so a collection with nothing indexed
-    // yet still appears; then fold in any indexed type without a live indexer.
-    const itemTypes = [
-      ...new Set([
-        ...core.searchIndexers.map(indexer => indexer.itemType),
-        ...indexedByType.map(row => row.itemType),
-      ]),
-    ];
-
-    // An engine with its own store can drift from the canonical table - an
-    // index created after the content was written is empty until a rebuild -
-    // and only its own count shows that. A failed count is reported as unknown
-    // rather than failing the whole panel.
-    const countEngine = async (itemType: string) =>
-      search.isCanonicalStorage()
-        ? null
-        : await search.countDocuments({ itemType }).catch(() => null);
-
-    const collections = await Promise.all(
-      itemTypes.map(async itemType => {
-        const indexer = core.searchIndexers.find(i => i.itemType === itemType);
-        const stats = statsByType.get(itemType);
-        const indexed = stats?.indexed ?? 0;
-        // No indexer, no source count - and inventing `total = indexed` would
-        // report a collection nothing can rebuild as fully covered. An indexer
-        // without the optional `count` still falls back to the indexed count,
-        // which is the documented behaviour of leaving `count` out.
-        //
-        // `hasIndexer` says only whether a rebuild indexer exists. A plugin may
-        // keep its collection current through `search.index()` and register none,
-        // so this is not a statement about the plugin.
-        const total = indexer ? ((await indexer.count?.(c)) ?? indexed) : null;
-
-        return {
-          hasIndexer: indexer !== undefined,
-          itemType,
-          // The registered indexer is canonical - it is what the next rebuild
-          // will stamp on the rows. Falling back to the stored owner is what
-          // stops a collection with no indexer being reassigned to core, and
-          // `"unknown"` is honest when neither source knows.
-          pluginId:
-            indexer?.pluginId ??
-            searchDocumentOwner(stats?.pluginId) ??
-            "unknown",
-          documents: stats?.documents ?? 0,
-          engineDocuments: await countEngine(itemType),
-          indexed,
-          languages: languagesByType.get(itemType) ?? [],
-          // Reported as measured, even when it is below `indexed`: more documents
-          // than source records is a stale index, and raising the source count to
-          // hide it is how that goes unnoticed. The UI clamps the bar instead.
-          total,
-          lastIndexedAt: stats?.lastIndexedAt ?? null,
-        };
-      }),
+    const languagesByType = Map.groupBy(byLanguage, row => row.itemType);
+    const indexers = new Map(
+      core.searchIndexers.map(indexer => [indexer.itemType, indexer]),
     );
+    // Registered types first, including empty ones, then orphaned collections.
+    const itemTypes = [...new Set([...indexers.keys(), ...statsByType.keys()])];
+
+    const [engineCounts, totals, healthy] = await Promise.all([
+      search.countCollections(itemTypes, { tolerateErrors: true }),
+      Promise.all(
+        itemTypes.map(
+          async itemType => await indexers.get(itemType)?.count?.(c),
+        ),
+      ),
+      search.ping(),
+    ]);
+
+    const collections = itemTypes.map((itemType, i) => {
+      const indexer = indexers.get(itemType);
+      const stats = statsByType.get(itemType);
+      const indexed = stats?.indexed ?? 0;
+      // No indexer, no source count - and inventing `total = indexed` would
+      // report a collection nothing can rebuild as fully covered. An indexer
+      // without the optional `count` still falls back to the indexed count,
+      // which is the documented behaviour of leaving `count` out.
+      //
+      // `hasIndexer` says only whether a rebuild indexer exists. A plugin may
+      // keep its collection current through `search.index()` and register none,
+      // so this is not a statement about the plugin.
+      const total = indexer ? (totals[i] ?? indexed) : null;
+
+      return {
+        hasIndexer: indexer !== undefined,
+        itemType,
+        // The registered indexer is canonical - it is what the next rebuild
+        // will stamp on the rows. Falling back to the stored owner is what
+        // stops a collection with no indexer being reassigned to core, and
+        // `"unknown"` is honest when neither source knows.
+        pluginId:
+          indexer?.pluginId ??
+          searchDocumentOwner(stats?.pluginId) ??
+          "unknown",
+        documents: stats?.documents ?? 0,
+        engineDocuments: engineCounts.get(itemType) ?? null,
+        indexed,
+        languages: (languagesByType.get(itemType) ?? []).map(
+          ({ itemType: _, ...language }) => language,
+        ),
+        // Reported as measured, even when it is below `indexed`: more documents
+        // than source records is a stale index, and raising the source count to
+        // hide it is how that goes unnoticed. The UI clamps the bar instead.
+        total,
+        lastIndexedAt: stats?.lastIndexedAt ?? null,
+      };
+    });
 
     const lastIndexedAt = collections.reduce<Date | null>((latest, row) => {
       if (!row.lastIndexedAt) return latest;
@@ -226,7 +211,7 @@ export const searchStatusDebugAdminRoute = buildRoute({
       collections,
       engine: search.name(),
       hasCronAdapter: core.hasCronAdapter,
-      healthy: await search.ping(),
+      healthy,
       lastIndexedAt,
       syncErrors,
       total: collections.reduce((sum, row) => sum + row.indexed, 0),

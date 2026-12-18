@@ -1,8 +1,8 @@
-import {
-  type IdentityConfirmationMethod,
-  type IdentityConfirmationRequiredError,
-  isIdentityConfirmationRequiredError,
+import type {
+  IdentityConfirmationMethod,
+  IdentityConfirmationRequiredError,
 } from "@vitnode/api/lib/mfa/errors";
+
 import { isAdminApiPath } from "@vitnode/api/lib/route-metadata";
 
 /** Which session has to be confirmed: the AdminCP one or the normal one. */
@@ -97,7 +97,10 @@ const requiredConfirmationOf = async (
     .json()
     .catch(() => null);
 
-  return isIdentityConfirmationRequiredError(body) ? body : null;
+  if (!body) return null;
+  // If the chunk is unavailable, preserve the original 403 without replay.
+  const errors = await import("@vitnode/api/lib/mfa/errors").catch(() => null);
+  return errors?.isIdentityConfirmationRequiredError(body) ? body : null;
 };
 
 interface RequestedRoute {

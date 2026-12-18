@@ -35,20 +35,18 @@ import {
   cancelDeletionSignInResultFromStatus,
   changePasswordResultFromStatus,
   completeSsoResultFromStatus,
-  isUsableSessionStatus,
   passkeySignInResultFromStatus,
   passkeySignInStartResultFromStatus,
   passwordResetRequestResultFromStatus,
   resendEmailVerificationResultFromStatus,
-  SESSION_UNAVAILABLE,
   signInResultFromStatus,
-  signOutResultFromStatus,
   signUpResultFromStatus,
   ssoLinkResultFromStatus,
   ssoStartResultFromStatus,
   verifyEmailResultFromStatus,
 } from "./contract";
 import { MFA_LOCKED_STATUS, mfaSignInResultFromStatus } from "./mfa-contract";
+import { createSessionOperations } from "./session-operations";
 
 /** The only thing a status-mapped operation reads off its answer. */
 export interface AuthApiStatus {
@@ -108,7 +106,7 @@ export interface AuthApiRequester<TSession> {
   verifyEmail: (input: VerifyEmailInput) => Promise<AuthApiJson<unknown>>;
 }
 
-export interface AuthOperations<TSession> {
+export interface AuthActions {
   cancelDeletionSignIn: (
     input: CancelDeletionSignInInput,
   ) => Promise<CancelDeletionSignInResult>;
@@ -119,12 +117,12 @@ export interface AuthOperations<TSession> {
   finishAdminPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<AdminPasskeySignInResult>;
+  /** Finishes a sign-in that answered `mfa_required` with a code. */
   finishMfaSignIn: (input: MfaSignInInput) => Promise<MfaSignInResult>;
   finishPasskeySignIn: (
     input: PasskeySignInInput,
   ) => Promise<PasskeySignInResult>;
   linkSso: (input: SsoLinkInput) => Promise<SsoLinkResult>;
-  readSession: () => Promise<TSession>;
   requestPasswordReset: (
     input: PasswordResetRequestInput,
   ) => Promise<PasswordResetRequestResult>;
@@ -138,6 +136,10 @@ export interface AuthOperations<TSession> {
   startPasskeySignIn: () => Promise<PasskeySignInStartResult>;
   startSso: (input: SsoStartInput) => Promise<SsoStartResult>;
   verifyEmail: (input: VerifyEmailInput) => Promise<VerifyEmailResult>;
+}
+
+export interface AuthOperations<TSession> extends AuthActions {
+  readSession: () => Promise<TSession>;
 }
 
 /** The `url` a start answer carries, with no assumption that it carries one. */
@@ -161,6 +163,7 @@ const startPasskeyCeremony = async (
 export const createAuthOperations = <TSession>(
   request: AuthApiRequester<TSession>,
 ): AuthOperations<TSession> => ({
+  ...createSessionOperations(request),
   cancelDeletionSignIn: async data => {
     const response = await callUsersApi(async () =>
       request.cancelDeletionSignIn(data),
@@ -264,22 +267,6 @@ export const createAuthOperations = <TSession>(
     return ssoLinkResultFromStatus(response.status);
   },
 
-  readSession: async () => {
-    try {
-      const response = await request.readSession();
-
-      if (isUsableSessionStatus(response.status)) return await response.json();
-
-      throw new Error(`the session route answered ${response.status}`);
-    } catch (error) {
-      // oxlint-disable-next-line no-console
-      console.error(`[auth] ${SESSION_UNAVAILABLE}`, error);
-
-      // oxlint-disable-next-line preserve-caught-error
-      throw new Error(SESSION_UNAVAILABLE);
-    }
-  },
-
   requestPasswordReset: async data => {
     const response = await callUsersApi(async () =>
       request.requestPasswordReset(data),
@@ -309,14 +296,6 @@ export const createAuthOperations = <TSession>(
     }
 
     return signInResultFromStatus(response.status);
-  },
-
-  signOut: async data => {
-    const response = await callUsersApi(async () => request.signOut(data));
-
-    if (!response) return { ok: false, reason: "server_error" };
-
-    return signOutResultFromStatus(response.status);
   },
 
   signUp: async data => {

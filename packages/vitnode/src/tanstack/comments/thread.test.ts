@@ -4,6 +4,7 @@ import type { ContentCommentNode } from "./thread";
 
 import {
   buildContentCommentTree,
+  contentCommentRecords,
   contentCommentWriteOutcome,
   countContentCommentReplies,
   shareContentCommentTree,
@@ -149,4 +150,15 @@ describe("contentCommentWriteOutcome", () => {
       expect(contentCommentWriteOutcome({ approval, status })).toBe(expected);
     },
   );
+});
+
+it("keeps visible replies in page order across a placeholder", () => {
+  const child = node(2, 1, 2);
+  const last = node(3, null);
+  const pages = [
+    { items: [{ ...node(1, null), record: null }, child] },
+    { items: [last] },
+  ];
+  expect(contentCommentRecords(pages)).toEqual([child.record, last.record]);
+  expect(contentCommentRecords(undefined)).toEqual([]);
 });

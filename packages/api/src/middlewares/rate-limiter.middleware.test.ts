@@ -555,6 +555,19 @@ describe("rateLimiterMiddleware per member", () => {
       ]),
     ],
     [
+      "a member's sign-in on an IPv6 network",
+      [
+        "POST",
+        "/api/@vitnode/core/users/sign_in",
+        { cookie: "member-7", ip: "2001:0db8:0042:0001::3" },
+      ],
+      counted([
+        ["safety", "2001:db8:42:1::/64"],
+        ["auth", "2001:db8:42:1::/64"],
+        ["write", "user:7"],
+      ]),
+    ],
+    [
       "a forged session's write",
       ["POST", "/api/@acme/forum/content/topics", { cookie: "forged" }],
       counted([

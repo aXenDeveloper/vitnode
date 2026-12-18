@@ -44,6 +44,7 @@ import {
   contentPublicListTag,
 } from "../../cache";
 import { contentLocalesMatch } from "../../locale";
+import { updateContentRows } from "../../server/batch-write";
 import { listContentLanguages } from "../../server/language-resolver";
 import { contentDefinitionOf } from "../../server/model";
 import {
@@ -71,6 +72,7 @@ import {
 } from "../policies";
 import {
   contentContainerAncestors,
+  type ContentContainerPlacement,
   contentContainerSubtreeIds,
   orderContentContainers,
   planContentContainerCreate,
@@ -523,28 +525,18 @@ export const createContentContainerService = <
 
   const applyPlacements = async (
     tx: ContentDatabase,
-    placements: readonly {
-      id: number;
-      parentId: null | number;
-      position: number;
-    }[],
-  ): Promise<void> => {
-    for (const placement of placements) {
-      await tx
-        .update(core_content_containers)
-        .set({
-          parentId: placement.parentId,
-          position: placement.position,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(core_content_containers.id, placement.id),
-            eq(core_content_containers.definitionId, definitionId),
-          ),
-        );
-    }
-  };
+    placements: readonly ContentContainerPlacement[],
+  ) =>
+    await updateContentRows(
+      tx,
+      core_content_containers,
+      eq(core_content_containers.definitionId, definitionId),
+      "id",
+      placements.map(({ id, parentId, position }) => [
+        id,
+        { parentId, position },
+      ]),
+    );
 
   const expire = async (mode: "hard" | "soft"): Promise<void> => {
     await bumpContentContainerGeneration(c, definitionId);

@@ -1,7 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import type { Context } from "hono";
 
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import {
@@ -114,6 +114,35 @@ export const viewableReportsCondition = (
   );
 };
 
+interface ReportVersion {
+  id: number;
+  version: number;
+}
+const REPORT_BATCH = 250;
+
+// Keep each report's optimistic lock paired with its own id, even when
+// reports for the same target have gone through different workflows.
+const reportBatch = (rows: ReportVersion[], offset: number) => {
+  const { id, version } = core_moderation_reports;
+  const groups = Map.groupBy(
+    rows.slice(offset, offset + REPORT_BATCH),
+    row => row.version,
+  );
+  return (
+    or(
+      ...[...groups].map(([expected, batch]) =>
+        and(
+          eq(version, expected),
+          inArray(
+            id,
+            batch.map(row => row.id),
+          ),
+        ),
+      ),
+    ) ?? sql`false`
+  );
+};
+
 export const syncReportTargetScope = async (
   c: Context,
   { target, targetId }: { target: RegisteredReportTarget; targetId: string },
@@ -124,120 +153,78 @@ export const syncReportTargetScope = async (
   const current = await definition.resolveScope(c, targetId);
   if (current === undefined) return undefined;
 
+  const db = c.get("db");
   const table = core_moderation_reports;
-  const ofTarget = and(
-    eq(table.pluginId, pluginId),
-    eq(table.targetType, definition.type),
-    eq(table.targetId, targetId),
-  );
-  const stale = await c
-    .get("db")
-    .select({
-      assigneeId: table.assigneeId,
-      id: table.id,
-      scopeId: table.scopeId,
-      status: table.status,
-      version: table.version,
-    })
+  const { id, version, status, assigneeId, scopeId } = table;
+  const stale = await db
+    .select({ id, version })
     .from(table)
-    .where(ofTarget);
-
-  const moved = stale.filter(report => report.scopeId !== current);
-  if (moved.length === 0) return current;
-
-  for (const report of moved) {
-    await c
-      .get("db")
+    .where(
+      and(
+        eq(table.pluginId, pluginId),
+        eq(table.targetType, definition.type),
+        eq(table.targetId, targetId),
+        or(isNull(scopeId), ne(scopeId, current)),
+      ),
+    );
+  const nextVersion = sql`${version} + 1`;
+  const assigned = new Map<number, ReportVersion[]>();
+  for (let i = 0; i < stale.length; i += REPORT_BATCH) {
+    const moved = await db
       .update(table)
       .set({
         scopeFamily: definition.scope,
         scopeId: current,
-        version: report.version + 1,
+        version: nextVersion,
       })
-      .where(and(eq(table.id, report.id), eq(table.version, report.version)));
-    report.version += 1;
+      .where(reportBatch(stale, i))
+      .returning({ assigneeId, id, status, version });
+    for (const row of moved) {
+      if (row.assigneeId === null || row.status === "done") continue;
+      const group = assigned.get(row.assigneeId);
+      if (group) group.push(row);
+      else assigned.set(row.assigneeId, [row]);
+    }
   }
+  if (!assigned.size) return current;
 
-  await revalidateAssignees(c, {
-    reports: moved.filter(
-      report => report.assigneeId !== null && report.status !== "done",
-    ),
-    scopeId: current,
-    target,
-  });
-
-  return current;
-};
-
-const revalidateAssignees = async (
-  c: Context,
-  {
-    reports,
-    scopeId,
-    target,
-  }: {
-    reports: { assigneeId: null | number; id: number; version: number }[];
-    scopeId: string;
-    target: RegisteredReportTarget;
-  },
-): Promise<void> => {
-  const assigneeIds = [
-    ...new Set(
-      reports
-        .map(report => report.assigneeId)
-        .filter((id): id is number => id !== null),
-    ),
-  ];
-  if (assigneeIds.length === 0) return;
-
-  const users = await c
-    .get("db")
+  const users = await db
     .select({ id: core_users.id, roleId: core_users.roleId })
     .from(core_users)
-    .where(inArray(core_users.id, assigneeIds));
+    .where(inArray(core_users.id, [...assigned.keys()]));
 
-  for (const assigneeId of assigneeIds) {
-    const user = users.find(row => row.id === assigneeId);
-    const set = user
-      ? await resolveStaffPermissions(c, { type: "moderator", user })
-      : null;
-    const keeps =
-      set !== null &&
-      canOnReport(
-        c,
-        set,
-        {
-          pluginId: target.pluginId,
-          scopeId,
-          targetType: target.definition.type,
-        },
-        MODERATION_PERMISSIONS.manageReports,
-      );
-    if (keeps) continue;
+  const byId = new Map(users.map(user => [user.id, user]));
+  const ref = { pluginId, scopeId: current, targetType: definition.type };
+  for (const [previousAssigneeId, reports] of assigned) {
+    const user = byId.get(previousAssigneeId);
+    if (user) {
+      const set = await resolveStaffPermissions(c, { type: "moderator", user });
+      if (canOnReport(c, set, ref, MODERATION_PERMISSIONS.manageReports))
+        continue;
+    }
 
-    const lost = reports.filter(report => report.assigneeId === assigneeId);
-    await c.get("db").transaction(async tx => {
-      for (const report of lost) {
-        const [updated] = await tx
-          .update(core_moderation_reports)
-          .set({ assigneeId: null, status: "new", version: report.version + 1 })
+    await db.transaction(async tx => {
+      for (let i = 0; i < reports.length; i += REPORT_BATCH) {
+        const updated = await tx
+          .update(table)
+          .set({ assigneeId: null, status: "new", version: nextVersion })
           .where(
-            and(
-              eq(core_moderation_reports.id, report.id),
-              eq(core_moderation_reports.version, report.version),
-            ),
+            and(reportBatch(reports, i), eq(assigneeId, previousAssigneeId)),
           )
-          .returning({ id: core_moderation_reports.id });
-        if (!updated) continue;
-        await tx.insert(core_moderation_report_events).values({
-          actorId: null,
-          data: { previousAssigneeId: assigneeId, reason: "lost_access" },
-          reportId: report.id,
-          type: "unassigned",
-        });
+          .returning({ id });
+        if (!updated.length) continue;
+        await tx.insert(core_moderation_report_events).values(
+          updated.map(row => ({
+            actorId: null,
+            data: { previousAssigneeId, reason: "lost_access" },
+            reportId: row.id,
+            type: "unassigned" as const,
+          })),
+        );
       }
     });
   }
+  return current;
 };
 
 export const syncModerationReportScope = async (

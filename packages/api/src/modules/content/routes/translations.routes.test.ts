@@ -7,6 +7,8 @@ import type { AutoTranslateResponse } from "@/content/auto-translate/schemas";
 import type { RichTextDocument } from "@/content/rich-text/document";
 
 import { AUTO_TRANSLATE_COOKIE } from "@/content/auto-translate/schemas";
+import { autoTranslateSource } from "@/content/auto-translate/segments";
+import { sha256Hex } from "@/content/auto-translate/sha256";
 import { autoTranslateFingerprint } from "@/content/auto-translate/source-hash";
 import { defineContentType } from "@/content/define";
 import { field } from "@/content/fields";
@@ -19,6 +21,7 @@ import {
 } from "@/database/content-translations";
 import { core_languages } from "@/database/languages";
 import { core_users } from "@/database/users";
+import { LANGUAGE_DETECTOR_VERSION } from "@/lib/content-translation/language";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 
@@ -303,6 +306,34 @@ describe("POST /translations/lookup", () => {
     expect(memory.rows(core_content_ai_translation_jobs)).toEqual([]);
     expect(memory.rows(core_content_language_detections)).toEqual([]);
   });
+
+  it.each([
+    [LANGUAGE_DETECTOR_VERSION, "original"],
+    [LANGUAGE_DETECTOR_VERSION - 1, "missing"],
+  ])(
+    "uses detections from version %i only when current",
+    async (detectorVersion, state) => {
+      const { memory, send } = createWorld();
+      const stored = [SUMMARY, BODY].map(value => ({
+        createdAt: LIVE,
+        confident: true,
+        detectorVersion,
+        locale: "en",
+        textFingerprint: sha256Hex(autoTranslateSource(value).plain),
+      }));
+      await memory.db.insert(core_content_language_detections).values(stored);
+
+      const response = await send("POST", "/translations/lookup", {
+        body: { items: itemsFor([NOTE.PUBLISHED]), locale: "en" },
+      });
+
+      const body = (await response.json()) as AutoTranslateResponse;
+      expect(fieldsOf(body, NOTE.PUBLISHED)).toContainEqual(
+        expect.objectContaining({ name: "body", state }),
+      );
+      expect(memory.rows(core_content_language_detections)).toEqual(stored);
+    },
+  );
 
   it("answers stale for a page that renders an older version", async () => {
     const { send } = createWorld();

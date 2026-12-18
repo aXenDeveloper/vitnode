@@ -36,7 +36,6 @@ import type {
   ContentValuesOf,
 } from "../types";
 import type { ContentVisibilityAction } from "../visibility";
-import type { ContentAdvancedStore } from "./advanced-store";
 import type { ContentAuditAction } from "./audit";
 import type {
   ContentDuplicateTranslationSource,
@@ -58,21 +57,16 @@ import {
   hasCascadingContent,
 } from "../approvals/server/cascade";
 import { cancelContentSubmissions } from "../approvals/server/submissions";
-import {
-  CONTENT_DEFAULT_PAGE_SIZE,
-  CONTENT_EDITORIAL_FIELDS,
-  CONTENT_OPTIONS_LIMIT,
-  CONTENT_PUBLICATION_FIELDS,
-  CONTENT_SYSTEM_FIELDS,
-  CONTENT_VISIBILITY_FIELDS,
-} from "../const";
+import { CONTENT_DEFAULT_PAGE_SIZE, CONTENT_OPTIONS_LIMIT } from "../const";
 import { resolveContentContainerAssignment } from "../containers/server/assignment";
 import { ContentEngineError } from "../errors";
-import { contentRelationStrategy, requireContentId } from "../ids";
-import { partitionContentFields } from "../localization";
-import { contentColumnsToValues, contentStorageColumns } from "../paths";
+import { requireContentId } from "../ids";
 import { orderableColumns } from "../registry";
 import { resolveContentActor } from "./actor";
+import {
+  type ContentAdvancedStore,
+  prepareCollectionWrite,
+} from "./advanced-store";
 import {
   contentAuditChanges,
   contentAuditLabel,
@@ -81,17 +75,11 @@ import {
   resolveContentAuditLabel,
   withContentDuplicateAudit,
 } from "./audit";
-import {
-  buildContentRelationOperations,
-  buildContentRepeatableOperations,
-  contentCollectionKinds,
-} from "./collection-api";
+import { buildContentCollections } from "./collection-api";
 import { runContentDuplicate } from "./duplicate";
-import {
-  assertContentFileReferences,
-  contentFileCollectionFields,
-} from "./files";
+import { assertContentFileReferences } from "./files";
 import { deleteContentFollows } from "./follows";
+import { insertContentRecord } from "./insert-record";
 import { findContentLanguage } from "./language-resolver";
 import {
   contentNotificationActorId,
@@ -106,8 +94,8 @@ import {
   buildSearchCondition,
   changedPathsToColumns,
   diffChangedPaths,
-  toInsertColumns,
 } from "./query";
+import { contentRecordShape } from "./record-shape";
 import {
   assertNoContentSelfReference,
   LABEL_PREFIX,
@@ -115,11 +103,6 @@ import {
   resolveReferenceTargets,
   toLabel,
 } from "./references";
-import {
-  createSlugNormalizer,
-  hasIdPrefixedSlug,
-  reserveContentId,
-} from "./slugs";
 import { assertContentThreadPlacement } from "./thread";
 import { deleteContentViews } from "./views";
 import {
@@ -401,15 +384,12 @@ interface ContentServiceShape {
   advanced: ContentAdvancedStore | undefined;
   collectionReferences: Record<string, ContentPickerTarget>;
   definition: AnyContentTypeDefinition;
-  fields: ContentFieldMap;
   filterableFields: ContentFieldMap;
-  generatedColumnNames: string[];
   localizedReferences: [string, ContentPickerTarget][];
   orderable: ReturnType<typeof orderableColumns>;
-  ownColumnNames: string[];
+  record: ReturnType<typeof contentRecordShape>;
   references: ReturnType<typeof resolveReferenceTargets>;
   searchColumns: PgColumn[];
-  slugs: ReturnType<typeof createSlugNormalizer>;
   table: PgTableWithColumns<TableConfig>;
   translationColumns: Record<string, PgColumn> | undefined;
   translationSearchColumns: PgColumn[];
@@ -440,22 +420,8 @@ const contentServiceShape = ({
     return cached;
   }
 
-  // Shared only, everywhere in this file: this service reads and writes the base
-  // table, and a localized field is not a column on it. The translation model
-  // owns the other half.
-  const { collectionFields, sharedFields } = partitionContentFields(
-    definition.fields,
-  );
-  const fields = sharedFields;
-  // Groups flattened, so every `SELECT`, `INSERT` and `UPDATE` below addresses
-  // real columns and nothing has to know what a group is.
-  const storageColumns = contentStorageColumns(fields);
-  const generatedColumnNames = [
-    ...CONTENT_SYSTEM_FIELDS,
-    ...(definition.publication.enabled ? CONTENT_PUBLICATION_FIELDS : []),
-    ...(definition.editorial.enabled ? CONTENT_EDITORIAL_FIELDS : []),
-    ...(definition.visibility.enabled ? CONTENT_VISIBILITY_FIELDS : []),
-  ];
+  const record = contentRecordShape(definition, columns, table);
+  const { fields, collectionFields } = record;
   const references = resolveReferenceTargets(definition, table, columns);
   // The to-many half of the same question. Kept in its own map because these
   // targets are never joined into the list query - a to-many field has no
@@ -464,16 +430,14 @@ const contentServiceShape = ({
     definition,
     field => advanced?.targetTable(field) ?? null,
   );
-  const isSharedField = (name: string): boolean =>
-    sharedFields[name] !== undefined;
+  const isSharedField = (name: string): boolean => fields[name] !== undefined;
 
   const shape: ContentServiceShape = {
     advanced,
     collectionReferences,
     definition,
-    fields,
     filterableFields: { ...fields, ...collectionFields },
-    generatedColumnNames,
+    record,
     // The references whose label is not on the target's base table at all.
     // Empty for every content type that points at a shared title, which is what
     // keeps the language registry out of their query plan entirely.
@@ -487,12 +451,10 @@ const contentServiceShape = ({
       ...Object.entries(collectionReferences),
     ].filter(([, target]) => target.localizedLabel !== undefined),
     orderable: orderableColumns(definition),
-    ownColumnNames: [...generatedColumnNames, ...Object.keys(storageColumns)],
     references,
     searchColumns: definition.admin.list.searchableFields
       .filter(isSharedField)
       .map(name => columns[name]),
-    slugs: createSlugNormalizer(definition.id, fields),
     table,
     translationColumns,
     translationSearchColumns: translationColumns
@@ -536,15 +498,21 @@ export const createContentService = <
 }): ContentService<TDefinition> => {
   const {
     collectionReferences,
-    fields,
     filterableFields,
-    generatedColumnNames,
     localizedReferences,
     orderable,
-    ownColumnNames,
     references,
     searchColumns,
-    slugs: { withCreateSlugs, withUpdateSlugs },
+    record: {
+      fields,
+      galleryFieldNames,
+      idPrefixedSlug,
+      ownSelection,
+      projectRow,
+      readOne,
+      withCreateSlugs,
+      withUpdateSlugs,
+    },
     translationSearchColumns,
   } = contentServiceShape({
     advanced,
@@ -555,7 +523,6 @@ export const createContentService = <
   });
   const store = advanced;
   const contentTypeId = definition.id;
-  const idPrefixedSlug = hasIdPrefixedSlug(fields);
   const primaryCursor = columns.id as PaginationCursorColumn;
   const publication = definition.publication.enabled;
 
@@ -572,15 +539,6 @@ export const createContentService = <
 
     return shared && localized ? or(shared, localized) : (shared ?? localized);
   };
-
-  const mutableRelations: Record<
-    string,
-    ContentRelationMethods<TDefinition>
-  > = {};
-  const mutableRepeatables: Record<
-    string,
-    ContentRepeatableMethods<TDefinition, never>
-  > = {};
 
   const db = (options?: ContentServiceOptions): ContentDatabase =>
     options?.tx ?? c.get("db");
@@ -652,27 +610,8 @@ export const createContentService = <
       ? await body(db(options))
       : await c.get("db").transaction(async tx => await body(tx));
 
-  const ownSelection = (): Record<string, PgColumn> =>
-    Object.fromEntries(ownColumnNames.map(name => [name, columns[name]]));
-
-  const projectRow = (
-    row: Record<string, unknown>,
-  ): Record<string, unknown> => {
-    const projected: Record<string, unknown> = {};
-
-    for (const name of generatedColumnNames) {
-      if (name in row) projected[name] = row[name];
-    }
-
-    return { ...projected, ...contentColumnsToValues(fields, row) };
-  };
-
   const toRow = (row: Record<string, unknown>): ContentSelect<TDefinition> =>
     projectRow(row) as ContentSelect<TDefinition>;
-
-  const galleryFieldNames = Object.keys(
-    contentFileCollectionFields(definition),
-  );
 
   const splitLabels = (
     row: Record<string, unknown>,
@@ -794,19 +733,6 @@ export const createContentService = <
         labelSelection(target, languages),
       ]),
     );
-  };
-
-  const readOne = async (
-    id: ContentId,
-    database: ContentDatabase,
-  ): Promise<null | Record<string, unknown>> => {
-    const [row] = await database
-      .select(ownSelection())
-      .from(table)
-      .where(eq(primaryCursor, id))
-      .limit(1);
-
-    return row ?? null;
   };
 
   /** Reads the generated column off a raw row, before it is cast to a select. */
@@ -1013,34 +939,68 @@ export const createContentService = <
       : await c.get("db").transaction(async tx => await body(tx));
 
   /**
-   * Serialises concurrent collection writers on a **non-editorial** content
-   * type.
+   * Locks the source record, reads one collection and applies what `compute`
+   * makes of it - all in one transaction.
    *
-   * There is no `version` column to guard on here, so the row lock does the job
-   * the guarded UPDATE does on an editorial content type: two `set` calls for
-   * the same record run one after the other, and the second sees the first's
-   * result rather than the state they both read. Records are independent because
-   * the lock is per row.
+   * The order is the fix: `SELECT ... FOR UPDATE` first, *then* the read. Two
+   * concurrent `add` calls therefore serialise on the row rather than both
+   * reading the same empty list and each writing a single-element one - which is
+   * how one of the two additions used to disappear with nothing to show it had.
+   *
+   * The lock is the database's, not the process's: a second API instance is
+   * serialised by exactly the same primitive.
    */
-  const lockRow = async (
-    tx: ContentDatabase,
-    id: ContentId,
-    { force = false }: { force?: boolean } = {},
-  ): Promise<boolean> => {
-    // A content type with no collections has no read-modify-write to protect, so
-    // an ordinary `update` skips the extra statement. `force` is the collection
-    // path, which always needs it.
-    if (!force && !store?.enabled) return true;
+  const runCollection = async (
+    itemId: ContentId,
+    field: string,
+    compute: (current: unknown[]) => unknown[],
+    options: ContentServiceOptions | undefined,
+  ): Promise<ContentUpdateResult<TDefinition> | null> =>
+    await inTransaction(options, async tx => {
+      const locked = await readOne(itemId, tx, { forUpdate: true });
+      if (!locked) return null;
 
-    const [row] = await tx
-      .select({ id: primaryCursor })
-      .from(table)
-      .where(eq(primaryCursor, id))
-      .limit(1)
-      .for("update");
+      const current = await store?.load(itemId, tx, [field]);
+      const value = current?.[field];
+      const next = compute(Array.isArray(value) ? value : []);
 
-    return row !== undefined;
+      return await applyPatch(
+        tx,
+        itemId,
+        schemas.update.parse({ [field]: next }),
+        locked,
+      );
+    });
+
+  const collectionApi = {
+    read: async (itemId: ContentId, field: string, options: unknown) => {
+      const loaded = await store?.load(
+        itemId,
+        db(options as ContentServiceOptions | undefined),
+        [field],
+      );
+      const value = loaded?.[field];
+
+      return Array.isArray(value) ? value : [];
+    },
+    run: runCollection,
+    write: async (
+      itemId: ContentId,
+      field: string,
+      next: readonly unknown[],
+      options: ContentServiceOptions | undefined,
+    ) =>
+      // `set` replaces the whole collection, so it never reads and cannot lose a
+      // concurrent write. It still goes through `update`, which locks.
+      await service.update(
+        itemId as ContentIdOf<TDefinition>,
+        { [field]: [...next] } as ContentUpdateInput<TDefinition>,
+        options,
+      ),
   };
+
+  const { relations: mutableRelations, repeatable: mutableRepeatables } =
+    buildContentCollections(definition, store?.fields ?? [], collectionApi);
 
   const service: ContentServiceBase<TDefinition> = {
     advanced: async (id, options) =>
@@ -1057,49 +1017,21 @@ export const createContentService = <
         // untrusted object and Drizzle. Only the parsed result is written.
         const parsed = schemas.create.parse(values) as Record<string, unknown>;
 
-        // A successful upload is not a valid assignment: the file this id names
-        // was checked against the field it was uploaded for, and this checks it
-        // against the field it is being written to. No statement at all for a
-        // content type with no file fields.
-        await assertContentFileReferences(c, definition, parsed, tx);
-        await resolveContentContainerAssignment(tx, definition, parsed);
-        await assertContentThreadPlacement(
+        const { itemId, row } = await insertContentRecord(
+          c,
           tx,
-          { columns, definition, table },
           {
-            id: null,
-            values: parsed,
+            columns,
+            definition,
+            fields,
+            idPrefixedSlug,
+            ownSelection,
+            store,
+            table,
+            withCreateSlugs,
           },
+          parsed,
         );
-
-        // An `idPrefix` slug needs the id before the row exists.
-        const reservedId = idPrefixedSlug
-          ? requireContentId(
-              definition.idStrategy,
-              await reserveContentId(tx, table),
-              contentTypeId,
-            )
-          : null;
-        const [row] = await tx
-          .insert(table)
-          .values({
-            ...toInsertColumns(
-              fields,
-              withCreateSlugs(parsed, { id: reservedId }),
-            ),
-            ...(reservedId === null ? {} : { id: reservedId }),
-          })
-          .returning(ownSelection());
-
-        // In the same transaction as the row it belongs to: a create that
-        // committed its categories and rolled back its article would leave
-        // junction rows pointing at nothing.
-        const itemId = requireContentId(
-          definition.idStrategy,
-          row.id,
-          contentTypeId,
-        );
-        if (store?.enabled) await store.write(tx, itemId, parsed);
 
         await audit(tx, {
           action: "created",
@@ -1405,9 +1337,11 @@ export const createContentService = <
         // rather than as a pointless write.
         const patch = withUpdateSlugs(schemas.update.parse(values), { id });
 
-        if (!(await lockRow(tx, id))) return null;
-
-        return await applyPatch(tx, id, patch);
+        // The parent lock serialises writers before reading any children.
+        const current = await readOne(id, tx, {
+          forUpdate: store?.enabled === true,
+        });
+        return current ? await applyPatch(tx, id, patch, current) : null;
       }),
   };
 
@@ -1423,168 +1357,77 @@ export const createContentService = <
     tx: ContentDatabase,
     id: ContentId,
     patch: Record<string, unknown>,
+    current: Record<string, unknown>,
   ): Promise<ContentUpdateResult<TDefinition> | null> => {
-    {
-      const current = await readOne(id, tx);
-      if (!current) return null;
+    const changedPaths = diffChangedPaths(fields, current, patch);
+    // Read before anything is written, so "nothing moved" is decided once
+    // and the collection write below is not a second, separate decision.
+    const collections = await prepareCollectionWrite(store, tx, id, patch);
+    const changedFields = [...changedPaths, ...collections.fields];
 
-      const changedPaths = diffChangedPaths(fields, current, patch);
-      // Read before anything is written, so "nothing moved" is decided once
-      // and the collection write below is not a second, separate decision.
-      const changedCollections = (await store?.diff(tx, id, patch)) ?? [];
-      const changedFields = [...changedPaths, ...changedCollections];
-
-      // Nothing actually moved - skip the write so `updatedAt` and the
-      // `content.*.updated` event both stay honest. A reorder to the order
-      // that is already stored lands here.
-      if (changedFields.length === 0) {
-        return {
-          changedFields: changedFields as ContentChangedPath<TDefinition>[],
-          row: toRow(current),
-        };
-      }
-
-      await assertContentFileReferences(c, definition, patch, tx, {
-        existing: async () => ({
-          ...projectRow(current),
-          ...(await store?.load(id, tx, galleryFieldNames)),
-        }),
-      });
-
-      if (changedPaths.length > 0) {
-        assertNoContentSelfReference(definition, id, patch);
-        await assertContentThreadPlacement(
-          tx,
-          { columns, definition, table },
-          {
-            id,
-            values: patch,
-          },
-        );
-        await resolveContentContainerAssignment(tx, definition, patch);
-      }
-
-      if (changedCollections.length > 0) await store?.write(tx, id, patch);
-
-      // `updatedAt` has to move even when only a collection changed: it is
-      // what an editor sees as "last edited", and a category swap is an edit.
-      const [row] = await tx
-        .update(table)
-        .set(
-          changedPaths.length > 0
-            ? changedPathsToColumns(fields, patch, changedPaths)
-            : { updatedAt: new Date() },
-        )
-        .where(eq(primaryCursor, id))
-        .returning(ownSelection());
-
-      await audit(tx, {
-        action: "updated",
-        changedFields,
-        changes: auditing
-          ? contentAuditChanges(definition, {
-              after: projectRow(row),
-              before: projectRow(current),
-              changedFields: changedPaths,
-            })
-          : null,
-        itemId: id,
-        row,
-      });
-
+    // Nothing actually moved - skip the write so `updatedAt` and the
+    // `content.*.updated` event both stay honest. A reorder to the order
+    // that is already stored lands here.
+    if (changedFields.length === 0) {
       return {
         changedFields: changedFields as ContentChangedPath<TDefinition>[],
-        row: toRow(row),
+        row: toRow(current),
       };
     }
-  };
 
-  /**
-   * Locks the source record, reads one collection and applies what `compute`
-   * makes of it - all in one transaction.
-   *
-   * The order is the fix: `SELECT ... FOR UPDATE` first, *then* the read. Two
-   * concurrent `add` calls therefore serialise on the row rather than both
-   * reading the same empty list and each writing a single-element one - which is
-   * how one of the two additions used to disappear with nothing to show it had.
-   *
-   * The lock is the database's, not the process's: a second API instance is
-   * serialised by exactly the same primitive.
-   */
-  const runCollection = async (
-    itemId: ContentId,
-    field: string,
-    compute: (current: unknown[]) => unknown[],
-    options: ContentServiceOptions | undefined,
-  ): Promise<ContentUpdateResult<TDefinition> | null> =>
-    await inTransaction(options, async tx => {
-      if (!(await lockRow(tx, itemId, { force: true }))) return null;
+    await assertContentFileReferences(c, definition, patch, tx, {
+      existing: async () => ({
+        ...projectRow(current),
+        ...(await store?.load(id, tx, galleryFieldNames)),
+      }),
+    });
 
-      const current = await store?.load(itemId, tx, [field]);
-      const value = current?.[field];
-      const next = compute(Array.isArray(value) ? value : []);
-
-      return await applyPatch(
+    if (changedPaths.length > 0) {
+      assertNoContentSelfReference(definition, id, patch);
+      await assertContentThreadPlacement(
         tx,
-        itemId,
-        schemas.update.parse({ [field]: next }),
+        { columns, definition, table },
+        {
+          id,
+          values: patch,
+        },
       );
+      await resolveContentContainerAssignment(tx, definition, patch);
+    }
+
+    if (collections.fields.length) await collections.apply();
+
+    // `updatedAt` has to move even when only a collection changed: it is
+    // what an editor sees as "last edited", and a category swap is an edit.
+    const [row] = await tx
+      .update(table)
+      .set(
+        changedPaths.length > 0
+          ? changedPathsToColumns(fields, patch, changedPaths)
+          : { updatedAt: new Date() },
+      )
+      .where(eq(primaryCursor, id))
+      .returning(ownSelection());
+
+    await audit(tx, {
+      action: "updated",
+      changedFields,
+      changes: auditing
+        ? contentAuditChanges(definition, {
+            after: projectRow(row),
+            before: projectRow(current),
+            changedFields: changedPaths,
+          })
+        : null,
+      itemId: id,
+      row,
     });
 
-  const collectionApi = {
-    read: async (itemId: ContentId, field: string, options: unknown) => {
-      const loaded = await store?.load(
-        itemId,
-        db(options as ContentServiceOptions | undefined),
-        [field],
-      );
-      const value = loaded?.[field];
-
-      return Array.isArray(value) ? value : [];
-    },
-    run: runCollection,
-    write: async (
-      itemId: ContentId,
-      field: string,
-      next: readonly unknown[],
-      options: ContentServiceOptions | undefined,
-    ) =>
-      // `set` replaces the whole collection, so it never reads and cannot lose a
-      // concurrent write. It still goes through `update`, which locks.
-      await service.update(
-        itemId as ContentIdOf<TDefinition>,
-        { [field]: [...next] } as ContentUpdateInput<TDefinition>,
-        options,
-      ),
+    return {
+      changedFields: changedFields as ContentChangedPath<TDefinition>[],
+      row: toRow(row),
+    };
   };
-
-  // The operations themselves live in `collection-api.ts`: they are the same
-  // arithmetic on both services, and the only thing that differs is the locking
-  // the runner above supplies.
-  const { relations, repeatables } = contentCollectionKinds(
-    definition,
-    store?.fields ?? [],
-  );
-
-  for (const field of relations) {
-    const fieldValue = definition.fields[field];
-    mutableRelations[field] = buildContentRelationOperations({
-      api: collectionApi,
-      contentTypeId,
-      field,
-      strategy:
-        fieldValue.kind === "relation"
-          ? contentRelationStrategy(definition, fieldValue)
-          : "serial",
-    });
-  }
-  for (const field of repeatables) {
-    mutableRepeatables[field] = buildContentRepeatableOperations({
-      api: collectionApi,
-      contentTypeId,
-      field,
-    }) as unknown as ContentRepeatableMethods<TDefinition, never>;
-  }
 
   const duplicationMethods: ContentDuplicationMethods<TDefinition> = {
     duplicate: async (sourceId, options = {}) => {

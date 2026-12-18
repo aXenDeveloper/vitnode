@@ -1,8 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
+import type { DebugLogsOrderBy } from "@/views/admin/table/contracts";
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
 } from "@/views/admin/table/params";
@@ -18,13 +18,11 @@ import { adminQueryRoot } from "@/views/admin/table/query";
 
 // ------------------------------------------------------------ system log ---
 
-export const DEBUG_LOGS_ORDER_BY = ["type", "createdAt", "pluginId"] as const;
-export type DebugLogsOrderBy = (typeof DEBUG_LOGS_ORDER_BY)[number];
-
-/** The log table's URL contract: three sortable columns, no search, no filter. */
-export const DEBUG_LOGS_TABLE_CONTRACT: AdminTableContract<DebugLogsOrderBy> = {
-  orderBy: DEBUG_LOGS_ORDER_BY,
-};
+export {
+  DEBUG_LOGS_ORDER_BY,
+  DEBUG_LOGS_TABLE_CONTRACT,
+  type DebugLogsOrderBy,
+} from "@/views/admin/table/contracts";
 
 export type DebugLogsParams = AdminTableParams<DebugLogsOrderBy>;
 

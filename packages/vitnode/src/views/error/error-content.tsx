@@ -6,7 +6,8 @@ import {
   ServerCrashIcon,
 } from "lucide-react";
 
-import { Pet } from "@/components/pet/pet";
+import { Oops } from "@/components/pet/parts";
+import { PetSvg } from "@/components/pet/pet-svg";
 import {
   Frame,
   FrameDescription,
@@ -37,7 +38,10 @@ const ErrorMark = ({ code }: { code: ErrorCode }) => {
         dir="ltr"
       >
         4
-        <Pet className="h-28 w-24 @lg:h-40 @lg:w-35" state="oops" />4
+        <PetSvg className="h-28 w-24 @lg:h-40 @lg:w-35" state="oops">
+          <Oops />
+        </PetSvg>
+        4
       </div>
     );
   }

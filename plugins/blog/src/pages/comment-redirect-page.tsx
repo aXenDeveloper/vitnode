@@ -10,8 +10,7 @@ import { z } from "zod";
 
 import { manifest } from "@/manifest.gen";
 
-import { blogPostHref } from "./blog-post-href";
-import { commentAnchorId } from "./post-comments-data";
+import { blogPostHref, commentAnchorId } from "./blog-post-href";
 import { blogQueryKeys } from "./post-query";
 
 const zodCommentLink = z.object({

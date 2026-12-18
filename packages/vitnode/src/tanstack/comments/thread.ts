@@ -78,6 +78,20 @@ export interface ContentCommentsBranches<
   truncated: boolean;
 }
 
+/** Collect the records returned to this reader in page order, skipping placeholders. */
+export const contentCommentRecords = <TRecord>(
+  pages: readonly Pick<ContentCommentsThreadPage<TRecord>, "items">[] = [],
+): TRecord[] => {
+  const records: TRecord[] = [];
+  for (const { items } of pages) {
+    for (const { record } of items) {
+      if (record !== null) records.push(record);
+    }
+  }
+
+  return records;
+};
+
 /** A thread entry with the replies loaded below it. */
 export interface ContentCommentTreeNode<
   TRecord,

@@ -6,7 +6,6 @@ import type { ProfileExtensionProps } from "@/lib/profile-menu";
 import type { PluginRouteOpenGraph, PluginRouteTranslator } from "@/routing";
 import type { UserProfile } from "@/views/profile/profile-query";
 
-import { isPluginProfileTabId } from "@/lib/profile-menu";
 import { userBlockStatusQueryOptions } from "@/views/blocks/blocks-query";
 import {
   accountStatusQueryOptions,
@@ -22,41 +21,19 @@ import { profileTimelineQueryOptions } from "@/views/profile/profile-timeline-qu
 import { searchFacetsQueryOptions } from "@/views/search/search-filters-query";
 
 import { sessionQueryOptions } from "../auth/session-query";
-import { memberFollowConfig } from "../follow/member";
+import { memberFollowConfig } from "../follow/member-query";
 import { contentFollowQueryOptions } from "../follow/query";
 import { intlQueryOptions } from "../i18n/query";
-import { REPORT_NAMESPACES } from "../moderation/report-button";
+import { REPORT_NAMESPACES } from "../moderation/namespaces";
 import { isSharedRenderRequest } from "../prerender";
 import { warmProfileExtensions } from "./extensions";
 import { userProfileQuery } from "./query";
 
-export const PROFILE_NAMESPACES = [
-  "core.follow",
-  "core.global",
-  "core.profile",
-  "core.reactions",
-  "core.search",
-] as const;
-
-/** The profile's query string: `?tab=` names the open tab, `?view=all` browses all content. */
-export interface ProfileRouteSearch {
-  /** A plugin tab's id; missing means Timeline. */
-  tab?: string;
-  /** `all`: every piece of the member's content, by type, instead of the tabs. */
-  view?: "all";
-}
-
-/** Keeps `?tab=` only when it looks like a tab id (and isn't the default), and `?view=` only when it's `all`. */
-export const normalizeProfileSearch = (
-  input: Record<string, unknown>,
-): ProfileRouteSearch => ({
-  ...(typeof input.tab === "string" &&
-  input.tab.length <= 64 &&
-  isPluginProfileTabId(input.tab)
-    ? { tab: input.tab }
-    : {}),
-  ...(input.view === "all" ? { view: "all" as const } : {}),
-});
+export {
+  normalizeProfileSearch,
+  PROFILE_NAMESPACES,
+  type ProfileRouteSearch,
+} from "./route-search";
 
 export interface ProfileLoaderContext {
   locale: string;
@@ -193,12 +170,6 @@ const warmProfileFields = async ({
         queryClient
           .query({ ...userImagePolicyQueryOptions(), staleTime: "static" })
           .catch(() => undefined),
-        queryClient
-          .query({
-            ...intlQueryOptions({ locale, namespaces: REPORT_NAMESPACES }),
-            staleTime: "static",
-          })
-          .catch(() => undefined),
       );
     } else if (isModerator) {
       tasks.push(
@@ -208,6 +179,10 @@ const warmProfileFields = async ({
             staleTime: "static",
           })
           .catch(() => undefined),
+      );
+    }
+    if (isOwner || isModerator) {
+      tasks.push(
         queryClient
           .query({
             ...intlQueryOptions({ locale, namespaces: REPORT_NAMESPACES }),

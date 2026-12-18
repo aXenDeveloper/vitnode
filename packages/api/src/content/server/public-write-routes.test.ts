@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { core_content_revisions } from "@/database/content";
 import { core_content_containers } from "@/database/content-containers";
+import { core_files } from "@/database/files";
 import { createTestCache } from "@/tests/cache";
 import {
   testEditorialTopicContentType,
@@ -49,11 +50,13 @@ const draftTopicContentType = defineContentType({
     title: field.text({ required: true, minLength: 3, maxLength: 200 }),
     slug: field.slug({ source: "title" }),
     author: field.user(),
+    lead: field.richText({ nullable: true }),
+    body: field.richText({ nullable: true }),
   },
   publicApi: { path: "draft-topics", fields: ["title", "slug"] },
   publicWrite: {
     ownership: { field: "author" },
-    create: { fields: ["title"] },
+    create: { fields: ["title", "lead", "body"] },
   },
 });
 const drafts = createContentModel(draftTopicContentType);
@@ -322,6 +325,45 @@ describe("POST / (create)", () => {
       },
     ]);
   });
+
+  it.each([
+    [OWNER, STRANGER, "body"],
+    [STRANGER, STRANGER, "lead"],
+    [OWNER, OWNER, null],
+  ] as const)(
+    "checks shared uploads across rich text fields (%i, %i)",
+    async (first, second, denied) => {
+      const { send, events } = harness(drafts as never, [
+        [
+          core_files,
+          [
+            { id: 1, userId: first },
+            { id: 2, userId: second },
+          ],
+        ],
+      ]);
+      const images = (...ids: number[]) => ({
+        type: "doc",
+        content: ids.map(fileId => ({
+          type: "image",
+          attrs: { fileId, src: "example.png" },
+        })),
+      });
+      const response = await send("POST", "/", {
+        body: {
+          values: { title: "Test", lead: images(1), body: images(1, 2) },
+        },
+        user: OWNER,
+      });
+      expect(response.status).toBe(denied ? 400 : 201);
+      if (denied) {
+        expect((await rejection(response)).issues).toMatchObject([
+          { field: denied, code: CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable },
+        ]);
+        expect(events()).toEqual([]);
+      }
+    },
+  );
 
   it("starts a record as a draft by default and announces only the create", async () => {
     const { events, send } = harness(drafts as never, []);

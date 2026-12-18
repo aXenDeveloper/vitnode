@@ -1,9 +1,11 @@
-import { asc, desc, inArray, sql } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import z from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_queue } from "@/database/queue";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+
+import { activeQueueCounts, countWhere } from "../../status-counts";
 
 const QUEUE_STATUSES = [
   "pending",
@@ -53,37 +55,31 @@ export const queueDebugAdminRoute = buildRoute({
   handler: async c => {
     const db = c.get("db");
 
-    const grouped = await db
-      .select({
-        status: core_queue.status,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(core_queue)
-      .groupBy(core_queue.status);
-
-    const counts = { pending: 0, processing: 0, completed: 0, failed: 0 };
-    for (const row of grouped) {
-      if (row.status in counts) {
-        counts[row.status] = row.count;
-      }
-    }
-
-    const active = await db
-      .select({
-        id: core_queue.id,
-        name: core_queue.name,
-        pluginId: core_queue.pluginId,
-        queue: core_queue.queue,
-        status: core_queue.status,
-        attempts: core_queue.attempts,
-        maxAttempts: core_queue.maxAttempts,
-        availableAt: core_queue.availableAt,
-        createdAt: core_queue.createdAt,
-      })
-      .from(core_queue)
-      .where(inArray(core_queue.status, ["pending", "processing"]))
-      .orderBy(desc(core_queue.priority), asc(core_queue.availableAt))
-      .limit(50);
+    const [[counts], active] = await Promise.all([
+      db
+        .select({
+          ...activeQueueCounts,
+          completed: countWhere(eq(core_queue.status, "completed")),
+          failed: countWhere(eq(core_queue.status, "failed")),
+        })
+        .from(core_queue),
+      db
+        .select({
+          id: core_queue.id,
+          name: core_queue.name,
+          pluginId: core_queue.pluginId,
+          queue: core_queue.queue,
+          status: core_queue.status,
+          attempts: core_queue.attempts,
+          maxAttempts: core_queue.maxAttempts,
+          availableAt: core_queue.availableAt,
+          createdAt: core_queue.createdAt,
+        })
+        .from(core_queue)
+        .where(inArray(core_queue.status, ["pending", "processing"]))
+        .orderBy(desc(core_queue.priority), asc(core_queue.availableAt))
+        .limit(50),
+    ]);
 
     return c.json({ counts, active }, 200);
   },

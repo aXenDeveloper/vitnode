@@ -1,24 +1,18 @@
-import type {
-  AdminUsersOrderBy,
-  AdminUsersParams,
-} from "@/views/admin/views/core/users/list/users-query";
+import type { AdminUsersParams } from "@/views/admin/views/core/users/list/users-query";
 
 import {
   ADMIN_USERS_TABLE_CONTRACT,
+  type AdminUsersOrderBy,
   normalizeAdminDeletionFilter,
   normalizeAdminRoleFilter,
-} from "@/views/admin/views/core/users/list/users-query";
+} from "@/views/admin/table/contracts";
 
-import type {
-  AdminTableRouteSearch,
-  UncheckedAdminTableSearch,
-} from "../table-search";
+import type { AdminTableRouteSearch } from "../table-search";
 
 import {
   adminTableRouteParams,
-  adminTableSearchFrom,
-  adminTableSearchParams,
   normalizeAdminTableSearch,
+  tableSearchParamsOf,
 } from "../table-search";
 
 export interface UsersRouteSearch extends AdminTableRouteSearch<AdminUsersOrderBy> {
@@ -30,7 +24,7 @@ export type UncheckedUsersSearch = Record<string, unknown> | UsersRouteSearch;
 
 /** The `roleId` in whatever shape the router parsed it into. */
 const readRoleFilter = (input: UncheckedUsersSearch): string | undefined => {
-  const value = (input as { roleId?: unknown }).roleId;
+  const value = input.roleId;
   if (typeof value === "string") return normalizeAdminRoleFilter(value);
   if (typeof value === "number") {
     return normalizeAdminRoleFilter(String(value));
@@ -50,7 +44,7 @@ const readRoleFilter = (input: UncheckedUsersSearch): string | undefined => {
 const readDeletionFilter = (
   input: UncheckedUsersSearch,
 ): string | undefined => {
-  const value = (input as { deletion?: unknown }).deletion;
+  const value = input.deletion;
   if (typeof value === "string") return normalizeAdminDeletionFilter(value);
   if (Array.isArray(value)) {
     return normalizeAdminDeletionFilter(
@@ -61,65 +55,38 @@ const readDeletionFilter = (
   return undefined;
 };
 
+const userFilters = (input: UncheckedUsersSearch) => {
+  const roleId = readRoleFilter(input);
+  const deletion = readDeletionFilter(input);
+  return {
+    ...(roleId === undefined ? {} : { roleId }),
+    ...(deletion === undefined ? {} : { deletion }),
+  };
+};
+
 /** The request this URL is asking for, and therefore the query key. */
 export const usersRouteParams = (
   input: UncheckedUsersSearch,
-): AdminUsersParams => {
-  const params: AdminUsersParams = adminTableRouteParams(
-    input as UncheckedAdminTableSearch<AdminUsersOrderBy>,
-    ADMIN_USERS_TABLE_CONTRACT,
-  );
-  const roleId = readRoleFilter(input);
-  if (roleId !== undefined) params.roleId = roleId;
-  const deletion = readDeletionFilter(input);
-  if (deletion !== undefined) params.deletion = deletion;
-
-  return params;
-};
+): AdminUsersParams => ({
+  ...adminTableRouteParams(input, ADMIN_USERS_TABLE_CONTRACT),
+  ...userFilters(input),
+});
 
 /** The route's `validateSearch`: it normalises rather than rejects. */
 export const normalizeUsersRouteSearch = (
   input: UncheckedUsersSearch,
-): UsersRouteSearch => {
-  const search: UsersRouteSearch = normalizeAdminTableSearch(
-    input as UncheckedAdminTableSearch<AdminUsersOrderBy>,
-    ADMIN_USERS_TABLE_CONTRACT,
-  );
-  const roleId = readRoleFilter(input);
-  if (roleId !== undefined) search.roleId = roleId;
-  const deletion = readDeletionFilter(input);
-  if (deletion !== undefined) search.deletion = deletion;
-
-  return search;
-};
+): UsersRouteSearch => ({
+  ...normalizeAdminTableSearch(input, ADMIN_USERS_TABLE_CONTRACT),
+  ...userFilters(input),
+});
 
 /** The query string the table's controls read themselves out of. */
 export const usersSearchParams = (
   input: UncheckedUsersSearch,
-): URLSearchParams => {
-  const params = adminTableSearchParams(
-    input as UncheckedAdminTableSearch<AdminUsersOrderBy>,
-    ADMIN_USERS_TABLE_CONTRACT,
-  );
-  const roleId = readRoleFilter(input);
-  if (roleId !== undefined) params.set("roleId", roleId);
-  const deletion = readDeletionFilter(input);
-  if (deletion !== undefined) params.set("deletion", deletion);
-
-  return params;
-};
+): URLSearchParams => tableSearchParamsOf(normalizeUsersRouteSearch(input));
 
 /** A query string one of those controls produced, back as route search. */
-export const usersSearchFrom = (nextSearch: string): UsersRouteSearch => {
-  const parsed = Object.fromEntries(new URLSearchParams(nextSearch));
-  const search: UsersRouteSearch = adminTableSearchFrom(
-    nextSearch,
-    ADMIN_USERS_TABLE_CONTRACT,
+export const usersSearchFrom = (nextSearch: string): UsersRouteSearch =>
+  normalizeUsersRouteSearch(
+    Object.fromEntries(new URLSearchParams(nextSearch)),
   );
-  const roleId = readRoleFilter(parsed);
-  if (roleId !== undefined) search.roleId = roleId;
-  const deletion = readDeletionFilter(parsed);
-  if (deletion !== undefined) search.deletion = deletion;
-
-  return search;
-};

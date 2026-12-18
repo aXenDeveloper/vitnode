@@ -1,3 +1,5 @@
+import type { Context } from "hono";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   applyAwarenessUpdate,
@@ -14,12 +16,20 @@ import {
   contentLiveDocRoom,
   contentLiveRoom,
 } from "@/content/live/protocol";
+import { core_content_documents } from "@/database/content-documents";
 import {
   createLiveHarness,
   type FakeLiveSocket,
   ofType,
 } from "@/tests/content-live";
+import { createMemoryDb } from "@/tests/memory-db";
 
+import { createContentDocumentStore } from "./document-store";
+import {
+  contentLiveFileDeleted,
+  onContentLiveFileDeleted,
+  onContentLiveFilesDeleted,
+} from "./hooks";
 import { decodeContentLiveBytes, encodeContentLiveBytes } from "./messages";
 
 const room = { contentTypeId: "test.guide", itemId: 1 };
@@ -104,6 +114,76 @@ const setup = () => {
 
   return { live, serverText, tab };
 };
+
+it("indexes each upload once and clears stale references on a subsequent save", async () => {
+  const memory = createMemoryDb();
+  const store = createContentDocumentStore({
+    get: () => memory.db,
+  } as unknown as Context);
+  const meta = { baseVersion: null, userId: 1 };
+  const live = new Y.Doc();
+  const fragment = live.getXmlFragment("default");
+  for (const id of [1, "1", "2", "03", 2_147_483_648]) {
+    const node = new Y.XmlElement("image");
+    const upload: Y.XmlElement<Record<string, number | string>> = node;
+    upload.setAttribute("fileId", id);
+    fragment.push([node]);
+  }
+  await store.save(doc, Y.encodeStateAsUpdate(live), meta, live);
+  expect(memory.rows(core_content_documents)[0]?.fileIds).toEqual([1, 2]);
+  fragment.delete(0, fragment.length);
+  await store.save(doc, Y.encodeStateAsUpdate(live), meta);
+  expect(memory.rows(core_content_documents)[0]?.fileIds).toEqual([]);
+});
+
+it("propagates batch failures after notifying legacy listeners in order", async () => {
+  const seen: number[] = [];
+  const offBatch = onContentLiveFilesDeleted(() => {
+    throw new Error("offline");
+  });
+  const offSingle = onContentLiveFileDeleted(async ({ fileId }) => {
+    if (fileId === 2) await Promise.resolve();
+    seen.push(fileId);
+  });
+  try {
+    await expect(contentLiveFileDeleted({} as Context, [2, 1])).rejects.toThrow(
+      "offline",
+    );
+    expect(seen).toEqual([2, 1]);
+  } finally {
+    offSingle();
+    offBatch();
+  }
+});
+
+it("removes multiple files in a single document update and preserves unrelated nodes", async () => {
+  const { live, tab } = setup();
+  const anna = await tab(1, "a");
+  await anna.open();
+  const loaded = live.server.documents.loaded(doc);
+  if (!loaded) throw new Error("Missing open document");
+  const paragraph = new Y.XmlElement("paragraph");
+  const nodes = ["image", "video", "attachment", "mention"].map((name, i) => {
+    const node = new Y.XmlElement(name);
+    node.setAttribute("fileId", ["1", "2", "3", "1"][i] ?? "");
+    return node;
+  });
+  paragraph.push(nodes);
+  loaded.getXmlFragment("default").push([paragraph]);
+  const updates = () => ofType(anna.socket.received(), "doc:update").length;
+  const before = updates();
+  expect(live.server.patchLoadedFileDeleted([1, 2])).toEqual([
+    contentLiveDocRoom(doc),
+  ]);
+  expect(nodes.map(node => node.getAttribute("fileId"))).toEqual([
+    null,
+    null,
+    "3",
+    "1",
+  ]);
+  expect(live.server.patchLoadedFileDeleted(1)).toEqual([]);
+  expect(updates()).toBe(before + 1);
+});
 
 describe("opening a document", () => {
   it("requires the tab to be in the record's room", async () => {

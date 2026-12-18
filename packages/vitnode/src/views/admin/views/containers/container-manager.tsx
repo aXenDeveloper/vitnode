@@ -30,7 +30,6 @@ import {
 } from "@dnd-kit/sortable";
 import { useQueryClient } from "@tanstack/react-query";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
-import { planContentContainerCreate } from "@vitnode/api/content/containers/tree";
 import { cn } from "cn";
 import {
   ChevronsDownUpIcon,
@@ -536,30 +535,12 @@ export const ContentContainerManager = ({
   };
 
   const movesOf = (record: AdminContentContainer): ContainerRowMoves => {
-    const canAddChild =
-      canCreate &&
-      planContentContainerCreate(
-        ordered,
-        { parentId: record.id, position: undefined },
-        rules,
-      ).ok;
-
-    if (!canMove || isMoving) {
-      return {
-        canAddChild,
-        canMoveDown: false,
-        canMoveToRoot: false,
-        canMoveUp: false,
-        parents: [],
-      };
-    }
-
+    if (!canMove || isMoving) return null;
     const siblings = containerSiblings(ordered, record.parentId);
     const at = siblings.findIndex(entry => entry.id === record.id);
     const manual = rules.mode === "manual";
 
     return {
-      canAddChild,
       canMoveDown: manual && at < siblings.length - 1,
       canMoveToRoot: rules.hierarchy && record.parentId !== null,
       canMoveUp: manual && at > 0,
@@ -699,6 +680,11 @@ export const ContentContainerManager = ({
                 return (
                   <SortableContainerRow
                     actions={actions}
+                    canAddChild={
+                      canCreate &&
+                      rules.hierarchy &&
+                      record.depth < rules.maxDepth
+                    }
                     childCount={childCounts.get(record.id) ?? 0}
                     container={record}
                     depth={
@@ -712,7 +698,7 @@ export const ContentContainerManager = ({
                       isActive && projection?.check.kind === "invalid"
                     }
                     key={record.id}
-                    moves={movesOf(record)}
+                    movesOf={movesOf}
                     permissions={permissions}
                     publicHref={containerPublicHref({
                       definition,

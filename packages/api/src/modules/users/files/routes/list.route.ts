@@ -4,47 +4,28 @@ import z from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_files } from "@/database/files";
+import {
+  listedFile,
+  listedFileColumns,
+  listFilesRequest,
+} from "@/lib/api/file-contracts";
 import { parseImageDimensions } from "@/lib/api/upload";
 import { CONFIG } from "@/lib/config";
 import { notAttachedAsUserImage } from "@/lib/user-images";
-import {
-  withPagination,
-  zodPaginationPageInfo,
-  zodPaginationQuery,
-} from "@/lib/with-pagination";
+import { withPagination, zodPaginationPageInfo } from "@/lib/with-pagination";
 
 export const listUserFilesRoute = buildRoute({
   route: {
     method: "get",
     description: "List files uploaded by the current user.",
     path: "/",
-    request: {
-      query: zodPaginationQuery.extend({
-        order: z.enum(["asc", "desc"]).optional(),
-        orderBy: z.enum(["name", "size", "createdAt"]).optional(),
-        search: z.string().optional(),
-      }),
-    },
+    request: listFilesRequest,
     responses: {
       200: {
         content: {
           "application/json": {
             schema: z.object({
-              edges: z.array(
-                z.object({
-                  id: z.number(),
-                  name: z.string(),
-                  folder: z.string(),
-                  mimeType: z.string().nullable(),
-                  size: z.number(),
-                  metadata: z.record(z.string(), z.unknown()),
-                  createdAt: z.date(),
-                  dimensions: z
-                    .object({ width: z.number(), height: z.number() })
-                    .nullable(),
-                  url: z.string().nullable(),
-                }),
-              ),
+              edges: z.array(listedFile),
               pageInfo: zodPaginationPageInfo,
             }),
           },
@@ -80,15 +61,7 @@ export const listUserFilesRoute = buildRoute({
           .get("db")
           .select({
             ...cursorSelection,
-            id: core_files.id,
-            name: core_files.name,
-            key: core_files.key,
-            visibility: core_files.visibility,
-            folder: core_files.folder,
-            mimeType: core_files.mimeType,
-            size: core_files.size,
-            metadata: core_files.metadata,
-            createdAt: core_files.createdAt,
+            ...listedFileColumns,
           })
           .from(core_files)
           .where(where)

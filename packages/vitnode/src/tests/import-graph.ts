@@ -134,6 +134,9 @@ export const runtimeImports = (
   path: string,
   { dynamic = true }: { dynamic?: boolean } = {},
 ): string[] => {
+  // Keep the asset in the graph, but never scan binary data for JS imports.
+  if (/\.(?:avif|gif|jpe?g|mp4|png|webm|webp|woff2?)$/i.test(path)) return [];
+
   const source = stripComments(readFileSync(path, "utf8")).replace(
     /(^|[\n;])\s*import\s+type\s[\s\S]*?from\s*["'][^"']+["']/g,
     "$1",

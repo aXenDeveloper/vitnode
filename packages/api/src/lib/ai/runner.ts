@@ -7,16 +7,6 @@ import type {
 import type { Context } from "hono";
 import type { z } from "zod";
 
-import {
-  APICallError,
-  generateText,
-  NoObjectGeneratedError,
-  NoOutputGeneratedError,
-  Output,
-  stepCountIs,
-  streamText,
-} from "ai";
-
 import { aiRunCompletedEvent, aiRunFailedEvent } from "@/events/ai";
 
 import type { AIModelDefinition } from "../../models/ai";
@@ -33,6 +23,7 @@ import type {
   AiUserPolicy,
 } from "./ledger";
 import type { AiActionRegistry, RegisteredAiAction } from "./registry";
+import type * as AiSdk from "./sdk";
 import type {
   AiCost,
   AiEffectivePricing,
@@ -191,6 +182,7 @@ export class AiRunner {
   private readonly registry: AiActionRegistry;
 
   private async callOnce(
+    sdk: typeof AiSdk,
     plan: ExecutionPlan,
     model: ResolvedModel,
     runId: number,
@@ -210,20 +202,20 @@ export class AiRunner {
     const abortSignal = combineSignals(signal, plan.timeoutMs);
 
     try {
-      const result = await generateText({
+      const result = await sdk.generateText({
         ...promptArgs(plan.prompt),
         abortSignal,
         maxOutputTokens: plan.maxOutputTokens,
         maxRetries: 0,
         model: model.definition.model,
-        stopWhen: stepCountIs(plan.maxSteps),
+        stopWhen: sdk.stepCountIs(plan.maxSteps),
         telemetry: {
           isEnabled: false,
           recordInputs: false,
           recordOutputs: false,
         },
         ...(definition.output === "object"
-          ? { output: Output.object({ schema: definition.outputSchema }) }
+          ? { output: sdk.Output.object({ schema: definition.outputSchema }) }
           : {}),
       });
 
@@ -275,7 +267,7 @@ export class AiRunner {
         text: result.text,
       };
     } catch (error) {
-      const outcome = this.describeFailure(model, plan, error, signal);
+      const outcome = this.describeFailure(sdk, model, plan, error, signal);
       if (outcome.errorCode === "AI_PROVIDER_FAILED") {
         await this.logProviderFailure(model, error);
       }
@@ -335,12 +327,13 @@ export class AiRunner {
   }
 
   private describeFailure(
+    sdk: typeof AiSdk,
     model: ResolvedModel,
     plan: ExecutionPlan,
     error: unknown,
     signal: AbortSignal | undefined,
   ): CallOutcome {
-    if (NoObjectGeneratedError.isInstance(error) && error.usage) {
+    if (sdk.NoObjectGeneratedError.isInstance(error) && error.usage) {
       return {
         ...this.describeCall(model, {
           images: plan.promptImages,
@@ -353,7 +346,7 @@ export class AiRunner {
       };
     }
 
-    if (APICallError.isInstance(error) && error.statusCode !== undefined) {
+    if (sdk.APICallError.isInstance(error) && error.statusCode !== undefined) {
       return {
         cost: { amountUsd: "0", source: "provider" },
         errorCode: "AI_PROVIDER_FAILED",
@@ -368,7 +361,7 @@ export class AiRunner {
     let errorCode: AiErrorCode = "AI_PROVIDER_FAILED";
     if (signal?.aborted) errorCode = "AI_CANCELED";
     else if (isTimeout(error)) errorCode = "AI_TIMEOUT";
-    else if (NoOutputGeneratedError.isInstance(error))
+    else if (sdk.NoOutputGeneratedError.isInstance(error))
       errorCode = "AI_INVALID_OUTPUT";
 
     return {
@@ -402,7 +395,7 @@ export class AiRunner {
     actor: Actor,
   ): Promise<AiRunResult<unknown>> {
     const plan = await this.prepare(request, actor);
-    const runId = await this.reserve(plan, request);
+    const { runId, sdk } = await this.reserveRun(plan, request);
     await this.ledger.markRunning(
       runId,
       new Date(Date.now() + this.leaseMs(plan)),
@@ -415,6 +408,7 @@ export class AiRunner {
       for (let index = 0; index < candidate.attempts; index++) {
         attempt += 1;
         const call = await this.callOnce(
+          sdk,
           plan,
           candidate.model,
           runId,
@@ -656,10 +650,9 @@ export class AiRunner {
     return sumDecimals(parts);
   }
 
-  private async reserve(
-    plan: ExecutionPlan,
-    request: AiRunRequest,
-  ): Promise<number> {
+  private async reserveRun(plan: ExecutionPlan, request: AiRunRequest) {
+    // Load after authorization but before a failed import could strand a reservation.
+    const sdk = await import("./sdk");
     const usd = this.reservationUsd(plan);
     const userPolicy = plan.policy;
     const dailyLimit =
@@ -704,7 +697,7 @@ export class AiRunner {
       });
     }
 
-    return result.runId;
+    return { runId: result.runId, sdk };
   }
 
   private resolveModel(
@@ -769,6 +762,7 @@ export class AiRunner {
   }
 
   private startStream(
+    sdk: typeof AiSdk,
     plan: ExecutionPlan,
     runId: number,
     signal: AbortSignal | undefined,
@@ -790,7 +784,7 @@ export class AiRunner {
     let finished = false;
     let active: null | {
       reader: ReadableStreamDefaultReader<string>;
-      stream: ReturnType<typeof streamText>;
+      stream: ReturnType<typeof sdk.streamText>;
     } = null;
 
     const finish = async (
@@ -850,7 +844,7 @@ export class AiRunner {
               runId,
               startedAt: new Date(),
             });
-            const stream = streamText({
+            const stream = sdk.streamText({
               ...promptArgs(plan.prompt),
               abortSignal: combineSignals(controller.signal, plan.timeoutMs),
               maxOutputTokens: plan.maxOutputTokens,
@@ -911,6 +905,7 @@ export class AiRunner {
           streamController.close();
         } catch (error) {
           const outcome = this.describeFailure(
+            sdk,
             model,
             plan,
             error,
@@ -1027,9 +1022,9 @@ export class AiRunner {
         `AI action "${plan.action.key}" returns an object and cannot be streamed.`,
       );
     }
-    const runId = await this.reserve(plan, request);
+    const { runId, sdk } = await this.reserveRun(plan, request);
 
-    return this.startStream(plan, runId, request.signal);
+    return this.startStream(sdk, plan, runId, request.signal);
   }
 }
 

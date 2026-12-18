@@ -335,41 +335,33 @@ export const contentAccessRequirements = ({
   defaults: ContentAccessDefaultsInput;
   family: string;
 }): ContentAccessRequirement[] => {
-  const [self] = chain;
-  if (!self) return [];
-
   const needed = contentAccessActionChain(action);
   const requirements: ContentAccessRequirement[] = [];
-  const add = (
-    layerIndex: number,
-    ruleAction: ContentAccessAction,
-    via: ContentAccessRequirement["via"],
-  ) => {
-    const layer = chain[layerIndex];
-    const { policy, sources } = resolveContentAccessRules({
-      chain: chain.slice(layerIndex),
-      defaults,
-    });
-    const audience = policy[ruleAction];
-    if (isContentAccessAudienceOpen(audience)) return;
-
-    requirements.push({
-      action: ruleAction,
-      audience,
-      family,
-      scopeId: layer.id,
-      source: sources[ruleAction],
-      via,
-    });
-  };
-
-  // Ancestors first, from the root down, so the first unmet requirement names
-  // the outermost scope that keeps the actor out.
-  for (let index = chain.length - 1; index >= 1; index--) {
-    add(index, "view", "ancestor");
-    if (needed.includes("read")) add(index, "read", "ancestor");
+  // Carry the nearest override down from the root. A parent's denial still
+  // precedes a child's, even when the child explicitly opens the action.
+  const inherited: Partial<
+    Record<ContentAccessAction, ContentAccessScopeLayer>
+  > = {};
+  for (let index = chain.length - 1; index >= 0; index--) {
+    const layer = chain[index];
+    for (const rule of needed) {
+      if (layer.overrides[rule] !== undefined) inherited[rule] = layer;
+      if (index && rule !== "view" && rule !== "read") continue;
+      const owner = inherited[rule];
+      const audience = owner?.overrides[rule] ?? defaults[rule] ?? EVERYONE;
+      if (isContentAccessAudienceOpen(audience)) continue;
+      requirements.push({
+        action: rule,
+        audience,
+        family,
+        scopeId: layer.id,
+        source: owner
+          ? { kind: "scope", scopeId: owner.id }
+          : { kind: defaults[rule] ? "default" : "fallback" },
+        via: index ? "ancestor" : "self",
+      });
+    }
   }
-  for (const ruleAction of needed) add(0, ruleAction, "self");
 
   return requirements;
 };

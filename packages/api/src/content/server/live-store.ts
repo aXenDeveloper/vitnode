@@ -1,7 +1,7 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, eq, gt, inArray, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, lte, or, sql } from "drizzle-orm";
 
 import type { ContentId } from "../ids";
 import type { ContentDraft, ContentDrafts } from "../live/http";
@@ -400,113 +400,124 @@ export const cleanupStaleContentDrafts = async (
     .where(lt(locks.expiresAt, now))
     .returning({ id: locks.id });
 
-  const stale = await db
-    .select({
-      baseVersion: drafts.baseVersion,
-      contentTypeId: drafts.contentTypeId,
-      id: drafts.id,
-      itemId: drafts.itemId,
-      language: drafts.language,
-    })
-    .from(drafts)
-    .where(
-      lt(
-        drafts.updatedAt,
-        new Date(now.getTime() - CONTENT_LIVE_STALE_DAYS * DAY_MS),
-      ),
-    );
-
+  const cutoff = new Date(now.getTime() - CONTENT_LIVE_STALE_DAYS * DAY_MS);
   const models = c.get("core")?.contentModels ?? [];
-  const doomed: number[] = [];
-
-  const byType = new Map<string, typeof stale>();
-  for (const draft of stale) {
-    byType.set(draft.contentTypeId, [
-      ...(byType.get(draft.contentTypeId) ?? []),
-      draft,
-    ]);
-  }
-
-  // One read per content type for the records, and one for their translations,
-  // never one per draft: a cleanup that ran after a quiet month would otherwise
-  // cost a round trip for every abandoned editor.
-  for (const [contentTypeId, group] of byType) {
-    const entry = findContentModel(models, contentTypeId);
-    if (!entry) {
-      doomed.push(...group.map(draft => draft.id));
-      continue;
-    }
-
-    const { model } = entry;
-    const { idStrategy } = contentDefinitionOf(model);
-    const parsed = group.flatMap(draft => {
-      const itemId = contentIdFromKey(idStrategy, draft.itemId);
-      if (itemId === null) {
-        doomed.push(draft.id);
-
-        return [];
-      }
-
-      return [{ draft, itemId, locale: localeOf(draft.language) }];
-    });
-    if (parsed.length === 0) continue;
-
-    const columns = model.columns as Record<string, PgColumn>;
-    const records = await db
+  const pageSize = 500;
+  let removed = 0;
+  let after: number | undefined;
+  for (;;) {
+    const stale = await db
       .select({
-        id: columns.id,
-        ...(columns.version ? { version: columns.version } : {}),
+        baseVersion: drafts.baseVersion,
+        contentTypeId: drafts.contentTypeId,
+        id: drafts.id,
+        itemId: drafts.itemId,
+        language: drafts.language,
       })
-      .from(model.table)
-      .where(inArray(columns.id, [...new Set(parsed.map(row => row.itemId))]));
-    const versions = new Map(
-      records.map(record => [
-        contentIdKey(record.id as ContentId),
-        (record as { version?: unknown }).version,
-      ]),
-    );
+      .from(drafts)
+      .where(
+        and(
+          lt(drafts.updatedAt, cutoff),
+          after === undefined ? undefined : gt(drafts.id, after),
+        ),
+      )
+      .orderBy(asc(drafts.id))
+      .limit(pageSize);
 
-    const localized = parsed.flatMap(({ itemId, locale }) =>
-      locale === null ? [] : [{ itemId, locale }],
-    );
-    const translations = await staleTranslationVersions(c, db, model, {
-      itemIds: localized.map(row => row.itemId),
-      locales: localized.map(row => row.locale),
-    });
+    if (!stale.length) break;
+    // Advance even when every draft on this page is still current.
+    after = stale[stale.length - 1].id;
+    const doomed: number[] = [];
 
-    for (const { draft, itemId, locale } of parsed) {
-      const key = contentIdKey(itemId);
-      if (!versions.has(key)) {
-        doomed.push(draft.id);
+    const byType = Map.groupBy(stale, draft => draft.contentTypeId);
+
+    // One read per content type for the records, and one for their translations,
+    // never one per draft: a cleanup that ran after a quiet month would otherwise
+    // cost a round trip for every abandoned editor.
+    for (const [contentTypeId, group] of byType) {
+      const entry = findContentModel(models, contentTypeId);
+      if (!entry) {
+        doomed.push(...group.map(draft => draft.id));
         continue;
       }
 
-      if (locale === null) {
-        const version = versions.get(key);
-        if (typeof version === "number" && version > draft.baseVersion) {
+      const { model } = entry;
+      const { idStrategy } = contentDefinitionOf(model);
+      const parsed = group.flatMap(draft => {
+        const itemId = contentIdFromKey(idStrategy, draft.itemId);
+        if (itemId === null) {
+          doomed.push(draft.id);
+
+          return [];
+        }
+
+        return [{ draft, itemId, locale: localeOf(draft.language) }];
+      });
+      if (parsed.length === 0) continue;
+
+      const columns = model.columns as Record<string, PgColumn>;
+      const records = await db
+        .select({
+          id: columns.id,
+          ...(columns.version ? { version: columns.version } : {}),
+        })
+        .from(model.table)
+        .where(
+          inArray(columns.id, [...new Set(parsed.map(row => row.itemId))]),
+        );
+      const versions = new Map(
+        records.map(record => [
+          contentIdKey(record.id as ContentId),
+          (record as { version?: unknown }).version,
+        ]),
+      );
+
+      const localized = parsed.flatMap(({ itemId, locale }) =>
+        locale === null ? [] : [{ itemId, locale }],
+      );
+      const translations = await staleTranslationVersions(c, db, model, {
+        itemIds: localized.map(row => row.itemId),
+        locales: localized.map(row => row.locale),
+      });
+
+      for (const { draft, itemId, locale } of parsed) {
+        const key = contentIdKey(itemId);
+        if (!versions.has(key)) {
+          doomed.push(draft.id);
+          continue;
+        }
+
+        if (locale === null) {
+          const version = versions.get(key);
+          if (typeof version === "number" && version > draft.baseVersion) {
+            doomed.push(draft.id);
+          }
+          continue;
+        }
+
+        const translation = translations.get(
+          `${key}:${locale.trim().toLowerCase()}`,
+        );
+        if (
+          translation === undefined
+            ? draft.baseVersion > 0
+            : translation > draft.baseVersion
+        ) {
           doomed.push(draft.id);
         }
-        continue;
-      }
-
-      const translation = translations.get(
-        `${key}:${locale.trim().toLowerCase()}`,
-      );
-      if (
-        translation === undefined
-          ? draft.baseVersion > 0
-          : translation > draft.baseVersion
-      ) {
-        doomed.push(draft.id);
       }
     }
-  }
 
-  if (doomed.length > 0) {
-    await db.delete(drafts).where(inArray(drafts.id, doomed));
+    if (doomed.length > 0) {
+      const deleted = await db
+        .delete(drafts)
+        .where(and(inArray(drafts.id, doomed), lt(drafts.updatedAt, cutoff)))
+        .returning({ id: drafts.id });
+      removed += deleted.length;
+    }
+    if (stale.length < pageSize) break;
   }
-
-  return { drafts: doomed.length, locks: expired.length };
+  return { drafts: removed, locks: expired.length };
 };
 
 onContentLiveUserLeft(async ({ c, room, userId }) => {

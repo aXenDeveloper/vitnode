@@ -4,58 +4,62 @@ import type { ContentContainerTreeNode } from "@vitnode/core/content";
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { cn } from "cn";
 
-import type { Forum, ForumStats } from "./forum-data";
+import type { Forum, ForumTreeStats } from "./forum-data";
 
 import { ForumIcon } from "./forum-ui";
 
 export type ForumTreeNode = ContentContainerTreeNode<Forum>;
 
-type Stats = ReadonlyMap<number, ForumStats>;
+type Stats = ReadonlyMap<number, ForumTreeStats>;
 
 /** The forum's color, or the primary color when it has none. */
 export const forumColor = (forum: Pick<Forum, "metadata">): string =>
   parseContentContainerColor(forum.metadata.color) ?? "var(--primary)";
 
-/** The forum and every subforum under it that the viewer may read. */
-const readableBranch = (node: ForumTreeNode): ForumTreeNode[] =>
-  node.access.canRead
-    ? [node, ...node.children.flatMap(child => readableBranch(child))]
-    : [];
+const time = (value: null | string | undefined) =>
+  value ? Date.parse(value) : 0;
 
-const time = (value: null | string | undefined): number =>
-  value ? new Date(value).getTime() : 0;
+interface ForumBranch extends Pick<Forum, "access" | "id"> {
+  children?: readonly ForumBranch[];
+}
 
-/**
- * A forum's counts, cover and last post: a parent counts its subforums, and
- * its last post and cover are the newest of the whole branch.
- */
-export const forumBranchSummary = (node: ForumTreeNode, stats: Stats) => {
-  const branch = readableBranch(node).flatMap(forum => {
-    const item = stats.get(forum.id);
+/** Sum readable branches and keep the first cover and post on equal dates. */
+export const forumBranchSummary = (node: ForumBranch, stats: Stats) => {
+  let topics = 0;
+  let comments = 0;
+  let cover: ForumTreeStats["cover"] = null;
+  let coverTime = -Infinity;
+  let lastPost: ForumTreeStats["lastPost"] = null;
+  let lastPostTime = -Infinity;
+  const stack = [node];
+  while (stack.length) {
+    const current = stack.pop();
+    if (!current?.access.canRead) continue;
+    const { children } = current;
+    if (children) {
+      for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+    }
+    const item = stats.get(current.id);
+    if (!item) continue;
+    comments += item.commentCount;
+    topics += item.topicCount;
+    if (item.cover) {
+      const published = time(item.latestTopic?.publishedAt);
+      if (!cover || published > coverTime) {
+        cover = item.cover;
+        coverTime = published;
+      }
+    }
+    if (item.lastPost) {
+      const published = time(item.lastPost.publishedAt);
+      if (!lastPost || published > lastPostTime) {
+        lastPost = item.lastPost;
+        lastPostTime = published;
+      }
+    }
+  }
 
-    return item ? [item] : [];
-  });
-  const newest = <TValue,>(
-    pick: (item: ForumStats) => null | TValue,
-    dateOf: (item: ForumStats) => null | string | undefined,
-  ): null | TValue =>
-    branch
-      .filter(item => pick(item) !== null)
-      .toSorted((a, b) => time(dateOf(b)) - time(dateOf(a)))
-      .map(pick)[0] ?? null;
-
-  return {
-    comments: branch.reduce((sum, item) => sum + item.commentCount, 0),
-    cover: newest(
-      item => item.cover,
-      item => item.latestTopic?.publishedAt,
-    ),
-    lastPost: newest(
-      item => item.lastPost,
-      item => item.lastPost?.publishedAt,
-    ),
-    topics: branch.reduce((sum, item) => sum + item.topicCount, 0),
-  };
+  return { comments, cover, lastPost, topics };
 };
 
 /**

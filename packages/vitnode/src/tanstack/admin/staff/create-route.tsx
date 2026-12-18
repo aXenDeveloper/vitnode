@@ -13,10 +13,7 @@ import type { AdminScreenContext } from "../screen";
 import { requireAdminPermission } from "../screen";
 
 /** Only the two namespaces the screen renders from - no catalog is read here. */
-export const ADMIN_STAFF_CREATE_NAMESPACES = [
-  "admin.staff",
-  "core.global",
-] as const;
+export { ADMIN_STAFF_CREATE_NAMESPACES } from "../namespaces";
 
 export interface AdminStaffCreateRouteData {
   backHref: string;

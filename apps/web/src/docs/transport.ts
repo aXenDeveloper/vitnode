@@ -6,7 +6,6 @@ import { z } from 'zod'
 import { DOCS_PAGE_TREE_PATH } from './asset-path'
 import { docsSectionTitle, readDocsPageTree } from './icons.server'
 import { docsGithubUrl, encodeMarkdownUrl } from './shared'
-import { source } from './source.server'
 
 const docsSlugSchema = z
   .string()
@@ -15,7 +14,8 @@ const docsSlugSchema = z
 
 export const getDocsPage = createServerFn({ method: 'GET' })
   .validator(docsSlugSchema)
-  .handler(({ data: slugs }) => {
+  .handler(async ({ data: slugs }) => {
+    const { source } = await import('./source.server')
     const page = source.getPage(slugs)
 
     // oxlint-disable-next-line typescript/only-throw-error

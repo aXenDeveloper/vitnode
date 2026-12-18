@@ -9,6 +9,7 @@ import {
   CONTENT_INDEX_NAME_PATTERN,
   CONTENT_SYSTEM_FIELDS,
 } from "./const";
+import { uniqueFieldSet } from "./define-shared";
 import { ContentEngineError } from "./errors";
 import { clampWithFingerprint } from "./hash";
 
@@ -79,26 +80,32 @@ export const resolveContentTranslationIndexes = ({
   publication?: boolean;
   translationTableName: string;
 }): ResolvedContentIndex[] => {
-  const indexes: ResolvedContentIndex[] = [
-    ...(publication
-      ? [named(translationTableName, { on: ["languageId", "status"] })]
-      : [named(translationTableName, { on: ["languageId"] })]),
-    ...Object.entries(localizedFields)
-      .filter(([, fieldValue]) => fieldValue.kind === "slug")
-      .map(([name]) =>
-        named(translationTableName, {
-          on: ["languageId", name],
-          unique: true,
-        }),
-      ),
+  const indexes = [
+    named(translationTableName, {
+      on: publication ? ["languageId", "status"] : ["languageId"],
+    }),
   ];
+  for (const [name, field] of Object.entries(localizedFields)) {
+    if (field.kind === "slug") {
+      indexes.push(
+        named(translationTableName, { on: ["languageId", name], unique: true }),
+      );
+    }
+  }
+  return checkIndexNames(contentTypeId, indexes, "Translation indexes");
+};
 
+const checkIndexNames = (
+  contentTypeId: string,
+  indexes: ResolvedContentIndex[],
+  label: string,
+) => {
   const byName = new Map<string, ResolvedContentIndex>();
   for (const index of indexes) {
     const collision = byName.get(index.name);
     if (collision) {
       throw new ContentEngineError(
-        `Translation indexes on [${collision.on.join(", ")}] and [${index.on.join(", ")}] both resolve to the name "${index.name}".`,
+        `${label} on [${collision.on.join(", ")}] and [${index.on.join(", ")}] both resolve to the name "${index.name}".`,
         { contentTypeId },
       );
     }
@@ -124,13 +131,11 @@ const assertDeclaredIndex = (
     });
   }
 
-  const repeated = index.on.find(
-    (column, position) => index.on.indexOf(column) !== position,
-  );
-  if (repeated !== undefined) {
-    throw new ContentEngineError(
-      `Index on [${index.on.join(", ")}] lists "${repeated}" twice.`,
-      { contentTypeId },
+  if (index.on.length > 1) {
+    uniqueFieldSet(
+      contentTypeId,
+      `Index on [${index.on.join(", ")}]`,
+      index.on,
     );
   }
 
@@ -203,20 +208,20 @@ export const resolveContentIndexes = ({
   thread?: boolean;
   visibility?: boolean;
 }): ResolvedContentIndex[] => {
-  const seenNames = new Map<string, string[]>();
-  const seenSignatures = new Set<string>();
+  const seenNames = new Set<string>();
+  const bySignature = new Map<string, ResolvedContentIndex>();
 
   for (const index of declared) {
     assertDeclaredIndex(contentTypeId, index);
 
     const signature = signatureOf(index.on);
-    if (seenSignatures.has(signature)) {
+    if (bySignature.has(signature)) {
       throw new ContentEngineError(
         `Two indexes are declared on the same columns [${index.on.join(", ")}]. Remove one of them.`,
         { contentTypeId },
       );
     }
-    seenSignatures.add(signature);
+    bySignature.set(signature, named(tableName, index));
 
     if (index.name === undefined) continue;
     if (seenNames.has(index.name)) {
@@ -225,77 +230,42 @@ export const resolveContentIndexes = ({
         { contentTypeId },
       );
     }
-    seenNames.set(index.name, [...index.on]);
+    seenNames.add(index.name);
   }
 
-  const fieldEntries = Object.entries(fields);
-  const candidates: ResolvedContentIndex[] = [
-    ...declared.map(index => named(tableName, index)),
-    ...fieldEntries
-      .filter(([, fieldValue]) => {
-        // A slug is a URL segment, so it is unique whether or not you ask.
-        if (fieldValue.kind === "slug") return true;
-
-        return fieldValue.kind === "text" && fieldValue.unique === true;
-      })
-      .map(([name]) => named(tableName, { on: [name], unique: true })),
-    ...fieldEntries
-      .filter(
-        ([, fieldValue]) =>
-          // A `file` is here for the same reason the other two are: Postgres does
-          // not index the child side of a foreign key by itself, and
-          // `ON DELETE RESTRICT` scans it on every attempt to delete a file.
-          fieldValue.kind === "file" ||
-          fieldValue.kind === "relation" ||
-          fieldValue.kind === "user",
-      )
-      .map(([name]) => named(tableName, { on: [name] })),
-    ...fieldEntries
-      .filter(([, fieldValue]) => fieldValue.kind === "container")
-      .map(([name]) =>
-        named(tableName, {
-          on: publication ? [name, "publishedAt"] : [name],
-        }),
-      ),
-    ...CONTENT_SYSTEM_FIELDS.filter(name => name !== "id").map(name =>
-      named(tableName, { on: [name] }),
-    ),
-    ...(publication
-      ? [named(tableName, { on: ["status", "publishedAt"] })]
-      : []),
-    ...(visibility ? [named(tableName, { on: ["hiddenBy"] })] : []),
-    ...(thread ? [named(tableName, { on: ["deletedBy"] })] : []),
-  ];
-
-  const bySignature = new Map<string, ResolvedContentIndex>();
-
-  for (const candidate of candidates) {
-    const signature = signatureOf(candidate.on);
+  // Keep the first name but retain uniqueness from any matching field.
+  const add = (on: string[], unique = false) => {
+    const signature = signatureOf(on);
     const existing = bySignature.get(signature);
+    if (existing) existing.unique ||= unique;
+    else bySignature.set(signature, named(tableName, { on, unique }));
+  };
 
-    if (!existing) {
-      bySignature.set(signature, candidate);
-      continue;
-    }
-
-    // Same columns, so one index serves both - but a uniqueness requirement
-    // from any source has to survive the merge.
-    existing.unique ||= candidate.unique;
+  // Collect in one pass, then emit in the same precedence order as declared above.
+  const references: string[] = [];
+  const containers: string[] = [];
+  for (const [name, field] of Object.entries(fields)) {
+    if (
+      field.kind === "slug" ||
+      (field.kind === "text" && field.unique === true)
+    ) {
+      add([name], true);
+    } else if (
+      field.kind === "file" ||
+      field.kind === "relation" ||
+      field.kind === "user"
+    ) {
+      // Postgres does not index the child side of a foreign key automatically.
+      references.push(name);
+    } else if (field.kind === "container") containers.push(name);
   }
+  for (const name of references) add([name]);
+  for (const name of containers)
+    add(publication ? [name, "publishedAt"] : [name]);
+  for (const name of CONTENT_SYSTEM_FIELDS) if (name !== "id") add([name]);
+  if (publication) add(["status", "publishedAt"]);
+  if (visibility) add(["hiddenBy"]);
+  if (thread) add(["deletedBy"]);
 
-  const resolved = [...bySignature.values()];
-  const byName = new Map<string, ResolvedContentIndex>();
-
-  for (const index of resolved) {
-    const collision = byName.get(index.name);
-    if (collision) {
-      throw new ContentEngineError(
-        `Indexes on [${collision.on.join(", ")}] and [${index.on.join(", ")}] both resolve to the name "${index.name}".`,
-        { contentTypeId },
-      );
-    }
-    byName.set(index.name, index);
-  }
-
-  return resolved;
+  return checkIndexNames(contentTypeId, [...bySignature.values()], "Indexes");
 };

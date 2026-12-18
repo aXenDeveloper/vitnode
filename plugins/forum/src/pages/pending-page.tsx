@@ -22,8 +22,7 @@ import { InboxIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
-import { commentContentType } from "@/content/comment";
-import { topicContentType } from "@/content/topic";
+import { commentRef, topicRef } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
 import type { PendingSearch } from "./forum-links";
@@ -52,6 +51,8 @@ const zodSubmission = z.object({
   status: z.string(),
   title: z.string().nullable(),
 });
+
+const zodSubmissions = z.array(zodSubmission);
 
 type Submission = z.infer<typeof zodSubmission>;
 
@@ -82,7 +83,7 @@ const pendingQueryOptions = ({
       return {
         // The queue is every plugin's; the route cuts this page from the
         // forum's corner of it, so pages and the total are the forum's own.
-        items: z.array(zodSubmission).parse(data.items),
+        items: zodSubmissions.parse(data.items),
         page: data.page,
         pageCount: Math.max(1, Math.ceil(data.total / data.pageSize)),
       };
@@ -128,8 +129,8 @@ const isKnownStatus = (status: string): status is keyof typeof STATUS_VARIANT =>
 
 const SubmissionRow = ({ item }: { item: Submission }) => {
   const t = useTranslations("@vitnode/forum.pending");
-  const isTopic = item.contentTypeId === topicContentType.id;
-  const isComment = item.contentTypeId === commentContentType.id;
+  const isTopic = item.contentTypeId === topicRef.id;
+  const isComment = item.contentTypeId === commentRef.id;
   const status = isKnownStatus(item.status) ? item.status : "pending";
   const title =
     item.title ?? (isComment ? t("untitled_comment") : t("untitled_topic"));

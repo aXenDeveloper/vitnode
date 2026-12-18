@@ -2,6 +2,7 @@ import type { NitroModule } from 'nitro/types'
 
 import { globSync } from 'node:fs'
 import { join } from 'node:path'
+import { parseSync } from 'vite'
 
 import {
   DOCS_PAGE_TREE_PATH,
@@ -38,9 +39,50 @@ export const docsPrerenderPaths = (cloudflare = false): string[] => {
   ]
 }
 
+// Dynamic imports expose the entire MDX namespace. Only the prerenderer
+// consumes the search index and processed Markdown. readDocsAsset always
+// serves those from ASSETS (or returns 503) in workerd. Keep the actual page,
+// frontmatter and table of contents available for runtime SSR.
+export const workerDocsPage = (code: string, id: string) => {
+  if (!code.includes('_markdown') || !code.includes('structuredData'))
+    return null
+
+  const statement = parseSync(id, code).program.body.at(-1)
+  if (statement?.type !== 'ExportNamedDeclaration' || statement.source)
+    return null
+
+  const bindings = new Map(
+    statement.specifiers.map(({ exported, start, end }) => [
+      exported.type === 'Identifier' ? exported.name : exported.value,
+      code.slice(start, end),
+    ]),
+  )
+  if (
+    !['_markdown', 'structuredData', 'frontmatter', 'toc', 'default'].every(
+      (name) => bindings.has(name),
+    )
+  )
+    return null
+
+  bindings.delete('_markdown')
+  bindings.delete('structuredData')
+  const keep = [...bindings.values()]
+  return {
+    code: code.slice(0, statement.start) + `export { ${keep.join(', ')} };`,
+    map: null,
+  }
+}
+
 export const docsMarkdownAssets: NitroModule = {
   name: 'docs:markdown-assets',
   setup: (nitro) => {
+    nitro.hooks.hook('build:config', ({ options }, { rolldown }) => {
+      if (options.preset !== 'cloudflare-module' || !rolldown) return
+      rolldown.plugins = [
+        { name: 'docs:worker-pages', transform: workerDocsPage },
+        rolldown.plugins,
+      ]
+    })
     nitro.hooks.hook('prerender:generate', (route) => {
       if (route.route.startsWith('/docs/') && route.route.endsWith('.md')) {
         route.fileName = markdownAssetPath(route.route)

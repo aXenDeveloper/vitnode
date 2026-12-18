@@ -2,7 +2,12 @@ import type { ContentId, ContentIdStrategy } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 
 import { ContentEngineError } from "../errors";
-import { contentIdKey, contentIdsOf, parseContentId } from "../ids";
+import {
+  contentIdKey,
+  contentIdsOf,
+  contentRelationStrategy,
+  parseContentId,
+} from "../ids";
 
 export type ContentCollectionRunner<TResult, TOptions> = (
   itemId: ContentId,
@@ -45,14 +50,14 @@ export const assertContentPermutation = ({
   next: readonly ContentId[];
   noun: string;
 }): void => {
-  const before = current.map(contentIdKey).sort();
-  const nextKeys = next.map(contentIdKey);
-  const after = [...new Set(nextKeys)].sort();
-
-  const same =
-    before.length === after.length &&
-    before.every((id, index) => id === after[index]);
-  if (same && nextKeys.length === new Set(nextKeys).size) return;
+  const remaining = new Set(current.map(contentIdKey));
+  if (
+    current.length === next.length &&
+    remaining.size === current.length &&
+    next.every(id => remaining.delete(contentIdKey(id))) &&
+    !remaining.size
+  )
+    return;
 
   throw new ContentEngineError(
     `Reorder of "${field}" must list exactly the ${noun} ids it already has, once each. Use \`set\` to add or remove.`,
@@ -79,9 +84,6 @@ const asTargetId = (
 
   return parsed;
 };
-
-const sameId = (left: ContentId, right: ContentId): boolean =>
-  contentIdKey(left) === contentIdKey(right);
 
 const asRows = (current: readonly unknown[]): Record<string, unknown>[] =>
   current.filter(
@@ -119,7 +121,8 @@ export const buildContentRelationOperations = <TResult, TOptions>({
         current => {
           const ids = asIds(current);
 
-          return ids.some(id => sameId(id, related)) ? ids : [...ids, related];
+          if (!ids.includes(related)) ids.push(related);
+          return ids;
         },
         options,
       );
@@ -138,7 +141,7 @@ export const buildContentRelationOperations = <TResult, TOptions>({
       return await api.run(
         itemId,
         field,
-        current => asIds(current).filter(id => !sameId(id, related)),
+        current => asIds(current).filter(id => id !== related),
         options,
       );
     },
@@ -282,4 +285,35 @@ export const contentCollectionKinds = (
   }
 
   return { relations, repeatables };
+};
+
+/** Only the supplied runner differs between the plain and versioned services. */
+export const buildContentCollections = <TResult, TOptions>(
+  definition: AnyContentTypeDefinition,
+  fields: readonly string[],
+  api: ContentCollectionApi<TResult, TOptions>,
+) => {
+  const relations: Record<
+    string,
+    ReturnType<typeof buildContentRelationOperations<TResult, TOptions>>
+  > = {};
+  const repeatable: Record<
+    string,
+    ReturnType<typeof buildContentRepeatableOperations<TResult, TOptions>>
+  > = {};
+  for (const field of fields) {
+    const value = definition.fields[field];
+    const options = { api, contentTypeId: definition.id, field };
+    if (value.kind === "repeatable")
+      repeatable[field] = buildContentRepeatableOperations(options);
+    else
+      relations[field] = buildContentRelationOperations({
+        ...options,
+        strategy:
+          value.kind === "relation"
+            ? contentRelationStrategy(definition, value)
+            : "serial",
+      });
+  }
+  return { relations, repeatable };
 };

@@ -1,14 +1,12 @@
 import type { Context, MiddlewareHandler } from "hono";
+import type { RateLimiterAbstract } from "rate-limiter-flexible";
 
 import { getCookie } from "hono/cookie";
 import { routePath } from "hono/route";
 import { isIP } from "node:net";
-import {
-  type RateLimiterAbstract,
-  RateLimiterMemory,
-  RateLimiterRedis,
-  RateLimiterRes,
-} from "rate-limiter-flexible";
+import RateLimiterMemory from "rate-limiter-flexible/lib/RateLimiterMemory.js";
+import RateLimiterRedis from "rate-limiter-flexible/lib/RateLimiterRedis.js";
+import RateLimiterRes from "rate-limiter-flexible/lib/RateLimiterRes.js";
 
 import type { CacheClient } from "@/lib/cache";
 
@@ -364,15 +362,10 @@ export const rateLimiterMiddleware = (
   const consume = async (
     c: Context,
     categories: RateLimiterCategory[],
-    identity: RateLimitIdentity,
+    { key, subject }: RateLimitIdentity,
   ) => {
-    const ip = ipIdentity(c);
-
+    // Each phase has already selected the categories for this identity.
     for (const category of categories) {
-      const { key, subject } = PER_USER_CATEGORIES.has(category)
-        ? identity
-        : ip;
-
       try {
         await limiters[category].limiter.consume(key);
       } catch (rejection) {

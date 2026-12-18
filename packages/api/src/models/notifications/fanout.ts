@@ -81,7 +81,9 @@ export const applyUnreadDeltas = async (
 
   const byDelta = new Map<number, number[]>();
   for (const [userId, delta] of deltas) {
-    byDelta.set(delta, [...(byDelta.get(delta) ?? []), userId]);
+    const bucket = byDelta.get(delta);
+    if (bucket) bucket.push(userId);
+    else byDelta.set(delta, [userId]);
   }
 
   const updates: StateUpdate[] = [];

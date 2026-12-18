@@ -464,6 +464,50 @@ export const ElasticsearchSearchAdapter = (
       return response.count ?? 0;
     },
 
+    // Anonymous filters return an ordered bucket for every collection,
+    // including empty ones. A top-N terms aggregation can drop rare types.
+    countCollections: async (_c, itemTypes: readonly string[]) => {
+      const response = await getClient()
+        .search<never, Record<"types", estypes.AggregationsFiltersAggregate>>({
+          index,
+          size: 0,
+          track_total_hits: false,
+          allow_partial_search_results: false,
+          aggs: {
+            types: {
+              filters: {
+                filters: itemTypes.map(itemType => ({ term: { itemType } })),
+              },
+            },
+          },
+        })
+        .catch((error: unknown) => {
+          if (
+            error instanceof errors.ResponseError &&
+            (error.body as EsErrorBody | undefined)?.error?.type ===
+              "index_not_found_exception"
+          )
+            return null;
+          throw error;
+        });
+      if (response === null) return new Map(itemTypes.map(type => [type, 0]));
+
+      const buckets = response.aggregations?.types.buckets;
+      if (
+        response.timed_out ||
+        response._shards.failed !== 0 ||
+        !Array.isArray(buckets) ||
+        buckets.length !== itemTypes.length ||
+        buckets.some(
+          bucket =>
+            !Number.isSafeInteger(bucket.doc_count) || bucket.doc_count < 0,
+        )
+      )
+        throw new Error("Incomplete Elasticsearch collection counts.");
+
+      return new Map(itemTypes.map((type, i) => [type, buckets[i].doc_count]));
+    },
+
     index: async (c, doc) => {
       await ensureIndex(c);
       await getClient().index({

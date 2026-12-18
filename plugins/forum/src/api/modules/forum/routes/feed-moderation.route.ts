@@ -47,15 +47,15 @@ export const feedModerationRoute = buildRoute({
     if (!c.get("user")) throw new HTTPException(401);
     const { forumId } = c.req.valid("query");
     const access = createContentAccess(c);
+    // The read policy also checks view on this forum and every ancestor.
     const readable = async (id: number) =>
-      (await access.canScope(forumContainers.id, id, "view")) &&
-      (await access.canScope(forumContainers.id, id, "read"));
+      access.canScope(forumContainers.id, id, "read");
     if (!(await readable(forumId))) throw new HTTPException(404);
     const ids = await feedForumIds(c, forumId);
     const { definition } = topicContent;
     const grants = await Promise.all(
       ids.map(async id => {
-        if (!(await readable(id))) return null;
+        if (id !== forumId && !(await readable(id))) return null;
         const container = await resolveContentRowContainer(
           c,
           c.get("db"),

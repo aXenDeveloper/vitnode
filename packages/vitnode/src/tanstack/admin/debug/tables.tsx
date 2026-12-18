@@ -1,10 +1,13 @@
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import React from "react";
+import type React from "react";
+
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
-import type { CronHealth } from "@/views/admin/views/core/advanced/cron/cron-query";
-import type { DebugAreaId } from "@/views/admin/views/core/debug/health/health";
+import type { DebugArea } from "@/views/admin/views/core/debug/health/health";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import {
@@ -82,8 +85,9 @@ import {
   searchIndexSearchFrom,
   searchIndexSearchParams,
 } from "../search-index/route-search";
+import { useTableNavigation } from "../table-navigation";
 import { invalidateAdminUsers } from "../users/query";
-import { debugLogsQuery, useCleanQueue, useDebugSources } from "./query";
+import { debugLogsQuery, debugSourceQueries, useCleanQueue } from "./query";
 import {
   debugCronParams,
   debugDeletionsRouteParams,
@@ -94,40 +98,15 @@ import {
   debugLogsSearchParams,
 } from "./route-search";
 
-const useTableNavigation = <TSearch,>({
-  from,
-  navigate,
-  searchParams,
-}: {
-  from: (nextSearch: string) => TSearch;
-  navigate: AdminTableNavigate<TSearch>;
-  searchParams: URLSearchParams;
-}): DataTableNavigation =>
-  React.useMemo<DataTableNavigation>(
-    () => ({
-      navigate: async nextSearch => {
-        await navigate({
-          resetScroll: false,
-          search: from(nextSearch),
-        });
-      },
-      searchParams,
-    }),
-    [from, navigate, searchParams],
-  );
-
 const AreaHeader = ({
   action,
-  tab,
+  area,
 }: {
   action?: React.ReactNode;
-  tab: DebugAreaId;
+  area: DebugArea | undefined;
 }) => {
   const t = useTranslations("admin.debug");
   const tHealth = useTranslations("admin.debug.health");
-  const area = debugHealth(useDebugSources()).areas.find(
-    entry => entry.id === tab,
-  );
   if (!area) return null;
 
   return (
@@ -142,25 +121,13 @@ const AreaHeader = ({
 
 const SCHEDULER_CARD_CHECKS = new Set(["cron-overdue", "cron-stopped"]);
 
-const CronIssues = ({ health }: { health: CronHealth }) => {
-  const issues = debugHealth(useDebugSources())
-    .issues.filter(issue => issue.area === "cron")
-    .filter(
-      issue =>
-        !SCHEDULER_CARD_CHECKS.has(issue.id) &&
-        !(issue.id === "cron-secret" && health.secretRejected),
-    );
-  if (issues.length === 0) return null;
-
-  return (
-    <Frame>
-      <FramePanel>
-        {issues.map(issue => (
-          <IssueRow issue={issue} key={issue.id} />
-        ))}
-      </FramePanel>
-    </Frame>
-  );
+const useQueueSnapshot = (
+  queue: ReturnType<typeof debugSourceQueries>["queue"],
+) => {
+  return useQuery({
+    ...queue.options,
+    enabled: useAdminStaffPermission(queue.permission),
+  }).data;
 };
 
 const DiagnosticHeader = ({
@@ -193,17 +160,43 @@ export const DebugCronTab = ({
   );
   const { data: health } = useSuspenseQuery(cronHealthQueryOptions());
   const onRun = useCronRunCallback();
-  const searchParams = React.useMemo(() => cronSearchParams(search), [search]);
-  const navigation = useTableNavigation({
-    from: cronSearchFrom,
-    navigate,
-    searchParams,
+  // Cron checks also depend on service configuration and failed tasks.
+  const { integrations, queue } = debugSourceQueries();
+  const { data: services } = useQuery({
+    ...integrations.options,
+    enabled: useAdminStaffPermission(integrations.permission),
   });
+  const snapshot = useQueueSnapshot(queue);
+  const report = debugHealth({
+    cronHealth: health,
+    integrations: services,
+    queue: snapshot,
+  });
+  const issues = report.issues.filter(
+    issue =>
+      issue.area === "cron" &&
+      !SCHEDULER_CARD_CHECKS.has(issue.id) &&
+      !(issue.id === "cron-secret" && health.secretRejected),
+  );
+  const navigation = useTableNavigation(
+    search,
+    navigate,
+    cronSearchParams,
+    cronSearchFrom,
+  );
 
   return (
     <div className="flex flex-col gap-6">
-      <AreaHeader tab="cron" />
-      <CronIssues health={health} />
+      <AreaHeader area={report.areas.find(area => area.id === "cron")} />
+      {issues.length > 0 ? (
+        <Frame>
+          <FramePanel>
+            {issues.map(issue => (
+              <IssueRow issue={issue} key={issue.id} />
+            ))}
+          </FramePanel>
+        </Frame>
+      ) : null}
       <CronSchedulerStatus health={health} />
       <DataTableNavigationProvider value={navigation}>
         <CronTableContent data={data} onRun={onRun} />
@@ -221,15 +214,12 @@ export const DebugSearchTab = ({
 }) => {
   const { data } = useSuspenseQuery(searchIndexQuery());
   const actions = useSearchIndexActions();
-  const searchParams = React.useMemo(
-    () => searchIndexSearchParams(search),
-    [search],
-  );
-  const navigation = useTableNavigation({
-    from: searchIndexSearchFrom,
+  const navigation = useTableNavigation(
+    search,
     navigate,
-    searchParams,
-  });
+    searchIndexSearchParams,
+    searchIndexSearchFrom,
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -239,7 +229,7 @@ export const DebugSearchTab = ({
             <SearchHeaderActions onRebuild={actions.rebuild} />
           </AdminStaffPermissionGate>
         }
-        tab="search"
+        area={debugHealth({ search: data }).areas[0]}
       />
       <DataTableNavigationProvider value={navigation}>
         <SearchIndexContent
@@ -262,15 +252,12 @@ export const DebugLogsTab = ({
   const { data } = useSuspenseQuery(
     debugLogsQuery({ params: debugLogsRouteParams(search) }),
   );
-  const searchParams = React.useMemo(
-    () => debugLogsSearchParams(search),
-    [search],
-  );
-  const navigation = useTableNavigation({
-    from: debugLogsSearchFrom,
+  const navigation = useTableNavigation(
+    search,
     navigate,
-    searchParams,
-  });
+    debugLogsSearchParams,
+    debugLogsSearchFrom,
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -292,13 +279,13 @@ export const DebugQueueTab = ({
   const { data } = useSuspenseQuery(
     queueQuery({ params: queueRouteParams(search) }),
   );
-  const searchParams = React.useMemo(() => queueSearchParams(search), [search]);
-  const navigation = useTableNavigation({
-    from: queueSearchFrom,
+  const navigation = useTableNavigation(
+    search,
     navigate,
-    searchParams,
-  });
-  const queueCounts = useDebugSources().queue?.counts;
+    queueSearchParams,
+    queueSearchFrom,
+  );
+  const queueCounts = useQueueSnapshot(debugSourceQueries().queue)?.counts;
   const onClean = useCleanQueue();
 
   return (
@@ -335,15 +322,12 @@ export const DebugDeletionsTab = ({
   const { data: summary } = useSuspenseQuery(
     accountDeletionsSummaryQueryOptions(),
   );
-  const searchParams = React.useMemo(
-    () => debugDeletionsSearchParams(search),
-    [search],
-  );
-  const navigation = useTableNavigation({
-    from: debugDeletionsSearchFrom,
+  const navigation = useTableNavigation(
+    search,
     navigate,
-    searchParams,
-  });
+    debugDeletionsSearchParams,
+    debugDeletionsSearchFrom,
+  );
 
   const refresh = async () => {
     await Promise.all([
@@ -366,7 +350,7 @@ export const DebugDeletionsTab = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <AreaHeader tab="deletions" />
+      <AreaHeader area={debugHealth({ deletions: summary }).areas[0]} />
 
       <AccountDeletionsAttention
         canDelete={canDelete}
@@ -416,15 +400,12 @@ export const DebugAiTab = ({
   const { data: modelsData } = useSuspenseQuery(
     adminAiModelsQuery({ adminUserId }),
   );
-  const searchParams = React.useMemo(
-    () => aiHistorySearchParams(search),
-    [search],
-  );
-  const navigation = useTableNavigation({
-    from: aiHistorySearchFrom,
+  const navigation = useTableNavigation(
+    search,
     navigate,
-    searchParams,
-  });
+    aiHistorySearchParams,
+    aiHistorySearchFrom,
+  );
   const { action, actorType, first, modelId, order, status } =
     normalizeAiHistoryRouteSearch(search);
 

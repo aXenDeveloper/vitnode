@@ -3,6 +3,8 @@ import type { Context } from "hono";
 import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
+
 import type { RichTextDocument } from "../../content/rich-text/document";
 import type { EnvVitNode } from "../../middlewares/global.middleware";
 import type { AutoTranslateFieldSource } from "./targets";
@@ -415,54 +417,48 @@ export const processAutoTranslateJobs = async (
     Math.min(WORKER_CONCURRENCY, aiSettings.systemConcurrency),
   );
   const waits: Date[] = [];
-  let next = 0;
-
-  const worker = async () => {
-    while (next < jobIds.length) {
-      const id = jobIds[next++];
-      const job = await claimJob(db, id, owner);
-      if (!job) {
-        const [waiting] = await db
-          .select({
-            availableAt: core_content_ai_translation_jobs.availableAt,
-            leaseExpiresAt: core_content_ai_translation_jobs.leaseExpiresAt,
-            status: core_content_ai_translation_jobs.status,
-          })
-          .from(core_content_ai_translation_jobs)
-          .where(eq(core_content_ai_translation_jobs.id, id));
-        const dueAt =
-          waiting?.status === "pending" || waiting?.status === "waiting_budget"
-            ? waiting.availableAt
-            : waiting?.status === "running"
-              ? waiting.leaseExpiresAt
-              : undefined;
-        if (dueAt !== undefined) {
-          waits.push(
-            new Date(Math.max(dueAt?.getTime() ?? 0, Date.now() + 1000)),
-          );
-        }
-        continue;
+  await runWithConcurrency(jobIds, concurrency, async id => {
+    const job = await claimJob(db, id, owner);
+    if (!job) {
+      const [waiting] = await db
+        .select({
+          availableAt: core_content_ai_translation_jobs.availableAt,
+          leaseExpiresAt: core_content_ai_translation_jobs.leaseExpiresAt,
+          status: core_content_ai_translation_jobs.status,
+        })
+        .from(core_content_ai_translation_jobs)
+        .where(eq(core_content_ai_translation_jobs.id, id));
+      const dueAt =
+        waiting?.status === "pending" || waiting?.status === "waiting_budget"
+          ? waiting.availableAt
+          : waiting?.status === "running"
+            ? waiting.leaseExpiresAt
+            : undefined;
+      if (dueAt !== undefined) {
+        waits.push(
+          new Date(Math.max(dueAt?.getTime() ?? 0, Date.now() + 1000)),
+        );
       }
-      let outcome: Outcome;
-      try {
-        outcome = await translateJob(c, job);
-      } catch (error) {
-        outcome = {
-          kind: "failed",
-          reason: error instanceof Error ? error.name : "error",
-          retryAt: backoff(job.attempts),
-          retrying: job.attempts < job.maxAttempts,
-        };
-      }
-      await finishJob(db, job, owner, outcome);
-      await emitOutcome(c, job, outcome);
-      if (outcome.kind === "defer") waits.push(outcome.until);
-      if (outcome.kind === "failed" && outcome.retrying) {
-        waits.push(outcome.retryAt);
-      }
+      return;
     }
-  };
-  await Promise.all(Array.from({ length: concurrency }, worker));
+    let outcome: Outcome;
+    try {
+      outcome = await translateJob(c, job);
+    } catch (error) {
+      outcome = {
+        kind: "failed",
+        reason: error instanceof Error ? error.name : "error",
+        retryAt: backoff(job.attempts),
+        retrying: job.attempts < job.maxAttempts,
+      };
+    }
+    await finishJob(db, job, owner, outcome);
+    await emitOutcome(c, job, outcome);
+    if (outcome.kind === "defer") waits.push(outcome.until);
+    if (outcome.kind === "failed" && outcome.retrying) {
+      waits.push(outcome.retryAt);
+    }
+  });
 
   if (waits.length > 0) {
     const until = new Date(Math.min(...waits.map(date => date.getTime())));

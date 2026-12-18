@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import type { NavItemActionStatus, NavItemPanelProps } from "@/lib/nav-items";
+import type { NavItemPanelProps } from "@/lib/nav-items";
 import type { NotificationItemProps } from "@/views/notifications/notification-item";
 import type { NotificationsFeedFilter } from "@/views/notifications/notifications-query";
 
@@ -105,7 +105,7 @@ const SignedInPanel = ({
  * The notifications item's panel: the signed-in user's inbox, in the header's
  * popover or the bottom bar's drawer.
  */
-export const NotificationsNavPanel = (props: NavItemPanelProps) => {
+const NotificationsNavPanel = (props: NavItemPanelProps) => {
   const { data: session } = useSessionQuery();
   const user = session?.user;
   if (!user) return null;
@@ -120,21 +120,4 @@ export const NotificationsNavPanel = (props: NavItemPanelProps) => {
   );
 };
 
-/**
- * The notifications item's status: hidden for guests, otherwise the unread
- * count, live as notifications arrive and are read.
- */
-export const useNotificationsNavStatus = (): NavItemActionStatus | null => {
-  const t = useTranslations("core.global.notifications");
-  const { data: session } = useSessionQuery();
-  const user = session?.user;
-  const state = useNotificationState(user?.id ?? 0);
-  if (!user) return null;
-  const unread = (state ?? user.notifications).unread;
-
-  return {
-    count: unread,
-    label:
-      unread > 0 ? t("bell_label_unread", { count: unread }) : t("bell_label"),
-  };
-};
+export default NotificationsNavPanel;

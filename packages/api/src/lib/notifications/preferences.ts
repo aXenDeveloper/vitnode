@@ -110,19 +110,21 @@ export const isNotificationEmailAvailable = ({
 }): boolean =>
   emailConfigured && !!definition.email && policy?.allowEmail !== false;
 
+interface ChannelOptions {
+  definition: AnyNotificationTypeDefinition;
+  emailConfigured: boolean;
+  policy?: NotificationTypePolicy;
+  preference?: NotificationTypePreference;
+  pushConfigured: boolean;
+}
+
 export const resolveNotificationChannels = ({
   definition,
   emailConfigured,
   policy,
   preference,
   pushConfigured,
-}: {
-  definition: AnyNotificationTypeDefinition;
-  emailConfigured: boolean;
-  policy?: NotificationTypePolicy;
-  preference?: NotificationTypePreference;
-  pushConfigured: boolean;
-}): NotificationChannels => {
+}: ChannelOptions): NotificationChannels => {
   if (policy?.enabled === false && !definition.mandatory) return OFF;
 
   const emailAvailable = isNotificationEmailAvailable({
@@ -225,44 +227,22 @@ export const resolveFollowNotificationChannels = ({
  * out: in-app when either allows it, and the direct email mode unless it is
  * `"none"`, then the follow's.
  */
-export const resolveRecipientNotificationChannels = ({
-  definition,
-  emailConfigured,
-  follow,
-  policy,
-  preference,
-  pushConfigured,
-}: {
-  definition: AnyNotificationTypeDefinition;
-  emailConfigured: boolean;
-  follow?: {
-    context: NotificationFollowContext;
-    emailEnabled: boolean;
-    row: NotificationFollowRow | undefined;
-  };
-  policy?: NotificationTypePolicy;
-  preference?: NotificationTypePreference;
-  pushConfigured: boolean;
-}): NotificationChannels => {
-  if (!follow) {
-    return resolveNotificationChannels({
-      definition,
-      emailConfigured,
-      policy,
-      preference,
-      pushConfigured,
-    });
-  }
+export const resolveRecipientNotificationChannels = (
+  options: ChannelOptions & {
+    follow?: {
+      context: NotificationFollowContext;
+      emailEnabled: boolean;
+      row: NotificationFollowRow | undefined;
+    };
+  },
+): NotificationChannels => {
+  const { follow } = options;
+  if (!follow) return resolveNotificationChannels(options);
 
   const direct = follow.context.only
     ? OFF
-    : resolveNotificationChannels({
-        definition,
-        emailConfigured,
-        policy,
-        preference,
-        pushConfigured,
-      });
+    : resolveNotificationChannels(options);
+  const { definition, emailConfigured, policy } = options;
   const { row } = follow;
   const followed =
     row && row.followedAt.getTime() <= follow.context.since.getTime()

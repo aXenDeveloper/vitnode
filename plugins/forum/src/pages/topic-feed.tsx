@@ -46,7 +46,7 @@ import { useTranslations } from "use-intl";
 
 import type { ForumFeedSort, ForumFeedTopWindow } from "@/feed-sorts";
 
-import { topicContentType } from "@/content/topic";
+import { topicRef } from "@/content/refs";
 import {
   FORUM_FEED_DEFAULT_SORT,
   FORUM_FEED_DEFAULT_TOP_WINDOW,
@@ -62,7 +62,12 @@ import type { ForumSearch } from "./forum-links";
 import type { FeedRequest } from "./forum-queries";
 
 import { useCardOpen } from "./feed-card-open";
-import { useLivePatches, useNewTopics, useTopicLive } from "./feed-live";
+import {
+  mapChanged,
+  useLivePatches,
+  useNewTopics,
+  useTopicLive,
+} from "./feed-live";
 import { FeedMedia } from "./feed-media";
 import { useFeedReads } from "./feed-reads";
 import { forumHref, loginHref, topicHref, topicNewHref } from "./forum-links";
@@ -312,25 +317,21 @@ export const useTopicFeed = (request: FeedRequest) => {
     key: string;
     topics: FeedTopic[];
   }>({ key: requestKey, topics: [] });
-  const fresh = React.useMemo(
-    () => (revealed.key === requestKey ? revealed.topics : []),
-    [revealed, requestKey],
-  );
-  const freshIds = React.useMemo(
-    () => new Set(fresh.map(topic => topic.id)),
-    [fresh],
-  );
-  const pages = feed.data.pages.map(page =>
-    page.topics.filter(topic => !freshIds.has(topic.id)),
-  );
-  const shownIds = React.useMemo(
-    () =>
-      new Set([
-        ...freshIds,
-        ...feed.data.pages.flatMap(page => page.topics.map(topic => topic.id)),
-      ]),
-    [feed.data.pages, freshIds],
-  );
+  const { fresh, pages, shownIds, topics } = React.useMemo(() => {
+    const fresh = revealed.key === requestKey ? revealed.topics : [];
+    const shownIds = new Set<number>();
+    for (const topic of fresh) shownIds.add(topic.id);
+    // Filter only revealed topics. Copies across ordinary pages stay in place.
+    const pages = feed.data.pages.map(page =>
+      shownIds.size
+        ? page.topics.filter(topic => !shownIds.has(topic.id))
+        : page.topics,
+    );
+    const topics = pages.length === 1 ? pages[0] : pages.flat();
+    for (const topic of topics) shownIds.add(topic.id);
+
+    return { fresh, pages, shownIds, topics };
+  }, [feed.data.pages, revealed, requestKey]);
   const newTopics = useNewTopics(
     request,
     shownIds,
@@ -340,10 +341,10 @@ export const useTopicFeed = (request: FeedRequest) => {
 
   useLivePatches(
     React.useCallback(patch => {
-      setRevealed(previous => ({
-        ...previous,
-        topics: previous.topics.map(patch),
-      }));
+      setRevealed(previous => {
+        const topics = mapChanged(previous.topics, patch);
+        return topics === previous.topics ? previous : { ...previous, topics };
+      });
     }, []),
   );
 
@@ -367,7 +368,7 @@ export const useTopicFeed = (request: FeedRequest) => {
     reads,
     resetFresh: () => setRevealed({ key: requestKey, topics: [] }),
     reveal,
-    topics: pages.flat(),
+    topics,
   };
 };
 
@@ -658,7 +659,7 @@ const FeedCard = ({
   const t = useTranslations("@vitnode/forum.forums.feed");
   const href = topicHref(topic.slug);
   const titleId = `feed-topic-${topic.id}`;
-  const target = contentTarget(manifest.id, topicContentType, topic.id);
+  const target = contentTarget(manifest.id, topicRef, topic.id);
   const handlers = useCardOpen(href);
   const ref = React.useRef<HTMLElement>(null);
   useTopicLive(topic.id, ref, loadedAt);
@@ -762,8 +763,6 @@ const CARD_ESTIMATE_PX = 360;
 const SEPARATOR_ESTIMATE_PX = 28;
 /** Matches the feed's `gap-3`. */
 const ROW_GAP_PX = 12;
-
-type FeedRow = { kind: "earlier" } | { kind: "topic"; topic: FeedTopic };
 
 /**
  * The bottom of the feed: loads the next page well before the reader gets
@@ -870,25 +869,19 @@ export const TopicFeed = ({
   const listRef = React.useRef<HTMLDivElement>(null);
   useFeedEntrance(listRef, JSON.stringify(request));
   const loadedAt = feed.dataUpdatedAt;
-  const rows: FeedRow[] = [
-    ...fresh.map(topic => ({ kind: "topic", topic }) as const),
-    ...(fresh.length > 0 && topics.length > 0
-      ? [{ kind: "earlier" } as const]
-      : []),
-    ...topics.map(topic => ({ kind: "topic", topic }) as const),
-  ];
+  // Until a reader reveals new topics the feed itself is the virtual list.
+  // A null row separates the revealed cards from the earlier ones.
+  const rows = !fresh.length
+    ? topics
+    : topics.length
+      ? [...fresh, null, ...topics]
+      : fresh;
   const list = useWindowVirtualList<HTMLUListElement>({
     count: rows.length,
     estimateSize: index =>
-      rows.at(index)?.kind === "earlier"
-        ? SEPARATOR_ESTIMATE_PX
-        : CARD_ESTIMATE_PX,
+      rows[index] === null ? SEPARATOR_ESTIMATE_PX : CARD_ESTIMATE_PX,
     gap: ROW_GAP_PX,
-    getItemKey: index => {
-      const row = rows.at(index);
-
-      return row?.kind === "topic" ? row.topic.id : "earlier";
-    },
+    getItemKey: index => rows[index]?.id ?? "earlier",
   });
   const newTopicsButton =
     pending.length > 0 ? (
@@ -952,10 +945,10 @@ export const TopicFeed = ({
       {newTopicsButton}
       <ul className="flex flex-col gap-3" {...list.listProps}>
         {list.items.map(item => {
-          const row = rows.at(item.index);
-          if (!row) return null;
+          const topic = rows.at(item.index);
+          if (topic === undefined) return null;
 
-          return row.kind === "earlier" ? (
+          return topic === null ? (
             <li
               aria-label={t("feed.earlier")}
               className="text-muted-foreground before:bg-border after:bg-border flex items-center gap-3 py-1 text-sm font-medium before:h-px before:flex-1 after:h-px after:flex-1"
@@ -967,15 +960,15 @@ export const TopicFeed = ({
             </li>
           ) : (
             <FeedCard
-              forum={forums?.get(row.topic.forum)}
+              forum={forums?.get(topic.forum)}
               key={item.key}
               loadedAt={loadedAt}
               onMarkRead={() => {
-                void reads.markRead([row.topic]);
+                void reads.markRead([topic]);
               }}
               selectTopic={selectTopic}
-              state={reads.stateOf(row.topic)}
-              topic={row.topic}
+              state={reads.stateOf(topic)}
+              topic={topic}
               {...list.rowProps(item)}
             />
           );

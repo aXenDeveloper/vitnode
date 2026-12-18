@@ -12,10 +12,8 @@ import {
   PluginsBreadcrumb,
 } from '@/site/plugins/breadcrumb'
 import hubCss from '@/site/plugins/hub/hub.css?url'
-import {
-  PLUGINS_PAGE_NAMESPACES,
-  PluginsPage,
-} from '@/site/plugins/plugins-page'
+import { PLUGINS_PAGE_NAMESPACES } from '@/site/plugins/namespaces'
+import { PluginsPage } from '@/site/plugins/plugins-page'
 
 const PluginsRoute = () => (
   <RouteMessages namespaces={PLUGINS_PAGE_NAMESPACES}>

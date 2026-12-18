@@ -5,7 +5,7 @@ import type {
   SiteNavigationLink,
 } from "@vitnode/api/lib/site-navigation";
 
-import { resolveSiteNavigationText } from "@vitnode/api/lib/site-navigation";
+import { resolveSiteNavigationText } from "@vitnode/api/lib/site-navigation-display";
 
 import type { NavItemDefinition } from "@/lib/nav-items";
 import type { NavigationConfig } from "@/lib/navigation";

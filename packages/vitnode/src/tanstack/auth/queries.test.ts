@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
+import { ADMIN_SEARCH_USERS_QUERY_KEY } from "@/views/admin/layouts/search/search-users";
 import {
   DEVICES_IDENTITY_ROOT,
   devicesQueryKey,
@@ -19,8 +20,10 @@ import {
   myFilesQueryKey,
   myFilesQueryRoot,
 } from "@/views/files/my-files-query";
+import { notificationsListRoot } from "@/views/notifications/notifications-query";
 
-import { removeUserIdentityQueries } from "./queries";
+import { ADMIN_SESSION_QUERY_KEY } from "../admin/state";
+import { refreshIdentity, removeUserIdentityQueries } from "./queries";
 import { SESSION_QUERY_KEY } from "./state";
 
 /** Two visitors, so "drops the previous owner's partition" can mean something. */
@@ -210,4 +213,23 @@ describe("removeUserIdentityQueries", () => {
     expect(held(queryClient, ADMIN_SCREEN)).toBe(false);
     expect(held(queryClient, PLUGIN)).toBe(false);
   });
+});
+
+it("removes admin data and notification lists before the next session is read", async () => {
+  const client = seeded();
+  const privateKeys = [
+    ADMIN_SESSION_QUERY_KEY,
+    [...ADMIN_SEARCH_USERS_QUERY_KEY, "ann"],
+    [...notificationsListRoot(ALICE), "feed", "all"],
+    [...notificationsListRoot(BOB), "recent"],
+  ];
+  for (const key of privateKeys) client.setQueryData(key, "private");
+
+  await refreshIdentity(client);
+
+  for (const key of privateKeys)
+    expect(client.getQueryData(key)).toBeUndefined();
+  expect(client.getQueryState(SESSION)?.isInvalidated).toBe(true);
+  expect(held(client, INTL)).toBe(true);
+  expect(held(client, MIDDLEWARE)).toBe(true);
 });

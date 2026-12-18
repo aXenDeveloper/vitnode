@@ -32,7 +32,8 @@ import {
 } from "@/ws/runtime";
 import { WS_PING_ID, WS_PONG_ID } from "@/ws/types";
 
-import type { VitNodeHubCommand, VitNodeHubTarget } from "./protocol";
+import type { VitNodeHubTarget } from "./hub-options";
+import type { VitNodeHubCommand } from "./protocol";
 import type { CloudflareEnv, CloudflareServerWebSocket } from "./types";
 
 import {
@@ -43,13 +44,12 @@ import {
 import {
   isVitNodeHibernationEnabled,
   mergeHostResults,
-  parseVitNodeHubCommand,
   VITNODE_CLIENT_IP_HEADER,
   VITNODE_HUB_MAX_FRAME_BYTES,
   VITNODE_HUB_NAME_HEADER,
   vitNodeHubTargets,
   vitNodeShardCount,
-} from "./protocol";
+} from "./hub-options";
 
 markCloudflareRealtime();
 
@@ -639,10 +639,7 @@ export const createVitNodeRealtimeHub = ({
      */
     #restore(base: WebSocketRegistry): void {
       const sockets = this.ctx.getWebSockets() as CloudflareServerWebSocket[];
-      const rooms = new Map<string, { member: string; room: string }[]>();
-      for (const row of this.#store?.all() ?? []) {
-        rooms.set(row.socket, [...(rooms.get(row.socket) ?? []), row]);
-      }
+      const rooms = Map.groupBy(this.#store?.all() ?? [], row => row.socket);
 
       const alive = new Set<string>();
       for (const raw of sockets) {
@@ -877,6 +874,9 @@ export const createVitNodeRealtimeHub = ({
     }
 
     async dispatch(input: unknown): Promise<unknown> {
+      // HTTP requests never dispatch a hub command. Validate before any
+      // command can access the registry, resources or application handlers.
+      const { parseVitNodeHubCommand } = await import("./protocol");
       const command = parseVitNodeHubCommand(input);
 
       return await this.#busy(async () => await this.#runCommand(command));

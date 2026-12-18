@@ -317,20 +317,17 @@ export const createContentPublicWriteService = <
     const cached = relationTargets.get(field);
     if (cached !== undefined) return cached;
 
-    const fieldValue = definition.fields[field];
-    const junction = model.advancedTables.junctions[field];
-    const own = columns[field] as PgColumn | undefined;
-    const references = getTableConfig(
-      (isContentReferenceCollection(fieldValue) ? junction : table) as never,
-    ).foreignKeys.map(foreignKey => foreignKey.reference());
-    const reference = references.find(candidate =>
-      candidate.columns.some(column =>
-        isContentReferenceCollection(fieldValue)
-          ? column.name === "relatedItemId"
-          : column === own || column.name === own?.name,
-      ),
-    );
-    const resolved = reference?.foreignColumns[0] ?? null;
+    const collection = isContentReferenceCollection(definition.fields[field]);
+    const source = collection ? model.advancedTables.junctions[field] : table;
+    const name = collection ? "relatedItemId" : columns[field]?.name;
+    let resolved: null | PgColumn = null;
+    for (const foreignKey of getTableConfig(source as never).foreignKeys) {
+      const reference = foreignKey.reference();
+      if (reference.columns.some(column => column.name === name)) {
+        resolved = reference.foreignColumns[0] ?? null;
+        break;
+      }
+    }
     relationTargets.set(field, resolved);
 
     return resolved;
@@ -422,38 +419,40 @@ export const createContentPublicWriteService = <
     values: Record<string, unknown>,
     { itemId, userId }: { itemId?: ContentId; userId: number },
   ): Promise<void> => {
+    // Check each file once, preserving the first offending field for errors.
+    const origins = new Map<number, string>();
     for (const [field, value] of Object.entries(values)) {
       if (definition.fields[field]?.kind !== "richText") continue;
-
-      const ids = [...richTextFileIdsOf(value)];
-      if (ids.length === 0) continue;
-
-      const owned = new Set(
-        (
-          await tx
-            .select({ id: core_files.id })
-            .from(core_files)
-            .where(
-              and(inArray(core_files.id, ids), eq(core_files.userId, userId)),
-            )
-        ).map(row => row.id),
-      );
-
-      for (const fileId of ids) {
-        if (owned.has(fileId)) continue;
-        if (
-          itemId !== undefined &&
-          (await contentRecordHasFile(c, accessModel, itemId, fileId))
-        ) {
-          continue;
-        }
-
-        throw new ContentPublicWriteInputError({
-          contentTypeId,
-          field,
-          message: "The document references a file that is not available.",
-        });
+      for (const id of richTextFileIdsOf(value)) {
+        if (!origins.has(id)) origins.set(id, field);
       }
+    }
+    if (!origins.size) return;
+
+    const ids = [...origins.keys()];
+    for (let start = 0; start < ids.length; start += 1000) {
+      const owned = await tx
+        .select({ id: core_files.id })
+        .from(core_files)
+        .where(
+          and(
+            inArray(core_files.id, ids.slice(start, start + 1000)),
+            eq(core_files.userId, userId),
+          ),
+        );
+      for (const { id } of owned) origins.delete(id);
+    }
+    for (const [fileId, field] of origins) {
+      if (
+        itemId !== undefined &&
+        (await contentRecordHasFile(c, accessModel, itemId, fileId))
+      )
+        continue;
+      throw new ContentPublicWriteInputError({
+        contentTypeId,
+        field,
+        message: "The document references a file that is not available.",
+      });
     }
   };
 
@@ -507,13 +506,16 @@ export const createContentPublicWriteService = <
 
   const valuesOf = async (
     row: Record<string, unknown>,
+    tx?: ContentDatabase,
   ): Promise<Record<string, unknown>> => {
     const id = requireContentId(definition.idStrategy, row.id, contentTypeId);
     const collections =
       collectionFields.length > 0
         ? await model
             .service(c)
-            .advancedFields(id as ContentIdOf<TDefinition>, collectionFields)
+            .advancedFields(id as ContentIdOf<TDefinition>, collectionFields, {
+              tx,
+            })
         : {};
 
     return Object.fromEntries(
@@ -580,10 +582,10 @@ export const createContentPublicWriteService = <
       row,
     });
     if (!decision.allowed) {
+      const refusal = contentPublicWriteRefusal(row);
       throw deny(
-        contentPublicWriteRefusal(row),
-        decision.reason === "editWindowClosed" &&
-          contentPublicWriteRefusal(row) === "forbidden"
+        refusal,
+        decision.reason === "editWindowClosed" && refusal === "forbidden"
           ? CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed
           : null,
       );
@@ -633,7 +635,7 @@ export const createContentPublicWriteService = <
       await refreshContentSubmissionValues(
         tx,
         pending.id,
-        await valuesOf(row),
+        await valuesOf(row, tx),
         via === "owner"
           ? { filterReasons: moderation?.filterReasons ?? null }
           : undefined,
@@ -652,7 +654,7 @@ export const createContentPublicWriteService = <
       itemId: id,
       kind: "create",
       pluginId,
-      values: await valuesOf(row),
+      values: await valuesOf(row, tx),
     });
   };
 
@@ -714,7 +716,7 @@ export const createContentPublicWriteService = <
           itemId: row.id as ContentId,
           kind: "create",
           pluginId,
-          values: await valuesOf(row),
+          values: await valuesOf(row, tx),
           ...moderation,
         });
 
@@ -818,18 +820,21 @@ export const createContentPublicWriteService = <
       if (!publicWrite.update.enabled) throw deny("notFound");
       const actor = requireActor();
 
-      const [row] = await c
-        .get("db")
-        .select(lockSelection())
+      // Authorize and project the same snapshot. Keep the deletion and ownership
+      // columns even when they are not part of the writable fields.
+      const selection = lockSelection();
+      for (const name of [...readable, definition.publicApi.slugField]) {
+        if (columns[name]) selection[name] = columns[name];
+      }
+      const db = c.get("db");
+      const [current] = await db
+        .select(selection)
         .from(table)
         .where(eq(columns.id, id))
         .limit(1);
-      await authorize(c.get("db"), actor, row ?? null);
+      const { row } = await authorize(db, actor, current ?? null);
 
-      const full = await model.service(c).findById(id);
-      if (!full) throw deny("notFound");
-
-      return await toRecord(full, await visibleSubmission(id));
+      return await toRecord(row, await visibleSubmission(id));
     },
 
     update: async (id, body) => {
@@ -867,9 +872,9 @@ export const createContentPublicWriteService = <
           });
         }
 
-        const full = await model.service(c).findById(id);
+        const full = await model.service(c).findById(id, { tx });
         if (!full) throw deny("notFound");
-        const base = await valuesOf(full);
+        const base = await valuesOf(full, tx);
         const proposed = Object.fromEntries(
           publicWrite.update.fields.map(name => [
             name,
@@ -907,61 +912,7 @@ export const createContentPublicWriteService = <
           (policy?.policy.edits === "approve" &&
             !(await canApprove(container))));
 
-      if (editorial) {
-        const service = editorialService();
-        const result = await c.get("db").transaction(async tx => {
-          const access = await authorize(tx, actor, await lockRow(tx, id));
-          await assertPublicRelationTargets(tx, values);
-          await assertRichTextFileOrigins(tx, values, {
-            itemId: id,
-            userId: actor.userId,
-          });
-          await assertWriteAccess(
-            await contentAccessScopesForValues(c, accessModel, values),
-          );
-
-          if (await needsReview(access)) {
-            return {
-              kind: "proposal" as const,
-              ...(await propose(tx, access)),
-            };
-          }
-
-          const outcome = await service.update(id, values as never, {
-            actor,
-            expectedVersion: expectedVersion ?? 0,
-            tx,
-          });
-          if (!outcome) throw deny("notFound");
-
-          return {
-            kind: "applied" as const,
-            opened: await syncDraftSubmission(tx, {
-              ...access,
-              actor,
-              moderation,
-              row: outcome.row,
-            }),
-            outcome,
-          };
-        });
-
-        if (result.kind === "proposal") {
-          await announce(result.opened);
-
-          return await toRecord(result.full, result.opened.row);
-        }
-
-        await contentEditorialWriteEffects(c, model, {
-          outcomes: [result.outcome],
-          pluginId,
-        });
-        await announce(result.opened);
-
-        return await toRecord(result.outcome.row, await visibleSubmission(id));
-      }
-
-      const service = model.service(c);
+      const workflow = editorial ? editorialService() : null;
       const result = await c.get("db").transaction(async tx => {
         const access = await authorize(tx, actor, await lockRow(tx, id));
         await assertPublicRelationTargets(tx, values);
@@ -977,11 +928,19 @@ export const createContentPublicWriteService = <
           return { kind: "proposal" as const, ...(await propose(tx, access)) };
         }
 
-        const updated = await service.update(id, values as never, { tx });
+        const outcome = await workflow?.update(id, values as never, {
+          actor,
+          expectedVersion: expectedVersion ?? 0,
+          tx,
+        });
+        const updated = workflow
+          ? outcome
+          : await model.service(c).update(id, values as never, { tx });
         if (!updated) throw deny("notFound");
 
         return {
           kind: "applied" as const,
+          outcome,
           opened: await syncDraftSubmission(tx, {
             ...access,
             actor,
@@ -998,12 +957,19 @@ export const createContentPublicWriteService = <
         return await toRecord(result.full, result.opened.row);
       }
 
-      await contentPlainWriteEffects(c, model, {
-        changedFields: result.updated.changedFields,
-        operation: "update",
-        pluginId,
-        row: result.updated.row,
-      });
+      if (result.outcome) {
+        await contentEditorialWriteEffects(c, model, {
+          outcomes: [result.outcome],
+          pluginId,
+        });
+      } else {
+        await contentPlainWriteEffects(c, model, {
+          changedFields: result.updated.changedFields,
+          operation: "update",
+          pluginId,
+          row: result.updated.row,
+        });
+      }
       await announce(result.opened);
 
       return await toRecord(result.updated.row, await visibleSubmission(id));

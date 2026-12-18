@@ -1,12 +1,9 @@
 import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
 import { buildRoute } from "@/builders";
-import { core_admin_permissions } from "@/database/admins";
-import { core_moderators_permissions } from "@/database/moderators";
 import { auditDiff } from "@/lib/audit/diff";
 import {
   staffEntryAuditLabel,
@@ -18,22 +15,19 @@ import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { manifest } from "@/manifest";
 
 import { sanitizeStaffGrants } from "../lib/scoped-grants";
+import { findMutableStaffEntry } from "../lib/staff-entry";
 import {
   assertNotOwnStaffEntry,
   assertStaffAssignableRole,
   assertWithinStaffPrivilegeCeiling,
 } from "../lib/staff-entry-guards";
 import {
-  permissionsStaffArgsSchema,
+  staffEntryNotFound,
+  staffEntryParams,
   staffGrantIssueSchema,
   staffPermissionModuleByType,
-  staffTypeSchema,
+  staffPermissionsSchema,
 } from "../staff.schema";
-
-const tableByType = {
-  admin: core_admin_permissions,
-  moderator: core_moderators_permissions,
-} as const;
 
 export const updatePermissionsStaffAdminRoute = buildRoute({
   confirmIdentity: true,
@@ -42,17 +36,11 @@ export const updatePermissionsStaffAdminRoute = buildRoute({
     description: "Update the granted permissions of a staff entry (Admin only)",
     path: "/entry/{type}/{id}",
     request: {
-      params: z.object({
-        type: staffTypeSchema,
-        id: z.string().openapi({ example: "1" }),
-      }),
+      params: staffEntryParams,
       body: {
         content: {
           "application/json": {
-            schema: z.object({
-              unrestricted: z.boolean(),
-              permissions: z.array(permissionsStaffArgsSchema),
-            }),
+            schema: staffPermissionsSchema,
           },
         },
       },
@@ -61,10 +49,7 @@ export const updatePermissionsStaffAdminRoute = buildRoute({
       200: {
         content: {
           "application/json": {
-            schema: z.object({
-              unrestricted: z.boolean(),
-              permissions: z.array(permissionsStaffArgsSchema),
-            }),
+            schema: staffPermissionsSchema,
           },
         },
         description: "Updated permissions",
@@ -84,14 +69,7 @@ export const updatePermissionsStaffAdminRoute = buildRoute({
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Staff entry not found",
-      },
+      404: staffEntryNotFound,
     },
   },
   handler: async c => {
@@ -105,33 +83,9 @@ export const updatePermissionsStaffAdminRoute = buildRoute({
 
     const { unrestricted, permissions } = c.req.valid("json");
 
-    const entryId = Number(id);
-    if (!Number.isInteger(entryId)) {
-      return c.json({ error: "Staff entry not found" }, 404);
-    }
-
-    const table = tableByType[type];
-
-    const [entry] = await c
-      .get("db")
-      .select({
-        protected: table.protected,
-        userId: table.userId,
-        roleId: table.roleId,
-        unrestricted: table.unrestricted,
-        permissions: table.permissions,
-      })
-      .from(table)
-      .where(eq(table.id, entryId))
-      .limit(1);
-
-    if (!entry) {
-      return c.json({ error: "Staff entry not found" }, 404);
-    }
-    // Protected entries are managed by the system and cannot be edited.
-    if (entry.protected) {
-      throw new HTTPException(403, { message: "Forbidden" });
-    }
+    const found = await findMutableStaffEntry(c, type, id);
+    if (!found) return c.json({ error: "Staff entry not found" }, 404);
+    const { entry, table, entryId } = found;
 
     await assertNotOwnStaffEntry(
       c,

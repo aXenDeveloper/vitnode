@@ -1,16 +1,13 @@
 import type { Context } from "hono";
 
 import { and, asc, eq, lte, sql } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 import { createTranslator } from "use-intl";
 
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { core_users_deletions } from "@/database/account-deletions";
-import { core_files } from "@/database/files";
 import { core_sessions_known_devices } from "@/database/sessions";
 import { core_users } from "@/database/users";
-import AccountDeletedEmailTemplate from "@/emails/account-deleted";
 import { userDeletedEvent } from "@/events/users";
 import { isPgReferenceViolation, pgConstraintName } from "@/lib/api/pg-error";
 import { writeAuditLog } from "@/lib/audit/write";
@@ -46,41 +43,6 @@ const describeError = (error: unknown): string => {
   return `Another table still requires this account${constraint ? ` (${constraint})` : ""}. The plugin that owns it must delete or reassign those rows in its \`personalData.erase\`.`;
 };
 
-/**
- * Deletes every stored file the member uploaded. A file live content still
- * shows is kept - the content stays, attributed to nobody - and counted.
- */
-const deleteUserFiles = async (
-  c: Context<EnvVitNode>,
-  userId: number,
-): Promise<{ deleted: number; kept: number }> => {
-  const files = await c
-    .get("db")
-    .select({ id: core_files.id })
-    .from(core_files)
-    .where(eq(core_files.userId, userId));
-
-  let deleted = 0;
-  let kept = 0;
-  for (const file of files) {
-    try {
-      await c
-        .get("storage")
-        .deleteFile(file.id, { force: true, ownerId: userId });
-      deleted++;
-    } catch (error) {
-      if (error instanceof HTTPException && error.status === 409) {
-        kept++;
-        continue;
-      }
-      if (error instanceof HTTPException && error.status === 404) continue;
-      throw error;
-    }
-  }
-
-  return { deleted, kept };
-};
-
 const sendAccountDeletedEmail = async (
   c: Context<EnvVitNode>,
   { email, language, name }: { email: string; language: string; name: string },
@@ -88,6 +50,8 @@ const sendAccountDeletedEmail = async (
   if (!c.get("core").email?.adapter) return;
 
   try {
+    const { default: AccountDeletedEmailTemplate } =
+      await import("@/emails/account-deleted");
     await c.get("email").send({
       to: email,
       locale: language,
@@ -145,7 +109,7 @@ export const eraseAccount = async (
   let files = { deleted: 0, kept: 0 };
   try {
     await revokeSessions(c, { userId });
-    files = await deleteUserFiles(c, userId);
+    files = await c.get("storage").deleteAccountFiles(userId);
 
     await db.transaction(async tx => {
       for (const entry of c.get("core").personalData) {

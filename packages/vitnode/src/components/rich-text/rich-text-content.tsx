@@ -92,7 +92,9 @@ const DRAGGABLE_UPLOAD_TYPES: ReadonlySet<string> = new Set([
   "video",
 ]);
 
-const uploadDragProps = (node: RichTextNode): Record<string, unknown> =>
+const uploadDragProps = (
+  node: RichTextNode,
+): Record<string, unknown> | undefined =>
   DRAGGABLE_UPLOAD_TYPES.has(node.type) &&
   typeof node.attrs?.fileId === "number"
     ? {
@@ -105,22 +107,31 @@ const uploadDragProps = (node: RichTextNode): Record<string, unknown> =>
           );
         },
       }
-    : {};
+    : undefined;
 
 const renderElement = (
   element: RichTextElement,
   slot: React.ReactNode,
   key?: number,
-  extraProps: Record<string, unknown> = {},
+  extraProps?: Record<string, unknown>,
 ): React.ReactElement => {
   const props: Record<string, unknown> = { key, ...extraProps };
-  for (const [name, value] of Object.entries(element.attrs ?? {})) {
-    props[REACT_PROP_NAMES[name] ?? name] = value;
+  if (element.attrs) {
+    for (const [name, value] of Object.entries(element.attrs)) {
+      props[REACT_PROP_NAMES[name] ?? name] = value;
+    }
   }
   if (element.style) props.style = element.style;
 
   if (RICH_TEXT_VOID_TAGS.has(element.tag)) {
     return React.createElement(element.tag, props);
+  }
+
+  if (
+    element.children?.length === 1 &&
+    element.children[0] === RICH_TEXT_SLOT
+  ) {
+    return React.createElement(element.tag, props, slot);
   }
 
   const children: React.ReactNode[] = [];
@@ -146,7 +157,9 @@ const renderText = (
 ): React.ReactElement => {
   let content: React.ReactNode = typeof node.text === "string" ? node.text : "";
 
-  for (const mark of [...(node.marks ?? [])].reverse()) {
+  const marks = node.marks ?? [];
+  for (let i = marks.length - 1; i >= 0; i--) {
+    const mark = marks[i];
     const Override = ownEntry(context.marks, mark.type);
     if (Override) {
       content = (

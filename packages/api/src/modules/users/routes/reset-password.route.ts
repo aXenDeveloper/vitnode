@@ -5,7 +5,6 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_users, core_users_forgot_password } from "@/database/users";
-import ResetPasswordEmailTemplate from "@/emails/reset-password";
 import { CONFIG } from "@/lib/config";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { matchesEmail, pickAccountForEmail } from "@/lib/user-email-lookup";
@@ -86,7 +85,10 @@ export const resetPasswordRoute = buildRoute({
 
     const [findLastRecord] = await c
       .get("db")
-      .select()
+      .select({
+        createdAt: core_users_forgot_password.createdAt,
+        id: core_users_forgot_password.id,
+      })
       .from(core_users_forgot_password)
       .where(eq(core_users_forgot_password.userId, findUser.id))
       .limit(1);
@@ -127,6 +129,8 @@ export const resetPasswordRoute = buildRoute({
       CONFIG.web.href,
     );
 
+    const { default: ResetPasswordEmailTemplate } =
+      await import("@/emails/reset-password");
     await c.get("email").send({
       user: {
         id: findUser.id,

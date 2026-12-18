@@ -1,3 +1,5 @@
+import type { ContentPermissions } from "@vitnode/core/tanstack/content";
+
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   DropdownMenu,
@@ -18,7 +20,7 @@ import {
   PinIcon,
   PinOffIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import type { ForumPerson } from "./forum-data";
@@ -26,8 +28,26 @@ import type { ForumPerson } from "./forum-data";
 import { topicEditHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
 import { topicTarget } from "./topic-data";
-import { TopicMoveDialog } from "./topic-move-dialog";
 import { useTopicActions } from "./use-topic-actions";
+
+const TopicMoveDialog = lazy(async () => ({
+  default: (await import("./topic-move-dialog")).TopicMoveDialog,
+}));
+
+interface MenuProps {
+  author: ForumPerson;
+  closed: boolean;
+  /** The forum the topic is in, preselected when moving it. */
+  forumId: number;
+  title: string;
+  topicId: number;
+}
+
+// Standalone menus have no page-level permission subscription to reuse.
+const StandaloneMenu = (props: MenuProps) => {
+  const permissions = useTopicPermissions([props.topicId]).of(props.topicId);
+  return <Menu {...props} permissions={permissions} />;
+};
 
 /**
  * The topic's **More actions** menu beside Follow: Pin or Unpin, Close or
@@ -36,23 +56,24 @@ import { useTopicActions } from "./use-topic-actions";
  * action is available.
  */
 export const TopicActionsMenu = ({
+  permissions,
+  ...props
+}: MenuProps & { permissions?: ContentPermissions }) =>
+  permissions ? (
+    <Menu {...props} permissions={permissions} />
+  ) : (
+    <StandaloneMenu {...props} />
+  );
+
+const Menu = ({
   author,
   closed,
   forumId,
+  permissions: { canClose, canEdit, canMove, canReport },
   title,
   topicId,
-}: {
-  author: ForumPerson;
-  closed: boolean;
-  /** The forum the topic is in, preselected when moving it. */
-  forumId: number;
-  title: string;
-  topicId: number;
-}) => {
+}: MenuProps & { permissions: ContentPermissions }) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
-  const { canClose, canEdit, canMove, canReport } = useTopicPermissions([
-    topicId,
-  ]).of(topicId);
   const { canPin, closeMutation, pinMutation, pinned } =
     useTopicActions(topicId);
   const [reportOpen, setReportOpen] = useState(false);
@@ -139,13 +160,15 @@ export const TopicActionsMenu = ({
         </DropdownMenuContent>
       </DropdownMenu>
       {canMove ? (
-        <TopicMoveDialog
-          currentForumId={forumId}
-          onOpenChange={setMoveOpen}
-          open={moveOpen}
-          title={title}
-          topicId={topicId}
-        />
+        <Suspense fallback={null}>
+          <TopicMoveDialog
+            currentForumId={forumId}
+            onOpenChange={setMoveOpen}
+            open={moveOpen}
+            title={title}
+            topicId={topicId}
+          />
+        </Suspense>
       ) : null}
       {canReport ? (
         <ReportDialog

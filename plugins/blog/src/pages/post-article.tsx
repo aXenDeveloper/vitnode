@@ -37,11 +37,15 @@ import {
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
-import type { BlogCategory } from "./blog-queries";
+import type { PostCategory } from "./post-categories";
 import type { PostOutline } from "./post-outline";
 import type { BlogPostDetail } from "./post-query";
 
-import { BlogCategorySwatch, categoryBorder, categoryStyle } from "./blog-card";
+import {
+  BlogCategorySwatch,
+  categoryBorder,
+  categoryStyle,
+} from "./blog-category-swatch";
 import { BLOG_HREF, blogCategoryHref } from "./blog-list";
 import { postOutline, postReadingMinutes } from "./post-outline";
 
@@ -81,7 +85,7 @@ const headingRenderer =
     );
   };
 
-const PostCategories = ({ categories }: { categories: BlogCategory[] }) => {
+const PostCategories = ({ categories }: { categories: PostCategory[] }) => {
   const t = useTranslations("@vitnode/blog.post");
   if (categories.length === 0) return null;
 
@@ -161,7 +165,10 @@ const PostDates = ({
 }) => {
   const t = useTranslations("@vitnode/blog.post");
   const format = useFormatter();
-  const minutes = postReadingMinutes(item.content);
+  const minutes = React.useMemo(
+    () => postReadingMinutes(item.content),
+    [item.content],
+  );
   const published = item.publishedAt ? new Date(item.publishedAt) : null;
   const updated = new Date(item.updatedAt);
   const isEdited =
@@ -344,7 +351,7 @@ export const BlogArticle = ({
   top,
   viewCount,
 }: {
-  categories: BlogCategory[];
+  categories: PostCategory[];
   children?: React.ReactNode;
   contentLocale?: null | string;
   /** Attached to the `<article>`, e.g. `useAutoTranslation`'s `elementRef`. */
@@ -384,11 +391,6 @@ export const BlogArticle = ({
     () => ({ heading: headingRenderer(outline) }),
     [outline],
   );
-  const postCategories = item.categoryId.flatMap(id => {
-    const category = categories.find(entry => entry.id === id);
-
-    return category ? [category] : [];
-  });
   const hasSidebar = sidebarTop != null || sidebarBottom != null;
 
   const header = (
@@ -404,7 +406,7 @@ export const BlogArticle = ({
         {t("back")}
       </HrefLink>
 
-      <PostCategories categories={postCategories} />
+      <PostCategories categories={categories} />
 
       <h1 className="text-foreground max-w-4xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl md:text-5xl">
         {hidden ? (

@@ -16,7 +16,7 @@ import {
   CONTENT_SEARCH_TEXT_KINDS,
   CONTENT_SEARCH_TITLE_KINDS,
 } from "./const";
-import { resolveFieldTarget } from "./define-shared";
+import { resolveFieldTarget, uniqueFieldSet } from "./define-shared";
 import { ContentEngineError } from "./errors";
 
 const searchTitleKinds: ReadonlySet<string> = new Set(
@@ -416,15 +416,7 @@ export const resolveSearch = (
     );
   }
 
-  const duplicate = contentFields.find(
-    (name, position) => contentFields.indexOf(name) !== position,
-  );
-  if (duplicate !== undefined) {
-    throw new ContentEngineError(
-      `search.contentFields lists "${duplicate}" twice.`,
-      { contentTypeId: id },
-    );
-  }
+  uniqueFieldSet(id, "search.contentFields", contentFields);
 
   for (const name of contentFields) {
     assertSearchField({

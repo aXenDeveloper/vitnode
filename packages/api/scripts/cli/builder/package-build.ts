@@ -3,6 +3,7 @@ import type { InlineConfig, Logger, Rolldown, TsdownHandle } from "tsdown";
 
 import {
   existsSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -10,6 +11,7 @@ import {
   rmSync,
   statSync,
   watch,
+  writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { format } from "node:util";
@@ -182,6 +184,10 @@ const SOURCE_MAP_COMMENT = /\n?\/\/# sourceMappingURL=\S+\s*$/;
  *   emptying `dist` first. Nothing outside `dist/src` is touched, and neither
  *   are declarations, which `tsc` writes.
  * - Production builds ship no JavaScript source maps.
+ * - A module's source map is on disk before the module that names it, and a
+ *   map is deleted only after its module stops naming it. An app's dev server
+ *   reads `dist` while the package rebuilds, and a `sourceMappingURL` pointing
+ *   at a missing file is a warning on every load.
  */
 const RUNTIME_PROVIDED_IMPORT = /^cloudflare:/;
 
@@ -233,6 +239,7 @@ const packageOutputPlugin = ({
   // retain only metadata, never buffers for every image and locale file.
   const copied = new Map<string, { input: string; output: string }>();
   const pending = new Map<string, string>();
+  let produced = new Set<string>();
 
   return {
     buildStart() {
@@ -271,20 +278,20 @@ const packageOutputPlugin = ({
           }
         }
 
-        const produced = new Set([...Object.keys(bundle), ...assets]);
+        produced = new Set([...Object.keys(bundle), ...assets]);
 
         for (const [fileName, file] of Object.entries(bundle)) {
-          if (sameAsOnDisk(join(outDir, fileName), contentOf(file))) {
+          const content = contentOf(file);
+          if (sameAsOnDisk(join(outDir, fileName), content)) {
+            delete bundle[fileName];
+          } else if (file.type === "asset" && fileName.endsWith(".js.map")) {
+            // Rolldown writes a chunk and its map in no set order.
+            const path = join(outDir, fileName);
+            mkdirSync(dirname(path), { recursive: true });
+            writeFileSync(path, content);
             delete bundle[fileName];
           }
         }
-
-        prune(
-          outDir,
-          OUTPUT_ROOT,
-          produced,
-          fileName => !DECLARATION_OUTPUT.test(fileName),
-        );
       },
       order: "post",
     },
@@ -292,6 +299,12 @@ const packageOutputPlugin = ({
     resolveId: resolveAssetImport,
     writeBundle(options) {
       const outDir = options.dir ?? join(root, PACKAGE_OUT_DIR);
+      prune(
+        outDir,
+        OUTPUT_ROOT,
+        produced,
+        fileName => !DECLARATION_OUTPUT.test(fileName),
+      );
       for (const [asset, input] of pending) {
         const output = assetStamp(join(outDir, asset));
         if (output) copied.set(asset, { input, output });

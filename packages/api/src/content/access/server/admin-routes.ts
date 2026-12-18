@@ -6,7 +6,6 @@ import { HTTPException } from "hono/http-exception";
 
 import type { RouteValidationHook } from "../../../lib/route";
 import type { AdminStaffPermissionRef } from "../../../lib/staff-permissions";
-import type { AnyContentModel } from "../../server/model";
 import type { ContentAccessOverrides } from "../policy";
 import type {
   ContentAccessAdminRole,
@@ -19,6 +18,7 @@ import { core_roles } from "../../../database/roles";
 import { contentAccessUpdatedEvent } from "../../../events/content-access";
 import { resolveRoleNames } from "../../../lib/resolve-role-names";
 import { buildRoute } from "../../../lib/route";
+import { findContentModel } from "../../server/model";
 import {
   CONTENT_ACCESS_ACTIONS,
   type CONTENT_ACCESS_ERROR_CODES,
@@ -40,10 +40,10 @@ import {
   recordContentAccessFilesProtected,
   recordContentAccessUpdate,
 } from "./audit";
-import { contentAccessRequirementsForScopes } from "./decide";
 import {
   findContentAccessFamily,
   loadContentAccessFamilyState,
+  requirementsOfScope,
 } from "./families";
 import {
   CONTENT_ACCESS_PROTECT_BATCH,
@@ -477,11 +477,10 @@ export const buildContentAccessEffectiveRoute = <P extends string>({
       },
     },
     handler: async c => {
-      const model = (
-        (c.get("core")?.contentModels ?? []) as {
-          model: AnyContentModel;
-        }[]
-      ).find(entry => entry.model.definition.id === contentTypeId)?.model;
+      const model = findContentModel(
+        c.get("core")?.contentModels ?? [],
+        contentTypeId,
+      )?.model;
       const source = model ? contentAccessSourceOf(c, model) : null;
       if (source?.kind !== "scopes") {
         return refuse(404, "notFound", "This content type has no scopes.");
@@ -491,26 +490,14 @@ export const buildContentAccessEffectiveRoute = <P extends string>({
         ...new Set(c.req.valid("json").scopeIds.map(id => String(id))),
       ];
       const state = await loadContentAccessFamilyState(c, source.family);
-      const scopes = ids.map(scopeId => ({
-        family: source.family.id,
-        scopeId,
-      }));
+      const scopes = ids.map(id => requirementsOfScope(state, id));
       const actions = Object.fromEntries(
-        await Promise.all(
-          CONTENT_ACCESS_ACTIONS.map(
-            async action =>
-              [
-                action,
-                {
-                  requirements: await contentAccessRequirementsForScopes(
-                    c,
-                    scopes,
-                    action,
-                  ),
-                },
-              ] as const,
-          ),
-        ),
+        CONTENT_ACCESS_ACTIONS.map(action => [
+          action,
+          {
+            requirements: scopes.flatMap(requirements => requirements(action)),
+          },
+        ]),
       ) as ContentAccessEffectiveResponse["actions"];
 
       return c.json(

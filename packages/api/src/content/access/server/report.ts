@@ -11,12 +11,11 @@ import type { ContentAccessScopeReport } from "../schemas";
 import type { ContentAccessFamily } from "./families";
 
 import { CONTENT_ACCESS_ACTIONS, CONTENT_ACCESS_PREREQUISITES } from "../const";
-import { resolveContentAccessRules } from "../policy";
 import {
-  contentAccessChainOf,
-  contentAccessScopeRequirements,
-  loadContentAccessFamilyState,
-} from "./families";
+  contentAccessRequirementsByAction,
+  resolveContentAccessRules,
+} from "../policy";
+import { contentAccessChainOf, loadContentAccessFamilyState } from "./families";
 
 interface ActionReport {
   effective: ContentAccessAudience;
@@ -58,6 +57,11 @@ export const contentAccessScopeReport = async (
     defaults: family.defaults,
   });
 
+  const requirements = contentAccessRequirementsByAction({
+    chain,
+    defaults: state.family.defaults,
+    family: state.family.id,
+  });
   const actions = Object.fromEntries(
     CONTENT_ACCESS_ACTIONS.map(action => [
       action,
@@ -66,7 +70,7 @@ export const contentAccessScopeReport = async (
         inherited: inherited.policy[action],
         inheritedSource: inherited.sources[action],
         prerequisite: CONTENT_ACCESS_PREREQUISITES[action],
-        requirements: contentAccessScopeRequirements(state, scopeId, action),
+        requirements: requirements[action],
         source: own.sources[action],
       } satisfies ActionReport,
     ]),
@@ -75,7 +79,9 @@ export const contentAccessScopeReport = async (
   const children = new Map<string, string[]>();
   for (const [id, parent] of state.parents) {
     if (parent === null) continue;
-    children.set(parent, [...(children.get(parent) ?? []), id]);
+    const bucket = children.get(parent);
+    if (bucket) bucket.push(id);
+    else children.set(parent, [id]);
   }
   let descendants = 0;
   const stack = [...(children.get(scopeId) ?? [])];

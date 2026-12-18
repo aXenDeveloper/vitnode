@@ -650,9 +650,10 @@ export const watchDeclarations = ({
         // parse or cannot describe; the declarations it could write still are.
         if (code !== 0 && diagnostics.length > 0)
           print("error", diagnostics.join("\n").trim());
+        // A consumer can edit a dependency as soon as the output appears.
+        if (files.length > 0)
+          watchTargets(declarationWatchTargets(root, files));
         sync(startedAt);
-        // The program may have gained or lost inputs with this change.
-        if (files.length > 0) watchInputs(files);
         done();
       });
     });
@@ -739,13 +740,8 @@ export const watchDeclarations = ({
     }
   };
 
-  const watchInputs = (files: readonly string[]) => {
-    if (closed) return;
-    watchTargets(declarationWatchTargets(root, files));
-  };
-
   if (emit) {
-    watchInputs([]);
+    watchTargets(declarationWatchTargets(root, []));
     pending = run();
   } else {
     watchTargets(new Map([[staging, { names: null, recursive: true }]]));

@@ -8,10 +8,7 @@ import type { AdminScreenContext } from "../screen";
 import { adminIdentityOf } from "../identity";
 import { requireAdminPermission } from "../screen";
 
-export const ADMIN_WORD_FILTER_NAMESPACES = [
-  "admin.moderation.word_filter",
-  "core.global",
-] as const;
+export { ADMIN_WORD_FILTER_NAMESPACES } from "../namespaces";
 
 export interface AdminWordFilterRouteData {
   description: string;

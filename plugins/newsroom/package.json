@@ -26,14 +26,14 @@
   "dependencies": {
     "@hono/zod-openapi": "^1.6.4",
     "@tanstack/react-form": "^1.33.6",
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.8",
     "@tanstack/react-router": "^1.171.0",
     "@vitnode/api": "workspace:*",
     "@vitnode/core": "workspace:*",
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^5.0.3",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",
@@ -49,7 +49,7 @@
     "oxlint-tsgolint": "^7.0.2009",
     "postgres": "^4.3.0",
     "tsdown": "^0.23.10",
-    "typescript": "7.1.1-rc",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }

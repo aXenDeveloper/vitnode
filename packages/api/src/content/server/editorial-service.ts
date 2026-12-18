@@ -29,7 +29,6 @@ import type {
   ContentValuesOf,
 } from "../types";
 import type { ContentVisibilityAction } from "../visibility";
-import type { ContentAdvancedStore } from "./advanced-store";
 import type { ContentDeliveryOutcome } from "./delivery-writes";
 import type {
   ContentDuplicateDependencies,
@@ -53,12 +52,6 @@ import {
   findCascadedContentSubmissions,
 } from "../approvals/server/cascade";
 import { cancelContentSubmissions } from "../approvals/server/submissions";
-import {
-  CONTENT_EDITORIAL_FIELDS,
-  CONTENT_PUBLICATION_FIELDS,
-  CONTENT_SYSTEM_FIELDS,
-  CONTENT_VISIBILITY_FIELDS,
-} from "../const";
 import { ContentContainerAssignmentError } from "../containers/association";
 import { resolveContentContainerAssignment } from "../containers/server/assignment";
 import {
@@ -66,9 +59,11 @@ import {
   ContentRevisionNotRestorable,
   ContentVersionConflict,
 } from "../errors";
-import { contentRelationStrategy, requireContentId } from "../ids";
-import { partitionContentFields } from "../localization";
-import { contentColumnsToValues, contentStorageColumns } from "../paths";
+import { requireContentId } from "../ids";
+import {
+  type ContentAdvancedStore,
+  prepareCollectionWrite,
+} from "./advanced-store";
 import {
   collectContentTranslationAudit,
   CONTENT_REVISION_AUDIT_ACTIONS,
@@ -78,11 +73,7 @@ import {
   withContentDuplicateAudit,
   writeContentAuditEntries,
 } from "./audit";
-import {
-  buildContentRelationOperations,
-  buildContentRepeatableOperations,
-  contentCollectionKinds,
-} from "./collection-api";
+import { buildContentCollections } from "./collection-api";
 import {
   applyContentDeliveryWrite,
   contentSlugHistoryFor,
@@ -90,11 +81,11 @@ import {
 import { runContentDuplicate } from "./duplicate";
 import {
   assertContentFileReferences,
-  contentFileCollectionFields,
   ContentFileReferenceError,
   contentSnapshotFileIds,
 } from "./files";
 import { deleteContentFollows } from "./follows";
+import { insertContentRecord } from "./insert-record";
 import { contentLocaleRouting } from "./locale-routing";
 import {
   contentNotificationActorId,
@@ -102,11 +93,8 @@ import {
   recordContentFirstPublication,
   recordContentNotificationCleanup,
 } from "./notifications/intents";
-import {
-  changedPathsToColumns,
-  diffChangedPaths,
-  toInsertColumns,
-} from "./query";
+import { changedPathsToColumns, diffChangedPaths } from "./query";
+import { contentRecordShape } from "./record-shape";
 import { assertNoContentSelfReference } from "./references";
 import {
   contentRevisionSnapshot,
@@ -114,11 +102,6 @@ import {
 } from "./revision-snapshot";
 import { createContentRevisionsModel } from "./revisions-model";
 import { createContentSchedulesModel } from "./schedules-model";
-import {
-  createSlugNormalizer,
-  hasIdPrefixedSlug,
-  reserveContentId,
-} from "./slugs";
 import { assertContentThreadPlacement } from "./thread";
 import { deleteContentViews } from "./views";
 import {
@@ -352,16 +335,17 @@ export const createContentEditorialService = <
 
   const contentTypeId = definition.id;
   const store = advanced;
-  // Shared fields only, everywhere below. A localized field is a column on the
-  // translation table, so selecting it here would address something that does not
-  // exist, and diffing it would report every language's value as changed at once.
-  // `partitionContentFields` returns every field for a content type without
-  // localization, so this is exactly the previous behaviour there.
-  const { collectionFields, sharedFields } = partitionContentFields(
-    definition.fields,
-  );
-  const fields = sharedFields;
-  const storageColumns = contentStorageColumns(fields);
+  const {
+    fields,
+    collectionFields,
+    galleryFieldNames,
+    idPrefixedSlug,
+    ownSelection,
+    projectRow,
+    readOne,
+    withCreateSlugs,
+    withUpdateSlugs,
+  } = contentRecordShape(definition, columns, table);
   // Every canonical path a create "changes", which is all of them: a scalar by
   // its own name, a group by each of its leaves, a collection whole.
   const allPaths = [
@@ -380,32 +364,6 @@ export const createContentEditorialService = <
   const slugField = definition.publicApi.enabled
     ? definition.publicApi.slugField
     : null;
-
-  const generatedColumnNames = [
-    ...CONTENT_SYSTEM_FIELDS,
-    ...(publication ? CONTENT_PUBLICATION_FIELDS : []),
-    ...CONTENT_EDITORIAL_FIELDS,
-    ...(definition.visibility.enabled ? CONTENT_VISIBILITY_FIELDS : []),
-  ];
-  const ownColumnNames = [
-    ...generatedColumnNames,
-    ...Object.keys(storageColumns),
-  ];
-  const ownSelection = (): Record<string, PgColumn> =>
-    Object.fromEntries(ownColumnNames.map(name => [name, columns[name]]));
-
-  /** A column row in the logical shape - see the plain service's twin. */
-  const projectRow = (
-    row: Record<string, unknown>,
-  ): Record<string, unknown> => {
-    const projected: Record<string, unknown> = {};
-
-    for (const name of generatedColumnNames) {
-      if (name in row) projected[name] = row[name];
-    }
-
-    return { ...projected, ...contentColumnsToValues(fields, row) };
-  };
 
   const revisions = createContentRevisionsModel({ c, definition, pluginId });
   const schedules = definition.editorial.scheduling.enabled
@@ -496,18 +454,8 @@ export const createContentEditorialService = <
       tx,
     });
   };
-  const { withCreateSlugs, withUpdateSlugs } = createSlugNormalizer(
-    contentTypeId,
-    fields,
-  );
-  const idPrefixedSlug = hasIdPrefixedSlug(fields);
-
   const toRow = (row: Record<string, unknown>): ContentSelect<TDefinition> =>
     projectRow(row) as ContentSelect<TDefinition>;
-
-  const galleryFieldNames = Object.keys(
-    contentFileCollectionFields(definition),
-  );
 
   const versionOf = (row: Record<string, unknown>): number =>
     typeof row.version === "number" ? row.version : 1;
@@ -517,21 +465,6 @@ export const createContentEditorialService = <
     const value = row[slugField];
 
     return typeof value === "string" ? value : null;
-  };
-
-  const readOne = async (
-    id: ContentId,
-    database: ContentDatabase,
-    { forUpdate = false }: { forUpdate?: boolean } = {},
-  ): Promise<null | Record<string, unknown>> => {
-    const query = database
-      .select(ownSelection())
-      .from(table)
-      .where(eq(primaryCursor, id))
-      .limit(1);
-    const [row] = forUpdate ? await query.for("update") : await query;
-
-    return row ?? null;
   };
 
   /** Runs `body` in the caller's transaction, or in one opened for it. */
@@ -651,25 +584,6 @@ export const createContentEditorialService = <
     });
 
     return revisionId;
-  };
-
-  /**
-   * Takes the source row's write lock, for a read-modify-write of a collection:
-   * it reads the junction and child rows first, and that read has to be inside
-   * the same lock as the write it feeds.
-   */
-  const lockRow = async (
-    tx: ContentDatabase,
-    id: ContentId,
-  ): Promise<boolean> => {
-    const [row] = await tx
-      .select({ id: primaryCursor })
-      .from(table)
-      .where(eq(primaryCursor, id))
-      .limit(1)
-      .for("update");
-
-    return row !== undefined;
   };
 
   /**
@@ -998,6 +912,127 @@ export const createContentEditorialService = <
     );
   };
 
+  // A collection mutation already read and locked its parent in this transaction.
+  const updateRecord = async (
+    id: ContentIdOf<TDefinition>,
+    values: ContentUpdateInput<TDefinition>,
+    options: ContentEditorialWriteOptions,
+    locked?: Record<string, unknown>,
+  ): Promise<ContentEditorialOutcome<TDefinition> | null> =>
+    await transact(options, async tx => {
+      // Parsed before the row is read, so an invalid payload never costs a
+      // query. Slugs are normalised before the diff, so re-sending the stored
+      // slug in a different case counts as no change.
+      const patch = withUpdateSlugs(schemas.update.parse(values), { id });
+
+      // Locked before the collections are read, so a collection mutation
+      // derives its next state from the committed one. The version guard below
+      // is still what decides the winner - the lock only makes the loser wait
+      // long enough to be told it lost, instead of overwriting from a state it
+      // read before the winner existed. Without collections the guarded `UPDATE`
+      // alone serialises the write, so there is nothing to lock for.
+      const current =
+        locked ??
+        (await readOne(id, tx, {
+          forUpdate: store?.enabled === true,
+        }));
+      if (!current) return null;
+
+      const changedPaths = diffChangedPaths(fields, current, patch);
+      // Computed before the guarded write, so "nothing moved" is one decision:
+      // a reorder to the order that is already stored is a no-op exactly like
+      // re-sending an unchanged title.
+      const collections = await prepareCollectionWrite(store, tx, id, patch);
+      const changedFields = [
+        ...changedPaths,
+        ...collections.fields,
+      ] as ContentChangedPath<TDefinition>[];
+
+      // A no-op is still a *successful* write from the caller's point of view,
+      // but it must not bump the version or leave a revision: an editor who
+      // pressed save twice has not created two versions of anything. The stale
+      // `expectedVersion` is deliberately not checked here - there is nothing
+      // to overwrite, so there is nothing to conflict about.
+      if (changedFields.length === 0) {
+        return {
+          changed: false,
+          changedFields,
+          operation: "update" as const,
+          previousSlug: slugOf(current),
+          restoredFromRevisionId: null,
+          revisionId: null,
+          row: toRow(current),
+          version: versionOf(current),
+        };
+      }
+
+      await assertContentFileReferences(c, definition, patch, tx, {
+        existing: async () => ({
+          ...projectRow(current),
+          ...(await store?.load(id, tx, galleryFieldNames)),
+        }),
+      });
+      assertNoContentSelfReference(definition, id, patch);
+      await assertContentThreadPlacement(
+        tx,
+        { columns, definition, table },
+        {
+          id,
+          values: patch,
+        },
+      );
+      await resolveContentContainerAssignment(tx, definition, patch);
+
+      // The version guard runs **first**, before a single junction or child
+      // row is touched. That ordering is the whole concurrency story: a writer
+      // holding a stale `expectedVersion` fails here and leaves the
+      // collections exactly as it found them, so there is no partial mutation
+      // to roll back and no window where one writer's categories sit under
+      // another writer's version.
+      const row = await guardedWrite(
+        tx,
+        id,
+        options.expectedVersion,
+        changedPaths.length > 0
+          ? changedPathsToColumns(fields, patch, changedPaths)
+          : {},
+      );
+      if (!row) return null;
+
+      if (collections.fields.length) await collections.apply();
+
+      const version = versionOf(row);
+      const revisionId = await capture(tx, {
+        actor: options.actor,
+        changedFields,
+        operation: "update",
+        row,
+        version,
+      });
+
+      // After the guarded write, so the reservation is only taken by the writer
+      // that actually won the version race - a loser throws above and leaves the
+      // history exactly as it found it.
+      const delivery = await applyDelivery(tx, {
+        after: row,
+        before: current,
+        itemId: id,
+      });
+
+      return {
+        changed: true,
+        changedFields,
+        ...(delivery === undefined ? {} : { delivery }),
+        operation: "update" as const,
+        ...publicStateOf(current, row),
+        previousSlug: slugOf(current),
+        restoredFromRevisionId: null,
+        revisionId,
+        row: toRow(row),
+        version,
+      };
+    });
+
   const runCollection = async (
     itemId: ContentId,
     field: string,
@@ -1007,18 +1042,18 @@ export const createContentEditorialService = <
     const write = assertWriteOptions(field, options);
 
     return await transact(write, async tx => {
-      if (!(await lockRow(tx, itemId))) return null;
+      const locked = await readOne(itemId, tx, { forUpdate: true });
+      if (!locked) return null;
 
       const current = await store?.load(itemId, tx, [field]);
       const value = current?.[field];
       const next = compute(Array.isArray(value) ? value : []);
 
-      return await editorial.update(
+      return await updateRecord(
         itemId as ContentIdOf<TDefinition>,
-        schemas.update.parse({
-          [field]: next,
-        }),
+        { [field]: next } as ContentUpdateInput<TDefinition>,
         { ...write, tx },
+        locked,
       );
     });
   };
@@ -1055,87 +1090,29 @@ export const createContentEditorialService = <
     },
   };
 
-  const { relations, repeatables } = contentCollectionKinds(
-    definition,
-    store?.fields ?? [],
-  );
-
-  const mutableRelations: Record<
-    string,
-    ContentEditorialRelationMethods<TDefinition>
-  > = {};
-  const mutableRepeatables: Record<
-    string,
-    ContentEditorialRepeatableMethods<TDefinition, never>
-  > = {};
-
-  for (const field of relations) {
-    const fieldValue = definition.fields[field];
-    mutableRelations[field] = buildContentRelationOperations({
-      api: collectionApi,
-      contentTypeId,
-      field,
-      strategy:
-        fieldValue.kind === "relation"
-          ? contentRelationStrategy(definition, fieldValue)
-          : "serial",
-    });
-  }
-  for (const field of repeatables) {
-    mutableRepeatables[field] = buildContentRepeatableOperations({
-      api: collectionApi,
-      contentTypeId,
-      field,
-    }) as unknown as ContentEditorialRepeatableMethods<TDefinition, never>;
-  }
+  const { relations: mutableRelations, repeatable: mutableRepeatables } =
+    buildContentCollections(definition, store?.fields ?? [], collectionApi);
 
   const editorial: ContentEditorialServiceBase<TDefinition> = {
     create: async (values, options) =>
       await transact(options, async tx => {
         const parsed = schemas.create.parse(values) as Record<string, unknown>;
 
-        // The same re-check the plain service runs: a file id in a payload is an
-        // assignment, and an upload that succeeded for one field proves nothing
-        // about another.
-        await assertContentFileReferences(c, definition, parsed, tx);
-        await resolveContentContainerAssignment(tx, definition, parsed);
-        await assertContentThreadPlacement(
+        const { itemId, row } = await insertContentRecord(
+          c,
           tx,
-          { columns, definition, table },
           {
-            id: null,
-            values: parsed,
+            columns,
+            definition,
+            fields,
+            idPrefixedSlug,
+            ownSelection,
+            store,
+            table,
+            withCreateSlugs,
           },
+          parsed,
         );
-
-        // An `idPrefix` slug needs the id before the row exists.
-        const reservedId = idPrefixedSlug
-          ? requireContentId(
-              definition.idStrategy,
-              await reserveContentId(tx, table),
-              contentTypeId,
-            )
-          : null;
-        const [row] = await tx
-          .insert(table)
-          .values({
-            ...toInsertColumns(
-              fields,
-              withCreateSlugs(parsed, { id: reservedId }),
-            ),
-            ...(reservedId === null ? {} : { id: reservedId }),
-          })
-          .returning(ownSelection());
-
-        // In the same transaction as the row: a create that committed its
-        // categories and rolled back its article would leave junction rows
-        // pointing at nothing.
-        const itemId = requireContentId(
-          definition.idStrategy,
-          row.id,
-          contentTypeId,
-        );
-        if (store?.enabled) await store.write(tx, itemId, parsed);
 
         const version = versionOf(row);
         const revisionId = await capture(tx, {
@@ -1285,7 +1262,9 @@ export const createContentEditorialService = <
         const revision = await revisions.findById(id, revisionId, tx);
         if (!revision) return null;
 
-        const current = await readOne(id, tx);
+        const current = await readOne(id, tx, {
+          forUpdate: store?.enabled === true,
+        });
         if (!current) return null;
 
         // Currently declared fields only. A field the content type has since
@@ -1361,10 +1340,10 @@ export const createContentEditorialService = <
         }
 
         const changedPaths = diffChangedPaths(fields, current, patch);
-        const changedCollections = (await store?.diff(tx, id, patch)) ?? [];
+        const collections = await prepareCollectionWrite(store, tx, id, patch);
         const changedFields = [
           ...changedPaths,
-          ...changedCollections,
+          ...collections.fields,
         ] as ContentChangedPath<TDefinition>[];
 
         if (changedFields.length === 0) {
@@ -1391,7 +1370,7 @@ export const createContentEditorialService = <
         );
         if (!row) return null;
 
-        if (changedCollections.length > 0) await store?.write(tx, id, patch);
+        if (collections.fields.length) await collections.apply();
 
         const version = versionOf(row);
         const newRevisionId = await capture(tx, {
@@ -1431,7 +1410,8 @@ export const createContentEditorialService = <
       mutableRelations as unknown as ContentEditorialServiceBase<TDefinition>["relations"],
 
     repeatable:
-      mutableRepeatables as ContentEditorialServiceBase<TDefinition>["repeatable"],
+      // Recover the per-field child types after building the dynamic map.
+      mutableRepeatables as unknown as ContentEditorialServiceBase<TDefinition>["repeatable"],
 
     revisions,
 
@@ -1447,117 +1427,7 @@ export const createContentEditorialService = <
       ),
 
     update: async (id, values, options) =>
-      await transact(options, async tx => {
-        // Parsed before the row is read, so an invalid payload never costs a
-        // query. Slugs are normalised before the diff, so re-sending the stored
-        // slug in a different case counts as no change.
-        const patch = withUpdateSlugs(schemas.update.parse(values), { id });
-
-        // Locked before the collections are read, so a collection mutation
-        // derives its next state from the committed one. The version guard below
-        // is still what decides the winner - the lock only makes the loser wait
-        // long enough to be told it lost, instead of overwriting from a state it
-        // read before the winner existed. Without collections the guarded `UPDATE`
-        // alone serialises the write, so there is nothing to lock for.
-        const current = await readOne(id, tx, {
-          forUpdate: store?.enabled === true,
-        });
-        if (!current) return null;
-
-        const changedPaths = diffChangedPaths(fields, current, patch);
-        // Computed before the guarded write, so "nothing moved" is one decision:
-        // a reorder to the order that is already stored is a no-op exactly like
-        // re-sending an unchanged title.
-        const changedCollections = (await store?.diff(tx, id, patch)) ?? [];
-        const changedFields = [
-          ...changedPaths,
-          ...changedCollections,
-        ] as ContentChangedPath<TDefinition>[];
-
-        // A no-op is still a *successful* write from the caller's point of view,
-        // but it must not bump the version or leave a revision: an editor who
-        // pressed save twice has not created two versions of anything. The stale
-        // `expectedVersion` is deliberately not checked here - there is nothing
-        // to overwrite, so there is nothing to conflict about.
-        if (changedFields.length === 0) {
-          return {
-            changed: false,
-            changedFields,
-            operation: "update" as const,
-            previousSlug: slugOf(current),
-            restoredFromRevisionId: null,
-            revisionId: null,
-            row: toRow(current),
-            version: versionOf(current),
-          };
-        }
-
-        await assertContentFileReferences(c, definition, patch, tx, {
-          existing: async () => ({
-            ...projectRow(current),
-            ...(await store?.load(id, tx, galleryFieldNames)),
-          }),
-        });
-        assertNoContentSelfReference(definition, id, patch);
-        await assertContentThreadPlacement(
-          tx,
-          { columns, definition, table },
-          {
-            id,
-            values: patch,
-          },
-        );
-        await resolveContentContainerAssignment(tx, definition, patch);
-
-        // The version guard runs **first**, before a single junction or child
-        // row is touched. That ordering is the whole concurrency story: a writer
-        // holding a stale `expectedVersion` fails here and leaves the
-        // collections exactly as it found them, so there is no partial mutation
-        // to roll back and no window where one writer's categories sit under
-        // another writer's version.
-        const row = await guardedWrite(
-          tx,
-          id,
-          options.expectedVersion,
-          changedPaths.length > 0
-            ? changedPathsToColumns(fields, patch, changedPaths)
-            : {},
-        );
-        if (!row) return null;
-
-        if (changedCollections.length > 0) await store?.write(tx, id, patch);
-
-        const version = versionOf(row);
-        const revisionId = await capture(tx, {
-          actor: options.actor,
-          changedFields,
-          operation: "update",
-          row,
-          version,
-        });
-
-        // After the guarded write, so the reservation is only taken by the writer
-        // that actually won the version race - a loser throws above and leaves the
-        // history exactly as it found it.
-        const delivery = await applyDelivery(tx, {
-          after: row,
-          before: current,
-          itemId: id,
-        });
-
-        return {
-          changed: true,
-          changedFields,
-          ...(delivery === undefined ? {} : { delivery }),
-          operation: "update" as const,
-          ...publicStateOf(current, row),
-          previousSlug: slugOf(current),
-          restoredFromRevisionId: null,
-          revisionId,
-          row: toRow(row),
-          version,
-        };
-      }),
+      await updateRecord(id, values, options),
   };
 
   const duplication: ContentEditorialDuplicationMethods<TDefinition> = {

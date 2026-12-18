@@ -15,6 +15,7 @@ import { createMemoryDb } from "@/tests/memory-db";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
 
 import { listRolesAdminRoute } from "./list.route";
+import { showRoleAdminRoute } from "./show.route";
 
 const ADMIN = { id: 1, roleId: 1 };
 
@@ -41,7 +42,7 @@ const roleRow = (id: number, root = false) => ({
   protected: false,
   root,
   totalMaxStorage: null,
-  updatedAt: new Date("2026-01-01T00:00:00Z"),
+  updatedAt: new Date("2026-03-01T00:00:00Z"),
 });
 
 const ROOT_ROLE = 1;
@@ -56,7 +57,19 @@ const seed = () =>
       core_roles,
       [roleRow(ROOT_ROLE, true), roleRow(MODERATOR_ROLE), roleRow(MEMBER_ROLE)],
     ],
-    [core_languages_words, []],
+    [
+      core_languages_words,
+      [
+        {
+          itemId: 3,
+          languageCode: "pl",
+          value: "Członkowie",
+          tableName: "core_roles",
+          pluginCode: "core",
+          variable: "name",
+        },
+      ],
+    ],
     [
       core_users,
       [
@@ -81,7 +94,10 @@ const seed = () =>
     [core_moderators_permissions, [{ id: 1, roleId: MODERATOR_ROLE }]],
   ]);
 
-const list = async (permissions: PermissionsStaffArgs[]) => {
+const requestRoles = async (
+  permissions: PermissionsStaffArgs[],
+  path: string,
+) => {
   const cache = createTestCache();
   await grantStaffPermissions(cache, { permissions, userId: ADMIN.id });
   const { db } = seed();
@@ -95,8 +111,29 @@ const list = async (permissions: PermissionsStaffArgs[]) => {
   });
   app.openapi(listRolesAdminRoute.route, listRolesAdminRoute.handler);
 
-  return await app.request("/list?orderBy=id&order=desc");
+  app.openapi(showRoleAdminRoute.route, showRoleAdminRoute.handler);
+  return await app.request(path);
 };
+const list = async (permissions: PermissionsStaffArgs[]) =>
+  requestRoles(permissions, "/list?orderBy=id&order=desc");
+
+describe("role detail", () => {
+  it("returns the same modification date and translated names as the list", async () => {
+    const permissions = [permission("roles", "can_view")];
+    const res = await requestRoles(permissions, "/3");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      id: 3,
+      name: [{ languageCode: "pl", name: "Członkowie" }],
+      updatedAt: "2026-03-01T00:00:00.000Z",
+    });
+  });
+  it("keeps the detail restricted to role readers", async () => {
+    expect(
+      (await requestRoles([permission("users", "can_view")], "/3")).status,
+    ).toBe(403);
+  });
+});
 
 interface ListedRole {
   grantsAdmin: boolean;

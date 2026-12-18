@@ -4,13 +4,6 @@ import type {
 } from "@simplewebauthn/server";
 import type { Context } from "hono";
 
-import {
-  generateAuthenticationOptions,
-  generateRegistrationOptions,
-  verifyAuthenticationResponse,
-  verifyRegistrationResponse,
-} from "@simplewebauthn/server";
-import { isoBase64URL } from "@simplewebauthn/server/helpers";
 import { getCookie } from "hono/cookie";
 
 import type { PasskeyErrorCode } from "@/modules/users/passkeys/passkeys.schema";
@@ -43,6 +36,13 @@ import { defaultPasskeyName, normalizePasskeyName } from "./passkey-names";
 import { drizzlePasskeyStore } from "./passkey-store";
 import { SessionModel } from "./session";
 import { SessionAdminModel } from "./session-admin";
+
+// Other API routes and SSR don't need WebAuthn's certificate handlers.
+const loadWebAuthn = async () =>
+  Promise.all([
+    import("@simplewebauthn/server"),
+    import("@simplewebauthn/server/helpers"),
+  ]);
 
 export const PASSKEY_CHALLENGE_TTL_MS = 5 * 60_000;
 
@@ -224,6 +224,8 @@ export class PasskeyModel {
     { userId = null }: { userId?: null | number } = {},
   ) {
     const { rpId } = this.enabledConfig();
+    const { generateAuthenticationOptions } =
+      await import("@simplewebauthn/server");
     const now = new Date();
 
     await this.store.deleteExpiredChallenges(now);
@@ -298,6 +300,8 @@ export class PasskeyModel {
   async registrationOptions(user: { email: string; id: number; name: string }) {
     const { rpId, rpName } = this.enabledConfig();
     await this.assertEnrollmentAllowed(user.id);
+    const [{ generateRegistrationOptions }, { isoBase64URL }] =
+      await loadWebAuthn();
     const store = this.store;
     const now = new Date();
 
@@ -381,6 +385,8 @@ export class PasskeyModel {
       throw denied;
     }
 
+    const [{ verifyAuthenticationResponse }, { isoBase64URL }] =
+      await loadWebAuthn();
     const verification = await verifyAuthenticationResponse({
       credential: {
         counter: passkey.counter,
@@ -435,6 +441,8 @@ export class PasskeyModel {
       throw new PasskeyError("invalid_challenge", 400);
     }
 
+    const [{ verifyRegistrationResponse }, { isoBase64URL }] =
+      await loadWebAuthn();
     const verification = await verifyRegistrationResponse({
       expectedChallenge: challenge.challenge,
       expectedOrigin: origins,

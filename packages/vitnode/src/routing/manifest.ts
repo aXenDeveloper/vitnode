@@ -9,6 +9,7 @@ import { routeMatchKey } from "@vitnode/api/routing/path";
 import { PLUGIN_ROUTE_ID_SEPARATOR } from "@vitnode/api/routing/types";
 
 import type { FlatPluginRoute } from "./flatten";
+import type { PluginRouteGraph } from "./graph";
 import type { PluginRouteLazyComponent } from "./tree";
 
 import { PluginRouteError } from "./errors";
@@ -94,9 +95,9 @@ const builtRoute = (pluginId: string, flat: FlatPluginRoute): PluginRoute => ({
  * Registration order affects nothing but which plugin an error message calls
  * "first".
  */
-export const compilePluginRouteTrees = (
+export const compilePluginRouteGraph = (
   sources: readonly PluginRouteSource[],
-): CompiledPluginRouteTrees => {
+): { graph: PluginRouteGraph; trees: CompiledPluginRouteTrees } => {
   const routes: PluginRoute[] = [];
   const components = new Map<string, PluginRouteLazyComponent>();
   const pendingComponents = new Map<string, React.FunctionComponent>();
@@ -177,14 +178,18 @@ export const compilePluginRouteTrees = (
 
   const manifest = routes.sort(comparePluginRoutes);
 
-  // Last, and for its exceptions rather than for its result: a set of routes
-  // whose hierarchy does not hold together is not a manifest, and the build has
-  // to stop here rather than in a browser. The tree itself is rebuilt from this
-  // list by whatever mounts it, with this same function.
-  buildPluginRouteGraph(manifest);
-
-  return { components, manifest, pendingComponents, searchValidators };
+  // Building the graph validates the hierarchy. Keep it for the router so
+  // mounting doesn't rebuild and revalidate every route at startup.
+  return {
+    graph: buildPluginRouteGraph(manifest),
+    trees: { components, manifest, pendingComponents, searchValidators },
+  };
 };
+
+/** The public result omits the graph's circular parent links. */
+export const compilePluginRouteTrees = (
+  sources: readonly PluginRouteSource[],
+): CompiledPluginRouteTrees => compilePluginRouteGraph(sources).trees;
 
 /** {@link compilePluginRouteTrees}, for a caller that only needs the data. */
 export const buildPluginRouteManifest = (

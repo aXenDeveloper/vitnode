@@ -1,4 +1,8 @@
-import { parse, prerelease, satisfies, valid, validRange } from "semver";
+import parse from "semver/functions/parse.js";
+import prerelease from "semver/functions/prerelease.js";
+import satisfies from "semver/functions/satisfies.js";
+import valid from "semver/functions/valid.js";
+import validRange from "semver/ranges/valid.js";
 import { z } from "zod";
 
 import { isHttpsUrl } from "./source-url";

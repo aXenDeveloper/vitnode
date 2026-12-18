@@ -1,9 +1,12 @@
 import { QueryClient } from "@tanstack/react-query";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { offenders, SRC_ROOT } from "@/tests/import-graph";
 
 import type { MiddlewareConfigState } from "../auth/middleware-config";
 
-import { buildConfig } from "../../vitnode.config";
+import { buildConfig, getVitNodeConfig } from "../../vitnode.config";
 import {
   DEFERRED_MIDDLEWARE_CONFIG,
   knownMiddlewareConfig,
@@ -103,3 +106,41 @@ describe("loadMainShell", () => {
     ).resolves.toBeUndefined();
   });
 });
+
+it("separates configured navigation keys across apps and locales", () => {
+  const config = getVitNodeConfig();
+  try {
+    buildConfig({
+      ...config,
+      navigation: { header: [{ href: "/", title: "site.first.home" }] },
+    });
+    expect(navigationIntlQueryOptions("en").queryKey).toContain("site.first");
+    expect(navigationIntlQueryOptions("pl").queryKey).toContain("pl");
+    buildConfig({
+      ...config,
+      navigation: { header: [{ href: "/", title: "site.second.home" }] },
+    });
+    const key = navigationIntlQueryOptions("pl").queryKey;
+    expect(key).toContain("site.second");
+    expect(key).not.toContain("site.first");
+  } finally {
+    buildConfig(config);
+  }
+});
+
+it.each(["header.tsx", "root-providers.tsx"])(
+  "%s keeps dialog surfaces out of the shared shell",
+  file => {
+    const entry = join(SRC_ROOT, "tanstack/layout", file);
+    expect(
+      offenders(
+        entry,
+        ["@base-ui/react/alert-dialog", "@base-ui/react/dialog"],
+        SRC_ROOT,
+        {
+          dynamic: false,
+        },
+      ),
+    ).toEqual([]);
+  },
+);

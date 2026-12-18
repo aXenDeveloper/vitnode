@@ -3,7 +3,9 @@ import type { Plugin, UserConfig } from "vite";
 
 import { fileURLToPath } from "node:url";
 
+import { configureWorkerAssets } from "./worker-assets";
 import { workerIconsNitroModule } from "./worker-icons";
+import { workerRedisNitroModule } from "./worker-redis";
 
 const WEBSOCKET_ROUTE = "/api/ws";
 const WEBSOCKET_ROUTE_MODULE = "@vitnode/core/ws/nitro-route";
@@ -60,7 +62,11 @@ const cloudflarePresetGuard: NitroModule = {
   name: "vitnode:cloudflare-preset-guard",
   setup: nitro => {
     const preset = nitro.options.preset;
-    if (CLOUDFLARE_PRESETS.has(preset) || INTERNAL_PRESETS.has(preset)) return;
+    if (INTERNAL_PRESETS.has(preset)) return;
+    if (CLOUDFLARE_PRESETS.has(preset)) {
+      configureWorkerAssets(nitro);
+      return;
+    }
 
     throw new Error(
       `[VitNode] vitnode({ webSocket: { transport: "cloudflare" } }) needs Nitro's "cloudflare-module" preset, but the build uses "${preset}". Set nitro({ preset: "cloudflare-module" }) or switch the transport back to true.`,
@@ -80,7 +86,11 @@ const withCloudflareRealtime = (): UserConfig => {
     };
   } = {
     nitro: {
-      modules: [cloudflarePresetGuard, workerIconsNitroModule],
+      modules: [
+        cloudflarePresetGuard,
+        workerIconsNitroModule,
+        workerRedisNitroModule,
+      ],
       // Global, so it wraps every request in a Cloudflare scope; it answers
       // `/api/ws` upgrades itself by handing them to the hub. Nitro's own
       // WebSocket support stays off: one adapter per upgrade.

@@ -8,11 +8,7 @@ import type { AdminScreenContext } from "../screen";
 import { adminIdentityOf } from "../identity";
 import { requireAdminPermission } from "../screen";
 
-export const ADMIN_REACTIONS_NAMESPACES = [
-  "admin.reactions",
-  "core.global",
-  "core.reactions",
-] as const;
+export { ADMIN_REACTIONS_NAMESPACES } from "../namespaces";
 
 export interface AdminReactionsRouteData {
   description: string;

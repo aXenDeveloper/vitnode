@@ -35,6 +35,7 @@ const fetchBlogPost = async ({
   locale: string;
   slug: string;
 }) => {
+  const encodedSlug = encodeURIComponent(slug);
   const [resolution, detail] = await Promise.all([
     fetcher({
       plugin: manifest.id,
@@ -42,7 +43,7 @@ const fetchBlogPost = async ({
       module: "content/blog",
       path: "/delivery/resolve/{slug}",
       args: {
-        params: { slug: encodeURIComponent(slug) },
+        params: { slug: encodedSlug },
         query: { locale },
       },
     }),
@@ -52,7 +53,7 @@ const fetchBlogPost = async ({
       module: "content/blog",
       path: "/{slug}",
       args: {
-        params: { slug: encodeURIComponent(slug) },
+        params: { slug: encodedSlug },
         query: { locale },
       },
     }),

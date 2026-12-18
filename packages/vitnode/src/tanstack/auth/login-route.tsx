@@ -2,12 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { middlewareConfigQueryOptions } from "./middleware-config";
 
-export const LOGIN_NAMESPACES = [
-  "core.global",
-  "core.auth.sign_in",
-  "core.auth.sso",
-  "core.auth.reset_password",
-] as const;
+export { LOGIN_NAMESPACES } from "./namespaces";
 
 /** The narrowest slice of a route's context these loaders read. */
 export interface AuthLoaderContext {

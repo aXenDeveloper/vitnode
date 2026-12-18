@@ -38,10 +38,7 @@ import { adminIdentityOf } from "../identity";
 import { requireAdminPermission } from "../screen";
 import { adminStaffCatalogQuery, adminStaffEntryQuery } from "./query";
 
-export const ADMIN_STAFF_EDIT_NAMESPACES = [
-  "admin.staff",
-  "core.global",
-] as const;
+export { ADMIN_STAFF_EDIT_NAMESPACES } from "../namespaces";
 
 export const loadStaffPermissionLabels = async ({
   keys,

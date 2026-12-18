@@ -6,7 +6,6 @@ import { HOME_DESCRIPTION, HOME_TITLE, homeOgImage } from '@/site/home/metadata'
 import { vitNodeConfig } from '@/vitnode.config'
 
 import type { MessagesContext } from './messages'
-import type { ScreenKey } from './screens'
 
 import {
   AUTHOR_NAME,
@@ -16,7 +15,7 @@ import {
   SITE_ORIGIN,
 } from './links'
 import { loadSiteTranslator } from './messages'
-import { SCREEN_SIZE, SCREENS } from './screens'
+import { SCREEN_SIZE, SOCIAL_IMAGES } from './social-images'
 
 const BRAND_BLUE = '#3261bf'
 
@@ -30,7 +29,7 @@ export interface MarketingPageMeta {
   breadcrumbs?: readonly string[]
   description: string
   /** Use the Coast illustration, a light app screenshot or, by default, a generated card. */
-  ogImage?: 'coast' | ScreenKey
+  ogImage?: 'coast' | keyof typeof SOCIAL_IMAGES
   path: string
   title: string
 }
@@ -200,7 +199,7 @@ const marketingImage = (
     ...SCREEN_SIZE,
     alt,
     type: 'image/webp',
-    url: SCREENS[image].light.large,
+    url: SOCIAL_IMAGES[image],
   }
 }
 

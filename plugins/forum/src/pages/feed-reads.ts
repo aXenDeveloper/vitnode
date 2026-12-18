@@ -40,22 +40,22 @@ export const useFeedReads = (pages: FeedTopic[][]) => {
   const userId = session.data?.user?.id ?? null;
   // Empty pages (no revealed topics yet, an empty forum) would all share one
   // query key, and they have nothing to ask about.
-  const filled = pages.filter(topics => topics.length > 0);
+  const filled =
+    userId === null ? [] : pages.filter(topics => topics.length > 0);
   const results = useQueries({
-    queries: filled.map(topics => ({
-      ...topicReadsQueryOptions(
+    queries: filled.map(topics =>
+      topicReadsQueryOptions(
         userId ?? 0,
         topics.map(topic => topic.id),
       ),
-      enabled: userId !== null,
-    })),
+    ),
   });
 
   const states = new Map<number, TopicReadState>();
   filled.forEach((topics, index) => {
     const counts = results[index]?.data;
     for (const topic of topics) {
-      if (userId === null || !counts) {
+      if (!counts) {
         states.set(topic.id, { kind: "unknown" });
         continue;
       }

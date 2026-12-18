@@ -11,10 +11,7 @@ import { adminFilesQuery } from "./query";
  * nothing a route owns.
  */
 
-export const ADMIN_FILES_NAMESPACES = [
-  "admin.system.files",
-  "core.global",
-] as const;
+export { ADMIN_FILES_NAMESPACES } from "../namespaces";
 
 /** What {@link loadAdminFilesRoute} returns, and therefore what `head` receives. */
 export interface AdminFilesRouteData {

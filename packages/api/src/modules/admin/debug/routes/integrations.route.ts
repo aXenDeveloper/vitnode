@@ -1,4 +1,4 @@
-import { inArray, sql } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
@@ -9,6 +9,8 @@ import { INSECURE_DEFAULT_CRON_SECRET } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { loadCronHealth } from "@/modules/cron/lib/load-cron-health";
 import { isRealtimePubSubEnabled, isWebSocketEnabled } from "@/ws/registry";
+
+import { activeQueueCounts } from "../../status-counts";
 
 export const integrationsDebugAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.system.canView,
@@ -114,23 +116,15 @@ export const integrationsDebugAdminRoute = buildRoute({
   handler: async c => {
     const core = c.get("core");
     const captcha = core.captcha;
-    const redis = await cacheStore(c).status();
-
-    const queueGrouped = await c
-      .get("db")
-      .select({
-        status: core_queue.status,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(core_queue)
-      .where(inArray(core_queue.status, ["pending", "processing"]))
-      .groupBy(core_queue.status);
-    const queuePending =
-      queueGrouped.find(row => row.status === "pending")?.count ?? 0;
-    const queueProcessing =
-      queueGrouped.find(row => row.status === "processing")?.count ?? 0;
-
-    const cronHealth = await loadCronHealth(c.get("db"));
+    const db = c.get("db");
+    const [redis, [counts], cronHealth] = await Promise.all([
+      cacheStore(c).status(),
+      db
+        .select(activeQueueCounts)
+        .from(core_queue)
+        .where(inArray(core_queue.status, ["pending", "processing"])),
+      loadCronHealth(db),
+    ]);
     const cronActive = core.hasCronAdapter;
     const previewContentTypes = core.contentTypes.filter(
       entry => entry.definition.editorial.preview.enabled,
@@ -177,8 +171,7 @@ export const integrationsDebugAdminRoute = buildRoute({
         queue: {
           active: queueStatus.active,
           cronStale: queueStatus.cronStale,
-          pending: queuePending,
-          processing: queueProcessing,
+          ...counts,
           tasks: core.queue.length,
         },
         redis: {

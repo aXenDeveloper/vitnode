@@ -1,7 +1,6 @@
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
 import { Avatar } from "@vitnode/core/components/avatar";
-import { DateFormat } from "@vitnode/core/components/date-format";
 import {
   BreadcrumbItem,
   BreadcrumbLink,
@@ -195,8 +194,4 @@ export const PersonName = ({ person }: { person: ForumPerson }) => {
   );
 };
 
-export const TimeAgo = ({ date }: { date: string }) => (
-  <time dateTime={new Date(date).toISOString()}>
-    <DateFormat date={date} />
-  </time>
-);
+export { DateFormat as TimeAgo } from "@vitnode/core/components/date-format";

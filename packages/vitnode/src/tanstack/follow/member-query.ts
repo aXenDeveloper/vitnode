@@ -4,7 +4,8 @@ import { MEMBER_FOLLOW_CONTEXT_TYPE } from "@vitnode/api/lib/member-follows/limi
 
 import { PROFILE_QUERY_ROOT } from "@/views/profile/profile-query";
 
-import { CONTENT_FOLLOW_QUERY_ROOT } from "./query";
+import { fetcher } from "../fetcher";
+import { CONTENT_FOLLOW_QUERY_ROOT, type ContentFollowConfig } from "./query";
 
 /** The query-key type of the members a member follows. */
 export const MEMBER_FOLLOWING_LIST_TYPE = `${MEMBER_FOLLOW_CONTEXT_TYPE}.following`;
@@ -45,3 +46,45 @@ export const refreshMemberFollows = async (
     queryClient.invalidateQueries({ queryKey: PROFILE_QUERY_ROOT }),
   ]);
 };
+
+/**
+ * The follow routes of one member, in the shape `ContentFollowButton` takes:
+ * `GET`, `PUT` and `DELETE /users/{userId}/follow` and
+ * `GET /users/{userId}/followers` of `@vitnode/core`. Universal.
+ */
+export const memberFollowConfig = (userId: number): ContentFollowConfig => ({
+  contentTypeId: MEMBER_FOLLOW_CONTEXT_TYPE,
+  followers: async ({ cursor }) =>
+    await fetcher({
+      plugin: "@vitnode/core",
+      method: "get",
+      module: "users",
+      path: "/{userId}/followers",
+      args: { params: { userId }, query: { cursor } },
+    }),
+  id: userId,
+  read: async () =>
+    await fetcher({
+      plugin: "@vitnode/core",
+      method: "get",
+      module: "users",
+      path: "/{userId}/follow",
+      args: { params: { userId } },
+    }),
+  save: async body =>
+    await fetcher({
+      plugin: "@vitnode/core",
+      method: "put",
+      module: "users",
+      path: "/{userId}/follow",
+      args: { params: { userId }, body },
+    }),
+  unfollow: async () =>
+    await fetcher({
+      plugin: "@vitnode/core",
+      method: "delete",
+      module: "users",
+      path: "/{userId}/follow",
+      args: { params: { userId } },
+    }),
+});

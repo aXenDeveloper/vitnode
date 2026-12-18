@@ -16,26 +16,13 @@ import { getConfig } from "./get-config.js";
 import {
   findI18nSourceFile,
   listAppLocaleFiles,
+  matchingBracket,
   noConfigError,
   resolveField,
 } from "./i18n-shared.js";
 
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** Index of the `]` that closes the array whose `[` sits at `openIndex`. */
-const matchingBracket = (source: string, openIndex: number): number => {
-  let depth = 0;
-  for (let i = openIndex; i < source.length; i += 1) {
-    if (source[i] === "[") depth += 1;
-    else if (source[i] === "]") {
-      depth -= 1;
-      if (depth === 0) return i;
-    }
-  }
-
-  return -1;
-};
 
 export const removeLocaleFromConfig = (
   source: string,
@@ -138,8 +125,9 @@ export const i18nDelete = async ({
 
   // Show exactly what goes before anything does - deleting is not easily
   // undone.
+  const selectedFiles = appFiles.filter(file => file.locale === code);
   ui.section(`About to remove ${headingFor(code)}`);
-  for (const file of appFiles.filter(f => f.locale === code)) {
+  for (const file of selectedFiles) {
     ui.note(`delete  ${relative(appDir, file.path)}`);
   }
   if (sourceFile) ui.note(`update  ${relative(appDir, sourceFile)}`);
@@ -172,7 +160,7 @@ export const i18nDelete = async ({
       }
     }
   };
-  for (const file of appFiles.filter(f => f.locale === code)) {
+  for (const file of selectedFiles) {
     unlinkSync(file.path);
     ui.line(colors.success(`  deleted  ${relative(appDir, file.path)}`));
     pruneEmptyDirs(dirname(file.path));

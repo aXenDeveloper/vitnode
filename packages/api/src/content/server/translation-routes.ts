@@ -19,12 +19,7 @@ import {
   zodContentTranslationConflict,
   zodContentUnprocessable,
 } from "../conflicts";
-import {
-  CONTENT_ACTOR_TYPES,
-  CONTENT_LOCALE_MAX_LENGTH,
-  CONTENT_PERMISSIONS,
-  CONTENT_TRANSLATION_REVISION_OPERATIONS,
-} from "../const";
+import { CONTENT_LOCALE_MAX_LENGTH, CONTENT_PERMISSIONS } from "../const";
 import {
   contentAdminStaffPermission,
   type ContentPermission,
@@ -41,7 +36,12 @@ import {
 import { resolveContentTranslationPreviewSlug } from "./preview-target";
 import { createContentPreviewToken } from "./preview-token";
 import { contentPublicLocaleStates } from "./public-locales";
-import { CONTENT_REVISIONS_MAX_PAGE_SIZE } from "./revisions-model";
+import {
+  revisionIdentifier,
+  revisionQuery,
+  translationRevisionDetailSchema,
+  translationRevisionPage,
+} from "./revision-params";
 import {
   contentIdentifier,
   jsonBody,
@@ -482,50 +482,10 @@ export const buildContentTranslationRoutes = <
   // History: only with `editorial`.
   // -------------------------------------------------------------------------
 
-  const zodTranslationRevisionMeta = z.object({
-    actorName: z.string().nullable(),
-    actorRoleColor: z.string().nullable(),
-    actorRolePrefix: z.string().nullable(),
-    actorType: z.enum(CONTENT_ACTOR_TYPES),
-    actorUserId: z.number().nullable(),
-    changedFields: z.array(z.string()),
-    createdAt: z.union([z.date(), z.string()]),
-    id: z.number(),
-    operation: z.enum(CONTENT_TRANSLATION_REVISION_OPERATIONS),
-    restoredFromRevisionId: z.number().nullable(),
-    version: z.number(),
-  });
-
-  // `.loose()` for the same reason the shared revision detail is loose: a snapshot
-  // is data this content type wrote, and its shape moves with the content type.
-  const zodTranslationRevisionDetail = zodTranslationRevisionMeta.extend({
-    locale: z.string(),
-    snapshot: z.object({}).loose(),
-  });
-
   const revisionParams = z.object({
     id: model.schemas.params.shape.id,
     locale: z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH),
     revisionId: z.coerce.number(),
-  });
-
-  const revisionIdentifier = (c: Context): number => {
-    const value = Number(c.req.param("revisionId"));
-    if (!Number.isInteger(value) || value <= 0) {
-      throw new HTTPException(400, { message: "Invalid revision identifier." });
-    }
-
-    return value;
-  };
-
-  const revisionQuery = z.object({
-    cursor: z.coerce.number().int().positive().optional(),
-    first: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(CONTENT_REVISIONS_MAX_PAGE_SIZE)
-      .optional(),
   });
 
   const revisionList = buildRoute({
@@ -538,13 +498,7 @@ export const buildContentTranslationRoutes = <
       request: { params: translationSchemas.params, query: revisionQuery },
       responses: {
         200: jsonResponse(
-          z.object({
-            edges: z.array(zodTranslationRevisionMeta),
-            pageInfo: z.object({
-              endCursor: z.number().nullable(),
-              hasNextPage: z.boolean(),
-            }),
-          }),
+          translationRevisionPage,
           "Revisions of this locale, newest first",
         ),
         400: invalidIdentifier,
@@ -584,7 +538,7 @@ export const buildContentTranslationRoutes = <
       description: `One revision of a ${name} translation`,
       request: { params: revisionParams },
       responses: {
-        200: jsonResponse(zodTranslationRevisionDetail, "Revision found"),
+        200: jsonResponse(translationRevisionDetailSchema, "Revision found"),
         400: invalidIdentifier,
         404: { description: "Revision not found" },
       },

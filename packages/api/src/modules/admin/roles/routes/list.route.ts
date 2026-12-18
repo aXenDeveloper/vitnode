@@ -8,8 +8,7 @@ import { core_moderators_permissions } from "@/database/moderators";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
 import { containsLikePattern } from "@/lib/api/like-pattern";
-import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
-import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
+import { resolveRoleNames } from "@/lib/resolve-role-names";
 import {
   withPagination,
   zodPaginationPageInfo,
@@ -18,50 +17,11 @@ import {
 
 import { assertCanListRoles } from "../lib/assert-can-list-roles";
 import { withRolesAdminListFields } from "../lib/list-mapping";
+import { roleAdminColumns, roleAdminSchema } from "../lib/role-read";
 
 const rolesAdminListSchema = z.object({
   edges: z.array(
-    z.object({
-      id: z.number(),
-      // Every translation of the role name - resolved to the active locale on
-      // the frontend (see the `RoleFormat` component).
-      name: z.array(
-        z.object({
-          name: z.string(),
-          languageCode: z.string(),
-        }),
-      ),
-      color: z.string().nullable(),
-      prefix: z.string().nullable(),
-      protected: z.boolean(),
-      default: z.boolean(),
-      root: z.boolean(),
-      guest: z.boolean(),
-      allowUploadFiles: z.boolean(),
-      totalMaxStorage: z.number().nullable(),
-      maxStorageForSubmit: z.number().nullable(),
-      editorUploadKinds: z.array(z.enum(EDITOR_UPLOAD_KINDS)),
-      allowUploadAvatar: z.boolean(),
-      allowEditPersonalInfo: z.boolean(),
-      allowDeleteAccount: z.boolean(),
-      allowBrowseAnonymously: z.boolean(),
-      forceBrowseAnonymously: z.boolean(),
-      allowEditOwnContent: z.boolean(),
-      editOwnContentMinutes: z.number().nullable(),
-      allowDeleteOwnContent: z.boolean(),
-      allowHideOwnContent: z.boolean(),
-      allowCloseOwnContent: z.boolean(),
-      allowMentions: z.boolean(),
-      maxMentionsPerItem: z.number().nullable(),
-      maxFollowing: z.number().nullable(),
-      newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES),
-      bypassWordFilter: z.boolean(),
-      requireMfa: z.boolean(),
-      maxAvatarSize: z.number(),
-      allowUploadCover: z.boolean(),
-      maxCoverSize: z.number(),
-      createdAt: z.date(),
-      updatedAt: z.date(),
+    roleAdminSchema.extend({
       usersCount: z.number(),
       grantsAdmin: z.boolean(),
     }),
@@ -133,38 +93,7 @@ export const listRolesAdminRoute = buildRoute({
           .get("db")
           .select({
             ...cursorSelection,
-            id: core_roles.id,
-            color: core_roles.color,
-            prefix: core_roles.prefix,
-            protected: core_roles.protected,
-            default: core_roles.default,
-            root: core_roles.root,
-            guest: core_roles.guest,
-            allowUploadFiles: core_roles.allowUploadFiles,
-            totalMaxStorage: core_roles.totalMaxStorage,
-            maxStorageForSubmit: core_roles.maxStorageForSubmit,
-            editorUploadKinds: core_roles.editorUploadKinds,
-            allowUploadAvatar: core_roles.allowUploadAvatar,
-            allowEditPersonalInfo: core_roles.allowEditPersonalInfo,
-            allowDeleteAccount: core_roles.allowDeleteAccount,
-            allowBrowseAnonymously: core_roles.allowBrowseAnonymously,
-            forceBrowseAnonymously: core_roles.forceBrowseAnonymously,
-            allowEditOwnContent: core_roles.allowEditOwnContent,
-            editOwnContentMinutes: core_roles.editOwnContentMinutes,
-            allowDeleteOwnContent: core_roles.allowDeleteOwnContent,
-            allowHideOwnContent: core_roles.allowHideOwnContent,
-            allowCloseOwnContent: core_roles.allowCloseOwnContent,
-            allowMentions: core_roles.allowMentions,
-            maxMentionsPerItem: core_roles.maxMentionsPerItem,
-            maxFollowing: core_roles.maxFollowing,
-            newMemberLinks: core_roles.newMemberLinks,
-            bypassWordFilter: core_roles.bypassWordFilter,
-            requireMfa: core_roles.requireMfa,
-            maxAvatarSize: core_roles.maxAvatarSize,
-            allowUploadCover: core_roles.allowUploadCover,
-            maxCoverSize: core_roles.maxCoverSize,
-            createdAt: core_roles.createdAt,
-            updatedAt: core_roles.updatedAt,
+            ...roleAdminColumns,
           })
           .from(core_roles)
           .where(where)
@@ -182,6 +111,7 @@ export const listRolesAdminRoute = buildRoute({
     });
 
     const roleIds = data.edges.map(role => role.id);
+    if (!roleIds.length) return c.json({ pageInfo: data.pageInfo, edges: [] });
     const db = c.get("db");
     const [
       names,
@@ -189,58 +119,42 @@ export const listRolesAdminRoute = buildRoute({
       secondaryCounts,
       adminEntryRoles,
       moderatorEntryRoles,
-    ] = roleIds.length
-      ? await Promise.all([
-          db
-            .select({
-              itemId: core_languages_words.itemId,
-              languageCode: core_languages_words.languageCode,
-              value: core_languages_words.value,
-            })
-            .from(core_languages_words)
-            .where(
-              and(
-                eq(core_languages_words.tableName, "core_roles"),
-                eq(core_languages_words.variable, "name"),
-                eq(core_languages_words.pluginCode, "core"),
-                inArray(core_languages_words.itemId, roleIds),
-              ),
-            ),
-          db
-            .select({
-              roleId: core_users.roleId,
-              total: count(),
-            })
-            .from(core_users)
-            .where(inArray(core_users.roleId, roleIds))
-            .groupBy(core_users.roleId),
-          db
-            .select({
-              roleId: core_users_secondary_roles.roleId,
-              total: count(),
-            })
-            .from(core_users_secondary_roles)
-            .innerJoin(
-              core_users,
-              eq(core_users.id, core_users_secondary_roles.userId),
-            )
-            .where(
-              and(
-                inArray(core_users_secondary_roles.roleId, roleIds),
-                ne(core_users.roleId, core_users_secondary_roles.roleId),
-              ),
-            )
-            .groupBy(core_users_secondary_roles.roleId),
-          db
-            .selectDistinct({ roleId: core_admin_permissions.roleId })
-            .from(core_admin_permissions)
-            .where(inArray(core_admin_permissions.roleId, roleIds)),
-          db
-            .selectDistinct({ roleId: core_moderators_permissions.roleId })
-            .from(core_moderators_permissions)
-            .where(inArray(core_moderators_permissions.roleId, roleIds)),
-        ])
-      : [[], [], [], [], []];
+    ] = await Promise.all([
+      resolveRoleNames(c, roleIds),
+      db
+        .select({
+          roleId: core_users.roleId,
+          total: count(),
+        })
+        .from(core_users)
+        .where(inArray(core_users.roleId, roleIds))
+        .groupBy(core_users.roleId),
+      db
+        .select({
+          roleId: core_users_secondary_roles.roleId,
+          total: count(),
+        })
+        .from(core_users_secondary_roles)
+        .innerJoin(
+          core_users,
+          eq(core_users.id, core_users_secondary_roles.userId),
+        )
+        .where(
+          and(
+            inArray(core_users_secondary_roles.roleId, roleIds),
+            ne(core_users.roleId, core_users_secondary_roles.roleId),
+          ),
+        )
+        .groupBy(core_users_secondary_roles.roleId),
+      db
+        .selectDistinct({ roleId: core_admin_permissions.roleId })
+        .from(core_admin_permissions)
+        .where(inArray(core_admin_permissions.roleId, roleIds)),
+      db
+        .selectDistinct({ roleId: core_moderators_permissions.roleId })
+        .from(core_moderators_permissions)
+        .where(inArray(core_moderators_permissions.roleId, roleIds)),
+    ]);
     const adminRoleIds = new Set<null | number>([
       ...data.edges.filter(role => role.root).map(role => role.id),
       ...adminEntryRoles.map(row => row.roleId),

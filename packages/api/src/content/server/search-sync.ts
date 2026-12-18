@@ -180,52 +180,21 @@ export const syncContentSearch = async (
       : null;
   const action = decided === "upsert" && !document ? "delete" : decided;
 
-  try {
-    if (document) {
-      await c.get("search").index(document);
-    } else {
-      await c.get("search").delete(definition.id, itemId);
-    }
-
-    await syncContentSearchDependents(c, definition, {
-      documentId,
-      input,
-      itemId,
-    });
-
-    return { action, documentId };
-  } catch (err) {
-    const error = err instanceof Error ? err : new Error(String(err));
-
-    // `c.get("log")` takes a string, so the context goes in as JSON behind a
-    // greppable prefix. The logger middleware adds the plugin id, path, method,
-    // user and timestamp on its way into `core_logs`.
-    const message = `[content-search] ${JSON.stringify({
-      action,
-      contentTypeId: definition.id,
-      documentId,
-      error: error.message,
-      itemId,
-      itemType: definition.id,
-      operation: input.operation,
-      pluginId: input.pluginId,
-    })}`;
-
-    // The logger writes to the database, so it can fail for the same reason the
-    // search engine just did. Both are best effort *after* a committed write, and
-    // neither may turn it into a failed request - so the fallback is the console,
-    // and the outcome keeps the original search error rather than this one.
-    try {
-      await c.get("log").error(message);
-    } catch {
-      // oxlint-disable-next-line no-console
-      console.error(
-        `[VitNode] Failed to log content search failure: ${message}`,
-      );
-    }
-
-    return { action, documentId, error };
-  }
+  return await write(c, definition, {
+    action,
+    documentId,
+    input,
+    itemId,
+    run: async () => {
+      if (document) await c.get("search").index(document);
+      else await c.get("search").delete(definition.id, itemId);
+      await syncContentSearchDependents(c, definition, {
+        documentId,
+        input,
+        itemId,
+      });
+    },
+  });
 };
 
 const CONTENT_SEARCH_DEPENDENT_PAGE_SIZE = 200;
@@ -529,6 +498,7 @@ const readTranslations = async (
   c: Context,
   model: AnyContentModel,
   itemId: ContentId,
+  languageId?: number,
 ): Promise<TranslationRecord[]> => {
   const columns: null | Record<string, PgColumn> = model.translationColumns;
   const table: null | PgTable = model.translationTable;
@@ -554,7 +524,14 @@ const readTranslations = async (
       ),
     })
     .from(table)
-    .where(eq(columns.itemId, itemId));
+    .where(
+      and(
+        eq(columns.itemId, itemId),
+        languageId === undefined
+          ? undefined
+          : eq(columns.languageId, languageId),
+      ),
+    );
 
   return rows.map(row => ({
     languageId: row.languageId as number,
@@ -647,8 +624,16 @@ export const syncContentLocalizedSearch = async (
     languages.map(language => [language.id, language.locale]),
   );
 
-  const translations = await readTranslations(c, model, itemId);
   const wanted = input.locale?.trim().toLowerCase();
+  const languageId =
+    wanted === undefined
+      ? undefined
+      : languages.find(language => language.locale.toLowerCase() === wanted)
+          ?.id;
+  const translations =
+    wanted !== undefined && languageId === undefined
+      ? []
+      : await readTranslations(c, model, itemId, languageId);
 
   const planned = translations.flatMap(translation => {
     const locale = localeOf.get(translation.languageId);

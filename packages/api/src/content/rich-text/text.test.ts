@@ -4,7 +4,7 @@ import type { RichTextDocument, RichTextNode } from "./document";
 
 import { sanitizeRichTextHref } from "./elements";
 import { richTextToHtml } from "./html";
-import { richTextToPlainText } from "./plain-text";
+import { richTextPreview, richTextToPlainText } from "./plain-text";
 
 const text = (value: string, marks?: RichTextNode["marks"]): RichTextNode =>
   marks ? { marks, text: value, type: "text" } : { text: value, type: "text" };
@@ -209,5 +209,37 @@ describe("sanitizeRichTextHref", () => {
     "",
   ])("refuses %j", href => {
     expect(sanitizeRichTextHref(href)).toBeNull();
+  });
+});
+
+describe("richTextPreview", () => {
+  it("preserves inline runs, whitespace boundaries and mixed blocks at every cutoff", () => {
+    for (const value of [
+      doc(
+        p(),
+        p(text("  one"), text("two "), { type: "hardBreak" }, text("three")),
+        p(text("  four  ")),
+      ),
+      doc(text("one"), text("two"), p(text("three"))),
+      doc(
+        { type: "tableRow", content: [p(text("A")), p(text("B"))] },
+        p({ type: "emoji", attrs: { emoji: "😀" } }),
+      ),
+    ]) {
+      const expected = richTextToPlainText(value).replace(/\s+/g, " ");
+      for (let limit = 0; limit <= expected.length + 1; limit++) {
+        expect(richTextPreview(value, limit)).toBe(expected.slice(0, limit));
+      }
+    }
+  });
+
+  it("avoids reading later block content after filling the prefix", () => {
+    const later = {
+      type: "paragraph",
+      get content(): RichTextNode[] {
+        throw new Error("unnecessary read");
+      },
+    };
+    expect(richTextPreview(doc(p(text("first")), later), 5)).toBe("first");
   });
 });

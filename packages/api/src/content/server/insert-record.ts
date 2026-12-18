@@ -1,0 +1,81 @@
+import type {
+  PgColumn,
+  PgTableWithColumns,
+  TableConfig,
+} from "drizzle-orm/pg-core";
+import type { Context } from "hono";
+
+import type { AnyContentTypeDefinition, ContentFieldMap } from "../types";
+import type { ContentAdvancedStore } from "./advanced-store";
+import type { ContentDatabase } from "./service";
+import type { ContentSlugNormalizer } from "./slugs";
+
+import { resolveContentContainerAssignment } from "../containers/server/assignment";
+import { requireContentId } from "../ids";
+import { assertContentFileReferences } from "./files";
+import { toInsertColumns } from "./query";
+import { reserveContentId } from "./slugs";
+import { assertContentThreadPlacement } from "./thread";
+
+// Both services pass only schema-validated values. File assignment still
+// needs checking here because an upload may belong to another field.
+export const insertContentRecord = async (
+  c: Context,
+  tx: ContentDatabase,
+  {
+    columns,
+    definition,
+    fields,
+    idPrefixedSlug,
+    ownSelection,
+    store,
+    table,
+    withCreateSlugs,
+  }: {
+    columns: Record<string, PgColumn>;
+    definition: AnyContentTypeDefinition;
+    fields: ContentFieldMap;
+    idPrefixedSlug: boolean;
+    ownSelection: () => Record<string, PgColumn>;
+    store: ContentAdvancedStore | undefined;
+    table: PgTableWithColumns<TableConfig>;
+    withCreateSlugs: ContentSlugNormalizer["withCreateSlugs"];
+  },
+  parsed: Record<string, unknown>,
+) => {
+  const contentTypeId = definition.id;
+  await assertContentFileReferences(c, definition, parsed, tx);
+  await resolveContentContainerAssignment(tx, definition, parsed);
+  await assertContentThreadPlacement(
+    tx,
+    { columns, definition, table },
+    {
+      id: null,
+      values: parsed,
+    },
+  );
+
+  // An `idPrefix` slug needs the id before the row exists.
+  const reservedId = idPrefixedSlug
+    ? requireContentId(
+        definition.idStrategy,
+        await reserveContentId(tx, table),
+        contentTypeId,
+      )
+    : null;
+  const [row] = await tx
+    .insert(table)
+    .values({
+      ...toInsertColumns(fields, withCreateSlugs(parsed, { id: reservedId })),
+      ...(reservedId === null ? {} : { id: reservedId }),
+    })
+    .returning(ownSelection());
+
+  // In the same transaction as the row it belongs to: a create that
+  // committed its categories and rolled back its article would leave
+  // junction rows pointing at nothing.
+  const itemId = requireContentId(definition.idStrategy, row.id, contentTypeId);
+  if (store?.enabled) await store.write(tx, itemId, parsed);
+
+  return { itemId, row };
+};

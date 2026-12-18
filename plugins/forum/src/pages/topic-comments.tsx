@@ -1,9 +1,5 @@
 import { RichTextContent } from "@vitnode/core/components/rich-text";
-import {
-  contentTarget,
-  zodContentPublicPerson,
-  zodRichTextDocument,
-} from "@vitnode/core/content";
+import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
 import {
   autoTranslateItem,
   AutoTranslateNote,
@@ -17,19 +13,17 @@ import {
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { z } from "zod";
 
-import { commentContentType, FORUM_COMMENT_MAX_DEPTH } from "@/content/comment";
+import { commentRef, FORUM_COMMENT_MAX_DEPTH } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
+import { zodPerson, zodRelationId } from "./forum-data";
 import { topicHref } from "./forum-links";
 import { forumQueryKeys, invalidateForumCounts } from "./forum-queries";
 
-/** A to-one relation as the public API projects it: `{ id }`, read as the bare id. */
-export const zodRelationId = z
-  .object({ id: z.number() })
-  .transform(relation => relation.id);
+export { zodRelationId };
 
 const zodTopicComment = z.object({
-  author: zodContentPublicPerson.nullable().catch(null),
+  author: zodPerson,
   body: zodRichTextDocument,
   createdAt: z.string(),
   id: z.number(),
@@ -43,13 +37,13 @@ const zodTopicComment = z.object({
 type TopicComment = z.infer<typeof zodTopicComment>;
 
 export const topicCommentAutoTranslateItem = (comment: TopicComment) =>
-  autoTranslateItem(commentContentType.id, comment.id, {
+  autoTranslateItem(commentRef.id, comment.id, {
     body: comment.body,
   });
 
 const TranslatedCommentBody = ({ comment }: { comment: TopicComment }) => {
   const { elementRef, ...translation } = useAutoTranslation({
-    contentTypeId: commentContentType.id,
+    contentTypeId: commentRef.id,
     fields: { body: comment.body },
     id: comment.id,
   });
@@ -131,7 +125,7 @@ export const TopicComments = ({
           },
         },
       }),
-    live: { contentTypeId: commentContentType.id, rootId: topicId },
+    live: { contentTypeId: commentRef.id, rootId: topicId },
     permissions: async ids =>
       await fetcher({
         plugin: manifest.id,
@@ -212,8 +206,8 @@ export const TopicComments = ({
           args: { params: { id } },
         }),
     },
-    report: id => contentTarget(manifest.id, commentContentType, id),
-    reactions: id => contentTarget(manifest.id, commentContentType, id),
+    report: id => contentTarget(manifest.id, commentRef, id),
+    reactions: id => contentTarget(manifest.id, commentRef, id),
   });
 
   return (

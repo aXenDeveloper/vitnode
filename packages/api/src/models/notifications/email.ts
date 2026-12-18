@@ -5,6 +5,7 @@ import type {
   NotificationFollowPreferencesState,
   NotificationTypePreference,
 } from "@/database/notifications";
+import type { NotificationEmailEntry } from "@/emails/notification";
 import type { NotificationFollowContext } from "@/lib/notifications/preferences";
 import type { NotificationEmailMode } from "@/lib/notifications/types";
 
@@ -17,12 +18,12 @@ import {
   core_notifications,
 } from "@/database/notifications";
 import { core_users } from "@/database/users";
-import NotificationEmailTemplate, {
-  type NotificationEmailEntry,
-} from "@/emails/notification";
 import { getQueueBackoffDate } from "@/lib/api/get-queue-backoff-date";
 import { CONFIG } from "@/lib/config";
-import { latestEndedDigestPeriod } from "@/lib/notifications/digest-period";
+import {
+  type DigestPeriod,
+  latestEndedDigestPeriod,
+} from "@/lib/notifications/digest-period";
 import { resolveFollowPreferences } from "@/lib/notifications/follow";
 import {
   NOTIFICATION_DIGEST_SCHEDULE,
@@ -376,6 +377,8 @@ const deliverNotificationEmail = async (
       })
     : first.subject;
 
+  const { default: NotificationEmailTemplate } =
+    await import("@/emails/notification");
   const built = await emailModel.build({
     content: props =>
       createElement(NotificationEmailTemplate, {
@@ -576,6 +579,8 @@ export const planNotificationDigests = async (
 ): Promise<{ deliveries: number; users: number }> => {
   const db = c.get("db");
   const settings = await loadNotificationSettings(db);
+  // The schedule and timestamp are fixed across all pages in this run.
+  const periods = new Map<string, DigestPeriod>();
   let cursor = 0;
   let users = 0;
   let created = 0;
@@ -678,15 +683,19 @@ export const planNotificationDigests = async (
         continue;
       }
 
-      const period = latestEndedDigestPeriod({
-        hour: NOTIFICATION_DIGEST_SCHEDULE.hour,
-        mode,
-        now,
-        timeZone: profile.timeZone ?? profile.languageTimeZone ?? "UTC",
-        weekday: NOTIFICATION_DIGEST_SCHEDULE.weekday,
-      });
-      const belongsToRunningPeriod = receipt.createdAt >= period.end;
-      if (belongsToRunningPeriod) continue;
+      const timeZone = profile.timeZone ?? profile.languageTimeZone ?? "UTC";
+      const periodKey = `${mode}:${timeZone}`;
+      let period = periods.get(periodKey);
+      if (!period) {
+        period = latestEndedDigestPeriod({
+          ...NOTIFICATION_DIGEST_SCHEDULE,
+          mode,
+          now,
+          timeZone,
+        });
+        periods.set(periodKey, period);
+      }
+      if (receipt.createdAt >= period.end) continue;
 
       const key = `${mode}:${receipt.userId}:${period.key}`;
       const plan = plans.get(key) ?? {

@@ -41,7 +41,7 @@ import { Separator } from "@/components/ui/separator";
 import { formatShortNumber } from "@/components/ui/short-number";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { NOTIFICATION_SETTINGS_HREF } from "@/views/notifications/notifications-bell-content";
+import { NOTIFICATION_SETTINGS_HREF } from "@/views/notifications/notifications-query";
 
 import type {
   ContentFollowConfig,

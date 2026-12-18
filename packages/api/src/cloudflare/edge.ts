@@ -13,7 +13,8 @@ import {
   runInRealtimeScope,
 } from "@/ws/runtime";
 
-import type { VitNodeHubCommand, VitNodeHubTarget } from "./protocol";
+import type { VitNodeHubTarget } from "./hub-options";
+import type { VitNodeHubCommand } from "./protocol";
 import type { CloudflareEnv, CloudflareExecutionContext } from "./types";
 
 import {
@@ -22,7 +23,7 @@ import {
   VITNODE_HUB_MAX_BATCH,
   VITNODE_HUB_NAME_HEADER,
   vitNodeHubTargets,
-} from "./protocol";
+} from "./hub-options";
 
 /** How code outside a request or socket event opens a Cloudflare scope. */
 const SCOPE_HINT =

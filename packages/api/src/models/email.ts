@@ -2,7 +2,6 @@ import type { Context, ContextVariableMap } from "hono";
 import type React from "react";
 
 import { HTTPException } from "hono/http-exception";
-import { render, toPlainText } from "react-email";
 
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
@@ -206,6 +205,7 @@ export class EmailModel {
 
     // One React render: the plain-text part is the same conversion `render`
     // runs for `{ plainText: true }`, applied to the HTML we already have.
+    const { render, toPlainText } = await import("react-email");
     const renderedHtml = await render(htmlContent);
 
     return {

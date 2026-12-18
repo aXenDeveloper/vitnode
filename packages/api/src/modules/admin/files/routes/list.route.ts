@@ -6,14 +6,17 @@ import { contentPrivateAdminFileUrl } from "@/content/access/server/files";
 import { core_files } from "@/database/files";
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
+import {
+  listedFile,
+  listedFileColumns,
+  listFilesRequest,
+} from "@/lib/api/file-contracts";
 import { parseImageDimensions } from "@/lib/api/upload";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { resolveRoleNames } from "@/lib/resolve-role-names";
-import {
-  withPagination,
-  zodPaginationPageInfo,
-  zodPaginationQuery,
-} from "@/lib/with-pagination";
+import { withPagination, zodPaginationPageInfo } from "@/lib/with-pagination";
+
+import { roleReferenceSchema } from "../../roles/lib/role-reference";
 
 export const listFilesAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.files.canView,
@@ -21,32 +24,14 @@ export const listFilesAdminRoute = buildRoute({
     method: "get",
     description: "List uploaded files stored in core_files (Admin only).",
     path: "/",
-    request: {
-      query: zodPaginationQuery.extend({
-        order: z.enum(["asc", "desc"]).optional(),
-        orderBy: z.enum(["name", "size", "createdAt"]).optional(),
-        search: z.string().optional(),
-      }),
-    },
+    request: listFilesRequest,
     responses: {
       200: {
         content: {
           "application/json": {
             schema: z.object({
               edges: z.array(
-                z.object({
-                  id: z.number(),
-                  name: z.string(),
-                  folder: z.string(),
-                  mimeType: z.string().nullable(),
-                  size: z.number(),
-                  metadata: z.record(z.string(), z.unknown()),
-                  createdAt: z.date(),
-                  // Pixel dimensions for images, or `null` for non-images and
-                  // files uploaded without image processing.
-                  dimensions: z
-                    .object({ width: z.number(), height: z.number() })
-                    .nullable(),
+                listedFile.extend({
                   // The uploader, or `null` when uploaded anonymously or the
                   // user has since been removed. `role.name` carries every
                   // translation; the frontend resolves the active locale.
@@ -55,22 +40,9 @@ export const listFilesAdminRoute = buildRoute({
                       id: z.number(),
                       name: z.string(),
                       nameCode: z.string(),
-                      role: z.object({
-                        id: z.number(),
-                        color: z.string().nullable(),
-                        prefix: z.string().nullable(),
-                        name: z.array(
-                          z.object({
-                            name: z.string(),
-                            languageCode: z.string(),
-                          }),
-                        ),
-                      }),
+                      role: roleReferenceSchema,
                     })
                     .nullable(),
-                  // Public URL for the stored object, or `null` when no storage
-                  // adapter is currently configured.
-                  url: z.string().nullable(),
                 }),
               ),
               pageInfo: zodPaginationPageInfo,
@@ -96,15 +68,7 @@ export const listFilesAdminRoute = buildRoute({
           .get("db")
           .select({
             ...cursorSelection,
-            id: core_files.id,
-            name: core_files.name,
-            key: core_files.key,
-            visibility: core_files.visibility,
-            folder: core_files.folder,
-            mimeType: core_files.mimeType,
-            size: core_files.size,
-            metadata: core_files.metadata,
-            createdAt: core_files.createdAt,
+            ...listedFileColumns,
             userId: core_files.userId,
             userName: core_users.name,
             userNameCode: core_users.nameCode,

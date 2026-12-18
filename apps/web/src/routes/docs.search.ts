@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { getDocsSearchPages } from '@/docs/search-data.server'
 import { searchDocsPages } from '@/docs/search-pages'
-import { DOCS_TEXT_CACHE_HEADERS } from '@/docs/source.server'
+import { DOCS_TEXT_CACHE_HEADERS } from '@/docs/text-cache.server'
 
 export const Route = createFileRoute('/docs/search')({
   server: {

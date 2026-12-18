@@ -10,44 +10,22 @@ const LIMIT = 100;
 
 export const listModeratorCandidates = async (c: Context) => {
   const db = c.get("db");
-  const [entries, rootRoles] = await Promise.all([
+  const staff = core_moderators_permissions;
+  const roles = db.$with("moderator_roles").as(
     db
-      .select({
-        roleId: core_moderators_permissions.roleId,
-        userId: core_moderators_permissions.userId,
-      })
-      .from(core_moderators_permissions),
-    db
-      .select({ id: core_roles.id })
-      .from(core_roles)
-      .where(eq(core_roles.root, true)),
-  ]);
-
-  const roleIds = [
-    ...new Set([
-      ...entries.map(entry => entry.roleId),
-      ...rootRoles.map(role => role.id),
-    ]),
-  ].filter((id): id is number => id !== null);
-  const userIds = entries
-    .map(entry => entry.userId)
-    .filter((id): id is number => id !== null);
-
-  const secondary = roleIds.length
-    ? await db
-        .select({ userId: core_users_secondary_roles.userId })
-        .from(core_users_secondary_roles)
-        .where(inArray(core_users_secondary_roles.roleId, roleIds))
-    : [];
-  const ids = [...new Set([...userIds, ...secondary.map(row => row.userId)])];
-
-  const conditions = [
-    ...(ids.length ? [inArray(core_users.id, ids)] : []),
-    ...(roleIds.length ? [inArray(core_users.roleId, roleIds)] : []),
-  ];
-  if (conditions.length === 0) return [];
-
+      .select({ roleId: staff.roleId })
+      .from(staff)
+      .unionAll(
+        db
+          .select({ roleId: core_roles.id })
+          .from(core_roles)
+          .where(eq(core_roles.root, true)),
+      ),
+  );
+  const roleIds = db.select({ roleId: roles.roleId }).from(roles);
+  const secondary = core_users_secondary_roles;
   return await db
+    .with(roles)
     .select({
       id: core_users.id,
       name: core_users.name,
@@ -55,6 +33,18 @@ export const listModeratorCandidates = async (c: Context) => {
       roleId: core_users.roleId,
     })
     .from(core_users)
-    .where(or(...conditions))
+    .where(
+      or(
+        inArray(core_users.id, db.select({ userId: staff.userId }).from(staff)),
+        inArray(core_users.roleId, roleIds),
+        inArray(
+          core_users.id,
+          db
+            .select({ userId: secondary.userId })
+            .from(secondary)
+            .where(inArray(secondary.roleId, roleIds)),
+        ),
+      ),
+    )
     .limit(LIMIT);
 };

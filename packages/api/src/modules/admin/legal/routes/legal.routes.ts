@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { createElement } from "react";
 import { createTranslator } from "use-intl";
@@ -10,10 +10,10 @@ import {
   core_legal_acceptances,
   core_legal_email_campaigns,
   core_legal_email_deliveries,
+  core_legal_versions,
   LEGAL_DELIVERY_STATUSES,
 } from "@/database/legal";
 import { core_users } from "@/database/users";
-import LegalAnnouncementEmailTemplate from "@/emails/legal-announcement";
 import {
   legalDraftSavedEvent,
   legalVersionAnnouncedEvent,
@@ -36,7 +36,7 @@ import {
   saveLegalDraft,
   throwLegalWriteError,
 } from "@/lib/legal-publish.server";
-import { forgetLegalSnapshot } from "@/lib/legal.server";
+import { forgetLegalSnapshot, readLegalClock } from "@/lib/legal.server";
 import { invalidatePageCacheTags } from "@/lib/page-cache";
 import {
   legalCampaignDedupeKey,
@@ -49,7 +49,11 @@ import {
   zodAdminLegalVersionDetail,
   zodLegalAdminError,
 } from "../legal.schema";
-import { loadAdminLegalOverview, loadAdminLegalVersions } from "../overview";
+import {
+  findLegalVersionId,
+  loadAdminLegalOverview,
+  loadAdminLegalVersions,
+} from "../overview";
 
 const { legal } = coreStaffPermissions.admin;
 
@@ -296,8 +300,9 @@ export const showLegalVersionAdminRoute = buildRoute({
   },
   handler: async c => {
     const { kind, version } = c.req.valid("param");
-    const { versions } = await loadAdminLegalVersions(c, [kind]);
-    const found = versions.find(entry => entry.version === version);
+    const {
+      versions: [found],
+    } = await loadAdminLegalVersions(c, [kind], version);
     if (!found) throw new HTTPException(404);
     const { row, ...summary } = found;
 
@@ -346,29 +351,32 @@ export const previewLegalEmailAdminRoute = buildRoute({
     const { kind } = c.req.valid("param");
     const { languageCode } = c.req.valid("json");
     const db = c.get("db");
-    const [draft, { snapshot }] = await Promise.all([
+    const [draft, now, [latest]] = await Promise.all([
       readLegalDraft(db, kind),
-      loadAdminLegalVersions(c, [kind]),
+      readLegalClock(db),
+      db
+        .select({ version: core_legal_versions.version })
+        .from(core_legal_versions)
+        .where(eq(core_legal_versions.kind, kind))
+        .orderBy(desc(core_legal_versions.version))
+        .limit(1),
     ]);
-    const lastVersion = Math.max(
-      0,
-      ...snapshot.versions.map(version => version.version),
-    );
+    const lastVersion = Math.max(0, latest?.version ?? 0);
     const nextVersion = lastVersion + 1;
     const picked = pickLegalTranslation(
       draft.translations,
       languageCode,
       c.get("i18n").defaultLocale,
     );
-    const effectiveAt = draft.effectiveAt
-      ? new Date(draft.effectiveAt)
-      : snapshot.now;
+    const effectiveAt = draft.effectiveAt ? new Date(draft.effectiveAt) : now;
     const action =
       kind === "terms"
         ? lastVersion === 0
           ? "require"
           : draft.termsAction
         : "inform";
+    const { default: LegalAnnouncementEmailTemplate } =
+      await import("@/emails/legal-announcement");
     const built = await c.get("email").build({
       content: props =>
         createElement(LegalAnnouncementEmailTemplate, {
@@ -380,7 +388,7 @@ export const previewLegalEmailAdminRoute = buildRoute({
           documentUrl: new URL(legalVersionPath(kind, nextVersion), CONFIG.web)
             .href,
           effectiveAt,
-          isEffective: effectiveAt.getTime() <= snapshot.now.getTime(),
+          isEffective: effectiveAt.getTime() <= now.getTime(),
           kind,
           requiresAcceptance: action === "require",
           summary: picked?.translation.summary ?? "",
@@ -450,9 +458,8 @@ export const listLegalDeliveriesAdminRoute = buildRoute({
   handler: async c => {
     const { kind, version } = c.req.valid("param");
     const { cursor = 0, status } = c.req.valid("query");
-    const { versions } = await loadAdminLegalVersions(c, [kind]);
-    const found = versions.find(entry => entry.version === version);
-    if (!found) throw new HTTPException(404);
+    const versionId = await findLegalVersionId(c.get("db"), kind, version);
+    if (versionId === undefined) throw new HTTPException(404);
     const rows = await c
       .get("db")
       .select({
@@ -473,7 +480,7 @@ export const listLegalDeliveriesAdminRoute = buildRoute({
       )
       .where(
         and(
-          eq(core_legal_email_deliveries.versionId, found.id),
+          eq(core_legal_email_deliveries.versionId, versionId),
           gt(core_legal_email_deliveries.id, cursor),
           status ? eq(core_legal_email_deliveries.status, status) : undefined,
         ),
@@ -538,9 +545,8 @@ export const retryLegalDeliveriesAdminRoute = buildRoute({
   handler: async c => {
     const { kind, version } = c.req.valid("param");
     const { ids } = c.req.valid("json");
-    const { versions } = await loadAdminLegalVersions(c, [kind]);
-    const found = versions.find(entry => entry.version === version);
-    if (!found) throw new HTTPException(404);
+    const versionId = await findLegalVersionId(c.get("db"), kind, version);
+    if (versionId === undefined) throw new HTTPException(404);
 
     const retried = await c.get("db").transaction(async tx => {
       const rows = await tx
@@ -554,7 +560,7 @@ export const retryLegalDeliveriesAdminRoute = buildRoute({
         })
         .where(
           and(
-            eq(core_legal_email_deliveries.versionId, found.id),
+            eq(core_legal_email_deliveries.versionId, versionId),
             eq(core_legal_email_deliveries.status, "failed"),
             ids ? inArray(core_legal_email_deliveries.id, ids) : undefined,
           ),
@@ -566,7 +572,7 @@ export const retryLegalDeliveriesAdminRoute = buildRoute({
           .set({ completedAt: null, status: "sending" })
           .where(
             and(
-              eq(core_legal_email_campaigns.versionId, found.id),
+              eq(core_legal_email_campaigns.versionId, versionId),
               eq(core_legal_email_campaigns.status, "done"),
             ),
           );
@@ -574,8 +580,8 @@ export const retryLegalDeliveriesAdminRoute = buildRoute({
           .get("queue")
           .dispatch(
             legalCampaignTask,
-            { versionId: found.id },
-            { dedupeKey: legalCampaignDedupeKey(found.id), tx },
+            { versionId },
+            { dedupeKey: legalCampaignDedupeKey(versionId), tx },
           );
         await writeAuditLog(
           c,
@@ -585,7 +591,7 @@ export const retryLegalDeliveriesAdminRoute = buildRoute({
               count: rows.length,
               kind,
               version,
-              versionId: found.id,
+              versionId,
             },
             target: {
               id: `${kind}:${String(version)}`,
@@ -645,9 +651,8 @@ export const listLegalAcceptancesAdminRoute = buildRoute({
   handler: async c => {
     const { kind, version } = c.req.valid("param");
     const { cursor = 0 } = c.req.valid("query");
-    const { versions } = await loadAdminLegalVersions(c, [kind]);
-    const found = versions.find(entry => entry.version === version);
-    if (!found) throw new HTTPException(404);
+    const versionId = await findLegalVersionId(c.get("db"), kind, version);
+    if (versionId === undefined) throw new HTTPException(404);
     const rows = await c
       .get("db")
       .select({
@@ -662,7 +667,7 @@ export const listLegalAcceptancesAdminRoute = buildRoute({
       .innerJoin(core_users, eq(core_users.id, core_legal_acceptances.userId))
       .where(
         and(
-          eq(core_legal_acceptances.versionId, found.id),
+          eq(core_legal_acceptances.versionId, versionId),
           gt(core_legal_acceptances.userId, cursor),
         ),
       )

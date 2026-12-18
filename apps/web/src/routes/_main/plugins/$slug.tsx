@@ -9,9 +9,11 @@ import {
   stylesheetLink,
 } from '@/site/marketing/metadata'
 import { PluginBreadcrumb } from '@/site/plugins/breadcrumb'
-import { findPluginEntry, pluginEntry } from '@/site/plugins/catalog'
+import { pluginEntry } from '@/site/plugins/catalog'
+import { pluginPageNamespaces } from '@/site/plugins/namespaces'
 import pluginPageCss from '@/site/plugins/page/plugin-page.css?url'
-import { PluginPage, pluginPageNamespaces } from '@/site/plugins/plugin-page'
+import { PluginPage } from '@/site/plugins/plugin-page'
+import { findPluginPage } from '@/site/plugins/slugs'
 
 const PluginRoute = () => {
   const { slug } = Route.useLoaderData()
@@ -26,7 +28,7 @@ const PluginRoute = () => {
 
 export const Route = createFileRoute('/_main/plugins/$slug')({
   loader: async ({ context, params }) => {
-    const plugin = findPluginEntry(params.slug)
+    const plugin = findPluginPage(params.slug)
 
     // oxlint-disable-next-line typescript/only-throw-error
     if (!plugin) throw notFound()

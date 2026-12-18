@@ -4,7 +4,6 @@ import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
   RawAdminTableParams,
@@ -18,6 +17,10 @@ import {
   AdminRequestError,
   describeAdminParams,
 } from "@/views/admin/admin-request";
+import {
+  ADMIN_ROLES_TABLE_CONTRACT,
+  type AdminRolesOrderBy,
+} from "@/views/admin/table/contracts";
 import { normalizeAdminTableParams } from "@/views/admin/table/params";
 import {
   ADMIN_ROLES_SCREEN,
@@ -25,9 +28,11 @@ import {
   adminScopedQueryRoot,
 } from "@/views/admin/views/core/shared/admin-scope";
 
-/** The columns `listRolesAdminRoute` sorts by. */
-export const ADMIN_ROLES_ORDER_BY = ["id", "createdAt", "updatedAt"] as const;
-export type AdminRolesOrderBy = (typeof ADMIN_ROLES_ORDER_BY)[number];
+export {
+  ADMIN_ROLES_ORDER_BY,
+  ADMIN_ROLES_TABLE_CONTRACT,
+  type AdminRolesOrderBy,
+} from "@/views/admin/table/contracts";
 
 export const ADMIN_ROLES_DEFAULT_ORDER = {
   column: "updatedAt",
@@ -36,12 +41,6 @@ export const ADMIN_ROLES_DEFAULT_ORDER = {
 
 /** How many matches a picker or a filter dropdown asks for. */
 export const ADMIN_ROLE_SEARCH_LIMIT = 20;
-
-export const ADMIN_ROLES_TABLE_CONTRACT: AdminTableContract<AdminRolesOrderBy> =
-  {
-    orderBy: ADMIN_ROLES_ORDER_BY,
-    search: true,
-  };
 
 export type AdminRolesParams = AdminTableParams<AdminRolesOrderBy>;
 

@@ -1,4 +1,3 @@
-import { streamText } from "ai";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
@@ -47,7 +46,7 @@ export const testAiDebugAdminRoute = buildRoute({
       },
     },
   },
-  handler: c => {
+  handler: async c => {
     // Clear 400 instead of the generic 500 the model resolver throws when no
     // model is configured.
     if (!c.get("core").ai?.models.length) {
@@ -57,6 +56,7 @@ export const testAiDebugAdminRoute = buildRoute({
     }
 
     const { model, prompt } = c.req.valid("json");
+    const { streamText } = await import("@/lib/ai/sdk");
 
     const result = streamText({
       maxOutputTokens: TEST_AI_MAX_OUTPUT_TOKENS,

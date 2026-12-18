@@ -454,39 +454,48 @@ const cleanUp = async (
     .filter(entry => entry.config.root?.id === intent.contentTypeId)
     .map(entry => entry.rule.type.id);
 
-  const ids = new Set<number>();
-  const db = c.get("db");
-  if (asContent.length > 0) {
-    const rows = await db
-      .select({ id: core_notification_events.id })
-      .from(core_notification_events)
+  const events = core_notification_events;
+  // Replies deleted by cascade can only be found through the root.
+  const matches = or(
+    asContent.length
+      ? and(
+          inArray(events.type, asContent),
+          eq(events.subjectType, intent.contentTypeId),
+          eq(events.subjectId, intent.itemId),
+        )
+      : undefined,
+    asRoot.length
+      ? and(
+          inArray(events.type, asRoot),
+          sql`${events.data}->>'rootId' = ${intent.itemId}`,
+        )
+      : undefined,
+  );
+  const result = { removed: 0, updated: 0, status: "cleaned" as const };
+  if (!matches) return result;
+  const limit = 500;
+  let after: number | undefined;
+  for (;;) {
+    const rows = await c
+      .get("db")
+      .select({ id: events.id })
+      .from(events)
       .where(
-        and(
-          inArray(core_notification_events.type, asContent),
-          eq(core_notification_events.subjectType, intent.contentTypeId),
-          eq(core_notification_events.subjectId, intent.itemId),
-        ),
-      );
-    for (const row of rows) ids.add(row.id);
+        and(matches, after === undefined ? undefined : gt(events.id, after)),
+      )
+      .orderBy(asc(events.id))
+      .limit(limit);
+    if (!rows.length) break;
+    const batch = await detachNotificationEvents(
+      c,
+      rows.map(row => row.id),
+    );
+    result.removed += batch.removed;
+    result.updated += batch.updated;
+    if (rows.length < limit) break;
+    after = rows.at(-1)?.id;
   }
-  if (asRoot.length > 0) {
-    // Replies to a deleted root go with it - by a cascade that runs no
-    // service code, so they are found through the root they point at.
-    const rows = await db
-      .select({ id: core_notification_events.id })
-      .from(core_notification_events)
-      .where(
-        and(
-          inArray(core_notification_events.type, asRoot),
-          sql`${core_notification_events.data}->>'rootId' = ${intent.itemId}`,
-        ),
-      );
-    for (const row of rows) ids.add(row.id);
-  }
-
-  const result = await detachNotificationEvents(c, [...ids]);
-
-  return { ...result, status: "cleaned" };
+  return result;
 };
 
 /** Removes the moderators' "waiting for approval" items of a submission that stopped waiting. */

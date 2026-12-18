@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_languages } from "@/database/languages";
@@ -63,14 +63,14 @@ export const zodUpdateUserAdminSchema = z
       .string()
       .min(3)
       .refine(val => nameRegex.test(val), {
-        message: "Invalid name",
+        error: "Invalid name",
       })
       .openapi({ example: "test" }),
     nameCode: z
       .string()
       .min(3)
       .max(255)
-      .regex(/^[a-zA-Z0-9-]+$/, { message: "Invalid name code" })
+      .regex(/^[a-zA-Z0-9-]+$/, { error: "Invalid name code" })
       .openapi({ example: "test" }),
     roleId: z.number().int().positive().openapi({ example: 1 }),
     secondaryRoleIds: z
@@ -86,7 +86,7 @@ export const zodUpdateUserAdminSchema = z
       .string()
       .max(USER_PHONE_MAX_LENGTH)
       .refine(value => value === "" || USER_PHONE_PATTERN.test(value), {
-        message: "Invalid phone number",
+        error: "Invalid phone number",
       })
       .nullable()
       .openapi({ example: "+48 600 700 800" }),
@@ -96,7 +96,7 @@ export const zodUpdateUserAdminSchema = z
     showRealName: z.boolean().openapi({ example: true }),
     birthday: z
       .string()
-      .refine(isCalendarDate, { message: "Invalid birthday" })
+      .refine(isCalendarDate, { error: "Invalid birthday" })
       .nullable()
       .openapi({ example: "1990-04-21" }),
     language: z.string().min(1).max(32).openapi({ example: "en" }),
@@ -116,7 +116,7 @@ export const zodUpdateUserAdminSchema = z
   })
   .partial()
   .refine(body => Object.values(body).some(value => value !== undefined), {
-    message: "At least one field is required",
+    error: "At least one field is required",
   });
 
 export const updateUserAdminRoute = buildRoute({
@@ -222,53 +222,36 @@ export const updateUserAdminRoute = buildRoute({
 
     const values: Partial<typeof core_users.$inferInsert> = {};
 
-    if (body.email !== undefined) {
-      const [existing] = await db
-        .select({ id: core_users.id })
+    // Look up all unique identifiers together, retaining conflict precedence.
+    const email =
+      body.email === undefined ? undefined : matchesEmail(body.email);
+    const name =
+      body.name === undefined ? undefined : eq(core_users.name, body.name);
+    const nameCode =
+      body.nameCode === undefined
+        ? undefined
+        : eq(core_users.nameCode, body.nameCode);
+    const match = or(email, name, nameCode);
+    if (match) {
+      const conflicts = await db
+        .select({
+          email: email ?? sql`false`,
+          name: name ?? sql`false`,
+          nameCode: nameCode ?? sql`false`,
+        })
         .from(core_users)
-        .where(and(matchesEmail(body.email), ne(core_users.id, user.id)))
-        .limit(1);
-
-      if (existing) {
+        .where(and(match, ne(core_users.id, user.id)));
+      if (conflicts.some(row => row.email))
         return c.json({ error: "Email already exists" }, 409);
-      }
-
-      values.email = canonicalizeEmail(body.email);
-    }
-
-    if (body.name !== undefined) {
-      const [existing] = await db
-        .select({ id: core_users.id })
-        .from(core_users)
-        .where(and(eq(core_users.name, body.name), ne(core_users.id, user.id)))
-        .limit(1);
-
-      if (existing) {
+      if (conflicts.some(row => row.name))
         return c.json({ error: "Name already exists" }, 409);
-      }
-
-      values.name = body.name;
-    }
-
-    if (body.nameCode !== undefined) {
-      // The name code is the user's URL identifier (`@mention` handle), so it
-      // must stay globally unique.
-      const [existing] = await db
-        .select({ id: core_users.id })
-        .from(core_users)
-        .where(
-          and(
-            eq(core_users.nameCode, body.nameCode),
-            ne(core_users.id, user.id),
-          ),
-        )
-        .limit(1);
-
-      if (existing) {
+      if (conflicts.some(row => row.nameCode))
         return c.json({ error: "Name code already exists" }, 409);
-      }
 
-      values.nameCode = body.nameCode;
+      if (body.email !== undefined)
+        values.email = canonicalizeEmail(body.email);
+      if (body.name !== undefined) values.name = body.name;
+      if (body.nameCode !== undefined) values.nameCode = body.nameCode;
     }
 
     if (body.language !== undefined) {
@@ -417,9 +400,10 @@ export const updateUserAdminRoute = buildRoute({
     }
 
     // One they remove ends its grant.
-    if (secondaryRoleIds !== undefined) {
+    if (secondaryRoleIds !== undefined && secondaryGrantOf.size) {
+      const kept = new Set(secondaryRoleIds);
       for (const [roleId, grantId] of secondaryGrantOf) {
-        if (!secondaryRoleIds.includes(roleId)) {
+        if (!kept.has(roleId)) {
           endedGrants.push({ id: grantId, roleId });
         }
       }

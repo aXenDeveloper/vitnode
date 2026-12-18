@@ -2,15 +2,13 @@ import { MenuIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
-
 import type { HeaderNavItem, MobileNavBarItem } from "../header-nav";
 
 import { bottomBarLinks, isHeaderNavAction } from "../header-nav";
 import { NavActionTab } from "../nav-action";
 import { useIsNavHrefActive } from "../use-is-nav-href-active";
+import { MobileNavDrawer, prepareMobileNavDrawer } from "./mobile-nav-drawer";
 import { MobileNavLensProvider, MobileNavTabLens } from "./mobile-nav-lens";
-import { MobileNavLinks } from "./mobile-nav-links";
 import { MobileNavIcon, MobileNavLink } from "./mobile-nav-parts";
 
 // The floating bar is 4rem tall and sits 1rem (or the safe area) above the edge.
@@ -35,10 +33,12 @@ const tabLabelClassName = "w-full truncate text-center text-xs font-medium";
 export const MobileNavMenuButton = ({
   isCurrent,
   onOpen,
+  onPrepare,
   open,
 }: {
   isCurrent: boolean;
   onOpen: () => void;
+  onPrepare?: () => void;
   open: boolean;
 }) => {
   const t = useTranslations("core.global.mobile_nav");
@@ -50,6 +50,8 @@ export const MobileNavMenuButton = ({
       className={tabClassName}
       data-current={isCurrent}
       onClick={onOpen}
+      onFocus={onPrepare}
+      onPointerDown={onPrepare}
       type="button"
     >
       <MobileNavTabLens current={isCurrent} id="menu" open={open} />
@@ -68,7 +70,7 @@ const MenuTab = ({
   isCurrent: boolean;
   menuNavigation: HeaderNavItem[];
   onOpenChange: (open: boolean) => void;
-  open: boolean;
+  open: boolean | null;
 }) => {
   const t = useTranslations("core.global.mobile_nav");
 
@@ -79,22 +81,18 @@ const MenuTab = ({
         onOpen={() => {
           onOpenChange(true);
         }}
-        open={open}
+        onPrepare={prepareMobileNavDrawer}
+        open={!!open}
       />
 
-      <Drawer onOpenChange={onOpenChange} open={open}>
-        <DrawerContent aria-describedby={undefined} className="max-h-[85dvh]">
-          <DrawerTitle className="sr-only">{t("menu")}</DrawerTitle>
-          <div className="overflow-y-auto overscroll-contain px-2 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
-            <MobileNavLinks
-              navigation={menuNavigation}
-              onNavigate={() => {
-                onOpenChange(false);
-              }}
-            />
-          </div>
-        </DrawerContent>
-      </Drawer>
+      {open !== null && (
+        <MobileNavDrawer
+          menuNavigation={menuNavigation}
+          onOpenChange={onOpenChange}
+          open={open}
+          title={t("menu")}
+        />
+      )}
     </>
   );
 };
@@ -177,7 +175,7 @@ export const MobileNavBar = ({
 }) => {
   const t = useTranslations("core.global.mobile_nav");
   const isActive = useIsNavHrefActive();
-  const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+  const [isMenuOpen, setIsMenuOpen] = React.useState<boolean | null>(null);
 
   if (items.length === 0) return null;
 

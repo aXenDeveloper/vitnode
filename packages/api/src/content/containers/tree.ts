@@ -130,13 +130,16 @@ export const contentContainerAncestors = <TRow extends ContentContainerTreeRow>(
 /** All a parent/child walk reads off a row. */
 type ContentContainerLinkRow = Pick<ContentContainerTreeRow, "id" | "parentId">;
 
-const childIdsByParent = (
+/** Index child IDs in input order for subtree and policy walks. */
+export const childIdsByParent = (
   rows: readonly ContentContainerLinkRow[],
 ): Map<number, number[]> => {
   const children = new Map<number, number[]>();
   for (const row of rows) {
     if (row.parentId === null) continue;
-    children.set(row.parentId, [...(children.get(row.parentId) ?? []), row.id]);
+    const bucket = children.get(row.parentId);
+    if (bucket) bucket.push(row.id);
+    else children.set(row.parentId, [row.id]);
   }
 
   return children;

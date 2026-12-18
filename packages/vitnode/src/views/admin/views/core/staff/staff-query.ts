@@ -7,7 +7,6 @@ import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
   RawAdminTableParams,
@@ -19,6 +18,10 @@ import {
   AdminRequestError,
   describeAdminParams,
 } from "@/views/admin/admin-request";
+import {
+  ADMIN_STAFF_TABLE_CONTRACT,
+  type AdminStaffOrderBy,
+} from "@/views/admin/table/contracts";
 import { normalizeAdminTableParams } from "@/views/admin/table/params";
 import {
   ADMIN_STAFF_SCREEN,
@@ -27,20 +30,16 @@ import {
 } from "@/views/admin/views/core/shared/admin-scope";
 import { STAFF_TYPE_SEGMENT } from "@/views/admin/views/core/staff/staff-model";
 
-/** The columns both staff lists sort by - `staffListAdminQuery`'s enum. */
-export const ADMIN_STAFF_ORDER_BY = ["id", "createdAt", "updatedAt"] as const;
-export type AdminStaffOrderBy = (typeof ADMIN_STAFF_ORDER_BY)[number];
+export {
+  ADMIN_STAFF_ORDER_BY,
+  ADMIN_STAFF_TABLE_CONTRACT,
+  type AdminStaffOrderBy,
+} from "@/views/admin/table/contracts";
 
 export const ADMIN_STAFF_DEFAULT_ORDER = {
   column: "updatedAt",
   order: "desc",
 } as const;
-
-/** No search box: `staffListAdminQuery` declares no `search` parameter. */
-export const ADMIN_STAFF_TABLE_CONTRACT: AdminTableContract<AdminStaffOrderBy> =
-  {
-    orderBy: ADMIN_STAFF_ORDER_BY,
-  };
 
 export type AdminStaffParams = AdminTableParams<AdminStaffOrderBy>;
 

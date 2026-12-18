@@ -63,6 +63,14 @@ const mount = async ({
 const menuTab = async () =>
   await screen.findByRole("button", { name: "core.global.mobile_nav.menu" });
 
+const openMenu = async () => {
+  const trigger = await menuTab();
+  await act(async () => {
+    fireEvent.click(trigger);
+    await vi.dynamicImportSettled();
+  });
+};
+
 describe("the mobile tab bar", () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -86,6 +94,34 @@ describe("the mobile tab bar", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("mounts a prepared action inside the tap so the keyboard can open", async () => {
+    await mount({
+      shown: [
+        {
+          id: "action",
+          label: "Search",
+          icon: HouseIcon,
+          action: {
+            panel: ({ Title }) => (
+              <>
+                <Title>Search</Title>
+                <input aria-label="Query" ref={input => input?.focus()} />
+              </>
+            ),
+            useStatus: () => ({}),
+          },
+        },
+      ],
+    });
+    const trigger = await screen.findByRole("button", { name: "Search" });
+    fireEvent.pointerDown(trigger);
+    await vi.dynamicImportSettled();
+
+    fireEvent.click(trigger);
+
+    expect(document.activeElement).toBe(screen.getByRole("textbox"));
   });
 
   it("keeps actions in the hidden desktop bar cold until the user interacts", async () => {
@@ -140,7 +176,7 @@ describe("the mobile tab bar", () => {
   it("ends with a Menu tab that opens the rest of the header menu", async () => {
     await mount();
 
-    fireEvent.click(await menuTab());
+    await openMenu();
     const drawer = await screen.findByRole("dialog");
 
     expect(within(drawer).getByRole("link", { name: "Docs" })).toBeTruthy();
@@ -151,7 +187,7 @@ describe("the mobile tab bar", () => {
   it("closes the menu once a link in it is followed", async () => {
     await mount();
 
-    fireEvent.click(await menuTab());
+    await openMenu();
     fireEvent.click(
       within(await screen.findByRole("dialog")).getByRole("link", {
         name: "Docs",

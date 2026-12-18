@@ -2,12 +2,8 @@ import { z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
-import {
-  resolveUserImagePolicy,
-  setUserImage,
-  zodUserImageKind,
-} from "@/lib/user-images";
-import { SsoConnectionModel } from "@/models/sso-connection";
+import { uploadManualUserImage } from "@/lib/manual-user-image";
+import { resolveUserImagePolicy, zodUserImageKind } from "@/lib/user-images";
 
 export const uploadUserImageRoute = buildRoute({
   route: {
@@ -79,28 +75,11 @@ export const uploadUserImageRoute = buildRoute({
       );
     }
 
-    if (kind === "avatar") {
-      await new SsoConnectionModel(c).clearSourcesAfterManualEdit({
-        fields: ["avatar"],
-        userId: user.id,
-      });
-    }
-
-    try {
-      const stored = await setUserImage(c, {
-        file,
-        kind,
-        maxBytes: policy[kind].maxBytes,
-        userId: user.id,
-      });
-
-      return c.json({ url: stored.url }, 200);
-    } catch (error) {
-      if (error instanceof HTTPException && error.status === 400) {
-        return c.json({ error: error.message }, 400);
-      }
-
-      throw error;
-    }
+    return await uploadManualUserImage(c, {
+      file,
+      kind,
+      maxBytes: policy[kind].maxBytes,
+      userId: user.id,
+    });
   },
 });

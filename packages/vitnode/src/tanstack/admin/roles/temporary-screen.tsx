@@ -1,7 +1,4 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import React from "react";
-
-import type { DataTableNavigation } from "@/components/table/navigation";
 
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { searchAdminUsersInBrowser } from "@/views/admin/views/core/users/list/users-query";
@@ -17,6 +14,7 @@ import type {
 import type { AdminRoleGrantsRouteData } from "./route";
 
 import { RouteMessages } from "../../i18n/route-messages";
+import { useTableNavigation } from "../table-navigation";
 import {
   roleGrantsSearchFrom,
   roleGrantsSearchParams,
@@ -39,17 +37,11 @@ const RoleGrantsScreen = ({
     adminRoleGrantsQuery({ adminUserId, params }),
   );
   const mutations = useRoleGrantMutations(adminUserId);
-  const navigation = React.useMemo<DataTableNavigation>(
-    () => ({
-      navigate: async nextSearch => {
-        await navigate({
-          resetScroll: false,
-          search: roleGrantsSearchFrom(nextSearch),
-        });
-      },
-      searchParams: roleGrantsSearchParams(search),
-    }),
-    [navigate, search],
+  const navigation = useTableNavigation(
+    search,
+    navigate,
+    roleGrantsSearchParams,
+    roleGrantsSearchFrom,
   );
 
   return (

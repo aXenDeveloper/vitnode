@@ -1,3 +1,5 @@
+import type { ContentPermissions } from "@vitnode/core/tanstack/content";
+
 import { useTranslations } from "use-intl";
 
 import type { TopicPageData } from "./topic-data";
@@ -21,10 +23,12 @@ const EDITED_AFTER_MS = 60_000;
  * Follow is in its drawer.
  */
 export const TopicHeader = ({
+  permissions,
   railProps,
   title,
   topic,
 }: {
+  permissions?: ContentPermissions;
   railProps: TopicRailProps;
   /** The title as shown: its automatic translation while one is on screen. */
   title: string;
@@ -73,6 +77,7 @@ export const TopicHeader = ({
             author={topic.author}
             closed={closed}
             forumId={topic.forum}
+            permissions={permissions}
             title={topic.title}
             topicId={topic.id}
           />

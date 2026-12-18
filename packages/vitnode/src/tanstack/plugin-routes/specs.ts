@@ -6,12 +6,11 @@ import type {
 } from "@/routing";
 
 import {
-  buildPluginRouteGraph,
-  compilePluginRouteTrees,
   normalizeNamespaceList,
   pluginRouteNamespaces,
   toTanStackRoutePath,
 } from "@/routing";
+import { compilePluginRouteGraph } from "@/routing/manifest";
 
 import type { PluginRouteModuleRef } from "./module-ref";
 
@@ -77,9 +76,10 @@ export const pluginRouteSearchDeps = (
 export const pluginRouteSpecs = (
   sources: readonly PluginRouteDeclarationSource[],
 ): PluginRouteSpec[] => {
-  const { components, manifest, pendingComponents, searchValidators } =
-    compilePluginRouteTrees(sources);
-  const graph = buildPluginRouteGraph(manifest);
+  const {
+    graph,
+    trees: { components, pendingComponents, searchValidators },
+  } = compilePluginRouteGraph(sources);
 
   return graph.nodes.map(node => {
     const { route } = node;

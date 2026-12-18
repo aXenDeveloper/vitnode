@@ -60,7 +60,8 @@ export const resolveAutoTranslate = (
       { contentTypeId: id },
     );
   }
-  if (!publicApi.fields.includes("id")) {
+  const exposed = new Set(publicApi.fields);
+  if (!exposed.has("id")) {
     throw new ContentEngineError(
       "autoTranslate needs `id` in publicApi.fields: a page names each record it wants translated by its id.",
       { contentTypeId: id },
@@ -88,7 +89,7 @@ export const resolveAutoTranslate = (
         { contentTypeId: id },
       );
     }
-    if (!publicApi.fields.includes(name)) {
+    if (!exposed.has(name)) {
       throw new ContentEngineError(
         `autoTranslate field "${name}" must be in publicApi.fields: a reader can only get a translation of what they can read.`,
         { contentTypeId: id },

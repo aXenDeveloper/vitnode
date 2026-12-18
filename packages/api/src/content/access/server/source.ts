@@ -22,7 +22,7 @@ import type { ContentAccessFamily } from "./families";
 import { contentContainerFieldOf } from "../../containers/association";
 import { contentIdKey } from "../../ids";
 import { contentSearchContextSource } from "../../search";
-import { contentDefinitionOf } from "../../server/model";
+import { contentDefinitionOf, findContentModel } from "../../server/model";
 import { resolveContentAccessActor } from "./actor";
 import {
   contentAccessAllowedScopes,
@@ -66,11 +66,8 @@ export interface ContentAccessScopeRef {
   scopeId: string;
 }
 
-const modelsOf = (c: Context): { model: AnyContentModel; pluginId: string }[] =>
-  c.get("core")?.contentModels ?? [];
-
-const modelById = (c: Context, id: string): AnyContentModel | undefined =>
-  modelsOf(c).find(entry => entry.model.definition.id === id)?.model;
+const modelById = (c: Context, id: string) =>
+  findContentModel(c.get("core")?.contentModels ?? [], id)?.model;
 
 /** The relation fields that make a record answer a parent, in priority order. */
 const parentFieldsOf = (
@@ -358,27 +355,22 @@ export const contentRecordAccessScopes = async (
   }
 
   if (source.kind === "scopes" && source.junction) {
+    const { itemId, relatedItemId, table: links } = source.junction;
     const rows = await db
-      .select({ id: columns.id })
+      .select({ id: columns.id, relatedItemId })
       .from(table)
+      .leftJoin(links, eq(itemId, columns.id))
       .where(inArray(columns.id, [...ids]));
-    for (const row of rows) result.set(contentIdKey(row.id as ContentId), []);
-
-    const links = await db
-      .select({
-        itemId: source.junction.itemId,
-        relatedItemId: source.junction.relatedItemId,
-      })
-      .from(source.junction.table)
-      .where(inArray(source.junction.itemId, [...ids]));
-    for (const link of links) {
-      const key = contentIdKey(link.itemId as ContentId);
-      result.get(key)?.push({
-        family: source.family.id,
-        scopeId: String(link.relatedItemId),
-      });
+    for (const row of rows) {
+      const key = contentIdKey(row.id);
+      const refs = result.get(key) ?? [];
+      if (row.relatedItemId !== null)
+        refs.push({
+          family: source.family.id,
+          scopeId: String(row.relatedItemId),
+        });
+      result.set(key, refs);
     }
-
     return result;
   }
 
@@ -390,22 +382,14 @@ export const contentRecordAccessScopes = async (
     .where(inArray(columns.id, [...ids]));
 
   if (source.kind === "parent") {
-    const parentIds = [
-      ...new Map(
-        rows
-          .map(row => row.value)
-          .filter(
-            (value): value is number | string =>
-              typeof value === "number" || typeof value === "string",
-          )
-          .map(value => [contentIdKey(value), value]),
-      ).values(),
-    ];
-    const parents = await contentRecordAccessScopes(
-      c,
-      source.parent,
-      parentIds,
-    );
+    const parentIds = new Map<string, ContentId>();
+    for (const { value } of rows) {
+      if (typeof value === "number" || typeof value === "string")
+        parentIds.set(contentIdKey(value), value);
+    }
+    const parents = await contentRecordAccessScopes(c, source.parent, [
+      ...parentIds.values(),
+    ]);
     for (const row of rows) {
       const value = row.value;
       const key = contentIdKey(row.id as ContentId);

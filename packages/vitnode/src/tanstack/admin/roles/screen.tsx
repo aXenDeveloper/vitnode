@@ -1,8 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import React from "react";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
-
 import {
   AdminStaffPermissionGate,
   useAdminStaffPermission,
@@ -23,6 +21,7 @@ import type { RolesRouteSearch, UncheckedRolesSearch } from "./route-search";
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { adminAiRoleAccessQuery } from "../ai/query";
+import { useTableNavigation } from "../table-navigation";
 import { useAdminRoleMutations } from "./query";
 import { adminRolesQuery } from "./query";
 import { ADMIN_ROLES_NAMESPACES } from "./route";
@@ -51,17 +50,11 @@ export const AdminRolesRouteContent = ({
     [adminUserId, canManageAi],
   );
 
-  const navigation = React.useMemo<DataTableNavigation>(
-    () => ({
-      navigate: async nextSearch => {
-        await navigate({
-          resetScroll: false,
-          search: rolesSearchFrom(nextSearch),
-        });
-      },
-      searchParams: rolesSearchParams(search),
-    }),
-    [navigate, search],
+  const navigation = useTableNavigation(
+    search,
+    navigate,
+    rolesSearchParams,
+    rolesSearchFrom,
   );
 
   return (

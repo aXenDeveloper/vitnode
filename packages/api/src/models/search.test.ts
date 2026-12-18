@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { RegisteredContentType } from "@/content/registry";
 
-import { core_search_index } from "@/database/search";
+import { core_search_index, core_search_popularity } from "@/database/search";
 import { createAccessWorld, TOPIC, USER } from "@/tests/content-access";
 import {
   testBigintEventContentType,
@@ -16,6 +16,7 @@ import {
   testStrictLocalizedSearchPageContentType,
   testUuidTagContentType,
 } from "@/tests/content-fixtures";
+import { createMemoryDb } from "@/tests/memory-db";
 
 import type { SearchDocument, SearchProviderApiPlugin } from "./search";
 
@@ -78,6 +79,44 @@ const createContext = (
 };
 
 describe("SearchModel", () => {
+  it("retries only the unfinished page of a container deletion across locales", async () => {
+    const parent = { containerId: 4, containerType: "forum", itemType: "post" };
+    const items = Array.from({ length: 501 }, (_, i) => ({
+      ...parent,
+      itemId: String(i + 1000),
+    }));
+    const { db, rows } = createMemoryDb([
+      [
+        core_search_index,
+        [
+          ...items,
+          { ...items[0], languageCode: "pl" },
+          { ...items[1], itemId: "other", containerId: 5 },
+        ],
+      ],
+      [core_search_popularity, items],
+    ]);
+    const provider = createProvider();
+    const remove = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(undefined);
+    provider.deleteMany = remove;
+    const model = new SearchModel({
+      get: (key: string) =>
+        key === "db" ? db : { search: { adapter: provider } },
+    } as unknown as Context);
+    await expect(model.deleteByContainer(parent)).rejects.toThrow("offline");
+    expect(rows(core_search_popularity)).toHaveLength(1);
+    expect(rows(core_search_index)).toHaveLength(2);
+    await model.deleteByContainer(parent);
+    expect(remove.mock.calls.map(call => call[2].length)).toEqual([500, 1, 1]);
+    expect(remove).toHaveBeenLastCalledWith(expect.anything(), "post", [1500]);
+    expect(rows(core_search_index)).toMatchObject([{ itemId: "other" }]);
+    expect(rows(core_search_popularity)).toHaveLength(0);
+  });
+
   it("upserts the canonical row, strips HTML, and mirrors to the provider", async () => {
     const provider = createProvider();
     const { c, insert, values } = createContext(provider);
@@ -410,6 +449,43 @@ describe("provider diagnostics", () => {
     await expect(
       modelFor(createProvider()).countDocuments({ itemType: "blog_post" }),
     ).resolves.toBeNull();
+  });
+
+  it("batches exact mirror counts and leaves missing collections unverified", async () => {
+    const types = Array.from({ length: 205 }, (_, i) => `article.${i}`);
+    const count = vi.fn();
+    const countCollections = vi.fn(
+      async (_c: Context, items: readonly string[]) =>
+        await Promise.resolve(
+          new Map(
+            items.filter(type => type !== "article.1").map(type => [type, 0]),
+          ),
+        ),
+    );
+    const model = modelFor({ ...createProvider(), count, countCollections });
+    const counts = await model.countCollections(types);
+    expect(
+      countCollections.mock.calls.map(([, items]) => items.length),
+    ).toEqual([100, 100, 5]);
+    expect(count).not.toHaveBeenCalled();
+    expect(counts.size).toBe(204);
+    expect(counts.get("article.1")).toBeUndefined();
+    expect(counts.get("article.204")).toBe(0);
+  });
+
+  it("propagates count failures to cron but keeps successful legacy counts in AdminCP", async () => {
+    const model = modelFor({
+      ...createProvider(),
+      count: async (_c, { itemType }) => {
+        if (itemType === "bad") throw new Error("offline");
+        return await Promise.resolve(3);
+      },
+    });
+    const types = ["bad", "good"];
+    await expect(model.countCollections(types)).rejects.toThrow("offline");
+    await expect(
+      model.countCollections(types, { tolerateErrors: true }),
+    ).resolves.toEqual(new Map([["good", 3]]));
   });
 
   it("passes the item type and language straight through", async () => {

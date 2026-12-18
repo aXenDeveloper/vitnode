@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { createHash } from "node:crypto";
 
@@ -16,25 +16,37 @@ import {
   storedContentType,
 } from "@/lib/api/upload";
 import { STORAGE_FILE_IN_USE } from "@/lib/files/in-use";
+import {
+  type CommittedDeletion,
+  copyToPrivate,
+  finishDeletions,
+  removeObjects,
+  variantKeys,
+} from "@/lib/files/recovery";
 import { formatBytes } from "@/lib/format-bytes";
 import {
   detectImageMimeType,
   isSignedImageMimeType,
 } from "@/lib/image-signature";
+import { readBoundedChunks } from "@/lib/read-bounded-chunks";
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
 import {
   findUserImageHolders,
   releaseUserImageHolders,
 } from "@/lib/user-images";
+import {
+  finishStorageWork,
+  stageStorageWork,
+  type StorageWork,
+} from "@/modules/queue/tasks/storage-recovery.task";
 
 import { enqueueAltAfterUpload } from "../lib/ai/alt";
-import { releaseEditorFileReferences } from "../lib/editor-file-references";
 import {
   imageVariantKey,
   type RenderedImageVariant,
   renderImagePlaceholder,
   renderImageVariants,
   type StoredImageVariant,
-  storedImageVariantsOf,
 } from "./storage-image-variants";
 
 const DEFAULT_IMAGE_QUALITY = 85;
@@ -351,6 +363,84 @@ export class StorageModel {
 
   protected readonly c: Context;
 
+  private async deleteStoredFile(
+    id: number,
+    { force = false, ownerId }: StorageDeleteFileOptions,
+  ): Promise<CommittedDeletion> {
+    const db = this.c.get("db");
+    const where =
+      ownerId === undefined
+        ? eq(core_files.id, id)
+        : and(eq(core_files.id, id), eq(core_files.userId, ownerId));
+
+    // One transaction, whichever way it ends. The pins come out first *even when
+    // `force` is false*, because that is what makes the answer exact: with them
+    // gone, the `DELETE` still being refused means something live holds the file,
+    // and it succeeding means only history did. A read of
+    // `core_content_file_refs` could count the pins but never answer the first
+    // question - the live side is one foreign key per content type in the
+    // install, and enumerating them would be a guess that goes stale.
+    //
+    // Nothing is committed unless the caller asked for it: the un-forced refusal
+    // throws, which rolls the pin delete back with it.
+    const deleted = await db.transaction(async tx => {
+      const holders = await findUserImageHolders(tx, id);
+
+      const pins = await tx
+        .delete(core_content_file_refs)
+        .where(eq(core_content_file_refs.fileId, id))
+        .returning({ id: core_content_file_refs.id });
+
+      let row:
+        | undefined
+        | { key: string; metadata: unknown; visibility: "private" | "public" };
+      try {
+        [row] = await tx.delete(core_files).where(where).returning({
+          key: core_files.key,
+          metadata: core_files.metadata,
+          visibility: core_files.visibility,
+        });
+      } catch (error) {
+        if (!isPgReferenceViolation(error)) throw error;
+
+        // The bytes are still there, which is the point: whoever is using this
+        // file still has a working file.
+        throw storageFileInUse({ content: true, id, revisions: pins.length });
+      }
+
+      if (!row) {
+        throw new HTTPException(404, { message: "File not found" });
+      }
+
+      if (!force && pins.length > 0) {
+        throw storageFileInUse({ content: false, id, revisions: pins.length });
+      }
+
+      const work: StorageWork = {
+        id,
+        key: row.key,
+        action:
+          row.visibility === "private" ? "delete-private" : "delete-public",
+        variants: variantKeys(row.metadata),
+      };
+      return {
+        holders,
+        work,
+        taskId: await stageStorageWork(this.c, work, tx),
+      };
+    });
+
+    const cleaned = await removeObjects(
+      this.c.get("core").storage?.adapter,
+      deleted.work,
+    ).then(
+      () => true,
+      () => false,
+    );
+    await releaseUserImageHolders(this.c, deleted.holders);
+    return { id, taskId: deleted.taskId, cleaned };
+  }
+
   // Best-effort, like the original's delete after a commit: a copy left
   // behind costs disk, never a broken page.
   private async deleteVariants(
@@ -521,6 +611,53 @@ export class StorageModel {
     await this.requireProvider().delete(key);
   }
 
+  /** Account erasure keeps files pinned by live content. Scan rich text
+   * once per page, including committed deletions when a later file fails. */
+  async deleteAccountFiles(
+    ownerId: number,
+  ): Promise<{ deleted: number; kept: number }> {
+    const pageSize = 50;
+    let deleted = 0;
+    let kept = 0;
+    let after: number | undefined;
+    for (;;) {
+      const files = await this.c
+        .get("db")
+        .select({ id: core_files.id })
+        .from(core_files)
+        .where(
+          and(
+            eq(core_files.userId, ownerId),
+            after === undefined ? undefined : gt(core_files.id, after),
+          ),
+        )
+        .orderBy(asc(core_files.id))
+        .limit(pageSize);
+      if (!files.length) break;
+      const removed: CommittedDeletion[] = [];
+      try {
+        // Stop on the first fatal error. Each delete may release the same profile.
+        await runWithConcurrency(files, 1, async ({ id }) => {
+          try {
+            removed.push(
+              await this.deleteStoredFile(id, { force: true, ownerId }),
+            );
+          } catch (error) {
+            if (!(error instanceof HTTPException)) throw error;
+            if (error.status === 409) kept++;
+            else if (error.status !== 404) throw error;
+          }
+        });
+      } finally {
+        await finishDeletions(this.c, removed);
+      }
+      deleted += removed.length;
+      if (files.length < pageSize) break;
+      after = files[files.length - 1].id;
+    }
+    return { deleted, kept };
+  }
+
   /**
    * Removes a stored file by its `core_files` id.
    *
@@ -547,90 +684,17 @@ export class StorageModel {
    * only prunes when that *same record* is written again - so a file nothing
    * displays any more stays undeletable, quite possibly for ever.
    *
-   * Everything else is unchanged: row removed -> the object is deleted,
-   * best-effort (a missing object must not fail a delete that already
-   * committed); no such row -> 404.
-   *
-   * An orphaned storage object is the failure this prefers. It costs disk; a
-   * content record pointing at bytes that are gone costs a broken page nobody
-   * can repair from the AdminCP.
+   * A recovery task commits with the deletion. The request removes bytes
+   * and patches documents inline, leaving failed work for the queue.
    *
    * Pass `ownerId` to scope the delete to that user's own uploads.
    */
   async deleteFile(
     id: number,
-    { force = false, ownerId }: StorageDeleteFileOptions = {},
+    options: StorageDeleteFileOptions = {},
   ): Promise<void> {
-    const db = this.c.get("db");
-    const where =
-      ownerId === undefined
-        ? eq(core_files.id, id)
-        : and(eq(core_files.id, id), eq(core_files.userId, ownerId));
-
-    // One transaction, whichever way it ends. The pins come out first *even when
-    // `force` is false*, because that is what makes the answer exact: with them
-    // gone, the `DELETE` still being refused means something live holds the file,
-    // and it succeeding means only history did. A read of
-    // `core_content_file_refs` could count the pins but never answer the first
-    // question - the live side is one foreign key per content type in the
-    // install, and enumerating them would be a guess that goes stale.
-    //
-    // Nothing is committed unless the caller asked for it: the un-forced refusal
-    // throws, which rolls the pin delete back with it.
-    const deleted = await db.transaction(async tx => {
-      const holders = await findUserImageHolders(tx, id);
-
-      const pins = await tx
-        .delete(core_content_file_refs)
-        .where(eq(core_content_file_refs.fileId, id))
-        .returning({ id: core_content_file_refs.id });
-
-      let row:
-        | undefined
-        | { key: string; metadata: unknown; visibility: "private" | "public" };
-      try {
-        [row] = await tx.delete(core_files).where(where).returning({
-          key: core_files.key,
-          metadata: core_files.metadata,
-          visibility: core_files.visibility,
-        });
-      } catch (error) {
-        if (!isPgReferenceViolation(error)) throw error;
-
-        // The bytes are still there, which is the point: whoever is using this
-        // file still has a working file.
-        throw storageFileInUse({ content: true, id, revisions: pins.length });
-      }
-
-      if (!row) {
-        throw new HTTPException(404, { message: "File not found" });
-      }
-
-      if (!force && pins.length > 0) {
-        throw storageFileInUse({ content: false, id, revisions: pins.length });
-      }
-
-      return { holders, row };
-    });
-
-    // After the commit, and best-effort: the row is gone either way, so a
-    // provider that is down leaves an orphaned object rather than a file record
-    // nobody can remove.
-    const provider = this.c.get("core").storage?.adapter;
-    if (provider) {
-      await (
-        deleted.row.visibility === "private"
-          ? provider.private?.delete(deleted.row.key)
-          : provider.delete(deleted.row.key)
-      )?.catch(() => undefined);
-      await this.deleteVariants(
-        provider,
-        storedImageVariantsOf(deleted.row.metadata),
-      );
-    }
-
-    await releaseUserImageHolders(this.c, deleted.holders);
-    await releaseEditorFileReferences(this.c, id);
+    const removed = await this.deleteStoredFile(id, options);
+    await finishDeletions(this.c, [removed]);
   }
 
   /** The public URL of a stored object. Never call it for a private file. */
@@ -646,7 +710,10 @@ export class StorageModel {
    * @throws `HTTPException(409)` without a private store, `404` when the file or
    * its bytes are missing.
    */
-  async makeFilePrivate(id: number): Promise<"moved" | "unchanged"> {
+  async makeFilePrivate(
+    id: number,
+    batch?: { familyId: string; tasks: number[] },
+  ): Promise<"moved" | "unchanged"> {
     const provider = this.requireProvider();
     const store = provider.private;
     if (!store) {
@@ -670,34 +737,17 @@ export class StorageModel {
     if (!row) throw new HTTPException(404, { message: "File not found" });
     if (row.visibility === "private") return "unchanged";
 
-    const bytes = await this.readBytes(
-      row.key,
-      Math.max(row.size, 1) * 2 + 1024,
-    );
-    if (!bytes) {
-      throw new HTTPException(404, {
-        message: "The stored object is missing.",
-      });
-    }
-
-    await store.upload({
-      body: bytes,
-      contentType: storedContentType(row.mimeType),
+    const work: StorageWork = {
+      action: "move",
+      id,
       key: row.key,
-    });
-    // The smaller copies are public objects too: they go with the original,
-    // and the record stops naming them so nothing hands their URLs out again.
-    const variants = storedImageVariantsOf(row.metadata);
-    const { variants: _dropped, ...metadata } = row.metadata ?? {};
-    await db
-      .update(core_files)
-      .set({ metadata, visibility: "private" })
-      .where(eq(core_files.id, id));
-    // Last: if this fails the file is private anyway and the public copy is
-    // an orphan a retry removes.
-    await provider.delete(row.key);
-    await this.deleteVariants(provider, variants);
-
+      variants: variantKeys(row.metadata),
+      ...(batch ? { familyId: batch.familyId } : {}),
+    };
+    const taskId = await stageStorageWork(this.c, work);
+    await copyToPrivate(this.c, this, work, row);
+    if (batch) batch.tasks.push(taskId);
+    else await finishStorageWork(this.c, [taskId]);
     return "moved";
   }
 
@@ -748,22 +798,9 @@ export class StorageModel {
       return null;
     }
 
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    const reader = response.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
+    const body = await readBoundedChunks(response.body, maxBytes, () => null);
 
-        return null;
-      }
-      chunks.push(value);
-    }
-
-    return Buffer.concat(chunks);
+    return body && Buffer.concat(body.chunks, body.size);
   }
 
   /** Whether the adapter can keep files private (protected attachments). */

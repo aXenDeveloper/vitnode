@@ -2,9 +2,10 @@ import { z } from "zod";
 
 import type { ContentLiveClientMessage } from "@/content/live/protocol";
 
+import { CONTENT_LIVE_MAX_UPDATE_BYTES } from "@/content/const";
 import { contentAnyIdSchema } from "@/content/ids";
 
-export const CONTENT_LIVE_MAX_UPDATE_BYTES = 2 * 1024 * 1024;
+export { CONTENT_LIVE_MAX_UPDATE_BYTES };
 
 const MAX_BASE64_LENGTH = Math.ceil(CONTENT_LIVE_MAX_UPDATE_BYTES / 3) * 4;
 

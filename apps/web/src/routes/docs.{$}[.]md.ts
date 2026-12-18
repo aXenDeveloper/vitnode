@@ -5,11 +5,7 @@ import { markdownAssetPath } from '@/docs/asset-path'
 import { readDocsAsset } from '@/docs/assets.server'
 import { movedDocsPath } from '@/docs/redirects'
 import { decodeMarkdownUrl, encodeMarkdownUrl } from '@/docs/shared'
-import {
-  DOCS_TEXT_CACHE_HEADERS,
-  getLLMText,
-  source,
-} from '@/docs/source.server'
+import { DOCS_TEXT_CACHE_HEADERS } from '@/docs/text-cache.server'
 
 export const Route = createFileRoute('/docs/{$}.md')({
   server: {
@@ -25,6 +21,7 @@ export const Route = createFileRoute('/docs/{$}.md')({
           )
         }
 
+        const { source, getLLMText } = await import('@/docs/source.server')
         const page = source.getPage(slugs)
 
         if (!page) return new Response('Not Found', { status: 404 })

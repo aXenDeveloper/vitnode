@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte } from "drizzle-orm";
+import { desc, eq, gte } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
@@ -7,6 +7,8 @@ import { checkStaffPermission } from "@/lib/check-staff-permission";
 import { isCronSecretRejected } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { loadCronHealth } from "@/modules/cron/lib/load-cron-health";
+
+import { activeQueueCounts, countWhere } from "../../../status-counts";
 
 const DAY_MS = 86_400_000;
 const RUNNING_JOBS_LIMIT = 3;
@@ -79,61 +81,49 @@ export const getCronSummaryRoute = buildRoute({
 
     const queue = canViewQueue
       ? await (async () => {
-          const [byStatus, [completed], runningJobs, failedJobs] =
-            await Promise.all([
-              db
-                .select({ status: core_queue.status, total: count() })
-                .from(core_queue)
-                .groupBy(core_queue.status),
-              db
-                .select({ total: count() })
-                .from(core_queue)
-                .where(
-                  and(
-                    eq(core_queue.status, "completed"),
-                    gte(
-                      core_queue.completedAt,
-                      new Date(now.getTime() - DAY_MS),
-                    ),
-                  ),
+          const [[counts], runningJobs, failedJobs] = await Promise.all([
+            db
+              .select({
+                ...activeQueueCounts,
+                completedLastDay: countWhere(
+                  eq(core_queue.status, "completed"),
+                  gte(core_queue.completedAt, new Date(now.getTime() - DAY_MS)),
                 ),
-              db
-                .select({
-                  attempts: core_queue.attempts,
-                  id: core_queue.id,
-                  maxAttempts: core_queue.maxAttempts,
-                  name: core_queue.name,
-                  reservedAt: core_queue.reservedAt,
-                  updatedAt: core_queue.updatedAt,
-                })
-                .from(core_queue)
-                .where(eq(core_queue.status, "processing"))
-                .orderBy(core_queue.reservedAt)
-                .limit(RUNNING_JOBS_LIMIT),
-              db
-                .select({
-                  id: core_queue.id,
-                  lastError: core_queue.lastError,
-                  name: core_queue.name,
-                  updatedAt: core_queue.updatedAt,
-                })
-                .from(core_queue)
-                .where(eq(core_queue.status, "failed"))
-                .orderBy(desc(core_queue.updatedAt))
-                .limit(FAILED_JOBS_LIMIT),
-            ]);
-          const total = (status: string) =>
-            byStatus.find(row => row.status === status)?.total ?? 0;
+                failed: countWhere(eq(core_queue.status, "failed")),
+              })
+              .from(core_queue),
+            db
+              .select({
+                attempts: core_queue.attempts,
+                id: core_queue.id,
+                maxAttempts: core_queue.maxAttempts,
+                name: core_queue.name,
+                reservedAt: core_queue.reservedAt,
+                updatedAt: core_queue.updatedAt,
+              })
+              .from(core_queue)
+              .where(eq(core_queue.status, "processing"))
+              .orderBy(core_queue.reservedAt)
+              .limit(RUNNING_JOBS_LIMIT),
+            db
+              .select({
+                id: core_queue.id,
+                lastError: core_queue.lastError,
+                name: core_queue.name,
+                updatedAt: core_queue.updatedAt,
+              })
+              .from(core_queue)
+              .where(eq(core_queue.status, "failed"))
+              .orderBy(desc(core_queue.updatedAt))
+              .limit(FAILED_JOBS_LIMIT),
+          ]);
 
           return {
-            completedLastDay: completed?.total ?? 0,
-            failed: total("failed"),
+            ...counts,
             failedJobs: failedJobs.map(({ updatedAt, ...job }) => ({
               ...job,
               failedAt: updatedAt.toISOString(),
             })),
-            pending: total("pending"),
-            processing: total("processing"),
             runningJobs: runningJobs.map(
               ({ reservedAt, updatedAt, ...job }) => ({
                 ...job,

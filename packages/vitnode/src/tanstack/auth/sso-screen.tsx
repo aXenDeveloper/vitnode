@@ -40,9 +40,9 @@ import {
   ssoProvidersOf,
   useMiddlewareConfigQuery,
 } from "./middleware-config";
+import { SSO_CALLBACK_NAMESPACES } from "./namespaces";
 import { parseInternalDestination, postAuthDestination } from "./redirects";
 import { invalidateSession } from "./session-query";
-import { SSO_CALLBACK_NAMESPACES } from "./sso-route";
 
 export interface SsoCallbackRouteProps {
   /** Overrides the default sign-in link on provider and callback failures. */

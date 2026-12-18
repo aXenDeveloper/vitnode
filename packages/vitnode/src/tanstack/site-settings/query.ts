@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { PublicSiteSettings } from "@vitnode/api/lib/site-settings";
 
 import { queryOptions } from "@tanstack/react-query";
-import { INHERITED_PUBLIC_SITE_NAVIGATION } from "@vitnode/api/lib/site-navigation";
+import { INHERITED_PUBLIC_SITE_NAVIGATION } from "@vitnode/api/lib/site-navigation-display";
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcher } from "../fetcher";

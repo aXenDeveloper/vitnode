@@ -10,7 +10,6 @@ const subscribe = (notify: () => void) => {
 };
 
 const getSnapshot = () => window.matchMedia(query).matches;
-const getServerSnapshot = () => false;
 
-export const useReducedMotion = () =>
-  React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+export const useReducedMotion = (reduceOnServer = false) =>
+  React.useSyncExternalStore(subscribe, getSnapshot, () => reduceOnServer);

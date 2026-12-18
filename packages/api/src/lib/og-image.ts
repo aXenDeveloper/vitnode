@@ -87,23 +87,28 @@ const decodeBase64 = (value: string): Uint8Array => {
   return bytes;
 };
 
-let builtInFonts: OgImageFont[] | undefined;
+// Keep the public synchronous data property, but only decode the two WOFF2
+// files when the first social card actually needs them.
+const builtInFont = (encoded: string, weight: number): OgImageFont => {
+  let bytes: OgImageFont["data"] | undefined;
 
-const defaultFonts = (): OgImageFont[] =>
-  (builtInFonts ??= [
-    {
-      data: decodeBase64(GEIST_REGULAR_WOFF2),
-      name: OG_IMAGE_DEFAULT_FONT_FAMILY,
-      style: "normal",
-      weight: 400,
+  return {
+    get data() {
+      return (bytes ??= decodeBase64(encoded));
     },
-    {
-      data: decodeBase64(GEIST_BOLD_WOFF2),
-      name: OG_IMAGE_DEFAULT_FONT_FAMILY,
-      style: "normal",
-      weight: 700,
+    set data(value) {
+      bytes = value;
     },
-  ]);
+    name: OG_IMAGE_DEFAULT_FONT_FAMILY,
+    style: "normal",
+    weight,
+  };
+};
+
+const defaultFonts = [
+  builtInFont(GEIST_REGULAR_WOFF2, 400),
+  builtInFont(GEIST_BOLD_WOFF2, 700),
+];
 
 const DEFAULT_LOGO_HEIGHT = 56;
 const MAX_LOGO_HEIGHT = 160;
@@ -262,7 +267,7 @@ export const resolveOgImageConfig = ({
 
   return {
     enabled: config?.enabled ?? true,
-    fonts: [...defaultFonts(), ...(config?.fonts ?? [])],
+    fonts: [...defaultFonts, ...(config?.fonts ?? [])],
     logo,
     template: config?.template ?? DefaultOgImageTemplate,
     templates,

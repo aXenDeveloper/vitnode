@@ -4,7 +4,6 @@ import { buildRoute } from "@/builders";
 
 import { USER_PASSWORD_MAX_LENGTH } from "../../lib/credential-limits";
 import { requireSessionUser } from "../lib/identity";
-import { startTotpSetup } from "../lib/totp-setup";
 import { zodTotpSecret } from "../mfa.schema";
 
 const zodMfaSetupSchema = z.object({
@@ -72,6 +71,7 @@ export const buildTotpSetupRoute = ({ admin }: { admin: boolean }) =>
       const user = requireSessionUser(c, { admin });
       const { password } = c.req.valid("json");
 
+      const { startTotpSetup } = await import("../lib/totp-setup");
       const result = await startTotpSetup(c, { admin, password, user });
       if (!("error" in result)) return c.json(result, 200);
       if (result.error === "already_enabled") {

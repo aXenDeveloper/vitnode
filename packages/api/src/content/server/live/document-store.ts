@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, arrayOverlaps, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import * as Y from "yjs";
 
 import type { ContentLiveDocRef } from "@/content/live/protocol";
@@ -13,6 +13,14 @@ import {
 import { core_content_documents } from "@/database/content-documents";
 
 import type { ContentDocumentStore } from "./documents";
+
+import { liveDocumentFiles } from "./file-references";
+
+const decode = (state: Uint8Array) => {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, state);
+  return doc;
+};
 
 const CONTENT_DOCUMENT_SEED_CLAIM_MS = 30_000;
 
@@ -49,18 +57,18 @@ export const createContentDocumentStore = (
   c: Context,
 ): ContentDocumentStore => ({
   claimSeed: async doc => {
-    const now = new Date();
+    const seed = { fileIds: [], updatedAt: new Date() };
     const claimed = await c
       .get("db")
       .insert(table)
-      .values({ ...keyOf(doc), state: new Uint8Array(), updatedAt: now })
+      .values({ ...keyOf(doc), ...seed, state: new Uint8Array() })
       .onConflictDoUpdate({
-        set: { updatedAt: now },
+        set: seed,
         setWhere: and(
           isUnseeded,
           lt(
             table.updatedAt,
-            new Date(now.getTime() - CONTENT_DOCUMENT_SEED_CLAIM_MS),
+            new Date(seed.updatedAt.getTime() - CONTENT_DOCUMENT_SEED_CLAIM_MS),
           ),
         ),
         target: conflictTarget,
@@ -96,9 +104,10 @@ export const createContentDocumentStore = (
       .delete(table)
       .where(and(whereDoc(doc), isUnseeded));
   },
-  save: async (doc, state, { baseVersion, userId }) => {
+  save: async (doc, state, { baseVersion, userId }, live) => {
     const values = {
       baseVersion,
+      fileIds: liveDocumentFiles(live ?? decode(state)).fileIds,
       state,
       updatedAt: new Date(),
       updatedBy: userId,
@@ -127,50 +136,106 @@ export const cleanupStaleContentDocuments = async (
   return removed.length;
 };
 
-export const patchStoredContentDocuments = async (
+export async function* patchStoredContentDocuments(
   c: Context,
   {
-    mutate,
+    fileIds,
     skip,
   }: {
-    mutate: (doc: Y.Doc) => boolean;
+    fileIds: number[];
     skip: (ref: ContentLiveDocRef) => boolean;
   },
-): Promise<{ ref: ContentLiveDocRef; update: Uint8Array }[]> => {
+): AsyncGenerator<{ ref: ContentLiveDocRef; update: Uint8Array }> {
   const db = c.get("db");
-  const rows = await db
-    .select({
-      contentTypeId: table.contentTypeId,
-      field: table.field,
-      id: table.id,
-      itemId: table.itemId,
-      language: table.language,
-      state: table.state,
-    })
-    .from(table)
-    .where(sql`octet_length(${table.state}) > 0`);
-
-  const patched: { ref: ContentLiveDocRef; update: Uint8Array }[] = [];
-  for (const row of rows) {
-    const ref: ContentLiveDocRef = {
-      contentTypeId: row.contentTypeId,
-      field: row.field,
-      itemId: row.itemId,
-      locale: row.language === CONTENT_LIVE_SHARED_LOCALE ? null : row.language,
-    };
-    if (skip(ref)) continue;
-
-    const doc = new Y.Doc({ gc: true });
-    Y.applyUpdate(doc, row.state);
+  if (!fileIds.length) return;
+  const deleted = new Set(fileIds);
+  const pageSize = 32;
+  const version = sql<string>`xmin::text`;
+  const patch = (state: Uint8Array) => {
+    const doc = decode(state);
     const before = Y.encodeStateVector(doc);
-    if (!mutate(doc)) continue;
+    const { changed, fileIds: remaining } = doc.transact(() =>
+      liveDocumentFiles(doc, deleted),
+    );
+    // Backfilling the index alone must not extend stale document retention.
+    if (!changed) return { values: { fileIds: remaining }, update: null };
+    return {
+      values: {
+        fileIds: remaining,
+        state: Y.encodeStateAsUpdate(doc),
+        updatedAt: new Date(),
+      },
+      update: Y.encodeStateAsUpdate(doc, before),
+    };
+  };
+  let after: number | undefined;
+  for (;;) {
+    // A single Yjs document can be 16 MiB. Keep each page of inline
+    // states under 4 MiB and read larger documents individually.
+    const rows = await db
+      .select({
+        contentTypeId: table.contentTypeId,
+        field: table.field,
+        id: table.id,
+        itemId: table.itemId,
+        language: table.language,
+        state:
+          sql`case when octet_length(${table.state}) <= 131072 then ${table.state} end`.mapWith(
+            table.state,
+          ),
+        version,
+      })
+      .from(table)
+      .where(
+        and(
+          or(isNull(table.fileIds), arrayOverlaps(table.fileIds, fileIds)),
+          sql`octet_length(${table.state}) > 0`,
+          after === undefined ? undefined : gt(table.id, after),
+        ),
+      )
+      .orderBy(table.id)
+      .limit(pageSize);
 
-    await db
-      .update(table)
-      .set({ state: Y.encodeStateAsUpdate(doc), updatedAt: new Date() })
-      .where(eq(table.id, row.id));
-    patched.push({ ref, update: Y.encodeStateAsUpdate(doc, before) });
+    for (const row of rows) {
+      after = row.id;
+      const ref: ContentLiveDocRef = {
+        contentTypeId: row.contentTypeId,
+        field: row.field,
+        itemId: row.itemId,
+        locale:
+          row.language === CONTENT_LIVE_SHARED_LOCALE ? null : row.language,
+      };
+      if (skip(ref)) continue;
+
+      const match = eq(table.id, row.id);
+      if (row.state) {
+        const change = patch(row.state);
+        const [saved] = await db
+          .update(table)
+          .set(change.values)
+          .where(and(match, eq(version, row.version)))
+          .returning({ id: table.id });
+        if (saved) {
+          if (change.update) yield { ref, update: change.update };
+          continue;
+        }
+      }
+
+      // On a racing edit or a large document, patch the latest state under
+      // its row lock. Relay only the delta that actually committed.
+      const update = await db.transaction(async tx => {
+        const [latest] = await tx
+          .select({ state: table.state })
+          .from(table)
+          .where(match)
+          .for("update");
+        if (!latest?.state.byteLength) return null;
+        const change = patch(latest.state);
+        await tx.update(table).set(change.values).where(match);
+        return change.update;
+      });
+      if (update) yield { ref, update };
+    }
+    if (rows.length < pageSize) break;
   }
-
-  return patched;
-};
+}

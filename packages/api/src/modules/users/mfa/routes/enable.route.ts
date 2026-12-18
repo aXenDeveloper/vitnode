@@ -3,7 +3,6 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 
 import { requireSessionUser } from "../lib/identity";
-import { enableTotp } from "../lib/totp-setup";
 import { MFA_INVALID, zodMfaCode } from "../mfa.schema";
 
 const zodMfaEnableSchema = z.object({
@@ -61,6 +60,7 @@ export const buildTotpEnableRoute = ({ admin }: { admin: boolean }) =>
       const user = requireSessionUser(c, { admin });
       const { code } = c.req.valid("json");
 
+      const { enableTotp } = await import("../lib/totp-setup");
       const result = await enableTotp(c, {
         admin,
         code,

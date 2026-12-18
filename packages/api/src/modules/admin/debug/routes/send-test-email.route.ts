@@ -2,7 +2,6 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
-import TestEmailTemplate from "@/emails/test-email";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 
 export const zodSendTestEmailSchema = z.object({
@@ -53,6 +52,7 @@ export const sendTestEmailDebugAdminRoute = buildRoute({
 
     const { to, subject, content } = c.req.valid("json");
 
+    const { default: TestEmailTemplate } = await import("@/emails/test-email");
     await c.get("email").send({
       to,
       locale: "en",

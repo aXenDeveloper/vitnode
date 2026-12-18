@@ -6,8 +6,8 @@ import React from "react";
 import type { SessionApi } from "./session-api";
 import type { AuthState } from "./state";
 
+import { sessionTransport } from "./session-transport";
 import { authStateFromSession, SESSION_QUERY_KEY } from "./state";
-import { authTransport } from "./transport";
 
 const SESSION_STALE_TIME = 30_000;
 
@@ -20,7 +20,7 @@ const SESSION_STALE_TIME = 30_000;
  */
 export const sessionQueryOptions = () =>
   queryOptions({
-    queryFn: async () => await authTransport().readSession(),
+    queryFn: async () => await sessionTransport().readSession(),
     queryKey: SESSION_QUERY_KEY,
     retry: false,
     staleTime: SESSION_STALE_TIME,

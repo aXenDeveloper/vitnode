@@ -1,8 +1,10 @@
 import type {
   PermissionsStaffArgs,
+  PermissionStaffEntry,
   PermissionStaffModules,
   PermissionStaffResource,
   PermissionStaffScope,
+  PermissionStaffType,
   StaffPermissionSet,
 } from "./permission-staff";
 
@@ -104,6 +106,7 @@ export const mergeStaffPermissionGrants = (
   grants: readonly PermissionsStaffArgs[],
 ): PermissionsStaffArgs[] => {
   const merged = new Map<string, PermissionsStaffArgs>();
+  let hasFamilyKeys = false;
 
   for (const grant of grants) {
     const key = staffPermissionKey(grant);
@@ -116,13 +119,17 @@ export const mergeStaffPermissionGrants = (
     if (unscoped && !unscoped.scope) continue;
 
     if (!grant.scope) {
-      for (const existing of merged.keys()) {
-        if (existing.startsWith(`${key}|`)) merged.delete(existing);
+      if (hasFamilyKeys) {
+        for (const existing of merged.keys()) {
+          if (existing.startsWith(`${key}|`)) merged.delete(existing);
+        }
       }
       merged.set(key, base);
+      hasFamilyKeys ||= key.includes("|");
       continue;
     }
 
+    hasFamilyKeys = true;
     const familyKey = `${key}|${grant.scope.family}`;
     const existing = merged.get(familyKey);
     merged.set(familyKey, {
@@ -151,30 +158,43 @@ const intersectScopes = (
   return ids.length > 0 ? { family: a.family, ids, mode: "selected" } : null;
 };
 
-export const applyScopedStaffDependencies = (
-  grants: readonly PermissionsStaffArgs[],
-  catalog: readonly { moderator: PermissionStaffModules; pluginId: string }[],
-): PermissionsStaffArgs[] => {
-  const dependencies = new Map<string, string[]>();
+export const staffPermissionIndex = <T extends PermissionStaffType>(
+  catalog: readonly (Record<T, PermissionStaffModules> & {
+    pluginId: string;
+  })[],
+  type: T,
+) => {
+  const index = new Map<string, PermissionStaffEntry>();
   for (const plugin of catalog) {
-    for (const [module, entries] of Object.entries(plugin.moderator)) {
+    for (const [module, entries] of Object.entries(plugin[type])) {
       for (const entry of entries) {
-        dependencies.set(
+        index.set(
           staffPermissionKey({
             module,
             permission: entry.permission,
             plugin: plugin.pluginId,
           }),
-          entry.dependsOn,
+          entry,
         );
       }
     }
   }
 
+  return index;
+};
+
+export const applyScopedStaffDependencies = (
+  grants: readonly PermissionsStaffArgs[],
+  catalog: readonly { moderator: PermissionStaffModules; pluginId: string }[],
+): PermissionsStaffArgs[] => {
   let current = [...grants];
+  if (!current.some(grant => grant.scope)) return current;
+
+  const index = staffPermissionIndex(catalog, "moderator");
   let changed = true;
   while (changed) {
     changed = false;
+    const heldByName = Map.groupBy(current, grant => grant.permission);
     const next: PermissionsStaffArgs[] = [];
     for (const grant of current) {
       if (!grant.scope) {
@@ -183,19 +203,16 @@ export const applyScopedStaffDependencies = (
       }
 
       let scope: null | PermissionStaffScope = grant.scope;
-      for (const dependency of dependencies.get(staffPermissionKey(grant)) ??
-        []) {
+      for (const dependency of index.get(staffPermissionKey(grant))
+        ?.dependsOn ?? []) {
         if (!scope) break;
-        const held = current.filter(
-          other =>
-            other.plugin === grant.plugin &&
-            other.module === grant.module &&
-            other.permission === dependency,
-        );
-        if (held.length === 0) {
-          scope = null;
-          break;
-        }
+        const held =
+          heldByName
+            .get(dependency)
+            ?.filter(
+              other =>
+                other.plugin === grant.plugin && other.module === grant.module,
+            ) ?? [];
         if (held.some(other => !other.scope)) continue;
         const narrowing: PermissionStaffScope = scope;
         let widest: null | PermissionStaffScope = null;
@@ -211,7 +228,11 @@ export const applyScopedStaffDependencies = (
         changed = true;
         continue;
       }
-      if (JSON.stringify(scope) !== JSON.stringify(grant.scope)) changed = true;
+      if (
+        scope !== grant.scope &&
+        JSON.stringify(scope) !== JSON.stringify(grant.scope)
+      )
+        changed = true;
       next.push({ ...grant, scope });
     }
     current = next;

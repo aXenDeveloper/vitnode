@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import type { Ui } from "./cli/ui/ui.js";
@@ -7,25 +7,14 @@ import { EXIT_CODE, ValidationError } from "./cli/errors.js";
 import { getConfig } from "./get-config.js";
 import {
   appOwnedIds,
-  appScope,
-  noConfigError,
-  packageLocaleFiles,
+  flattenKeys,
+  listAppLocaleFiles,
+  loadI18nConfig,
+  packageLocaleRoots,
 } from "./i18n-shared.js";
 import { findRepoRoot } from "./shared/file-utils.js";
 
-const CORE_PLUGIN_ID = "@vitnode/core";
 const MAX_LISTED_KEYS = 8;
-
-/** Flattens a message tree into the dotted leaf paths translators care about. */
-const flattenKeys = (value: unknown, prefix = ""): string[] => {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return prefix ? [prefix] : [];
-  }
-
-  return Object.entries(value).flatMap(([key, nested]) =>
-    flattenKeys(nested, prefix ? `${prefix}.${key}` : key),
-  );
-};
 
 const readKeys = (
   filePath: string,
@@ -40,35 +29,6 @@ const readKeys = (
 
     return [];
   }
-};
-
-/** Every `<pluginId>/<locale>.json` the app itself owns. */
-const readAppLocaleFiles = (appDir: string) => {
-  const root = join(appDir, "src", "locales");
-  const files: { locale: string; path: string; pluginId: string }[] = [];
-  if (!existsSync(root)) return files;
-
-  // Plugin ids are scoped (`@vitnode/core`), so the directory is two levels
-  // deep for scoped packages and one for unscoped ones.
-  const walk = (dir: string, segments: string[]) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const entryPath = join(dir, entry.name);
-
-      if (entry.isDirectory()) {
-        walk(entryPath, [...segments, entry.name]);
-      } else if (entry.name.endsWith(".json") && segments.length > 0) {
-        files.push({
-          locale: entry.name.replace(/\.json$/, ""),
-          path: entryPath,
-          pluginId: segments.join("/"),
-        });
-      }
-    }
-  };
-
-  walk(root, []);
-
-  return files;
 };
 
 /**
@@ -102,35 +62,20 @@ export const i18nCheck = async ({
   // The app's own message loaders live in the server-only config now, because
   // the shared one is browser-safe. Read from both, so an installation still on
   // the old shape - loaders inside `i18n.messages` - is measured correctly.
-  const [webConfig, apiConfig, serverConfig] = await Promise.all([
-    getConfig({ baseDir: cwd, optional: true }),
-    getConfig({ baseDir: cwd, optional: true, type: "api.config" }),
+  const [
+    { config, scope, defaultLocale, packageIds: getPackageIds },
+    serverConfig,
+  ] = await Promise.all([
+    loadI18nConfig(cwd),
     getConfig({ baseDir: cwd, optional: true, type: "server.config" }),
   ]);
-  const config = webConfig ?? apiConfig;
-
-  if (!config) throw noConfigError();
-
-  // Check against the trees the app actually uses: an API-only app is measured
-  // on email strings alone, a single app on both.
-  const scope = appScope({ api: apiConfig !== null, web: webConfig !== null });
-  const defaultLocale = config.i18n?.defaultLocale ?? "en";
   const declared = (config.i18n?.locales ?? []).map(locale => locale.code);
   const appMessages = serverConfig?.messages ?? config.i18n?.messages ?? {};
-  // Web and API plugins differ in everything but the id, which is all we need;
-  // union across both configs so an API-only plugin is still checked.
-  const packageIds = [
-    ...new Set([
-      CORE_PLUGIN_ID,
-      ...[webConfig, apiConfig].flatMap(loaded =>
-        ((loaded?.plugins ?? []) as { pluginId: string }[]).map(
-          plugin => plugin.pluginId,
-        ),
-      ),
-    ]),
-  ];
-
-  const appFiles = readAppLocaleFiles(appDir);
+  const packageIds = getPackageIds();
+  const appFiles = listAppLocaleFiles(appDir);
+  const overrides = new Map(
+    appFiles.map(file => [`${file.pluginId}/${file.locale}`, file.path]),
+  );
   const appIds = new Set(appOwnedIds(appFiles, packageIds));
   const pluginIds = [...packageIds, ...appIds];
   const locales = [
@@ -149,31 +94,25 @@ export const i18nCheck = async ({
   let errors = 0;
   const declaredLocales = new Set(declared);
 
-  // Keys per (plugin, locale), from the package itself plus the app's overrides.
-  // A package ships up to two trees - `locales/<locale>.json` (frontend) and
-  // `locales/api/<locale>.json` (server); the known set is the union of the
-  // ones this app's scope covers, plus its own override.
-  const keysFor = (pluginId: string, locale: string): null | string[] => {
-    const fromPackage = packageLocaleFiles(pluginId, locale, {
-      repoRoot,
-      scope,
-    })
-      .map(file => readKeys(file, message => say(red(message))))
-      .filter((keys): keys is string[] => keys !== null);
-    const override = appFiles.find(
-      file => file.pluginId === pluginId && file.locale === locale,
-    );
-    const fromApp = override
-      ? readKeys(override.path, message => say(red(message)))
-      : null;
-
-    if (fromPackage.length === 0 && !fromApp) return null;
-
-    return [...new Set([...fromPackage.flat(), ...(fromApp ?? [])])];
+  const listKeys = (keys: string[]) => {
+    for (const key of keys.slice(0, MAX_LISTED_KEYS)) say(dim(`      ${key}`));
+    if (keys.length > MAX_LISTED_KEYS)
+      say(dim(`      ... and ${keys.length - MAX_LISTED_KEYS} more`));
   };
 
   for (const pluginId of pluginIds) {
-    const baseKeys = keysFor(pluginId, defaultLocale);
+    // Resolve the package once, then union the scoped trees and the app override per locale.
+    const roots = packageLocaleRoots(pluginId, { repoRoot, scope });
+    const keysFor = (locale: string) => {
+      const paths = roots.map(dir => join(dir, `${locale}.json`));
+      const override = overrides.get(`${pluginId}/${locale}`);
+      if (override) paths.push(override);
+      const trees = paths
+        .map(path => readKeys(path, message => say(red(message))))
+        .filter(keys => keys !== null);
+      return trees.length ? new Set(trees.flat()) : null;
+    };
+    const baseKeys = keysFor(defaultLocale);
 
     if (!baseKeys && appIds.has(pluginId)) {
       errors += 1;
@@ -187,15 +126,8 @@ export const i18nCheck = async ({
     }
 
     if (!baseKeys) {
-      // `packageLocaleFiles` returns paths only when the package resolves, so an
-      // empty list means it is genuinely absent. A resolved package with no
-      // strings in this scope - e.g. a plugin with no server tree in an
-      // API-only app - simply has nothing to translate.
-      const installed =
-        packageLocaleFiles(pluginId, defaultLocale, { repoRoot, scope })
-          .length > 0;
-
-      if (installed) {
+      // A resolved package can legitimately lack strings in this scope.
+      if (roots.length > 0) {
         say(
           dim(`  ${pluginId}: no strings for this app - nothing to translate`),
         );
@@ -211,7 +143,7 @@ export const i18nCheck = async ({
     }
 
     for (const locale of locales) {
-      const localeKeys = keysFor(pluginId, locale);
+      const localeKeys = keysFor(locale);
 
       if (!localeKeys) {
         // A declared language with no file for this package is a hard error:
@@ -235,10 +167,8 @@ export const i18nCheck = async ({
         continue;
       }
 
-      const known = new Set(baseKeys);
-      const translated = new Set(localeKeys);
-      const missing = baseKeys.filter(key => !translated.has(key));
-      const unknown = localeKeys.filter(key => !known.has(key));
+      const missing = [...baseKeys.difference(localeKeys)];
+      const unknown = [...localeKeys.difference(baseKeys)];
 
       if (missing.length === 0 && unknown.length === 0) {
         say(green(`  ${pluginId} · ${locale}: complete`));
@@ -253,12 +183,7 @@ export const i18nCheck = async ({
             `  ${pluginId} · ${locale}: ${missing.length} key(s) missing, falling back to ${defaultLocale}`,
           ),
         );
-        for (const key of missing.slice(0, MAX_LISTED_KEYS)) {
-          say(dim(`      ${key}`));
-        }
-        if (missing.length > MAX_LISTED_KEYS) {
-          say(dim(`      ... and ${missing.length - MAX_LISTED_KEYS} more`));
-        }
+        listKeys(missing);
       }
 
       if (unknown.length > 0) {
@@ -268,12 +193,7 @@ export const i18nCheck = async ({
             `  ${pluginId} · ${locale}: ${unknown.length} key(s) unknown to ${defaultLocale} - typo or leftover?`,
           ),
         );
-        for (const key of unknown.slice(0, MAX_LISTED_KEYS)) {
-          say(dim(`      ${key}`));
-        }
-        if (unknown.length > MAX_LISTED_KEYS) {
-          say(dim(`      ... and ${unknown.length - MAX_LISTED_KEYS} more`));
-        }
+        listKeys(unknown);
       }
     }
   }

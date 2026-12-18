@@ -6,6 +6,7 @@ import { reactionImageSchema } from "@/lib/reactions/catalog";
 import { REACTION_KINDS } from "@/lib/reactions/const";
 import { readReactionTimeline } from "@/lib/reactions/timeline";
 import { isBlockedByMember } from "@/lib/user-blocks/server";
+import { readSearchPreviews } from "@/modules/search/lib/previews";
 import { searchTimeline } from "@/modules/search/lib/timeline";
 import {
   zodSearchHitSchema,
@@ -135,20 +136,19 @@ export const userTimelineRoute = buildRoute({
       return c.json({ error: "blocked_by_member" as const }, 403);
     }
 
+    const loadContent = async () =>
+      searchTimeline(c, {
+        authorId: userId,
+        hiddenAccess: await contentSearchHiddenAccess(c),
+        includePrivate: false,
+        query: {
+          first: String(first),
+          lang: query.lang,
+          ...(cursor.s === null ? {} : { cursor: String(cursor.s) }),
+        },
+      });
     const [search, reactions] = await Promise.all([
-      cursor.sd
-        ? null
-        : searchTimeline(c, {
-            authorId: userId,
-            hiddenAccess: await contentSearchHiddenAccess(c),
-            includePrivate: false,
-            query: {
-              first: String(first),
-              lang: query.lang,
-              previews: "true",
-              ...(cursor.s === null ? {} : { cursor: String(cursor.s) }),
-            },
-          }),
+      cursor.sd ? null : loadContent(),
       cursor.rd
         ? { done: true, items: [] }
         : readReactionTimeline(c, { before: cursor.r, first, userId }),
@@ -171,38 +171,43 @@ export const userTimelineRoute = buildRoute({
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .slice(0, first);
 
-    const lastContent = merged.findLast(edge => edge.kind === "content");
-    const lastReaction = merged.findLast(edge => edge.kind === "reaction");
-    const searchHasMore = search
-      ? search.pageInfo.hasNextPage ||
-        merged.filter(edge => edge.kind === "content").length <
-          search.edges.length
-      : false;
-    const reactionsHaveMore =
-      !reactions.done ||
-      merged.filter(edge => edge.kind === "reaction").length <
-        reactions.items.length;
-
+    // A newer reaction can push a post onto the next page. Only fetch media
+    // and counters for posts that made it into this page.
+    const content = merged.filter(edge => edge.kind === "content");
+    const previews = await readSearchPreviews(
+      c,
+      content.map(edge => edge.item),
+      query.lang,
+    );
     const next: TimelineCursor = {
-      r: lastReaction?.kind === "reaction" ? lastReaction.entryId : cursor.r,
-      rd: !reactionsHaveMore,
-      s: lastContent?.kind === "content" ? lastContent.item.id : cursor.s,
-      sd: !searchHasMore,
+      r: cursor.r,
+      rd:
+        reactions.done &&
+        merged.length - content.length === reactions.items.length,
+      s: content.at(-1)?.item.id ?? cursor.s,
+      sd:
+        !search ||
+        (!search.pageInfo.hasNextPage &&
+          content.length === search.edges.length),
     };
+    const edges = merged.map(edge => {
+      if (edge.kind === "content") {
+        const { item } = edge;
+        return { ...edge, item: { ...item, preview: previews.get(item) } };
+      }
+      next.r = edge.entryId;
+      return {
+        createdAt: edge.createdAt,
+        kind: edge.kind,
+        reaction: edge.reaction,
+        target: edge.target,
+      };
+    });
     const hasNextPage = !next.rd || !next.sd;
 
     return c.json(
       {
-        edges: merged.map(edge =>
-          edge.kind === "content"
-            ? edge
-            : {
-                createdAt: edge.createdAt,
-                kind: edge.kind,
-                reaction: edge.reaction,
-                target: edge.target,
-              },
-        ),
+        edges,
         pageInfo: {
           endCursor: hasNextPage ? encodeCursor(next) : null,
           hasNextPage,

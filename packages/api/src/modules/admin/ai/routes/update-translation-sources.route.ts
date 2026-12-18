@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
@@ -62,34 +63,34 @@ export const saveTranslationSourcesAdminRoute = buildRoute({
     );
 
     const updatedById = c.get("admin")?.user.id ?? null;
-    for (const entry of fields) {
-      const values = {
-        origin: entry.origin,
-        sourceFingerprint: entry.sourceFingerprint,
-        sourceLocale,
-        targetFingerprint: entry.targetFingerprint,
-        updatedById,
-      };
-      await c
-        .get("db")
-        .insert(core_ai_translation_sources)
-        .values({
-          ...values,
+
+    // Postgres cannot update a target twice in one INSERT. Preserve last-write wins.
+    const unique = new Map(fields.map(entry => [entry.field, entry]));
+    const table = core_ai_translation_sources;
+    await c
+      .get("db")
+      .insert(table)
+      .values(
+        [...unique.values()].map(entry => ({
+          ...entry,
           contentTypeId,
-          field: entry.field,
           itemId,
           locale,
-        })
-        .onConflictDoUpdate({
-          set: { ...values, updatedAt: new Date() },
-          target: [
-            core_ai_translation_sources.contentTypeId,
-            core_ai_translation_sources.itemId,
-            core_ai_translation_sources.locale,
-            core_ai_translation_sources.field,
-          ],
-        });
-    }
+          sourceLocale,
+          updatedById,
+        })),
+      )
+      .onConflictDoUpdate({
+        set: {
+          origin: sql`excluded.origin`,
+          sourceFingerprint: sql`excluded."sourceFingerprint"`,
+          targetFingerprint: sql`excluded."targetFingerprint"`,
+          sourceLocale,
+          updatedById,
+          updatedAt: new Date(),
+        },
+        target: [table.contentTypeId, table.itemId, table.locale, table.field],
+      });
 
     return c.json({ ok: true as const }, 200);
   },

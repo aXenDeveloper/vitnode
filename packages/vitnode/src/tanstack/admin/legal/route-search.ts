@@ -3,14 +3,9 @@ import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 import type {
   AdminTableContract,
   AdminTableRouteSearch,
-  UncheckedAdminTableSearch,
 } from "../table-search";
 
-import {
-  adminTableSearchFrom,
-  adminTableSearchParams,
-  normalizeAdminTableSearch,
-} from "../table-search";
+import { createAdminTableSearch } from "../table-search";
 
 /** AdminCP → System → Legal documents; the Terms of Service tab. */
 export const ADMIN_LEGAL_PATH = "/admin/core/system/legal";
@@ -47,22 +42,12 @@ export const ADMIN_LEGAL_VERSIONS_TABLE: AdminTableContract<AdminLegalVersionsOr
 
 export type AdminLegalVersionsSearch =
   AdminTableRouteSearch<AdminLegalVersionsOrderBy>;
-type UncheckedAdminLegalVersionsSearch =
-  UncheckedAdminTableSearch<AdminLegalVersionsOrderBy>;
 
-/** The tab routes' `validateSearch`: it normalises rather than rejects. */
-export const normalizeAdminLegalVersionsSearch = (
-  input: UncheckedAdminLegalVersionsSearch,
-): AdminLegalVersionsSearch =>
-  normalizeAdminTableSearch(input, ADMIN_LEGAL_VERSIONS_TABLE);
+export const {
+  normalize: normalizeAdminLegalVersionsSearch,
 
-/** The query string the table's controls read themselves out of. */
-export const adminLegalVersionsSearchParams = (
-  input: UncheckedAdminLegalVersionsSearch,
-): URLSearchParams => adminTableSearchParams(input, ADMIN_LEGAL_VERSIONS_TABLE);
-
-/** A query string one of those controls produced, back as route search. */
-export const adminLegalVersionsSearchFrom = (
-  nextSearch: string,
-): AdminLegalVersionsSearch =>
-  adminTableSearchFrom(nextSearch, ADMIN_LEGAL_VERSIONS_TABLE);
+  searchFrom: adminLegalVersionsSearchFrom,
+  searchParams: adminLegalVersionsSearchParams,
+} = createAdminTableSearch<AdminLegalVersionsOrderBy>(
+  ADMIN_LEGAL_VERSIONS_TABLE,
+);

@@ -21,6 +21,7 @@ const scopeOf = (...entries: [Table, MemoryRow | null][]): Scope =>
 
 type Node =
   | { args: "*" | Node[]; kind: "call"; name: string }
+  | { branches: [Node, Node][]; fallback: Node; item: Node; kind: "case" }
   | { column: Column; kind: "column" }
   | {
       insensitive: boolean;
@@ -175,6 +176,20 @@ const parseTokens = (tokens: Token[], source: string) => {
       expect(")");
 
       return inner;
+    }
+    if (token.value === "case") {
+      const item = parsePrimary();
+      const branches: [Node, Node][] = [];
+      while (isWord("when")) {
+        position++;
+        const value = parsePrimary();
+        expect("then");
+        branches.push([value, parsePrimary()]);
+      }
+      expect("else");
+      const fallback = parsePrimary();
+      expect("end");
+      return { kind: "case", item, branches, fallback };
     }
     if (token.value === "true") return { kind: "value", value: true };
     if (token.value === "false") return { kind: "value", value: false };
@@ -448,6 +463,13 @@ const evaluate = (
     }
     case "call":
       return call(node, scope, group);
+    case "case": {
+      const item = of(node.item);
+      const match = node.branches.find(
+        ([value]) => compare(item, "=", of(value)) === true,
+      );
+      return of(match?.[1] ?? node.fallback);
+    }
     case "cast": {
       const value = of(node.item);
       if (isMissing(value)) return null;
@@ -878,16 +900,18 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     table: Table,
     row: MemoryRow,
     values: MemoryRow,
-    extra?: [Table, MemoryRow][],
+    excluded?: MemoryRow,
   ): MemoryRow => {
-    const scope = scopeOf([table, row], ...(extra ?? []));
+    const scope = scopeOf([table, row]);
+    if (excluded) scope.set("excluded", { row: excluded, table });
     const next = { ...row };
     for (const [key, column] of Object.entries(columnsOf(table))) {
       const given = values[key];
       if (given !== undefined) {
-        next[key] = is(given, SQL)
-          ? evaluate(parseExpression(given), scope, undefined)
-          : given;
+        next[key] =
+          is(given, SQL) || is(given, Column)
+            ? evaluate(parseExpression(given), scope, undefined)
+            : given;
       } else if (column.onUpdateFn) {
         next[key] = column.onUpdateFn();
       }
@@ -1105,7 +1129,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
               const before = { ...conflicting };
               Object.assign(
                 conflicting,
-                applySet(table, conflicting, policy.set),
+                applySet(table, conflicting, policy.set, row),
               );
               record(() => {
                 Object.keys(conflicting).forEach(key => {

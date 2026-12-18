@@ -15,6 +15,7 @@ import type {
   AiSettlementResult,
   AiUserPolicy,
 } from "./ledger";
+import type { AiUsage } from "./usage-cost";
 
 import {
   core_ai_action_settings,
@@ -43,7 +44,6 @@ import {
   maxDecimal,
   parseDecimal,
   parseDecimalOrNull,
-  sumDecimals,
 } from "./decimal";
 import { AI_POINTS_CONVERSION_VERSION, usdToPoints } from "./ledger";
 
@@ -153,18 +153,18 @@ export class PostgresAiLedger implements AiLedger {
         return { code: "AI_DUPLICATE_REQUEST", ok: false, runId: existing };
       }
 
-      for (const item of items) {
-        await tx
-          .insert(core_ai_budget_periods)
-          .values({
+      await tx
+        .insert(core_ai_budget_periods)
+        .values(
+          items.map(item => ({
             limitAmount: formatDecimalOrNull(item.limit),
             periodEnd: item.period.end,
             periodStart: item.period.start,
             scopeKey: item.scopeKey,
             unit: item.unit,
-          })
-          .onConflictDoNothing();
-      }
+          })),
+        )
+        .onConflictDoNothing();
 
       const locked = await tx
         .select()
@@ -237,22 +237,22 @@ export class PostgresAiLedger implements AiLedger {
         })
         .returning({ id: core_ai_runs.id });
 
+      const reservations: (typeof core_ai_reservations.$inferInsert)[] = [];
       for (const item of items) {
         const row = rows.get(item.scopeKey);
         if (!row) continue;
+        const amount = formatDecimal(item.amount);
         await tx
           .update(core_ai_budget_periods)
           .set({
             limitAmount: formatDecimalOrNull(item.limit),
-            reservedAmount: sql`${core_ai_budget_periods.reservedAmount} + ${formatDecimal(item.amount)}`,
+            reservedAmount: sql`${core_ai_budget_periods.reservedAmount} + ${amount}`,
           })
           .where(eq(core_ai_budget_periods.id, row.id));
-        await tx.insert(core_ai_reservations).values({
-          amount: formatDecimal(item.amount),
-          budgetPeriodId: row.id,
-          runId: run.id,
-        });
+        reservations.push({ amount, budgetPeriodId: row.id, runId: run.id });
       }
+      if (reservations.length)
+        await tx.insert(core_ai_reservations).values(reservations);
 
       return { ok: true, runId: run.id };
     });
@@ -397,11 +397,10 @@ export class PostgresAiLedger implements AiLedger {
     permissions: requested,
     settings: loadedSettings,
     userId,
-  }: {
-    permissions: { defaultGranted: boolean; permissionKey: string }[];
-    settings?: AiSettingsSnapshot;
-    userId: number;
-  }): Promise<Map<string, AiUserPolicy>> {
+  }: Parameters<AiLedger["resolveUserPolicies"]>[0]): Promise<
+    Map<string, AiUserPolicy>
+  > {
+    if (!requested.length) return new Map();
     // The primary role and every secondary role in one round trip.
     const userRoles = await this.db
       .select({
@@ -416,54 +415,47 @@ export class PostgresAiLedger implements AiLedger {
       .where(eq(core_users.id, userId));
     if (userRoles.length === 0) {
       return new Map(
-        requested.map(({ permissionKey }) => [
-          permissionKey,
-          { dailyLimit: null, granted: false, monthlyPoints: 0n },
-        ]),
+        requested.map(({ permissionKey }) => [permissionKey, deniedPolicy()]),
       );
     }
 
-    const roleIds = [
-      ...new Set(
-        userRoles.flatMap(row =>
-          row.secondaryRoleId === null
-            ? [row.roleId]
-            : [row.roleId, row.secondaryRoleId],
-        ),
-      ),
-    ];
+    const ids = new Set([userRoles[0].roleId]);
+    for (const { secondaryRoleId } of userRoles)
+      if (secondaryRoleId !== null) ids.add(secondaryRoleId);
+    const roleIds = [...ids];
     const permissionKeys = [
       ...new Set(requested.map(item => item.permissionKey)),
     ];
 
-    const [roles, permissionRows, policies, [override], settings] =
-      await Promise.all([
-        this.db
-          .select({ id: core_roles.id, root: core_roles.root })
-          .from(core_roles)
-          .where(inArray(core_roles.id, roleIds)),
-        permissionKeys.length === 0
-          ? []
-          : this.db
-              .select()
-              .from(core_ai_role_permissions)
-              .where(
-                and(
-                  inArray(core_ai_role_permissions.roleId, roleIds),
-                  inArray(core_ai_role_permissions.permission, permissionKeys),
-                ),
-              ),
-        this.db
-          .select()
-          .from(core_ai_role_policies)
-          .where(inArray(core_ai_role_policies.roleId, roleIds)),
-        this.db
-          .select()
-          .from(core_ai_user_overrides)
-          .where(eq(core_ai_user_overrides.userId, userId))
-          .limit(1),
-        loadedSettings ?? this.loadSettings(),
-      ]);
+    const [roles, permissionRows, [override], settings] = await Promise.all([
+      this.db
+        .select({
+          root: core_roles.root,
+          monthlyPoints: core_ai_role_policies.monthlyPoints,
+          unlimited: core_ai_role_policies.unlimited,
+        })
+        .from(core_roles)
+        .leftJoin(
+          core_ai_role_policies,
+          eq(core_ai_role_policies.roleId, core_roles.id),
+        )
+        .where(inArray(core_roles.id, roleIds)),
+      this.db
+        .select()
+        .from(core_ai_role_permissions)
+        .where(
+          and(
+            inArray(core_ai_role_permissions.roleId, roleIds),
+            inArray(core_ai_role_permissions.permission, permissionKeys),
+          ),
+        ),
+      this.db
+        .select()
+        .from(core_ai_user_overrides)
+        .where(eq(core_ai_user_overrides.userId, userId))
+        .limit(1),
+      loadedSettings ?? this.loadSettings(),
+    ]);
 
     const root = roles.some(role => role.root);
     const parsedOverride = override
@@ -473,9 +465,10 @@ export class PostgresAiLedger implements AiLedger {
           unlimited: override.unlimited,
         }
       : null;
-    const parsedPolicies = policies.map(row => ({
+    const byPermission = Map.groupBy(permissionRows, row => row.permission);
+    const parsedPolicies = roles.map(row => ({
       monthlyPoints: parseDecimalOrNull(row.monthlyPoints),
-      unlimited: row.unlimited,
+      unlimited: row.unlimited ?? false,
     }));
 
     return new Map(
@@ -485,12 +478,7 @@ export class PostgresAiLedger implements AiLedger {
           defaultGranted,
           defaultMonthlyPoints: settings.defaultMonthlyPoints,
           override: parsedOverride,
-          permissions: permissionRows
-            .filter(row => row.permission === permissionKey)
-            .map(row => ({
-              dailyLimit: row.dailyLimit,
-              granted: row.granted,
-            })),
+          permissions: byPermission.get(permissionKey) ?? [],
           policies: parsedPolicies,
           root,
         }),
@@ -503,25 +491,14 @@ export class PostgresAiLedger implements AiLedger {
     permissionKey,
     settings,
     userId,
-  }: {
-    defaultGranted: boolean;
-    permissionKey: string;
-    settings?: AiSettingsSnapshot;
-    userId: number;
-  }): Promise<AiUserPolicy> {
+  }: Parameters<AiLedger["resolveUserPolicy"]>[0]): Promise<AiUserPolicy> {
     const policies = await this.resolveUserPolicies({
       permissions: [{ defaultGranted, permissionKey }],
       settings,
       userId,
     });
 
-    return (
-      policies.get(permissionKey) ?? {
-        dailyLimit: null,
-        granted: false,
-        monthlyPoints: 0n,
-      }
-    );
+    return policies.get(permissionKey) ?? deniedPolicy();
   }
 
   async settle(
@@ -544,7 +521,17 @@ export class PostgresAiLedger implements AiLedger {
       }
 
       const calls = await tx
-        .select()
+        .select({
+          cacheReadTokens: core_ai_calls.cacheReadTokens,
+          cacheWriteTokens: core_ai_calls.cacheWriteTokens,
+          costSource: core_ai_calls.costSource,
+          costUsd: core_ai_calls.costUsd,
+          inputTokens: core_ai_calls.inputTokens,
+          outputTokens: core_ai_calls.outputTokens,
+          providerModelId: core_ai_calls.providerModelId,
+          reasoningTokens: core_ai_calls.reasoningTokens,
+          status: core_ai_calls.status,
+        })
         .from(core_ai_calls)
         .where(eq(core_ai_calls.runId, runId));
       const totals = summarizeCalls(calls);
@@ -557,7 +544,6 @@ export class PostgresAiLedger implements AiLedger {
           amount: core_ai_reservations.amount,
           budgetPeriodId: core_ai_reservations.budgetPeriodId,
           id: core_ai_reservations.id,
-          scopeKey: core_ai_budget_periods.scopeKey,
           unit: core_ai_budget_periods.unit,
         })
         .from(core_ai_reservations)
@@ -657,6 +643,12 @@ export class PostgresAiLedger implements AiLedger {
   }
 }
 
+const deniedPolicy = (): AiUserPolicy => ({
+  dailyLimit: null,
+  granted: false,
+  monthlyPoints: 0n,
+});
+
 interface PolicyInputs {
   defaultGranted: boolean;
   defaultMonthlyPoints: Decimal;
@@ -678,9 +670,7 @@ export const resolvePolicy = ({
   policies,
   root,
 }: PolicyInputs): AiUserPolicy => {
-  if (override?.blocked) {
-    return { dailyLimit: null, granted: false, monthlyPoints: 0n };
-  }
+  if (override?.blocked) return deniedPolicy();
 
   const granting = permissions.filter(row => row.granted);
   const granted =
@@ -700,41 +690,53 @@ export const resolvePolicy = ({
   } else if (root || policies.some(policy => policy.unlimited)) {
     monthlyPoints = null;
   } else {
-    monthlyPoints = policies
-      .map(policy => policy.monthlyPoints ?? defaultMonthlyPoints)
-      .reduce(maxDecimal, defaultMonthlyPoints);
+    monthlyPoints = policies.reduce(
+      (limit, policy) =>
+        maxDecimal(limit, policy.monthlyPoints ?? defaultMonthlyPoints),
+      defaultMonthlyPoints,
+    );
   }
 
   return { dailyLimit, granted, monthlyPoints };
 };
 
-type CallRow = typeof core_ai_calls.$inferSelect;
+type CallRow = AiUsage &
+  Pick<
+    typeof core_ai_calls.$inferSelect,
+    "costSource" | "costUsd" | "providerModelId"
+  >;
+
+export const summarizeCosts = (
+  calls: Pick<CallRow, "costSource" | "costUsd">[],
+) => {
+  let knownUsd = 0n;
+  let allKnown = true;
+  let source: "mixed" | CallRow["costSource"] =
+    calls[0]?.costSource ?? "pricing";
+  for (const call of calls) {
+    if (call.costUsd === null) allKnown = false;
+    else knownUsd += parseDecimal(call.costUsd);
+    if (call.costSource !== source) source = "mixed";
+  }
+  return {
+    costUsd: allKnown ? knownUsd : null,
+    knownUsd,
+    source: allKnown ? source : ("unknown" as const),
+  };
+};
 
 export const summarizeCalls = (calls: CallRow[]) => {
   const sumOf = (pick: (call: CallRow) => null | number) => {
-    const values = calls.map(pick);
-
-    return values.every(value => value === null)
-      ? null
-      : values.reduce<number>((total, value) => total + (value ?? 0), 0);
+    let total: null | number = null;
+    for (const call of calls) {
+      const value = pick(call);
+      if (value !== null) total = (total ?? 0) + value;
+    }
+    return total;
   };
-  const costs = calls.map(call => parseDecimalOrNull(call.costUsd));
-  const allKnown = calls.length > 0 && costs.every(cost => cost !== null);
-  const sources = new Set(calls.map(call => call.costSource));
-  let source: "mixed" | "pricing" | "provider" | "unknown";
-  if (!allKnown) source = "unknown";
-  else if (sources.size === 1) source = [...sources][0];
-  else source = "mixed";
-
-  const last = calls.at(-1);
-
   return {
-    costUsd: calls.length === 0 ? 0n : allKnown ? sumDecimals(costs) : null,
-    knownUsd: sumDecimals(
-      costs.filter((cost): cost is Decimal => cost !== null),
-    ),
-    providerModelId: last?.providerModelId ?? null,
-    source: calls.length === 0 ? ("pricing" as const) : source,
+    ...summarizeCosts(calls),
+    providerModelId: calls.at(-1)?.providerModelId ?? null,
     usage: {
       cacheReadTokens: sumOf(call => call.cacheReadTokens),
       cacheWriteTokens: sumOf(call => call.cacheWriteTokens),

@@ -90,8 +90,9 @@ export const listReportsRoute = buildRoute({
     const { assigned, page, pageSize, search, status } = c.req.valid("query");
     const table = core_moderation_reports;
 
+    const visible = viewableReportsCondition(c, moderator.set);
     const where = and(
-      viewableReportsCondition(c, moderator.set),
+      visible,
       ...queueFilters({ assigned, status, userId: moderator.user.id }),
       search ? searchCondition(search) : undefined,
     );
@@ -119,68 +120,60 @@ export const listReportsRoute = buildRoute({
         .offset((page - 1) * pageSize),
     ]);
 
+    const pagination = { page, pageSize, total: totalRow?.value ?? 0 };
+    if (!rows.length) return c.json({ ...pagination, items: [] }, 200);
+    const keyOf = (
+      row: Pick<
+        typeof table.$inferSelect,
+        "pluginId" | "targetId" | "targetType"
+      >,
+    ) => JSON.stringify([row.pluginId, row.targetType, row.targetId]);
+    const targets = new Map(rows.map(row => [keyOf(row), row]));
     const [related, people] = await Promise.all([
-      rows.length
-        ? c
-            .get("db")
-            .select({
-              pluginId: table.pluginId,
-              targetId: table.targetId,
-              targetType: table.targetType,
-              value: count(),
-            })
-            .from(table)
-            .where(
-              and(
-                viewableReportsCondition(c, moderator.set),
-                reportTargetTriplets(rows),
-              ),
-            )
-            .groupBy(table.pluginId, table.targetType, table.targetId)
-        : [],
+      c
+        .get("db")
+        .select({
+          pluginId: table.pluginId,
+          targetId: table.targetId,
+          targetType: table.targetType,
+          value: count(),
+        })
+        .from(table)
+        .where(and(visible, reportTargetTriplets([...targets.values()])))
+        .groupBy(table.pluginId, table.targetType, table.targetId),
       loadReportPeople(
         c,
         rows.map(row => row.assigneeId),
       ),
     ]);
 
+    const counts = new Map(related.map(row => [keyOf(row), row.value]));
     const registry = c.get("core").moderation;
 
     return c.json(
       {
-        items: rows.map(row => {
-          const group = related.find(
-            entry =>
-              entry.pluginId === row.pluginId &&
-              entry.targetType === row.targetType &&
-              entry.targetId === row.targetId,
-          );
-
-          return {
-            id: row.id,
-            pluginId: row.pluginId,
-            targetType: row.targetType,
-            targetId: row.targetId,
-            targetLabel:
-              findReportTarget(registry, {
-                pluginId: row.pluginId,
-                type: row.targetType,
-              })?.definition.label ?? null,
-            title: row.targetTitle,
-            reason: row.reason,
-            status: row.status,
-            createdAt: row.createdAt,
-            version: row.version,
-            assignee:
-              row.assigneeId === null
-                ? null
-                : (people.get(row.assigneeId) ?? null),
-            relatedCount: Math.max(0, (group?.value ?? 1) - 1),
-          };
-        }),
-        page,
-        pageSize,
-        total: totalRow?.value ?? 0,
+        items: rows.map(row => ({
+          id: row.id,
+          pluginId: row.pluginId,
+          targetType: row.targetType,
+          targetId: row.targetId,
+          targetLabel:
+            findReportTarget(registry, {
+              pluginId: row.pluginId,
+              type: row.targetType,
+            })?.definition.label ?? null,
+          title: row.targetTitle,
+          reason: row.reason,
+          status: row.status,
+          createdAt: row.createdAt,
+          version: row.version,
+          assignee:
+            row.assigneeId === null
+              ? null
+              : (people.get(row.assigneeId) ?? null),
+          relatedCount: Math.max(0, (counts.get(keyOf(row)) ?? 1) - 1),
+        })),
+        ...pagination,
       },
       200,
     );

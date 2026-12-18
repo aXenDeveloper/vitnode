@@ -79,12 +79,13 @@ export const normalizeAdminTableSearch = <TOrderBy extends string>(
 export const adminTableSearchParams = <TOrderBy extends string>(
   input: UncheckedAdminTableSearch<TOrderBy>,
   contract: AdminTableContract<TOrderBy>,
-): URLSearchParams => {
-  const params = new URLSearchParams();
+): URLSearchParams =>
+  tableSearchParamsOf(normalizeAdminTableSearch(input, contract));
 
-  for (const [key, value] of Object.entries(
-    normalizeAdminTableSearch(input, contract),
-  )) {
+/** Serialize the route's normalized search, including any table-specific filters. */
+export const tableSearchParamsOf = (search: object): URLSearchParams => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(search)) {
     params.set(key, String(value));
   }
 
@@ -106,3 +107,17 @@ export type AdminTableNavigate<TSearch> = (options: {
   resetScroll: boolean;
   search: TSearch;
 }) => Promise<void>;
+
+/** Bind all four URL conversions for a table with no custom filters. */
+export const createAdminTableSearch = <TOrderBy extends string>(
+  contract: AdminTableContract<TOrderBy>,
+) => ({
+  normalize: (input: UncheckedAdminTableSearch<TOrderBy>) =>
+    normalizeAdminTableSearch(input, contract),
+  routeParams: (input: UncheckedAdminTableSearch<TOrderBy>) =>
+    adminTableRouteParams(input, contract),
+  searchFrom: (nextSearch: string) =>
+    adminTableSearchFrom(nextSearch, contract),
+  searchParams: (input: UncheckedAdminTableSearch<TOrderBy>) =>
+    adminTableSearchParams(input, contract),
+});

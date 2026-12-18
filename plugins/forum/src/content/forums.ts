@@ -1,7 +1,9 @@
 import { defineContentContainer, field } from "@vitnode/api/content";
 
+import { forumRef } from "./refs";
+
 export const forumContainers = defineContentContainer({
-  id: "forum.forums",
+  id: forumRef.id,
 
   localization: { defaultLocale: "en" },
 
