@@ -168,7 +168,6 @@ const buildFilters = (
     filter.push({ term: { authorIds: params.authorId } });
   }
   if (params.authorIds?.length) {
-    // Any of them: a document by one of the chosen authors matches.
     filter.push({ terms: { authorIds: [...params.authorIds] } });
   }
   if (params.containerId !== undefined) {

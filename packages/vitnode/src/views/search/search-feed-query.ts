@@ -63,7 +63,7 @@ export const searchFeedQuery = ({
   if (sort === "newest" && !Object.values(filters).some(Boolean)) {
     query.first = String(BROWSE_PAGE_SIZE);
   }
-  // The single-author content browser renders a plain list. Filtered timeline searches use authorIds.
+  // The single-author content browser renders a plain list, without previews.
   if (!params.authorId) query.previews = "true";
   if (params.search) query.search = params.search;
   if (params.types) query.types = params.types;

@@ -172,10 +172,10 @@ export const searchStatusDebugAdminRoute = buildRoute({
     // index created after the content was written is empty until a rebuild -
     // and only its own count shows that. A failed count is reported as unknown
     // rather than failing the whole panel.
-    const countEngine = search.isCanonicalStorage()
-      ? async () => await Promise.resolve(null)
-      : async (itemType: string) =>
-          await search.countDocuments({ itemType }).catch(() => null);
+    const countEngine = async (itemType: string) =>
+      search.isCanonicalStorage()
+        ? null
+        : await search.countDocuments({ itemType }).catch(() => null);
 
     const collections = await Promise.all(
       itemTypes.map(async itemType => {

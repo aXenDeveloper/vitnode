@@ -9,10 +9,9 @@ export interface SearchCollection {
   documents: number;
   /**
    * Documents an engine with its own store (Elasticsearch) holds. `null` when
-   * the engine reads the canonical table or could not be counted. Optional for
-   * responses from an API that predates it.
+   * the engine reads the canonical table or could not be counted.
    */
-  engineDocuments?: null | number;
+  engineDocuments: null | number;
   /** Whether a rebuild indexer is registered for this item type right now. */
   hasIndexer: boolean;
   /** Distinct items in the index, however many languages each has. */
