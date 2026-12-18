@@ -18,6 +18,7 @@ import {
   EXPLICIT_SEARCHABLE_KINDS,
   publicationFields,
   resolveFieldTarget,
+  uniqueFieldSet,
 } from "./define-shared";
 import { ContentEngineError } from "./errors";
 import { isContentReferenceCollection, splitContentFieldPath } from "./paths";
@@ -94,7 +95,7 @@ const resolvePublicPeople = (
   id: string,
   fields: ContentFieldMap,
   people: unknown,
-  { exposed, localized }: { exposed: readonly string[]; localized: boolean },
+  { exposed, localized }: { exposed: ReadonlySet<string>; localized: boolean },
 ): string[] => {
   if (people === undefined) return [];
   if (!Array.isArray(people)) {
@@ -105,21 +106,7 @@ const resolvePublicPeople = (
   }
 
   const names = people.map(String);
-  const seen = new Set<string>();
-  const duplicate = names.find(name => {
-    if (seen.has(name)) return true;
-    seen.add(name);
-
-    return false;
-  });
-  if (duplicate !== undefined) {
-    throw new ContentEngineError(
-      `publicApi.people lists "${duplicate}" twice.`,
-      {
-        contentTypeId: id,
-      },
-    );
-  }
+  uniqueFieldSet(id, "publicApi.people", names);
 
   for (const name of names) {
     const fieldValue = fields[name];
@@ -144,7 +131,7 @@ const resolvePublicPeople = (
       );
     }
 
-    if (exposed.includes(name) || (localized && name === "locale")) {
+    if (exposed.has(name) || (localized && name === "locale")) {
       throw new ContentEngineError(
         `publicApi.people includes "${name}", which the public response already uses for something else. Rename the field.`,
         { contentTypeId: id },
@@ -161,7 +148,7 @@ const resolvePublicPeople = (
  */
 const resolvePublicListFields = (
   id: string,
-  exposed: readonly string[],
+  exposed: ReadonlySet<string>,
   listFields: readonly string[] | undefined,
 ): string[] | undefined => {
   if (listFields === undefined) return undefined;
@@ -174,22 +161,8 @@ const resolvePublicListFields = (
     );
   }
 
-  const seen = new Set<string>();
-  const duplicate = names.find(name => {
-    if (seen.has(name)) return true;
-    seen.add(name);
-
-    return false;
-  });
-  if (duplicate !== undefined) {
-    throw new ContentEngineError(
-      `publicApi.listFields lists "${duplicate}" twice.`,
-      { contentTypeId: id },
-    );
-  }
-
-  const exposedSet = new Set<string>(exposed);
-  const missing = names.find(name => !exposedSet.has(name));
+  uniqueFieldSet(id, "publicApi.listFields", names);
+  const missing = names.find(name => !exposed.has(name));
   if (missing !== undefined) {
     throw new ContentEngineError(
       `publicApi.listFields includes "${missing}", which is not in publicApi.fields. A list row can only carry fields the detail response already publishes.`,
@@ -239,21 +212,14 @@ export const resolvePublicApi = <TField extends string>(
     );
   }
 
-  const duplicate = exposed.find(
-    (name, position) => exposed.indexOf(name) !== position,
-  );
-  if (duplicate !== undefined) {
-    throw new ContentEngineError(
-      `publicApi.fields lists "${duplicate}" twice.`,
-      { contentTypeId: id },
-    );
-  }
+  const exposedSet = uniqueFieldSet(id, "publicApi.fields", exposed);
+  const localized = Object.keys(localizedFields).length > 0;
 
   // The localized public response carries the language it was actually served
   // in, under `locale`. A declared field of that name would shadow it, and the
   // reader would have no way to tell a Polish article from an English one served
   // through the fallback - which is the one thing that response has to say.
-  if (Object.keys(localizedFields).length > 0 && exposed.includes("locale")) {
+  if (localized && exposedSet.has("locale")) {
     throw new ContentEngineError(
       'publicApi.fields includes "locale", which a localized content type reserves: every public localized response carries the language it resolved to under that name. Rename the field.',
       { contentTypeId: id },
@@ -315,7 +281,6 @@ export const resolvePublicApi = <TField extends string>(
     }
   }
 
-  const exposedSet = new Set(exposed);
   const assertExposed = (label: string, names: readonly string[]): void => {
     const missing = names.find(name => !exposedSet.has(name));
     if (missing !== undefined) {
@@ -326,7 +291,11 @@ export const resolvePublicApi = <TField extends string>(
     }
   };
 
-  const listFields = resolvePublicListFields(id, exposed, publicApi.listFields);
+  const listFields = resolvePublicListFields(
+    id,
+    exposedSet,
+    publicApi.listFields,
+  );
 
   const searchableFields = (publicApi.searchableFields ?? []).map(String);
   assertExposed("publicApi.searchableFields", searchableFields);
@@ -417,13 +386,12 @@ export const resolvePublicApi = <TField extends string>(
       { contentTypeId: id },
     );
   }
-  const orderableFields = [
-    ...new Set([...declaredOrderable, CONTENT_PUBLIC_ALWAYS_ORDERABLE]),
-  ];
+  const orderableFields = new Set(declaredOrderable);
+  orderableFields.add(CONTENT_PUBLIC_ALWAYS_ORDERABLE);
 
   const defaultOrderBy =
     publicApi.defaultOrderBy ?? CONTENT_PUBLIC_ALWAYS_ORDERABLE;
-  if (!orderableFields.includes(defaultOrderBy)) {
+  if (!orderableFields.has(defaultOrderBy)) {
     throw new ContentEngineError(
       `publicApi.defaultOrderBy is "${defaultOrderBy}", which is not in publicApi.orderableFields.`,
       { contentTypeId: id },
@@ -447,11 +415,11 @@ export const resolvePublicApi = <TField extends string>(
     fields: exposed,
     filterableFields,
     ...(listFields ? { listFields } : {}),
-    orderableFields,
+    orderableFields: [...orderableFields],
     path: publicApi.path,
     people: resolvePublicPeople(id, fields, publicApi.people, {
-      exposed,
-      localized: Object.keys(localizedFields).length > 0,
+      exposed: exposedSet,
+      localized,
     }),
     searchableFields,
     slugField: slugFields[0],

@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { eq, max } from "drizzle-orm";
+import { eq, inArray, max, sql } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_role_promotion_rules } from "@/database/role-automation";
@@ -207,12 +207,18 @@ export const reorderPromotionRulesAdminRoute = buildRoute({
   handler: async c => {
     const { ids } = c.req.valid("json");
     await c.get("db").transaction(async tx => {
-      for (const [position, id] of ids.entries()) {
-        await tx
-          .update(core_role_promotion_rules)
-          .set({ position })
-          .where(eq(core_role_promotion_rules.id, id));
-      }
+      const positions = new Map(
+        ids.map((id, position) => [id, position] as const),
+      );
+      const cases = [...positions].map(
+        ([id, position]) => sql`when ${id} then ${position}::integer`,
+      );
+      await tx
+        .update(core_role_promotion_rules)
+        .set({
+          position: sql`case ${core_role_promotion_rules.id} ${sql.join(cases, sql` `)} end`,
+        })
+        .where(inArray(core_role_promotion_rules.id, ids));
       await writeAuditLog(
         c,
         {

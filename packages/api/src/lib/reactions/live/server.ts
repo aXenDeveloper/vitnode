@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import type { WebSocketRegistry } from "@/ws/create-registry";
 
+import { createMembershipSweeper } from "@/ws/membership-sweeper";
+
 import type { ReactionsRegistry } from "../targets";
 import type {
   ReactionsLiveClientMessage,
@@ -34,8 +36,6 @@ const clientMessageSchema = z.strictObject({
   targetType: z.string().min(1).max(100),
   type: z.enum(["join", "leave"]),
 }) satisfies z.ZodType<ReactionsLiveClientMessage>;
-
-const JOIN_WINDOW_MS = 60_000;
 
 interface Membership {
   c: Context;
@@ -104,16 +104,7 @@ export const createReactionsLiveServer = ({
 }) => {
   const bySocket = new Map<WSContext, Map<string, Membership>>();
   const byRoom = new Map<string, Set<Membership>>();
-  const joins = new WeakMap<WSContext, number[]>();
   const queues = new WeakMap<WSContext, Promise<void>>();
-  let sweeper: ReturnType<typeof setInterval> | undefined;
-
-  const countOf = (ws: WSContext): number =>
-    [...(bySocket.get(ws)?.values() ?? [])].reduce(
-      (total, membership) => total + membership.clientIds.size,
-      0,
-    );
-
   const drop = (membership: Membership, clientId: string): void => {
     registry.leave(membership.ws, membership.room, clientId);
     membership.clientIds.delete(clientId);
@@ -148,11 +139,11 @@ export const createReactionsLiveServer = ({
 
   /** Re-checks memberships with one `access` call per socket and target type. */
   const recheck = async (memberships: Membership[]): Promise<void> => {
-    const groups = new Map<string, Membership[]>();
-    for (const membership of memberships) {
-      const key = `${String(bySocketKey(membership.ws))}|${membership.pluginId}|${membership.type}`;
-      groups.set(key, [...(groups.get(key) ?? []), membership]);
-    }
+    const groups = Map.groupBy(
+      memberships,
+      membership =>
+        `${String(bySocketKey(membership.ws))}|${membership.pluginId}|${membership.type}`,
+    );
 
     await Promise.all(
       [...groups.values()].map(async group => {
@@ -178,40 +169,17 @@ export const createReactionsLiveServer = ({
     );
   };
 
-  const sweep = async (): Promise<void> => {
-    const due = [...bySocket.values()]
-      .flatMap(rooms => [...rooms.values()])
-      .filter(membership => membership.checkedAt + reauthMs <= now());
-    if (due.length > 0) await recheck(due);
-    if (bySocket.size === 0) {
-      clearInterval(sweeper);
-      sweeper = undefined;
-    }
-  };
-
-  const startSweeper = (): void => {
-    if (sweeper) return;
-    sweeper = setInterval(
-      bind(() => {
-        sweep().catch((error: unknown) => {
-          logError("Reactions live sweep error:", error);
-        });
-      }),
-      REACTIONS_LIVE_SWEEP_MS,
-    );
-    sweeper.unref?.();
-  };
-
-  const allowJoin = (ws: WSContext): boolean => {
-    const recent = (joins.get(ws) ?? []).filter(
-      at => at > now() - JOIN_WINDOW_MS,
-    );
-    const allowed = recent.length < REACTIONS_LIVE_MAX_JOINS_PER_MINUTE;
-    if (allowed) recent.push(now());
-    joins.set(ws, recent);
-
-    return allowed;
-  };
+  const { allowJoin, countOf, startSweeper, stop, sweep } =
+    createMembershipSweeper({
+      bind,
+      bySocket,
+      now,
+      reauthMs,
+      recheck,
+      intervalMs: REACTIONS_LIVE_SWEEP_MS,
+      joinsPerMinute: REACTIONS_LIVE_MAX_JOINS_PER_MINUTE,
+      onError: error => logError("Reactions live sweep error:", error),
+    });
 
   const handleMessage = async (
     c: Context,
@@ -364,10 +332,7 @@ export const createReactionsLiveServer = ({
         revoke(membership);
       }
     },
-    stop: (): void => {
-      clearInterval(sweeper);
-      sweeper = undefined;
-    },
+    stop,
     sweep,
   };
 };

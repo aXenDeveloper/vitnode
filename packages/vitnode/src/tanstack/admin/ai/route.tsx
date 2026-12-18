@@ -18,11 +18,7 @@ import {
   adminAiSettingsQuery,
 } from "./query";
 
-export const ADMIN_AI_NAMESPACES = [
-  "admin.ai",
-  "ai_actions",
-  "core.global",
-] as const;
+export { ADMIN_AI_NAMESPACES } from "../namespaces";
 
 export interface AdminAiRouteData {
   adminUserId: AdminIdentity;

@@ -1,7 +1,34 @@
-const PLAIN_NUMBER = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 6,
-  useGrouping: false,
-});
+// Share the two default count formats across lists, keeping only the last
+// locale. Custom formats are never cached.
+let counts:
+  | undefined
+  | { compact?: Intl.NumberFormat; full?: Intl.NumberFormat; locale: string };
+
+const compactCount = (locale: string, options?: Intl.NumberFormatOptions) =>
+  new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 1,
+    ...options,
+    compactDisplay: "short",
+    notation: "compact",
+  });
+
+export const countFormatter = (
+  locale: string,
+  compact: boolean,
+  options?: Intl.NumberFormatOptions,
+) => {
+  if (options !== undefined)
+    return compact
+      ? compactCount(locale, options)
+      : new Intl.NumberFormat(locale, options);
+
+  if (counts?.locale !== locale) counts = { locale };
+  return compact
+    ? (counts.compact ??= compactCount(locale))
+    : (counts.full ??= new Intl.NumberFormat(locale));
+};
+
+let plainNumber: Intl.NumberFormat | undefined;
 
 export const digitFaceOffset = (face: number, rolled: number) => {
   const current = ((rolled % 10) + 10) % 10;
@@ -10,19 +37,33 @@ export const digitFaceOffset = (face: number, rolled: number) => {
   return offset > 5 ? offset - 10 : offset;
 };
 
-export const numberPlaces = (value: number) => {
-  const [integer = "0", fraction = ""] = PLAIN_NUMBER.format(
-    Math.abs(value),
-  ).split(".");
+const splitPlaces = (scaled: number, digits: number, fractionDigits = 0) => ({
+  exponents: Array.from(
+    { length: digits + fractionDigits },
+    (_, index) => digits - index - 1,
+  ),
+  fractionDigits,
+  scaled,
+});
 
-  return {
-    exponents: Array.from(
-      { length: integer.length + fraction.length },
-      (_, index) => integer.length - index - 1,
-    ),
-    fractionDigits: fraction.length,
-    scaled: Number(integer + fraction),
-  };
+export const numberPlaces = (value: number) => {
+  const absolute = Math.abs(value);
+  if (Number.isSafeInteger(absolute))
+    return splitPlaces(absolute, String(absolute).length);
+
+  plainNumber ??= new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 6,
+    useGrouping: false,
+  });
+  const [integer = "0", fraction = ""] = plainNumber
+    .format(absolute)
+    .split(".");
+
+  return splitPlaces(
+    Number(integer + fraction),
+    integer.length,
+    fraction.length,
+  );
 };
 
 export type NumberSegment =
@@ -40,13 +81,12 @@ export const formattedPlaces = (
   segments: NumberSegment[];
 } => {
   const parts = formatter.formatToParts(value);
-  const digitsOf = (type: "fraction" | "integer") =>
-    parts
-      .filter(part => part.type === type)
-      .map(part => part.value)
-      .join("");
-  const integer = digitsOf("integer");
-  const fraction = digitsOf("fraction");
+  let integer = "";
+  let fraction = "";
+  for (const part of parts) {
+    if (part.type === "integer") integer += part.value;
+    if (part.type === "fraction") fraction += part.value;
+  }
 
   if (!ASCII_DIGITS.test(integer + fraction)) {
     return {

@@ -12,6 +12,7 @@ export {
   contentRecordAccessFlags,
   createContentAccess,
   decideContentAccessForScopes,
+  flagsForAccessGroups,
 } from "../access/server/decide";
 export type { ContentAccess } from "../access/server/decide";
 export {

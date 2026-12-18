@@ -8,6 +8,7 @@ import {
   adminPasskeySignInResultFromStatus,
   passkeySignInResultFromStatus,
   signInResultFromStatus,
+  verifyEmailInputSchema,
   verifyEmailResultFromStatus,
 } from "./contract";
 import { confirmEmailResult, signInFormResult } from "./screens";
@@ -181,4 +182,21 @@ describe("the verify-email URL", () => {
       emailVerificationAvailability({ isEmail: false, isKnown: false }),
     ).toBe("unknown");
   });
+});
+
+it("selects confirmation exactly for tokens accepted by the form schema", () => {
+  for (const token of [
+    "x".repeat(15),
+    "_".repeat(16),
+    "-".repeat(512),
+    "x".repeat(513),
+    LINK + "/",
+    " " + LINK,
+    LINK + "\n",
+    LINK,
+  ]) {
+    expect(verifyEmailMode({ token }).mode === "confirm").toBe(
+      verifyEmailInputSchema.safeParse({ token }).success,
+    );
+  }
 });

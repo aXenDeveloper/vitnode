@@ -9,6 +9,7 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
+import { saveBlob } from "@/lib/save-blob";
 import { fetcher } from "@/tanstack/fetcher";
 
 /** The filters an Activity Logs list is read with, as they sit in the URL. */
@@ -204,14 +205,11 @@ export const downloadActivityExport = async (
     throw new ActivityRequestError(response.status, "the activity export");
   }
 
-  const objectUrl = URL.createObjectURL(await response.blob());
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = `${filters.staff}-logs-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  saveBlob(
+    await response.blob(),
+    `${filters.staff}-logs-${new Date().toISOString().slice(0, 10)}.csv`,
+    "attached",
+  );
 };
 
 /** Accounts that acted in a staff log whose name matches `search`, for the actor filter. */

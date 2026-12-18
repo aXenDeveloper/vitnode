@@ -69,7 +69,7 @@ import { useSessionQuery } from "../auth/session-query";
 import { MemberFollowButton } from "../follow/member";
 import { useLocale } from "../i18n/locale";
 import { RouteMessages } from "../i18n/route-messages";
-import { REPORT_NAMESPACES } from "../moderation/report-button";
+import { REPORT_NAMESPACES } from "../moderation/namespaces";
 import {
   ProfileSlots,
   ProfileTabPanel,
@@ -79,7 +79,7 @@ import {
 import { ProfileMenu } from "./menu";
 import { useOwnUserImageEditor } from "./own-image-editor";
 import { userProfileQuery } from "./query";
-import { PROFILE_NAMESPACES } from "./route";
+import { PROFILE_NAMESPACES } from "./route-search";
 
 export interface ProfileRouteProps {
   children?: React.ReactNode;

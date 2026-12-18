@@ -65,6 +65,8 @@ export const RICH_TEXT_SPAN_LIMITS = {
   rowspan: 65_534,
 } as const;
 
+const spanLimits = Object.entries(RICH_TEXT_SPAN_LIMITS);
+
 const zodNode: z.ZodType<RichTextNode> = z
   .strictObject({
     attrs: zodAttrs.optional(),
@@ -76,8 +78,9 @@ const zodNode: z.ZodType<RichTextNode> = z
     type: zodType,
   })
   .superRefine((node, ctx) => {
-    for (const [name, max] of Object.entries(RICH_TEXT_SPAN_LIMITS)) {
-      const value = node.attrs?.[name];
+    if (!node.attrs) return;
+    for (const [name, max] of spanLimits) {
+      const value = node.attrs[name];
       if (typeof value === "number" && value > max) {
         ctx.addIssue({
           code: "custom",
@@ -94,9 +97,6 @@ const zodDocumentShape = z.strictObject({
   type: z.literal("doc"),
 });
 
-const utf8Length = (value: string): number =>
-  new TextEncoder().encode(value).length;
-
 /**
  * Checks a document's nesting depth and serialised UTF-8 size. Returns the
  * first problem as a message, or `null` when it is within limits.
@@ -108,21 +108,20 @@ export const richTextLimitIssue = (
     maxDepth = RICH_TEXT_MAX_DEPTH,
   }: { maxBytes?: number; maxDepth?: number } = {},
 ): null | string => {
-  const stack: [unknown, number][] = [[value, 1]];
-
+  // Track depth once per sibling list and avoid recursion on untrusted input.
+  const stack: [unknown[], number][] = [[[value], 1]];
   for (let entry = stack.pop(); entry; entry = stack.pop()) {
-    const [node, depth] = entry;
+    const [nodes, depth] = entry;
     if (depth > maxDepth) {
       return `The document nests deeper than ${maxDepth} levels.`;
     }
 
-    if (
-      typeof node === "object" &&
-      node !== null &&
-      "content" in node &&
-      Array.isArray(node.content)
-    ) {
-      for (const child of node.content) stack.push([child, depth + 1]);
+    for (const node of nodes) {
+      if (typeof node !== "object" || node === null || !("content" in node))
+        continue;
+      const children = node.content;
+      if (Array.isArray(children) && children.length)
+        stack.push([children, depth + 1]);
     }
   }
 
@@ -133,7 +132,14 @@ export const richTextLimitIssue = (
     return "The document is not plain JSON.";
   }
 
-  if (serialized !== undefined && utf8Length(serialized) > maxBytes) {
+  // UTF-8 needs at most three bytes per UTF-16 code unit. Only allocate a
+  // byte buffer near the limit, where the exact encoded size matters.
+  if (
+    serialized !== undefined &&
+    serialized.length * 3 > maxBytes &&
+    (serialized.length > maxBytes ||
+      new TextEncoder().encode(serialized).length > maxBytes)
+  ) {
     return `The document is larger than ${maxBytes} bytes.`;
   }
 
@@ -172,7 +178,7 @@ export const createRichTextDocumentSchema = ({
 
   return required
     ? schema.refine(doc => !isRichTextEmpty(doc), {
-        message: "The document is empty.",
+        error: "The document is empty.",
       })
     : schema;
 };
@@ -234,7 +240,7 @@ export const isRichTextEmpty = (
     const content = Array.isArray(node.content) ? node.content : [];
     if (content.length === 0 && !STRUCTURAL_TYPES.has(node.type)) return false;
 
-    stack.push(...content);
+    for (const child of content) stack.push(child);
   }
 
   return true;

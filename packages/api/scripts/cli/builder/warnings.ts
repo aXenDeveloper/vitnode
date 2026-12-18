@@ -58,7 +58,9 @@ export const collectWarnings = (
     if (!needsWarning(file.category, severity)) continue;
 
     const key = `${file.category}:${severity}`;
-    groups.set(key, [...(groups.get(key) ?? []), file]);
+    const bucket = groups.get(key);
+    if (bucket) bucket.push(file);
+    else groups.set(key, [file]);
   }
 
   const order: SizeSeverity[] = ["large", "warning"];

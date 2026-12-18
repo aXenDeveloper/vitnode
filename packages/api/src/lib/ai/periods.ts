@@ -1,74 +1,13 @@
+import { isValidTimeZone, offsetAt, wallClockAt } from "../time-zone";
+
+export { isValidTimeZone } from "../time-zone";
+
 export type AiPeriodKind = "day" | "month";
 
 export interface AiPeriod {
   end: Date;
   start: Date;
 }
-
-interface LocalParts {
-  day: number;
-  hour: number;
-  minute: number;
-  month: number;
-  second: number;
-  year: number;
-}
-
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
-
-const formatterFor = (timeZone: string): Intl.DateTimeFormat => {
-  let formatter = formatterCache.get(timeZone);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", {
-      day: "numeric",
-      hour: "numeric",
-      hourCycle: "h23",
-      minute: "numeric",
-      month: "numeric",
-      second: "numeric",
-      timeZone,
-      year: "numeric",
-    });
-    const canonical = formatter.resolvedOptions().timeZone;
-    const cached = formatterCache.get(canonical);
-    if (cached) return cached;
-    formatterCache.set(canonical, formatter);
-  }
-
-  return formatter;
-};
-
-const localParts = (date: Date, timeZone: string): LocalParts => {
-  const parts = Object.fromEntries(
-    formatterFor(timeZone)
-      .formatToParts(date)
-      .filter(part => part.type !== "literal")
-      .map(part => [part.type, Number(part.value)]),
-  );
-
-  return {
-    day: parts.day,
-    hour: parts.hour,
-    minute: parts.minute,
-    month: parts.month,
-    second: parts.second,
-    year: parts.year,
-  };
-};
-
-const offsetAt = (date: Date, timeZone: string): number => {
-  const parts = localParts(date, timeZone);
-  const asUtc = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    parts.second,
-  );
-
-  return asUtc - Math.floor(date.getTime() / 1000) * 1000;
-};
 
 const zonedMidnight = (
   year: number,
@@ -77,19 +16,9 @@ const zonedMidnight = (
   timeZone: string,
 ): Date => {
   const guess = Date.UTC(year, month - 1, day);
-  const first = guess - offsetAt(new Date(guess), timeZone);
+  const first = guess - offsetAt(guess, timeZone);
 
-  return new Date(guess - offsetAt(new Date(first), timeZone));
-};
-
-export const isValidTimeZone = (timeZone: string): boolean => {
-  try {
-    formatterFor(timeZone);
-
-    return true;
-  } catch {
-    return false;
-  }
+  return new Date(guess - offsetAt(first, timeZone));
 };
 
 const zoneOrUtc = (timeZone: string) =>
@@ -101,19 +30,13 @@ export const periodContaining = (
   timeZone = "UTC",
 ): AiPeriod => {
   const zone = zoneOrUtc(timeZone);
-  const { day, month, year } = localParts(now, zone);
+  const { day, month, year } = wallClockAt(now, zone);
 
   if (kind === "day") {
-    const next = new Date(Date.UTC(year, month - 1, day + 1));
-
+    // Date.UTC in zonedMidnight normalizes month and year boundaries.
     return {
       start: zonedMidnight(year, month, day, zone),
-      end: zonedMidnight(
-        next.getUTCFullYear(),
-        next.getUTCMonth() + 1,
-        next.getUTCDate(),
-        zone,
-      ),
+      end: zonedMidnight(year, month, day + 1, zone),
     };
   }
 
@@ -130,7 +53,7 @@ const pad = (value: number, length = 2) => String(value).padStart(length, "0");
 
 export const localDayOf = (date: Date, timeZone = "UTC"): string => {
   const zone = zoneOrUtc(timeZone);
-  const { day, month, year } = localParts(date, zone);
+  const { day, month, year } = wallClockAt(date, zone);
 
   return `${pad(year, 4)}-${pad(month)}-${pad(day)}`;
 };

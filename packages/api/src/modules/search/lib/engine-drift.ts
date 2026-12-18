@@ -32,29 +32,30 @@ export const searchCollectionsOutOfSync = async (
   const rebuildable = new Set(
     c.get("core").searchIndexers.map(indexer => indexer.itemType),
   );
-  const candidates = (itemTypes ?? [...rebuildable]).filter(itemType =>
-    rebuildable.has(itemType),
-  );
+  const candidates = itemTypes
+    ? [...new Set(itemTypes)].filter(itemType => rebuildable.has(itemType))
+    : [...rebuildable];
   if (candidates.length === 0) return [];
 
-  const rows = await c
-    .get("db")
-    .select({ documents: count(), itemType: core_search_index.itemType })
-    .from(core_search_index)
-    .where(inArray(core_search_index.itemType, candidates))
-    .groupBy(core_search_index.itemType);
-  const canonicalByType = new Map(rows.map(row => [row.itemType, row.documents]));
-
-  const counted = await Promise.all(
-    candidates.map(async itemType => ({
-      canonical: canonicalByType.get(itemType) ?? 0,
-      engine: await search.countDocuments({ itemType }),
-      itemType,
-    })),
+  const [rows, counts] = await Promise.all([
+    c
+      .get("db")
+      .select({ documents: count(), itemType: core_search_index.itemType })
+      .from(core_search_index)
+      .where(inArray(core_search_index.itemType, candidates))
+      .groupBy(core_search_index.itemType),
+    search.countCollections(candidates),
+  ]);
+  const canonicalByType = new Map(
+    rows.map(row => [row.itemType, row.documents]),
   );
 
-  return counted.filter(
-    (row): row is SearchCollectionDrift =>
-      row.engine !== null && row.engine !== row.canonical,
-  );
+  const drift: SearchCollectionDrift[] = [];
+  for (const itemType of candidates) {
+    const canonical = canonicalByType.get(itemType) ?? 0;
+    const engine = counts.get(itemType);
+    if (engine !== undefined && engine !== canonical)
+      drift.push({ canonical, engine, itemType });
+  }
+  return drift;
 };

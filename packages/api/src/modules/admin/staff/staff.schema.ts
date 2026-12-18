@@ -5,6 +5,8 @@ import {
   zodPaginationQuery,
 } from "@/lib/with-pagination";
 
+import { roleReferenceSchema as staffRoleSchema } from "../roles/lib/role-reference";
+
 // Shared between the moderators and admins staff lists - both read from a
 // permissions table that links either a role or a user to a staff group.
 export const staffListAdminQuery = zodPaginationQuery.extend({
@@ -12,19 +14,7 @@ export const staffListAdminQuery = zodPaginationQuery.extend({
   orderBy: z.enum(["id", "createdAt", "updatedAt"]).optional(),
 });
 
-// A role reference resolved for the `RoleFormat` component (it picks the active
-// locale from the translated names on the frontend).
-export const staffRoleSchema = z.object({
-  id: z.number(),
-  color: z.string().nullable(),
-  prefix: z.string().nullable(),
-  name: z.array(
-    z.object({
-      name: z.string(),
-      languageCode: z.string(),
-    }),
-  ),
-});
+export { staffRoleSchema };
 
 // A single resolved staff entry - the shape returned by `resolveStaffEdges`.
 export const staffEntrySchema = z.object({
@@ -91,3 +81,22 @@ export const staffPermissionModuleByType = {
   admin: "staff_admins",
   moderator: "staff_moderators",
 } as const;
+
+export const staffEntryParams = z.object({
+  type: staffTypeSchema,
+  id: z.string().openapi({ example: "1" }),
+});
+
+export const staffEntryNotFound = {
+  content: {
+    "application/json": {
+      schema: z.object({ error: z.string() }),
+    },
+  },
+  description: "Staff entry not found",
+};
+
+export const staffPermissionsSchema = z.object({
+  unrestricted: z.boolean(),
+  permissions: z.array(permissionsStaffArgsSchema),
+});

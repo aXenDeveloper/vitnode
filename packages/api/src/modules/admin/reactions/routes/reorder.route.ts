@@ -1,5 +1,4 @@
-import { z } from "@hono/zod-openapi";
-import { inArray, sql } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_reactions } from "@/database/reactions";
@@ -9,6 +8,7 @@ import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetReactionCatalog } from "@/lib/reactions/catalog";
 import { json } from "@/modules/reactions/reactions.schema";
 
+import { hasExactIds, positionById, reorderRequest } from "../../reorder";
 import { errorSchema } from "../reactions.schema";
 
 export const reorderReactionsAdminRoute = buildRoute({
@@ -18,16 +18,7 @@ export const reorderReactionsAdminRoute = buildRoute({
     path: "/reorder",
     description:
       "Set the order of every reaction at once (Admin only). `ids` must list each reaction exactly once",
-    request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ ids: z.array(z.number().int()).min(1) }),
-          },
-        },
-      },
-    },
+    request: reorderRequest,
     responses: {
       200: { description: "Order saved" },
       400: json(errorSchema, "`ids` does not match the current reactions"),
@@ -40,26 +31,14 @@ export const reorderReactionsAdminRoute = buildRoute({
     const current = await db
       .select({ id: core_reactions.id })
       .from(core_reactions);
-    const known = new Set(current.map(row => row.id));
-    if (
-      ids.length !== known.size ||
-      new Set(ids).size !== ids.length ||
-      ids.some(id => !known.has(id))
-    ) {
+    if (!hasExactIds(current, ids)) {
       return c.json({ error: "mismatch" }, 400);
     }
 
-    const positionById = sql.join(
-      ids.map(
-        (id, position) =>
-          sql`when ${core_reactions.id} = ${id} then ${position}::integer`,
-      ),
-      sql` `,
-    );
     await db.transaction(async tx => {
       await tx
         .update(core_reactions)
-        .set({ position: sql`case ${positionById} end` })
+        .set({ position: positionById(core_reactions.id, ids) })
         .where(inArray(core_reactions.id, ids));
       await writeAuditLog(
         c,

@@ -5,17 +5,13 @@ import {
 } from "@vitnode/core/content";
 import { autoTranslateItem } from "@vitnode/core/tanstack/auto-translate";
 import {
-  CONTENT_COMMENT_ANCHOR_PREFIX,
   contentCommentsQueryOptions,
   useContentComments,
 } from "@vitnode/core/tanstack/comments";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { z } from "zod";
 
-import {
-  BLOG_COMMENT_MAX_DEPTH,
-  blogCommentContentType,
-} from "@/content/comment";
+import { BLOG_COMMENT_MAX_DEPTH, blogCommentRef } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
 import { blogQueryKeys } from "./post-query";
@@ -59,7 +55,7 @@ const postCommentsThread = (articleId: number) => ({
 });
 
 export const postCommentAutoTranslateItem = (comment: PostComment) =>
-  autoTranslateItem(blogCommentContentType.id, comment.id, {
+  autoTranslateItem(blogCommentRef.id, comment.id, {
     body: comment.body,
   });
 
@@ -93,7 +89,7 @@ export const usePostComments = (articleId: number, canComment = true) =>
           },
         },
       }),
-    live: { contentTypeId: blogCommentContentType.id, rootId: articleId },
+    live: { contentTypeId: blogCommentRef.id, rootId: articleId },
     permissions: async ids =>
       await fetcher({
         plugin: manifest.id,
@@ -179,10 +175,8 @@ export const usePostComments = (articleId: number, canComment = true) =>
           args: { params: { id } },
         }),
     },
-    report: id => contentTarget(manifest.id, blogCommentContentType, id),
-    reactions: id => contentTarget(manifest.id, blogCommentContentType, id),
+    report: id => contentTarget(manifest.id, blogCommentRef, id),
+    reactions: id => contentTarget(manifest.id, blogCommentRef, id),
   });
 
-/** The element id a comment's permalink scrolls to: `comment-{slug}`. */
-export const commentAnchorId = (commentSlug: string): string =>
-  `${CONTENT_COMMENT_ANCHOR_PREFIX}${commentSlug}`;
+export { commentAnchorId } from "./blog-post-href";

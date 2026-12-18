@@ -12,11 +12,9 @@ import {
 } from "@vitnode/core/lib/helpers/multi-lang";
 import { z } from "zod";
 
-import { blogPostContentType } from "@/content/post";
+import { BLOG_POST_DEFAULT_LOCALE as DEFAULT_LOCALE } from "@/content/refs";
 
 import type { BlogArticleItem } from "./post-article";
-
-const DEFAULT_LOCALE = blogPostContentType.localization.defaultLocale;
 
 const zodLangText = multiLangValueSchema();
 
@@ -53,14 +51,30 @@ const previewAuthors = (
 ): BlogArticleItem["authorId"] => {
   const ids = numericIds(value);
   if (!ids) return saved;
-
-  return ids.flatMap(id => {
+  if (ids.length === 0) return [];
+  if (ids.length === 1) {
     const author =
-      people.find(person => person.id === id) ??
-      saved.find(person => person.id === id);
+      people.find(person => person.id === ids[0]) ??
+      saved.find(person => person.id === ids[0]);
 
     return author ? [author] : [];
-  });
+  }
+
+  // The first live reference wins, followed by the first saved match.
+  const byId = new Map<number, BlogArticleItem["authorId"][number]>();
+  for (const list of [people, saved]) {
+    for (const person of list) {
+      if (!byId.has(person.id)) byId.set(person.id, person);
+    }
+  }
+
+  const authors: BlogArticleItem["authorId"] = [];
+  for (const id of ids) {
+    const author = byId.get(id);
+    if (author) authors.push(author);
+  }
+
+  return authors;
 };
 
 const previewCoverImage = (

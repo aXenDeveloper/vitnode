@@ -5,11 +5,22 @@ import { contentTarget } from "@vitnode/core/content";
 import { useReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
 import { ArrowBigDownIcon, ArrowBigUpIcon } from "lucide-react";
-import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
-import { topicContentType } from "@/content/topic";
+import { topicRef } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
+
+// Keep the default compact precision, even for locales whose grouping differs.
+let compact: undefined | { formatter: Intl.NumberFormat; locale: string };
+const topicFormatter = (locale: string) => {
+  if (compact?.locale !== locale) {
+    compact = {
+      locale,
+      formatter: new Intl.NumberFormat(locale, { notation: "compact" }),
+    };
+  }
+  return compact.formatter;
+};
 
 const LAYOUTS = {
   // A feed card's header: a small bordered column, the arrow over the number.
@@ -47,16 +58,11 @@ export const TopicPoints = ({
   const t = useTranslations("core.reactions.points");
   const format = useFormatter();
   const locale = useLocale();
-  const live = useReactionPoints(
-    contentTarget(manifest.id, topicContentType, topicId),
-  );
+  const live = useReactionPoints(contentTarget(manifest.id, topicRef, topicId));
   const points = live ?? initial ?? null;
-  const formatter = React.useMemo(
-    () => new Intl.NumberFormat(locale, { notation: "compact" }),
-    [locale],
-  );
   const styles = LAYOUTS[layout];
   if (points === null) return <Skeleton className={styles.skeleton} />;
+  const formatter = topicFormatter(locale);
   const Arrow = points < 0 ? ArrowBigDownIcon : ArrowBigUpIcon;
 
   return (

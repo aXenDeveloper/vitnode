@@ -324,19 +324,19 @@ const createThreadReader = <
    * answers it - otherwise it would be pruned and leave a page short.
    */
   const keepTops = async (batch: NodeRow[]): Promise<NodeRow[]> => {
-    const hidden = batch.filter(row => !isReadable(row)).map(row => row.id);
-    const answered = new Set(
-      hidden.length === 0
-        ? []
-        : (
-            await db
-              .select({ parent: parentColumn })
-              .from(table)
-              .where(inArray(parentColumn, hidden))
-          ).map(row => String(row.parent)),
-    );
+    const hidden = new Map<string, ContentId>();
+    for (const row of batch)
+      if (!isReadable(row)) hidden.set(String(row.id), row.id);
+    if (!hidden.size) return batch;
 
-    return batch.filter(row => isReadable(row) || answered.has(String(row.id)));
+    // One parent id per answered placeholder, even for thousands of replies.
+    const answered = await db
+      .selectDistinct({ parent: parentColumn })
+      .from(table)
+      .where(inArray(parentColumn, [...hidden.values()]));
+    for (const row of answered) hidden.delete(String(row.parent));
+
+    return batch.filter(row => !hidden.has(String(row.id)));
   };
 
   /** Skipped top-level replies are read past in a few bounded rounds. */
@@ -422,14 +422,15 @@ const createThreadReader = <
         rows.length = CONTENT_THREAD_MAX_NODES - nodes.size;
       }
 
+      frontier = [];
       for (const row of rows) {
+        frontier.push(row.id);
         nodes.set(String(row.id), row);
         const key = String(row.parent);
         const siblings = children.get(key);
         if (siblings) siblings.push(row);
         else children.set(key, [row]);
       }
-      frontier = rows.map(row => row.id);
     }
 
     const kept = new Set<string>();
@@ -448,18 +449,18 @@ const createThreadReader = <
     };
     for (const row of page) keep(row);
 
-    const readable = [...kept]
-      .map(key => nodes.get(key))
-      .filter((row): row is NodeRow => row !== undefined)
-      .filter(row => isReadable(row));
-    const records = await project(
-      readable.map(row => row.id),
-      {
-        hiddenIds: readable
-          .filter(row => !isContentBaseRowPublic(row))
-          .map(row => row.id),
-      },
-    );
+    const ids: ContentId[] = [];
+    const hiddenIds: ContentId[] = [];
+    for (const key of kept) {
+      const row = nodes.get(key);
+      if (!row) continue;
+      if (!isContentBaseRowPublic(row)) {
+        if (!isViewableHidden(row)) continue;
+        hiddenIds.push(row.id);
+      }
+      ids.push(row.id);
+    }
+    const records = await project(ids, { hiddenIds });
 
     const placeholderOf = (
       row: NodeRow,

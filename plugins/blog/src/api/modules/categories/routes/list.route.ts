@@ -1,4 +1,3 @@
-import type { ContentAccessFlags } from "@vitnode/api/content";
 import type { ContentPublicHiddenAccess } from "@vitnode/api/content/server";
 import type { EnvVitNode } from "@vitnode/api/middlewares/global.middleware";
 import type { Context } from "hono";
@@ -7,16 +6,16 @@ import { z } from "@hono/zod-openapi";
 import {
   CONTENT_LOCALE_MAX_LENGTH,
   contentAccessTag,
-  contentLocalesMatch,
+  normalizeContentLocale,
   zodContentAccessFlags,
 } from "@vitnode/api/content";
 import {
-  contentAccessFlagsForScopes,
   contentListHiddenAccess,
   contentListPageCacheTags,
   contentLocaleHeaders,
   createContentAccess,
   findContentAccessFamily,
+  flagsForAccessGroups,
   isContentAccessFamilyOpen,
   listContentLanguages,
   pinContentPublicGeneration,
@@ -62,6 +61,14 @@ interface BlogArticleCounts {
   total: number;
 }
 
+// Keep only the most recent locale so request input cannot grow a process-wide map.
+let lastSort: undefined | { collator: Intl.Collator; locale: string };
+const categorySort = (locale: string) => {
+  if (lastSort?.locale !== locale)
+    lastSort = { locale, collator: new Intl.Collator(locale) };
+  return lastSort.collator;
+};
+
 const readCategorySummaries = async (
   c: Context<EnvVitNode>,
   locale: string | undefined,
@@ -72,47 +79,49 @@ const readCategorySummaries = async (
     .from(blog_categories)
     .orderBy(asc(blog_categories.id));
 
-  // One query for every translation of every category, not one per category.
-  const translations =
-    (await categoryContent
+  if (!rows.length) return [];
+  const [translations, languages] = await Promise.all([
+    categoryContent
       .translationService?.(c)
-      .findManyRowsForItems(rows.map(row => row.id))) ?? [];
-
+      .findManyRowsForItems(rows.map(row => row.id)) ?? [],
+    listContentLanguages(c),
+  ]);
   const { defaultLocale, fallback } = definition.localization;
-  const languages = (await listContentLanguages(c))
+  const requested = locale ?? defaultLocale;
+  const collator = categorySort(requested);
+  const requestedKey = normalizeContentLocale(requested);
+  const defaultKey = normalizeContentLocale(defaultLocale);
+  const enabled = languages
     .filter(language => language.isEnabled)
-    .map(language => language.locale);
-  const valueIn = (id: number, wanted: string) =>
-    translations.find(
-      translation =>
-        translation.itemId === id &&
-        contentLocalesMatch(translation.locale, wanted),
-    )?.values;
-  // The content type's own fallback rule, the one its articles follow too.
-  const resolve = (id: number, wanted: string) =>
-    valueIn(id, wanted) ??
-    (fallback === "default" ? valueIn(id, defaultLocale) : undefined);
-
-  const collator = new Intl.Collator(locale ?? defaultLocale);
-
-  return rows
-    .flatMap(({ color, id }) => {
-      const values = resolve(id, locale ?? defaultLocale);
-      if (!values?.name || !values.friendlyUrl) return [];
-
-      const slugs = Object.fromEntries(
-        languages.flatMap(language => {
-          const slug = resolve(id, language)?.friendlyUrl;
-
-          return slug ? [[language, slug]] : [];
-        }),
-      );
-
-      return [
-        { color, id, name: values.name, slug: values.friendlyUrl, slugs },
-      ];
-    })
-    .sort((a, b) => collator.compare(a.name, b.name));
+    .map(({ locale }) => ({ locale, key: normalizeContentLocale(locale) }));
+  const byCategory = Map.groupBy(translations, row => row.itemId);
+  const summaries: LocalizedBlogCategory[] = [];
+  for (const { id, color } of rows) {
+    const localized = byCategory.get(id);
+    if (!localized) continue;
+    const byLocale = new Map<string, (typeof translations)[number]["values"]>();
+    for (const row of localized) {
+      const key = normalizeContentLocale(row.locale);
+      if (!byLocale.has(key)) byLocale.set(key, row.values);
+    }
+    const defaults =
+      fallback === "default" ? byLocale.get(defaultKey) : undefined;
+    const values = byLocale.get(requestedKey) ?? defaults;
+    if (!values?.name || !values.friendlyUrl) continue;
+    const slugs: [string, string][] = [];
+    for (const { locale, key } of enabled) {
+      const slug = (byLocale.get(key) ?? defaults)?.friendlyUrl;
+      if (slug) slugs.push([locale, slug]);
+    }
+    summaries.push({
+      id,
+      color,
+      name: values.name,
+      slug: values.friendlyUrl,
+      slugs: Object.fromEntries(slugs),
+    });
+  }
+  return summaries.sort((a, b) => collator.compare(a.name, b.name));
 };
 
 const readArticleCounts = async (
@@ -149,35 +158,6 @@ const readArticleCounts = async (
     ),
     total: totals.value,
   };
-};
-
-const categoryFamily = (c: Context<EnvVitNode>) => {
-  const family = findContentAccessFamily(c, definition.id);
-  if (!family) {
-    throw new Error("Blog categories are an access scope family.");
-  }
-
-  return family;
-};
-
-/** Each category's flags for the viewer, keyed by category id. */
-const categoryFlags = async (
-  c: Context<EnvVitNode>,
-  ids: readonly number[],
-): Promise<Map<number, ContentAccessFlags>> => {
-  const family = categoryFamily(c);
-  const entries = await Promise.all(
-    ids.map(async id => {
-      const { denied: _denied, ...flags } = await contentAccessFlagsForScopes(
-        c,
-        { scopes: [{ family: family.id, scopeId: String(id) }] },
-      );
-
-      return [id, flags] as const;
-    }),
-  );
-
-  return new Map(entries);
 };
 
 /**
@@ -234,13 +214,15 @@ export const publicCategoriesRoute = buildRoute({
       model: postContent,
       pluginId: manifest.id,
     });
+    const family = findContentAccessFamily(c, definition.id);
+    if (!family) throw new Error("Blog categories are an access scope family.");
     const access = createContentAccess(c);
     // Shared only when no access rule of a category or an article can change
     // the answer; otherwise it is this viewer's own.
     const shareable =
       !hidden &&
       (await access.isOpen(postContent)) &&
-      (await isContentAccessFamilyOpen(c, categoryFamily(c)));
+      (await isContentAccessFamilyOpen(c, family));
     const [names, counts] = await Promise.all([
       rememberContentPublicRead(c, {
         contentTypeId: definition.id,
@@ -265,34 +247,31 @@ export const publicCategoriesRoute = buildRoute({
     }
 
     // A category the viewer may not see is left out, name and all.
-    const flags = await categoryFlags(
+    const flags = await flagsForAccessGroups(
       c,
-      names.map(category => category.id),
+      new Map(
+        names.map(({ id }) => [
+          id,
+          [{ family: family.id, scopeId: String(id) }],
+        ]),
+      ),
     );
-    const items = names.flatMap(category => {
-      const categoryAccess = flags.get(category.id);
-      if (!categoryAccess?.canView) return [];
+    const items: z.infer<typeof zodBlogCategorySummary>[] = [];
+    for (const category of names) {
+      const access = flags.get(category.id);
+      if (!access?.canView) continue;
+      items.push({
+        ...category,
+        access,
+        articleCount: access.canRead
+          ? (counts.byCategory[category.id] ?? 0)
+          : 0,
+      });
+    }
 
-      return [
-        {
-          ...category,
-          access: categoryAccess,
-          articleCount: categoryAccess.canRead
-            ? (counts.byCategory[category.id] ?? 0)
-            : 0,
-        },
-      ];
+    return c.json({ items, total: counts.total }, 200, {
+      ...(!shareable ? { "Cache-Control": "private, no-store" } : {}),
+      ...contentLocaleHeaders(resolved),
     });
-
-    return c.json(
-      { items, total: counts.total },
-      200,
-      shareable
-        ? contentLocaleHeaders(resolved)
-        : {
-            "Cache-Control": "private, no-store",
-            ...contentLocaleHeaders(resolved),
-          },
-    );
   },
 });

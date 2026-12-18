@@ -207,10 +207,10 @@ const numberSchema = (fieldValue: {
   return schema;
 };
 
-const referenceSchema = (): z.ZodNumber => z.number().int().positive();
+const positiveInteger = z.number().int().positive();
 
 const recordIdSchema = (strategy: ContentIdStrategy): z.ZodType =>
-  strategy === "serial" ? referenceSchema() : contentIdSchema(strategy);
+  strategy === "serial" ? positiveInteger : contentIdSchema(strategy);
 
 const recordIdOutputSchema = (strategy: ContentIdStrategy): z.ZodType =>
   strategy === "serial" ? z.number() : z.string();
@@ -273,7 +273,7 @@ const baseSelectSchema = (
     case "boolean":
       return z.boolean();
     case "container":
-      return referenceSchema();
+      return positiveInteger;
     case "dateTime":
       return z.date();
     case "enum":
@@ -283,9 +283,7 @@ const baseSelectSchema = (
     // row (`files`), and the public projection replaces the identifiers with
     // them - neither is what is *stored*, which is integers.
     case "file":
-      return fieldValue.multiple
-        ? z.array(referenceSchema())
-        : referenceSchema();
+      return fieldValue.multiple ? z.array(positiveInteger) : positiveInteger;
     case "group": {
       const inner = contentInnerFields(fieldValue);
 
@@ -309,7 +307,7 @@ const baseSelectSchema = (
 
       return z.array(
         z.object({
-          id: referenceSchema(),
+          id: positiveInteger,
           ...Object.fromEntries(
             Object.entries(inner).map(([leaf, leafValue]) => [
               leaf,
@@ -334,9 +332,7 @@ const baseSelectSchema = (
     case "textarea":
       return textSchema(fieldValue);
     case "user":
-      return fieldValue.multiple
-        ? z.array(referenceSchema())
-        : referenceSchema();
+      return fieldValue.multiple ? z.array(positiveInteger) : positiveInteger;
   }
 };
 
@@ -404,7 +400,7 @@ const relationSetSchema = (
     .array(
       fieldValue.kind === "relation"
         ? relationIdSchema(fieldValue, owner)
-        : referenceSchema(),
+        : positiveInteger,
     )
     .max(max);
   if (min !== undefined) schema = schema.min(min);
@@ -422,7 +418,7 @@ const repeatableRowSchema = (fieldValue: ContentFieldDescriptor): z.ZodType => {
   const names = Object.keys(inner);
 
   return z.strictObject({
-    id: referenceSchema().optional(),
+    id: positiveInteger.optional(),
     ...leafInputShape(inner, names),
   });
 };
@@ -808,7 +804,7 @@ const buildPublicWriteSchemas = <TDefinition>({
         ]),
       ),
     ),
-    ...(editorial ? { version: z.number().int().positive() } : {}),
+    ...(editorial ? { version: positiveInteger } : {}),
   });
 
   return {
@@ -825,7 +821,7 @@ const buildPublicWriteSchemas = <TDefinition>({
       ContentPublicUpdateInput<TDefinition>
     >,
     updateBody: z.strictObject({
-      ...(editorial ? { expectedVersion: z.number().int().positive() } : {}),
+      ...(editorial ? { expectedVersion: positiveInteger } : {}),
       values: update,
     }) as unknown as z.ZodType<ContentPublicUpdateBody<TDefinition>>,
   };
@@ -858,7 +854,6 @@ const buildTranslationSchemas = <TDefinition>({
       message: "Provide at least one localized field to update.",
     });
 
-  const expectedVersion = z.number().int().positive();
   // Read-only on the wire, exactly like the base row's pair: absent from
   // `create` and `update` (both strict), so the only way to move them is
   // `publish` / `unpublish`.
@@ -866,9 +861,9 @@ const buildTranslationSchemas = <TDefinition>({
     createdAt: z.date(),
     itemId:
       idStrategy === "serial"
-        ? z.number().int().positive()
+        ? positiveInteger
         : recordIdOutputSchema(idStrategy),
-    languageId: z.number().int().positive(),
+    languageId: positiveInteger,
     locale: z.string(),
     ...(publication
       ? {
@@ -877,7 +872,7 @@ const buildTranslationSchemas = <TDefinition>({
         }
       : {}),
     updatedAt: z.date(),
-    version: expectedVersion,
+    version: positiveInteger,
   });
 
   const values = z.object(
@@ -922,13 +917,13 @@ const buildTranslationSchemas = <TDefinition>({
     updateEnvelope: z.strictObject({
       // Positive, so a client that forgot to send one cannot coerce `0` past the
       // guard and race the very check it is meant to lose.
-      expectedVersion,
+      expectedVersion: positiveInteger,
       values: update,
     }) as unknown as z.ZodType<{
       expectedVersion: number;
       values: ContentLocalizedUpdateValues<TDefinition>;
     }>,
-    versionEnvelope: z.strictObject({ expectedVersion }),
+    versionEnvelope: z.strictObject({ expectedVersion: positiveInteger }),
   };
 };
 
@@ -982,7 +977,7 @@ export const buildContentSchemas = <TDefinition>({
   // Read-only for the same reason, and returned for one: a client needs it to
   // send `expectedVersion` back on the next write.
   const editorialSelectShape: z.ZodRawShape = editorial
-    ? { version: z.number().int().positive() }
+    ? { version: positiveInteger }
     : {};
 
   const visibilitySelectShape: z.ZodRawShape = visibility
@@ -1153,7 +1148,7 @@ export const buildContentSchemas = <TDefinition>({
     updateEnvelope: z.strictObject({
       // Positive, so a client that forgot to send one cannot coerce `0` past
       // the guard and race the very check it is meant to lose.
-      expectedVersion: z.number().int().positive(),
+      expectedVersion: positiveInteger,
       values: update,
     }) as unknown as z.ZodType<{
       expectedVersion: number;

@@ -1,7 +1,7 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, count, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { defineCacheEntry } from "@/builders";
@@ -51,12 +51,13 @@ const hasApprovedPosts = async (
 
     // Sequential, so enough posts in one type ends the count early.
     // react-doctor-disable-next-line react-doctor/async-await-in-loop
-    const [row] = await c
+    const rows = await c
       .get("db")
-      .select({ value: count() })
+      .select({ owner: ownerColumn })
       .from(table)
-      .where(and(eq(ownerColumn, userId), eq(status, "published")));
-    total += row?.value ?? 0;
+      .where(and(eq(ownerColumn, userId), eq(status, "published")))
+      .limit(needed - total);
+    total += rows.length;
     if (total >= needed) break;
   }
 

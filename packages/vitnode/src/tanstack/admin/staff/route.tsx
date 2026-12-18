@@ -13,7 +13,7 @@ import { adminIdentityOf } from "../identity";
 import { requireAdminPermission } from "../screen";
 import { adminStaffQuery } from "./query";
 
-export const ADMIN_STAFF_NAMESPACES = ["admin.staff", "core.global"] as const;
+export { ADMIN_STAFF_NAMESPACES } from "../namespaces";
 
 export interface AdminStaffRouteData {
   adminUserId: AdminIdentity;

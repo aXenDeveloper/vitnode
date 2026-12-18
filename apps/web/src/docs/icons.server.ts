@@ -3,16 +3,14 @@ import '@tanstack/react-start/server-only'
 import type { Node, Root } from 'fumadocs-core/page-tree'
 
 import { CONFIG } from '@vitnode/api/lib/config'
+import { iconNameToComponentName } from '@vitnode/api/lib/emoji-icon'
 import { visit } from 'fumadocs-core/page-tree'
 
 import type { DocsIconNode, DocsPageTreeIcons } from './page-tree'
 
 import { DOCS_PAGE_TREE_PATH } from './asset-path'
 import { readDocsAsset } from './assets.server'
-import { memoizeDocsText, source } from './source.server'
-
-const toComponentName = (iconName: string) =>
-  iconName.replace(/(?:^|-)(\w)/g, (_, char: string) => char.toUpperCase())
+import { memoizeDocsText } from './text-cache.server'
 
 const toDocsIconNode = (
   node: readonly (readonly [string, object, ...unknown[]])[],
@@ -37,27 +35,23 @@ const iconNamesOf = (tree: Root) => {
 const loadDocsPageTreeIcons = async (
   tree: Root,
 ): Promise<DocsPageTreeIcons> => {
-  const { default: dynamicIconImports } =
-    await import('lucide-react/dynamicIconImports.mjs')
+  const { iconNames, load } =
+    await import('@vitnode/core/components/ui/icon-source')
   const iconImports = new Map(
-    Object.entries(dynamicIconImports).map(([name, load]) => [
-      toComponentName(name),
-      load,
-    ]),
+    iconNames().map((name) => [iconNameToComponentName(name), name]),
   )
-
   const entries = await Promise.all(
     [...iconNamesOf(tree)].map(async (name) => {
-      const load = iconImports.get(name)
-
-      if (!load) {
+      const key = iconImports.get(name)
+      const icon = key && (await load(key))
+      if (!icon) {
         // oxlint-disable-next-line no-console
         console.warn(`[docs] Unknown Lucide icon in the page tree: ${name}`)
 
         return []
       }
 
-      return [[name, toDocsIconNode((await load()).__iconData.node)] as const]
+      return [[name, toDocsIconNode(icon.node)] as const]
     }),
   )
 
@@ -87,6 +81,7 @@ export const docsSectionTitle = (tree: Root, url: string) => {
 
 // Both the serialized navigation and the icon nodes are build-time data.
 const buildDocsPageTree = memoizeDocsText(async () => {
+  const { source } = await import('./source.server')
   const tree = source.getPageTree()
   const [pageTree, icons] = await Promise.all([
     source.serializePageTree(tree),

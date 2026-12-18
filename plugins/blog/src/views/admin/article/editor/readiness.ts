@@ -69,17 +69,6 @@ export const translatedFieldStatus = (
   return hasFieldText(values, field, source) ? "missing" : "unavailable";
 };
 
-const startedLocales = (
-  values: ArticleValues,
-  locales: readonly string[],
-  source: string,
-) =>
-  locales.filter(
-    locale =>
-      locale === source ||
-      TRANSLATED_FIELDS.some(field => hasFieldText(values, field, locale)),
-  );
-
 export type ArticleCheck =
   | { id: "alt"; missing: string[]; ok: boolean }
   | { id: "cover"; ok: boolean }
@@ -98,29 +87,36 @@ export const articleChecks = ({
   source: string;
   values: ArticleValues;
 }): ArticleCheck[] => {
-  const started = startedLocales(values, locales, source);
-  const tooLong = started.filter(
-    locale =>
-      fieldText(values, "title", locale).length > RECOMMENDED_LENGTH.title,
-  );
+  // Only inspect a source field if a translation lacks it. Reading the
+  // article body walks the entire document, so do this at most once.
+  const sourceFields: Partial<Record<TranslatedField, boolean>> = {};
+  const available = (field: TranslatedField) =>
+    (sourceFields[field] ??= hasFieldText(values, field, source));
+  const tooLong: string[] = [];
+  const missingAlt: string[] = [];
+  const missing: [string, number][] = [];
   const hasCover =
     values.coverImage !== null && values.coverImage !== undefined;
-  const missingAlt = hasCover
-    ? started.filter(locale => !hasFieldText(values, "coverImageAlt", locale))
-    : [];
-  const missingTranslations = Object.fromEntries(
-    locales
-      .filter(locale => locale !== source)
-      .map(locale => [
-        locale,
-        REQUIRED_TRANSLATED_FIELDS.filter(
-          field =>
-            translatedFieldStatus(values, field, { source, target: locale }) ===
-            "missing",
-        ).length,
-      ])
-      .filter(([, count]) => count !== 0),
-  ) as Record<string, number>;
+  for (const locale of locales) {
+    const title = fieldText(values, "title", locale);
+    if (title.length > RECOMMENDED_LENGTH.title) tooLong.push(locale);
+    const isSource = locale === source;
+    const slug = !isSource && hasFieldText(values, "friendlyUrl", locale);
+    const body = !isSource && hasFieldText(values, "content", locale);
+    if (
+      hasCover &&
+      (isSource || title || slug || body) &&
+      !hasFieldText(values, "coverImageAlt", locale)
+    )
+      missingAlt.push(locale);
+    if (!isSource) {
+      const completed = { title, friendlyUrl: slug, content: body };
+      const count = REQUIRED_TRANSLATED_FIELDS.filter(
+        field => !completed[field] && available(field),
+      ).length;
+      if (count) missing.push([locale, count]);
+    }
+  }
 
   return [
     { id: "title", ok: tooLong.length === 0, tooLong },
@@ -128,8 +124,8 @@ export const articleChecks = ({
     { id: "alt", missing: missingAlt, ok: missingAlt.length === 0 },
     {
       id: "translations",
-      missing: missingTranslations,
-      ok: Object.keys(missingTranslations).length === 0,
+      missing: Object.fromEntries(missing),
+      ok: missing.length === 0,
     },
     { id: "outdated", ok: outdated.length === 0, outdated: [...outdated] },
   ];

@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_moderation_word_filters } from "@/database/content-filters";
@@ -99,11 +99,21 @@ export const importWordFiltersAdminRoute = buildRoute({
           );
         }
 
+        // A matched pattern and match mode are already identical. Keep
+        // per-filter audit entries and events in the original input order.
+        if (updates.length) {
+          const rows = updates.map(
+            ({ before, values }) =>
+              sql`(${before.id}::integer, ${values.action}::text, ${values.applyToProfiles}::boolean, ${values.enabled}::boolean, ${values.replacement}::text)`,
+          );
+          await tx.execute(sql`UPDATE ${core_moderation_word_filters} AS f
+             SET action = v.action, "applyToProfiles" = v.profiles,
+                 enabled = v.enabled, replacement = v.replacement,
+                 "updatedAt" = ${new Date().toISOString()}::timestamp
+             FROM (VALUES ${sql.join(rows, sql`, `)}) AS v(id,action,profiles,enabled,replacement)
+             WHERE f.id = v.id`);
+        }
         for (const { before, values } of updates) {
-          await tx
-            .update(core_moderation_word_filters)
-            .set(values)
-            .where(eq(core_moderation_word_filters.id, before.id));
           await writeAuditLog(
             c,
             {

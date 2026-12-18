@@ -9,7 +9,6 @@ import type { EnvVitNode } from "@/middlewares/global.middleware";
 import { core_users_deletions } from "@/database/account-deletions";
 import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
-import AccountDeletionScheduledEmailTemplate from "@/emails/account-deletion-scheduled";
 import {
   userDeletionCancelledEvent,
   userDeletionRequestedEvent,
@@ -160,6 +159,8 @@ export const scheduleAccountDeletion = async (
 
   if (user && c.get("core").email?.adapter) {
     try {
+      const { default: AccountDeletionScheduledEmailTemplate } =
+        await import("@/emails/account-deletion-scheduled");
       await c.get("email").send({
         user: { ...user, id: args.userId },
         content: props =>

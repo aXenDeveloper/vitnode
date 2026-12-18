@@ -1,5 +1,5 @@
 import { MAIN_CONTENT_ID, SkipToContent } from "@/components/skip-to-content";
-import { DrawerIndent } from "@/components/ui/drawer";
+import { DrawerIndent } from "@/components/ui/drawer-indent";
 
 /**
  * The public site's page frame: `listeners`, then `header`, then `breadcrumb`,

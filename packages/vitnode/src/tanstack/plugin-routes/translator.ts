@@ -31,11 +31,8 @@ const untranslatable =
 /**
  * A translator over the namespaces a route declared.
  *
- * Reads through the query client rather than fetching: the route's namespaces
- * are already in the cache - the loader warms them before `load` runs, and
- * `head` runs after the loader - so this resolves without a request. It is
- * `await`ed anyway because that is what makes it correct on the one path where
- * the cache is cold.
+ * The loader warms the query in parallel with the route module. Head reads
+ * those same messages through the request's query client.
  */
 export const pluginRouteTranslator = async (
   spec: PluginRouteSpec,
@@ -48,15 +45,18 @@ export const pluginRouteTranslator = async (
     staleTime: "static",
   });
 
-  const translate = createTranslator({ locale, messages: intl.messages });
+  // Many routes only translate during render. Build use-intl's formatter
+  // state on the first call from load or head.
+  let translate: ReturnType<typeof createTranslator> | undefined;
 
   // Cast at the boundary, and only here: `createTranslator` types its keys from
   // a message tree it can see at compile time, and a plugin's tree is loaded at
   // runtime. The key is a string either way, and a missing one is use-intl's own
   // error rather than a silent blank.
-  return (key, values) =>
-    (translate as (key: string, values?: Record<string, unknown>) => string)(
-      key,
-      values,
-    );
+  return (key, values) => {
+    translate ??= createTranslator({ locale, messages: intl.messages });
+    return (
+      translate as (key: string, values?: Record<string, unknown>) => string
+    )(key, values);
+  };
 };

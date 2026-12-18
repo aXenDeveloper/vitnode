@@ -16,6 +16,7 @@ import {
 } from "./check-staff-permission";
 import { coreStaffPermissions } from "./core-staff-permissions";
 import { invalidatePageCacheTags } from "./page-cache";
+import { createRequestSnapshot } from "./request-scope";
 import {
   SITE_STATUS_PAGE_CACHE_TAG,
   zodSiteOfflineMessage,
@@ -58,8 +59,6 @@ const siteStatusCache = defineCacheEntry({
 
 const cacheOf = (c: Context): DomainCache | undefined => c.get("cache");
 
-const perRequest = new WeakMap<Context, Promise<StoredSiteStatus>>();
-
 const readRow = async (c: Context): Promise<StoredSiteStatus> => {
   const [row] = await c
     .get("db")
@@ -79,32 +78,29 @@ const readRow = async (c: Context): Promise<StoredSiteStatus> => {
   };
 };
 
-/**
- * The site status, read once per request and shared across requests through
- * the cache. A missing row means online. Server-only.
- */
-export const loadSiteStatus = async (c: Context): Promise<StoredSiteStatus> => {
-  const remembered = perRequest.get(c);
-  if (remembered) return await remembered;
-
+const snapshot = createRequestSnapshot<StoredSiteStatus>(async c => {
   const cache = cacheOf(c);
-  const loading = cache
-    ? cache
-        .entry(siteStatusCache)
-        .remember(async () => {
-          const { message, ...row } = await readRow(c);
+  if (!cache) return await readRow(c);
 
-          return { ...row, messageJson: JSON.stringify(message) };
-        })
-        .then(({ messageJson, ...cached }) => ({
-          ...cached,
-          message: zodSiteOfflineMessage.parse(JSON.parse(messageJson)),
-        }))
-    : readRow(c);
-  perRequest.set(c, loading);
+  const { messageJson, ...status } = await cache
+    .entry(siteStatusCache)
+    .remember(async () => {
+      const { message, ...row } = await readRow(c);
 
-  return await loading;
-};
+      return { ...row, messageJson: JSON.stringify(message) };
+    });
+
+  return {
+    ...status,
+    message: zodSiteOfflineMessage.parse(JSON.parse(messageJson)),
+  };
+});
+
+/**
+ * Read the stored status once per page. Each guard checks the current
+ * caller's bypass separately. A missing row means online. Server-only.
+ */
+export const loadSiteStatus = snapshot.get;
 
 /**
  * Whether the request may use the site while it is offline: an AdminCP
@@ -172,7 +168,7 @@ export const saveSiteStatus = async (
  * cached page that read it. Call it after the save has committed.
  */
 export const afterSiteStatusSaved = async (c: Context): Promise<void> => {
-  perRequest.delete(c);
+  snapshot.forget(c);
   await cacheOf(c)?.entry(siteStatusCache).delete();
   await invalidatePageCacheTags([SITE_STATUS_PAGE_CACHE_TAG], {
     mode: "hard",

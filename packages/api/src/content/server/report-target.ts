@@ -29,7 +29,7 @@ import { contentDeliveryPublicUrl } from "../delivery";
 import { contentIdKey, parseContentId } from "../ids";
 import { contentPublicHref } from "../public-url";
 import { isRichTextDocument } from "../rich-text/document";
-import { richTextToPlainText } from "../rich-text/plain-text";
+import { richTextPreview } from "../rich-text/plain-text";
 import { contentSearchUrl } from "../search";
 import { isContentHidden } from "../visibility";
 import { resolveContentActor } from "./actor";
@@ -96,9 +96,10 @@ const resolveFiles = async (
         .where(inArray(core_files.id, ids))
     : [];
 
+  const byId = new Map(rows.map(row => [row.id, row]));
   return values.flatMap((item): ModerationSnapshotFile[] => {
     if (typeof item === "number") {
-      const row = rows.find(file => file.id === item);
+      const row = byId.get(item);
 
       return [
         {
@@ -168,7 +169,7 @@ export const reportTitleOf = (value: unknown): null | string => {
   if (typeof value === "string") return value;
   if (!isRichTextDocument(value)) return null;
 
-  const text = richTextToPlainText(value).replace(/\s+/g, " ").trim();
+  const text = richTextPreview(value, REPORT_TITLE_EXCERPT_LENGTH + 1);
   if (text === "") return null;
 
   return text.length > REPORT_TITLE_EXCERPT_LENGTH

@@ -2,10 +2,12 @@ import { defineContentType, field } from "@vitnode/api/content";
 
 import { topicContentType } from "@/content/topic";
 
-export const FORUM_COMMENT_MAX_DEPTH = 6;
+import { commentRef, FORUM_COMMENT_MAX_DEPTH } from "./refs";
+
+export { FORUM_COMMENT_MAX_DEPTH } from "./refs";
 
 export const commentContentType = defineContentType({
-  id: "forum.comment",
+  id: commentRef.id,
   tableName: "forum_comments",
 
   fields: {

@@ -7,6 +7,7 @@ import {
   NAVIGATION_HREF_MAX_LENGTH,
   navigationHrefProblem,
 } from "./navigation-href";
+import { isSiteNavigationIconId } from "./site-navigation-display";
 import {
   SITE_NAVIGATION_ID_PATTERN,
   SITE_NAVIGATION_PLUGIN_ID_PATTERN,
@@ -16,6 +17,8 @@ import {
   normalizeSiteText,
   textGuidanceOf,
 } from "./site-settings";
+
+export * from "./site-navigation-display";
 
 /**
  * AdminCP → System → Navigation: the public header and mobile bottom bar,
@@ -69,73 +72,6 @@ export const SITE_NAVIGATION_LIMITS = {
   mobileBottomBar: 3,
 } as const;
 
-/**
- * The catalog of icons a saved menu may reference, by id. The web app maps
- * each id to a Lucide component; an id it does not know renders no icon.
- * Append only: removing an id turns existing icons off.
- */
-export const SITE_NAVIGATION_ICON_IDS = [
-  "home",
-  "book-open",
-  "newspaper",
-  "messages-square",
-  "message-circle",
-  "compass",
-  "list",
-  "layout-grid",
-  "search",
-  "puzzle",
-  "lightbulb",
-  "users",
-  "user",
-  "calendar",
-  "image",
-  "video",
-  "music",
-  "shopping-bag",
-  "store",
-  "credit-card",
-  "gift",
-  "heart",
-  "star",
-  "trophy",
-  "flame",
-  "sparkles",
-  "rocket",
-  "zap",
-  "bell",
-  "megaphone",
-  "mail",
-  "info",
-  "circle-help",
-  "life-buoy",
-  "file-text",
-  "folder",
-  "bookmark",
-  "tag",
-  "map-pin",
-  "globe",
-  "link",
-  "rss",
-  "code",
-  "gamepad",
-  "graduation-cap",
-  "briefcase",
-  "palette",
-  "camera",
-  "shield",
-  "settings",
-] as const;
-
-export type SiteNavigationIconId = (typeof SITE_NAVIGATION_ICON_IDS)[number];
-
-const ICON_IDS: ReadonlySet<string> = new Set(SITE_NAVIGATION_ICON_IDS);
-
-/** Whether `id` names an icon of the catalog. */
-export const isSiteNavigationIconId = (
-  id: unknown,
-): id is SiteNavigationIconId => typeof id === "string" && ICON_IDS.has(id);
-
 /** The page-cache tag of every render that read the published menus. */
 export const SITE_NAVIGATION_PAGE_CACHE_TAG = "core:site-navigation";
 
@@ -176,10 +112,6 @@ export interface SiteNavigationLink {
 export const isSiteNavigationItemRow = (link: {
   item?: null | SiteNavigationItemRef;
 }): link is { item: SiteNavigationItemRef } => Boolean(link.item);
-
-/** `pluginId:itemId`, e.g. `@vitnode/core:notifications`. */
-export const siteNavigationItemKey = (item: SiteNavigationItemRef): string =>
-  `${item.pluginId}:${item.itemId}`;
 
 /** A link inside a header dropdown, which can carry a description. */
 export interface SiteNavigationDropdownLink extends SiteNavigationLink {
@@ -321,12 +253,6 @@ export const zodPublicSiteNavigation = z.discriminatedUnion("mode", [
 
 export type PublicSiteNavigation = z.output<typeof zodPublicSiteNavigation>;
 
-/** The public state when nothing was ever saved. */
-export const INHERITED_PUBLIC_SITE_NAVIGATION: PublicSiteNavigation = {
-  mode: "inherit",
-  revision: 0,
-};
-
 const measureSiteNavigationText = (value: string): number =>
   countGraphemes(normalizeSiteText(value));
 
@@ -339,25 +265,6 @@ export const siteNavigationTextGuidance = (
     SITE_NAVIGATION_TEXT_LIMITS[kind],
     measureSiteNavigationText(value),
   );
-
-/**
- * The text of a label or description in `locale`. One rule for the site and
- * the AdminCP preview: the locale's own value, else the default language's,
- * else the first language saved, else `""`. Blank values count as missing.
- */
-export const resolveSiteNavigationText = (
-  value: readonly { languageCode: string; value: string }[] | undefined,
-  { defaultLocale, locale }: { defaultLocale: string; locale: string },
-): string => {
-  const items = (value ?? []).filter(item => item.value.trim() !== "");
-
-  return (
-    items.find(item => item.languageCode === locale)?.value ??
-    items.find(item => item.languageCode === defaultLocale)?.value ??
-    items[0]?.value ??
-    ""
-  );
-};
 
 const normalizeText = (
   value: readonly { languageCode: string; value: string }[] | undefined,

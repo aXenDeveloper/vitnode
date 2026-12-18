@@ -19,6 +19,7 @@ import { MotionFeatures } from "@/components/motion-features";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 
@@ -201,23 +202,6 @@ const peekHintKey = ({
   return "peek.hint_add";
 };
 
-const useCountFormatter = (count: number) => {
-  const locale = useLocale();
-  const formatters = React.useMemo(
-    () => ({
-      compact: new Intl.NumberFormat(locale, {
-        compactDisplay: "short",
-        maximumFractionDigits: 1,
-        notation: "compact",
-      }),
-      full: new Intl.NumberFormat(locale),
-    }),
-    [locale],
-  );
-
-  return count < 1000 ? formatters.full : formatters.compact;
-};
-
 const usePopWhenChosen = (
   icon: React.RefObject<HTMLSpanElement | null>,
   mine: boolean,
@@ -270,7 +254,7 @@ const ReactionPill = ({
   const opensWho = signedIn && !pressable;
   const hintKey = peekHintKey({ mine, opensWho });
   const iconRef = React.useRef<HTMLSpanElement>(null);
-  const formatter = useCountFormatter(count);
+  const formatter = countFormatter(locale, count >= 1000);
   usePopWhenChosen(iconRef, mine, flying);
 
   if (!signedIn) {

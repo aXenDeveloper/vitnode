@@ -12,7 +12,10 @@ import { manifest } from "@vitnode/api/manifest";
 
 import type { AiRunStatusValue } from "@/lib/ai/run-status";
 import type {
-  AdminTableContract,
+  AiHistoryActorType,
+  AiHistoryOrderBy,
+} from "@/views/admin/table/contracts";
+import type {
   AdminTablePage,
   AdminTableParams,
 } from "@/views/admin/table/params";
@@ -152,15 +155,13 @@ export interface AdminAiRunDetail {
   };
 }
 
-export const AI_HISTORY_ORDER_BY = ["createdAt"] as const;
-export type AiHistoryOrderBy = (typeof AI_HISTORY_ORDER_BY)[number];
-
-export const AI_HISTORY_TABLE_CONTRACT: AdminTableContract<AiHistoryOrderBy> = {
-  orderBy: AI_HISTORY_ORDER_BY,
-};
-
-export const AI_HISTORY_ACTOR_TYPES = ["user", "system"] as const;
-export type AiHistoryActorType = (typeof AI_HISTORY_ACTOR_TYPES)[number];
+export {
+  AI_HISTORY_ACTOR_TYPES,
+  AI_HISTORY_ORDER_BY,
+  AI_HISTORY_TABLE_CONTRACT,
+  type AiHistoryActorType,
+  type AiHistoryOrderBy,
+} from "@/views/admin/table/contracts";
 
 export interface AiHistoryFilters {
   action?: string;

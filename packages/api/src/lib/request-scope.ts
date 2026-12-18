@@ -74,3 +74,17 @@ export const createRequestMemo = <T>() => {
     },
   };
 };
+
+/**
+ * One viewer-independent value for all reads of a page. Authorization must
+ * still run in each caller. Writes have their own scope and can invalidate
+ * a snapshot after commit. Server-only.
+ */
+export const createRequestSnapshot = <T>(load: (c: Context) => Promise<T>) => {
+  const memo = createRequestMemo<T>();
+
+  return {
+    forget: memo.forget,
+    get: async (c: Context) => await memo.get(c, "", async () => load(c)),
+  };
+};

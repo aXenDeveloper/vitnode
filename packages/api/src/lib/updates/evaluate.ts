@@ -1,4 +1,8 @@
-import { gt, lte, rcompare, satisfies, valid } from "semver";
+import gt from "semver/functions/gt.js";
+import lte from "semver/functions/lte.js";
+import rcompare from "semver/functions/rcompare.js";
+import satisfies from "semver/functions/satisfies.js";
+import valid from "semver/functions/valid.js";
 
 import type {
   UpdateChannel,

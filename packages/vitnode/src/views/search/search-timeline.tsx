@@ -9,7 +9,7 @@ import {
 } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
 import { reactionTitle } from "@/tanstack/reactions/query";
@@ -235,79 +235,79 @@ export interface TimelineDay {
   weekday: string;
 }
 
-const DayCard = ({
-  day,
-  owner,
-  last,
-  children,
-}: {
-  children: React.ReactNode;
-  day: TimelineDay;
-  last: boolean;
-  owner?: SearchTimelineOwner;
-}) => (
-  <section className="relative isolate flex flex-col">
-    {children}
-    <ol className="flex flex-col">
-      {day.rows.map((row, index) => {
-        const reaction = "reaction" in row;
-        const lastRow = index === day.rows.length - 1;
-        // A reaction breaks the card between adjacent runs of posts and comments.
-        const first = index === 0 || "reaction" in day.rows[index - 1];
-        const end = lastRow || "reaction" in day.rows[index + 1];
-        return (
-          <li className="flex gap-2.5 @2xl:gap-4" key={rowKey(row)}>
-            <div className="flex w-10 shrink-0 flex-col items-center @2xl:w-12">
-              <span
-                aria-hidden
-                className={cn(
-                  "bg-border w-px",
-                  reaction
-                    ? "h-2 @2xl:h-1.5"
-                    : first
-                      ? "h-4 @2xl:h-3.5"
-                      : "h-3 @2xl:h-2.5",
-                )}
-              />
-              {reaction ? (
-                <ReactionRailNode reaction={row.reaction} />
-              ) : (
-                <RailNode item={row} />
-              )}
-              {!(lastRow && last) && (
-                <span aria-hidden className="bg-border w-px grow" />
-              )}
-            </div>
-            {reaction ? (
-              <div className="min-w-0 flex-1 py-3">
-                {isTimelineReactionGroup(row) ? (
-                  <ReactionGroup group={row} owner={owner} />
+// Scrolling changes the active heading and row offsets, not their contents.
+const DayRows = React.memo(
+  ({
+    day,
+    owner,
+    last,
+  }: {
+    day: TimelineDay;
+    last: boolean;
+    owner?: SearchTimelineOwner;
+  }) => (
+    <>
+      <ol className="flex flex-col">
+        {day.rows.map((row, index) => {
+          const reaction = "reaction" in row;
+          const lastRow = index === day.rows.length - 1;
+          // A reaction breaks the card between adjacent runs of posts and comments.
+          const first = index === 0 || "reaction" in day.rows[index - 1];
+          const end = lastRow || "reaction" in day.rows[index + 1];
+          return (
+            <li className="flex gap-2.5 @2xl:gap-4" key={rowKey(row)}>
+              <div className="flex w-10 shrink-0 flex-col items-center @2xl:w-12">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "bg-border w-px",
+                    reaction
+                      ? "h-2 @2xl:h-1.5"
+                      : first
+                        ? "h-4 @2xl:h-3.5"
+                        : "h-3 @2xl:h-2.5",
+                  )}
+                />
+                {reaction ? (
+                  <ReactionRailNode reaction={row.reaction} />
                 ) : (
-                  <ReactionRow entry={row} owner={owner} />
+                  <RailNode item={row} />
+                )}
+                {!(lastRow && last) && (
+                  <span aria-hidden className="bg-border w-px grow" />
                 )}
               </div>
-            ) : (
-              <div
-                className={cn(
-                  "bg-card text-card-foreground border-foreground/10 relative min-w-0 flex-1 border-x border-t px-1 @2xl:px-1.5",
-                  first ? "rounded-t-3xl pt-1" : "border-t-border/60",
-                  end && "rounded-b-3xl border-b pb-1",
-                  "has-[a.timeline-link:focus-visible]:ring-ring hover:has-[a.timeline-link:hover]:bg-muted/65 hover:has-[a.timeline-link:hover]:text-foreground has-[a.timeline-link:focus-visible]:ring-2 has-[a.timeline-link:focus-visible]:ring-inset motion-safe:transition-colors motion-safe:duration-150",
-                )}
-              >
-                <TimelineCard item={row} ownerId={owner?.id} />
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ol>
-    {!last && (
-      <div aria-hidden className="flex h-4 w-10 justify-center @2xl:w-12">
-        <span className="bg-border w-px" />
-      </div>
-    )}
-  </section>
+              {reaction ? (
+                <div className="min-w-0 flex-1 py-3">
+                  {isTimelineReactionGroup(row) ? (
+                    <ReactionGroup group={row} owner={owner} />
+                  ) : (
+                    <ReactionRow entry={row} owner={owner} />
+                  )}
+                </div>
+              ) : (
+                <div
+                  className={cn(
+                    "bg-card text-card-foreground border-foreground/10 relative min-w-0 flex-1 border-x border-t px-1 @2xl:px-1.5",
+                    first ? "rounded-t-3xl pt-1" : "border-t-border/60",
+                    end && "rounded-b-3xl border-b pb-1",
+                    "has-[a.timeline-link:focus-visible]:ring-ring hover:has-[a.timeline-link:hover]:bg-muted/65 hover:has-[a.timeline-link:hover]:text-foreground has-[a.timeline-link:focus-visible]:ring-2 has-[a.timeline-link:focus-visible]:ring-inset motion-safe:transition-colors motion-safe:duration-150",
+                  )}
+                >
+                  <TimelineCard item={row} ownerId={owner?.id} />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {!last && (
+        <div aria-hidden className="flex h-4 w-10 justify-center @2xl:w-12">
+          <span className="bg-border w-px" />
+        </div>
+      )}
+    </>
+  ),
 );
 
 /** Shared activity timeline. Keep consecutive runs in source order, including relevance-ranked hits. */
@@ -343,19 +343,27 @@ export const SearchTimeline = ({
               day: "numeric",
               year,
             }),
-            rows: groupTimelineReactions(group),
+            rows: group.some(isSearchTimelineReaction)
+              ? groupTimelineReactions(group)
+              : group,
           };
         },
       ),
     [items, format, t, dayKey, todayKey],
   );
-  const picker =
-    chronological &&
-    days.length > 1 &&
-    new Set(days.map(day => day.key)).size === days.length;
+  const picker = React.useMemo(
+    () =>
+      chronological &&
+      days.length > 1 &&
+      new Set(days.map(day => day.key)).size === days.length,
+    [chronological, days],
+  );
   const list = useWindowVirtualList<HTMLOListElement>({
     count: days.length,
-    getItemKey: index => days[index].key + ":" + rowKey(days[index].rows[0]),
+    getItemKey: React.useCallback(
+      (index: number) => days[index].key + ":" + rowKey(days[index].rows[0]),
+      [days],
+    ),
     estimateSize: index =>
       80 +
       days[index].rows.reduce((height, row) => {
@@ -386,33 +394,36 @@ export const SearchTimeline = ({
         ),
   });
   return (
-    <ol
-      className="@container flex min-w-0 flex-col wrap-anywhere"
-      {...list.listProps}
-    >
-      {list.items.map(row => {
-        const last = row.index === days.length - 1;
-        return (
-          <li
-            key={row.key}
-            {...list.rowProps(row)}
-            className={
-              picker && last
-                ? "min-h-[calc(100dvh-var(--timeline-top,3.5rem))] sm:min-h-[calc(100dvh-var(--timeline-top,4rem))]"
-                : undefined
-            }
-          >
-            <DayCard day={days[row.index]} last={last} owner={owner}>
-              <TimelineHeading
-                active={active === row.index}
-                days={days}
-                index={row.index}
-                jump={picker ? jump : undefined}
-              />
-            </DayCard>
-          </li>
-        );
-      })}
-    </ol>
+    <TooltipGroup>
+      <ol
+        className="@container flex min-w-0 flex-col wrap-anywhere"
+        {...list.listProps}
+      >
+        {list.items.map(row => {
+          const last = row.index === days.length - 1;
+          return (
+            <li
+              key={row.key}
+              {...list.rowProps(row)}
+              className={
+                picker && last
+                  ? "min-h-[calc(100dvh-var(--timeline-top,3.5rem))] sm:min-h-[calc(100dvh-var(--timeline-top,4rem))]"
+                  : undefined
+              }
+            >
+              <section className="relative isolate flex flex-col">
+                <TimelineHeading
+                  active={active === row.index}
+                  days={days}
+                  index={row.index}
+                  jump={picker ? jump : undefined}
+                />
+                <DayRows day={days[row.index]} last={last} owner={owner} />
+              </section>
+            </li>
+          );
+        })}
+      </ol>
+    </TooltipGroup>
   );
 };

@@ -1,4 +1,4 @@
-import { parse } from "semver";
+import parse from "semver/functions/parse.js";
 
 import type { AdminUpdateSummary } from "@/views/admin/views/core/system/plugins/update-summary-query";
 

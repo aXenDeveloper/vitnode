@@ -10,7 +10,7 @@ import {
   findContentLanguage,
   publishedCondition,
 } from "@vitnode/api/content/server";
-import { and, eq, exists, or, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, sql } from "drizzle-orm";
 
 import { postContent } from "@/database/posts";
 
@@ -20,39 +20,12 @@ const translationColumns = postContent.translationColumns as Record<
   string,
   PgColumn
 >;
-const translationTable = (() => {
-  const table = postContent.translationTable;
-  if (!table) {
-    throw new Error(
-      "Blog articles are localized, so they have a translation table.",
-    );
-  }
-
-  return table;
-})();
-
-const publishedTranslationIn = (
-  c: Context<EnvVitNode>,
-  languageId: number,
-): SQL =>
-  exists(
-    c
-      .get("db")
-      .select({ one: sql`1` })
-      .from(translationTable)
-      .where(
-        and(
-          eq(translationColumns.itemId, columns.id),
-          eq(translationColumns.languageId, languageId),
-          publishedCondition(
-            contentTranslationPublicationColumns(
-              definition,
-              translationColumns,
-            ),
-          ),
-        ),
-      ),
+const translationTable = postContent.translationTable;
+if (!translationTable) {
+  throw new Error(
+    "Blog articles are localized, so they have a translation table.",
   );
+}
 
 export const publicPostConditionIn = async (
   c: Context<EnvVitNode>,
@@ -64,16 +37,35 @@ export const publicPostConditionIn = async (
   if (!requested?.isEnabled) return null;
 
   const fallbackTo =
-    fallback === "default" ? await findContentLanguage(c, defaultLocale) : null;
-  const direct = publishedTranslationIn(c, requested.id);
+    fallback === "default" && requested.locale !== defaultLocale
+      ? await findContentLanguage(c, defaultLocale)
+      : null;
+  const languages = [requested.id];
+  if (fallbackTo && fallbackTo.id !== requested.id)
+    languages.push(fallbackTo.id);
 
   return and(
     contentPublicListCondition(
       { advanced: postContent.advanced, columns, definition },
       hidden,
     ),
-    fallbackTo && fallbackTo.id !== requested.id
-      ? or(direct, publishedTranslationIn(c, fallbackTo.id))
-      : direct,
+    exists(
+      c
+        .get("db")
+        .select({ one: sql`1` })
+        .from(translationTable)
+        .where(
+          and(
+            eq(translationColumns.itemId, columns.id),
+            inArray(translationColumns.languageId, languages),
+            publishedCondition(
+              contentTranslationPublicationColumns(
+                definition,
+                translationColumns,
+              ),
+            ),
+          ),
+        ),
+    ),
   );
 };

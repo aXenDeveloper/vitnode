@@ -13,7 +13,10 @@ import {
   CONTENT_ACCESS_OPEN_FLAGS,
   zodContentAccessFlags,
 } from "../../access/policy";
-import { contentAccessFlagsForScopes } from "../../access/server/decide";
+import {
+  contentAccessFlagsForScopes,
+  flagsForAccessGroups,
+} from "../../access/server/decide";
 import {
   findContentAccessFamily,
   isContentAccessFamilyOpen,
@@ -153,14 +156,12 @@ export const buildContentContainerPublicRoutes = <
       };
     }
 
-    const flags = new Map<number, ContentAccessFlags>();
-    for (const item of all) {
-      const { denied: _denied, ...decided } = await contentAccessFlagsForScopes(
-        c,
-        { scopes: [{ family: family.id, scopeId: String(item.id) }] },
-      );
-      flags.set(item.id, decided);
-    }
+    const flags = await flagsForAccessGroups(
+      c,
+      new Map(
+        all.map(({ id }) => [id, [{ family: family.id, scopeId: String(id) }]]),
+      ),
+    );
 
     return {
       flags,

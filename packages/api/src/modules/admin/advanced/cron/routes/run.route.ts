@@ -5,7 +5,6 @@ import type { CronJobConfig } from "@/lib/cron";
 
 import { buildRoute } from "@/builders";
 import { core_cron } from "@/database/cron";
-import { getNextCronRunDate } from "@/lib/api/get-next-cron-run-date";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
@@ -86,6 +85,8 @@ export const runCronRoute = buildRoute({
         return c.json({ error: "Cron job configuration not found" }, 404);
       }
 
+      const { getNextCronRunDate } =
+        await import("@/lib/api/get-next-cron-run-date");
       const now = new Date();
 
       try {

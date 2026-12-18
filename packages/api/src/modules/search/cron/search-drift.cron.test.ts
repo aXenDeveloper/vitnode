@@ -52,7 +52,8 @@ const harness = ({
     core: {
       searchIndexers: indexers.map(itemType => ({
         itemType,
-        load: async () => await Promise.resolve({ documents: [], itemsRead: 0 }),
+        load: async () =>
+          await Promise.resolve({ documents: [], itemsRead: 0 }),
         pluginId: "@vitnode/example",
       })),
     },
@@ -62,8 +63,8 @@ const harness = ({
     search: {
       bulkIndex,
       clear,
-      countDocuments: async ({ itemType }: { itemType: string }) =>
-        await Promise.resolve(engine[itemType] ?? null),
+      countCollections: async () =>
+        await Promise.resolve(new Map(Object.entries(engine))),
       isCanonicalStorage: () => canonical,
     },
   };
@@ -98,6 +99,21 @@ describe("checkSearchDrift", () => {
     );
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("forum.topic 0/2"),
+    );
+  });
+
+  it("only logs new repairs when another collection is already queued", async () => {
+    const { c, dispatch, warn } = harness({
+      engine: { "forum.topic": 1, "forum.comment": 2 },
+    });
+    dispatch.mockResolvedValueOnce({ deduplicated: true, id: 1 });
+    await checkSearchDrift(c);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("forum.comment 2/0"),
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      expect.stringContaining("forum.topic"),
     );
   });
 

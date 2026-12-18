@@ -9,7 +9,9 @@ import {
   inArray,
   lt,
   lte,
+  ne,
   notInArray,
+  or,
   sql,
 } from "drizzle-orm";
 
@@ -22,6 +24,7 @@ import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
 import { cacheStore } from "@/lib/cache";
 import { parseJsonWire } from "@/lib/json-wire";
 import { QueueDeferError } from "@/lib/queue";
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
 
 const QUEUE_BATCH_SIZE = 25;
 const QUEUE_CONCURRENCY = 5;
@@ -46,46 +49,72 @@ const recoverAbandonedQueueTasks = async (
   c: Context<EnvVitNode>,
   now: Date,
 ): Promise<void> => {
+  const db = c.get("db");
   const leases = new Map(
     c
       .get("core")
-      .queue.map(task => [
-        `${task.pluginId}:${task.name}`,
-        task.leaseSeconds ?? DEFAULT_QUEUE_LEASE_SECONDS,
-      ]),
+      .queue.map(task => [`${task.pluginId}:${task.name}`, task] as const),
   );
-  const shortest = Math.min(DEFAULT_QUEUE_LEASE_SECONDS, ...leases.values());
-  const db = c.get("db");
+  const overrides = [...leases.values()].filter(
+    task =>
+      task.leaseSeconds !== undefined &&
+      task.leaseSeconds !== DEFAULT_QUEUE_LEASE_SECONDS,
+  );
+  const shortest = Math.min(
+    DEFAULT_QUEUE_LEASE_SECONDS,
+    ...overrides.map(task => task.leaseSeconds ?? DEFAULT_QUEUE_LEASE_SECONDS),
+  );
+  // Filter before LIMIT so a page of long leases cannot hide expired tasks.
+  const cutoff = (seconds = DEFAULT_QUEUE_LEASE_SECONDS) =>
+    new Date(now.getTime() - seconds * 1000);
+  const expiry = overrides.length
+    ? or(
+        and(
+          lte(core_queue.reservedAt, cutoff()),
+          ...overrides.map(task =>
+            or(
+              ne(core_queue.pluginId, task.pluginId),
+              ne(core_queue.name, task.name),
+            ),
+          ),
+        ),
+        ...overrides.map(task =>
+          and(
+            eq(core_queue.pluginId, task.pluginId),
+            eq(core_queue.name, task.name),
+            lte(core_queue.reservedAt, cutoff(task.leaseSeconds)),
+          ),
+        ),
+      )
+    : undefined;
 
   const stuck = await db
     .select({
       attempts: core_queue.attempts,
       id: core_queue.id,
       maxAttempts: core_queue.maxAttempts,
-      name: core_queue.name,
-      pluginId: core_queue.pluginId,
       reservedAt: core_queue.reservedAt,
     })
     .from(core_queue)
     .where(
       and(
         eq(core_queue.status, "processing"),
-        lt(core_queue.reservedAt, new Date(now.getTime() - shortest * 1000)),
+        lt(core_queue.reservedAt, cutoff(shortest)),
+        expiry,
       ),
     )
     .limit(100);
 
-  for (const task of stuck) {
-    const lease =
-      leases.get(`${task.pluginId}:${task.name}`) ??
-      DEFAULT_QUEUE_LEASE_SECONDS;
-    if (
-      !task.reservedAt ||
-      task.reservedAt.getTime() > now.getTime() - lease * 1000
-    ) {
-      continue;
-    }
-    const exhausted = task.attempts >= task.maxAttempts;
+  for (const [exhausted, tasks] of Map.groupBy(
+    stuck,
+    task => task.attempts >= task.maxAttempts,
+  )) {
+    const reservations = tasks.flatMap(({ id, reservedAt }) =>
+      reservedAt
+        ? [and(eq(core_queue.id, id), eq(core_queue.reservedAt, reservedAt))]
+        : [],
+    );
+    if (!reservations.length) continue;
     await db
       .update(core_queue)
       .set({
@@ -94,13 +123,7 @@ const recoverAbandonedQueueTasks = async (
         reservedAt: null,
         status: exhausted ? "failed" : "pending",
       })
-      .where(
-        and(
-          eq(core_queue.id, task.id),
-          eq(core_queue.status, "processing"),
-          eq(core_queue.reservedAt, task.reservedAt),
-        ),
-      );
+      .where(and(eq(core_queue.status, "processing"), or(...reservations)));
   }
 };
 
@@ -279,26 +302,9 @@ const runClaimedQueueTasks = async (
   const handlerMap = new Map(
     c.get("core").queue.map(task => [`${task.pluginId}:${task.name}`, task]),
   );
-  let next = 0;
-  // `runQueueTask` never rejects for a handler failure, so a plain worker pool
-  // is enough: each worker pulls the next task until the batch is drained.
-  const worker = async () => {
-    while (next < claimed.length) {
-      const task = claimed[next++];
-      await saveQueueTaskResult(
-        c,
-        task,
-        await runQueueTask(c, task, handlerMap),
-      );
-    }
-  };
-
-  await Promise.all(
-    Array.from(
-      { length: Math.max(1, Math.min(concurrency, claimed.length)) },
-      worker,
-    ),
-  );
+  await runWithConcurrency(claimed, Math.max(1, concurrency), async task => {
+    await saveQueueTaskResult(c, task, await runQueueTask(c, task, handlerMap));
+  });
 };
 
 export const processQueueTasksByIds = async (

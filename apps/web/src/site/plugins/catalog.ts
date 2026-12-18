@@ -15,7 +15,7 @@ import type { ScreenKey } from '@/site/marketing/screens'
 
 import type { PluginSlug } from './slugs'
 
-import { PLUGIN_SLUGS } from './slugs'
+import { PLUGIN_PAGES, PLUGIN_SLUGS } from './slugs'
 
 /** The same four keys for every plugin, so one set of copy keys fits them all. */
 export type PluginViewKey = 'admin' | 'extra' | 'list' | 'page'
@@ -44,8 +44,7 @@ const PLUGIN_CATALOG = {
   blog: {
     Icon: PenLine,
     live: '/blog',
-    meta: 'plugin_blog',
-    name: 'Blog',
+    ...PLUGIN_PAGES.blog,
     views: [
       { Icon: Newspaper, key: 'list', screen: 'blogIndex' },
       { Icon: FileText, key: 'page', screen: 'blogPost' },
@@ -56,8 +55,7 @@ const PLUGIN_CATALOG = {
   forum: {
     Icon: MessagesSquare,
     live: '/forum',
-    meta: 'plugin_forum',
-    name: 'Forum',
+    ...PLUGIN_PAGES.forum,
     views: [
       { Icon: MessagesSquare, key: 'list', screen: 'forumFeed' },
       { Icon: MessageSquareText, key: 'page', screen: 'forumTopic' },
@@ -67,15 +65,9 @@ const PLUGIN_CATALOG = {
   },
 } satisfies Record<PluginSlug, Omit<PluginEntry, 'slug'>>
 
-const isPluginSlug = (slug: string): slug is PluginSlug =>
-  Object.hasOwn(PLUGIN_CATALOG, slug)
-
 export const pluginEntry = (slug: PluginSlug): PluginEntry => ({
   slug,
   ...PLUGIN_CATALOG[slug],
 })
-
-export const findPluginEntry = (slug: string): PluginEntry | undefined =>
-  isPluginSlug(slug) ? pluginEntry(slug) : undefined
 
 export const PLUGINS = PLUGIN_SLUGS.map(pluginEntry)

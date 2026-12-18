@@ -145,6 +145,9 @@ export const serializeStaffWarnings = async (
   const person = (id: null | number) =>
     id === null ? null : (people.get(id) ?? null);
 
+  const sanctionIds = new Map(
+    sanctions.map(row => [row.warningId, row.id] as const),
+  );
   return visible.map(row => {
     const notes = canSeeWarningNotes(moderator, row);
 
@@ -167,8 +170,7 @@ export const serializeStaffWarnings = async (
       revokedAt: row.revokedAt,
       revokedBy: person(row.revokedById),
       revokeReason: row.revokeReason,
-      sanctionId:
-        sanctions.find(sanction => sanction.warningId === row.id)?.id ?? null,
+      sanctionId: sanctionIds.get(row.id) ?? null,
     };
   });
 };

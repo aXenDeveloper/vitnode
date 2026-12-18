@@ -3,7 +3,7 @@ import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { ToastCloseButton } from "@/components/ui/sonner";
-import { UserFormat } from "@/components/user-format";
+import { UserLabel } from "@/components/user-label";
 
 import type { NotificationItemView } from "./notifications-query";
 
@@ -57,7 +57,7 @@ export const NotificationToastBanner = ({
               )}
             >
               {actor ? (
-                <UserFormat
+                <UserLabel
                   className="max-w-full align-bottom font-semibold"
                   format
                   user={actor}

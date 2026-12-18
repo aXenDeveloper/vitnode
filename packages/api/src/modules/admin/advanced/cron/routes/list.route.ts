@@ -3,7 +3,6 @@ import z from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_cron } from "@/database/cron";
-import { isCronJobOverdue } from "@/lib/api/cron-health";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import {
   withPagination,
@@ -53,34 +52,36 @@ export const getCronsRoute = buildRoute({
   },
   handler: async c => {
     const query = c.req.valid("query");
-    const data = await withPagination({
-      params: {
-        query,
-      },
-      c,
-      primaryCursor: core_cron.id,
-      search: [
-        core_cron.name,
-        core_cron.description,
-        core_cron.pluginId,
-        core_cron.module,
-      ],
-      query: async ({ cursorSelection, limit, offset, where, orderBy }) =>
-        await c
-          .get("db")
-          .select({ ...getColumns(core_cron), ...cursorSelection })
-          .from(core_cron)
-          .where(where)
-          .orderBy(orderBy)
-          .limit(limit)
-          .offset(offset),
-      table: core_cron,
-      orderBy: {
-        column: query.orderBy ? core_cron[query.orderBy] : core_cron.lastRun,
-        order: query.order ?? "desc",
-      },
-    });
-
+    const [data, { isCronJobOverdue }] = await Promise.all([
+      withPagination({
+        params: {
+          query,
+        },
+        c,
+        primaryCursor: core_cron.id,
+        search: [
+          core_cron.name,
+          core_cron.description,
+          core_cron.pluginId,
+          core_cron.module,
+        ],
+        query: async ({ cursorSelection, limit, offset, where, orderBy }) =>
+          await c
+            .get("db")
+            .select({ ...getColumns(core_cron), ...cursorSelection })
+            .from(core_cron)
+            .where(where)
+            .orderBy(orderBy)
+            .limit(limit)
+            .offset(offset),
+        table: core_cron,
+        orderBy: {
+          column: query.orderBy ? core_cron[query.orderBy] : core_cron.lastRun,
+          order: query.order ?? "desc",
+        },
+      }),
+      import("@/lib/api/cron-health"),
+    ]);
     const now = new Date();
 
     return c.json({

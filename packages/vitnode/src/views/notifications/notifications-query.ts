@@ -95,6 +95,8 @@ const NOTIFICATIONS_RECENT_SIZE = 8;
 const NOTIFICATIONS_FEED_PAGE_SIZE = 20;
 const MENTION_NOTIFICATION_TYPE = "core.mention";
 
+export const NOTIFICATION_SETTINGS_HREF = "/settings/notifications";
+
 export const NOTIFICATIONS_FEED_FILTERS = [
   "unread",
   "mentions",

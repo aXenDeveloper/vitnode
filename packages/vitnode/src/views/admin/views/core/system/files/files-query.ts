@@ -1,8 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
+import type { AdminFilesOrderBy } from "@/views/admin/table/contracts";
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
 } from "@/views/admin/table/params";
@@ -15,15 +15,11 @@ import {
 } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
 
-export const ADMIN_FILES_ORDER_BY = ["name", "size", "createdAt"] as const;
-export type AdminFilesOrderBy = (typeof ADMIN_FILES_ORDER_BY)[number];
-
-/** The table's URL contract: three sortable columns and a search box. */
-export const ADMIN_FILES_TABLE_CONTRACT: AdminTableContract<AdminFilesOrderBy> =
-  {
-    orderBy: ADMIN_FILES_ORDER_BY,
-    search: true,
-  };
+export {
+  ADMIN_FILES_ORDER_BY,
+  ADMIN_FILES_TABLE_CONTRACT,
+  type AdminFilesOrderBy,
+} from "@/views/admin/table/contracts";
 
 export type AdminFilesParams = AdminTableParams<AdminFilesOrderBy>;
 

@@ -2,16 +2,14 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { queryOptions } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
-import {
-  contentTarget,
-  richTextToPlainText,
-  zodRichTextDocument,
-} from "@vitnode/core/content";
+import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
+import { richTextPreview } from "@vitnode/core/content/rich-text";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import {
   autoTranslateItem,
   loadAutoTranslateSnapshot,
 } from "@vitnode/core/tanstack/auto-translate";
+import { contentCommentRecords } from "@vitnode/core/tanstack/comments";
 import { contentPageItem } from "@vitnode/core/tanstack/content";
 import { createPageFetcher, fetcher } from "@vitnode/core/tanstack/fetcher";
 import { queryContentFollow } from "@vitnode/core/tanstack/follow";
@@ -25,13 +23,12 @@ import {
 } from "@vitnode/core/tanstack/widgets";
 import { z } from "zod";
 
-import { commentContentType } from "@/content/comment";
-import { topicContentType } from "@/content/topic";
+import { commentRef, topicRef } from "@/content/refs";
 import { forumTopicPage } from "@/editable-pages/forum-topic";
 import { manifest } from "@/manifest.gen";
 
 import { forumBranchSummary } from "./forum-cover";
-import { zodPerson } from "./forum-data";
+import { indexBy, zodPerson } from "./forum-data";
 import { topicHref } from "./forum-links";
 import { queryTopicPermissions } from "./forum-permissions";
 import {
@@ -144,30 +141,33 @@ export const loadTopic = async (
 ) => {
   // Server renders already use the in-process API and need its original cache
   // tags. Browser navigations combine only a loader's cache misses.
-  const page = createPageFetcher(fetcher, async () => {
-    const res = await fetcher({
-      plugin: manifest.id,
-      module: "forum",
-      method: "get",
-      path: "/topics/page/{slug}",
-      args: {
-        params: { slug: encodeURIComponent(slug) },
-        query: {
-          locale,
-          stats: queryClient.getQueryData(forumQueryKeys.forumStats())
-            ? "0"
-            : "1",
-          layout: queryClient.getQueryData(
-            pageLayoutQueryKey(forumTopicPage.id),
-          )
-            ? "0"
-            : "1",
-        },
-      },
-    });
-    return res.status === 200 ? (await res.json()).parts : [];
-  });
-  const read = typeof window === "undefined" ? fetcher : page.fetcher;
+  const page =
+    typeof window === "undefined"
+      ? undefined
+      : createPageFetcher(fetcher, async () => {
+          const res = await fetcher({
+            plugin: manifest.id,
+            module: "forum",
+            method: "get",
+            path: "/topics/page/{slug}",
+            args: {
+              params: { slug: encodeURIComponent(slug) },
+              query: {
+                locale,
+                stats: queryClient.getQueryData(forumQueryKeys.forumStats())
+                  ? "0"
+                  : "1",
+                layout: queryClient.getQueryData(
+                  pageLayoutQueryKey(forumTopicPage.id),
+                )
+                  ? "0"
+                  : "1",
+              },
+            },
+          });
+          return res.status === 200 ? (await res.json()).parts : [];
+        });
+  const read = page?.fetcher ?? fetcher;
   let viewer: ReturnType<typeof createPageFetcher> | undefined;
   try {
     const loaded = await queryClient.query(topicQueryOptions(slug, read));
@@ -184,17 +184,19 @@ export const loadTopic = async (
     }
     const topic = contentPageItem(loaded.topic);
 
-    viewer = createPageFetcher(fetcher, async () => {
-      const res = await fetcher({
-        plugin: manifest.id,
-        module: "forum",
-        method: "get",
-        path: "/topics/{id}/viewer",
-        args: { params: { id: topic.id } },
+    if (page) {
+      viewer = createPageFetcher(fetcher, async () => {
+        const res = await fetcher({
+          plugin: manifest.id,
+          module: "forum",
+          method: "get",
+          path: "/topics/{id}/viewer",
+          args: { params: { id: topic.id } },
+        });
+        return res.status === 200 ? (await res.json()).parts : [];
       });
-      return res.status === 200 ? (await res.json()).parts : [];
-    });
-    const controls = typeof window === "undefined" ? fetcher : viewer.fetcher;
+    }
+    const controls = viewer?.fetcher ?? fetcher;
     const shared = isSharedRenderRequest();
     const [forum, , comments, ogImage, forumStats] = await Promise.all([
       queryForum(queryClient, String(topic.forum), locale, read).catch(
@@ -232,31 +234,19 @@ export const loadTopic = async (
     const forumSummary =
       forum && forumStats
         ? forumBranchSummary(
-            {
-              ...forum.container,
-              children: forum.children.map(child => ({
-                ...child,
-                children: [],
-              })),
-            },
-            new Map(forumStats.map(item => [item.forumId, item])),
+            { ...forum.container, children: forum.children },
+            indexBy(forumStats, item => item.forumId),
           )
         : null;
-    const commentRecords = shared
-      ? []
-      : (comments?.pages ?? []).flatMap(commentPage =>
-          commentPage.items.flatMap(node => (node.record ? [node.record] : [])),
-        );
+    const commentRecords = shared ? [] : contentCommentRecords(comments?.pages);
     const [translations] = await Promise.all([
       loadAutoTranslateSnapshot(queryClient, {
         items: () => [
-          autoTranslateItem(topicContentType.id, topic.id, {
+          autoTranslateItem(topicRef.id, topic.id, {
             title: topic.title,
             body: topic.body,
           }),
-          ...commentRecords.map(record =>
-            topicCommentAutoTranslateItem(record),
-          ),
+          ...commentRecords.map(topicCommentAutoTranslateItem),
         ],
         locale,
       }),
@@ -264,7 +254,7 @@ export const loadTopic = async (
       queryReactions(queryClient, [
         topicTarget(topic.id),
         ...commentRecords.map(record =>
-          contentTarget(manifest.id, commentContentType, record.id),
+          contentTarget(manifest.id, commentRef, record.id),
         ),
       ]),
     ]);
@@ -275,14 +265,14 @@ export const loadTopic = async (
         link => link.rel === "canonical",
       )?.href ?? path;
 
-    const plainText = richTextToPlainText(topic.body).replace(/\s+/g, " ");
-
     return {
       accessRequired: false as const,
       canComment: forum?.container.access.canComment ?? true,
       canonicalUrl,
       commentCount: comments?.pages.at(-1)?.replyCount ?? 0,
-      description: excerptOf(plainText),
+      description: excerptOf(
+        richTextPreview(topic.body, DESCRIPTION_MAX_LENGTH + 1),
+      ),
       /** The forum's color and icon, for the header's tile and glow. */
       forumMetadata: forum?.container.metadata ?? null,
       /** The forum's counts and cover, as its own page header shows them. */
@@ -304,7 +294,7 @@ export const loadTopic = async (
       translations,
     };
   } finally {
-    page.release();
+    page?.release();
     viewer?.release();
   }
 };
@@ -312,4 +302,4 @@ export const loadTopic = async (
 export type TopicPageData = Awaited<ReturnType<typeof loadTopic>>;
 
 export const topicTarget = (topicId: number) =>
-  contentTarget(manifest.id, topicContentType, topicId);
+  contentTarget(manifest.id, topicRef, topicId);

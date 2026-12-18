@@ -4,6 +4,7 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 
 import { filesAltUpdatedEvent } from "@/events/files";
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
 
 import type { EnvVitNode } from "../../middlewares/global.middleware";
 import type { AiSettingsSnapshot } from "./ledger";
@@ -146,8 +147,9 @@ export const detectMissingAlt = async (
     .orderBy(asc(core_files.id))
     .limit(ALT_SCAN_WINDOW);
 
+  const ids = files.map(file => file.id);
   const states =
-    files.length === 0
+    ids.length === 0
       ? []
       : await db
           .select({
@@ -156,12 +158,7 @@ export const detectMissingAlt = async (
             updatedAt: core_files_alt_state.updatedAt,
           })
           .from(core_files_alt_state)
-          .where(
-            inArray(
-              core_files_alt_state.fileId,
-              files.map(file => file.id),
-            ),
-          );
+          .where(inArray(core_files_alt_state.fileId, ids));
   const backOff = new Set(
     states
       .filter(
@@ -173,7 +170,7 @@ export const detectMissingAlt = async (
   );
 
   const rows =
-    files.length === 0
+    ids.length === 0
       ? []
       : await db
           .select({
@@ -183,13 +180,9 @@ export const detectMissingAlt = async (
             origin: core_files_alt.origin,
           })
           .from(core_files_alt)
-          .where(
-            inArray(
-              core_files_alt.fileId,
-              files.map(file => file.id),
-            ),
-          );
+          .where(inArray(core_files_alt.fileId, ids));
 
+  const byFile = Map.groupBy(rows, row => row.fileId);
   let enqueued = 0;
   let lastId = cursor;
   for (const file of files) {
@@ -197,7 +190,7 @@ export const detectMissingAlt = async (
     lastId = file.id;
     if (backOff.has(file.id)) continue;
     const missing = missingAltLanguages(
-      rows.filter(entry => entry.fileId === file.id),
+      byFile.get(file.id) ?? [],
       languages,
       file.fingerprint,
     );
@@ -480,31 +473,18 @@ export const processAltForFile = async (
     // `systemConcurrency` keeps the runs from tripping the throttle. The first
     // failure stops new languages from starting.
     const writtenCodes = new Set<string>();
-    const failures: unknown[] = [];
-    let next = 0;
-    const worker = async () => {
-      while (failures.length === 0 && next < missing.length) {
-        const languageCode = missing[next++];
-        try {
-          if (await describeIn(languageCode)) writtenCodes.add(languageCode);
-        } catch (error) {
-          failures.push(error);
-        }
-      }
-    };
-    await Promise.all(
-      Array.from(
-        {
-          length: Math.min(
-            ALT_TRANSLATE_CONCURRENCY,
-            Math.max(1, settings.systemConcurrency),
-            missing.length,
-          ),
-        },
-        worker,
-      ),
+    const limit = Math.min(
+      ALT_TRANSLATE_CONCURRENCY,
+      Math.max(1, settings.systemConcurrency),
     );
-    if (failures.length > 0) throw failures[0];
+    await runWithConcurrency(
+      missing,
+      limit,
+      async code => {
+        if (await describeIn(code)) writtenCodes.add(code);
+      },
+      "stop-on-error",
+    );
     const written = missing.filter(code => writtenCodes.has(code));
 
     await setAltState(db, fileId, "completed");

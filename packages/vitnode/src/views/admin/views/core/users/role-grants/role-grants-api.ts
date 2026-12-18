@@ -4,10 +4,8 @@ import { queryOptions } from "@tanstack/react-query";
 import { ROLE_GRANT_STATUSES } from "@vitnode/api/lib/shared/role-automation";
 import { manifest } from "@vitnode/api/manifest";
 
-import type {
-  AdminTableContract,
-  AdminTableParams,
-} from "@/views/admin/table/params";
+import type { AdminRoleGrantsOrderBy } from "@/views/admin/table/contracts";
+import type { AdminTableParams } from "@/views/admin/table/params";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import { fetcherClient } from "@/lib/fetcher-client";
@@ -27,17 +25,11 @@ import {
   adminScopedQueryRoot,
 } from "@/views/admin/views/core/shared/admin-scope";
 
-/** The columns the temporary roles list sorts by. */
-export const ADMIN_ROLE_GRANTS_ORDER_BY = ["expiresAt", "createdAt"] as const;
-export type AdminRoleGrantsOrderBy =
-  (typeof ADMIN_ROLE_GRANTS_ORDER_BY)[number];
-
-export const ADMIN_ROLE_GRANTS_TABLE_CONTRACT: AdminTableContract<AdminRoleGrantsOrderBy> =
-  {
-    orderBy: ADMIN_ROLE_GRANTS_ORDER_BY,
-    search: true,
-    status: ROLE_GRANT_STATUSES,
-  };
+export {
+  ADMIN_ROLE_GRANTS_ORDER_BY,
+  ADMIN_ROLE_GRANTS_TABLE_CONTRACT,
+  type AdminRoleGrantsOrderBy,
+} from "@/views/admin/table/contracts";
 
 export type AdminRoleGrantsParams = AdminTableParams<AdminRoleGrantsOrderBy>;
 

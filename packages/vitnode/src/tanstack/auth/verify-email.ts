@@ -1,4 +1,4 @@
-import { verifyEmailInputSchema } from "./contract";
+import { recoveryToken } from "@/views/auth/password-reset/recovery-link";
 
 export interface VerifyEmailSearch {
   token?: string;
@@ -17,11 +17,9 @@ export type VerifyEmailMode =
   | { mode: "resend" };
 
 export const verifyEmailMode = (search: VerifyEmailSearch): VerifyEmailMode => {
-  const parsed = verifyEmailInputSchema.safeParse({ token: search.token });
+  const token = recoveryToken(search.token);
 
-  return parsed.success
-    ? { mode: "confirm", token: parsed.data.token }
-    : { mode: "resend" };
+  return token === null ? { mode: "resend" } : { mode: "confirm", token };
 };
 
 export const VERIFY_EMAIL_NAMESPACES = [

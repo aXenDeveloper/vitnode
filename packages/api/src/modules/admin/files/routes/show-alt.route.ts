@@ -60,11 +60,12 @@ export const getFileAltAdminRoute = buildRoute({
       db.select().from(core_files_alt).where(eq(core_files_alt.fileId, id)),
     ]);
 
+    const altByLanguage = new Map(rows.map(row => [row.languageCode, row]));
     return c.json(
       {
         altPolicy: file.altPolicy,
         languages: languages.map(language => {
-          const row = rows.find(entry => entry.languageCode === language.code);
+          const row = altByLanguage.get(language.code);
 
           return {
             code: language.code,

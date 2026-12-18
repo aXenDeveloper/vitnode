@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 
-import { and, asc, count, eq, gt, inArray, lte, ne } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, lte } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type {
   SsoOperationIntent,
@@ -12,10 +13,11 @@ import {
   core_users,
   core_users_sso,
   core_users_sso_operations,
-  core_users_sso_profile_sources,
+  core_users_sso_profile_sources as profileSources,
 } from "@/database/users";
 import { isForeignKeyViolation, isUniqueViolation } from "@/lib/db-errors";
 import { SSO_PROFILE_FIELDS } from "@/lib/shared/sso-profile";
+import { forEachSqlBatch } from "@/lib/sql-batches";
 
 export interface SsoConnectionRecord {
   avatarFileId: null | number;
@@ -153,20 +155,18 @@ export interface SsoConnectionStore {
 
 type Db = Context["var"]["db"];
 
-const toOperation = (
-  row: typeof core_users_sso_operations.$inferSelect,
-): SsoOperationRecord => ({
-  codeVerifier: row.codeVerifier,
-  expiresAt: row.expiresAt,
-  fields: row.fields,
-  intent: row.intent,
-  nonce: row.nonce,
-  preview: row.preview,
-  providerAccountId: row.providerAccountId,
-  providerId: row.providerId,
-  tokenHash: row.tokenHash,
-  userId: row.userId,
-});
+const operationColumns = {
+  codeVerifier: core_users_sso_operations.codeVerifier,
+  expiresAt: core_users_sso_operations.expiresAt,
+  fields: core_users_sso_operations.fields,
+  intent: core_users_sso_operations.intent,
+  nonce: core_users_sso_operations.nonce,
+  preview: core_users_sso_operations.preview,
+  providerAccountId: core_users_sso_operations.providerAccountId,
+  providerId: core_users_sso_operations.providerId,
+  tokenHash: core_users_sso_operations.tokenHash,
+  userId: core_users_sso_operations.userId,
+};
 
 const connectionColumns = {
   avatarFileId: core_users_sso.avatarFileId,
@@ -181,13 +181,42 @@ const connectionColumns = {
   userId: core_users_sso.userId,
 };
 
-const previewOf = (userId: number, providerId: string, now: Date) =>
+const connectionOf = (userId: number, providerId: string) =>
+  and(
+    eq(core_users_sso.userId, userId),
+    eq(core_users_sso.providerId, providerId),
+  );
+
+const operationOf = (userId: number, providerId: string) =>
   and(
     eq(core_users_sso_operations.userId, userId),
     eq(core_users_sso_operations.providerId, providerId),
+  );
+
+const previewOf = (userId: number, providerId: string) =>
+  and(
+    operationOf(userId, providerId),
     eq(core_users_sso_operations.intent, "preview"),
+  );
+
+const activePreviewOf = (userId: number, providerId: string, now: Date) =>
+  and(
+    previewOf(userId, providerId),
     gt(core_users_sso_operations.expiresAt, now),
   );
+
+const countPasskeys = async (db: Pick<Db, "select">, userId: number) => {
+  const [row] = await db
+    .select({ value: count() })
+    .from(core_users_passkeys)
+    .where(eq(core_users_passkeys.userId, userId));
+  return row?.value ?? 0;
+};
+
+const sourcesOf = (userId: number, fields: SsoProfileField[]) =>
+  and(eq(profileSources.userId, userId), inArray(profileSources.field, fields));
+
+const excluded = alias(profileSources, "excluded");
 
 const accountOwner = async (
   db: Pick<Db, "select">,
@@ -221,14 +250,9 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     if (fields.length === 0) return [];
 
     const rows = await db
-      .delete(core_users_sso_profile_sources)
-      .where(
-        and(
-          eq(core_users_sso_profile_sources.userId, userId),
-          inArray(core_users_sso_profile_sources.field, fields),
-        ),
-      )
-      .returning({ field: core_users_sso_profile_sources.field });
+      .delete(profileSources)
+      .where(sourcesOf(userId, fields))
+      .returning({ field: profileSources.field });
 
     return rows.map(row => row.field);
   },
@@ -237,9 +261,9 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     const [row] = await db
       .delete(core_users_sso_operations)
       .where(eq(core_users_sso_operations.tokenHash, tokenHash))
-      .returning();
+      .returning(operationColumns);
 
-    return row ? toOperation(row) : null;
+    return row ?? null;
   },
 
   deleteExpiredOperations: async now => {
@@ -256,58 +280,26 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
         .where(eq(core_users.id, userId))
         .for("update");
 
-      const [connection] = await tx
+      if (!user) return "not_found";
+
+      const connections = await tx
         .select({ providerId: core_users_sso.providerId })
         .from(core_users_sso)
-        .where(
-          and(
-            eq(core_users_sso.userId, userId),
-            eq(core_users_sso.providerId, providerId),
-          ),
-        );
-
-      if (!(user && connection)) return "not_found";
-
-      const [[passkeys], others] = await Promise.all([
-        tx
-          .select({ value: count() })
-          .from(core_users_passkeys)
-          .where(eq(core_users_passkeys.userId, userId)),
-        tx
-          .select({ providerId: core_users_sso.providerId })
-          .from(core_users_sso)
-          .where(
-            and(
-              eq(core_users_sso.userId, userId),
-              ne(core_users_sso.providerId, providerId),
-            ),
-          ),
-      ]);
+        .where(eq(core_users_sso.userId, userId));
+      const others = new Set(connections.map(row => row.providerId));
+      if (!others.delete(providerId)) return "not_found";
 
       const allowed = canDisconnect({
         hasPassword: !!user.password,
-        otherSsoProviderIds: others.map(row => row.providerId),
-        passkeys: passkeys?.value ?? 0,
+        otherSsoProviderIds: [...others],
+        passkeys: await countPasskeys(tx, userId),
       });
-
       if (!allowed) return "blocked";
 
       await tx
         .delete(core_users_sso_operations)
-        .where(
-          and(
-            eq(core_users_sso_operations.userId, userId),
-            eq(core_users_sso_operations.providerId, providerId),
-          ),
-        );
-      await tx
-        .delete(core_users_sso)
-        .where(
-          and(
-            eq(core_users_sso.userId, userId),
-            eq(core_users_sso.providerId, providerId),
-          ),
-        );
+        .where(operationOf(userId, providerId));
+      await tx.delete(core_users_sso).where(connectionOf(userId, providerId));
 
       return "disconnected";
     }),
@@ -316,12 +308,7 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     const [row] = await db
       .select(connectionColumns)
       .from(core_users_sso)
-      .where(
-        and(
-          eq(core_users_sso.userId, userId),
-          eq(core_users_sso.providerId, providerId),
-        ),
-      )
+      .where(connectionOf(userId, providerId))
       .limit(1);
 
     return row ?? null;
@@ -329,12 +316,12 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
 
   findPreview: async ({ now, providerId, userId }) => {
     const [row] = await db
-      .select()
+      .select(operationColumns)
       .from(core_users_sso_operations)
-      .where(previewOf(userId, providerId, now))
+      .where(activePreviewOf(userId, providerId, now))
       .limit(1);
 
-    return row ? toOperation(row) : null;
+    return row ?? null;
   },
 
   link: async values => {
@@ -346,12 +333,7 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
         const [own] = await tx
           .select({ providerAccountId: core_users_sso.providerAccountId })
           .from(core_users_sso)
-          .where(
-            and(
-              eq(core_users_sso.userId, values.userId),
-              eq(core_users_sso.providerId, values.providerId),
-            ),
-          )
+          .where(connectionOf(values.userId, values.providerId))
           .limit(1);
 
         if (own) return "provider_in_use";
@@ -381,11 +363,11 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
   listSources: async userId =>
     await db
       .select({
-        field: core_users_sso_profile_sources.field,
-        providerId: core_users_sso_profile_sources.providerId,
+        field: profileSources.field,
+        providerId: profileSources.providerId,
       })
-      .from(core_users_sso_profile_sources)
-      .where(eq(core_users_sso_profile_sources.userId, userId)),
+      .from(profileSources)
+      .where(eq(profileSources.userId, userId)),
 
   readAccount: async userId => {
     const [row] = await db
@@ -413,12 +395,7 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
         avatarSha256: sha256,
         avatarSourceUrl: sourceUrl,
       })
-      .where(
-        and(
-          eq(core_users_sso.userId, userId),
-          eq(core_users_sso.providerId, providerId),
-        ),
-      );
+      .where(connectionOf(userId, providerId));
   },
 
   recordSignIn: async ({
@@ -436,54 +413,43 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     await db
       .update(core_users_sso)
       .set(changes)
-      .where(
-        and(
-          eq(core_users_sso.userId, userId),
-          eq(core_users_sso.providerId, providerId),
-        ),
-      );
+      .where(connectionOf(userId, providerId));
   },
 
   savePreferences: async ({ sources, sync, userId }) => {
     try {
       await db.transaction(async tx => {
-        for (const [providerId, syncOnSignIn] of Object.entries(sync)) {
+        await forEachSqlBatch(Object.keys(sync), 2, async ids => {
+          const enabled = ids.filter(id => sync[id]);
           await tx
             .update(core_users_sso)
-            .set({ syncOnSignIn })
+            .set({ syncOnSignIn: inArray(core_users_sso.providerId, enabled) })
             .where(
               and(
                 eq(core_users_sso.userId, userId),
-                eq(core_users_sso.providerId, providerId),
+                inArray(core_users_sso.providerId, ids),
               ),
             );
-        }
+        });
 
+        const clear: SsoProfileField[] = [];
+        const rows: (typeof profileSources.$inferInsert)[] = [];
         for (const field of SSO_PROFILE_FIELDS) {
           const providerId = sources[field];
-          if (providerId === undefined) continue;
-
-          if (providerId === null) {
-            await tx
-              .delete(core_users_sso_profile_sources)
-              .where(
-                and(
-                  eq(core_users_sso_profile_sources.userId, userId),
-                  eq(core_users_sso_profile_sources.field, field),
-                ),
-              );
-            continue;
-          }
-
+          if (providerId === null) clear.push(field);
+          else if (providerId !== undefined)
+            rows.push({ field, providerId, userId });
+        }
+        if (clear.length) {
+          await tx.delete(profileSources).where(sourcesOf(userId, clear));
+        }
+        if (rows.length) {
           await tx
-            .insert(core_users_sso_profile_sources)
-            .values({ field, providerId, userId })
+            .insert(profileSources)
+            .values(rows)
             .onConflictDoUpdate({
-              set: { createdAt: new Date(), providerId },
-              target: [
-                core_users_sso_profile_sources.userId,
-                core_users_sso_profile_sources.field,
-              ],
+              set: { createdAt: new Date(), providerId: excluded.providerId },
+              target: [profileSources.userId, profileSources.field],
             });
         }
       });
@@ -504,43 +470,34 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     await db.transaction(async tx => {
       await tx
         .delete(core_users_sso_operations)
-        .where(
-          and(
-            eq(core_users_sso_operations.userId, values.userId),
-            eq(core_users_sso_operations.providerId, values.providerId),
-            eq(core_users_sso_operations.intent, "preview"),
-          ),
-        );
+        .where(previewOf(values.userId, values.providerId));
       await tx.insert(core_users_sso_operations).values(values);
     });
   },
 
   signInFacts: async userId => {
-    const [[user], [passkeys]] = await Promise.all([
+    const [[user], passkeys] = await Promise.all([
       db
         .select({ password: core_users.password })
         .from(core_users)
         .where(eq(core_users.id, userId))
         .limit(1),
-      db
-        .select({ value: count() })
-        .from(core_users_passkeys)
-        .where(eq(core_users_passkeys.userId, userId)),
+      countPasskeys(db, userId),
     ]);
 
     return {
       hasPassword: !!user?.password,
-      passkeys: passkeys?.value ?? 0,
+      passkeys,
     };
   },
 
   takePreview: async ({ now, providerId, userId }) => {
     const [row] = await db
       .delete(core_users_sso_operations)
-      .where(previewOf(userId, providerId, now))
-      .returning();
+      .where(activePreviewOf(userId, providerId, now))
+      .returning(operationColumns);
 
-    return row ? toOperation(row) : null;
+    return row ?? null;
   },
 
   writeNames: async ({ userId, values }) => {

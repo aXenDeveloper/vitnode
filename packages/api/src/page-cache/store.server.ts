@@ -31,7 +31,10 @@ export interface PageCacheStore {
   entries: StorageInterface;
   kind: PageCacheStorageKind;
   /** When each tag was last invalidated. Kept apart so HTML cannot evict it. */
-  tags: StorageInterface;
+  tags: StorageInterface & {
+    /** Optional bulk read. A failed read must reach the caller so it can bypass the cache. */
+    getStamps?: (keys: string[]) => Promise<(null | number)[]>;
+  };
 }
 
 /**
@@ -75,18 +78,21 @@ const workerEntries = (): StorageInterface => {
 
 // Never discard an individual hard invalidation to free space. On saturation
 // expire all older tagged renders (including those still running) together.
-const workerTags = (): StorageInterface => {
+const workerTags = (): PageCacheStore["tags"] => {
   const fresh = () =>
     new WindowStore<{ expiresAt: null | number; stamp: number }>();
   let stamps = fresh();
   let floor = 0;
   let latest = 0;
 
-  return {
-    get: <T>(key: string) => {
-      const stamp = stamps.get(key, Date.now())?.stamp;
+  const read = (key: string, now: number) =>
+    Math.max(floor, stamps.get(key, now)?.stamp ?? 0) || null;
 
-      return (Math.max(floor, stamp ?? 0) || null) as null | T;
+  return {
+    get: <T>(key: string) => read(key, Date.now()) as null | T,
+    getStamps: async keys => {
+      const now = Date.now();
+      return Promise.resolve(keys.map(key => read(key, now)));
     },
     set: (key, value, opts) => {
       if (value == null) {
@@ -118,18 +124,20 @@ export const createMemoryPageCacheStore = (): PageCacheStore =>
       };
 
 const REDIS_PREFIX = "vitnode:page-cache:";
+const REDIS_TAGS = `${REDIS_PREFIX}tags:`;
+const TAG_BATCH_SIZE = 512;
 
 const redisStorage = (
   client: CacheClient,
-  namespace: string,
+  prefix: string,
 ): StorageInterface => ({
   get: async <T>(key: string): Promise<null | T> => {
-    const raw = await client.get(`${REDIS_PREFIX}${namespace}:${key}`);
+    const raw = await client.get(prefix + key);
 
     return raw === null ? null : (JSON.parse(raw) as T);
   },
   set: async (key, value, opts) => {
-    const fullKey = `${REDIS_PREFIX}${namespace}:${key}`;
+    const fullKey = prefix + key;
 
     if (value === null || value === undefined) {
       await client.del(fullKey);
@@ -137,14 +145,14 @@ const redisStorage = (
       return;
     }
 
-    const raw = JSON.stringify(value);
-    if (opts?.ttl !== undefined && opts.ttl > 0) {
-      await client.set(fullKey, raw, {
-        expiration: { type: "EX", value: Math.ceil(opts.ttl) },
-      });
-    } else {
-      await client.set(fullKey, raw);
-    }
+    const ttl = opts?.ttl ?? 0;
+    await client.set(
+      fullKey,
+      JSON.stringify(value),
+      ttl > 0
+        ? { expiration: { type: "EX", value: Math.ceil(ttl) } }
+        : undefined,
+    );
   },
 });
 
@@ -158,10 +166,20 @@ export const createRedisPageCacheStore = (
   const client = "sendCommand" in redis ? redis : createCacheClient(redis);
   if (client === null) throw new Error("Redis client could not be created.");
 
+  const tags: PageCacheStore["tags"] = redisStorage(client, REDIS_TAGS);
+  if (typeof client.mGet === "function") {
+    tags.getStamps = async keys => {
+      const raw = await client.mGet(keys.map(key => REDIS_TAGS + key));
+      return raw.map(stamp =>
+        stamp === null ? null : (JSON.parse(stamp) as number),
+      );
+    };
+  }
+
   return {
-    entries: redisStorage(client, "entries"),
+    entries: redisStorage(client, `${REDIS_PREFIX}entries:`),
     kind: "redis",
-    tags: redisStorage(client, "tags"),
+    tags,
   };
 };
 
@@ -239,11 +257,25 @@ export const latestPageCacheInvalidation = async (
   tags: readonly string[],
   mode: PageCacheInvalidationMode,
 ): Promise<number> => {
-  const stamps = await Promise.all(
-    tags.map(async tag => await store.tags.get<number>(tagKey(tag, mode))),
-  );
+  if (tags.length === 1) {
+    const stamp = await store.tags.get<number>(tagKey(tags[0], mode));
+    return Math.max(0, stamp ?? 0);
+  }
 
-  return Math.max(0, ...stamps.map(stamp => stamp ?? 0));
+  let latest = 0;
+  for (let start = 0; start < tags.length; start += TAG_BATCH_SIZE) {
+    const keys = tags
+      .slice(start, start + TAG_BATCH_SIZE)
+      .map(tag => tagKey(tag, mode));
+    const stamps =
+      store.tags.getStamps && keys.length > 1
+        ? await store.tags.getStamps(keys)
+        : await Promise.all(
+            keys.map(async key => await store.tags.get<number>(key)),
+          );
+    for (const stamp of stamps) latest = Math.max(latest, stamp ?? 0);
+  }
+  return latest;
 };
 
 /**

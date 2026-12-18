@@ -47,7 +47,7 @@ export {
   richTextMentionsOf,
 } from "./mentions";
 export type { RichTextMention } from "./mentions";
-export { richTextToPlainText } from "./plain-text";
+export { richTextPreview, richTextToPlainText } from "./plain-text";
 export {
   RICH_TEXT_YOUTUBE_NODE,
   youtubeEmbedUrl,

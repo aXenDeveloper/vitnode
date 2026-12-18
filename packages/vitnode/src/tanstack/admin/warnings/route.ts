@@ -11,13 +11,7 @@ import type { AdminScreenContext } from "../screen";
 import { adminIdentityOf } from "../identity";
 import { requireAdminPermission } from "../screen";
 
-export const ADMIN_WARNINGS_NAMESPACES = [
-  "admin.moderation.warnings",
-  "admin.moderation.warning_reasons",
-  "admin.moderation.warning_thresholds",
-  "core.global",
-  "core.moderation",
-] as const;
+export { ADMIN_WARNINGS_NAMESPACES } from "../namespaces";
 
 export const ADMIN_WARNINGS_PATH = "/admin/core/moderation/warnings";
 

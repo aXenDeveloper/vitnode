@@ -33,6 +33,7 @@ import type { BlogArticleItem } from "@/pages/post-article";
 
 import { blogCategoriesQueryOptions } from "@/pages/blog-queries";
 import { BlogArticle } from "@/pages/post-article";
+import { postCategories } from "@/pages/post-categories";
 
 import type { ArticleEditorState } from "./use-article-editor";
 
@@ -58,10 +59,11 @@ const usePreviewArticle = (editor: ArticleEditorState) => {
   const categories = useQuery(blogCategoriesQueryOptions(locale));
   const [now] = React.useState(() => new Date().toISOString());
 
+  const people = Map.groupBy(references.people, person => person.id);
   const coverId = values.coverImage;
   const item = {
     authorId: numericIds((values as { authorId?: unknown }).authorId).flatMap(
-      id => references.people.filter(person => person.id === id),
+      id => people.get(id) ?? [],
     ),
     categoryId: numericIds(values.categoryId),
     content:
@@ -157,21 +159,23 @@ const PreviewFrame = ({
 };
 
 /** The public article, inert: its links and buttons go nowhere in a preview. */
-const PreviewArticle = ({ editor }: { editor: ArticleEditorState }) => {
-  const { categories, item, locale } = usePreviewArticle(editor);
+const PreviewArticle = React.memo(
+  ({ editor }: { editor: ArticleEditorState }) => {
+    const { categories, item, locale } = usePreviewArticle(editor);
 
-  return (
-    <div inert>
-      <BlogArticle
-        categories={categories}
-        contentLocale={locale}
-        hidden={false}
-        item={item}
-        locale={locale}
-      />
-    </div>
-  );
-};
+    return (
+      <div inert>
+        <BlogArticle
+          categories={postCategories(item.categoryId, categories).categories}
+          contentLocale={locale}
+          hidden={false}
+          item={item}
+          locale={locale}
+        />
+      </div>
+    );
+  },
+);
 
 type Device = "desktop" | "mobile" | "tablet";
 type Orientation = "landscape" | "portrait";

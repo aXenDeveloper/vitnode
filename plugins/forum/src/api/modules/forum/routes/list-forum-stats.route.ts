@@ -163,9 +163,9 @@ export const forumStatsRoute = buildRoute({
       readableForumIds(c),
       forumStatsHeaders(c),
     ]);
-    const visible = topicCounts.filter(
-      row => !readable || readable.has(row.forumId),
-    );
+    const visible = readable
+      ? topicCounts.filter(row => readable.has(row.forumId))
+      : topicCounts;
 
     // Authors, pictures and comment slugs are read now, with the viewer's
     // access, like the feed: a post hidden since the cache was filled drops out.
@@ -176,26 +176,19 @@ export const forumStatsRoute = buildRoute({
         message: "Topics and comments need a public API.",
       });
     }
-    const topicIds = visible.flatMap(row => {
-      const newest = latestOf.get(row.forumId);
-
-      return newest ? [newest.id] : [];
-    });
-    const commentIds = visible.flatMap(row => {
-      const newest = latestCommentOf.get(row.forumId);
-
-      return newest ? [newest.id] : [];
-    });
+    const idsOf = (byForum: ReadonlyMap<number, { id: number }>) =>
+      visible.flatMap(({ forumId }) => {
+        const newest = byForum.get(forumId);
+        return newest ? [newest.id] : [];
+      });
     const [topicRows, commentRows] = await Promise.all([
-      topicService.findManyByIds(topicIds),
-      commentService.findManyByIds(commentIds),
+      topicService.findManyByIds(idsOf(latestOf)),
+      commentService.findManyByIds(idsOf(latestCommentOf)),
     ]);
     const topicRowOf = new Map(topicRows.map(row => [row.id, row]));
     const commentRowOf = new Map(commentRows.map(row => [row.id, row]));
 
-    const lastPostOf = (
-      forumId: number,
-    ): null | z.infer<typeof zodLastPost> => {
+    const items = visible.map(({ forumId, value }) => {
       const newestTopic = latestOf.get(forumId);
       const topicRow = newestTopic ? topicRowOf.get(newestTopic.id) : undefined;
       const newestComment = latestCommentOf.get(forumId);
@@ -203,13 +196,14 @@ export const forumStatsRoute = buildRoute({
         ? commentRowOf.get(newestComment.id)
         : undefined;
 
+      let lastPost: null | z.infer<typeof zodLastPost> = null;
       if (
         newestComment &&
         commentRow &&
         (!topicRow ||
           time(newestComment.publishedAt) >= time(newestTopic?.publishedAt))
       ) {
-        return {
+        lastPost = {
           author: commentRow.author,
           commentSlug: commentRow.slug,
           publishedAt: newestComment.publishedAt,
@@ -218,9 +212,8 @@ export const forumStatsRoute = buildRoute({
             title: newestComment.topicTitle,
           },
         };
-      }
-      if (newestTopic && topicRow) {
-        return {
+      } else if (newestTopic && topicRow) {
+        lastPost = {
           author: topicRow.author,
           commentSlug: null,
           publishedAt: newestTopic.publishedAt,
@@ -228,36 +221,24 @@ export const forumStatsRoute = buildRoute({
         };
       }
 
-      return null;
-    };
-
-    return c.json(
-      {
-        items: visible.map(row => {
-          const newest = latestOf.get(row.forumId);
-          const newestRow = newest ? topicRowOf.get(newest.id) : undefined;
-
-          return {
-            forumId: row.forumId,
-            latestTopic: newest
-              ? {
-                  id: newest.id,
-                  publishedAt: newest.publishedAt,
-                  slug: newest.slug,
-                  title: newest.title,
-                }
-              : null,
-            cover: newestRow
-              ? (richTextMediaOf(newestRow.body, { limit: 1 })[0] ?? null)
-              : null,
-            lastPost: lastPostOf(row.forumId),
-            commentCount: commentCountOf.get(row.forumId) ?? 0,
-            topicCount: row.value,
-          };
-        }),
-      },
-      200,
-      headers,
-    );
+      return {
+        forumId,
+        latestTopic: newestTopic
+          ? {
+              id: newestTopic.id,
+              publishedAt: newestTopic.publishedAt,
+              slug: newestTopic.slug,
+              title: newestTopic.title,
+            }
+          : null,
+        cover: topicRow
+          ? (richTextMediaOf(topicRow.body, { limit: 1 })[0] ?? null)
+          : null,
+        lastPost,
+        commentCount: commentCountOf.get(forumId) ?? 0,
+        topicCount: value,
+      };
+    });
+    return c.json({ items }, 200, headers);
   },
 });

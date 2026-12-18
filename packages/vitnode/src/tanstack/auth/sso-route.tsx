@@ -2,13 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { middlewareConfigQueryOptions } from "./middleware-config";
 
-/** What the SSO callback screens render strings from. */
-export const SSO_CALLBACK_NAMESPACES = [
-  "core.global",
-  "core.auth.sso",
-  "core.auth.reset_password",
-  "core.auth.sign_in",
-] as const;
+export { SSO_CALLBACK_NAMESPACES } from "./namespaces";
 
 /**
  * The deployment configuration the callback needs to finish a sign-in.

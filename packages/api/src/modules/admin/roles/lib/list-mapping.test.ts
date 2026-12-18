@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { RoleNameWord, RoleUsersCount } from "./list-mapping";
+import type { RoleUsersCount } from "./list-mapping";
 
 import { withRolesAdminListFields } from "./list-mapping";
 
@@ -11,13 +11,23 @@ const ROLES = [
   { color: null, id: 4 },
 ];
 
-const NAMES: RoleNameWord[] = [
-  { itemId: 1, languageCode: "en", value: "Members" },
-  { itemId: 3, languageCode: "en", value: "Administrators" },
-  { itemId: 1, languageCode: "pl", value: "Uzytkownicy" },
-  { itemId: 3, languageCode: "pl", value: "Administratorzy" },
-  { itemId: 9, languageCode: "en", value: "Guests" },
-];
+const NAMES = new Map([
+  [
+    1,
+    [
+      { languageCode: "en", name: "Members" },
+      { languageCode: "pl", name: "Uzytkownicy" },
+    ],
+  ],
+  [
+    3,
+    [
+      { languageCode: "en", name: "Administrators" },
+      { languageCode: "pl", name: "Administratorzy" },
+    ],
+  ],
+  [9, [{ languageCode: "en", name: "Guests" }]],
+]);
 
 const COUNTS: RoleUsersCount[] = [
   { roleId: 9, total: 0 },

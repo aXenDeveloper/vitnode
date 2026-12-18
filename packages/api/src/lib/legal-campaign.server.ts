@@ -24,7 +24,6 @@ import {
   core_legal_versions,
 } from "@/database/legal";
 import { core_users } from "@/database/users";
-import LegalAnnouncementEmailTemplate from "@/emails/legal-announcement";
 
 import { getQueueBackoffDate } from "./api/get-queue-backoff-date";
 import { CONFIG } from "./config";
@@ -292,11 +291,16 @@ export const sendLegalCampaignBatch = async (
     retried: 0,
     skipped: 0,
   };
-  const [version] = await db
-    .select()
-    .from(core_legal_versions)
-    .where(eq(core_legal_versions.id, versionId))
-    .limit(1);
+  // Finish loading the template before claiming any recipients.
+  const [[version], { default: LegalAnnouncementEmailTemplate }] =
+    await Promise.all([
+      db
+        .select()
+        .from(core_legal_versions)
+        .where(eq(core_legal_versions.id, versionId))
+        .limit(1),
+      import("@/emails/legal-announcement"),
+    ]);
   if (!version) return stats;
 
   const claimed = await claimDueDeliveries(db, versionId, now, batchSize);

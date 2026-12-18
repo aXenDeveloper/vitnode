@@ -135,6 +135,29 @@ export interface EnvVitNode extends Env {
   Variables: EnvVariablesVitNode;
 }
 
+export interface SessionUser {
+  avatarColor: string;
+  avatarUrl: null | string;
+  birthday: Date | null;
+  coverUrl: null | string;
+  createdAt: Date;
+  email: string;
+  emailVerified: boolean;
+  firstName: null | string;
+  headline: null | string;
+  hideOnlineStatus: boolean;
+  id: number;
+  language: string;
+  lastName: null | string;
+  name: string;
+  nameCode: string;
+  newsletter: boolean;
+  phone: null | string;
+  roleId: number;
+  showRealName: boolean;
+  timeZone: null | string;
+}
+
 /**
  * What a route handler reads with `c.get(...)`. All are set before the route
  * runs: the global middleware sets most of them, `buildRoute` sets `plugin`,
@@ -168,28 +191,7 @@ export interface EnvVariablesVitNode {
    * `null` everywhere else.
    */
   admin: null | {
-    user: {
-      avatarColor: string;
-      avatarUrl: null | string;
-      birthday: Date | null;
-      coverUrl: null | string;
-      createdAt: Date;
-      email: string;
-      emailVerified: boolean;
-      firstName: null | string;
-      headline: null | string;
-      hideOnlineStatus: boolean;
-      id: number;
-      language: string;
-      lastName: null | string;
-      name: string;
-      nameCode: string;
-      newsletter: boolean;
-      phone: null | string;
-      roleId: number;
-      showRealName: boolean;
-      timeZone: null | string;
-    };
+    user: SessionUser;
   };
   /** When the admin session expires; `null` outside `/admin/` paths. */
   adminSessionExpiresAt: Date | null;
@@ -356,28 +358,7 @@ export interface EnvVariablesVitNode {
     userId: number;
   };
   /** The signed-in user from the session cookie, or `null` for a guest. */
-  user: null | {
-    avatarColor: string;
-    avatarUrl: null | string;
-    birthday: Date | null;
-    coverUrl: null | string;
-    createdAt: Date;
-    email: string;
-    emailVerified: boolean;
-    firstName: null | string;
-    headline: null | string;
-    hideOnlineStatus: boolean;
-    id: number;
-    language: string;
-    lastName: null | string;
-    name: string;
-    nameCode: string;
-    newsletter: boolean;
-    phone: null | string;
-    roleId: number;
-    showRealName: boolean;
-    timeZone: null | string;
-  };
+  user: null | SessionUser;
 }
 
 type CoreVariables = EnvVariablesVitNode["core"];

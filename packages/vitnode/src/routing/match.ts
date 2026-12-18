@@ -30,7 +30,8 @@ export const routeSegmentsMatch = (
   segments: readonly PluginRouteSegment[],
   parts: readonly string[],
 ): boolean => {
-  for (const [index, segment] of segments.entries()) {
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index];
     if (segment.kind === "splat") return parts.length >= index;
     if (index >= parts.length) return false;
     if (

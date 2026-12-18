@@ -19,6 +19,8 @@ import {
   zodPaginationQuery,
 } from "@/lib/with-pagination";
 
+import { roleReferenceSchema } from "../../roles/lib/role-reference";
+
 const avatarFile = alias(core_files, "user_avatar_file");
 
 /** One column of the user's newest open deletion request, as a scalar subquery. */
@@ -58,30 +60,8 @@ export const listUsersAdminRoute = buildRoute({
                   avatarUrl: z.string().nullable(),
                   emailVerified: z.boolean(),
                   roleId: z.number(),
-                  role: z.object({
-                    id: z.number(),
-                    color: z.string().nullable(),
-                    prefix: z.string().nullable(),
-                    name: z.array(
-                      z.object({
-                        name: z.string(),
-                        languageCode: z.string(),
-                      }),
-                    ),
-                  }),
-                  secondaryRoles: z.array(
-                    z.object({
-                      id: z.number(),
-                      color: z.string().nullable(),
-                      prefix: z.string().nullable(),
-                      name: z.array(
-                        z.object({
-                          name: z.string(),
-                          languageCode: z.string(),
-                        }),
-                      ),
-                    }),
-                  ),
+                  role: roleReferenceSchema,
+                  secondaryRoles: z.array(roleReferenceSchema),
                   birthday: z.date().nullable(),
                   language: z.string(),
                   /** The open deletion request, if any. */
@@ -198,6 +178,8 @@ export const listUsersAdminRoute = buildRoute({
           .where(inArray(core_users_secondary_roles.userId, userIds))
       : [];
 
+    const secondaryByUser = Map.groupBy(secondaryRoleRows, row => row.userId);
+
     // Role names live in `core_languages_words`, so resolve the translations for
     // every role referenced by the listed users (primary and secondary) at once.
     const roleNames = await resolveRoleNames(c, [
@@ -229,14 +211,12 @@ export const listUsersAdminRoute = buildRoute({
             prefix: rolePrefix,
             name: roleNames.get(user.roleId) ?? [],
           },
-          secondaryRoles: secondaryRoleRows
-            .filter(row => row.userId === user.id)
-            .map(row => ({
-              id: row.roleId,
-              color: row.roleColor,
-              prefix: row.rolePrefix,
-              name: roleNames.get(row.roleId) ?? [],
-            })),
+          secondaryRoles: (secondaryByUser.get(user.id) ?? []).map(row => ({
+            id: row.roleId,
+            color: row.roleColor,
+            prefix: row.rolePrefix,
+            name: roleNames.get(row.roleId) ?? [],
+          })),
         }),
       ),
     });

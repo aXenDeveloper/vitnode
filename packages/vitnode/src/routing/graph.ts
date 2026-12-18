@@ -74,11 +74,11 @@ export const buildPluginRouteGraph = (
 
     byId.set(route.id, {
       children: [],
-      depth: 0,
+      depth: -1,
       isIndex: false,
       parent: null,
       relativePath: route.path,
-      relativeSegments: [...route.segments],
+      relativeSegments: route.parentId === null ? [...route.segments] : [],
       route,
     });
   }
@@ -164,7 +164,10 @@ export const buildPluginRouteGraph = (
   // roots. A node this never reaches has a parent and no chain of parents that
   // ends at one, which is exactly what a cycle is - and because the walk starts
   // only from roots, it cannot enter the cycle to loop in it.
-  const reached = new Set<PluginRouteNode>();
+  const nodes: PluginRouteNode[] = [];
+
+  const compareNodes = (a: PluginRouteNode, b: PluginRouteNode) =>
+    comparePluginRoutes(a.route, b.route);
 
   const walk = (
     node: PluginRouteNode,
@@ -172,7 +175,7 @@ export const buildPluginRouteGraph = (
     inheritedFrom: null | PluginRouteNode,
   ): void => {
     node.depth = depth;
-    reached.add(node);
+    nodes.push(node);
 
     const declared = node.route.requires;
     const inherited = inheritedFrom?.route.requires ?? null;
@@ -193,17 +196,17 @@ export const buildPluginRouteGraph = (
     // rather than a reset.
     const source = declared === null ? inheritedFrom : node;
 
-    node.children.sort((a, b) => comparePluginRoutes(a.route, b.route));
+    node.children.sort(compareNodes);
 
     for (const child of node.children) walk(child, depth + 1, source);
   };
 
-  roots.sort((a, b) => comparePluginRoutes(a.route, b.route));
+  roots.sort(compareNodes);
 
   for (const root of roots) walk(root, 0, null);
 
   for (const node of byId.values()) {
-    if (reached.has(node)) continue;
+    if (node.depth !== -1) continue;
 
     fail(
       "parent-cycle",
@@ -284,34 +287,22 @@ export const buildPluginRouteGraph = (
   // in the AdminCP and a page on the public site that spell one pathname are two
   // routes competing for one URL, and only the router's ranking would separate
   // them.
-  const byMatchKey = new Map<string, PluginRouteNode[]>();
+  const byMatchKey = Map.groupBy(byId.values(), node =>
+    routeMatchKey(node.route.segments),
+  );
 
-  for (const node of byId.values()) {
-    const key = routeMatchKey(node.route.segments);
-
-    byMatchKey.set(key, [...(byMatchKey.get(key) ?? []), node]);
-  }
-
-  for (const group of byMatchKey.values()) {
-    if (group.length < 2) continue;
-
-    // Sorted so the pair a diagnostic names is the same one on every machine,
-    // and so the route reported as the newcomer is the later of the two.
-    const claimants = [...group].sort((a, b) =>
-      comparePluginRoutes(a.route, b.route),
-    );
-    const layout = claimants.find(node => node.route.kind === "layout");
-    // A layout may be joined by its own index child, and by nothing else - which
-    // also settles the cross-plugin question, since a child's parent is always
-    // from its own plugin.
-    const legal =
+  for (const claimants of byMatchKey.values()) {
+    if (claimants.length < 2) continue;
+    // The only legal pair is a layout and its own index page.
+    const [a, b] = claimants;
+    if (
       claimants.length === 2 &&
-      layout !== undefined &&
-      claimants.some(node => node.isIndex && node.parent === layout);
+      ((a.isIndex && a.parent === b) || (b.isIndex && b.parent === a))
+    )
+      continue;
 
-    if (legal) continue;
-
-    const [first, second] = claimants;
+    // Keep diagnostics deterministic across manifest orderings.
+    const [first, second] = claimants.sort(compareNodes);
 
     fail(
       "duplicate-path",
@@ -320,16 +311,6 @@ export const buildPluginRouteGraph = (
       first.route,
     );
   }
-
-  // Depth-first from the sorted roots, which is what puts a parent in front of
-  // every one of its children without a second sort.
-  const nodes: PluginRouteNode[] = [];
-  const collect = (node: PluginRouteNode): void => {
-    nodes.push(node);
-    node.children.forEach(collect);
-  };
-
-  roots.forEach(collect);
 
   return { byId, nodes, roots };
 };

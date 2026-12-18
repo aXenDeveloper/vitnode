@@ -6,7 +6,6 @@ import type { NavItemAction, NavItemPanelProps } from "@/lib/nav-items";
 import type { NavigationIcon } from "@/lib/navigation";
 
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import {
   Popover,
   PopoverContent,
@@ -16,6 +15,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnreadCountBadge } from "@/views/notifications/unread-count-badge";
 
+import {
+  MobileNavDrawer,
+  prepareMobileNavDrawer,
+} from "./mobile-nav/mobile-nav-drawer";
 import { MobileNavTabLens } from "./mobile-nav/mobile-nav-lens";
 import { MobileNavIcon } from "./mobile-nav/mobile-nav-parts";
 import { NavPreviewContext } from "./nav-preview-context";
@@ -154,8 +157,12 @@ export const NavActionTab = ({
   const t = useTranslations("core.global.mobile_nav");
   const isPreview = React.use(NavPreviewContext);
   const status = item.action.useStatus();
-  const prepare = usePrepareOf(item.action);
-  const [open, setOpen] = React.useState(false);
+  const preparePanel = usePrepareOf(item.action);
+  const prepare = React.useCallback(() => {
+    prepareMobileNavDrawer();
+    preparePanel();
+  }, [preparePanel]);
+  const [open, setOpen] = React.useState<boolean | null>(null);
   const visible = status !== null;
 
   // A tap gives no hover warning, so prepare once the page is idle: the panel
@@ -183,7 +190,7 @@ export const NavActionTab = ({
   return (
     <li className="flex min-w-0 flex-1">
       <button
-        aria-expanded={open}
+        aria-expanded={!!open}
         aria-haspopup="dialog"
         className={className}
         data-nav-id={item.id}
@@ -194,7 +201,7 @@ export const NavActionTab = ({
         onPointerDown={isPreview ? undefined : prepare}
         type="button"
       >
-        <MobileNavTabLens id={item.id} open={open} />
+        <MobileNavTabLens id={item.id} open={!!open} />
         <span className="relative flex">
           <RingingIcon count={count}>
             <MobileNavIcon
@@ -215,23 +222,19 @@ export const NavActionTab = ({
         ) : null}
       </button>
 
-      {isPreview ? null : (
-        <Drawer onOpenChange={setOpen} open={open}>
-          <DrawerContent
-            aria-describedby={undefined}
-            // The sheet takes the panel's frame color; its handle stays visible on it.
-            className="bg-muted *:data-[slot=drawer-handle]:bg-foreground/20 max-h-[90dvh]"
-          >
+      {!isPreview && open !== null && (
+        <MobileNavDrawer onOpenChange={setOpen} open={open}>
+          {Title => (
             <ActionPanel
               action={item.action}
               close={() => {
                 setOpen(false);
               }}
               surface="drawer"
-              Title={DrawerTitle}
+              Title={Title}
             />
-          </DrawerContent>
-        </Drawer>
+          )}
+        </MobileNavDrawer>
       )}
     </li>
   );

@@ -64,6 +64,32 @@ export interface ForumStats {
   topicCount: number;
 }
 
+/** Only the date of the newest topic can affect a cover. Last-post links
+ * have their own title and slug, which may refer to a different topic. */
+export const forumTreeStats = ({
+  commentCount,
+  cover,
+  forumId,
+  lastPost,
+  latestTopic,
+  topicCount,
+}: ForumStats) => ({
+  commentCount,
+  cover,
+  forumId,
+  lastPost,
+  latestTopic:
+    cover && latestTopic ? { publishedAt: latestTopic.publishedAt } : null,
+  topicCount,
+});
+
+export type ForumTreeStats = ReturnType<typeof forumTreeStats>;
+
+/** A to-one relation as the public API projects it: `{ id }`, read as the bare id. */
+export const zodRelationId = z
+  .object({ id: z.number() })
+  .transform(relation => relation.id);
+
 export const zodPerson = zodContentPublicPerson.nullable().catch(null);
 
 export type ForumPerson = z.infer<typeof zodPerson>;
@@ -106,4 +132,9 @@ export type FeedTopic = z.infer<typeof zodFeedTopic>;
 export const indexBy = <TItem, TKey>(
   items: readonly TItem[],
   key: (item: TItem) => TKey,
-): Map<TKey, TItem> => new Map(items.map(item => [key(item), item]));
+): Map<TKey, TItem> => {
+  const index = new Map<TKey, TItem>();
+  for (const item of items) index.set(key(item), item);
+
+  return index;
+};

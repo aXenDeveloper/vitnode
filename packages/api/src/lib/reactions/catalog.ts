@@ -7,6 +7,7 @@ import { defineCacheEntry } from "@/builders";
 import { core_files } from "@/database/files";
 import { core_languages_words } from "@/database/languages";
 import { core_reactions, core_reactions_roles } from "@/database/reactions";
+import { createRequestMemo, isReadRequest } from "@/lib/request-scope";
 
 import { REACTION_KINDS, REACTION_WORDS } from "./const";
 
@@ -71,9 +72,9 @@ const loadCatalog = async (c: Context): Promise<ReactionCatalogEntry[]> => {
     [row.fileId, row.posterFileId].filter((id): id is number => id !== null),
   );
 
-  const files =
+  const [files, roleRows, words] = await Promise.all([
     fileIds.length > 0
-      ? await db
+      ? db
           .select({
             id: core_files.id,
             key: core_files.key,
@@ -81,8 +82,7 @@ const loadCatalog = async (c: Context): Promise<ReactionCatalogEntry[]> => {
           })
           .from(core_files)
           .where(inArray(core_files.id, fileIds))
-      : [];
-  const [roleRows, words] = await Promise.all([
+      : null,
     db
       .select()
       .from(core_reactions_roles)
@@ -104,8 +104,10 @@ const loadCatalog = async (c: Context): Promise<ReactionCatalogEntry[]> => {
       ),
   ]);
 
+  const rolesById = Map.groupBy(roleRows, role => role.reactionId);
+  const titlesById = Map.groupBy(words, word => word.itemId);
   const storage = c.get("storage");
-  const fileById = new Map(files.map(file => [file.id, file]));
+  const fileById = new Map(files?.map(file => [file.id, file] as const));
   const urlOf = (id: null | number): null | string => {
     const file = id === null ? undefined : fileById.get(id);
 
@@ -137,30 +139,39 @@ const loadCatalog = async (c: Context): Promise<ReactionCatalogEntry[]> => {
       points: row.points,
       position: row.position,
       posterFileId: row.posterFileId,
-      roles: roleRows
-        .filter(role => role.reactionId === row.id)
-        .map(role => ({ dailyLimit: role.dailyLimit, roleId: role.roleId })),
-      title: words
-        .filter(word => word.itemId === row.id)
-        .map(word => ({ languageCode: word.languageCode, value: word.value })),
+      roles: (rolesById.get(row.id) ?? []).map(role => ({
+        dailyLimit: role.dailyLimit,
+        roleId: role.roleId,
+      })),
+      title: (titlesById.get(row.id) ?? []).map(word => ({
+        languageCode: word.languageCode,
+        value: word.value,
+      })),
     };
   });
 };
 
+const catalogMemo = createRequestMemo<ReactionCatalogEntry[]>();
+
 /**
  * Every reaction, enabled or not, in display order, with titles, images and
- * role rules. Cached for an hour and dropped on every AdminCP change.
- * Server-only.
+ * role rules. Reads within a page render share the catalog, never the viewer
+ * policy. Cached for an hour and dropped on every AdminCP change. Server-only.
  */
 export const getReactionCatalog = async (
   c: Context,
-): Promise<ReactionCatalogEntry[]> =>
-  await c
-    .get("cache")
-    .entry(reactionCatalogCache)
-    .remember(async () => await loadCatalog(c));
+): Promise<ReactionCatalogEntry[]> => {
+  const read = async () =>
+    await c
+      .get("cache")
+      .entry(reactionCatalogCache)
+      .remember(async () => await loadCatalog(c));
+
+  return isReadRequest(c) ? await catalogMemo.get(c, "", read) : await read();
+};
 
 /** Drops the cached catalog; call it after any change to reactions or their roles. */
 export const forgetReactionCatalog = async (c: Context): Promise<void> => {
+  catalogMemo.forget(c);
   await c.get("cache").entry(reactionCatalogCache).delete();
 };

@@ -10,8 +10,6 @@ import { ExternalLinkIcon, PencilIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
-
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -31,6 +29,7 @@ import type { AdminLegalVersionsSearch } from "./route-search";
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { useAdminPermission } from "../permissions";
+import { useTableNavigation } from "../table-navigation";
 import { ADMIN_LEGAL_NAMESPACES } from "./namespaces";
 import {
   ADMIN_LEGAL_TAB_PATHS,
@@ -154,17 +153,11 @@ const LegalDocumentTab = ({
     setOpened(version);
     setSheetOpen(true);
   };
-  const navigation = React.useMemo<DataTableNavigation>(
-    () => ({
-      navigate: async nextSearch => {
-        await navigate({
-          resetScroll: false,
-          search: adminLegalVersionsSearchFrom(nextSearch),
-        });
-      },
-      searchParams: adminLegalVersionsSearchParams(search),
-    }),
-    [navigate, search],
+  const navigation = useTableNavigation(
+    search,
+    navigate,
+    adminLegalVersionsSearchParams,
+    adminLegalVersionsSearchFrom,
   );
   const document = data.documents.find(item => item.kind === kind);
   if (!document) return null;

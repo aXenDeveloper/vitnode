@@ -33,6 +33,7 @@ export const listAiActionsAdminRoute = buildRoute({
     const models = c.get("core").ai?.models ?? [];
     const rows = await c.get("db").select().from(core_ai_action_settings);
 
+    const settingsByAction = new Map(rows.map(row => [row.actionKey, row]));
     return c.json(
       {
         actions: c
@@ -41,7 +42,7 @@ export const listAiActionsAdminRoute = buildRoute({
           .all()
           .map(action => {
             const metadata = projectAiAction(action);
-            const row = rows.find(entry => entry.actionKey === action.key);
+            const row = settingsByAction.get(action.key);
 
             return {
               ...metadata,

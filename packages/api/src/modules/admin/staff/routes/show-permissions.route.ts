@@ -2,23 +2,18 @@ import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
-import { core_admin_permissions } from "@/database/admins";
-import { core_moderators_permissions } from "@/database/moderators";
 import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { manifest } from "@/manifest";
 
 import { resolveStaffEdges } from "../lib/resolve-staff-edges";
+import { tableByType } from "../lib/staff-entry";
 import {
   permissionsStaffArgsSchema,
+  staffEntryNotFound,
+  staffEntryParams,
   staffEntrySchema,
   staffPermissionModuleByType,
-  staffTypeSchema,
 } from "../staff.schema";
-
-const tableByType = {
-  admin: core_admin_permissions,
-  moderator: core_moderators_permissions,
-} as const;
 
 export const showPermissionsStaffAdminRoute = buildRoute({
   route: {
@@ -27,10 +22,7 @@ export const showPermissionsStaffAdminRoute = buildRoute({
       "Get a single staff entry with its granted permissions (Admin only)",
     path: "/entry/{type}/{id}",
     request: {
-      params: z.object({
-        type: staffTypeSchema,
-        id: z.string().openapi({ example: "1" }),
-      }),
+      params: staffEntryParams,
     },
     responses: {
       200: {
@@ -46,14 +38,7 @@ export const showPermissionsStaffAdminRoute = buildRoute({
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Staff entry not found",
-      },
+      404: staffEntryNotFound,
     },
   },
   handler: async c => {

@@ -1,18 +1,13 @@
 import { z } from "@hono/zod-openapi";
-import {
-  CONTENT_ACCESS_REQUIRED_CODE,
-  zodContentPublicPerson,
-} from "@vitnode/api/content";
+import { zodContentPublicPerson } from "@vitnode/api/content";
 import {
   richTextMediaOf,
   zodRichTextMedia,
 } from "@vitnode/api/content/rich-text";
-import { createContentAccess } from "@vitnode/api/content/server";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/api/builders";
-import { forumContainers } from "@/content/forums";
 import { forum_topic_pins } from "@/database/pins";
 import { topicContent } from "@/database/topics";
 import {
@@ -27,7 +22,12 @@ import {
 import { loadFeedRanking } from "../lib/feed";
 import { feedRankingLimit } from "../lib/feed-limit";
 import { excerptOf, loadReplies, zodTopicReplies } from "../lib/feed-replies";
-import { feedForumIds } from "../lib/feed-scope";
+import {
+  feedForumIds,
+  forumReadError,
+  forumReadErrors,
+} from "../lib/feed-scope";
+import { json } from "../lib/json-response";
 import { publicTopic } from "../lib/public-condition";
 import { forumStatsHeaders, iso } from "../lib/stats";
 import { readableForumIds } from "./list-forum-stats.route";
@@ -77,55 +77,39 @@ export const forumFeedRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              latestIds: z.array(z.number()).optional(),
-              items: z.array(
-                z.object({
-                  author: zodContentPublicPerson.nullable(),
-                  /** Closed to new comments. */
-                  closed: z.boolean(),
-                  commentCount: z.number(),
-                  excerpt: z.string(),
-                  forum: z.number(),
-                  id: z.number(),
-                  lastActivityAt: z.string().nullable(),
-                  media: z.array(zodRichTextMedia),
-                  /** Pinned to the top of the forum; only in one forum's feed. */
-                  pinned: z.boolean(),
-                  points: z.number(),
-                  publishedAt: z.string().nullable(),
-                  /** The first reply, and the newest ones (newest last). */
-                  replies: zodTopicReplies,
-                  slug: z.string(),
-                  title: z.string(),
-                  viewCount: z.number(),
-                }),
-              ),
-              pageInfo: z.object({
-                hasNextPage: z.boolean(),
-                page: z.number(),
-              }),
+      200: json(
+        z.object({
+          latestIds: z.array(z.number()).optional(),
+          items: z.array(
+            z.object({
+              author: zodContentPublicPerson.nullable(),
+              /** Closed to new comments. */
+              closed: z.boolean(),
+              commentCount: z.number(),
+              excerpt: z.string(),
+              forum: z.number(),
+              id: z.number(),
+              lastActivityAt: z.string().nullable(),
+              media: z.array(zodRichTextMedia),
+              /** Pinned to the top of the forum; only in one forum's feed. */
+              pinned: z.boolean(),
+              points: z.number(),
+              publishedAt: z.string().nullable(),
+              /** The first reply, and the newest ones (newest last). */
+              replies: zodTopicReplies,
+              slug: z.string(),
+              title: z.string(),
+              viewCount: z.number(),
             }),
-          },
-        },
-        description: "A page of ranked topics",
-      },
-      400: { description: "Invalid query parameters" },
-      403: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              accessRequired: z.literal(true),
-              code: z.literal(CONTENT_ACCESS_REQUIRED_CODE),
-            }),
-          },
-        },
-        description: "The viewer may see the forum but not read its topics",
-      },
-      404: { description: "No forum the viewer may see" },
+          ),
+          pageInfo: z.object({
+            hasNextPage: z.boolean(),
+            page: z.number(),
+          }),
+        }),
+        "A page of ranked topics",
+      ),
+      ...forumReadErrors,
     },
   },
   handler: async c => {
@@ -137,20 +121,8 @@ export const forumFeedRoute = buildRoute({
     }
 
     if (forumId !== undefined) {
-      const access = createContentAccess(c);
-      if (!(await access.canScope(forumContainers.id, forumId, "view"))) {
-        throw new HTTPException(404, { message: "Forum not found." });
-      }
-      if (!(await access.canScope(forumContainers.id, forumId, "read"))) {
-        return c.json(
-          {
-            accessRequired: true as const,
-            code: CONTENT_ACCESS_REQUIRED_CODE,
-          },
-          403,
-          { "Cache-Control": "private, no-store" },
-        );
-      }
+      const error = await forumReadError(c, forumId);
+      if (error) return error;
     }
 
     const [forumIds, allowed] = await Promise.all([

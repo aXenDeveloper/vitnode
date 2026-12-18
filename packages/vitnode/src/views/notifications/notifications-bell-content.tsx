@@ -12,10 +12,11 @@ import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
 import type { NotificationsFeedFilter } from "./notifications-query";
 
 import { MarkAllReadConfirm } from "./mark-all-read-confirm";
-import { NOTIFICATIONS_FEED_FILTERS } from "./notifications-query";
+import {
+  NOTIFICATION_SETTINGS_HREF,
+  NOTIFICATIONS_FEED_FILTERS,
+} from "./notifications-query";
 import { UnreadCountBadge } from "./unread-count-badge";
-
-export const NOTIFICATION_SETTINGS_HREF = "/settings/notifications";
 
 const FRAME_BUTTON_CLASS_NAME = "hover:bg-popover dark:hover:bg-popover";
 

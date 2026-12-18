@@ -4,17 +4,17 @@ import type { CronJobConfig } from "@/lib/cron";
 
 import { core_cron } from "@/database/cron";
 
-import {
-  cleanupOutdatedCronJobs,
-  processCronJobs,
-  updateCronJobs,
-} from "./process-cron-jobs";
-
 export async function registerCronJobs(
   db: ReturnType<typeof drizzle>,
   cronJobs: CronJobConfig[],
 ) {
-  const cronFromDb = await db.select().from(core_cron);
+  const [
+    cronFromDb,
+    { cleanupOutdatedCronJobs, processCronJobs, updateCronJobs },
+  ] = await Promise.all([
+    db.select().from(core_cron),
+    import("./process-cron-jobs"),
+  ]);
   await cleanupOutdatedCronJobs(db, cronFromDb, cronJobs);
 
   const { newJobs, jobsToUpdate } = processCronJobs(cronJobs, cronFromDb);

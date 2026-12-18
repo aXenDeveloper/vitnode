@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, or, sql } from "drizzle-orm";
 
 import type { AiLedger } from "./ledger";
 
@@ -13,6 +13,7 @@ import {
   parseDecimal,
 } from "./decimal";
 import { periodContaining } from "./periods";
+import { actionPermissions } from "./registry";
 import { AI_USAGE_WARNING_SHARE } from "./usage-tone";
 
 export interface AiUserActionUsage {
@@ -40,25 +41,6 @@ export interface AiUserUsage {
   sitePaused: boolean;
 }
 
-const readRow = async (
-  db: Context["var"]["db"],
-  scopeKey: string,
-  periodStart: Date,
-) => {
-  const [row] = await db
-    .select()
-    .from(core_ai_budget_periods)
-    .where(
-      and(
-        eq(core_ai_budget_periods.scopeKey, scopeKey),
-        eq(core_ai_budget_periods.periodStart, periodStart),
-      ),
-    )
-    .limit(1);
-
-  return row;
-};
-
 export const loadUserAiUsage = async (
   c: Context,
   ledger: AiLedger,
@@ -76,24 +58,13 @@ export const loadUserAiUsage = async (
     .all()
     .filter(action => action.definition.actors.includes("user"));
 
-  const permissionDefaults = new Map<string, boolean>();
-  for (const action of userActions) {
-    if (!permissionDefaults.has(action.permissionKey)) {
-      permissionDefaults.set(
-        action.permissionKey,
-        action.definition.permission.defaultGranted,
-      );
-    }
-  }
   const policies = await ledger.resolveUserPolicies({
-    permissions: [...permissionDefaults].map(
-      ([permissionKey, defaultGranted]) => ({ defaultGranted, permissionKey }),
-    ),
+    permissions: actionPermissions(userActions),
     settings,
     userId,
   });
   const allowance =
-    [...policies.values()][0] ??
+    policies.values().next().value ??
     (await ledger.resolveUserPolicy({
       defaultGranted: false,
       permissionKey: "",
@@ -101,10 +72,60 @@ export const loadUserAiUsage = async (
       userId,
     }));
 
-  const [own, global] = await Promise.all([
-    readRow(db, userScope(userId), month.start),
-    readRow(db, GLOBAL_SCOPE, month.start),
+  const grantedActions = userActions.flatMap(action => {
+    const policy = policies.get(action.permissionKey);
+    return policy?.granted ? [{ action, policy }] : [];
+  });
+  const ownScope = userScope(userId);
+  const dailyScopes = [
+    ...new Set(
+      grantedActions.map(({ action }) =>
+        userDailyScope(userId, action.permissionKey),
+      ),
+    ),
+  ];
+  const budget = core_ai_budget_periods;
+  const [settingsByAction, rows, points] = await Promise.all([
+    ledger.loadActionSettingsMany(
+      grantedActions.map(({ action }) => action.key),
+    ),
+    db
+      .select({
+        scopeKey: budget.scopeKey,
+        spentAmount: budget.spentAmount,
+        reservedAmount: budget.reservedAmount,
+      })
+      .from(budget)
+      .where(
+        or(
+          and(
+            eq(budget.periodStart, month.start),
+            inArray(budget.scopeKey, [ownScope, GLOBAL_SCOPE]),
+          ),
+          and(
+            eq(budget.periodStart, day.start),
+            inArray(budget.scopeKey, dailyScopes),
+          ),
+        ),
+      ),
+    db
+      .select({
+        actionKey: core_ai_runs.actionKey,
+        points: sql<string>`coalesce(sum(${core_ai_runs.chargedPoints}), 0)`,
+      })
+      .from(core_ai_runs)
+      .where(
+        and(
+          eq(core_ai_runs.actorType, "user"),
+          eq(core_ai_runs.userId, userId),
+          gte(core_ai_runs.createdAt, month.start),
+        ),
+      )
+      .groupBy(core_ai_runs.actionKey),
   ]);
+  const budgets = new Map(rows.map(row => [row.scopeKey, row]));
+  const own = budgets.get(ownScope);
+  const global = budgets.get(GLOBAL_SCOPE);
   const used = parseDecimal(own?.spentAmount ?? "0");
   const reserved = parseDecimal(own?.reservedAmount ?? "0");
   const total = allowance.monthlyPoints;
@@ -120,53 +141,13 @@ export const loadUserAiUsage = async (
         globalLimit);
 
   const monthPointsByAction = new Map(
-    (
-      await db
-        .select({
-          actionKey: core_ai_runs.actionKey,
-          points: sql<string>`coalesce(sum(${core_ai_runs.chargedPoints}), 0)`,
-        })
-        .from(core_ai_runs)
-        .where(
-          and(
-            eq(core_ai_runs.actorType, "user"),
-            eq(core_ai_runs.userId, userId),
-            gte(core_ai_runs.createdAt, month.start),
-          ),
-        )
-        .groupBy(core_ai_runs.actionKey)
-    ).map(row => [row.actionKey, formatDecimal(parseDecimal(row.points))]),
+    points.map(row => [row.actionKey, formatDecimal(parseDecimal(row.points))]),
   );
-
-  const grantedActions = userActions.flatMap(action => {
-    const policy = policies.get(action.permissionKey);
-
-    return policy?.granted ? [{ action, policy }] : [];
-  });
-  const [settingsByAction, dailyRows] = await Promise.all([
-    ledger.loadActionSettingsMany(
-      grantedActions.map(({ action }) => action.key),
-    ),
-    Promise.all(
-      grantedActions.map(
-        async ({ action }) =>
-          await readRow(
-            db,
-            userDailyScope(userId, action.permissionKey),
-            day.start,
-          ),
-      ),
-    ),
-  ]);
-  const actionUsages = grantedActions.map(({ action, policy }, index) => ({
-    action,
-    actionSettings: settingsByAction.get(action.key) ?? null,
-    daily: dailyRows[index],
-    policy,
-  }));
   const actions: AiUserActionUsage[] = [];
-  for (const { action, actionSettings, daily, policy } of actionUsages) {
+  for (const { action, policy } of grantedActions) {
+    const actionSettings = settingsByAction.get(action.key);
     if (actionSettings?.enabled === false) continue;
+    const daily = budgets.get(userDailyScope(userId, action.permissionKey));
     actions.push({
       dailyLimit:
         policy.dailyLimit ??

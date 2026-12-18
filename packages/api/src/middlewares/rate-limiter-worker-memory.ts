@@ -1,11 +1,17 @@
-import {
+import type {
   RateLimiterRes,
   RateLimiterStoreAbstract,
 } from "rate-limiter-flexible";
 
+import Result from "rate-limiter-flexible/lib/RateLimiterRes.js";
+import Store from "rate-limiter-flexible/lib/RateLimiterStoreAbstract.js";
+
 import { WindowStore } from "@/lib/cache-window";
 
 import type { ResolvedRateLimiterOptions } from "./rate-limiter-config";
+
+// Keep the published declaration on the public package types.
+const StoreBase: typeof RateLimiterStoreAbstract = Store;
 
 interface Counter {
   /** `null` never expires (a limit with `duration: 0`). */
@@ -29,7 +35,7 @@ interface UpsertResult extends Counter {
  * up to eight counters. A saturated category refuses new keys until space
  * opens up, so live limits (including duration zero) cannot be evicted.
  */
-export class RateLimiterWorkerMemory extends RateLimiterStoreAbstract {
+export class RateLimiterWorkerMemory extends StoreBase {
   constructor(
     options: ResolvedRateLimiterOptions & { keyPrefix: string },
     maxCounters?: number,
@@ -57,7 +63,7 @@ export class RateLimiterWorkerMemory extends RateLimiterStoreAbstract {
     _changedPoints: number,
     { expiresAt, isFirst, points }: UpsertResult,
   ): RateLimiterRes {
-    return new RateLimiterRes(
+    return new Result(
       Math.max(this.points - points, 0),
       expiresAt === null ? -1 : Math.max(expiresAt - Date.now(), 0),
       points,

@@ -537,3 +537,5 @@ export const CONTENT_DUPLICATE_TITLE_SUFFIX = "(Copy)";
 
 export const CONTENT_DUPLICATE_TITLE_SUFFIX_KEY =
   "core.content.duplicate.title_suffix";
+
+export const CONTENT_LIVE_MAX_UPDATE_BYTES = 2 * 1024 * 1024;

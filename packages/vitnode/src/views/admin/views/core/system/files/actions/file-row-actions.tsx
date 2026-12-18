@@ -1,18 +1,10 @@
-import type { FileInUse } from "@vitnode/api/lib/files/in-use";
-
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { manifest } from "@vitnode/api/manifest";
-import {
-  CaptionsIcon,
-  DownloadIcon,
-  LoaderCircleIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { CaptionsIcon } from "lucide-react";
 import React from "react";
-import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { FileActionButtons } from "@/components/files/file-action-buttons";
 import { FilePreview } from "@/components/files/file-preview";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
@@ -116,43 +108,6 @@ export const FileRowActions = ({
   onDelete: DeleteAdminFile;
 }) => {
   const { id, mimeType, name } = file;
-  const t = useTranslations("admin.system.files");
-  const tGlobal = useTranslations("core.global.errors");
-  const [isDownloading, setIsDownloading] = React.useState(false);
-  const [heldByRevisions, setHeldByRevisions] =
-    React.useState<FileInUse | null>(null);
-
-  const handleDownload = async () => {
-    setIsDownloading(true);
-    try {
-      const res = await fetcherClient({
-        plugin: manifest.id,
-        module: "admin/files",
-        path: "/{id}/download",
-        method: "get",
-        args: { params: { id: String(id) }, query: {} },
-        options: { credentials: "include" },
-      });
-      if (!res.ok) throw new Error(await res.text());
-
-      const blob = await res.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = objectUrl;
-      anchor.download = name;
-      document.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(objectUrl);
-    } catch {
-      toast.error(tGlobal("title"), {
-        description: t("download.error"),
-      });
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
   const isImage = mimeType?.startsWith("image/") ?? false;
 
   if (!canDownload && !canDelete && !isImage) {
@@ -163,78 +118,26 @@ export const FileRowActions = ({
     <div className="flex items-center justify-end gap-1">
       {isImage ? <EditAltAction file={file} /> : null}
 
-      {canDownload && (
-        <TooltipWithContent text={t("actions.download")}>
-          <Button
-            aria-label={t("actions.download")}
-            disabled={isDownloading}
-            onClick={handleDownload}
-            size="icon-sm"
-            variant="ghost"
-          >
-            {isDownloading ? (
-              <LoaderCircleIcon className="animate-spin" />
-            ) : (
-              <DownloadIcon />
-            )}
-          </Button>
-        </TooltipWithContent>
-      )}
-
-      {canDelete && (
-        <ConfirmActionAlertDialog
-          description={
-            heldByRevisions
-              ? t("delete.in_use.revisions.desc", {
-                  count: heldByRevisions.revisions,
-                })
-              : t("delete.desc")
+      {(canDownload || canDelete) && (
+        <FileActionButtons
+          download={
+            canDownload
+              ? async () =>
+                  fetcherClient({
+                    plugin: manifest.id,
+                    module: "admin/files",
+                    path: "/{id}/download",
+                    method: "get",
+                    args: { params: { id: String(id) }, query: {} },
+                    options: { credentials: "include" },
+                  })
+              : undefined
           }
-          icon={<Trash2Icon />}
-          onOpenChange={open => {
-            if (!open) setHeldByRevisions(null);
-          }}
-          onSubmit={async ({ onClose }) => {
-            const result = await onDelete({
-              force: heldByRevisions !== null,
-              id,
-            });
-            if (result.error) {
-              const { inUse } = result.error;
-
-              if (inUse && !inUse.content && inUse.revisions > 0) {
-                setHeldByRevisions(inUse);
-
-                return;
-              }
-
-              toast.error(tGlobal("title"), {
-                description: inUse
-                  ? t("delete.in_use.content")
-                  : tGlobal("internal_server_error"),
-              });
-
-              return;
-            }
-
-            toast.success(t("delete.success"));
-            onClose();
-          }}
-          textSubmit={
-            heldByRevisions
-              ? t("delete.in_use.revisions.confirm")
-              : t("delete.confirm")
-          }
-          title={t("delete.title")}
-        >
-          <Button
-            aria-label={t("actions.delete")}
-            size="icon-sm"
-            variant="destructive"
-          >
-            <Trash2Icon />
-          </Button>
-        </ConfirmActionAlertDialog>
+          id={id}
+          name={name}
+          namespace="admin.system.files"
+          onDelete={canDelete ? onDelete : undefined}
+        />
       )}
     </div>
   );

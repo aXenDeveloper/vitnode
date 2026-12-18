@@ -1,6 +1,6 @@
 import type { SiteNavigationIconId } from "@vitnode/api/lib/site-navigation";
 
-import { isSiteNavigationIconId } from "@vitnode/api/lib/site-navigation";
+import { isSiteNavigationIconId } from "@vitnode/api/lib/site-navigation-display";
 import {
   BellIcon,
   BookmarkIcon,

@@ -87,7 +87,7 @@ export const parseContentIdOf = <
     value,
   ) as ContentIdOf<TDefinition> | null;
 
-export const contentIdKey = (id: ContentId): string => String(id);
+export { contentIdKey } from "./id-key";
 
 export const contentIdFromKey = (
   strategy: ContentIdStrategy,

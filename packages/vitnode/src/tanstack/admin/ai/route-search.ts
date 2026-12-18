@@ -7,7 +7,6 @@ import {
 
 import type {
   AiHistoryFilters,
-  AiHistoryOrderBy,
   AiHistoryParams,
   AiOverviewSearch,
 } from "@/views/admin/views/core/ai/ai-query";
@@ -17,7 +16,8 @@ import { asSearchValue } from "@/lib/table-params";
 import {
   AI_HISTORY_ACTOR_TYPES,
   AI_HISTORY_TABLE_CONTRACT,
-} from "@/views/admin/views/core/ai/ai-query";
+  type AiHistoryOrderBy,
+} from "@/views/admin/table/contracts";
 
 import type {
   AdminTableRouteSearch,
@@ -27,6 +27,7 @@ import type {
 import {
   adminTableRouteParams,
   normalizeAdminTableSearch,
+  tableSearchParamsOf,
 } from "../table-search";
 
 export type AiOverviewRouteSearch = AiOverviewSearch & { settings?: "open" };
@@ -125,17 +126,7 @@ export const aiHistoryRouteParams = (
 
 export const aiHistorySearchParams = (
   input: UncheckedAiHistorySearch,
-): URLSearchParams => {
-  const params = new URLSearchParams();
-
-  for (const [key, value] of Object.entries(
-    normalizeAiHistoryRouteSearch(input),
-  )) {
-    params.set(key, String(value));
-  }
-
-  return params;
-};
+): URLSearchParams => tableSearchParamsOf(normalizeAiHistoryRouteSearch(input));
 
 export const aiHistorySearchFrom = (nextSearch: string): AiHistoryRouteSearch =>
   normalizeAiHistoryRouteSearch(

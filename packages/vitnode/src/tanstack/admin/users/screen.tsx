@@ -1,8 +1,6 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import React from "react";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
-
 import { AdminStaffPermissionGate } from "@/components/staff-permission/provider";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { PageTitle } from "@/components/ui/page-title";
@@ -18,6 +16,7 @@ import type { UncheckedUsersSearch, UsersRouteSearch } from "./route-search";
 
 import { RouteMessages } from "../../i18n/route-messages";
 import { useAdminIdentity } from "../identity";
+import { useTableNavigation } from "../table-navigation";
 import {
   adminUsersQuery,
   invalidateAdminUsers,
@@ -44,17 +43,11 @@ export const AdminUsersRouteContent = ({
   const queryClient = useQueryClient();
   const identity = useAdminIdentity();
 
-  const navigation = React.useMemo<DataTableNavigation>(
-    () => ({
-      navigate: async nextSearch => {
-        await navigate({
-          resetScroll: false,
-          search: usersSearchFrom(nextSearch),
-        });
-      },
-      searchParams: usersSearchParams(search),
-    }),
-    [navigate, search],
+  const navigation = useTableNavigation(
+    search,
+    navigate,
+    usersSearchParams,
+    usersSearchFrom,
   );
 
   const onCreate = React.useCallback<

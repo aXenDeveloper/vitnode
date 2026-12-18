@@ -46,12 +46,14 @@ const SAFE_EXTERNAL_SCHEMES: ReadonlySet<string> = new Set([
  * Control characters and spaces removed, because they hide a scheme:
  * `java\nscript:` and `\u0000javascript:` are both followed by a browser.
  *
- * Written as a code-point filter rather than a regular expression: a character
+ * Printable ASCII without spaces needs no copy. Otherwise filter code points: a character
  * class containing a literal NUL is what `no-control-regex` exists to catch,
  * and the intent - "drop anything at or below a space" - reads better this way.
  */
 const withoutControlCharacters = (value: string): string =>
-  [...value].filter(char => (char.codePointAt(0) ?? 0) > 0x20).join("");
+  /^[!-~]*$/.test(value)
+    ? value
+    : [...value].filter(char => (char.codePointAt(0) ?? 0) > 0x20).join("");
 
 export type SearchFeedHrefKind = "external" | "internal" | "unsafe";
 

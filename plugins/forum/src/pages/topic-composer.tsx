@@ -1,6 +1,7 @@
 import type { ItemAutoFormComponentProps } from "@vitnode/core/components/form/auto-form";
 
 import { useSelector } from "@tanstack/react-form";
+import { AutoFormEditor } from "@vitnode/core/components/form/fields/editor";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
@@ -25,6 +26,7 @@ import {
 import { isRichTextEmpty, type RichTextDocument } from "@vitnode/core/content";
 import { cn } from "cn";
 import { EyeIcon, ListChecksIcon } from "lucide-react";
+import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { Forum } from "./forum-data";
@@ -57,6 +59,34 @@ export const isTitleReady = (title = "") => {
 
 export const isBodyReady = (body: RichTextDocument | undefined) =>
   !!body && !isRichTextEmpty(body);
+
+export const submitTopicShortcut = (
+  event: React.KeyboardEvent<HTMLFormElement>,
+) => {
+  // The editor handles Mod+Enter itself and marks the key handled.
+  if (
+    !event.defaultPrevented &&
+    (event.metaKey || event.ctrlKey) &&
+    event.key === "Enter"
+  ) {
+    event.preventDefault();
+    event.currentTarget.requestSubmit();
+  }
+};
+
+export const BodyField = (props: ItemAutoFormComponentProps) => {
+  const t = useTranslations("@vitnode/forum.topics.form.body");
+  return (
+    <AutoFormEditor
+      {...props}
+      className="[&_.tiptap]:min-h-72"
+      description={t("desc")}
+      disableScroll
+      format="json"
+      label={t("label")}
+    />
+  );
+};
 
 /** The title as one large line with a character count. */
 export const TitleField = ({
@@ -179,7 +209,10 @@ export const PreviewDialog = ({
   const t = useTranslations("@vitnode/forum.topics.new.preview");
   const { body, forum, title } = useDraft();
   const selectedId = forumId === undefined ? forum : String(forumId);
-  const selected = forums.find(item => String(item.id) === selectedId);
+  const selected = React.useMemo(
+    () => forums.find(item => String(item.id) === selectedId),
+    [forums, selectedId],
+  );
   const shownTitle = title?.trim() ?? "";
 
   return (

@@ -1,6 +1,6 @@
 export const negotiateLocale = (
   header: null | string | undefined,
-  locales: string[],
+  locales: readonly string[],
 ): string | undefined => {
   if (!header || locales.length === 0) return undefined;
 

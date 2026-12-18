@@ -2,7 +2,6 @@ import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
   RawAdminTableParams,
@@ -16,6 +15,12 @@ import {
   AdminRequestError,
   describeAdminParams,
 } from "@/views/admin/admin-request";
+import {
+  ADMIN_USERS_TABLE_CONTRACT,
+  type AdminUsersOrderBy,
+  normalizeAdminDeletionFilter,
+  normalizeAdminRoleFilter,
+} from "@/views/admin/table/contracts";
 import { normalizeAdminTableParams } from "@/views/admin/table/params";
 import {
   ADMIN_USERS_SCREEN,
@@ -23,22 +28,20 @@ import {
   adminScopedQueryRoot,
 } from "@/views/admin/views/core/shared/admin-scope";
 
-/** The columns `listUsersAdminRoute` sorts by. Anything else is a `400`. */
-export const ADMIN_USERS_ORDER_BY = ["createdAt", "name"] as const;
-export type AdminUsersOrderBy = (typeof ADMIN_USERS_ORDER_BY)[number];
+export {
+  ADMIN_USER_DELETION_FILTERS,
+  ADMIN_USERS_ORDER_BY,
+  ADMIN_USERS_TABLE_CONTRACT,
+  type AdminUsersOrderBy,
+  normalizeAdminDeletionFilter,
+  normalizeAdminRoleFilter,
+} from "@/views/admin/table/contracts";
 
 /** What the table shows when the URL asks for no particular order. */
 export const ADMIN_USERS_DEFAULT_ORDER = {
   column: "createdAt",
   order: "desc",
 } as const;
-
-/** Sortable by two columns, searchable, and - uniquely - filtered by role. */
-export const ADMIN_USERS_TABLE_CONTRACT: AdminTableContract<AdminUsersOrderBy> =
-  {
-    orderBy: ADMIN_USERS_ORDER_BY,
-    search: true,
-  };
 
 export interface AdminUsersParams extends AdminTableParams<AdminUsersOrderBy> {
   /** `pending`, `failed` or both, comma-separated. */
@@ -49,44 +52,6 @@ export interface AdminUsersParams extends AdminTableParams<AdminUsersOrderBy> {
 export type RawAdminUsersParams = RawAdminTableParams & {
   deletion?: null | string | string[] | undefined;
   roleId?: null | string | string[] | undefined;
-};
-
-export const ADMIN_USER_DELETION_FILTERS = ["pending", "failed"] as const;
-
-/** The first value for a key, since only one can reach the API. */
-const readOne = (value: null | string | string[] | undefined): string => {
-  if (Array.isArray(value)) return value[0] ?? "";
-
-  return value ?? "";
-};
-
-export const normalizeAdminRoleFilter = (
-  value: null | string | string[] | undefined,
-): string | undefined => {
-  const ids = [
-    ...new Set(
-      readOne(value)
-        .split(",")
-        .map(part => part.trim())
-        .filter(part => /^[1-9]\d*$/.test(part)),
-    ),
-  ].sort((a, b) => Number(a) - Number(b));
-
-  return ids.length > 0 ? ids.join(",") : undefined;
-};
-
-/** Keeps the known deletion states, deduplicated and in a stable order. */
-export const normalizeAdminDeletionFilter = (
-  value: null | string | string[] | undefined,
-): string | undefined => {
-  const picked = new Set(
-    (Array.isArray(value) ? value.join(",") : (value ?? ""))
-      .split(",")
-      .map(part => part.trim()),
-  );
-  const states = ADMIN_USER_DELETION_FILTERS.filter(state => picked.has(state));
-
-  return states.length > 0 ? states.join(",") : undefined;
 };
 
 export const normalizeAdminUsersParams = (

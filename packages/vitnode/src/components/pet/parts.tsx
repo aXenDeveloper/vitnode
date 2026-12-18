@@ -337,3 +337,17 @@ export const Tabby = ({
     {over}
   </>
 );
+
+export const Oops = () => (
+  <Tabby
+    ears={<DroopyEars />}
+    eyes={<OpenEyes wide />}
+    mouth={<ZigzagMouth />}
+    over={
+      <g transform="translate(352 112) scale(1.5)">
+        <path className="vn-pet-drip" d={DROP_PATH} fill={SKY} />
+      </g>
+    }
+    tail={<Tail rest={58} />}
+  />
+);

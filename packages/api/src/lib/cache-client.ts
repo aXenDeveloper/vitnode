@@ -1,6 +1,6 @@
-import { createClient } from "redis";
-
 import type { CacheClient, CacheConfig } from "./cache";
+
+import { createClient } from "./redis-factory";
 
 /**
  * Creates the Redis client the cache, rate limiter and WebSocket pub/sub share,

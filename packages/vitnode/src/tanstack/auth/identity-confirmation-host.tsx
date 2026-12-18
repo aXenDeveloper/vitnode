@@ -1,9 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 
+import type {
+  DialogContent,
+  DialogSurface,
+} from "@/components/ui/dialog-surface";
 import type { IdentityConfirmationContent } from "@/views/auth/identity-confirmation/identity-confirmation-content";
 
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   type IdentityConfirmationOutcome,
   type IdentityConfirmationRequest,
@@ -18,6 +21,8 @@ const NAMESPACES = [GLOBAL_NAMESPACE, "core.auth.confirm_identity"];
 
 interface Prompt extends IdentityConfirmationRequest {
   Content: typeof IdentityConfirmationContent;
+  DialogContent: typeof DialogContent;
+  DialogSurface: typeof DialogSurface;
   /** Distinguishes two prompts, so the second one starts empty. */
   id: number;
 }
@@ -56,16 +61,21 @@ export const IdentityConfirmationHost = () => {
   }, []);
 
   React.useEffect(() => {
+    let active = true;
     const unregister = registerIdentityConfirmationHost(async request => {
-      // Both are ready before the dialog opens, so it never opens empty, and a
+      // Prepare the surface, controls and labels together before opening. A
       // failed download rejects here instead of breaking the page.
-      const [{ IdentityConfirmationContent: Content }] = await Promise.all([
-        import("@/views/auth/identity-confirmation/identity-confirmation-content"),
-        queryClient.query({
-          ...intlQueryOptions({ locale, namespaces: NAMESPACES }),
-          staleTime: "static",
-        }),
-      ]);
+      const [{ IdentityConfirmationContent: Content }, surface] =
+        await Promise.all([
+          import("@/views/auth/identity-confirmation/identity-confirmation-content"),
+          import("@/components/ui/dialog-surface"),
+          queryClient.query({
+            ...intlQueryOptions({ locale, namespaces: NAMESPACES }),
+            staleTime: "static",
+          }),
+        ]);
+
+      if (!active) return "unavailable";
 
       return await new Promise<IdentityConfirmationOutcome>(resolve => {
         settleRef.current = resolve;
@@ -73,6 +83,8 @@ export const IdentityConfirmationHost = () => {
         setPrompt(current => ({
           ...request,
           Content,
+          DialogContent: surface.DialogContent,
+          DialogSurface: surface.DialogSurface,
           id: (current?.id ?? 0) + 1,
         }));
         setIsOpen(true);
@@ -80,6 +92,7 @@ export const IdentityConfirmationHost = () => {
     });
 
     return () => {
+      active = false;
       unregister();
       close("unavailable");
     };
@@ -103,27 +116,27 @@ export const IdentityConfirmationHost = () => {
     };
   }, [close, isOpen]);
 
+  if (!prompt) return null;
+
   return (
-    <Dialog
+    <prompt.DialogSurface
       onOpenChange={open => {
         if (!open) close("cancelled");
       }}
       open={isOpen}
     >
-      <DialogContent finalFocus={false} framed>
-        {prompt ? (
-          <RouteMessages namespaces={NAMESPACES}>
-            <prompt.Content
-              key={prompt.id}
-              methods={prompt.methods}
-              onConfirmed={() => {
-                close("confirmed");
-              }}
-              session={prompt.session}
-            />
-          </RouteMessages>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+      <prompt.DialogContent finalFocus={false} framed>
+        <RouteMessages namespaces={NAMESPACES}>
+          <prompt.Content
+            key={prompt.id}
+            methods={prompt.methods}
+            onConfirmed={() => {
+              close("confirmed");
+            }}
+            session={prompt.session}
+          />
+        </RouteMessages>
+      </prompt.DialogContent>
+    </prompt.DialogSurface>
   );
 };

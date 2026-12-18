@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countFormatter,
   digitFaceOffset,
   formattedPlaces,
   numberPlaces,
@@ -115,4 +116,31 @@ describe("formattedPlaces", () => {
       formattedPlaces(new Intl.NumberFormat("ar-EG"), 42).segments,
     ).toEqual([{ key: "value", kind: "text", text: "٤٢" }]);
   });
+});
+
+it("preserves locale and precision when switching between compact and full counts", () => {
+  for (const locale of ["en-US", "pl-PL", "ar-EG", "en-US"]) {
+    expect(countFormatter(locale, false).format(1500)).toBe(
+      new Intl.NumberFormat(locale).format(1500),
+    );
+    const compact = new Intl.NumberFormat(locale, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+    expect(countFormatter(locale, true).format(1520)).toBe(
+      compact.format(1520),
+    );
+  }
+});
+
+it("isolates custom precision and signs from the default count formats", () => {
+  const options = {
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  } as const;
+  expect(countFormatter("en", true).format(1520)).toBe("1.5K");
+  expect(countFormatter("en", true, options).format(1520)).toBe("+1.52K");
+  expect(countFormatter("en", false, options).format(1520)).toBe("+1,520");
+  expect(countFormatter("en", true).format(1520)).toBe("1.5K");
+  expect(countFormatter("en", false).format(1520)).toBe("1,520");
 });

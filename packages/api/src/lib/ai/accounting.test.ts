@@ -17,7 +17,7 @@ import {
 } from "./decimal";
 import { usdToPoints } from "./ledger";
 import { periodContaining } from "./periods";
-import { resolvePolicy } from "./postgres-ledger";
+import { resolvePolicy, summarizeCosts } from "./postgres-ledger";
 import { assertAiModelPricing, maxCallCost, priceUsage } from "./pricing";
 import {
   defaultProviderAdapter,
@@ -306,6 +306,29 @@ describe("calendar periods", () => {
     );
 
     expect(period.start.toISOString()).toBe("2026-10-01T00:00:00.000Z");
+  });
+});
+
+describe("AI cost totals", () => {
+  it("preserves known charges when any attempt has unknown cost", () => {
+    const attempts = [
+      { costSource: "provider", costUsd: "0.001" },
+      { costSource: "pricing", costUsd: "0.000000000001" },
+    ] as const;
+    const knownUsd = usd("0.001000000001");
+    expect(summarizeCosts([...attempts])).toEqual({
+      costUsd: knownUsd,
+      knownUsd,
+      source: "mixed",
+    });
+    expect(
+      summarizeCosts([{ costSource: "unknown", costUsd: null }, ...attempts]),
+    ).toEqual({ costUsd: null, knownUsd, source: "unknown" });
+    expect(summarizeCosts([])).toEqual({
+      costUsd: 0n,
+      knownUsd: 0n,
+      source: "pricing",
+    });
   });
 });
 

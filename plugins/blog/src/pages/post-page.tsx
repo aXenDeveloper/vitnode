@@ -17,6 +17,7 @@ import {
   loadAutoTranslateSnapshot,
   useAutoTranslation,
 } from "@vitnode/core/tanstack/auto-translate";
+import { contentCommentRecords } from "@vitnode/core/tanstack/comments";
 import {
   ContentAccessRequired,
   contentDeliveryPage,
@@ -39,7 +40,7 @@ import { ArrowLeftIcon, Share2Icon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
-import { blogPostContentType } from "@/content/post";
+import { blogPostRef } from "@/content/refs";
 import {
   BLOG_ARTICLE_ZONE_IDS,
   blogArticlePage,
@@ -52,6 +53,7 @@ import { BLOG_HREF } from "./blog-list";
 import { blogPostHref } from "./blog-post-href";
 import { blogCategoriesQueryOptions } from "./blog-queries";
 import { BlogArticle } from "./post-article";
+import { postCategories } from "./post-categories";
 import { PostComments } from "./post-comments";
 import {
   postCommentAutoTranslateItem,
@@ -88,33 +90,26 @@ const loadBlogPost = async (
     : await loadAutoTranslateSnapshot(queryClient, {
         items: () => [
           autoTranslateItem(
-            blogPostContentType.id,
+            blogPostRef.id,
             page.item.id,
             { content: page.item.content },
             { recordLocale: page.item.locale },
           ),
-          ...(comments?.pages ?? []).flatMap(commentPage =>
-            commentPage.items.flatMap(node =>
-              node.record ? [postCommentAutoTranslateItem(node.record)] : [],
-            ),
+          ...contentCommentRecords(comments?.pages).map(
+            postCommentAutoTranslateItem,
           ),
         ],
         locale: request.locale,
       });
-  // Only the article's own categories count, all of them: commenting needs
-  // every one to allow it. A category missing from the list is one the reader
-  // may not see, and then the article would not have loaded at all.
-  const canComment = page.item.categoryId.every(
-    id =>
-      categories.items.find(category => category.id === id)?.access
-        .canComment === true,
-  );
-
+  // Keep the full resolution in the query cache. Only the computed head and
+  // the article controls' metadata need to cross the SSR boundary.
+  const { hidden, itemId, locale, requestedLocale } = page.metadata;
   return {
-    ...page,
     accessRequired: false as const,
-    canComment,
-    categories: categories.items,
+    head: contentDeliveryPageHead(page.metadata, { title: page.item.title }),
+    item: page.item,
+    metadata: { hidden, itemId, locale, requestedLocale },
+    ...postCategories(page.item.categoryId, categories.items),
     translations,
   };
 };
@@ -136,9 +131,7 @@ export const route = defineRoute({
           robots: "noindex, nofollow",
           title: t("@vitnode/blog.post.access_required"),
         }
-      : contentDeliveryPageHead(loaderData?.metadata, {
-          title: loaderData?.item.title,
-        }),
+      : (loaderData?.head ?? {}),
 });
 
 const BlogPostAccessRequired = () => {
@@ -173,7 +166,7 @@ const BlogPostPage = ({ loaderData }: PluginRoutePageProps<BlogPostPageData>) =>
 /** Follow the article: hear about new comments on it, in any of its languages. */
 const BlogPostFollowButton = ({ postId }: { postId: number }) => (
   <ContentFollowButton
-    contentTypeId={blogPostContentType.id}
+    contentTypeId={blogPostRef.id}
     followers={async ({ cursor }) =>
       await fetcher({
         plugin: manifest.id,
@@ -222,7 +215,7 @@ const BlogPostArticle = ({
   const t = useTranslations("@vitnode/blog.post");
   const readerLocale = useLocale();
   const { elementRef, ...translation } = useAutoTranslation({
-    contentTypeId: blogPostContentType.id,
+    contentTypeId: blogPostRef.id,
     fields: { content: item.content },
     id: item.id,
     recordLocale: item.locale,
@@ -250,7 +243,7 @@ const BlogPostArticle = ({
 
   // Counts the view and ranks the article in search, in one request.
   const viewCount = useContentView({
-    contentTypeId: blogPostContentType.id,
+    contentTypeId: blogPostRef.id,
     id: metadata.hidden ? null : metadata.itemId,
   });
 
@@ -263,11 +256,7 @@ const BlogPostArticle = ({
         !metadata.hidden && metadata.itemId !== null ? (
           <>
             <ReactionBar
-              target={contentTarget(
-                manifest.id,
-                blogPostContentType,
-                metadata.itemId,
-              )}
+              target={contentTarget(manifest.id, blogPostRef, metadata.itemId)}
             />
             <div className="ms-auto flex flex-wrap items-center justify-end gap-1">
               {typeof metadata.itemId === "number" ? (
@@ -308,7 +297,7 @@ const BlogPostArticle = ({
                 requestedLocale={metadata.requestedLocale}
                 target={contentTarget(
                   manifest.id,
-                  blogPostContentType,
+                  blogPostRef,
                   metadata.itemId,
                 )}
                 typeLabel={t("report_type")}

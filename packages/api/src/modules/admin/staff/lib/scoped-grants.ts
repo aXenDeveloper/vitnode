@@ -4,13 +4,16 @@ import { HTTPException } from "hono/http-exception";
 
 import type {
   PermissionsStaffArgs,
-  PermissionStaffCatalogEntry,
   PermissionStaffType,
 } from "@/lib/permission-staff";
 
 import { findModerationScope } from "@/lib/moderation/registry";
 import { isModerationResourceId } from "@/lib/moderation/scopes";
-import { staffPermissionKey, staffScopeCovers } from "@/lib/staff-permission";
+import {
+  staffPermissionIndex,
+  staffPermissionKey,
+  staffScopeCovers,
+} from "@/lib/staff-permission";
 
 export type StaffGrantIssue =
   | { dependency: string; key: string; type: "dependency_scope" }
@@ -36,43 +39,6 @@ export class StaffGrantValidationError extends HTTPException {
   readonly issues: StaffGrantIssue[];
 }
 
-interface CatalogEntry {
-  dependsOn: string[];
-  scope?: string;
-}
-
-const catalogIndex = (
-  catalog: readonly PermissionStaffCatalogEntry[],
-  type: PermissionStaffType,
-) => {
-  const index = new Map<string, CatalogEntry>();
-  for (const plugin of catalog) {
-    for (const [module, entries] of Object.entries(plugin[type])) {
-      for (const entry of entries) {
-        index.set(
-          staffPermissionKey({
-            module,
-            permission: entry.permission,
-            plugin: plugin.pluginId,
-          }),
-          {
-            dependsOn: entry.dependsOn.map(dependency =>
-              staffPermissionKey({
-                module,
-                permission: dependency,
-                plugin: plugin.pluginId,
-              }),
-            ),
-            scope: entry.scope,
-          },
-        );
-      }
-    }
-  }
-
-  return index;
-};
-
 export const sanitizeStaffGrants = async (
   c: Context,
   {
@@ -80,7 +46,7 @@ export const sanitizeStaffGrants = async (
     type,
   }: { permissions: PermissionsStaffArgs[]; type: PermissionStaffType },
 ): Promise<PermissionsStaffArgs[]> => {
-  const index = catalogIndex(c.get("core").permissionStaff, type);
+  const index = staffPermissionIndex(c.get("core").permissionStaff, type);
   const registry = c.get("core").moderation;
   const issues: StaffGrantIssue[] = [];
 
@@ -160,12 +126,21 @@ export const sanitizeStaffGrants = async (
     }
   }
 
+  const dependencies = new Map<string, string[]>();
+  for (const [key, grant] of granted) {
+    dependencies.set(
+      key,
+      (index.get(key)?.dependsOn ?? []).map(permission =>
+        staffPermissionKey({ ...grant, permission }),
+      ),
+    );
+  }
+
   let changed = true;
   while (changed) {
     changed = false;
-    for (const key of [...granted.keys()]) {
-      const dependencies = index.get(key)?.dependsOn ?? [];
-      if (dependencies.some(dependency => !granted.has(dependency))) {
+    for (const key of granted.keys()) {
+      if (dependencies.get(key)?.some(dependency => !granted.has(dependency))) {
         granted.delete(key);
         changed = true;
       }
@@ -173,7 +148,7 @@ export const sanitizeStaffGrants = async (
   }
 
   for (const [key, grant] of granted) {
-    for (const dependency of index.get(key)?.dependsOn ?? []) {
+    for (const dependency of dependencies.get(key) ?? []) {
       const held = granted.get(dependency);
       if (held && !staffScopeCovers(held.scope, grant.scope)) {
         issues.push({ dependency, key, type: "dependency_scope" });

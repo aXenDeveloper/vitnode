@@ -375,12 +375,16 @@ export const SearchFeedList = ({
   }, [hasNextPage, isFetching, isError, isFetchingNextPage, fetchNextPage]);
 
   const entries = React.useMemo<SearchTimelineEntry[]>(
-    () => data?.pages.flatMap(page => [...page.edges]) ?? [],
+    () => data?.pages.flatMap(page => page.edges) ?? [],
     [data],
   );
-  const items = entries.filter(
-    (entry): entry is SearchResultItem => !isSearchTimelineReaction(entry),
-  );
+  const items =
+    variant === "timeline"
+      ? undefined
+      : entries.filter(
+          (entry): entry is SearchResultItem =>
+            !isSearchTimelineReaction(entry),
+        );
 
   if (isLoading) {
     return variant === "timeline" ? (
@@ -421,7 +425,7 @@ export const SearchFeedList = ({
     );
   }
 
-  if ((variant === "timeline" ? entries : items).length === 0) {
+  if (!(items ?? entries).length) {
     return (
       <p className="text-muted-foreground py-10 text-center">{t("empty")}</p>
     );
@@ -445,7 +449,7 @@ export const SearchFeedList = ({
     </>
   );
 
-  if (variant === "timeline") {
+  if (!items) {
     return (
       <SearchHighlightContext value={pattern}>
         <div className="flex flex-col gap-6">

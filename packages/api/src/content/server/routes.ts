@@ -44,12 +44,10 @@ import {
   zodContentUnprocessable,
 } from "../conflicts";
 import {
-  CONTENT_ACTOR_TYPES,
   CONTENT_FILE_CODES,
   CONTENT_LOCALE_MAX_LENGTH,
   CONTENT_OPTIONS_LIMIT,
   CONTENT_PERMISSIONS,
-  CONTENT_REVISION_OPERATIONS,
   CONTENT_SCHEDULE_ACTIONS,
   CONTENT_SCHEDULE_STATUSES,
 } from "../const";
@@ -114,7 +112,12 @@ import {
 import { resolveContentPreviewTarget } from "./preview-target";
 import { createContentPreviewToken } from "./preview-token";
 import { publicationMethods } from "./publication";
-import { CONTENT_REVISIONS_MAX_PAGE_SIZE } from "./revisions-model";
+import {
+  revisionDetailSchema,
+  revisionIdentifier,
+  revisionPage,
+  revisionQuery,
+} from "./revision-params";
 import {
   contentIdentifier,
   jsonBody,
@@ -144,6 +147,88 @@ const zodOptionsOf = (value: z.ZodType) =>
 
 const zodOptions = zodOptionsOf(z.number());
 const zodOptionsAnyId = zodOptionsOf(z.union([z.number(), z.string()]));
+
+// These contracts are independent of the content type. Keep model-specific
+// IDs, fields and permissions in buildContentRoutes.
+const versionSchema = z.number().int().positive();
+const versionEnvelope = z.strictObject({ expectedVersion: versionSchema });
+const visibilityBody = z.strictObject({
+  expectedVersion: versionSchema.optional(),
+});
+const fieldParams = z.object({ field: z.string() });
+const zodFileRejection = z.object({ code: z.string(), message: z.string() });
+
+const scheduleAction = z.enum(CONTENT_SCHEDULE_ACTIONS);
+const scheduleBody = z.strictObject({
+  action: scheduleAction,
+  scheduledFor: z.iso.datetime(),
+});
+const scheduleTime = z.union([z.date(), z.string()]);
+const zodSchedule = z.object({
+  action: scheduleAction,
+  actorName: z.string().nullable(),
+  completedAt: scheduleTime.nullable(),
+  createdAt: scheduleTime,
+  createdBy: z.number().nullable(),
+  /** Set when the transition committed but its announcements have not. */
+  effectsError: z.string().nullable(),
+  id: z.number(),
+  lastError: z.string().nullable(),
+  scheduledFor: scheduleTime,
+  status: z.enum(CONTENT_SCHEDULE_STATUSES),
+});
+
+const schedulePage = z.object({
+  edges: z.array(zodSchedule),
+  /**
+   * Whether an in-process scheduler is actually running.
+   *
+   * Carried on this route rather than read from the debug endpoint,
+   * which needs a different permission the editor may not have. It is
+   * not sensitive - it says whether background jobs run - and without
+   * it the dialog would happily accept schedules that never fire.
+   */
+  hasCronAdapter: z.boolean(),
+});
+
+const scheduleResult = z.object({
+  generation: z.number(),
+  id: z.number(),
+  scheduledFor: scheduleTime,
+});
+
+const deliveryState = z.object({
+  /** `null` while the record has no public URL - a draft, say. */
+  canonicalPath: z.string().nullable(),
+  /**
+   * Every address it has ever answered to, current one first.
+   *
+   * The storage columns behind it - `languageId`,
+   * `pluginId`, the row id - are deliberately absent: they are details of
+   * `core_content_slug_history` rather than part of this contract.
+   */
+  history: z.array(
+    z.object({
+      createdAt: z.date(),
+      path: z.string(),
+      retiredAt: z.date().nullable(),
+      slug: z.string(),
+    }),
+  ),
+  /** Whether the record is publicly reachable in this language now. */
+  isPublic: z.boolean(),
+  locale: z.string().nullable(),
+});
+
+const previewLink = z.object({
+  expiresAt: z.date(),
+  /** `0` when the record predates its content type opting in. */
+  revisionId: z.number(),
+  token: z.string(),
+  /** Absolute: the web page when one is configured, else the API. */
+  url: z.url(),
+  version: z.number(),
+});
 
 const referenceStrategy = (
   definition: AnyContentTypeDefinition,
@@ -539,11 +624,7 @@ export const buildContentRoutes = <
     const rows = await translations.findManyRowsForItems(
       data.edges.map(row => row.id as ContentIdOf<TDefinition>),
     );
-    const byItem = new Map<string, (typeof rows)[number][]>();
-    for (const row of rows) {
-      const itemKey = contentIdKey(row.itemId);
-      byItem.set(itemKey, [...(byItem.get(itemKey) ?? []), row]);
-    }
+    const byItem = Map.groupBy(rows, row => contentIdKey(row.itemId));
 
     return {
       ...data,
@@ -599,7 +680,7 @@ export const buildContentRoutes = <
       path: "/options/{field}",
       description: `Picker options for a ${name} relation`,
       request: {
-        params: z.object({ field: z.string() }),
+        params: fieldParams,
         query: z.object({
           /**
            * Label these identifiers instead of searching - a comma-separated
@@ -685,11 +766,6 @@ export const buildContentRoutes = <
     file: z.instanceof(File).openapi({ format: "binary", type: "string" }),
   });
 
-  const zodFileRejection = z.object({
-    code: z.string(),
-    message: z.string(),
-  });
-
   const upload = buildRoute({
     pluginId,
     adminStaffPermission: staffPermission(CONTENT_PERMISSIONS.view),
@@ -698,7 +774,7 @@ export const buildContentRoutes = <
       path: "/uploads/{field}",
       description: `Upload a file for one ${name} file field`,
       request: {
-        params: z.object({ field: z.string() }),
+        params: fieldParams,
         body: {
           required: true,
           content: { "multipart/form-data": { schema: uploadForm } },
@@ -973,12 +1049,13 @@ export const buildContentRoutes = <
       : {}),
   });
 
+  const duplicateId = contentIdSchema(definition.idStrategy);
   const duplicateResponse = z.object({
-    id: contentIdSchema(definition.idStrategy),
+    id: duplicateId,
     locales: z.array(z.string()),
     row: schemas.selectObject,
     skippedLocales: z.array(z.string()),
-    sourceId: contentIdSchema(definition.idStrategy),
+    sourceId: duplicateId,
   });
 
   const duplicate = buildRoute({
@@ -1315,10 +1392,6 @@ export const buildContentRoutes = <
       },
     });
 
-  const visibilityBody = z.strictObject({
-    expectedVersion: z.number().int().positive().optional(),
-  });
-
   const visibilityRoute = (action: ContentVisibilityAction) =>
     buildRoute({
       pluginId,
@@ -1464,54 +1537,9 @@ export const buildContentRoutes = <
       },
     });
 
-  const zodRevisionMeta = z.object({
-    actorName: z.string().nullable(),
-    actorRoleColor: z.string().nullable(),
-    actorRolePrefix: z.string().nullable(),
-    actorType: z.enum(CONTENT_ACTOR_TYPES),
-    actorUserId: z.number().nullable(),
-    changedFields: z.array(z.string()),
-    createdAt: z.union([z.date(), z.string()]),
-    id: z.number(),
-    operation: z.enum(CONTENT_REVISION_OPERATIONS),
-    restoredFromRevisionId: z.number().nullable(),
-    version: z.number(),
-  });
-
-  // `.loose()`: a snapshot is data this content type wrote, and its shape moves
-  // with the content type. Describing it as a closed object would make every
-  // field rename a breaking response schema.
-  const zodRevisionDetail = zodRevisionMeta.extend({
-    snapshot: z.object({}).loose(),
-  });
-
   const revisionParams = z.object({
     id: schemas.params.shape.id,
     revisionId: z.coerce.number(),
-  });
-
-  const revisionIdentifier = (c: Context): number => {
-    const value = Number(c.req.param("revisionId"));
-    if (!Number.isInteger(value) || value <= 0) {
-      throw new HTTPException(400, { message: "Invalid revision identifier." });
-    }
-
-    return value;
-  };
-
-  /**
-   * The history cursor is a **version**, so both bounds are real constraints:
-   * versions start at 1, and a page larger than the cap would let one request
-   * pull an entire record's history.
-   */
-  const revisionQuery = z.object({
-    cursor: z.coerce.number().int().positive().optional(),
-    first: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(CONTENT_REVISIONS_MAX_PAGE_SIZE)
-      .optional(),
   });
 
   const revisionList = buildRoute({
@@ -1523,17 +1551,7 @@ export const buildContentRoutes = <
       description: `History of one ${name}`,
       request: { params: schemas.params, query: revisionQuery },
       responses: {
-        200: jsonResponse(
-          z.object({
-            edges: z.array(zodRevisionMeta),
-            pageInfo: z.object({
-              /** The last version on this page. Pass it back as `cursor`. */
-              endCursor: z.number().nullable(),
-              hasNextPage: z.boolean(),
-            }),
-          }),
-          "Revisions, newest first",
-        ),
+        200: jsonResponse(revisionPage, "Revisions, newest first"),
         400: { description: "Invalid query parameters" },
       },
     },
@@ -1567,7 +1585,7 @@ export const buildContentRoutes = <
       description: `One revision of a ${name}, with its snapshot`,
       request: { params: revisionParams },
       responses: {
-        200: jsonResponse(zodRevisionDetail, "Revision found"),
+        200: jsonResponse(revisionDetailSchema, "Revision found"),
         400: invalidIdentifier,
         404: { description: "Revision not found" },
       },
@@ -1598,13 +1616,11 @@ export const buildContentRoutes = <
         description: `Restore a ${name} to an earlier revision`,
         request: {
           params: revisionParams,
-          body: jsonBody(
-            z.strictObject({ expectedVersion: z.number().int().positive() }),
-          ),
+          body: jsonBody(versionEnvelope),
         },
         responses: {
           200: jsonResponse(
-            z.object({ changed: z.boolean(), row: schemas.selectObject }),
+            publicationResponse,
             `${name} restored, or already at those values`,
           ),
           400: invalidIdentifier,
@@ -1619,10 +1635,7 @@ export const buildContentRoutes = <
       handler: async c => {
         const id = contentIdentifier(c, definition);
         const revisionId = revisionIdentifier(c);
-        const { expectedVersion } = await readJson(
-          c,
-          z.strictObject({ expectedVersion: z.number().int().positive() }),
-        );
+        const { expectedVersion } = await readJson(c, versionEnvelope);
 
         const result = await withHttpErrors(
           "update",
@@ -1677,31 +1690,7 @@ export const buildContentRoutes = <
         }),
       },
       responses: {
-        200: jsonResponse(
-          z.object({
-            /** `null` while the record has no public URL - a draft, say. */
-            canonicalPath: z.string().nullable(),
-            /**
-             * Every address it has ever answered to, current one first.
-             *
-             * The storage columns behind it - `languageId`,
-             * `pluginId`, the row id - are deliberately absent: they are details of
-             * `core_content_slug_history` rather than part of this contract.
-             */
-            history: z.array(
-              z.object({
-                createdAt: z.date(),
-                path: z.string(),
-                retiredAt: z.date().nullable(),
-                slug: z.string(),
-              }),
-            ),
-            /** Whether the record is publicly reachable in this language now. */
-            isPublic: z.boolean(),
-            locale: z.string().nullable(),
-          }),
-          `Delivery state of one ${name}`,
-        ),
+        200: jsonResponse(deliveryState, `Delivery state of one ${name}`),
         400: invalidIdentifier,
         404: { description: `${name} not found` },
       },
@@ -1797,18 +1786,7 @@ export const buildContentRoutes = <
       description: `Create a preview link for one ${name}`,
       request: { params: schemas.params },
       responses: {
-        200: jsonResponse(
-          z.object({
-            expiresAt: z.date(),
-            /** `0` when the record predates its content type opting in. */
-            revisionId: z.number(),
-            token: z.string(),
-            /** Absolute: the web page when one is configured, else the API. */
-            url: z.url(),
-            version: z.number(),
-          }),
-          "Preview link created",
-        ),
+        200: jsonResponse(previewLink, "Preview link created"),
         400: invalidIdentifier,
         404: { description: `${name} not found` },
         503: {
@@ -1879,20 +1857,6 @@ export const buildContentRoutes = <
     },
   });
 
-  const zodSchedule = z.object({
-    action: z.enum(CONTENT_SCHEDULE_ACTIONS),
-    actorName: z.string().nullable(),
-    completedAt: z.union([z.date(), z.string()]).nullable(),
-    createdAt: z.union([z.date(), z.string()]),
-    createdBy: z.number().nullable(),
-    /** Set when the transition committed but its announcements have not. */
-    effectsError: z.string().nullable(),
-    id: z.number(),
-    lastError: z.string().nullable(),
-    scheduledFor: z.union([z.date(), z.string()]),
-    status: z.enum(CONTENT_SCHEDULE_STATUSES),
-  });
-
   /** The schedules model, for a route that only exists when there is one. */
   const schedulesModel = (c: Context) => {
     const schedules = editorialService(c).schedules;
@@ -1915,18 +1879,7 @@ export const buildContentRoutes = <
       request: { params: schemas.params },
       responses: {
         200: jsonResponse(
-          z.object({
-            edges: z.array(zodSchedule),
-            /**
-             * Whether an in-process scheduler is actually running.
-             *
-             * Carried on this route rather than read from the debug endpoint,
-             * which needs a different permission the editor may not have. It is
-             * not sensitive - it says whether background jobs run - and without
-             * it the dialog would happily accept schedules that never fire.
-             */
-            hasCronAdapter: z.boolean(),
-          }),
+          schedulePage,
           "Pending schedules first, then the most recent settled ones",
         ),
         400: invalidIdentifier,
@@ -1957,22 +1910,10 @@ export const buildContentRoutes = <
         description: `Schedule a ${name} to publish or unpublish later`,
         request: {
           params: schemas.params,
-          body: jsonBody(
-            z.strictObject({
-              action: z.enum(CONTENT_SCHEDULE_ACTIONS),
-              scheduledFor: z.iso.datetime(),
-            }),
-          ),
+          body: jsonBody(scheduleBody),
         },
         responses: {
-          200: jsonResponse(
-            z.object({
-              generation: z.number(),
-              id: z.number(),
-              scheduledFor: z.union([z.date(), z.string()]),
-            }),
-            "Scheduled",
-          ),
+          200: jsonResponse(scheduleResult, "Scheduled"),
           400: jsonResponse(
             zodContentScheduleRejection,
             "That time will not work",
@@ -1982,13 +1923,7 @@ export const buildContentRoutes = <
       },
       handler: async c => {
         const id = contentIdentifier(c, definition);
-        const { action, scheduledFor } = await readJson(
-          c,
-          z.strictObject({
-            action: z.enum(CONTENT_SCHEDULE_ACTIONS),
-            scheduledFor: z.iso.datetime(),
-          }),
-        );
+        const { action, scheduledFor } = await readJson(c, scheduleBody);
 
         // Checked before anything is written: scheduling a publication for a
         // record that is not there would be a row nothing can ever act on.
@@ -2086,11 +2021,6 @@ export const buildContentRoutes = <
       },
     });
 
-  /** The precondition an editorial delete carries. */
-  const deleteEnvelope = z.strictObject({
-    expectedVersion: z.number().int().positive(),
-  });
-
   /**
    * The editorial `DELETE`: same path and method, one required body key.
    *
@@ -2110,7 +2040,7 @@ export const buildContentRoutes = <
       method: "delete",
       path: "/{id}",
       description: `Delete a ${name}`,
-      request: { params: schemas.params, body: jsonBody(deleteEnvelope) },
+      request: { params: schemas.params, body: jsonBody(versionEnvelope) },
       responses: {
         200: jsonResponse(schemas.selectObject, `${name} deleted successfully`),
         400: invalidIdentifier,
@@ -2123,7 +2053,7 @@ export const buildContentRoutes = <
     },
     handler: async c => {
       const id = contentIdentifier(c, definition);
-      const { expectedVersion } = await readJson(c, deleteEnvelope);
+      const { expectedVersion } = await readJson(c, versionEnvelope);
 
       // The history outlives the record: a final `delete` revision is what makes
       // "who removed this, and what did it say" answerable afterwards.

@@ -31,6 +31,7 @@ import {
   readContentContainerPolicyOverrides,
   resolveContentContainerPolicy,
 } from "../policies";
+import { childIdsByParent } from "../tree";
 import { resolveContentContainerAssignment } from "./assignment";
 
 export interface ContentContainerChainEntry {
@@ -61,10 +62,79 @@ const chainSelection = {
   slug: core_content_containers.slug,
 };
 
+// Only concurrent reads of the same column on one context share a statement.
+// Drop a pending batch before I/O, including on failure. Cap each IN list.
+const createLookup = <TId extends ContentId, T>() => {
+  interface Batch {
+    ids: TId[];
+    result: Promise<Map<string, T>>;
+  }
+  const pending = new WeakMap<Context, Map<PgColumn, Batch>>();
+  return async (
+    c: Context,
+    column: PgColumn,
+    id: TId,
+    read: (ids: TId[]) => Promise<Map<string, T>>,
+  ) => {
+    const batches = pending.get(c) ?? new Map<PgColumn, Batch>();
+    pending.set(c, batches);
+    let batch = batches.get(column);
+    if (!batch) {
+      const ids: TId[] = [];
+      const result = Promise.resolve().then(async () => {
+        if (batches.get(column)?.ids === ids) batches.delete(column);
+        return await read(ids);
+      });
+      batch = { ids, result };
+      batches.set(column, batch);
+    }
+    batch.ids.push(id);
+    if (batch.ids.length === 500) batches.delete(column);
+    return (await batch.result).get(String(id)) ?? null;
+  };
+};
+
+type ChainRow = Pick<
+  typeof core_content_containers.$inferSelect,
+  keyof typeof chainSelection
+>;
+const chainRows = createLookup<number, ChainRow>();
+const rowMemo = createRequestMemo<ChainRow | null>();
+
+const readChainRow = async (db: ContentDatabase, id: number, c?: Context) => {
+  const table = core_content_containers;
+  if (!c) {
+    const [row] = await db
+      .select(chainSelection)
+      .from(table)
+      .where(eq(table.id, id))
+      .limit(1);
+    return row;
+  }
+  return await rowMemo.get(
+    c,
+    String(id),
+    async () =>
+      await chainRows(c, table.id, id, async ids => {
+        const rows = await db
+          .select(chainSelection)
+          .from(table)
+          .where(inArray(table.id, ids));
+        return new Map(rows.map(row => [String(row.id), row]));
+      }),
+  );
+};
+
 export const loadContentContainerChain = async (
   db: ContentDatabase,
   containerId: number,
+  context?: Context,
 ): Promise<ContentContainerChainEntry[]> => {
+  // A move must see the live tree. Never reuse rows on writes or another connection.
+  const c =
+    context && isReadRequest(context) && db === context.get("db")
+      ? context
+      : undefined;
   const chain: ContentContainerChainEntry[] = [];
   const seen = new Set<number>();
   let next: null | number = containerId;
@@ -75,11 +145,7 @@ export const loadContentContainerChain = async (
     chain.length < CONTENT_CONTAINER_ABSOLUTE_MAX_DEPTH
   ) {
     seen.add(next);
-    const [row] = await db
-      .select(chainSelection)
-      .from(core_content_containers)
-      .where(eq(core_content_containers.id, next))
-      .limit(1);
+    const row: ChainRow | null | undefined = await readChainRow(db, next, c);
     if (!row) break;
 
     chain.push({
@@ -92,33 +158,6 @@ export const loadContentContainerChain = async (
   return chain;
 };
 
-const chainMemo = createRequestMemo<ContentContainerChainEntry[]>();
-
-/**
- * {@link loadContentContainerChain}, read once per container and request (or
- * page render) when the request only reads and `db` is its own database: the
- * permission checks of one page (edit, delete, move, close...) each resolve
- * the same record's container. Writes and transactions always walk it live, so
- * a move sees the tree it is changing.
- */
-const loadContentContainerChainForRead = async (
-  c: Context,
-  db: ContentDatabase,
-  containerId: number,
-): Promise<ContentContainerChainEntry[]> => {
-  if (!isReadRequest(c) || db !== c.get("db")) {
-    return await loadContentContainerChain(db, containerId);
-  }
-
-  return [
-    ...(await chainMemo.get(
-      c,
-      String(containerId),
-      async () => await loadContentContainerChain(db, containerId),
-    )),
-  ];
-};
-
 const modelOf = (c: Context, contentTypeId: string) =>
   (c.get("core")?.contentModels ?? []).find(
     entry => entry.model.definition.id === contentTypeId,
@@ -126,50 +165,7 @@ const modelOf = (c: Context, contentTypeId: string) =>
 
 const relatedMemo = createRequestMemo<null | number>();
 
-interface RelatedBatch {
-  ids: ContentId[];
-  result: Promise<Map<string, number>>;
-}
-
-// Edit and delete each resolve a reply's board. Read the parents of a whole
-// permission batch in one SELECT, and let later checks reuse each answer.
-// A lookup can be reused by an in-process SSR read of the same parent.
-// Distinct SQL reads are grouped only within one context and column.
-const pendingRelated = new WeakMap<Context, Map<PgColumn, RelatedBatch>>();
-
-const readRelatedContainer = async (
-  c: Context,
-  db: ContentDatabase,
-  table: PgTable,
-  id: PgColumn,
-  column: PgColumn,
-  relatedId: ContentId,
-): Promise<null | number> => {
-  const batches = pendingRelated.get(c) ?? new Map<PgColumn, RelatedBatch>();
-  pendingRelated.set(c, batches);
-  let batch = batches.get(column);
-  if (!batch) {
-    const ids: ContentId[] = [];
-    // Let the other rows in the same Promise.all add their parents first.
-    const result = Promise.resolve().then(async () => {
-      batches.delete(column);
-      const rows = await db
-        .select({ id, value: column })
-        .from(table)
-        .where(inArray(id, ids));
-      const values = new Map<string, number>();
-      for (const row of rows) {
-        if (typeof row.value === "number")
-          values.set(String(row.id), row.value);
-      }
-      return values;
-    });
-    batch = { ids, result };
-    batches.set(column, batch);
-  }
-  batch.ids.push(relatedId);
-  return (await batch.result).get(String(relatedId)) ?? null;
-};
+const relatedRows = createLookup<ContentId, number>();
 
 /**
  * The container id a related record is filed in, for a content type whose
@@ -199,18 +195,24 @@ const containerOfRelated = async (
   const columns = model.columns as Record<string, PgColumn>;
   const table: PgTable = model.table;
   if (isReadRequest(c) && db === c.get("db")) {
+    const { id } = columns;
+    const column = columns[targetSource.name];
     return await relatedMemo.get(
       c,
       JSON.stringify([target.id, targetSource.name, relatedId]),
       async () =>
-        await readRelatedContainer(
-          c,
-          db,
-          table,
-          columns.id,
-          columns[targetSource.name],
-          relatedId as ContentId,
-        ),
+        await relatedRows(c, column, relatedId as ContentId, async ids => {
+          const rows = await db
+            .select({ id, value: column })
+            .from(table)
+            .where(inArray(id, ids));
+          const values = new Map<string, number>();
+          for (const row of rows) {
+            if (typeof row.value === "number")
+              values.set(String(row.id), row.value);
+          }
+          return values;
+        }),
     );
   }
   const [row] = await db
@@ -227,7 +229,7 @@ const containerOfRelated = async (
  * A container by id as a {@link ContentRecordContainer}, with its chain of
  * ancestors - or `null` when it is gone or belongs to another collection.
  * Given the request's context, a read shares the chain with the request's
- * other checks (see `loadContentContainerChainForRead`).
+ * other checks, including ancestors common to sibling containers.
  */
 export const loadContentRecordContainer = async (
   db: ContentDatabase,
@@ -236,9 +238,7 @@ export const loadContentRecordContainer = async (
   c?: Context,
 ): Promise<ContentRecordContainer | null> => {
   if (containerId === null) return null;
-  const chain = c
-    ? await loadContentContainerChainForRead(c, db, containerId)
-    : await loadContentContainerChain(db, containerId);
+  const chain = await loadContentContainerChain(db, containerId, c);
   const [self] = chain;
   if (self?.definitionId !== definition.id) return null;
 
@@ -434,11 +434,7 @@ export const expandContentContainerScope = async (
     })
     .from(core_content_containers)
     .where(eq(core_content_containers.definitionId, definitionId));
-  const children = new Map<number, number[]>();
-  for (const row of rows) {
-    if (row.parentId === null) continue;
-    children.set(row.parentId, [...(children.get(row.parentId) ?? []), row.id]);
-  }
+  const children = childIdsByParent(rows);
 
   const covered = new Set(direct);
   const visited = new Set<number>();

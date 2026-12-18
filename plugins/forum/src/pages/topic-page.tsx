@@ -25,7 +25,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { topicContentType } from "@/content/topic";
+import { topicRef } from "@/content/refs";
 import {
   FORUM_TOPIC_ZONE_IDS,
   forumTopicPage,
@@ -143,12 +143,12 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   // Counts the view and ranks the topic in search, in one request. A hidden
   // topic is not counted.
   const viewCount = useContentView({
-    contentTypeId: topicContentType.id,
+    contentTypeId: topicRef.id,
     id: topic.id,
   });
   useMarkTopicRead(topic.id);
   const { elementRef, ...translation } = useAutoTranslation({
-    contentTypeId: topicContentType.id,
+    contentTypeId: topicRef.id,
     fields: { title: topic.title, body: topic.body },
     id: topic.id,
   });
@@ -195,6 +195,7 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
       />
 
       <TopicHeader
+        permissions={topicPermissions}
         railProps={railProps}
         title={translation.values.title}
         topic={topic}

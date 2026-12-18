@@ -28,10 +28,12 @@ const mapPages = (
   return { ...data, items: map(data.items) };
 };
 
-const itemsOf = (data: ListData | undefined): NotificationItemView[] => {
-  if (!data) return [];
-
-  return "pages" in data ? data.pages.flatMap(page => page.items) : data.items;
+const findItem = (data: ListData | undefined, id: number) => {
+  if (!data) return;
+  for (const page of "pages" in data ? data.pages : [data]) {
+    const found = page.items.find(item => item.id === id);
+    if (found) return found;
+  }
 };
 
 const activityTime = (item: NotificationItemView) =>
@@ -42,34 +44,32 @@ const insertByActivity = (
   item: NotificationItemView,
 ): ListData | undefined => {
   if (!data || !("pages" in data)) return data;
-  if (itemsOf(data).some(entry => entry.id === item.id)) return data;
+  if (findItem(data, item.id)) return data;
 
   const time = activityTime(item);
-  const pages = data.pages.map(page => ({ ...page, items: [...page.items] }));
-  for (const page of pages) {
+  const pages = data.pages;
+  for (const [position, page] of pages.entries()) {
     const index = page.items.findIndex(entry => activityTime(entry) < time);
-    if (index !== -1) {
-      page.items.splice(index, 0, item);
-
-      return { ...data, pages };
-    }
+    if (index < 0 && (position < pages.length - 1 || page.nextCursor !== null))
+      continue;
+    const items = page.items.toSpliced(
+      index < 0 ? page.items.length : index,
+      0,
+      item,
+    );
+    return { ...data, pages: pages.with(position, { ...page, items }) };
   }
 
-  const lastPage = pages.at(-1);
-  if (lastPage?.nextCursor !== null) return data;
-  lastPage.items.push(item);
-
-  return { ...data, pages };
+  return data;
 };
 
 const isUnreadFeed = (queryKey: QueryKey) =>
   queryKey.at(-2) === "feed" && queryKey.at(-1) === "unread";
 
-const listQueryKeys = (queryClient: QueryClient, userId: number) =>
-  queryClient
-    .getQueryCache()
-    .findAll({ queryKey: notificationsListRoot(userId) })
-    .map(query => query.queryKey);
+const lists = (queryClient: QueryClient, userId: number) =>
+  queryClient.getQueriesData<ListData>({
+    queryKey: notificationsListRoot(userId),
+  });
 
 export const patchCachedNotification = (
   queryClient: QueryClient,
@@ -77,12 +77,16 @@ export const patchCachedNotification = (
   id: number,
   patch: null | Partial<NotificationItemView>,
 ): void => {
-  const queryKeys = listQueryKeys(queryClient, userId);
-  const source = queryKeys
-    .flatMap(queryKey => itemsOf(queryClient.getQueryData<ListData>(queryKey)))
-    .find(item => item.id === id);
+  const cached = lists(queryClient, userId);
+  let source: NotificationItemView | undefined;
+  if (patch?.unread) {
+    for (const [, data] of cached) {
+      source = findItem(data, id);
+      if (source) break;
+    }
+  }
 
-  for (const queryKey of queryKeys) {
+  for (const [queryKey] of cached) {
     const unreadFeed = isUnreadFeed(queryKey);
     const drop = patch === null || (unreadFeed && patch.unread === false);
 
@@ -113,12 +117,14 @@ export const markAllCachedRead = (
   queryClient: QueryClient,
   userId: number,
 ): void => {
-  for (const queryKey of listQueryKeys(queryClient, userId)) {
+  for (const [queryKey] of lists(queryClient, userId)) {
     queryClient.setQueryData<ListData>(queryKey, data =>
       mapPages(data, items =>
         isUnreadFeed(queryKey)
           ? []
-          : items.map(item => ({ ...item, unread: false })),
+          : items.map(item =>
+              item.unread ? { ...item, unread: false } : item,
+            ),
       ),
     );
   }

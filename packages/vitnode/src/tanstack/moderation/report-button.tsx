@@ -16,13 +16,14 @@ import { ReasonSkeleton } from "@/views/moderation/report/reason-skeleton";
 import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
 import { RouteMessages } from "../i18n/route-messages";
+import { REPORT_NAMESPACES } from "./namespaces";
 
 const ReportDialogContent = React.lazy(
   async () => await import("@/views/moderation/report/report-dialog-content"),
 );
 
 /** The message namespaces the report button and dialog render with. */
-export const REPORT_NAMESPACES = ["core.global", "core.moderation"] as const;
+export { REPORT_NAMESPACES };
 
 interface ReportTargetProps {
   /** The locale the reported content was shown in, for moderators. */

@@ -39,7 +39,6 @@ import {
   articleContent,
   type ArticleTextField,
   type ArticleValues,
-  REQUIRED_TRANSLATED_FIELDS,
   type TranslatedField,
   translatedFieldStatus,
 } from "./readiness";
@@ -224,14 +223,10 @@ export const useArticleEditor = ({
               }))
           : [];
       case "outdated":
-        return check.outdated.map(code => ({
-          label: t("publish.checks.open", { language: languageName(code) }),
-          run: () => {
-            openLanguage(code);
-          },
-        }));
       case "translations":
-        return Object.keys(check.missing).map(code => ({
+        return (
+          check.id === "outdated" ? check.outdated : Object.keys(check.missing)
+        ).map(code => ({
           label: t("publish.checks.open", { language: languageName(code) }),
           run: () => {
             openLanguage(code);
@@ -258,13 +253,12 @@ export const useArticleEditor = ({
     focusLanguage?.(null, fieldLocale);
   }, [fieldLocale, focusLanguage]);
 
+  const missing = checks.find(check => check.id === "translations")?.missing;
   const translationLanguages = languages
     .filter(language => language.code !== source)
     .map(language => ({
       code: language.code,
-      missing: REQUIRED_TRANSLATED_FIELDS.filter(
-        field => statusOf(field, language.code) === "missing",
-      ).length,
+      missing: missing?.[language.code] ?? 0,
       name: language.name,
       outdated: outdated.includes(language.code),
     }));

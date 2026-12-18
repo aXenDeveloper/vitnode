@@ -4,11 +4,11 @@ export interface RecoveryLink {
   userId: number;
 }
 
-const RECOVERY_TOKEN_PATTERN = /^[A-Za-z0-9_-]+$/;
-const RECOVERY_TOKEN_MIN_LENGTH = 16;
-const RECOVERY_TOKEN_MAX_LENGTH = 512;
+export const RECOVERY_TOKEN_PATTERN = /^[A-Za-z0-9_-]+$/;
+export const RECOVERY_TOKEN_MIN_LENGTH = 16;
+export const RECOVERY_TOKEN_MAX_LENGTH = 512;
 
-const recoveryToken = (value: unknown): null | string =>
+export const recoveryToken = (value: unknown): null | string =>
   typeof value === "string" &&
   value.length >= RECOVERY_TOKEN_MIN_LENGTH &&
   value.length <= RECOVERY_TOKEN_MAX_LENGTH &&

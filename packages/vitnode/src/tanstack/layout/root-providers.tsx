@@ -3,7 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import type { VitNodeProvidersConfig } from "@/views/layouts/providers";
 
 import { LucideIconCollectorContext } from "@/components/ui/icon-registry";
-import { UserPreviewProvider } from "@/components/user-preview";
+import { UserPreviewProvider } from "@/components/user-preview-provider";
 import { VitNodeProviders } from "@/views/layouts/providers";
 import { VitNodeWebSocketProvider } from "@/ws/provider";
 

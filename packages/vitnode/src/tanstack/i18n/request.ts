@@ -2,10 +2,10 @@ import "@tanstack/react-start/server-only";
 
 import type { LocaleRouting } from "@vitnode/api/lib/i18n/locale-routing";
 
+import { normalizeHost } from "@vitnode/api/lib/i18n/locale-domains";
+
 import { serializeLocaleCookie } from "@/lib/i18n/locale-cookie";
 import { urlLocaleToRemember } from "@/lib/i18n/remembered-locale";
-
-import { requestHostOf } from "./host";
 
 export interface LocaleRequestPlan {
   /** A finished response to send instead of rendering. */
@@ -62,13 +62,15 @@ const isApiPath = (pathname: string): boolean =>
 export const handleLocaleRequest = (
   request: Request,
   localeRouting: LocaleRouting,
+  url = new URL(request.url),
 ): LocaleRequestPlan => {
-  const url = new URL(request.url);
   const { pathname } = url;
 
   if (localeRouting.shouldIgnoreLocalePath(pathname)) return {};
 
-  const host = requestHostOf(request);
+  const host = localeRouting.domains.length
+    ? normalizeHost(url.host)
+    : undefined;
 
   // Read before anything redirects. `extractLocaleFromPath` answers only for a
   // prefix this app actually writes, so `/en/admin` - the default locale spelled

@@ -1,5 +1,5 @@
 import { buildModule } from "@/builders";
-import { contentLiveWebSocket } from "@/content/server/live/socket";
+import { contentLiveWebSocket } from "@/content/server/live/socket.server";
 import { contentRefreshWebSocket } from "@/content/server/refresh/socket";
 
 import { contentEditorialCleanupCron } from "./cron/content-editorial-cleanup.cron";

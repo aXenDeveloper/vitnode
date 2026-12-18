@@ -8,12 +8,12 @@ import { useTranslations } from "use-intl";
 
 import { FORUM_PAGE_ZONE_IDS } from "@/editable-pages/forum-page";
 
-import type { Forum, ForumStats } from "./forum-data";
+import type { Forum, ForumTreeStats } from "./forum-data";
 
 import { ForumTree } from "./forum-tree";
 
 interface SidebarProps {
-  stats: ReadonlyMap<number, ForumStats>;
+  stats: ReadonlyMap<number, ForumTreeStats>;
   subforums: Forum[];
 }
 

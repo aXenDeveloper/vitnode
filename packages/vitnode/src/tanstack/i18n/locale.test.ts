@@ -76,6 +76,21 @@ afterEach(() => {
 });
 
 describe("createLocaleRewrite with translated route paths", () => {
+  it("builds translated links without reading a host when there are no language domains", async () => {
+    configure();
+    let reads = 0;
+    const readHost = () => {
+      reads++;
+      return "vitnode.com";
+    };
+    const router = await routerAt("/pl/artykuly/42", readHost);
+    expect(articleHref(router, "7")).toBe("/pl/artykuly/7");
+    expect(localizeHref("/articles/7", "pl", { readHost })).toBe(
+      "/pl/artykuly/7",
+    );
+    expect(reads).toBe(0);
+  });
+
   it("reads a translated public URL as the English route", async () => {
     configure();
     const router = await routerAt("/pl/artykuly/42?tab=a#c");

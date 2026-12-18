@@ -25,49 +25,41 @@ const readRules = async (
 ): Promise<ContentAccessRuleMap> => {
   if (scopeIds?.length === 0) return new Map();
 
-  const rules = await db
+  const rules = core_content_access_rules;
+  const roles = core_content_access_rule_roles;
+  // Preserve a roles rule even when its last role was deleted. An empty
+  // audience denies access, whereas an absent rule would inherit.
+  const rows = await db
     .select({
-      action: core_content_access_rules.action,
-      id: core_content_access_rules.id,
-      mode: core_content_access_rules.mode,
-      scopeId: core_content_access_rules.scopeId,
+      action: rules.action,
+      id: rules.id,
+      mode: rules.mode,
+      roleId: roles.roleId,
+      scopeId: rules.scopeId,
     })
-    .from(core_content_access_rules)
+    .from(rules)
+    .leftJoin(roles, eq(roles.ruleId, rules.id))
     .where(
-      scopeIds
-        ? and(
-            eq(core_content_access_rules.family, family),
-            inArray(core_content_access_rules.scopeId, [...scopeIds]),
-          )
-        : eq(core_content_access_rules.family, family),
-    );
-  if (rules.length === 0) return new Map();
-
-  const roleRows = await db
-    .select({
-      roleId: core_content_access_rule_roles.roleId,
-      ruleId: core_content_access_rule_roles.ruleId,
-    })
-    .from(core_content_access_rule_roles)
-    .where(
-      inArray(
-        core_content_access_rule_roles.ruleId,
-        rules.map(rule => rule.id),
+      and(
+        eq(rules.family, family),
+        scopeIds ? inArray(rules.scopeId, [...scopeIds]) : undefined,
       ),
     );
-  const rolesOf = new Map<number, number[]>();
-  for (const row of roleRows) {
-    rolesOf.set(row.ruleId, [...(rolesOf.get(row.ruleId) ?? []), row.roleId]);
-  }
 
   const raw = new Map<string, Record<string, unknown>>();
-  for (const rule of rules) {
-    const entry = raw.get(rule.scopeId) ?? {};
-    entry[rule.action] =
-      rule.mode === "roles"
-        ? { mode: "roles", roleIds: rolesOf.get(rule.id) ?? [] }
-        : { mode: rule.mode };
-    raw.set(rule.scopeId, entry);
+  for (const group of Map.groupBy(rows, row => row.id).values()) {
+    const { scopeId, action, mode } = group[0];
+    const entry = raw.get(scopeId) ?? {};
+    entry[action] =
+      mode === "roles"
+        ? {
+            mode,
+            roleIds: group.flatMap(({ roleId }) =>
+              roleId === null ? [] : [roleId],
+            ),
+          }
+        : { mode };
+    raw.set(scopeId, entry);
   }
 
   // Through the defensive reader: an unknown mode becomes deny-all rather

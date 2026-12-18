@@ -144,28 +144,27 @@ export const readReactionCounts = async (
     .from(core_reactions_counts)
     .where(targetWhere(target, ids));
 
-  const enabled = new Map(
-    catalog
-      .filter(reaction => reaction.enabled)
-      .map(reaction => [reaction.id, reaction]),
-  );
-
+  const byTarget = Map.groupBy(rows, row => row.targetId);
+  const enabled = catalog.filter(reaction => reaction.enabled);
   for (const id of ids) {
-    const own = rows.filter(row => row.targetId === id);
-    const counts = catalog
-      .filter(reaction => enabled.has(reaction.id))
-      .flatMap(reaction => {
-        const count =
-          own.find(row => row.reactionId === reaction.id)?.count ?? 0;
+    const summary: ReactionCounts = { counts: [], seq: 0, total: 0 };
+    result.set(id, summary);
+    const own = byTarget.get(id);
+    if (!own) continue;
 
-        return count > 0 ? [{ code: reaction.code, count }] : [];
-      });
-
-    result.set(id, {
-      counts,
-      seq: Math.max(0, ...own.map(row => row.version)),
-      total: counts.reduce((sum, item) => sum + item.count, 0),
-    });
+    const byReaction = new Map<number, number>();
+    for (const row of own) {
+      // Disabled and zero-count rows still advance the live sequence.
+      summary.seq = Math.max(summary.seq, row.version);
+      byReaction.set(row.reactionId, row.count);
+    }
+    for (const reaction of enabled) {
+      const count = byReaction.get(reaction.id) ?? 0;
+      if (count > 0) {
+        summary.counts.push({ code: reaction.code, count });
+        summary.total += count;
+      }
+    }
   }
 
   return result;
@@ -174,7 +173,6 @@ export const readReactionCounts = async (
 const canReactOn = (
   c: Context,
   access: ReactionTargetAccess | undefined,
-  registered: RegisteredReactionTarget,
   policy: ReactionViewerPolicy,
 ): boolean => {
   if (!access?.canRead || access.locked) return false;
@@ -183,6 +181,44 @@ const canReactOn = (
   if (!policy.canReact) return false;
 
   return policy.canReactOwnContent || access.authorId !== user.id;
+};
+
+const viewerCodes = async (
+  c: Context,
+  target: ReactionTargetRef,
+  ids: string[],
+  catalog: readonly ReactionCatalogEntry[],
+): Promise<Map<string, string[]>> => {
+  const result = new Map<string, string[]>();
+  const user = c.get("user");
+  if (!user || ids.length === 0) return result;
+  const rows = await c
+    .get("db")
+    .select({
+      reactionId: core_reactions_entries.reactionId,
+      targetId: core_reactions_entries.targetId,
+    })
+    .from(core_reactions_entries)
+    .where(
+      and(
+        entriesWhere(target, ids),
+        eq(core_reactions_entries.userId, user.id),
+      ),
+    );
+  if (rows.length === 0) return result;
+
+  const codeOf = new Map(
+    catalog.filter(item => item.enabled).map(item => [item.id, item.code]),
+  );
+  for (const { reactionId, targetId } of rows) {
+    const code = codeOf.get(reactionId);
+    if (!code) continue;
+    const codes = result.get(targetId);
+    if (codes) codes.push(code);
+    else result.set(targetId, [code]);
+  }
+
+  return result;
 };
 
 /**
@@ -207,31 +243,10 @@ export const readReactionSummaries = async (
     resolveReactionPolicy(c, catalog),
   ]);
   const readable = ids.filter(id => access.get(id)?.canRead);
-  const user = c.get("user");
-  const db = c.get("db");
-
-  const [counts, own] = await Promise.all([
-    readReactionCounts(db, catalog, target, readable),
-    user && readable.length > 0
-      ? db
-          .select({
-            reactionId: core_reactions_entries.reactionId,
-            targetId: core_reactions_entries.targetId,
-          })
-          .from(core_reactions_entries)
-          .where(
-            and(
-              entriesWhere(target, readable),
-              eq(core_reactions_entries.userId, user.id),
-            ),
-          )
-      : Promise.resolve([]),
+  const [counts, viewer] = await Promise.all([
+    readReactionCounts(c.get("db"), catalog, target, readable),
+    viewerCodes(c, target, readable, catalog),
   ]);
-  const codeOf = new Map(
-    catalog
-      .filter(reaction => reaction.enabled)
-      .map(reaction => [reaction.id, reaction.code]),
-  );
 
   return ids.map(id => {
     const targetAccess = access.get(id);
@@ -241,15 +256,9 @@ export const readReactionSummaries = async (
 
     return {
       ...(counts.get(id) ?? EMPTY_COUNTS),
-      canReact: canReactOn(c, targetAccess, registered, policy),
+      canReact: canReactOn(c, targetAccess, policy),
       id,
-      viewer: own
-        .filter(row => row.targetId === id)
-        .flatMap(row => {
-          const code = codeOf.get(row.reactionId);
-
-          return code ? [code] : [];
-        }),
+      viewer: viewer.get(id) ?? [],
     };
   });
 };
@@ -387,35 +396,6 @@ const findAccess = async (
   return access;
 };
 
-const viewerCodes = async (
-  c: Context,
-  target: ReactionTargetRef,
-  id: string,
-  catalog: readonly ReactionCatalogEntry[],
-): Promise<string[]> => {
-  const user = c.get("user");
-  if (!user) return [];
-  const rows = await c
-    .get("db")
-    .select({ reactionId: core_reactions_entries.reactionId })
-    .from(core_reactions_entries)
-    .where(
-      and(
-        entriesWhere(target, [id]),
-        eq(core_reactions_entries.userId, user.id),
-      ),
-    );
-  const codeOf = new Map(
-    catalog.filter(item => item.enabled).map(item => [item.id, item.code]),
-  );
-
-  return rows.flatMap(row => {
-    const code = codeOf.get(row.reactionId);
-
-    return code ? [code] : [];
-  });
-};
-
 /** Tells the author someone reacted. Never fails the reaction. */
 const notifyReactionReceived = async (
   c: Context,
@@ -491,8 +471,7 @@ export const addReaction = async (
   const target = { pluginId: registered.pluginId, type: definition.type };
   const targetAuthorId =
     definition.reputation === false || isAuthor ? null : access.authorId;
-  const pointsOf = new Map(catalog.map(item => [item.id, item.points]));
-  const codeOf = new Map(catalog.map(item => [item.id, item.code]));
+  const byId = new Map(catalog.map(item => [item.id, item]));
   const day = periodContaining(new Date(), "day", user.timeZone ?? "UTC");
 
   const outcome = await c.get("db").transaction(async (tx: ContentDatabase) => {
@@ -576,7 +555,11 @@ export const addReaction = async (
       );
       for (const row of replaced) {
         await bumpCount(tx, target, id, row.reactionId, -1);
-        addTo(deltas, row.targetAuthorId, -(pointsOf.get(row.reactionId) ?? 0));
+        addTo(
+          deltas,
+          row.targetAuthorId,
+          -(byId.get(row.reactionId)?.points ?? 0),
+        );
       }
     }
 
@@ -600,14 +583,14 @@ export const addReaction = async (
         points: reaction.points,
         previous:
           replaced.length === 1
-            ? (codeOf.get(replaced[0].reactionId) ?? null)
+            ? (byId.get(replaced[0].reactionId)?.code ?? null)
             : null,
         targetAuthorId,
       },
       counts: counts.get(id) ?? EMPTY_COUNTS,
       removed: replaced.map(row => ({
-        code: codeOf.get(row.reactionId) ?? "",
-        points: pointsOf.get(row.reactionId) ?? 0,
+        code: byId.get(row.reactionId)?.code ?? "",
+        points: byId.get(row.reactionId)?.points ?? 0,
         targetAuthorId: row.targetAuthorId,
       })),
       reputation,
@@ -633,7 +616,7 @@ export const addReaction = async (
     ...outcome.counts,
     canReact: true,
     id,
-    viewer: await viewerCodes(c, target, id, catalog),
+    viewer: (await viewerCodes(c, target, [id], catalog)).get(id) ?? [],
   };
 };
 
@@ -662,8 +645,7 @@ export const removeReaction = async (
   };
   const reaction = code ? catalog.find(item => item.code === code) : undefined;
   if (code && !reaction) throw new ReactionWriteError(404, "not_found");
-  const pointsOf = new Map(catalog.map(item => [item.id, item.points]));
-  const codeOf = new Map(catalog.map(item => [item.id, item.code]));
+  const byId = new Map(catalog.map(item => [item.id, item]));
 
   const outcome = await c.get("db").transaction(async (tx: ContentDatabase) => {
     await lockTarget(tx, target, id);
@@ -686,7 +668,11 @@ export const removeReaction = async (
     const deltas = new Map<number, number>();
     for (const row of removed) {
       await bumpCount(tx, target, id, row.reactionId, -1);
-      addTo(deltas, row.targetAuthorId, -(pointsOf.get(row.reactionId) ?? 0));
+      addTo(
+        deltas,
+        row.targetAuthorId,
+        -(byId.get(row.reactionId)?.points ?? 0),
+      );
     }
     const reputation = await addReputation(tx, deltas);
     const counts = await readReactionCounts(tx, catalog, target, [id]);
@@ -695,8 +681,8 @@ export const removeReaction = async (
       added: null,
       counts: counts.get(id) ?? EMPTY_COUNTS,
       removed: removed.map(row => ({
-        code: codeOf.get(row.reactionId) ?? "",
-        points: pointsOf.get(row.reactionId) ?? 0,
+        code: byId.get(row.reactionId)?.code ?? "",
+        points: byId.get(row.reactionId)?.points ?? 0,
         targetAuthorId: row.targetAuthorId,
       })),
       reputation,
@@ -709,9 +695,9 @@ export const removeReaction = async (
 
   return {
     ...outcome.counts,
-    canReact: canReactOn(c, access, registered, policy),
+    canReact: canReactOn(c, access, policy),
     id,
-    viewer: await viewerCodes(c, target, id, catalog),
+    viewer: (await viewerCodes(c, target, [id], catalog)).get(id) ?? [],
   };
 };
 

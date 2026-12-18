@@ -60,13 +60,12 @@ export interface ContainerRowActions {
   onToggle: (id: number) => void;
 }
 
-export interface ContainerRowMoves {
-  canAddChild: boolean;
+export type ContainerRowMoves = null | {
   canMoveDown: boolean;
   canMoveToRoot: boolean;
   canMoveUp: boolean;
   parents: readonly AdminContentContainer[];
-}
+};
 
 const IndentGuides = ({ depth }: { depth: number }) =>
   containerGuideLevels(depth).map(level => (
@@ -95,31 +94,18 @@ const ContainerGlyph = ({
   </span>
 );
 
-const ContainerRowMenu = ({
-  actions,
-  container,
-  moves,
-  permissions,
-  publicHref,
-}: {
+interface ContainerRowMenuProps {
   actions: ContainerRowActions;
+  canAddChild: boolean;
   container: AdminContentContainer;
-  moves: ContainerRowMoves;
+  movesOf: (record: AdminContentContainer) => ContainerRowMoves;
   permissions: ContainerRowPermissions;
   publicHref?: null | string;
-}) => {
-  const t = useTranslations("core.containers.list");
-  const tPolicies = useTranslations("core.containers.policies");
-  const tAccess = useTranslations("core.access.admin");
-  const { id, name } = container;
-  const { onAccess, onPolicies } = actions;
-  const showMoves =
-    permissions.canMove &&
-    (moves.canMoveUp ||
-      moves.canMoveDown ||
-      moves.canMoveToRoot ||
-      moves.parents.length > 0);
+}
 
+const ContainerRowMenu = (props: ContainerRowMenuProps) => {
+  const t = useTranslations("core.containers.list");
+  const { name } = props.container;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -136,149 +122,174 @@ const ContainerRowMenu = ({
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56">
-        {publicHref ? (
-          <>
-            <DropdownMenuItem
-              render={
-                <a
-                  href={publicHref}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                />
-              }
-            >
-              <GlobeIcon />
-              {t("viewOnSite")}
-              <NewTabIndicator />
-            </DropdownMenuItem>
-            {permissions.canEdit ||
-            moves.canAddChild ||
-            showMoves ||
-            permissions.canDelete ? (
-              <DropdownMenuSeparator />
-            ) : null}
-          </>
-        ) : null}
-        {permissions.canEdit ? (
-          <DropdownMenuItem
-            onClick={() => {
-              actions.onEdit(id);
-            }}
-          >
-            <PencilIcon />
-            {t("edit")}
-          </DropdownMenuItem>
-        ) : null}
-        {permissions.canEdit && onPolicies ? (
-          <DropdownMenuItem
-            onClick={() => {
-              onPolicies(id);
-            }}
-          >
-            <ShieldCheckIcon />
-            {tPolicies("action")}
-          </DropdownMenuItem>
-        ) : null}
-        {permissions.canEdit && onAccess ? (
-          <DropdownMenuItem
-            onClick={() => {
-              onAccess(id);
-            }}
-          >
-            <LockIcon />
-            {tAccess("action")}
-          </DropdownMenuItem>
-        ) : null}
-        {moves.canAddChild ? (
-          <DropdownMenuItem
-            onClick={() => {
-              actions.onAddChild(id);
-            }}
-          >
-            <PlusIcon />
-            {t("addChild")}
-          </DropdownMenuItem>
-        ) : null}
-
-        {showMoves ? (
-          <>
-            {permissions.canEdit || moves.canAddChild ? (
-              <DropdownMenuSeparator />
-            ) : null}
-            {moves.canMoveUp || moves.canMoveDown ? (
-              <>
-                <DropdownMenuItem
-                  disabled={!moves.canMoveUp}
-                  onClick={() => {
-                    actions.onShift(id, -1);
-                  }}
-                >
-                  <ArrowUpIcon />
-                  {t("moveUp")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={!moves.canMoveDown}
-                  onClick={() => {
-                    actions.onShift(id, 1);
-                  }}
-                >
-                  <ArrowDownIcon />
-                  {t("moveDown")}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-            {moves.canMoveToRoot ? (
-              <DropdownMenuItem
-                onClick={() => {
-                  actions.onMoveToRoot(id);
-                }}
-              >
-                <CornerLeftUpIcon />
-                {t("moveToTop")}
-              </DropdownMenuItem>
-            ) : null}
-            {moves.parents.length > 0 ? (
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <CornerDownRightIcon />
-                  {t("moveInside")}
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
-                  {moves.parents.map(parent => (
-                    <DropdownMenuItem
-                      key={parent.id}
-                      onClick={() => {
-                        actions.onMoveInside(id, parent.id);
-                      }}
-                    >
-                      <IndentGuides depth={parent.depth} />
-                      <span className="truncate">{containerLabel(parent)}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            ) : null}
-          </>
-        ) : null}
-
-        {permissions.canDelete ? (
-          <>
-            {permissions.canEdit || moves.canAddChild || showMoves ? (
-              <DropdownMenuSeparator />
-            ) : null}
-            <DropdownMenuItem
-              onClick={() => {
-                actions.onDelete(id);
-              }}
-              variant="destructive"
-            >
-              <Trash2Icon />
-              {t("delete")}
-            </DropdownMenuItem>
-          </>
-        ) : null}
+        <ContainerRowMenuItems {...props} />
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+};
+
+// The portal mounts these only for an open menu.
+const ContainerRowMenuItems = ({
+  actions,
+  canAddChild,
+  container,
+  movesOf,
+  permissions,
+  publicHref,
+}: ContainerRowMenuProps) => {
+  const t = useTranslations("core.containers.list");
+  const moves = movesOf(container);
+  const tPolicies = useTranslations("core.containers.policies");
+  const tAccess = useTranslations("core.access.admin");
+  const { id } = container;
+  const { onAccess, onPolicies } = actions;
+  const showMoves =
+    moves &&
+    (moves.canMoveUp ||
+      moves.canMoveDown ||
+      moves.canMoveToRoot ||
+      moves.parents.length > 0);
+
+  return (
+    <>
+      {publicHref ? (
+        <>
+          <DropdownMenuItem
+            render={
+              <a href={publicHref} rel="noopener noreferrer" target="_blank" />
+            }
+          >
+            <GlobeIcon />
+            {t("viewOnSite")}
+            <NewTabIndicator />
+          </DropdownMenuItem>
+          {permissions.canEdit ||
+          canAddChild ||
+          showMoves ||
+          permissions.canDelete ? (
+            <DropdownMenuSeparator />
+          ) : null}
+        </>
+      ) : null}
+      {permissions.canEdit ? (
+        <DropdownMenuItem
+          onClick={() => {
+            actions.onEdit(id);
+          }}
+        >
+          <PencilIcon />
+          {t("edit")}
+        </DropdownMenuItem>
+      ) : null}
+      {permissions.canEdit && onPolicies ? (
+        <DropdownMenuItem
+          onClick={() => {
+            onPolicies(id);
+          }}
+        >
+          <ShieldCheckIcon />
+          {tPolicies("action")}
+        </DropdownMenuItem>
+      ) : null}
+      {permissions.canEdit && onAccess ? (
+        <DropdownMenuItem
+          onClick={() => {
+            onAccess(id);
+          }}
+        >
+          <LockIcon />
+          {tAccess("action")}
+        </DropdownMenuItem>
+      ) : null}
+      {canAddChild ? (
+        <DropdownMenuItem
+          onClick={() => {
+            actions.onAddChild(id);
+          }}
+        >
+          <PlusIcon />
+          {t("addChild")}
+        </DropdownMenuItem>
+      ) : null}
+
+      {showMoves ? (
+        <>
+          {permissions.canEdit || canAddChild ? (
+            <DropdownMenuSeparator />
+          ) : null}
+          {moves.canMoveUp || moves.canMoveDown ? (
+            <>
+              <DropdownMenuItem
+                disabled={!moves.canMoveUp}
+                onClick={() => {
+                  actions.onShift(id, -1);
+                }}
+              >
+                <ArrowUpIcon />
+                {t("moveUp")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!moves.canMoveDown}
+                onClick={() => {
+                  actions.onShift(id, 1);
+                }}
+              >
+                <ArrowDownIcon />
+                {t("moveDown")}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+          {moves.canMoveToRoot ? (
+            <DropdownMenuItem
+              onClick={() => {
+                actions.onMoveToRoot(id);
+              }}
+            >
+              <CornerLeftUpIcon />
+              {t("moveToTop")}
+            </DropdownMenuItem>
+          ) : null}
+          {moves.parents.length > 0 ? (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <CornerDownRightIcon />
+                {t("moveInside")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
+                {moves.parents.map(parent => (
+                  <DropdownMenuItem
+                    key={parent.id}
+                    onClick={() => {
+                      actions.onMoveInside(id, parent.id);
+                    }}
+                  >
+                    <IndentGuides depth={parent.depth} />
+                    <span className="truncate">{containerLabel(parent)}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ) : null}
+        </>
+      ) : null}
+
+      {permissions.canDelete ? (
+        <>
+          {permissions.canEdit || canAddChild || showMoves ? (
+            <DropdownMenuSeparator />
+          ) : null}
+          <DropdownMenuItem
+            onClick={() => {
+              actions.onDelete(id);
+            }}
+            variant="destructive"
+          >
+            <Trash2Icon />
+            {t("delete")}
+          </DropdownMenuItem>
+        </>
+      ) : null}
+    </>
   );
 };
 
@@ -361,11 +372,13 @@ export const SortableContainerRow = ({
   icon,
   isCollapsed,
   isInvalidDrop,
-  moves,
+  canAddChild,
+  movesOf,
   permissions,
   publicHref,
 }: {
   actions: ContainerRowActions;
+  canAddChild: boolean;
   childCount: number;
   container: AdminContentContainer;
   depth: number;
@@ -375,7 +388,7 @@ export const SortableContainerRow = ({
   icon?: React.ReactNode;
   isCollapsed: boolean;
   isInvalidDrop: boolean;
-  moves: ContainerRowMoves;
+  movesOf: ContainerRowMenuProps["movesOf"];
   permissions: ContainerRowPermissions;
   /** The container's public page, when the collection has one. */
   publicHref?: null | string;
@@ -397,7 +410,7 @@ export const SortableContainerRow = ({
     !!publicHref ||
     permissions.canEdit ||
     permissions.canDelete ||
-    moves.canAddChild ||
+    canAddChild ||
     permissions.canMove;
 
   return (
@@ -478,8 +491,9 @@ export const SortableContainerRow = ({
         {showMenu ? (
           <ContainerRowMenu
             actions={actions}
+            canAddChild={canAddChild}
             container={container}
-            moves={moves}
+            movesOf={movesOf}
             permissions={permissions}
             publicHref={publicHref}
           />

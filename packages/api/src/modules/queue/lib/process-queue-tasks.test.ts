@@ -71,6 +71,48 @@ describe("processQueueTasks", () => {
     vi.useRealTimers();
   });
 
+  it("recovers expired reservations beyond a page of active longer leases", async () => {
+    const task = buildQueueTask({
+      pluginId: "@vitnode/notes",
+      name: "slow",
+      leaseSeconds: 900,
+      payload: z.object({}),
+      handler: vi.fn(),
+    });
+    const { c, memory, rows } = setup([task]);
+    const reservedAt = new Date(NOW.getTime() - 700_000);
+    const active = {
+      attempts: 1,
+      maxAttempts: 3,
+      pluginId: task.pluginId,
+      name: task.name,
+      reservedAt,
+      status: "processing",
+    };
+    await memory.db.insert(core_queue).values([
+      ...Array.from({ length: 100 }, (_, index) => ({
+        ...active,
+        id: index + 1,
+      })),
+      { ...active, name: "other", id: 101 },
+      { ...active, name: "other", id: 102, attempts: 3 },
+      { ...active, name: "other", id: 103, reservedAt: NOW },
+    ]);
+    await processQueueTasks(c, { maxBatches: 0 });
+    expect(rows().filter(task => task.status === "processing")).toHaveLength(
+      101,
+    );
+    expect(rows().find(task => task.id === 101)).toMatchObject({
+      reservedAt: null,
+      status: "pending",
+    });
+    expect(rows().find(task => task.id === 102)).toMatchObject({
+      completedAt: NOW,
+      reservedAt: null,
+      status: "failed",
+    });
+  });
+
   it("hands the handler the schema's output of the stored JSON, transformed once", async () => {
     const handler = vi.fn();
     const task = buildQueueTask({

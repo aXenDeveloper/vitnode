@@ -8,7 +8,6 @@ import {
   AutoFormSubmitButton,
   setFormFieldError,
 } from "@vitnode/core/components/form/auto-form";
-import { AutoFormEditor } from "@vitnode/core/components/form/fields/editor";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   Empty,
@@ -50,10 +49,12 @@ import { FORUM_HREF, topicEditHref, topicHref } from "./forum-links";
 import { forumsQueryOptions, invalidateForumTopics } from "./forum-queries";
 import { forumPageCrumbs } from "./forum-ui";
 import {
+  BodyField,
   isBodyReady,
   isTitleReady,
   PreviewDialog,
   ReadyFrame,
+  submitTopicShortcut,
   TitleField,
   useDraft,
 } from "./topic-composer";
@@ -234,19 +235,7 @@ const TopicNewPage = ({
               id: "forum",
               component: props => <LiveForumField {...props} forums={forums} />,
             },
-            {
-              id: "body",
-              component: props => (
-                <AutoFormEditor
-                  {...props}
-                  className="[&_.tiptap]:min-h-72"
-                  description={tForm("body.desc")}
-                  disableScroll
-                  format="json"
-                  label={tForm("body.label")}
-                />
-              ),
-            },
+            { id: "body", component: props => <BodyField {...props} /> },
           ]}
           formSchema={formSchema}
           layout={fields => (
@@ -316,14 +305,7 @@ const TopicNewPage = ({
               </div>
             </div>
           )}
-          onKeyDown={event => {
-            // The editor posts on Mod+Enter itself and marks the key handled.
-            if (event.defaultPrevented) return;
-            if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-              event.preventDefault();
-              event.currentTarget.requestSubmit();
-            }
-          }}
+          onKeyDown={submitTopicShortcut}
           onSubmit={onSubmit}
         />
       </div>

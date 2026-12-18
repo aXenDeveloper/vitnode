@@ -6,7 +6,7 @@ import { buildRoute } from "@/api/builders";
 import { topicContentType } from "@/content/topic";
 
 import { json } from "../lib/json-response";
-import { normalizeSimilarText, similarTopicTerms } from "../lib/similar-terms";
+import { matchSimilarTopics, similarTopicTerms } from "../lib/similar-terms";
 
 /** Most topics one answer holds, and the rows read to pick them. */
 const LIMIT = 5;
@@ -62,7 +62,6 @@ export const similarTopicsRoute = buildRoute({
       .select({
         forumId: core_search_index.containerId,
         id: core_search_index.itemId,
-        rank,
         title: core_search_index.title,
         url: core_search_index.url,
       })
@@ -78,30 +77,7 @@ export const similarTopicsRoute = buildRoute({
       .orderBy(sql`${rank} desc`)
       .limit(POOL);
 
-    const seen = new Set<string>();
-    const items = rows
-      .flatMap(({ url, ...row }) => {
-        const title = normalizeSimilarText(row.title);
-        const matched = terms.filter(term => title.includes(term));
-
-        // A title that shares nothing is a match in the text only: too loose.
-        return url === null || matched.length === 0
-          ? []
-          : [{ ...row, matched, url }];
-      })
-      // More shared title words first, then Postgres' own rank.
-      .sort((a, b) => b.matched.length - a.matched.length || b.rank - a.rank)
-      // One row per title: a topic indexed in several languages, or two
-      // topics with the same title, would only repeat each other.
-      .filter(item => {
-        const key = normalizeSimilarText(item.title.trim());
-        if (seen.has(key)) return false;
-        seen.add(key);
-
-        return true;
-      })
-      .slice(0, LIMIT)
-      .map(({ rank: _rank, ...item }) => item);
+    const items = matchSimilarTopics(rows, terms).slice(0, LIMIT);
 
     return c.json({ items, terms }, 200, headers);
   },

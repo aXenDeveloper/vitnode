@@ -515,6 +515,26 @@ describe("announcing a draft", () => {
   });
 });
 
+it("keeps historical status and per-version counts when reviewing a single version", async () => {
+  const h = await harness({
+    versions: [
+      versionRow({ publishedById: ADMIN_IDS.editor }),
+      versionRow({ id: 2, version: 2 }),
+    ],
+    deliveries: [
+      { id: 1, versionId: 1, status: "accepted" },
+      { id: 2, versionId: 2, status: "failed" },
+    ],
+  });
+  const result = await h.request("viewer", "GET", "/terms/versions/1");
+  expect(await result.json()).toMatchObject({
+    status: "archived",
+    publishedBy: { id: ADMIN_IDS.editor, name: "editor" },
+    campaign: { status: "done" },
+    deliveries: { accepted: 1, failed: 0 },
+  });
+});
+
 describe("delivery records", () => {
   const delivery = (id: number, status: string, userId = MEMBER.id) => ({
     attempts: status === "failed" ? 5 : 1,

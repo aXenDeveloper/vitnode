@@ -11,13 +11,7 @@ import { adminIdentityOf } from "../identity";
 import { requireAdminPermission } from "../screen";
 import { adminRolesQuery } from "./query";
 
-export const ADMIN_ROLES_NAMESPACES = [
-  "admin.global",
-  "admin.role",
-  "admin.role_automation",
-  "ai_actions",
-  "core.global",
-] as const;
+export { ADMIN_ROLES_NAMESPACES } from "../namespaces";
 
 export interface AdminRolesRouteData {
   adminUserId: AdminIdentity;

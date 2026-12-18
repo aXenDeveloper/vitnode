@@ -29,31 +29,31 @@ export const ForumLabel = ({ forum }: { forum: Forum }) => (
  * The forums as cascader options, siblings in their manual order: each with
  * its icon, its color for the row's tint and its description.
  */
-const forumOptions = (
-  forums: Forum[],
-  parentId: null | number = null,
-): CascaderOption[] =>
-  forums
-    .filter(forum => forum.parentId === parentId)
-    .sort((a, b) => a.position - b.position)
-    .map(forum => {
-      const children = forumOptions(forums, forum.id);
+const forumOptions = (forums: Forum[]) => {
+  const byParent = Map.groupBy(forums, forum => forum.parentId);
+  const options = (parentId: null | number): CascaderOption[] =>
+    (byParent.get(parentId) ?? [])
+      .sort((a, b) => a.position - b.position)
+      .map(forum => {
+        const children = options(forum.id);
 
-      return {
-        children: children.length > 0 ? children : undefined,
-        color: parseContentContainerColor(forum.metadata.color),
-        description: forum.metadata.description,
-        icon: (
-          <ForumIcon
-            className="size-7 rounded-md text-sm [&_svg]:size-3.5"
-            color={forum.metadata.color}
-            icon={forum.metadata.icon}
-          />
-        ),
-        label: forum.name,
-        value: String(forum.id),
-      };
-    });
+        return {
+          children: children.length > 0 ? children : undefined,
+          color: parseContentContainerColor(forum.metadata.color),
+          description: forum.metadata.description,
+          icon: (
+            <ForumIcon
+              className="size-7 rounded-md text-sm [&_svg]:size-3.5"
+              color={forum.metadata.color}
+              icon={forum.metadata.icon}
+            />
+          ),
+          label: forum.name,
+          value: String(forum.id),
+        };
+      });
+  return options(null);
+};
 
 /**
  * A forum field: a drill-down picker through the forum tree with search, where
@@ -146,12 +146,13 @@ export const TopicForumField = ({
   const { items: similar, searched } = useSimilarTopics(title);
   const value =
     typeof props.field.value === "string" ? props.field.value : undefined;
-  const selected = forums.find(forum => String(forum.id) === value);
-  const byId = new Map<null | number, Forum>(
-    forums.map(forum => [forum.id, forum]),
+  const byId = React.useMemo(
+    () => new Map(forums.map(forum => [String(forum.id), forum])),
+    [forums],
   );
+  const selected = byId.get(value ?? "");
   const suggested = [...new Set(similar.map(topic => topic.forumId))]
-    .map(id => byId.get(id))
+    .map(id => byId.get(String(id)))
     .filter(forum => forum !== undefined);
 
   return (

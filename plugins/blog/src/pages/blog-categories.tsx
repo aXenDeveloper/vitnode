@@ -6,13 +6,13 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import type { BlogCategory } from "./blog-queries";
+import type { BlogIndexCategory } from "./blog-queries";
 
 import { BlogCategorySwatch, categoryBorder, categoryStyle } from "./blog-card";
 
 interface BlogCategoryNavProps {
-  categories: BlogCategory[];
-  categoryHref: (category: BlogCategory | undefined) => string;
+  categories: BlogIndexCategory[];
+  categoryHref: (category: BlogIndexCategory | undefined) => string;
   selected: number | undefined;
   total: number;
 }

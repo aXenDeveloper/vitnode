@@ -9,6 +9,7 @@ import { useFormatter, useLocale, useTranslations } from "use-intl";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import type { ReactionsCatalog, ReactionSummary } from "./query";
@@ -52,15 +53,7 @@ const PointsBadge = ({
   const t = useTranslations("core.reactions.points");
   const format = useFormatter();
   const locale = useLocale();
-  const formatter = React.useMemo(
-    () =>
-      new Intl.NumberFormat(locale, {
-        compactDisplay: "short",
-        maximumFractionDigits: 1,
-        notation: "compact",
-      }),
-    [locale],
-  );
+  const formatter = countFormatter(locale, true);
   const full = format.number(value, { signDisplay: "exceptZero" });
   const Arrow = value < 0 ? ArrowBigDownIcon : ArrowBigUpIcon;
   // Its digits roll to each new value; the full number is spoken, and shown

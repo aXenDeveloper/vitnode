@@ -1,14 +1,15 @@
 import { z } from "@hono/zod-openapi";
-import { and, asc, count, eq, gte, inArray, lt, min } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, min, or, sql } from "drizzle-orm";
 
 import { buildRoute } from "@/builders";
 import { core_users_deletions } from "@/database/account-deletions";
 import { core_cron } from "@/database/cron";
 import { core_users } from "@/database/users";
-import { getNextCronRunDate } from "@/lib/api/get-next-cron-run-date";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { manifest } from "@/manifest";
 import { accountDeletionCron } from "@/modules/cron/cron/account-deletion.cron";
+
+import { countWhere } from "../../status-counts";
 
 /** GDPR Art. 12(3): a request is answered within a month. */
 export const ACCOUNT_DELETION_DEADLINE_DAYS = 30;
@@ -61,78 +62,59 @@ export const accountDeletionsSummaryAdminRoute = buildRoute({
   handler: async c => {
     const db = c.get("db");
     const now = new Date();
-    const open = inArray(core_users_deletions.status, ["pending", "failed"]);
-    const overdue = and(
-      eq(core_users_deletions.status, "pending"),
-      lt(core_users_deletions.scheduledAt, now),
-    );
+    const { status, createdAt, scheduledAt, completedAt } =
+      core_users_deletions;
+    const open = inArray(status, ["pending", "failed"]);
+    const pending = eq(status, "pending");
+    const completed = eq(status, "completed");
+    const recent = gte(completedAt, new Date(now.getTime() - 30 * DAY_MS));
+    const due = lt(scheduledAt, now);
 
-    const [
-      byStatus,
-      [oldest],
-      [next],
-      [erased],
-      [overdueCount],
-      attention,
-      [job],
-    ] = await Promise.all([
-      db
-        .select({ status: core_users_deletions.status, total: count() })
-        .from(core_users_deletions)
-        .where(open)
-        .groupBy(core_users_deletions.status),
-      db
-        .select({ at: min(core_users_deletions.createdAt) })
-        .from(core_users_deletions)
-        .where(open),
-      db
-        .select({ at: min(core_users_deletions.scheduledAt) })
-        .from(core_users_deletions)
-        .where(
-          and(
-            eq(core_users_deletions.status, "pending"),
-            gte(core_users_deletions.scheduledAt, now),
-          ),
-        ),
-      db
-        .select({ total: count() })
-        .from(core_users_deletions)
-        .where(
-          and(
-            eq(core_users_deletions.status, "completed"),
-            gte(
-              core_users_deletions.completedAt,
-              new Date(now.getTime() - 30 * DAY_MS),
+    const [[summary], attention, [job], { getNextCronRunDate }] =
+      await Promise.all([
+        db
+          .select({
+            erasedLast30Days: countWhere(completed, recent),
+            failed: countWhere(eq(status, "failed")),
+            nextScheduledAt:
+              sql`${min(scheduledAt)} filter (where ${and(pending, gte(scheduledAt, now))})`.mapWith(
+                scheduledAt,
+              ),
+            oldestOpenAt: sql`${min(createdAt)} filter (where ${open})`.mapWith(
+              createdAt,
             ),
-          ),
-        ),
-      db.select({ total: count() }).from(core_users_deletions).where(overdue),
-      db
-        .select({
-          attempts: core_users_deletions.attempts,
-          id: core_users_deletions.id,
-          lastError: core_users_deletions.lastError,
-          scheduledAt: core_users_deletions.scheduledAt,
-          status: core_users_deletions.status,
-          userId: core_users.id,
-          userName: core_users.name,
-        })
-        .from(core_users_deletions)
-        .leftJoin(core_users, eq(core_users.id, core_users_deletions.userId))
-        .where(and(open, lt(core_users_deletions.scheduledAt, now)))
-        .orderBy(asc(core_users_deletions.scheduledAt))
-        .limit(ATTENTION_LIMIT),
-      db
-        .select({ lastRun: core_cron.lastRun })
-        .from(core_cron)
-        .where(
-          and(
-            eq(core_cron.pluginId, manifest.id),
-            eq(core_cron.name, accountDeletionCron.name),
-          ),
-        )
-        .limit(1),
-    ]);
+            overdue: countWhere(pending, due),
+            pending: countWhere(pending),
+          })
+          .from(core_users_deletions)
+          .where(or(open, and(completed, recent))),
+        db
+          .select({
+            attempts: core_users_deletions.attempts,
+            id: core_users_deletions.id,
+            lastError: core_users_deletions.lastError,
+            scheduledAt,
+            status,
+            userId: core_users.id,
+            userName: core_users.name,
+          })
+          .from(core_users_deletions)
+          .leftJoin(core_users, eq(core_users.id, core_users_deletions.userId))
+          .where(and(open, due))
+          .orderBy(asc(scheduledAt))
+          .limit(ATTENTION_LIMIT),
+        db
+          .select({ lastRun: core_cron.lastRun })
+          .from(core_cron)
+          .where(
+            and(
+              eq(core_cron.pluginId, manifest.id),
+              eq(core_cron.name, accountDeletionCron.name),
+            ),
+          )
+          .limit(1),
+        import("@/lib/api/get-next-cron-run-date"),
+      ]);
 
     const lastRun = job?.lastRun ?? null;
 
@@ -159,16 +141,11 @@ export const accountDeletionsSummaryAdminRoute = buildRoute({
               Number(b.status === "failed") - Number(a.status === "failed"),
           ),
         deadlineDays: ACCOUNT_DELETION_DEADLINE_DAYS,
-        erasedLast30Days: erased?.total ?? 0,
-        failed: byStatus.find(row => row.status === "failed")?.total ?? 0,
+        ...summary,
         job: {
           lastRun,
           nextRun: getNextCronRunDate(accountDeletionCron.schedule, lastRun),
         },
-        nextScheduledAt: next?.at ?? null,
-        oldestOpenAt: oldest?.at ?? null,
-        overdue: overdueCount?.total ?? 0,
-        pending: byStatus.find(row => row.status === "pending")?.total ?? 0,
       },
       200,
     );

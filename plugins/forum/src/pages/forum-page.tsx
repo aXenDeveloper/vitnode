@@ -34,8 +34,7 @@ import { useTranslations } from "use-intl";
 
 import { FORUM_PAGE_ZONE_IDS, forumPage } from "@/editable-pages/forum-page";
 
-import type { ForumTreeNode } from "./forum-cover";
-import type { ForumStats } from "./forum-data";
+import type { ForumTreeStats } from "./forum-data";
 import type { ForumSearch } from "./forum-links";
 
 import {
@@ -44,7 +43,7 @@ import {
   ForumCover,
   ForumIconTile,
 } from "./forum-cover";
-import { indexBy } from "./forum-data";
+import { forumTreeStats, indexBy } from "./forum-data";
 import { ForumFollowButton } from "./forum-follow-button";
 import { FORUM_HREF, forumHref, topicNewHref } from "./forum-links";
 import { ForumModeration } from "./forum-moderation";
@@ -80,12 +79,17 @@ const loadForum = async (
     loadPageWidgets(queryClient, forumPage),
   ]);
 
+  // The cache serves every forum. Only this branch is rendered or hydrated.
+  const branch = new Set(children.map(child => child.id));
+  branch.add(container.id);
   return {
-    ancestors,
+    ancestors: ancestors.map(({ id, name, slug }) => ({ id, name, slug })),
     canRead,
     children,
     container,
-    forumStats,
+    forumStats: forumStats
+      .filter(item => branch.has(item.forumId))
+      .map(forumTreeStats),
     search,
   };
 };
@@ -185,15 +189,14 @@ const ForumHeader = ({
 }: {
   canRead: boolean;
   container: ForumPageData["container"];
-  stats: ReadonlyMap<number, ForumStats>;
+  stats: ReadonlyMap<number, ForumTreeStats>;
   subforums: ForumPageData["children"];
 }) => {
   const t = useTranslations("@vitnode/forum.forums");
-  const node: ForumTreeNode = {
-    ...container,
-    children: subforums.map(child => ({ ...child, children: [] })),
-  };
-  const summary = forumBranchSummary(node, stats);
+  const summary = forumBranchSummary(
+    { ...container, children: subforums },
+    stats,
+  );
   const number = (chunks: React.ReactNode) => (
     <span className="text-foreground font-medium">{chunks}</span>
   );

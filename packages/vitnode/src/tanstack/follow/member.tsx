@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { MEMBER_FOLLOW_CONTEXT_TYPE } from "@vitnode/api/lib/member-follows/limits";
 
 import type { ContentFollowConfig, FollowMessages } from "./query";
 
@@ -7,54 +6,15 @@ import { fetcher } from "../fetcher";
 import { ContentFollowButton } from "./follow-button";
 import {
   MEMBER_FOLLOWING_LIST_TYPE,
+  memberFollowConfig,
   refreshMemberFollows,
 } from "./member-query";
+
+export { memberFollowConfig } from "./member-query";
 
 /** The follow control's texts for a member. */
 export const MEMBER_FOLLOW_MESSAGES =
   "core.follow.member" satisfies FollowMessages;
-
-/**
- * The follow routes of one member, in the shape `ContentFollowButton` takes:
- * `GET`, `PUT` and `DELETE /users/{userId}/follow` and
- * `GET /users/{userId}/followers` of `@vitnode/core`. Universal.
- */
-export const memberFollowConfig = (userId: number): ContentFollowConfig => ({
-  contentTypeId: MEMBER_FOLLOW_CONTEXT_TYPE,
-  followers: async ({ cursor }) =>
-    await fetcher({
-      plugin: "@vitnode/core",
-      method: "get",
-      module: "users",
-      path: "/{userId}/followers",
-      args: { params: { userId }, query: { cursor } },
-    }),
-  id: userId,
-  read: async () =>
-    await fetcher({
-      plugin: "@vitnode/core",
-      method: "get",
-      module: "users",
-      path: "/{userId}/follow",
-      args: { params: { userId } },
-    }),
-  save: async body =>
-    await fetcher({
-      plugin: "@vitnode/core",
-      method: "put",
-      module: "users",
-      path: "/{userId}/follow",
-      args: { params: { userId }, body },
-    }),
-  unfollow: async () =>
-    await fetcher({
-      plugin: "@vitnode/core",
-      method: "delete",
-      module: "users",
-      path: "/{userId}/follow",
-      args: { params: { userId } },
-    }),
-});
 
 /**
  * The members one member follows, as the followers dialog lists them:

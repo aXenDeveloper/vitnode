@@ -587,9 +587,7 @@ describe("a plugin route's loader", () => {
   /**
    * The host's context, with a field of its own that no route was promised.
    *
-   * `queryClient` is never called here - no route in this block declares message
-   * namespaces - but it is a real value, because it is one of the fields that
-   * *is* projected and the tests below check it arrives.
+   * The marker lets the tests check that the host's own query client arrives.
    */
   const queryClient = { marker: "the host's own" } as never;
   const context = {
@@ -598,13 +596,13 @@ describe("a plugin route's loader", () => {
     somethingOnlyThisHostHas: "should not cross",
   };
 
-  const loaderOf = (module: Record<string, unknown>) => {
+  const loaderOf = (module: Record<string, unknown>, messages?: string[]) => {
     const root = createRootRoute();
     const tree = mount(
       root.addChildren([
         createRoute({ getParentRoute: () => root, path: "/" }),
       ]),
-      specsOf(page("/page", { component: lazyModule(module) })),
+      specsOf(page("/page", { component: lazyModule(module), messages })),
     );
 
     const container = (tree.children ?? []).find(
@@ -615,9 +613,35 @@ describe("a plugin route's loader", () => {
       args: unknown,
     ) => Promise<{ data: unknown; search: unknown }>;
 
-    return async (deps: Record<string, unknown>) =>
-      await loader({ context, deps, params: { slug: "hello" } });
+    return async (
+      deps: Record<string, unknown>,
+      hostContext: unknown = context,
+    ) =>
+      await loader({ context: hostContext, deps, params: { slug: "hello" } });
   };
+
+  it("uses the same message query to warm the page and translate in load", async () => {
+    const query = vi.fn(
+      async () =>
+        await Promise.resolve({
+          messages: { notes: { title: "Notatki" } },
+        }),
+    );
+    const loader = loaderOf(
+      {
+        default: () => null,
+        route: {
+          load: ({ t }: { t: (key: string) => string }) => t("notes.title"),
+        },
+      },
+      ["notes"],
+    );
+
+    const result = await loader({}, { locale: "pl", queryClient: { query } });
+
+    expect(result.data).toBe("Notatki");
+    expect(query).toHaveBeenCalledTimes(1);
+  });
 
   /**
    * `parseSearch` is applied here rather than registered on the route, because

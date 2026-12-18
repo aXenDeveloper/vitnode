@@ -12,7 +12,7 @@ import {
   SITE_OG_IMAGE_DESCRIPTION_MAX,
   SITE_OG_IMAGE_TITLE_MAX,
 } from "@vitnode/api/lib/metadata";
-import { xHandleMeta } from "@vitnode/api/lib/site-settings";
+import { xHandleMeta } from "@vitnode/api/lib/site-identity";
 
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -254,10 +254,10 @@ const ogLocale = (locale: string): string => {
 };
 
 const ogLocaleAlternates = (
-  locale: string | undefined,
+  current: string | undefined,
   alternateLocales: readonly string[],
 ): RouteHeadMeta[] => {
-  const current = locale === undefined ? undefined : ogLocale(locale);
+  if (!alternateLocales.length) return [];
 
   return [...new Set(alternateLocales.map(ogLocale))]
     .filter(alternate => alternate !== current)
@@ -300,6 +300,7 @@ const socialMeta = (
   const ogTitle = nonEmpty(openGraph?.title) ?? nonEmpty(title);
   if (ogTitle === undefined) return [];
 
+  const current = locale === undefined ? undefined : ogLocale(locale);
   const ogDescription = openGraph?.description ?? description;
   const image =
     openGraph?.image === undefined
@@ -320,11 +321,8 @@ const socialMeta = (
     ...property("og:type", openGraph?.type ?? "website"),
     ...property("og:site_name", metadata.title),
     ...property("og:url", url),
-    ...property(
-      "og:locale",
-      locale === undefined ? undefined : ogLocale(locale),
-    ),
-    ...ogLocaleAlternates(locale, alternateLocales),
+    ...property("og:locale", current),
+    ...ogLocaleAlternates(current, alternateLocales),
     ...(image === undefined
       ? []
       : [
@@ -432,7 +430,10 @@ export const routeHead = (
   }
 
   const alternateLocales = links.flatMap(({ hrefLang, rel }) =>
-    rel === "alternate" && hrefLang && hrefLang !== X_DEFAULT_HREFLANG
+    rel === "alternate" &&
+    hrefLang &&
+    hrefLang !== locale &&
+    hrefLang !== X_DEFAULT_HREFLANG
       ? [hrefLang]
       : [],
   );

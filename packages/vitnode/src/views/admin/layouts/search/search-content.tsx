@@ -10,7 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+} from "@/components/ui/input-group-layout";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSearchDialog } from "@/tanstack/search/use-search-dialog";
@@ -94,7 +97,7 @@ export const SearchAdminContent = ({
     await prepareRef.current;
   };
 
-  const { changeOpen, close, dialogProps, open, toggleFromKeyboard } =
+  const { changeOpen, close, dialogProps, mounted, open, toggleFromKeyboard } =
     useSearchDialog({ prepare });
 
   const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
@@ -177,28 +180,30 @@ export const SearchAdminContent = ({
         )}
       </InputGroup>
 
-      <Dialog
-        onOpenChange={changeOpen}
-        onOpenChangeComplete={handleOpenChangeComplete}
-        open={open}
-      >
-        <DialogContent {...dialogProps} showCloseButton={false}>
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t("search.title")}</DialogTitle>
-            <DialogDescription>{t("search.desc")}</DialogDescription>
-          </DialogHeader>
-          {PreparedContent ? (
-            React.createElement(PreparedContent, {
-              items,
-              onNavigate: navigateOnClose,
-              open,
-              searchUsers,
-            })
-          ) : (
-            <SearchAdminDialogSkeleton />
-          )}
-        </DialogContent>
-      </Dialog>
+      {mounted && (
+        <Dialog
+          onOpenChange={changeOpen}
+          onOpenChangeComplete={handleOpenChangeComplete}
+          open={open}
+        >
+          <DialogContent {...dialogProps} showCloseButton={false}>
+            <DialogHeader className="sr-only">
+              <DialogTitle>{t("search.title")}</DialogTitle>
+              <DialogDescription>{t("search.desc")}</DialogDescription>
+            </DialogHeader>
+            {PreparedContent ? (
+              React.createElement(PreparedContent, {
+                items,
+                onNavigate: navigateOnClose,
+                open,
+                searchUsers,
+              })
+            ) : (
+              <SearchAdminDialogSkeleton />
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 };

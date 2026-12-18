@@ -56,7 +56,10 @@ const fakeDb = ({ sessionExpiresAt }: { sessionExpiresAt: Date | null }) => {
       }
       if (op.kind !== "select") return [];
       if (op.table === core_sessions_known_devices) return [{ id: 3 }];
-      if (op.table === core_admin_permissions) return [{ id: 1 }];
+      if (op.table === core_admin_permissions)
+        return [
+          { permissions: [], roleId: null, unrestricted: false, userId: 7 },
+        ];
       if (op.table === core_admin_sessions) {
         return sessionExpiresAt
           ? [{ expiresAt: sessionExpiresAt, userId: 7 }]
@@ -64,7 +67,14 @@ const fakeDb = ({ sessionExpiresAt }: { sessionExpiresAt: Date | null }) => {
       }
       if (op.table === core_users) {
         return [
-          { avatarKey: null, coverKey: null, id: 7, name: "Test", roleId: 1 },
+          {
+            avatarKey: null,
+            coverKey: null,
+            id: 7,
+            name: "Test",
+            roleId: 1,
+            userId: 7,
+          },
         ];
       }
 

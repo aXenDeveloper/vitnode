@@ -33,7 +33,7 @@ import { ReputationChip } from "@/views/profile/reputation-chip";
 import { Avatar } from "./avatar";
 import { RoleFormat } from "./role-format";
 import { Button, buttonVariants } from "./ui/button";
-import { DrawerTitle } from "./ui/drawer";
+import { DrawerTitle } from "./ui/drawer-title";
 import {
   Empty,
   EmptyContent,
@@ -45,6 +45,7 @@ import {
 import { FEEDBACK_TONE_TEXT } from "./ui/feedback-tone";
 import { Skeleton } from "./ui/skeleton";
 import { SlidingNumber } from "./ui/sliding-number";
+import { countFormatter } from "./ui/sliding-number-utils";
 import { UserCoverImage } from "./user-cover-image";
 import { UserPresenceStatus } from "./user-presence-status";
 import { UserPreviewSkeleton } from "./user-preview-skeleton";
@@ -231,10 +232,6 @@ const PreviewProfile = ({
   const t = useTranslations("core.profile.preview");
   const tStats = useTranslations("core.profile.stats");
   const locale = useLocale();
-  const numberFormat = React.useMemo(
-    () => new Intl.NumberFormat(locale),
-    [locale],
-  );
   const { data: session, isPending: isSessionPending } = useSessionQuery();
   const { data: presence, isPending: isPresencePending } = useQuery({
     ...userPresenceQueryOptions({
@@ -315,7 +312,7 @@ const PreviewProfile = ({
           {typeof user.followersCount === "number" ? (
             <Stat label={tStats("followers", { count: user.followersCount })}>
               <SlidingNumber
-                formatter={numberFormat}
+                formatter={countFormatter(locale, false)}
                 value={user.followersCount}
               />
             </Stat>

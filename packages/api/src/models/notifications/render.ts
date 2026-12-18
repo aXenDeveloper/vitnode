@@ -139,10 +139,10 @@ export const loadActorSummaries = async (
   const byItem = new Map<number, { actorId: number; seq: number }[]>();
   for (const row of rows) {
     if (row.notificationId === null || row.actorId === null) continue;
-    byItem.set(row.notificationId, [
-      ...(byItem.get(row.notificationId) ?? []),
-      { actorId: row.actorId, seq: row.seq },
-    ]);
+    const bucket = byItem.get(row.notificationId);
+    if (bucket) bucket.push({ actorId: row.actorId, seq: row.seq });
+    else
+      byItem.set(row.notificationId, [{ actorId: row.actorId, seq: row.seq }]);
   }
 
   const previewIds = [...byItem.values()].flatMap(list =>

@@ -90,7 +90,7 @@ export const visibleWordFilters = (
   if (!SORTABLE.has(column)) return rows;
   const sign = order === "desc" ? -1 : 1;
 
-  return [...rows].sort((a, b) =>
+  return rows.sort((a, b) =>
     column === "hits"
       ? (a.hits - b.hits) * sign
       : a.pattern.localeCompare(b.pattern) * sign,

@@ -11,7 +11,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { WarnDialogSkeleton } from "@/views/moderation/warnings/warn-dialog-frame";
 
 import { RouteMessages } from "../i18n/route-messages";
-import { REPORT_NAMESPACES } from "./report-button";
+import { REPORT_NAMESPACES } from "./namespaces";
 
 const WarnDialogContent = React.lazy(
   async () => await import("@/views/moderation/warnings/warn-dialog-content"),

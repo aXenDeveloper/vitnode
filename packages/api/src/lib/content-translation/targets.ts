@@ -19,7 +19,7 @@ import {
   findContentModel,
 } from "../../content/server/model";
 import { core_content_language_detections } from "../../database/content-translations";
-import { detectLanguage, LANGUAGE_DETECTOR_VERSION } from "./detect";
+import { LANGUAGE_DETECTOR_VERSION } from "./language";
 
 /** One field of a readable record, ready to look up or translate. */
 export interface AutoTranslateFieldSource {
@@ -72,41 +72,45 @@ const detectAll = async (
   texts: string[],
   { persist }: { persist: boolean },
 ): Promise<Map<string, LanguageDetection>> => {
-  const byFingerprint = new Map(texts.map(text => [sha256Hex(text), text]));
+  const pending = new Map<string, string>();
+  for (const text of texts) pending.set(sha256Hex(text), text);
   const result = new Map<string, LanguageDetection>();
-  if (byFingerprint.size === 0) return result;
+  if (pending.size === 0) return result;
 
   const stored = await db
     .select()
     .from(core_content_language_detections)
     .where(
       inArray(core_content_language_detections.textFingerprint, [
-        ...byFingerprint.keys(),
+        ...pending.keys(),
       ]),
     );
-  const current = new Map(
-    stored
-      .filter(row => row.detectorVersion === LANGUAGE_DETECTOR_VERSION)
-      .map(row => [row.textFingerprint, row]),
-  );
-  const fresh: (LanguageDetection & { textFingerprint: string })[] = [];
-  for (const [textFingerprint, text] of byFingerprint) {
-    const known = current.get(textFingerprint);
-    const detection = known
-      ? { confident: known.confident, locale: known.locale }
-      : detectLanguage(text);
-    result.set(text, detection);
-    if (!known) fresh.push({ ...detection, textFingerprint });
+  for (const row of stored) {
+    if (row.detectorVersion !== LANGUAGE_DETECTOR_VERSION) continue;
+    const text = pending.get(row.textFingerprint);
+    if (text === undefined) continue;
+    result.set(text, { confident: row.confident, locale: row.locale });
+    pending.delete(row.textFingerprint);
   }
-  if (persist && fresh.length > 0) {
+  if (pending.size === 0) return result;
+
+  const { detectLanguage } = await import("./detect");
+  const fresh: (typeof core_content_language_detections.$inferInsert)[] = [];
+  for (const [textFingerprint, text] of pending) {
+    const detection = detectLanguage(text);
+    result.set(text, detection);
+    if (persist) {
+      fresh.push({
+        ...detection,
+        textFingerprint,
+        detectorVersion: LANGUAGE_DETECTOR_VERSION,
+      });
+    }
+  }
+  if (fresh.length > 0) {
     await db
       .insert(core_content_language_detections)
-      .values(
-        fresh.map(detection => ({
-          ...detection,
-          detectorVersion: LANGUAGE_DETECTOR_VERSION,
-        })),
-      )
+      .values(fresh)
       .onConflictDoUpdate({
         set: {
           confident: sql`excluded."confident"`,

@@ -20,7 +20,6 @@ import type { PluginRouteSpec } from "./specs";
 // Loaded for its `declare module` augmentation, which is what puts `breadcrumb`
 // on a route's `staticData` - see `../breadcrumb/model`.
 import "../breadcrumb/model";
-import { intlQueryOptions } from "../i18n/query";
 import { pageHead as defaultPageHead } from "../metadata";
 import {
   assertNoAppCollision,
@@ -153,20 +152,12 @@ const pluginRouteLoader =
     deps: Record<string, unknown>;
     params: Readonly<Record<string, string>>;
   }): Promise<PluginRouteLoaderData> => {
-    const [{ route }] = await Promise.all([
+    // Fetch messages alongside the module. The translator's query also warms
+    // RouteMessages, even when the page doesn't declare a loader.
+    const [{ route }, t] = await Promise.all([
       spec.module(),
-      spec.namespaces.length === 0
-        ? undefined
-        : context.queryClient.query({
-            ...intlQueryOptions({
-              locale: context.locale,
-              namespaces: spec.namespaces,
-            }),
-            staleTime: "static",
-          }),
+      pluginRouteTranslator(spec, context),
     ]);
-    // Built from the query the line above just warmed, so it costs a cache read.
-    const t = await pluginRouteTranslator(spec, context);
 
     const search = spec.validateSearch
       ? deps
@@ -341,10 +332,10 @@ const mountPluginSubtree = (
     });
 
     routes.set(spec.route.id, route);
-    children.set(spec.parentId, [
-      ...(children.get(spec.parentId) ?? []),
-      route,
-    ]);
+    const siblingsOfRoute = children.get(spec.parentId);
+
+    if (siblingsOfRoute) siblingsOfRoute.push(route);
+    else children.set(spec.parentId, [route]);
   }
 
   for (const [parentId, kids] of children) {

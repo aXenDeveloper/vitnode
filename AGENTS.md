@@ -1,6 +1,4 @@
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+# AGENTS.md
 
 VitNode is a plugin-first app framework for AI coding agents. It is open source and uses TanStack Start, Hono.js and PostgreSQL (Drizzle). Build product features as plugins that reuse the built-in accounts, permissions and AdminCP. This is the 2.0 `canary` branch (PRs target `canary`). Bun + Turborepo monorepo. `apps/web` runs on Bun locally (`bun --bun`, Nitro's `bun` preset); `apps/api` runs on Bun too (`vitnode.runtime: "bun"`, served by Bun from `src/index.ts` through `@hono/bun`, no build step); the CLI and the tests run on Node `^22.22 || ^24.15 || >=26`.
 
@@ -65,6 +63,18 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - `fetcher` from `@vitnode/core/tanstack/fetcher` is universal (SSR + browser) — never hand-roll `createIsomorphicFn().server().client()` for a fetch. Calls name the plugin: `fetcher({ plugin: "@vitnode/core", method: "get", module: "users", path: "/devices" })`; plugin/module/path/method/args/response are all inferred from `ApiPluginRegistry` (`@vitnode/api/lib/fetcher/registry`) and invalid combinations are compile errors. Write the route inline at the call site; never annotate the result; `args` is required exactly when the route has a body/params/query; `captchaToken` for captcha-gated routes.
 - `@vitnode/core/tanstack/fetcher/server` only for genuinely server-only work (server functions, cookie relay, cron, secrets, another origin). `rawFetcher` only for generated Content Engine admin modules; content types' public routes are typed as `module: "content/<publicApi.path>"`.
 - Client/SSR caching is TanStack Query: invalidate with `queryClient.invalidateQueries`; warm loaders with `queryClient.query({ ...options, staleTime: "static" })` (`infiniteQuery` for feeds). `ensureQueryData`/`fetchQuery`/`prefetchQuery` are deprecated. Server-side cache is `c.get("cache")` (Redis when `REDIS_URL` is set, otherwise a no-op).
+
+### Performance and regression checks
+
+- Keep shared routes and loaders lightweight. Use `import type` for types. Import runtime constants and URL validators from small modules such as `tanstack/admin/namespaces.ts` and `views/admin/table/contracts.ts`. Check transitive imports so a public route doesn't pull in admin screens, form schemas or editor code through a barrel. Keep display helpers and session reads independent of schema modules. Load optional editors and pickers on demand. Preserve initial HTML, hydration and keyboard access.
+- For Workers, prepare invariant data such as icon catalogs at build time where practical. Decode only the entries needed for the request. Bound shared caches and include all relevant inputs such as locale and formatter options in their keys. Keep the SSR `QueryClient`, credentials and permission decisions request-scoped.
+- Check the emitted Worker for optional server dependencies. A guard around client creation can still leave a library initialized on every cold start. Test with the feature disabled and enabled, including first use, and distinguish deferred evaluation from bytes removed.
+- On list paths, look for a query per item or repeated scans of the same rows. Batch reads in bounded groups and index results by ID once when the list can grow. Preserve ordering, duplicates, per-item authorization, transaction boundaries, locks and post-commit effects. Parallelize only independent work with bounded concurrency. Test mixed allowed and denied items in one batch.
+- For vendor chunks, group only the modules the bundler marks as initial. A folder like Base UI's `internals` mixes shell dependencies with lazy form controls. Check the static graph with a lazy consumer present, including imports through barrels.
+- Keep closed drawers and dialogs out of shared imports. Render the trigger on the server and use `lazyDrawer` for controlled sheets. Check the first tap, prepared keyboard focus, navigation, Escape and focus return. A blocking gate must stay modal while its code or translations load.
+- For mixed feeds, apply visibility checks before pagination and load optional media and counters only for the displayed records. Match returned previews to the permitted plugin, type and ID. Treat unknown index counts separately from zero when deciding whether to rebuild.
+- For shared frontend changes, run `bun run build:plugins`, `bun run build` and `bun run check:topic-budget` from the root. Check both budgets. Compare static imports and gzip bytes for the shared entry and affected routes, counting each chunk once. A route that already needs a dependency can hide its accidental addition to every page.
+- For Worker changes, run `bun run build:cloudflare` then `bun run check:cloudflare` in `apps/web`. The dry run checks packaging. Measure cold and warm SSR CPU separately for equivalent guest and signed-in requests. Label local timings separately from production Worker measurements.
 
 ### Loading and error states
 

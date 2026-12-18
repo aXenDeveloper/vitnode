@@ -1,16 +1,9 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Avatar } from "@vitnode/core/components/avatar";
+import { lazyDrawer } from "@vitnode/core/components/lazy-drawer";
 import { SharePopover } from "@vitnode/core/components/share-popover";
 import { Button } from "@vitnode/core/components/ui/button";
 import { ContainerIcon } from "@vitnode/core/components/ui/container-icon";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@vitnode/core/components/ui/drawer";
 import { UserPreview } from "@vitnode/core/components/user-preview";
 import { contentTarget } from "@vitnode/core/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -23,9 +16,10 @@ import {
   PanelBottomOpenIcon,
   Share2Icon,
 } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
-import { topicContentType } from "@/content/topic";
+import { topicRef } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
 import type { Forum, ForumPerson, ForumStats } from "./forum-data";
@@ -429,6 +423,10 @@ export const TopicRail = ({
   );
 };
 
+const { Drawer: DetailsDrawer, prepare: prepareDetails } = lazyDrawer(
+  async () => (await import("./topic-details-drawer")).TopicDetailsDrawer,
+);
+
 /**
  * The rail's place below `lg`: the forum as the same card the rail opens
  * with, then the points, the reply count, Share and a **Details** button that
@@ -439,6 +437,22 @@ export const TopicDetails = ({
   ...props
 }: TopicRailProps & { className?: string }) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
+  const [open, setOpen] = useState<boolean | null>(null);
+  const id = useId();
+  const finalFocus = useRef<HTMLElement>(null);
+
+  // A handled jump closes the drawer and leaves focus at the destination.
+  // Modified clicks keep the browser's own navigation and the drawer open.
+  const follow =
+    (handler: TopicRailProps["onCommentsClick"]) =>
+    (event: React.MouseEvent<HTMLAnchorElement>) => {
+      handler(event);
+      if (!event.defaultPrevented) return;
+      finalFocus.current = document.getElementById(
+        event.currentTarget.hash.slice(1),
+      );
+      setOpen(false);
+    };
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -455,7 +469,7 @@ export const TopicDetails = ({
           onClick={props.onReactionsClick}
         >
           <ReactionPoints
-            target={contentTarget(manifest.id, topicContentType, props.topicId)}
+            target={contentTarget(manifest.id, topicRef, props.topicId)}
           />
         </a>
         <a
@@ -472,25 +486,37 @@ export const TopicDetails = ({
             topicTitle={props.topicTitle}
             variant="ghost"
           />
-          <Drawer>
-            <DrawerTrigger asChild>
-              <Button size="sm" variant="ghost">
-                <PanelBottomOpenIcon aria-hidden="true" />
-                {t("rail.details")}
-              </Button>
-            </DrawerTrigger>
-            <DrawerContent className="max-h-[85dvh]">
-              <DrawerHeader>
-                <DrawerTitle>{t("rail.details_title")}</DrawerTitle>
-                <DrawerDescription className="sr-only">
-                  {t("rail.details_desc")}
-                </DrawerDescription>
-              </DrawerHeader>
-              <div className="overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
-                <TopicRail inDrawer {...props} />
-              </div>
-            </DrawerContent>
-          </Drawer>
+          <Button
+            aria-controls={open ? id : undefined}
+            aria-expanded={!!open}
+            aria-haspopup="dialog"
+            onClick={event => {
+              finalFocus.current = event.currentTarget;
+              setOpen(true);
+            }}
+            onFocus={prepareDetails}
+            onPointerDown={prepareDetails}
+            size="sm"
+            variant="ghost"
+          >
+            <PanelBottomOpenIcon aria-hidden="true" />
+            {t("rail.details")}
+          </Button>
+          {open !== null && (
+            <DetailsDrawer
+              finalFocus={finalFocus}
+              id={id}
+              onOpenChange={setOpen}
+              open={open}
+            >
+              <TopicRail
+                {...props}
+                inDrawer
+                onCommentsClick={follow(props.onCommentsClick)}
+                onReactionsClick={follow(props.onReactionsClick)}
+              />
+            </DetailsDrawer>
+          )}
         </span>
       </div>
     </div>

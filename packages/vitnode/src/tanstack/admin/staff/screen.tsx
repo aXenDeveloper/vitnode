@@ -2,10 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { manifest } from "@vitnode/api/manifest";
 import { HistoryIcon, PlusIcon } from "lucide-react";
-import React from "react";
 import { useTranslations } from "use-intl";
-
-import type { DataTableNavigation } from "@/components/table/navigation";
 
 import { AdminStaffPermissionGate } from "@/components/staff-permission/provider";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
@@ -23,6 +20,7 @@ import type { AdminStaffRouteData } from "./route";
 import type { StaffRouteSearch, UncheckedStaffSearch } from "./route-search";
 
 import { RouteMessages } from "../../i18n/route-messages";
+import { useTableNavigation } from "../table-navigation";
 import { ACTIVITY_LOGS_MODULE } from "./logs-route";
 import { adminStaffQuery, useStaffDeleteCallback } from "./query";
 import { ADMIN_STAFF_NAMESPACES } from "./route";
@@ -68,17 +66,11 @@ export const AdminStaffRouteContent = ({
   );
   const onDelete = useStaffDeleteCallback();
 
-  const navigation = React.useMemo<DataTableNavigation>(
-    () => ({
-      navigate: async nextSearch => {
-        await navigate({
-          resetScroll: false,
-          search: staffSearchFrom(nextSearch),
-        });
-      },
-      searchParams: staffSearchParams(search),
-    }),
-    [navigate, search],
+  const navigation = useTableNavigation(
+    search,
+    navigate,
+    staffSearchParams,
+    staffSearchFrom,
   );
 
   return (

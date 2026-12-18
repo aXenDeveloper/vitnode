@@ -1,8 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
+import type { CronOrderBy } from "@/views/admin/table/contracts";
 import type {
-  AdminTableContract,
   AdminTablePage,
   AdminTableParams,
 } from "@/views/admin/table/params";
@@ -15,13 +15,11 @@ import {
 } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
 
-export const CRON_ORDER_BY = ["createdAt", "lastRun", "nextRun"] as const;
-export type CronOrderBy = (typeof CRON_ORDER_BY)[number];
-
-export const CRON_TABLE_CONTRACT: AdminTableContract<CronOrderBy> = {
-  orderBy: CRON_ORDER_BY,
-  search: true,
-};
+export {
+  CRON_ORDER_BY,
+  CRON_TABLE_CONTRACT,
+  type CronOrderBy,
+} from "@/views/admin/table/contracts";
 
 export type CronParams = AdminTableParams<CronOrderBy>;
 

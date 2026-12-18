@@ -6,23 +6,20 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+  InputGroup,
+  InputGroupAddon,
+} from "@/components/ui/input-group-layout";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { PendingDialog } from "@/components/ui/pending-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import type { HeaderSearchContent } from "./header-search-content";
+import type { HeaderSearchDialog } from "./header-search-dialog";
 
 import { useLocale } from "../i18n/locale";
 import { useSearchDialog } from "./use-search-dialog";
 
-const importHeaderSearchContent = async () =>
-  await import("./header-search-content");
+const importHeaderSearchDialog = async () =>
+  await import("./header-search-dialog");
 
 const HeaderSearchSkeleton = () => {
   const t = useTranslations("core.global");
@@ -71,8 +68,8 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
   const queryClient = useQueryClient();
   const locale = useLocale();
   const prepareRef = React.useRef<null | Promise<void>>(null);
-  const [PreparedContent, setPreparedContent] = React.useState<
-    null | typeof HeaderSearchContent
+  const [PreparedDialog, setPreparedDialog] = React.useState<
+    null | typeof HeaderSearchDialog
   >(null);
   const pendingHrefRef = React.useRef<null | string>(null);
   // The palette has no Base UI trigger, so it is told where focus goes back.
@@ -92,10 +89,10 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
   }, []);
 
   const prepare = async () => {
-    prepareRef.current ??= importHeaderSearchContent()
+    prepareRef.current ??= importHeaderSearchDialog()
       .then(async module => {
         await module.prepareHeaderSearch({ locale, queryClient });
-        setPreparedContent(() => module.HeaderSearchContent);
+        setPreparedDialog(() => module.HeaderSearchDialog);
       })
       .catch(() => {
         prepareRef.current = null;
@@ -104,7 +101,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
     await prepareRef.current;
   };
 
-  const { changeOpen, close, dialogProps, open, toggleFromKeyboard } =
+  const { changeOpen, close, dialogProps, mounted, open, toggleFromKeyboard } =
     useSearchDialog({ prepare });
 
   const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
@@ -191,33 +188,26 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         )}
       </InputGroup>
 
-      <Dialog
-        onOpenChange={changeOpen}
-        onOpenChangeComplete={handleOpenChangeComplete}
-        open={open}
-      >
-        <DialogContent
-          {...dialogProps}
-          finalFocus={() => returnFocusRef.current ?? true}
-          showCloseButton={false}
+      {mounted && PreparedDialog ? (
+        React.createElement(PreparedDialog, {
+          changeOpen,
+          dialogProps,
+          fallback: <HeaderSearchSkeleton />,
+          finalFocus: () => returnFocusRef.current ?? true,
+          firstSourceId,
+          onNavigate: navigateOnClose,
+          onOpenChangeComplete: handleOpenChangeComplete,
+          open,
+        })
+      ) : open ? (
+        <PendingDialog
+          className="top-4 bottom-auto w-[calc(100%-3rem)] overflow-visible bg-transparent sm:top-24 sm:max-w-2xl"
+          label={t("search_dialog.title")}
+          onDismiss={close}
         >
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t("search_dialog.title")}</DialogTitle>
-            <DialogDescription>{t("search_dialog.desc")}</DialogDescription>
-          </DialogHeader>
-          <React.Suspense fallback={<HeaderSearchSkeleton />}>
-            {PreparedContent ? (
-              React.createElement(PreparedContent, {
-                firstSourceId,
-                onNavigate: navigateOnClose,
-                open,
-              })
-            ) : (
-              <HeaderSearchSkeleton />
-            )}
-          </React.Suspense>
-        </DialogContent>
-      </Dialog>
+          <HeaderSearchSkeleton />
+        </PendingDialog>
+      ) : null}
     </>
   );
 };

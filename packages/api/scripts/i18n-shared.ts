@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 import type { Prompter } from "./cli/ui/prompts.js";
 import type { Ui } from "./cli/ui/ui.js";
@@ -7,7 +7,8 @@ import type { Ui } from "./cli/ui/ui.js";
 import { API_PACKAGE } from "../src/framework/plugin-routes/core.js";
 import { deepMerge } from "../src/lib/i18n/deep-merge.js";
 import { ConfigError, UserError } from "./cli/errors.js";
-import { findPackagePath } from "./shared/file-utils.js";
+import { getConfig } from "./get-config.js";
+import { findPackagePath, findRepoRoot } from "./shared/file-utils.js";
 
 export const CORE_PLUGIN_ID = "@vitnode/core";
 
@@ -16,13 +17,44 @@ export interface AppScope {
   web: boolean;
 }
 
-export const appScope = ({
-  api,
-  web,
-}: {
-  api: boolean;
-  web: boolean;
-}): AppScope => (web || api ? { api, web } : { api: true, web: true });
+export const appScope = ({ api, web }: AppScope): AppScope =>
+  web || api ? { api, web } : { api: true, web: true };
+
+/** Keep the local scope even when update-ai borrows a sibling app's models. */
+export const loadI18nConfig = async (baseDir: string) => {
+  const [webConfig, apiConfig] = await Promise.all([
+    getConfig({ baseDir, optional: true }),
+    getConfig({ baseDir, optional: true, type: "api.config" }),
+  ]);
+  const config = webConfig ?? apiConfig;
+  if (!config) throw noConfigError();
+  const scope = appScope({ api: apiConfig !== null, web: webConfig !== null });
+  return {
+    apiConfig,
+    config,
+    scope,
+    defaultLocale: config.i18n?.defaultLocale ?? "en",
+    // Include plugins registered on only one side, with core first.
+    packageIds: () => [
+      ...new Set([
+        CORE_PLUGIN_ID,
+        ...[webConfig, apiConfig].flatMap(loaded =>
+          ((loaded?.plugins ?? []) as readonly { pluginId: string }[]).map(
+            plugin => plugin.pluginId,
+          ),
+        ),
+      ]),
+    ],
+  };
+};
+
+export const i18nRoot = (appDir: string) => {
+  try {
+    return findRepoRoot(appDir);
+  } catch {
+    return appDir;
+  }
+};
 
 /**
  * A package's locale files for the trees this app's scope covers - the frontend
@@ -33,9 +65,8 @@ export const appScope = ({
  * `@vitnode/api` (`src/locales/<locale>.json`). An API-only app installs only
  * the latter.
  */
-export const packageLocaleFiles = (
+export const packageLocaleRoots = (
   pluginId: string,
-  locale: string,
   { repoRoot, scope }: { repoRoot: string; scope: AppScope },
 ): string[] => {
   const files: string[] = [];
@@ -43,9 +74,8 @@ export const packageLocaleFiles = (
   if (pluginId === CORE_PLUGIN_ID) {
     const corePath = scope.web ? findPackagePath(pluginId, repoRoot) : null;
     const apiPath = scope.api ? findPackagePath(API_PACKAGE, repoRoot) : null;
-    if (corePath)
-      files.push(join(corePath, "src", "locales", `${locale}.json`));
-    if (apiPath) files.push(join(apiPath, "src", "locales", `${locale}.json`));
+    if (corePath) files.push(join(corePath, "src", "locales"));
+    if (apiPath) files.push(join(apiPath, "src", "locales"));
 
     return files;
   }
@@ -54,11 +84,18 @@ export const packageLocaleFiles = (
   if (!packagePath) return [];
 
   const base = join(packagePath, "src", "locales");
-  if (scope.web) files.push(join(base, `${locale}.json`));
-  if (scope.api) files.push(join(base, "api", `${locale}.json`));
+  if (scope.web) files.push(base);
+  if (scope.api) files.push(join(base, "api"));
 
   return files;
 };
+
+export const packageLocaleFiles = (
+  pluginId: string,
+  locale: string,
+  options: { repoRoot: string; scope: AppScope },
+) =>
+  packageLocaleRoots(pluginId, options).map(dir => join(dir, `${locale}.json`));
 
 export const appOwnedIds = (
   appFiles: readonly { pluginId: string }[],
@@ -77,24 +114,29 @@ export const readJsonTree = (filePath: string): Record<string, unknown> => {
   try {
     const parsed: unknown = JSON.parse(readFileSync(filePath, "utf-8"));
 
-    return typeof parsed === "object" &&
-      parsed !== null &&
-      !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
+    return isPlainObject(parsed) ? parsed : {};
   } catch {
     return {};
   }
 };
 
-export const flattenKeys = (value: unknown, prefix = ""): string[] => {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return prefix ? [prefix] : [];
-  }
+export const isPlainObject = (
+  value: unknown,
+): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
-  return Object.entries(value).flatMap(([key, nested]) =>
-    flattenKeys(nested, prefix ? `${prefix}.${key}` : key),
-  );
+export const flattenKeys = (value: unknown, prefix = ""): string[] => {
+  const keys: string[] = [];
+  const visit = (node: unknown, path: string) => {
+    if (!isPlainObject(node)) {
+      if (path) keys.push(path);
+      return;
+    }
+    for (const [key, child] of Object.entries(node))
+      visit(child, path ? `${path}.${key}` : key);
+  };
+  visit(value, prefix);
+  return keys;
 };
 
 /**
@@ -273,4 +315,60 @@ export const listAppLocaleFiles = (
   walk(root, []);
 
   return files;
+};
+
+/** Index of the `]` that closes the array whose `[` sits at `openIndex`. */
+export const matchingBracket = (source: string, openIndex: number): number => {
+  let depth = 0;
+  for (let i = openIndex; i < source.length; i += 1) {
+    if (source[i] === "[") depth += 1;
+    else if (source[i] === "]") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+
+  return -1;
+};
+
+export type AppLocaleFile = ReturnType<typeof listAppLocaleFiles>[number];
+
+/** Resolve each source tree once per run and never reconcile against an empty source. */
+export const translationFiles = (
+  appDir: string,
+  defaultLocale: string,
+  scope: AppScope,
+  ui: Ui,
+) => {
+  const repoRoot = i18nRoot(appDir);
+  const sources = new Map<string, null | Record<string, unknown>>();
+  const readOverride = ({ path, pluginId }: AppLocaleFile) => {
+    const location = relative(appDir, path);
+    let english = sources.get(pluginId);
+    if (english === undefined) {
+      const tree = effectiveDefaultTree(pluginId, {
+        appDir,
+        defaultLocale,
+        repoRoot,
+        scope,
+      });
+      english = Object.keys(tree).length ? tree : null;
+      sources.set(pluginId, english);
+    }
+    if (!english) {
+      ui.line(
+        ui.colors.muted(
+          `  skipped  ${location} - no "${defaultLocale}" source strings`,
+        ),
+      );
+      return null;
+    }
+    return { english, location, current: readJsonTree(path) };
+  };
+  return {
+    appFiles: listAppLocaleFiles(appDir).filter(
+      file => file.locale !== defaultLocale,
+    ),
+    readOverride,
+  };
 };

@@ -1,5 +1,3 @@
-import { gateway } from "ai";
-
 import { decimalFromNumber } from "@/lib/ai/decimal";
 import {
   expireAiLeases,
@@ -10,6 +8,7 @@ import { gatewayProviderAdapter } from "@/lib/ai/usage-cost";
 import { buildCron } from "@/lib/cron";
 
 const gatewayWithLookup = gatewayProviderAdapter(async id => {
+  const { gateway } = await import("@/lib/ai/sdk");
   const info = await gateway.getGenerationInfo({ id });
 
   return decimalFromNumber(info.totalCost);

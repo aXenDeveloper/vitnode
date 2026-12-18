@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Avatar } from "@vitnode/core/components/avatar";
 import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
@@ -11,40 +11,18 @@ import { cn } from "cn";
 import { ImageIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
-import type { BlogCategory, BlogPostCardData } from "./blog-queries";
+import type { BlogIndexCategory, BlogPostCardData } from "./blog-queries";
 
+import {
+  BlogCategorySwatch,
+  categoryBorder,
+  categoryStyle,
+} from "./blog-category-swatch";
 import { blogPostHref } from "./blog-post-href";
 
-type Categories = ReadonlyMap<number, BlogCategory>;
+export { BlogCategorySwatch, categoryBorder, categoryStyle };
 
-export const categoryStyle = (
-  category: BlogCategory | undefined,
-): CSSProperties =>
-  ({
-    "--blog-category": category
-      ? (category.color ?? "var(--muted-foreground)")
-      : "var(--foreground)",
-  }) as CSSProperties;
-
-export const categoryBorder =
-  "color-mix(in oklch, var(--blog-category) 85%, var(--foreground) 15%)";
-
-export const BlogCategorySwatch = ({
-  category,
-  className,
-}: {
-  category?: BlogCategory;
-  className?: string;
-}) => (
-  <span
-    aria-hidden="true"
-    className={cn(
-      "ring-foreground/15 size-3 shrink-0 rounded-xs bg-(--blog-category) ring-1 ring-inset",
-      className,
-    )}
-    style={categoryStyle(category)}
-  />
-);
+type Categories = ReadonlyMap<number, BlogIndexCategory>;
 
 const tag =
   "inline-flex h-7 max-w-full items-center gap-1.5 rounded-md border px-2 text-xs font-medium";
@@ -168,6 +146,7 @@ const BlogPostByline = ({
   const t = useTranslations("@vitnode/blog.list");
   const format = useFormatter();
   const { authorId: authors } = post;
+  const published = post.publishedAt ? new Date(post.publishedAt) : null;
 
   return (
     <div
@@ -200,16 +179,14 @@ const BlogPostByline = ({
               <BlogPostAuthors authors={authors} onImage={onImage} />
             </span>
           </span>
-          {post.publishedAt ? <span aria-hidden="true">·</span> : null}
+          {published ? <span aria-hidden="true">·</span> : null}
         </>
       ) : null}
-      {post.publishedAt ? (
+      {published ? (
         <span className="shrink-0 tabular-nums">
           <span className="sr-only">{t("published")} </span>
-          <time dateTime={new Date(post.publishedAt).toISOString()}>
-            {format.dateTime(new Date(post.publishedAt), {
-              dateStyle: "medium",
-            })}
+          <time dateTime={published.toISOString()}>
+            {format.dateTime(published, { dateStyle: "medium" })}
           </time>
         </span>
       ) : null}

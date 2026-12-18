@@ -39,6 +39,7 @@ import { ContentCommentsRequestError, createContentCommentsLive } from "./live";
 import {
   buildContentCommentTree,
   CONTENT_COMMENT_ANCHOR_PREFIX,
+  contentCommentRecords,
   contentCommentWriteOutcome,
   shareContentCommentTree,
 } from "./thread";
@@ -349,10 +350,6 @@ export const contentCommentsQueryOptions = <
 
 type PrepareRecords<TRecord> = (records: TRecord[]) => Promise<void>;
 
-const recordsOf = <TRecord, TId extends ContentId>(
-  items: ContentCommentNode<TRecord, TId>[],
-): TRecord[] => items.flatMap(item => (item.record ? [item.record] : []));
-
 /** Validates each record of thread nodes with `record`, when given. */
 const parseNodes = <TRecord, TId extends ContentId>(
   items: ContentCommentNode<TRecord, TId>[],
@@ -395,7 +392,7 @@ const readContentCommentsPage = async <
   >;
 
   const items = parseNodes(page.items, record);
-  await prepare?.(recordsOf(items));
+  await prepare?.(contentCommentRecords([{ items }]));
 
   return { ...page, items };
 };
@@ -682,8 +679,8 @@ const useLiveThread = <R extends ContentCommentsApiResponse, TRecord>({
             : branch,
         );
         await prepare?.(
-          parsed.flatMap(branch =>
-            branch.status === "ok" ? recordsOf(branch.items) : [],
+          contentCommentRecords(
+            parsed.filter(branch => branch.status === "ok"),
           ),
         );
 

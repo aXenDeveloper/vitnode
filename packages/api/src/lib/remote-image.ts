@@ -6,6 +6,7 @@ import { request as httpsRequest } from "node:https";
 import { BlockList, isIP } from "node:net";
 
 import { detectImageMimeType } from "./image-signature";
+import { readBoundedChunks } from "./read-bounded-chunks";
 
 export const REMOTE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -365,29 +366,6 @@ const parseUrl = (raw: string, base?: URL): URL => {
   }
 };
 
-const readCapped = async (
-  body: AsyncIterable<Uint8Array>,
-  maxBytes: number,
-): Promise<Uint8Array<ArrayBuffer>> => {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-
-  for await (const chunk of body) {
-    size += chunk.byteLength;
-    if (size > maxBytes) throw new RemoteImageError("too_large");
-    chunks.push(chunk);
-  }
-
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  return bytes;
-};
-
 export const downloadRemoteImage = async (
   rawUrl: string,
   {
@@ -439,7 +417,20 @@ export const downloadRemoteImage = async (
 
     let bytes: Uint8Array<ArrayBuffer>;
     try {
-      bytes = await readCapped(response.body, limit);
+      const { chunks, size } = await readBoundedChunks(
+        response.body,
+        limit,
+        () => {
+          throw new RemoteImageError("too_large");
+        },
+      );
+      // Return an owned array, never a view onto a pooled transport buffer.
+      bytes = new Uint8Array(size);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
     } catch (error) {
       response.destroy();
       if (error instanceof RemoteImageError) throw error;

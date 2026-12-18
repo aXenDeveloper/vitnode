@@ -13,6 +13,7 @@ import { BlogIndex } from "./blog-index";
 import { blogCategoryHref, blogCategoryPostList } from "./blog-list";
 import {
   blogCategoriesQueryOptions,
+  blogIndexCategories,
   blogPostsQueryOptions,
 } from "./blog-queries";
 
@@ -46,9 +47,10 @@ const loadBlogCategory = async (
     });
   }
 
+  const index = blogIndexCategories(categories);
   // Nothing to list in a category the viewer may see but not read.
   if (!selected.access.canRead) {
-    return { categories, posts: null, selected };
+    return { categories: index, posts: null, selected };
   }
 
   const posts = await queryClient
@@ -61,7 +63,7 @@ const loadBlogCategory = async (
     })
     .catch(() => null);
 
-  return { categories, posts, selected };
+  return { categories: index, posts, selected };
 };
 
 type BlogCategoryPageData = Awaited<ReturnType<typeof loadBlogCategory>>;

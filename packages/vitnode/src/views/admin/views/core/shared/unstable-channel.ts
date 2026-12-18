@@ -1,4 +1,4 @@
-import { prerelease } from "semver";
+import prerelease from "semver/functions/prerelease.js";
 
 const LABELS: Record<string, string> = {
   dev: "Dev",

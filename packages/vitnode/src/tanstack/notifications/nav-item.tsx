@@ -1,10 +1,33 @@
+import React from "react";
 import { useTranslations } from "use-intl";
+
+import type { NavItemActionStatus } from "@/lib/nav-items";
 
 import { defineNavItem } from "@/lib/nav-items";
 import { NavActionHeaderButton } from "@/views/layouts/theme/header/nav-action";
 import { RingingBellIcon } from "@/views/layouts/theme/header/ringing-icon";
+import { useNotificationState } from "@/views/notifications/notification-state-store";
 
-import { NotificationsNavPanel, useNotificationsNavStatus } from "./bell";
+import { useSessionQuery } from "../auth/session-query";
+
+/**
+ * The notifications item's status: hidden for guests, otherwise the unread
+ * count, live as notifications arrive and are read.
+ */
+const useNotificationsNavStatus = (): NavItemActionStatus | null => {
+  const t = useTranslations("core.global.notifications");
+  const { data: session } = useSessionQuery();
+  const user = session?.user;
+  const state = useNotificationState(user?.id ?? 0);
+  if (!user) return null;
+  const unread = (state ?? user.notifications).unread;
+
+  return {
+    count: unread,
+    label:
+      unread > 0 ? t("bell_label_unread", { count: unread }) : t("bell_label"),
+  };
+};
 
 /**
  * Core's notifications action: a bell with the unread count that opens the
@@ -18,7 +41,7 @@ export const notificationsNavItem = defineNavItem({
   title: "core.global.nav_items.notifications",
   icon: RingingBellIcon,
   action: {
-    panel: NotificationsNavPanel,
+    panel: React.lazy(async () => await import("./bell")),
     useStatus: useNotificationsNavStatus,
   },
 });

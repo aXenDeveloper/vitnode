@@ -6,10 +6,7 @@ import type { AdminScreenContext } from "../screen";
 
 import { requireAdminPermission } from "../screen";
 
-export const ADMIN_NOTIFICATIONS_NAMESPACES = [
-  "admin.system.notifications",
-  "core.global",
-] as const;
+export { ADMIN_NOTIFICATIONS_NAMESPACES } from "../namespaces";
 
 export interface AdminNotificationsRouteData {
   description: string;

@@ -86,10 +86,12 @@ const patternsOverlap = (
   }
 };
 
-const routerPrefers = (
+const shadows = (
   preferred: readonly PluginRouteSegment[],
   other: readonly PluginRouteSegment[],
-): boolean => compareRouteSpecificity(preferred, other) < 0;
+): boolean =>
+  patternsOverlap(preferred, other) &&
+  compareRouteSpecificity(preferred, other) < 0;
 
 const editDistance = (a: string, b: string): number => {
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
@@ -194,8 +196,6 @@ const assertSameParameterNames = (
   entry: CompiledRoutePath,
   group: RouteGroup,
 ): void => {
-  const routePath = pathOf(group.segments);
-
   for (const [index, segment] of entry.sourceSegments.entries()) {
     const declared = group.segments[index];
 
@@ -207,6 +207,7 @@ const assertSameParameterNames = (
       continue;
     }
 
+    const routePath = pathOf(group.segments);
     throw new LocaleRoutingConfigError(
       `${describeEntry(entry)} calls the parameter ":${segment.name}", but ${group.label.owner} names it ":${declared.name}". Write the key as "${routePath}" and keep ":${declared.name}" in the translation.`,
       {
@@ -299,7 +300,8 @@ const assertNoCollisions = (
   for (const group of groups) {
     if (!group.claimsUrl) continue;
 
-    const key = keyOf(spellingOf(group, translations));
+    const translation = translations.get(group.key);
+    const key = translation ? keyOf(translation.publicSegments) : group.key;
     const existing = spelledBy.get(key);
 
     if (existing === undefined) {
@@ -307,7 +309,7 @@ const assertNoCollisions = (
       continue;
     }
 
-    const translated = translations.has(group.key) ? group : existing;
+    const translated = translation ? group : existing;
     const other = translated === group ? existing : group;
     const entry = translations.get(translated.key);
     if (entry === undefined) continue;
@@ -341,7 +343,17 @@ const assertNoShadowing = (
   );
 
   for (const entry of translations.values()) {
+    // No overlapping route can outrank a fully static path.
+    if (
+      entry.publicSegments.every(part => part.kind === "static") &&
+      entry.sourceSegments.every(part => part.kind === "static")
+    )
+      continue;
     for (const group of untranslated) {
+      const shadowsPublic = shadows(group.segments, entry.publicSegments);
+      if (!shadowsPublic && !shadows(group.segments, entry.sourceSegments))
+        continue;
+
       const routePath = pathOf(group.segments);
       const details = {
         code: "route-shadowed" as const,
@@ -351,25 +363,17 @@ const assertNoShadowing = (
         translatedPath: entry.publicPath,
       };
 
-      if (
-        patternsOverlap(group.segments, entry.publicSegments) &&
-        routerPrefers(group.segments, entry.publicSegments)
-      ) {
+      if (shadowsPublic) {
         throw new LocaleRoutingConfigError(
           `${describeEntry(entry)} also matches "${routePath}", the ${locale} URL of ${group.label.owner}, which is not translated. A router would send "${routePath}" to that more specific route, but the translation rewrites it to "${rewriteThrough(group.segments, entry.publicSegments, entry.sourceSegments)}" first. Translate "${routePath}" too, or choose a spelling that does not overlap it.`,
           details,
         );
       }
 
-      if (
-        patternsOverlap(group.segments, entry.sourceSegments) &&
-        routerPrefers(group.segments, entry.sourceSegments)
-      ) {
-        throw new LocaleRoutingConfigError(
-          `${group.label.owner} is not translated for "${locale}", but ${describeEntry(entry)} matches "${routePath}" too, so its ${locale} URL would become "${rewriteThrough(group.segments, entry.sourceSegments, entry.publicSegments)}" through that pattern. Translate "${routePath}" too (an identity entry "${routePath}": "${routePath}" keeps it English).`,
-          details,
-        );
-      }
+      throw new LocaleRoutingConfigError(
+        `${group.label.owner} is not translated for "${locale}", but ${describeEntry(entry)} matches "${routePath}" too, so its ${locale} URL would become "${rewriteThrough(group.segments, entry.sourceSegments, entry.publicSegments)}" through that pattern. Translate "${routePath}" too (an identity entry "${routePath}": "${routePath}" keeps it English).`,
+        details,
+      );
     }
   }
 };
@@ -399,18 +403,6 @@ const rewriteThrough = (
   );
 };
 
-const entriesByLocale = (
-  entries: readonly CompiledRoutePath[],
-): Map<string, CompiledRoutePath[]> => {
-  const byLocale = new Map<string, CompiledRoutePath[]>();
-
-  for (const entry of entries) {
-    byLocale.set(entry.locale, [...(byLocale.get(entry.locale) ?? []), entry]);
-  }
-
-  return byLocale;
-};
-
 export const assertRoutePathsMatchRoutes = ({
   routes,
   translator,
@@ -420,7 +412,8 @@ export const assertRoutePathsMatchRoutes = ({
   const groups = groupRoutes(routes);
   const groupList = [...groups.values()];
 
-  for (const [locale, entries] of entriesByLocale(translator.entries)) {
+  const byLocale = Map.groupBy(translator.entries, entry => entry.locale);
+  for (const [locale, entries] of byLocale) {
     const translations = new Map<string, CompiledRoutePath>();
 
     for (const entry of entries) {

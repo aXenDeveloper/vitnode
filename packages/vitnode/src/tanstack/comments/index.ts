@@ -36,6 +36,7 @@ export type {
 } from "./thread";
 export {
   buildContentCommentTree,
+  contentCommentRecords,
   contentCommentWriteOutcome,
   countContentCommentReplies,
   shareContentCommentTree,

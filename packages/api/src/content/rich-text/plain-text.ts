@@ -4,8 +4,6 @@ import { richTextMentionOf } from "./mentions";
 
 const PLAIN_TEXT_MAX_DEPTH = 256;
 
-const ROW_TYPES: ReadonlySet<string> = new Set(["tableRow"]);
-
 const inlineText = (node: RichTextNode): string => {
   switch (node.type) {
     case "emoji": {
@@ -35,21 +33,23 @@ const inlineText = (node: RichTextNode): string => {
 const textOf = (node: RichTextNode, depth: number): string => {
   if (depth > PLAIN_TEXT_MAX_DEPTH) return "";
 
-  const content = Array.isArray(node.content) ? node.content : [];
-  if (content.length === 0) return inlineText(node);
+  const { content } = node;
+  if (!Array.isArray(content) || !content.length) return inlineText(node);
 
-  if (content.some(child => child.type === "text")) {
-    return content
-      .map(child =>
-        child.content?.length ? textOf(child, depth + 1) : inlineText(child),
-      )
-      .join("");
+  const inline = content.some(child => child.type === "text");
+  const separator = node.type === "tableRow" ? " " : "\n";
+  let text = "";
+  for (const child of content) {
+    if (inline) {
+      text += child.content?.length
+        ? textOf(child, depth + 1)
+        : inlineText(child);
+      continue;
+    }
+    const block = textOf(child, depth + 1).trim();
+    if (block) text += text ? separator + block : block;
   }
-
-  return content
-    .map(child => textOf(child, depth + 1).trim())
-    .filter(text => text !== "")
-    .join(ROW_TYPES.has(node.type) ? " " : "\n");
+  return text;
 };
 
 /**
@@ -62,4 +62,29 @@ export const richTextToPlainText = (
   if (!doc || typeof doc !== "object") return "";
 
   return textOf(doc, 0).trim();
+};
+
+/** A single-line prefix for excerpts. Request one extra character to detect truncation. */
+export const richTextPreview = (
+  doc: null | RichTextNode | undefined,
+  limit: number,
+): string => {
+  const blocks = doc?.content;
+  if (
+    !Array.isArray(blocks) ||
+    !blocks.length ||
+    blocks.some(child => child.type === "text")
+  ) {
+    return richTextToPlainText(doc).replace(/\s+/g, " ").slice(0, limit);
+  }
+
+  let result = "";
+  for (const block of blocks) {
+    const text = textOf(block, 1).trim();
+    if (!text) continue;
+    if (result) result += " ";
+    result += text.replace(/\s+/g, " ");
+    if (result.length >= limit) return result.slice(0, limit);
+  }
+  return result;
 };

@@ -27,7 +27,7 @@ import {
   contentTranslationSpendUsd,
   fitsContentTranslationBudget,
 } from "./budget";
-import { primaryLocale } from "./detect";
+import { primaryLocale } from "./language";
 import { loadContentTranslationSettings } from "./settings";
 import { autoTranslateTargetKey, loadAutoTranslateTargets } from "./targets";
 

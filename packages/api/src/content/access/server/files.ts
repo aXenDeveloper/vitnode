@@ -1,13 +1,12 @@
 import type { Context } from "hono";
 
-import { and, eq, getColumns, inArray, sql } from "drizzle-orm";
-import { type PgColumn, PgTable } from "drizzle-orm/pg-core";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 
 import type { ImageVariant } from "../../../lib/shared/images";
 import type { ContentFileDescriptor } from "../../files";
 import type { ContentId } from "../../ids";
 import type { AnyContentModel } from "../../server/model";
-import type { AnyContentTypeDefinition, ContentFieldMap } from "../../types";
+import type { AnyContentTypeDefinition } from "../../types";
 import type { ContentAccessFlags } from "../policy";
 
 import { core_files } from "../../../database/files";
@@ -18,6 +17,12 @@ import {
   storedImageVariantsOf,
 } from "../../../models/storage-image-variants";
 import { contentIdKey, parseContentId } from "../../ids";
+import {
+  fileSources,
+  jsonbColumnsOf,
+  referencesFile,
+} from "../../server/file-documents";
+import { findContentModel } from "../../server/model";
 import { CONTENT_ACCESS_OPEN_FLAGS } from "../policy";
 import { contentRecordAccessFlags } from "./decide";
 import { contentAccessSourceOf } from "./source";
@@ -34,8 +39,6 @@ const INLINE_MEDIA_NODE_TYPES: ReadonlySet<string> = new Set([
   "image",
   "video",
 ]);
-
-const FILE_REFERENCE_PATH = "$.** ? (@.attrs.fileId == $fileId)";
 
 interface FileFacts {
   isImage: boolean;
@@ -92,17 +95,6 @@ export const richTextFileIdsOf = (value: unknown): Set<number> => {
 
   return into;
 };
-
-const registeredOf = (
-  c: Context,
-  contentTypeId: string,
-): undefined | { model: AnyContentModel; pluginId: string } =>
-  (
-    (c.get("core")?.contentModels ?? []) as {
-      model: AnyContentModel;
-      pluginId: string;
-    }[]
-  ).find(entry => entry.model.definition.id === contentTypeId);
 
 /**
  * The URL a protected file is served from: the content type's own download
@@ -182,16 +174,20 @@ export const protectContentPublicRowFiles = async (
   rows: Record<string, unknown>[],
 ): Promise<Record<string, unknown>[]> => {
   if (!definition.publicApi.enabled || rows.length === 0) return rows;
-  const registered = registeredOf(c, definition.id);
+  const registered = findContentModel(
+    c.get("core")?.contentModels ?? [],
+    definition.id,
+  );
   if (!registered) return rows;
 
   const exposed = new Set(definition.publicApi.fields);
-  const fileFields = Object.entries(definition.fields)
-    .filter(([name, field]) => field.kind === "file" && exposed.has(name))
-    .map(([name]) => name);
-  const richFields = Object.entries(definition.fields)
-    .filter(([name, field]) => field.kind === "richText" && exposed.has(name))
-    .map(([name]) => name);
+  const fileFields: string[] = [];
+  const richFields: string[] = [];
+  for (const [name, field] of Object.entries(definition.fields)) {
+    if (!exposed.has(name)) continue;
+    if (field.kind === "file") fileFields.push(name);
+    if (field.kind === "richText") richFields.push(name);
+  }
   if (fileFields.length === 0 && richFields.length === 0) return rows;
 
   const ids = new Set<number>();
@@ -208,18 +204,22 @@ export const protectContentPublicRowFiles = async (
   if (ids.size === 0) return rows;
 
   const facts = await readFileFacts(c, [...ids]);
-  const hasAccess = contentAccessSourceOf(c, registered.model) !== null;
-  const rowIds = rows.flatMap(row => {
-    const id = parseContentId(definition.idStrategy, row.id);
-
-    return id === null ? [] : [id];
-  });
-  const flags: Map<string, ContentAccessFlags> = hasAccess
-    ? await contentRecordAccessFlags(c, registered.model, rowIds)
+  const itemIds = rows.map(row =>
+    parseContentId(definition.idStrategy, row.id),
+  );
+  const flags: Map<string, ContentAccessFlags> = contentAccessSourceOf(
+    c,
+    registered.model,
+  )
+    ? await contentRecordAccessFlags(
+        c,
+        registered.model,
+        itemIds.filter(id => id !== null),
+      )
     : new Map();
 
-  return rows.map(row => {
-    const itemId = parseContentId(definition.idStrategy, row.id);
+  return rows.map((row, index) => {
+    const itemId = itemIds[index];
     const rowFlags =
       itemId === null
         ? CONTENT_ACCESS_OPEN_FLAGS
@@ -328,11 +328,6 @@ export const protectContentPublicRowFiles = async (
   });
 };
 
-const jsonbColumnsOf = (table: PgTable): PgColumn[] =>
-  Object.values(getColumns(table)).filter(
-    column => column.getSQLType() === "jsonb",
-  );
-
 /**
  * Whether `fileId` belongs to the record: one of its file fields holds it, or
  * one of its rich-text documents (any language, any repeatable row) names it.
@@ -345,73 +340,20 @@ export const contentRecordHasFile = async (
   fileId: number,
 ): Promise<boolean> => {
   const db = c.get("db");
-  const { definition } = model;
-  const columns = model.columns as Record<string, PgColumn>;
-  const table: PgTable = model.table;
-
-  for (const [name, field] of Object.entries(
-    definition.fields as ContentFieldMap,
-  )) {
-    if (field.kind !== "file") continue;
-    if (field.multiple) {
-      const junction = (
-        model.advancedTables.junctions as unknown as Record<
-          string,
-          Record<string, PgColumn> | undefined
-        >
-      )[name];
-      if (!junction) continue;
-      const [row] = await db
-        .select({ one: sql`1` })
-        .from(junction as unknown as PgTable)
-        .where(
-          and(eq(junction.itemId, itemId), eq(junction.relatedItemId, fileId)),
-        )
-        .limit(1);
-      if (row) return true;
-      continue;
-    }
-
-    const column = columns[name];
-    if (!column) continue;
+  for (const { table, itemId: owner, files } of fileSources(model, true)) {
+    if (!owner) continue;
+    const matches = or(
+      ...(files ?? []).map(column => eq(column, fileId)),
+      ...jsonbColumnsOf(table).map(column => referencesFile(column, [fileId])),
+    );
+    if (!matches) continue;
     const [row] = await db
       .select({ one: sql`1` })
       .from(table)
-      .where(and(eq(columns.id, itemId), eq(column, fileId)))
+      .where(and(eq(owner, itemId), matches))
       .limit(1);
     if (row) return true;
   }
-
-  const references = (column: PgColumn) =>
-    sql`jsonb_path_exists(${column}, ${FILE_REFERENCE_PATH}::jsonpath, jsonb_build_object('fileId', ${fileId}::integer))`;
-  const tables: { idColumn: PgColumn; table: PgTable }[] = [
-    { idColumn: columns.id, table },
-    ...(model.translationTable instanceof PgTable
-      ? [
-          {
-            idColumn: getColumns(model.translationTable).itemId,
-            table: model.translationTable,
-          },
-        ]
-      : []),
-    ...Object.values(model.advancedTables.repeatables).flatMap(child =>
-      child instanceof PgTable
-        ? [{ idColumn: getColumns(child).itemId, table: child }]
-        : [],
-    ),
-  ];
-  for (const { idColumn, table: source } of tables) {
-    if (!idColumn) continue;
-    for (const column of jsonbColumnsOf(source)) {
-      const [row] = await db
-        .select({ one: sql`1` })
-        .from(source)
-        .where(and(eq(idColumn, itemId), references(column)))
-        .limit(1);
-      if (row) return true;
-    }
-  }
-
   return false;
 };
 

@@ -1,17 +1,20 @@
 import type { drizzle } from "drizzle-orm/postgres-js";
 
 import { inArray, notInArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { UpdateCheckError } from "@/database/updates";
 import type { UpdateChannel, UpdateManifest } from "@/lib/updates/manifest";
 
 import { core_update_results, core_update_sources } from "@/database/updates";
+import { runWithConcurrency } from "@/lib/run-with-concurrency";
 import { parseUpdateManifest } from "@/lib/updates/manifest";
 
 import type { UpdateComponent } from "./components";
 import type {
   FetchUpdateSourceOptions,
   UpdateSourceFetchResult,
+  UpdateSourceValidators,
 } from "./fetch-source";
 
 import { evaluateUpdate } from "./evaluate";
@@ -29,6 +32,8 @@ import {
 type Db = ReturnType<typeof drizzle>;
 
 const SOURCE_CONCURRENCY = 4;
+const RESULT_BATCH_SIZE = 1000;
+const excluded = alias(core_update_results, "excluded");
 
 const MAX_ERROR_DETAIL = 300;
 
@@ -46,8 +51,8 @@ export interface UpdateCheckSummary {
 }
 
 type SourceOutcome =
-  | { document: null | UpdateManifest; error: UpdateCheckError }
-  | { document: UpdateManifest; error: null };
+  | (UpdateSourceValidators & { document: UpdateManifest; error: null })
+  | { error: UpdateCheckError };
 
 const errorOf = (error: unknown): UpdateCheckError => {
   if (error instanceof UpdateSourceError) {
@@ -72,38 +77,6 @@ const pick = (
   schemaVersion: manifest.schemaVersion,
 });
 
-const mapLimited = async <T>(
-  items: readonly T[],
-  limit: number,
-  signal: AbortSignal,
-  run: (item: T, signal: AbortSignal) => Promise<void>,
-): Promise<void> => {
-  const failed = new AbortController();
-  const scoped = AbortSignal.any([signal, failed.signal]);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      scoped.throwIfAborted();
-      const item = items[next++];
-      try {
-        await run(item, scoped);
-      } catch (error) {
-        failed.abort(error);
-        throw error;
-      }
-    }
-  };
-
-  const settled = await Promise.allSettled(
-    Array.from({ length: Math.min(limit, items.length) }, worker),
-  );
-  signal.throwIfAborted();
-  const failure = settled.find(
-    (result): result is PromiseRejectedResult => result.status === "rejected",
-  );
-  if (failure) throw failure.reason;
-};
-
 interface UpdateCheckLeaseScope {
   owner: string;
   signal: AbortSignal;
@@ -121,7 +94,7 @@ export const checkForUpdates = async ({
   components,
   coreVersion,
   db,
-  fetchSource = async (url, options) => await fetchUpdateSource(url, options),
+  fetchSource = fetchUpdateSource,
   lease,
   now = new Date(),
 }: {
@@ -145,13 +118,8 @@ export const checkForUpdates = async ({
     (component): component is UpdateComponent & { sourceUrl: string } =>
       component.sourceUrl !== null,
   );
-  const bySource = new Map<string, (typeof checked)[number][]>();
-  for (const component of checked) {
-    bySource.set(component.sourceUrl, [
-      ...(bySource.get(component.sourceUrl) ?? []),
-      component,
-    ]);
-  }
+  const bySource = Map.groupBy(checked, component => component.sourceUrl);
+
   const urls = [...bySource.keys()];
 
   lease.signal.throwIfAborted();
@@ -174,172 +142,129 @@ export const checkForUpdates = async ({
     updates: 0,
   };
 
-  await mapLimited(
+  await runWithConcurrency(
     urls,
     SOURCE_CONCURRENCY,
-    lease.signal,
     async (url, signal) => {
-      const previous = stored.get(url);
+      const {
+        document,
+        etag = null,
+        lastModified = null,
+      } = stored.get(url) ?? {};
       const members = bySource.get(url) ?? [];
       const ids = members.map(component => component.id);
       const reusable =
-        previous?.document !== null &&
-        previous?.document !== undefined &&
-        ids.every(id => Object.hasOwn(previous.document?.packages ?? {}, id))
-          ? previous.document
-          : null;
+        document && ids.every(id => Object.hasOwn(document.packages, id));
 
       let outcome: SourceOutcome;
-      let validators: null | {
-        etag: null | string;
-        lastModified: null | string;
-      } = null;
       try {
         const response = await fetchSource(url, {
           signal,
           validators:
-            reusable === null || (!previous?.etag && !previous?.lastModified)
-              ? null
-              : {
-                  etag: previous?.etag ?? null,
-                  lastModified: previous?.lastModified ?? null,
-                },
+            reusable && (etag || lastModified) ? { etag, lastModified } : null,
         });
 
         if (response.kind === "not_modified") {
-          outcome =
-            reusable === null
-              ? {
-                  document: previous?.document ?? null,
-                  error: { code: "http_error", detail: "unexpected 304" },
-                }
-              : { document: reusable, error: null };
-          validators = {
-            etag: previous?.etag ?? null,
-            lastModified: previous?.lastModified ?? null,
-          };
+          outcome = reusable
+            ? { document, etag, lastModified, error: null }
+            : { error: { code: "http_error", detail: "unexpected 304" } };
         } else {
           const parsed = parseUpdateManifest(response.body);
-          if (parsed.ok) {
-            outcome = {
-              document: pick(parsed.manifest, ids),
-              error: null,
-            };
-            validators = {
-              etag: response.etag,
-              lastModified: response.lastModified,
-            };
-          } else {
-            outcome = {
-              document: previous?.document ?? null,
-              error: {
-                code:
-                  parsed.reason === "unsupported_schema"
-                    ? "unsupported_schema"
-                    : "invalid_manifest",
-                detail: parsed.error.slice(0, MAX_ERROR_DETAIL),
-              },
-            };
-          }
+          outcome = parsed.ok
+            ? {
+                document: pick(parsed.manifest, ids),
+                error: null,
+                etag: response.etag,
+                lastModified: response.lastModified,
+              }
+            : {
+                error: {
+                  code:
+                    parsed.reason === "unsupported_schema"
+                      ? "unsupported_schema"
+                      : "invalid_manifest",
+                  detail: parsed.error.slice(0, MAX_ERROR_DETAIL),
+                },
+              };
         }
       } catch (error) {
         signal.throwIfAborted();
-        outcome = {
-          document: previous?.document ?? null,
-          error: errorOf(error),
-        };
+        outcome = { error: errorOf(error) };
       }
 
-      const { document, error } = outcome;
-      const evaluated =
-        error === null
-          ? members.map(component => ({
-              component,
-              result: evaluateUpdate({
-                channelOverride,
-                coreVersion,
-                entry: document.packages[component.id],
-                installed: component,
-                isCore: component.kind === "core",
-              }),
-            }))
-          : [];
-
-      await write(signal, async tx => {
-        if (error === null) {
-          const values = {
-            document,
-            etag: validators?.etag ?? null,
-            lastAttemptAt: now,
-            lastError: null,
-            lastModified: validators?.lastModified ?? null,
+      // A failure updates only the attempt, preserving the last good source and findings.
+      const attempt = { lastAttemptAt: now, lastError: outcome.error };
+      const source = outcome.error
+        ? attempt
+        : {
+            ...attempt,
+            document: outcome.document,
+            etag: outcome.etag,
+            lastModified: outcome.lastModified,
             lastSuccessAt: now,
           };
-          await tx
-            .insert(core_update_sources)
-            .values({ url, ...values })
-            .onConflictDoUpdate({
-              set: values,
-              target: core_update_sources.url,
+      const common = {
+        ...attempt,
+        coreVersion,
+        sourceUrl: url,
+        lastSuccessAt: outcome.error ? null : now,
+      };
+      // A single upsert cannot target the same component twice. Last registration wins.
+      const results = new Map<
+        string,
+        typeof core_update_results.$inferInsert
+      >();
+      for (const component of members) {
+        const result = outcome.error
+          ? null
+          : evaluateUpdate({
+              channelOverride,
+              coreVersion,
+              entry: outcome.document.packages[component.id],
+              installed: component,
+              isCore: component.kind === "core",
             });
-        } else {
-          await tx
-            .insert(core_update_sources)
-            .values({ lastAttemptAt: now, lastError: error, url })
-            .onConflictDoUpdate({
-              set: { lastAttemptAt: now, lastError: error },
-              target: core_update_sources.url,
-            });
-
-          for (const component of members) {
-            await tx
-              .insert(core_update_results)
-              .values({
-                channel: null,
-                componentId: component.id,
-                coreVersion,
-                hasUnknownVersion: component.hasUnknownVersion,
-                lastAttemptAt: now,
-                lastError: error,
-                result: null,
-                sourceUrl: component.sourceUrl,
-                versions: component.versions,
-              })
-              .onConflictDoUpdate({
-                set: { lastAttemptAt: now, lastError: error },
-                target: core_update_results.componentId,
-              });
-          }
+        if (result) {
+          summary.securityUpdates += result.securityUpdates.length;
+          if (result.status === "update_available") summary.updates += 1;
         }
-
-        for (const { component, result } of evaluated) {
-          const values = {
-            channel: result.channel,
-            coreVersion,
-            hasUnknownVersion: component.hasUnknownVersion,
-            lastAttemptAt: now,
-            lastError: null,
-            lastSuccessAt: now,
-            result,
-            sourceUrl: component.sourceUrl,
-            versions: component.versions,
-          };
+        results.set(component.id, {
+          ...common,
+          componentId: component.id,
+          channel: result?.channel ?? null,
+          hasUnknownVersion: component.hasUnknownVersion,
+          result,
+          versions: component.versions,
+        });
+      }
+      const rows = [...results.values()];
+      await write(signal, async tx => {
+        await tx
+          .insert(core_update_sources)
+          .values({ url, ...source })
+          .onConflictDoUpdate({ set: source, target: core_update_sources.url });
+        for (let start = 0; start < rows.length; start += RESULT_BATCH_SIZE) {
           await tx
             .insert(core_update_results)
-            .values({ componentId: component.id, ...values })
+            .values(rows.slice(start, start + RESULT_BATCH_SIZE))
             .onConflictDoUpdate({
-              set: values,
+              set: outcome.error
+                ? attempt
+                : {
+                    ...common,
+                    channel: excluded.channel,
+                    hasUnknownVersion: excluded.hasUnknownVersion,
+                    result: excluded.result,
+                    versions: excluded.versions,
+                  },
               target: core_update_results.componentId,
             });
         }
       });
 
-      if (error !== null) summary.failedSources += 1;
-      for (const { result } of evaluated) {
-        summary.securityUpdates += result.securityUpdates.length;
-        if (result.status === "update_available") summary.updates += 1;
-      }
+      if (outcome.error) summary.failedSources += 1;
     },
+    lease.signal,
   );
 
   // Removed plugins, and plugins that dropped their update source, leave no

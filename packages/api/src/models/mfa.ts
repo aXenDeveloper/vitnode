@@ -26,14 +26,6 @@ import { core_sessions } from "@/database/sessions";
 import { userMfaRecoveryCodeUsedEvent } from "@/events/users";
 import { openSecret } from "@/lib/crypto/secret-box";
 import {
-  acceptTotpCode,
-  generateRecoveryCodes,
-  hashRecoveryCode,
-  isRecoveryCodeShape,
-  isTotpCodeShape,
-  normalizeMfaCode,
-} from "@/lib/mfa/totp";
-import {
   mfaLockedNotification,
   mfaRecoveryCodeUsedNotification,
 } from "@/lib/notifications/core-types";
@@ -130,6 +122,8 @@ export const replaceRecoveryCodes = async (
   tx: Db | Tx,
   userId: number,
 ): Promise<string[]> => {
+  const { generateRecoveryCodes, hashRecoveryCode } =
+    await import("@/lib/mfa/totp");
   const codes = generateRecoveryCodes();
   const hashes = await Promise.all(codes.map(hashRecoveryCode));
 
@@ -205,6 +199,7 @@ const acceptTotp = async (
   userId: number,
   code: string,
 ): Promise<boolean> => {
+  const { acceptTotpCode } = await import("@/lib/mfa/totp");
   const db = c.get("db");
   const now = new Date();
   // Counted before the code is checked, so requests sent in parallel cannot
@@ -278,6 +273,7 @@ const acceptRecoveryCode = async (
   userId: number,
   code: string,
 ): Promise<null | number> => {
+  const { hashRecoveryCode } = await import("@/lib/mfa/totp");
   const [used] = await c
     .get("db")
     .update(core_users_mfa_recovery_codes)
@@ -332,6 +328,8 @@ export const acceptMfaCode = async (
     userId,
   }: { allowRecovery?: boolean; code: string; userId: number },
 ): Promise<AcceptedMfaCode | null> => {
+  const { isRecoveryCodeShape, isTotpCodeShape, normalizeMfaCode } =
+    await import("@/lib/mfa/totp");
   const normalized = normalizeMfaCode(code);
 
   if (isTotpCodeShape(normalized)) {

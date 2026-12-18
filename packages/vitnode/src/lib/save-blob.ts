@@ -1,11 +1,18 @@
-/** Hands a blob to the browser as a file download. Browser-only. */
-export const saveBlob = (blob: Blob, fileName: string) => {
-  const url = URL.createObjectURL(blob);
+/** Attached downloads release the URL on the next task. Detached links keep it for one second. Browser-only. */
+export const saveBlob = (
+  blob: Blob,
+  fileName: string,
+  mode: "attached" | "detached" = "detached",
+) => {
   const link = document.createElement("a");
-  link.href = url;
   link.download = fileName;
-  link.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1000);
+  const url = URL.createObjectURL(blob);
+  try {
+    link.href = url;
+    if (mode === "attached") document.body.append(link);
+    link.click();
+  } finally {
+    if (mode === "attached") link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), mode === "attached" ? 0 : 1000);
+  }
 };

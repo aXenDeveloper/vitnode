@@ -2,8 +2,10 @@ import { defineContentType, field } from "@vitnode/api/content";
 
 import { forumContainers } from "@/content/forums";
 
+import { topicRef } from "./refs";
+
 export const topicContentType = defineContentType({
-  id: "forum.topic",
+  id: topicRef.id,
   tableName: "forum_topics",
 
   fields: {

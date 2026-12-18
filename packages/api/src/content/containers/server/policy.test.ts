@@ -146,6 +146,30 @@ describe("loadContentRecordContainer", () => {
     expect(select).toHaveBeenCalledTimes(3);
   });
 
+  it("shares ancestors without mixing the chains or a missing container", async () => {
+    const { c, db, select } = setup("GET");
+    const chains = await Promise.all(
+      [3, 1, 2, 99].map(async id =>
+        (await loadContentRecordContainer(db, definition, id, c))?.chain.map(
+          row => row.id,
+        ),
+      ),
+    );
+    expect(chains).toEqual([[3, 2, 1], [1], [2, 1], undefined]);
+    expect(select).toHaveBeenCalledTimes(1);
+  });
+
+  it("splits concurrent reads at 500 without losing later results", async () => {
+    const { c, db, select } = setup("GET");
+    const ids = [...Array.from({ length: 500 }, (_, i) => i + 4), 1];
+    const rows = await Promise.all(
+      ids.map(async id => loadContentRecordContainer(db, definition, id, c)),
+    );
+
+    expect(rows.at(-1)?.chain.map(row => row.id)).toEqual([1]);
+    expect(select).toHaveBeenCalledTimes(2);
+  });
+
   it("walks it live on every call of a write", async () => {
     const { c, db, select } = setup("PATCH");
 
@@ -190,8 +214,8 @@ describe("inherited containers", () => {
       await Promise.all([lookup(10), lookup(11), lookup(10), lookup(12)]),
     ).toEqual([BOARD.OPEN, BOARD.LOCKED, BOARD.OPEN, undefined]);
     await Promise.all([lookup(11), lookup(12)]);
-    // The parent batch and the two different boards.
-    expect(select).toHaveBeenCalledTimes(3);
+    // One batch for the parents and one for both boards.
+    expect(select).toHaveBeenCalledTimes(2);
   });
 
   it("reads a moved parent again in a separate transaction or during a write", async () => {

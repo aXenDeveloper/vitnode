@@ -48,6 +48,7 @@ export const listPromotionRulesAdminRoute = buildRoute({
         asc(core_role_promotion_rules.position),
         asc(core_role_promotion_rules.id),
       );
+    if (!rows.length) return c.json({ roles: [], rules: [] }, 200);
     const roleIds = [
       ...new Set(
         rows.flatMap(row => [
@@ -101,6 +102,7 @@ export const listPromotionRulesAdminRoute = buildRoute({
         .from(core_roles)
         .where(inArray(core_roles.id, roleIds)),
     ]);
+    const members = Map.groupBy(recent, member => member.ruleId);
     const countOf = new Map(counts.map(row => [row.ruleId, row.total]));
 
     return c.json(
@@ -112,12 +114,12 @@ export const listPromotionRulesAdminRoute = buildRoute({
           createdAt: row.createdAt,
           lastRunAt: row.lastRunAt,
           position: row.position,
-          recentMembers: recent
-            .filter(member => member.ruleId === row.id)
-            .map(({ avatarKey, ruleId: _, ...member }) => ({
+          recentMembers: (members.get(row.id) ?? []).map(
+            ({ avatarKey, ruleId: _, ...member }) => ({
               ...member,
               avatarUrl: storageUrlOf(c, avatarKey),
-            })),
+            }),
+          ),
           updatedAt: row.updatedAt,
         })),
       },

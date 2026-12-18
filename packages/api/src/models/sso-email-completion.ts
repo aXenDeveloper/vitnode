@@ -5,7 +5,6 @@ import { createTranslator } from "use-intl";
 
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
-import SsoConfirmEmailTemplate from "@/emails/sso-confirm-email";
 import { CONFIG } from "@/lib/config";
 import { normalizeEmailAddress } from "@/lib/email-canonical";
 import { hashSsoSecret, randomSsoSecret } from "@/lib/sso-protocol";
@@ -164,6 +163,8 @@ export class SsoEmailCompletionModel {
       CONFIG.web.href,
     );
 
+    const { default: SsoConfirmEmailTemplate } =
+      await import("@/emails/sso-confirm-email");
     await this.c.get("email").send({
       content: props =>
         SsoConfirmEmailTemplate({

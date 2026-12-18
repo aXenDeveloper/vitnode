@@ -4,6 +4,7 @@ import {
   DEFAULT_AI_MODEL_CAPABILITIES,
   missingCapabilities,
 } from "./capabilities";
+import { actionPermissions } from "./registry";
 
 export const availableAiActions = async (
   c: Context,
@@ -30,23 +31,10 @@ export const availableAiActions = async (
         ),
     );
 
-  const permissionDefaults = new Map<string, boolean>();
-  for (const action of runnableActions) {
-    if (!permissionDefaults.has(action.permissionKey)) {
-      permissionDefaults.set(
-        action.permissionKey,
-        action.definition.permission.defaultGranted,
-      );
-    }
-  }
+  if (!runnableActions.length) return [];
   const [policies, actionSettings] = await Promise.all([
     ledger.resolveUserPolicies({
-      permissions: [...permissionDefaults].map(
-        ([permissionKey, defaultGranted]) => ({
-          defaultGranted,
-          permissionKey,
-        }),
-      ),
+      permissions: actionPermissions(runnableActions),
       settings,
       userId,
     }),

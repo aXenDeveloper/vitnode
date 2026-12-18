@@ -10,13 +10,13 @@ import { z } from "zod";
 
 import { manifest } from "@/manifest.gen";
 
+import { zodRelationId } from "./forum-data";
 import { commentAnchorId, topicHref } from "./forum-links";
 import {
   forumQueryKeys,
   isSharedResponse,
   TOPIC_STALE_TIME,
 } from "./forum-queries";
-import { zodRelationId } from "./topic-comments";
 
 const zodCommentLink = z.object({ slug: z.string(), topic: zodRelationId });
 

@@ -10,6 +10,11 @@ import { z } from "zod";
 import type { AccountDeletionHold } from "@/views/auth/sign-in/deletion-hold/schema";
 
 import { RATE_LIMIT_STATUS } from "@/lib/fetcher/rate-limit";
+import {
+  RECOVERY_TOKEN_MAX_LENGTH,
+  RECOVERY_TOKEN_MIN_LENGTH,
+  RECOVERY_TOKEN_PATTERN,
+} from "@/views/auth/password-reset/recovery-link";
 import { accountDeletionHoldOf } from "@/views/auth/sign-in/deletion-hold/schema";
 import { signUpConflictReason } from "@/views/auth/sign-up/form/schema";
 
@@ -192,12 +197,12 @@ export type SsoLinkResult =
     }
   | { ok: true };
 
+export {
+  isUsableSessionStatus,
+  SESSION_UNAVAILABLE,
+  signOutResultFromStatus,
+} from "./session-operations";
 export { shouldRefreshSessionAfterSignUp } from "./sign-up-session";
-
-export const isUsableSessionStatus = (status: number): boolean =>
-  status === 200;
-
-export const SESSION_UNAVAILABLE = "The session could not be read.";
 
 const emailNotVerifiedBodySchema = z.object({
   error: z.literal("email_not_verified"),
@@ -281,9 +286,6 @@ export const adminPasskeySignInResultFromStatus = (
 
   return passkeyCeremonyResultFromStatus(status);
 };
-
-export const signOutResultFromStatus = (status: number): SignOutResult =>
-  status === 200 ? { ok: true } : { ok: false, reason: "server_error" };
 
 export const isProviderRedirectUrl = (value: unknown): value is string => {
   if (typeof value !== "string") return false;
@@ -460,13 +462,15 @@ export type PasswordResetRequestInput = z.infer<
   typeof passwordResetRequestInputSchema
 >;
 
+const recoveryTokenSchema = z
+  .string()
+  .min(RECOVERY_TOKEN_MIN_LENGTH)
+  .max(RECOVERY_TOKEN_MAX_LENGTH)
+  .regex(RECOVERY_TOKEN_PATTERN);
+
 export const changePasswordInputSchema = z.object({
   password: z.string().min(8).max(1024),
-  token: z
-    .string()
-    .min(16)
-    .max(512)
-    .regex(/^[A-Za-z0-9_-]+$/),
+  token: recoveryTokenSchema,
   userId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
 
@@ -561,11 +565,7 @@ export const changePasswordResultFromStatus = (
 };
 
 export const verifyEmailInputSchema = z.object({
-  token: z
-    .string()
-    .min(16)
-    .max(512)
-    .regex(/^[A-Za-z0-9_-]+$/),
+  token: recoveryTokenSchema,
 });
 
 export type VerifyEmailInput = z.infer<typeof verifyEmailInputSchema>;

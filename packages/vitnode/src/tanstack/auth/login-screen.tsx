@@ -25,12 +25,12 @@ import {
   usePasskeySignInAction,
   useSignInAction,
 } from "./actions";
-import { LOGIN_NAMESPACES } from "./login-route";
 import {
   authMethodsOf,
   hasSignInMethod,
   useMiddlewareConfigQuery,
 } from "./middleware-config";
+import { LOGIN_NAMESPACES } from "./namespaces";
 import { internalDestination } from "./navigation";
 import { postAuthDestination } from "./redirects";
 

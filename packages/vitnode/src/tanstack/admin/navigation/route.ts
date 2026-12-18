@@ -9,11 +9,7 @@ import type { AdminScreenContext } from "../screen";
 import { requireAdminPermission } from "../screen";
 
 /** Messages of AdminCP → System → Navigation. */
-export const ADMIN_NAVIGATION_NAMESPACES = [
-  "admin.system.navigation",
-  "admin.system.counter",
-  "core.global",
-] as const;
+export { ADMIN_NAVIGATION_NAMESPACES } from "../namespaces";
 
 export interface AdminNavigationRouteData {
   description: string;

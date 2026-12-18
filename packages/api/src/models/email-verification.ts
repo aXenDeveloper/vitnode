@@ -5,7 +5,6 @@ import crypto from "node:crypto";
 import { createTranslator } from "use-intl";
 
 import { core_users, core_users_confirm_emails } from "@/database/users";
-import VerifyEmailTemplate from "@/emails/verify-email";
 import { userEmailVerifiedEvent } from "@/events/users";
 import { CONFIG } from "@/lib/config";
 
@@ -92,6 +91,8 @@ export class EmailVerificationModel {
       CONFIG.web.href,
     );
 
+    const { default: VerifyEmailTemplate } =
+      await import("@/emails/verify-email");
     await this.c.get("email").send({
       user: {
         id: user.id,

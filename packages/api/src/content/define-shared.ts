@@ -24,6 +24,24 @@ export const publicationFields: readonly string[] = CONTENT_PUBLICATION_FIELDS;
 export const editorialFields: readonly string[] = CONTENT_EDITORIAL_FIELDS;
 export const visibilityFields: readonly string[] = CONTENT_VISIBILITY_FIELDS;
 
+/** Check lists in declaration order and reuse the result for membership checks. */
+export const uniqueFieldSet = (
+  contentTypeId: string,
+  label: string,
+  names: readonly string[],
+): ReadonlySet<string> => {
+  const seen = new Set<string>();
+  for (const name of names) {
+    if (seen.has(name)) {
+      throw new ContentEngineError(`${label} lists "${name}" twice.`, {
+        contentTypeId,
+      });
+    }
+    seen.add(name);
+  }
+  return seen;
+};
+
 export const assertKnownColumns = (
   id: string,
   label: string,

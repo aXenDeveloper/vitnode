@@ -40,13 +40,12 @@ export const resolveRoleNames = async (
     );
 
   const result = new Map<number, ResolvedRoleName[]>();
-  for (const id of ids) {
-    result.set(
-      id,
-      words
-        .filter(word => word.itemId === id)
-        .map(word => ({ name: word.value, languageCode: word.languageCode })),
-    );
+  for (const id of ids) result.set(id, []);
+  for (const word of words) {
+    if (word.itemId === null) continue;
+    result
+      .get(word.itemId)
+      ?.push({ name: word.value, languageCode: word.languageCode });
   }
 
   return result;

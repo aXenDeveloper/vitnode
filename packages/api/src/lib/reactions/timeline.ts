@@ -78,7 +78,9 @@ export const readReactionTimeline = async (
     for (const row of rows) {
       if (!enabled.has(row.reactionId)) continue;
       const key = `${row.pluginId}\u0000${row.targetType}`;
-      groups.set(key, [...(groups.get(key) ?? []), row]);
+      const bucket = groups.get(key);
+      if (bucket) bucket.push(row);
+      else groups.set(key, [row]);
     }
 
     const previews = new Map<string, ReactionTargetPreview>();
@@ -97,8 +99,11 @@ export const readReactionTimeline = async (
         const found = await registered.definition.preview(c, {
           ids: readable,
         });
-        for (const [id, preview] of found) {
-          previews.set(`${pluginId}\u0000${targetType}\u0000${id}`, preview);
+        // A plugin can return extra rows. Only the access decision grants visibility.
+        for (const id of readable) {
+          const preview = found.get(id);
+          if (preview)
+            previews.set(`${pluginId}\u0000${targetType}\u0000${id}`, preview);
         }
       }),
     );

@@ -353,6 +353,12 @@ afterEach(() => {
 });
 
 describe("createContentCommentsLive", () => {
+  it("refreshes each loaded root once in first-requested order after a bulk edit", async () => {
+    const { live, readBranches } = await setup({ branches: 6, loadedPages: 2 });
+    await live.refresh([41, 11, 40, 99, 11, 30]);
+    expect(readBranches).toHaveBeenCalledExactlyOnceWith([40, 10, 30]);
+  });
+
   describe("request cost", () => {
     it.each([
       ["a new comment while more pages wait on the server", () => [node(90)]],
@@ -429,6 +435,23 @@ describe("createContentCommentsLive", () => {
       });
       expect(readBranches).toHaveBeenCalledWith([10]);
       expect(loadedIds()?.slice(0, 3)).toStrictEqual([10, 11, 12]);
+    });
+
+    it("rechecks which branches are loaded after a removal and a page fetch", async () => {
+      const { live, observer, readBranches, server } = await setup({
+        branches: 4,
+        loadedPages: 1,
+      });
+      server.state.branches[0] = branchOf(5);
+      live.signal({ branchId: 10, kind: "branch" });
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+      live.signal({ branchId: 10, kind: "branch" });
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+      await observer.fetchNextPage();
+      live.signal({ branchId: 30, kind: "branch" });
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+
+      expect(readBranches.mock.calls).toStrictEqual([[[10]], [[30]]]);
     });
   });
 

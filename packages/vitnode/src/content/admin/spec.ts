@@ -27,7 +27,6 @@ import {
 import {
   isRichTextDocument,
   isRichTextEmpty,
-  type RichTextDocument,
 } from "@vitnode/api/content/rich-text/document";
 import {
   getLangValue,
@@ -486,7 +485,7 @@ const richTextFormSchema = (spec: ContentFormFieldSpec): z.ZodType => {
           type: "doc" as const,
         }))
         .refine(value => isRichTextDocument(value) && !isRichTextEmpty(value), {
-          message: `${spec.label} is empty.`,
+          error: `${spec.label} is empty.`,
         })
     : doc;
 };
@@ -650,33 +649,28 @@ export const contentTitleFromValues = (
 export const contentFormValuesToPayload = (
   spec: ContentFormSpec,
   values: Record<string, unknown>,
-): Record<string, unknown> =>
-  Object.fromEntries(
+): Record<string, unknown> => {
+  const fields = new Map<string, ContentFormFieldSpec>();
+  for (const field of spec.fields) {
+    if (field.localized || !fields.has(field.name))
+      fields.set(field.name, field);
+  }
+
+  return Object.fromEntries(
     Object.entries(values)
-      .filter(([name]) => !isLocalizedFieldName(spec, name))
+      .filter(([name]) => !fields.get(name)?.localized)
       .map(([name, value]) => {
-        const fieldSpec = spec.fields.find(item => item.name === name);
-        // A group and a repeatable already hold the shape the API takes - the
-        // editors control the nested value directly - and a to-many relation
-        // already holds identifiers. Only the single-relation combobox, which
-        // holds `{ label, value }` so it can show a name, needs converting.
-        if (
-          !fieldSpec ||
-          fieldSpec.multiple === true ||
-          !isReferenceKind(fieldSpec.kind)
-        ) {
+        const field = fields.get(name);
+        // Only a single-reference combobox holds a label alongside the ID.
+        if (!field || field.multiple || !isReferenceKind(field.kind)) {
           return [name, value];
         }
 
-        const option = value as ContentReferenceOption | null | undefined;
-        if (!option?.value) return [name, null];
-
-        return [name, contentOptionValueToId(fieldSpec, option.value)];
+        const id = (value as ContentReferenceOption | null | undefined)?.value;
+        return [name, id ? contentOptionValueToId(field, id) : null];
       }),
   );
-
-const isLocalizedFieldName = (spec: ContentFormSpec, name: string): boolean =>
-  spec.fields.some(field => field.name === name && field.localized === true);
+};
 
 const localizedValueForApi = (
   fieldSpec: ContentFormFieldSpec,
@@ -701,7 +695,7 @@ export const contentFormValuesToTranslations = (
   spec: ContentFormSpec,
   values: Record<string, unknown>,
 ): Record<string, Record<string, unknown>> => {
-  const byLocale: Record<string, Record<string, unknown>> = {};
+  const byLocale = new Map<string, Map<string, unknown>>();
 
   for (const fieldSpec of spec.fields) {
     if (fieldSpec.localized !== true) continue;
@@ -716,11 +710,18 @@ export const contentFormValuesToTranslations = (
       const value = localizedValueForApi(fieldSpec, entry.value ?? "");
       if (value === undefined) continue;
 
-      byLocale[locale] = { ...byLocale[locale], [fieldSpec.name]: value };
+      const fields = byLocale.get(locale);
+      if (fields) fields.set(fieldSpec.name, value);
+      else byLocale.set(locale, new Map([[fieldSpec.name, value]]));
     }
   }
 
-  return byLocale;
+  return Object.fromEntries(
+    Array.from(byLocale, ([locale, fields]) => [
+      locale,
+      Object.fromEntries(fields),
+    ]),
+  );
 };
 
 export const contentFormInitialValues = (
@@ -735,35 +736,22 @@ export const contentFormInitialValues = (
 
   const initial: Record<string, unknown> = { ...data };
 
-  for (const fieldSpec of spec.fields) {
-    if (fieldSpec.localized !== true) continue;
+  // Keep the first position and the last values for repeated locales.
+  const byLocale = new Map(translations.map(row => [row.locale, row.values]));
+  for (const { kind, localized, name } of spec.fields) {
+    if (!localized) continue;
 
-    if (fieldSpec.kind === "richText") {
-      let documents: MultiLangValue<null | RichTextDocument> = [];
-      for (const translation of translations) {
-        const stored = translation.values[fieldSpec.name];
-        documents = upsertLangValue<null | RichTextDocument>(
-          documents,
-          translation.locale,
-          isRichTextDocument(stored) ? stored : null,
-        );
+    initial[name] = Array.from(byLocale, ([languageCode, values]) => {
+      const stored = values[name];
+      if (kind === "richText") {
+        return {
+          languageCode,
+          value: isRichTextDocument(stored) ? stored : null,
+        };
       }
 
-      initial[fieldSpec.name] = documents;
-      continue;
-    }
-
-    let value: MultiLangValue = [];
-    for (const translation of translations) {
-      const stored = translation.values[fieldSpec.name];
-      value = upsertLangValue(
-        value,
-        translation.locale,
-        typeof stored === "string" ? stored : "",
-      );
-    }
-
-    initial[fieldSpec.name] = value;
+      return { languageCode, value: typeof stored === "string" ? stored : "" };
+    });
   }
 
   return initial;

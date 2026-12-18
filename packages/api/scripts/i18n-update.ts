@@ -1,24 +1,16 @@
 import { writeFileSync } from "node:fs";
-import { relative } from "node:path";
 
 import type { Ui } from "./cli/ui/ui.js";
 
 import { EXIT_CODE } from "./cli/errors.js";
-import { getConfig } from "./get-config.js";
 import {
-  appScope,
-  effectiveDefaultTree,
   flattenKeys,
-  listAppLocaleFiles,
-  noConfigError,
-  readJsonTree,
+  isPlainObject,
+  loadI18nConfig,
+  translationFiles,
 } from "./i18n-shared.js";
-import { findRepoRoot } from "./shared/file-utils.js";
 
 const MAX_LISTED_KEYS = 8;
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 export const reconcileTree = (
   english: Record<string, unknown>,
@@ -61,31 +53,12 @@ export const i18nUpdate = async ({
   const green = colors.success;
   const red = colors.error;
   const dim = colors.muted;
-  const appDir = cwd;
-
-  const [webConfig, apiConfig] = await Promise.all([
-    getConfig({ baseDir: cwd, optional: true }),
-    getConfig({ baseDir: cwd, optional: true, type: "api.config" }),
-  ]);
-  const config = webConfig ?? apiConfig;
-
-  if (!config) throw noConfigError();
-
-  const scope = appScope({ api: apiConfig !== null, web: webConfig !== null });
-  const defaultLocale = config.i18n?.defaultLocale ?? "en";
-
-  let repoRoot = appDir;
-  try {
-    repoRoot = findRepoRoot(appDir);
-  } catch {
-    // Not inside a project root (unusual) - `effectiveDefaultTree` will find
-    // nothing and every file is left untouched, which is the safe outcome.
-  }
-
-  // Only the app's own overrides get reconciled - the default locale is the
-  // source, never a target.
-  const appFiles = listAppLocaleFiles(appDir).filter(
-    file => file.locale !== defaultLocale,
+  const { defaultLocale, scope } = await loadI18nConfig(cwd);
+  const { appFiles, readOverride } = translationFiles(
+    cwd,
+    defaultLocale,
+    scope,
+    ui,
   );
 
   if (appFiles.length === 0) {
@@ -95,23 +68,7 @@ export const i18nUpdate = async ({
     return EXIT_CODE.ok;
   }
 
-  // The English tree per package is the same for every locale, so cache it.
-  const englishCache = new Map<string, Record<string, unknown>>();
-  const englishFor = (pluginId: string): Record<string, unknown> => {
-    const cached = englishCache.get(pluginId);
-    if (cached) return cached;
-
-    const tree = effectiveDefaultTree(pluginId, {
-      appDir,
-      defaultLocale,
-      repoRoot,
-      scope,
-    });
-    englishCache.set(pluginId, tree);
-
-    return tree;
-  };
-
+  const keysByPlugin = new Map<string, Set<string>>();
   ui.note(
     `Syncing ${appFiles.length} translation file(s) against ${defaultLocale}.`,
   );
@@ -122,23 +79,17 @@ export const i18nUpdate = async ({
   let changed = 0;
 
   for (const file of appFiles) {
-    const location = relative(appDir, file.path);
-    const english = englishFor(file.pluginId);
-
-    // No source of truth (package ships nothing for this scope, or is not
-    // installed). Reconciling would empty the file, so leave it as it is.
-    if (Object.keys(english).length === 0) {
-      ui.line(
-        dim(`  skipped  ${location} - no "${defaultLocale}" source strings`),
-      );
-      continue;
+    const input = readOverride(file);
+    if (!input) continue;
+    const { current, english, location } = input;
+    let englishKeys = keysByPlugin.get(file.pluginId);
+    if (!englishKeys) {
+      englishKeys = new Set(flattenKeys(english));
+      keysByPlugin.set(file.pluginId, englishKeys);
     }
-
-    const current = readJsonTree(file.path);
-    const englishKeys = new Set(flattenKeys(english));
     const currentKeys = new Set(flattenKeys(current));
-    const added = [...englishKeys].filter(key => !currentKeys.has(key));
-    const removed = [...currentKeys].filter(key => !englishKeys.has(key));
+    const added = [...englishKeys.difference(currentKeys)];
+    const removed = [...currentKeys.difference(englishKeys)];
 
     if (added.length === 0 && removed.length === 0) {
       ui.line(dim(`  ok       ${location}`));

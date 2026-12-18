@@ -5,12 +5,13 @@ import { useContentLiveRefresh } from "@vitnode/core/tanstack/content";
 import { useOptionalVitNodeWebSocketContext } from "@vitnode/core/ws/provider";
 import React from "react";
 
-import { commentContentType } from "@/content/comment";
+import { commentRef } from "@/content/refs";
 import { forumFeedLiveChannel } from "@/live";
 
 import type { FeedTopic } from "./forum-data";
 import type { FeedPage, FeedRequest } from "./forum-queries";
 
+import { indexBy } from "./forum-data";
 import { fetchFeedLive, fetchFeedPage, forumQueryKeys } from "./forum-queries";
 
 /** A card counts as seen after this long on screen; scrolling past joins nothing. */
@@ -69,6 +70,19 @@ const useSeen = (ref: React.RefObject<HTMLElement | null>): boolean => {
 
 type LiveItem = Awaited<ReturnType<typeof fetchFeedLive>>[number];
 
+/** Keep untouched pages and topic lists by reference, including revealed cards. */
+export const mapChanged = <T>(items: T[], patch: (item: T) => T): T[] => {
+  let next = items;
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    const updated = patch(item);
+    if (updated === item) continue;
+    if (next === items) next = items.slice();
+    next[index] = updated;
+  }
+  return next;
+};
+
 const patchTopic = (topic: FeedTopic, items: Map<number, LiveItem>) => {
   const item = items.get(topic.id);
 
@@ -94,7 +108,7 @@ const createLivePatcher = (queryClient: QueryClient) => {
 
     let items: Map<number, LiveItem>;
     try {
-      items = new Map((await fetchFeedLive(ids)).map(item => [item.id, item]));
+      items = indexBy(await fetchFeedLive(ids), item => item.id);
     } catch {
       // Live data is a bonus: the next signal or visit tries again.
       return;
@@ -104,14 +118,17 @@ const createLivePatcher = (queryClient: QueryClient) => {
 
     queryClient.setQueriesData<InfiniteData<FeedPage>>(
       { queryKey: forumQueryKeys.topicFeeds() },
-      old =>
-        old && {
-          ...old,
-          pages: old.pages.map(page => ({
-            ...page,
-            topics: page.topics.map(topic => patchTopic(topic, items)),
-          })),
-        },
+      old => {
+        if (!old) return;
+        const pages = mapChanged(old.pages, page => {
+          const topics = mapChanged(page.topics, topic =>
+            patchTopic(topic, items),
+          );
+          return topics === page.topics ? page : { ...page, topics };
+        });
+        // Skip the cache write entirely for feeds the update didn't touch.
+        return pages === old.pages ? undefined : { ...old, pages };
+      },
     );
     for (const listener of listeners) listener(items);
   };
@@ -169,7 +186,7 @@ export const useTopicLive = (
   useContentLiveRefresh(
     seen && visible
       ? {
-          contentTypeId: commentContentType.id,
+          contentTypeId: commentRef.id,
           kind: "thread",
           rootId: topicId,
         }

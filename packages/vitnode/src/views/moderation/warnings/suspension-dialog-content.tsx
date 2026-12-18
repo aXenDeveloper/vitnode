@@ -10,10 +10,12 @@ import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
 import {
+  DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogSurface,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@/components/ui/dialog-surface";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -285,3 +287,14 @@ export const SuspensionDialogContent = ({
 };
 
 export default SuspensionDialogContent;
+
+const keepDialogOpen = () => {};
+
+/** A suspended account cannot dismiss this modal or click through it. */
+export const SuspensionDialog = ({ endsAt }: { endsAt: Date | null }) => (
+  <DialogSurface disablePointerDismissal onOpenChange={keepDialogOpen} open>
+    <DialogContent framed>
+      <SuspensionDialogContent endsAt={endsAt} />
+    </DialogContent>
+  </DialogSurface>
+);

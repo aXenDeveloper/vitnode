@@ -12,6 +12,8 @@ import {
 } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 
+import { forEachSqlBatch } from "@/lib/sql-batches";
+
 import type { ContentId, ContentIdStrategy } from "../ids";
 import type { AnyContentTypeDefinition, ContentRelationFilter } from "../types";
 import type { ContentDatabase } from "./service";
@@ -35,10 +37,33 @@ import {
   contentInnerFields,
   isContentCollectionField,
 } from "../paths";
+import { updateContentRows } from "./batch-write";
 import { toColumnValues } from "./query";
 
 /** One repeatable child, as it is written back. */
 type ChildValues = Record<string, unknown>;
+
+interface CollectionWrite {
+  apply: () => Promise<void>;
+  fields: string[];
+}
+
+/** Prepare only under the parent row lock. Custom stores may still implement diff/write separately. */
+export const prepareCollectionWrite = async (
+  store: ContentAdvancedStore | undefined,
+  tx: ContentDatabase,
+  id: ContentId,
+  patch: Record<string, unknown>,
+): Promise<CollectionWrite> => {
+  if (store?.prepareWrite) return await store.prepareWrite(tx, id, patch);
+  const fields = (await store?.diff(tx, id, patch)) ?? [];
+  return {
+    fields,
+    apply: async () => {
+      if (fields.length) await store?.write(tx, id, patch);
+    },
+  };
+};
 
 export interface ContentAdvancedStore {
   diff: (
@@ -50,7 +75,6 @@ export interface ContentAdvancedStore {
   readonly enabled: boolean;
   /** The collection field names, in declaration order. */
   readonly fields: string[];
-
   load: (
     itemId: ContentId,
     database: ContentDatabase,
@@ -76,6 +100,12 @@ export interface ContentAdvancedStore {
     missingRelations: { field: string; ids: ContentId[] }[];
     patch: Record<string, unknown>;
   }>;
+
+  prepareWrite?: (
+    tx: ContentDatabase,
+    id: ContentId,
+    patch: Record<string, unknown>,
+  ) => Promise<CollectionWrite>;
 
   targetTable: (field: string) => null | PgTable;
   /** Applies a patch's collection half. Returns the fields that moved. */
@@ -173,29 +203,10 @@ export const createContentAdvancedStore = <
   const targetIds = (field: string, values: readonly unknown[]): ContentId[] =>
     contentIdsOf(targetStrategy(field), values);
 
-  const junctionOf = (
-    field: string,
-  ): null | { columns: Record<string, PgColumn>; table: PgTable } => {
-    const junction = tables.junctions[field];
-    if (!junction) return null;
-
-    return {
-      columns: junction as unknown as Record<string, PgColumn>,
-      table: junction as unknown as PgTable,
-    };
-  };
-
-  const childOf = (
-    field: string,
-  ): null | { columns: Record<string, PgColumn>; table: PgTable } => {
-    const child = tables.repeatables[field];
-    if (!child) return null;
-
-    return {
-      columns: child as unknown as Record<string, PgColumn>,
-      table: child as unknown as PgTable,
-    };
-  };
+  const tableOf = (table: unknown) =>
+    table
+      ? { columns: table as Record<string, PgColumn>, table: table as PgTable }
+      : null;
 
   const leafNamesOf = (field: string): string[] =>
     Object.keys(contentInnerFields(fields[field]));
@@ -271,7 +282,7 @@ export const createContentAdvancedStore = <
     itemIds: readonly ContentId[],
     database: ContentDatabase,
   ): Promise<Map<string, JunctionRow[]>> => {
-    const junction = junctionOf(field);
+    const junction = tableOf(tables.junctions[field]);
     const result = new Map<string, JunctionRow[]>();
     if (!junction || itemIds.length === 0) return result;
 
@@ -303,7 +314,7 @@ export const createContentAdvancedStore = <
     itemIds: readonly ContentId[],
     database: ContentDatabase,
   ): Promise<Map<string, ChildValues[]>> => {
-    const child = childOf(field);
+    const child = tableOf(tables.repeatables[field]);
     const result = new Map<string, ChildValues[]>();
     if (!child || itemIds.length === 0) return result;
 
@@ -356,17 +367,43 @@ export const createContentAdvancedStore = <
   const parked = (index: number): number =>
     -(index - CONTENT_COLLECTION_FIRST_POSITION + 1);
 
+  type CollectionChange =
+    | {
+        current: ChildValues[];
+        desired: ChildValues[];
+        field: string;
+        kind: "repeatable";
+      }
+    | {
+        current: JunctionRow[];
+        desired: ContentId[];
+        field: string;
+        kind: "relation";
+      };
+
+  const insertRows = async (
+    tx: ContentDatabase,
+    table: PgTable,
+    rows: ChildValues[],
+  ) => {
+    if (!rows.length) return;
+    await forEachSqlBatch(rows, Object.keys(rows[0]).length, page =>
+      tx.insert(table).values(page),
+    );
+  };
+
   const writeRelation = async (
     tx: ContentDatabase,
-    field: string,
     itemId: ContentId,
-    desired: readonly ContentId[],
+    {
+      current,
+      desired,
+      field,
+    }: Extract<CollectionChange, { kind: "relation" }>,
   ): Promise<void> => {
-    const junction = junctionOf(field);
+    const junction = tableOf(tables.junctions[field]);
     if (!junction) return;
 
-    const current =
-      (await readJunction(field, [itemId], tx)).get(contentIdKey(itemId)) ?? [];
     const keep = new Set(desired.map(contentIdKey));
     const removed = current
       .filter(row => !keep.has(contentIdKey(row.relatedItemId)))
@@ -384,64 +421,53 @@ export const createContentAdvancedStore = <
     }
 
     const existing = new Set(
-      current
-        .filter(row => keep.has(contentIdKey(row.relatedItemId)))
-        .map(row => contentIdKey(row.relatedItemId)),
+      current.map(row => contentIdKey(row.relatedItemId)),
     );
-
+    const positions: [ContentId, ChildValues][] = [];
+    const inserted: ChildValues[] = [];
     for (const [index, relatedItemId] of desired.entries()) {
-      if (!existing.has(contentIdKey(relatedItemId))) continue;
-
-      await tx
-        .update(junction.table)
-        .set({ position: parked(index) })
-        .where(
-          and(
-            eq(junction.columns.itemId, itemId),
-            eq(junction.columns.relatedItemId, relatedItemId),
-          ),
-        );
+      const position = parked(index);
+      if (existing.has(contentIdKey(relatedItemId)))
+        positions.push([relatedItemId, { position }]);
+      else inserted.push({ itemId, position, relatedItemId });
     }
-
-    const inserted = desired
-      .map((relatedItemId, index) => ({ index, relatedItemId }))
-      .filter(entry => !existing.has(contentIdKey(entry.relatedItemId)));
-
-    if (inserted.length > 0) {
-      await tx.insert(junction.table).values(
-        inserted.map(entry => ({
-          itemId,
-          position: parked(entry.index),
-          relatedItemId: entry.relatedItemId,
-        })),
-      );
-    }
+    await updateContentRows(
+      tx,
+      junction.table,
+      eq(junction.columns.itemId, itemId),
+      "relatedItemId",
+      positions,
+    );
+    await insertRows(tx, junction.table, inserted);
 
     if (desired.length > 0) await settlePositions(tx, junction, itemId);
   };
 
   const writeRepeatable = async (
     tx: ContentDatabase,
-    field: string,
     itemId: ContentId,
-    desired: readonly ChildValues[],
+    {
+      current,
+      desired,
+      field,
+    }: Extract<CollectionChange, { kind: "repeatable" }>,
   ): Promise<void> => {
-    const child = childOf(field);
+    const child = tableOf(tables.repeatables[field]);
     if (!child) return;
 
     const leaves = leafNamesOf(field);
     const inner = contentInnerFields(fields[field]);
-    const current =
-      (await readChildren(field, [itemId], tx)).get(contentIdKey(itemId)) ?? [];
-    const currentIds = new Set(current.map(row => Number(row.id)));
+    const byId = new Map(current.map(row => [Number(row.id), row] as const));
 
     // A child id the caller sent that does not belong to this record is a
     // mistake worth naming: silently creating a new row instead would look like
     // it worked and quietly duplicate the entry the caller meant to edit.
-    const claimed = desired
-      .map(row => row.id)
-      .filter((id): id is number => typeof id === "number");
-    const foreign = claimed.filter(id => !currentIds.has(id));
+    // A repeated ID keeps its last position and values, as in sequential writes.
+    const positions = new Map<number, number>();
+    for (const [index, row] of desired.entries()) {
+      if (typeof row.id === "number") positions.set(row.id, parked(index));
+    }
+    const foreign = [...positions.keys()].filter(id => !byId.has(id));
     if (foreign.length > 0) {
       throw new ContentAdvancedInputError({
         code: CONTENT_ADVANCED_CODES.missingChild,
@@ -452,8 +478,7 @@ export const createContentAdvancedStore = <
       });
     }
 
-    const keep = new Set(claimed);
-    const removed = [...currentIds].filter(id => !keep.has(id));
+    const removed = [...byId.keys()].filter(id => !positions.has(id));
     if (removed.length > 0) {
       await tx
         .delete(child.table)
@@ -465,42 +490,47 @@ export const createContentAdvancedStore = <
         );
     }
 
+    // A value-only edit must not rewrite the positions or untouched rows.
+    const reorder = desired.some(
+      (row, index) => row.id !== current[index]?.id || row.id === undefined,
+    );
+    const updates: [ContentId, ChildValues][] = [];
+    const inserted: ChildValues[] = [];
     for (const [index, row] of desired.entries()) {
+      if (typeof row.id === "number") {
+        if (positions.get(row.id) !== parked(index)) continue;
+        const previous = byId.get(row.id);
+        if (previous && sameChildValues(leaves, previous, row)) continue;
+      }
       const values = toColumnValues(
         inner,
         Object.fromEntries(leaves.map(leaf => [leaf, row[leaf] ?? null])),
       );
-
-      if (typeof row.id === "number") {
-        await tx
-          .update(child.table)
-          .set({ ...values, position: parked(index) })
-          .where(
-            and(eq(child.columns.itemId, itemId), eq(child.columns.id, row.id)),
-          );
-        continue;
-      }
-
-      await tx
-        .insert(child.table)
-        .values({ ...values, itemId, position: parked(index) });
+      if (typeof row.id === "number") updates.push([row.id, values]);
+      else inserted.push({ ...values, itemId, position: parked(index) });
     }
 
-    if (desired.length > 0) await settlePositions(tx, child, itemId);
+    const owner = eq(child.columns.itemId, itemId);
+    await updateContentRows(tx, child.table, owner, "id", updates);
+    if (reorder)
+      await updateContentRows(
+        tx,
+        child.table,
+        owner,
+        "id",
+        [...positions].map(([id, position]) => [id, { position }]),
+      );
+
+    await insertRows(tx, child.table, inserted);
+    if (reorder) await settlePositions(tx, child, itemId);
   };
 
   const plan = async (
     tx: ContentDatabase,
     itemId: ContentId,
     patch: Record<string, unknown>,
-  ): Promise<
-    { desired: unknown; field: string; kind: "relation" | "repeatable" }[]
-  > => {
-    const changes: {
-      desired: unknown;
-      field: string;
-      kind: "relation" | "repeatable";
-    }[] = [];
+  ): Promise<CollectionChange[]> => {
+    const changes: CollectionChange[] = [];
 
     for (const field of collectionNames) {
       const value = patch[field];
@@ -521,7 +551,7 @@ export const createContentAdvancedStore = <
 
         if (sameJunction(current, desired)) continue;
 
-        changes.push({ desired, field, kind: "relation" });
+        changes.push({ current, desired, field, kind: "relation" });
         continue;
       }
 
@@ -548,7 +578,7 @@ export const createContentAdvancedStore = <
 
       if (unchanged) continue;
 
-      changes.push({ desired, field, kind: "repeatable" });
+      changes.push({ current, desired, field, kind: "repeatable" });
     }
 
     return changes;
@@ -559,91 +589,96 @@ export const createContentAdvancedStore = <
       ? collectionNames
       : collectionNames.filter(field => only.includes(field));
 
-  const enabled = collectionNames.length > 0;
-
   // Every method a no-op, so a content type with no advanced collection can be
   // handed the same object every other one gets and pay for nothing.
-  const disabled: ContentAdvancedStore = {
-    diff: async () => Promise.resolve([]),
-    enabled: false,
-    fields: [],
-    load: async () => Promise.resolve({}),
-    loadMany: async () => Promise.resolve(new Map()),
-    membershipCondition: () => undefined,
-    prepareRestore: async (_tx, _itemId, patch) =>
-      Promise.resolve({ missingRelations: [], patch }),
-    targetTable: () => null,
-    write: async () => Promise.resolve([]),
+  if (!collectionNames.length)
+    return {
+      diff: async () => Promise.resolve([]),
+      enabled: false,
+      fields: [],
+      load: async () => Promise.resolve({}),
+      loadMany: async () => Promise.resolve(new Map()),
+      membershipCondition: () => undefined,
+      prepareRestore: async (_tx, _itemId, patch) =>
+        Promise.resolve({ missingRelations: [], patch }),
+      targetTable: () => null,
+      write: async () => Promise.resolve([]),
+    };
+
+  const prepareWrite = async (
+    tx: ContentDatabase,
+    itemId: ContentId,
+    patch: Record<string, unknown>,
+  ): Promise<CollectionWrite> => {
+    const changes = await plan(tx, itemId, patch);
+    return {
+      fields: changes.map(change => change.field),
+      apply: async () => {
+        for (const change of changes) {
+          if (change.kind === "relation") {
+            await assertTargetsExist(tx, change.field, change.desired);
+            await writeRelation(tx, itemId, change);
+          } else {
+            await writeRepeatable(tx, itemId, change);
+          }
+        }
+      },
+    };
   };
 
-  if (!enabled) return disabled;
+  const loadMany: ContentAdvancedStore["loadMany"] = async (
+    itemIds,
+    database,
+    only,
+  ) => {
+    const wanted = selected(only);
+    const result = new Map<ContentId, Record<string, unknown>>();
+    const byKey = new Map<string, Record<string, unknown>>();
+    for (const itemId of itemIds) {
+      const entry = Object.fromEntries(wanted.map(field => [field, []]));
+      result.set(itemId, entry);
+      byKey.set(contentIdKey(itemId), entry);
+    }
+    if (itemIds.length === 0) return result;
 
-  return {
-    diff: async (tx, itemId, patch) =>
-      (await plan(tx, itemId, patch)).map(change => change.field),
-
-    enabled,
-
-    fields: collectionNames,
-
-    load: async (itemId, database, only) => {
-      const itemKey = contentIdKey(itemId);
-      const loaded = await Promise.all(
-        selected(only).map(async field => {
-          if (tables.junctions[field]) {
-            const rows =
-              (await readJunction(field, [itemId], database)).get(itemKey) ??
-              [];
-
-            return [field, rows.map(row => row.relatedItemId)] as const;
-          }
-
-          const rows =
-            (await readChildren(field, [itemId], database)).get(itemKey) ?? [];
-
-          return [field, rows] as const;
-        }),
-      );
-
-      return Object.fromEntries(loaded);
-    },
-
-    loadMany: async (itemIds, database, only) => {
-      const wanted = selected(only);
-      const result = new Map<ContentId, Record<string, unknown>>();
-      const byKey = new Map<string, Record<string, unknown>>();
-      for (const itemId of itemIds) {
-        const entry = Object.fromEntries(wanted.map(field => [field, []]));
-        result.set(itemId, entry);
-        byKey.set(contentIdKey(itemId), entry);
-      }
-      if (itemIds.length === 0) return result;
-
-      // One statement per field, side by side: each writes only its own key.
-      await Promise.all(
-        wanted.map(async field => {
-          if (tables.junctions[field]) {
-            const rows = await readJunction(field, itemIds, database);
-            for (const [itemKey, list] of rows) {
-              const entry = byKey.get(itemKey);
-              if (!entry) continue;
-              entry[field] = list.map(row => row.relatedItemId);
-            }
-
-            return;
-          }
-
-          const rows = await readChildren(field, itemIds, database);
+    // One statement per field, side by side: each writes only its own key.
+    await Promise.all(
+      wanted.map(async field => {
+        if (tables.junctions[field]) {
+          const rows = await readJunction(field, itemIds, database);
           for (const [itemKey, list] of rows) {
             const entry = byKey.get(itemKey);
             if (!entry) continue;
-            entry[field] = list;
+            entry[field] = list.map(row => row.relatedItemId);
           }
-        }),
-      );
 
-      return result;
-    },
+          return;
+        }
+
+        const rows = await readChildren(field, itemIds, database);
+        for (const [itemKey, list] of rows) {
+          const entry = byKey.get(itemKey);
+          if (!entry) continue;
+          entry[field] = list;
+        }
+      }),
+    );
+
+    return result;
+  };
+
+  return {
+    prepareWrite,
+    diff: async (tx, itemId, patch) =>
+      (await plan(tx, itemId, patch)).map(change => change.field),
+
+    enabled: true,
+
+    fields: collectionNames,
+
+    load: async (itemId, database, only) =>
+      (await loadMany([itemId], database, only)).get(itemId) ?? {},
+    loadMany,
 
     prepareRestore: async (tx, itemId, patch) => {
       const prepared: Record<string, unknown> = { ...patch };
@@ -695,7 +730,7 @@ export const createContentAdvancedStore = <
     },
 
     membershipCondition: (field, filter) => {
-      const junction = junctionOf(field);
+      const junction = tableOf(tables.junctions[field]);
       if (!junction) {
         throw new ContentEngineError(
           `Field "${field}" is not a to-many relation, so it has no membership filter.`,
@@ -719,25 +754,9 @@ export const createContentAdvancedStore = <
     },
 
     write: async (tx, itemId, patch) => {
-      const changes = await plan(tx, itemId, patch);
-
-      for (const change of changes) {
-        if (change.kind === "relation") {
-          const desired = change.desired as ContentId[];
-          await assertTargetsExist(tx, change.field, desired);
-          await writeRelation(tx, change.field, itemId, desired);
-          continue;
-        }
-
-        await writeRepeatable(
-          tx,
-          change.field,
-          itemId,
-          change.desired as ChildValues[],
-        );
-      }
-
-      return changes.map(change => change.field);
+      const prepared = await prepareWrite(tx, itemId, patch);
+      await prepared.apply();
+      return prepared.fields;
     },
   };
 };

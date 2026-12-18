@@ -5,8 +5,7 @@ import {
   textWords,
 } from "../../content/auto-translate/text";
 
-/** Bumped when detection changes, so memoized results are recomputed. */
-export const LANGUAGE_DETECTOR_VERSION = 1;
+export { LANGUAGE_DETECTOR_VERSION, primaryLocale } from "./language";
 
 const ISO_639_3: Readonly<Record<string, string>> = {
   arb: "ar",
@@ -105,10 +104,6 @@ export interface LanguageDetection {
   /** The site language code (`en`, `pl`, ...), or `null` when none fits. */
   locale: null | string;
 }
-
-/** The primary subtag of a language code: `pt-BR` → `pt`. */
-export const primaryLocale = (locale: string): string =>
-  locale.split("-")[0].toLowerCase();
 
 const lexiconScores = (text: string): [string, number][] => {
   const words = textWords(text);

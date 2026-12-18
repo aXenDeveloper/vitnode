@@ -6,7 +6,7 @@ import { topicContent } from "@/database/topics";
 
 import { loadReplies, zodTopicReplies } from "../lib/feed-replies";
 import { json } from "../lib/json-response";
-import { zodTopicIds, zodTopicIdsQuery } from "../lib/reads";
+import { parseTopicIds, zodTopicIdsQuery } from "../lib/reads";
 import { forumStatsHeaders, iso, loadTopicStats } from "../lib/stats";
 
 /**
@@ -41,18 +41,13 @@ export const feedLiveRoute = buildRoute({
     },
   },
   handler: async c => {
-    const parsed = zodTopicIds.safeParse(
-      c.req.valid("query").ids.split(",").map(Number),
-    );
-    if (!parsed.success) {
-      throw new HTTPException(400, { message: "Invalid topic ids." });
-    }
+    const requested = parseTopicIds(c.req.valid("query").ids);
     const service = topicContent.publicService?.(c);
     if (!service?.findManyByIds) {
       throw new HTTPException(500, { message: "Topics have no public API." });
     }
 
-    const rows = await service.findManyByIds([...new Set(parsed.data)], {
+    const rows = await service.findManyByIds([...new Set(requested)], {
       select: ["id", "publishedAt"],
     });
     const ids = rows.map(row => row.id);

@@ -2,6 +2,7 @@ import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
 import { and, count, eq, inArray, lte, sql } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
 
 import { commentContent } from "@/database/comments";
 import { forum_read_markers, forum_topic_reads } from "@/database/reads";
@@ -16,6 +17,13 @@ export const zodTopicIds = z
   .array(z.number().int().positive())
   .min(1)
   .max(FORUM_READS_MAX_IDS);
+
+export const parseTopicIds = (ids: string) => {
+  const parsed = zodTopicIds.safeParse(ids.split(",").map(Number));
+  if (!parsed.success)
+    throw new HTTPException(400, { message: "Invalid topic ids." });
+  return parsed.data;
+};
 
 /** The `ids` query of a route taking topic ids; parse it with {@link zodTopicIds}. */
 export const zodTopicIdsQuery = z.object({

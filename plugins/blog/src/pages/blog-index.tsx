@@ -25,12 +25,12 @@ import {
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
-import { blogPostContentType } from "@/content/post";
+import { blogPostRef } from "@/content/refs";
 
 import type { BlogListSearch } from "./blog-list";
 import type {
-  BlogCategories,
-  BlogCategory,
+  blogIndexCategories,
+  BlogIndexCategory,
   BlogPostCardData,
   BlogPostPage,
 } from "./blog-queries";
@@ -71,7 +71,7 @@ const TopStories = ({
   posts,
   viewCounts,
 }: {
-  categories: ReadonlyMap<number, BlogCategory>;
+  categories: ReadonlyMap<number, BlogIndexCategory>;
   posts: BlogPostCardData[];
   viewCounts: Map<string, number> | undefined;
 }) => {
@@ -123,12 +123,12 @@ const useSharedRenderViewerId = (): null | number => {
 };
 
 interface BlogIndexProps {
-  categories: BlogCategories;
+  categories: ReturnType<typeof blogIndexCategories>;
   hrefFor: (page: number) => string;
   page: number;
   posts: BlogPostPage | null;
   search: BlogListSearch;
-  selected?: BlogCategory;
+  selected?: BlogIndexCategory;
 }
 
 export const BlogIndex = ({
@@ -159,26 +159,26 @@ export const BlogIndex = ({
   const categories = isViewerRead
     ? (viewerCategories ?? renderedCategories)
     : renderedCategories;
+  const categoryById = React.useMemo(
+    () => new Map(categories.items.map(category => [category.id, category])),
+    [categories.items],
+  );
   const selected = renderedSelected
-    ? (categories.items.find(category => category.id === renderedSelected.id) ??
-      renderedSelected)
+    ? (categoryById.get(renderedSelected.id) ?? renderedSelected)
     : undefined;
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
-  const categoryById = new Map(
-    categories.items.map(category => [category.id, category]),
-  );
   const edges = posts?.edges ?? [];
   // After hydration: the list itself renders once, shared by every reader.
   const viewCounts = useContentViewCounts({
-    contentTypeId: blogPostContentType.id,
+    contentTypeId: blogPostRef.id,
     ids: edges.map(post => post.id),
   });
   const hasTop = !selected && page === 1 && edges.length >= TOP_STORIES;
   const list = hasTop ? edges.slice(TOP_STORIES) : edges;
   const nav = {
     categories: categories.items,
-    categoryHref: (category: BlogCategory | undefined) =>
+    categoryHref: (category: BlogIndexCategory | undefined) =>
       category ? blogCategoryHref(category.slug) : BLOG_HREF,
     selected: selected?.id,
     total: categories.total,

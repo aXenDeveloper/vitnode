@@ -1,16 +1,11 @@
 import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import {
-  resolveUserImagePolicy,
-  setUserImage,
-  zodUserImageKind,
-} from "@/lib/user-images";
-import { SsoConnectionModel } from "@/models/sso-connection";
+import { uploadManualUserImage } from "@/lib/manual-user-image";
+import { resolveUserImagePolicy, zodUserImageKind } from "@/lib/user-images";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
 
@@ -93,28 +88,11 @@ export const uploadUserImageAdminRoute = buildRoute({
 
     const policy = await resolveUserImagePolicy(c, user, { ignoreAllow: true });
 
-    if (kind === "avatar") {
-      await new SsoConnectionModel(c).clearSourcesAfterManualEdit({
-        fields: ["avatar"],
-        userId: user.id,
-      });
-    }
-
-    try {
-      const stored = await setUserImage(c, {
-        file,
-        kind,
-        maxBytes: policy[kind].maxBytes,
-        userId: user.id,
-      });
-
-      return c.json({ url: stored.url }, 200);
-    } catch (error) {
-      if (error instanceof HTTPException && error.status === 400) {
-        return c.json({ error: error.message }, 400);
-      }
-
-      throw error;
-    }
+    return await uploadManualUserImage(c, {
+      file,
+      kind,
+      maxBytes: policy[kind].maxBytes,
+      userId: user.id,
+    });
   },
 });

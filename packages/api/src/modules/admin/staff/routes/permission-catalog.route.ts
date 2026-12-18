@@ -50,16 +50,18 @@ export const permissionCatalogStaffAdminRoute = buildRoute({
   handler: c => {
     const { moderation, permissionStaff } = c.get("core");
 
+    const byPlugin = Map.groupBy(
+      moderation?.scopes ?? [],
+      scope => scope.pluginId,
+    );
     return c.json(
       permissionStaff.map(plugin => ({
         ...plugin,
-        scopes: (moderation?.scopes ?? [])
-          .filter(scope => scope.pluginId === plugin.pluginId)
-          .map(({ definition }) => ({
-            id: definition.id,
-            label: definition.label,
-            description: definition.description ?? null,
-          })),
+        scopes: (byPlugin.get(plugin.pluginId) ?? []).map(({ definition }) => ({
+          id: definition.id,
+          label: definition.label,
+          description: definition.description ?? null,
+        })),
       })),
       200,
     );

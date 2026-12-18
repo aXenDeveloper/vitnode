@@ -54,24 +54,28 @@ import { MobileUserMenu } from "./mobile-user-menu";
 
 const NO_MESSAGES: AbstractIntlMessages = {};
 
-/**
- * The messages of the configured menus' keys and of every plugin navigation
- * item's title and description in `locale`: one request for every namespace
- * they use, widened to fit one request (or the global one when there are none).
- */
+// The loader and header share the configured keys. Published menus and
+// translated messages still come from the request's own queries.
+const namespacesByConfig = new WeakMap<
+  ReturnType<typeof getVitNodeConfig>,
+  string[]
+>();
+
+/** One request for the configured menus and plugin labels in this locale. */
 export const navigationIntlQueryOptions = (locale: string) => {
   const config = getVitNodeConfig();
-  const namespaces = fitNamespaceList([
-    ...navigationMessageNamespaces(config.navigation),
-    ...navItemMessageKeys(config.plugins).flatMap(
-      key => navigationMessageNamespace(key) ?? [],
-    ),
-  ]);
-
-  return intlQueryOptions({
-    locale,
-    namespaces: namespaces.length > 0 ? namespaces : [GLOBAL_NAMESPACE],
-  });
+  let namespaces = namespacesByConfig.get(config);
+  if (!namespaces) {
+    namespaces = fitNamespaceList([
+      ...navigationMessageNamespaces(config.navigation),
+      ...navItemMessageKeys(config.plugins).flatMap(
+        key => navigationMessageNamespace(key) ?? [],
+      ),
+    ]);
+    if (!namespaces.length) namespaces.push(GLOBAL_NAMESPACE);
+    namespacesByConfig.set(config, namespaces);
+  }
+  return intlQueryOptions({ locale, namespaces });
 };
 
 /** The actions the bottom bar shows, to hide their header copies on phones. */
@@ -82,14 +86,13 @@ const barActionsOf = (bottomBar: readonly MobileNavBarItem[]) =>
 
 /** The header's plugin actions, each hidden on phones while it is in the bottom bar. */
 const HeaderActions = ({
-  bottomBar,
+  inBar,
   translate,
 }: {
-  bottomBar: readonly MobileNavBarItem[];
+  inBar: ReturnType<typeof barActionsOf>;
   translate: HeaderNavTranslate;
 }) => {
   const { plugins } = getVitNodeConfig();
-  const inBar = barActionsOf(bottomBar);
 
   return registeredHeaderActions(plugins).map(({ item, key }) => (
     <NavActionHeaderButton
@@ -184,6 +187,7 @@ export const Header = ({
     ],
   );
   const { bottomBar, header: navigation } = useDeferredSiteNavigation(resolved);
+  const inBar = barActionsOf(bottomBar);
   const menuNavigation = React.useMemo(
     () => navigationOutsideBottomBar(navigation, bottomBar),
     [bottomBar, navigation],
@@ -193,7 +197,7 @@ export const Header = ({
     // The bottom bar's search drawer lists the same source first.
     <SearchFirstSourceContext value={firstSearchSourceId}>
       <HeaderLayoutContent
-        actions={<HeaderActions bottomBar={bottomBar} translate={translate} />}
+        actions={<HeaderActions inBar={inBar} translate={translate} />}
         leading={leading}
         logo={logo}
         mobileUser={
@@ -209,8 +213,7 @@ export const Header = ({
           <div
             className={cn(
               "contents",
-              barActionsOf(bottomBar).has(searchNavItem.action) &&
-                "max-sm:hidden",
+              inBar.has(searchNavItem.action) && "max-sm:hidden",
             )}
           >
             <HeaderSearch firstSourceId={firstSearchSourceId} />

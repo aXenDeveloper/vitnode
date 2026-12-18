@@ -6,7 +6,7 @@ import { ClockIcon, LockIcon, PenSquareIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import type { ForumTreeNode } from "./forum-cover";
-import type { ForumStats } from "./forum-data";
+import type { ForumTreeStats } from "./forum-data";
 
 import { useCardOpen } from "./feed-card-open";
 import { forumBranchSummary, ForumCover, ForumIconTile } from "./forum-cover";
@@ -18,9 +18,9 @@ import {
 } from "./forum-links";
 import { ForumIcon, TimeAgo } from "./forum-ui";
 
-type Stats = ReadonlyMap<number, ForumStats>;
+type Stats = ReadonlyMap<number, ForumTreeStats>;
 
-type LastPost = NonNullable<ForumStats["lastPost"]>;
+type LastPost = NonNullable<ForumTreeStats["lastPost"]>;
 
 /**
  * The newest post, opened by a click anywhere on it. The title is the

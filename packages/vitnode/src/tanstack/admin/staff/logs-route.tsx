@@ -16,11 +16,7 @@ import type { AdminScreenContext } from "../screen";
 
 import { requireAdminPermission } from "../screen";
 
-export const ADMIN_STAFF_LOGS_NAMESPACES = [
-  "admin.staff",
-  "core.activity_logs",
-  "core.global",
-] as const;
+export { ADMIN_STAFF_LOGS_NAMESPACES } from "../namespaces";
 
 export interface AdminStaffLogsRouteData {
   description: string;

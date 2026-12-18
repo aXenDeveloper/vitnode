@@ -4,16 +4,14 @@ import { dirname, join, relative } from "node:path";
 import type { I18nContext } from "./i18n-shared.js";
 
 import { EXIT_CODE } from "./cli/errors.js";
-import { getConfig } from "./get-config.js";
 import {
-  appScope,
-  CORE_PLUGIN_ID,
   effectiveDefaultTree,
   findI18nSourceFile,
-  noConfigError,
+  i18nRoot,
+  loadI18nConfig,
+  matchingBracket,
   resolveField,
 } from "./i18n-shared.js";
-import { findRepoRoot } from "./shared/file-utils.js";
 
 const LOCALE_CODE_PATTERN = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
 
@@ -154,20 +152,6 @@ export const addLocaleToConfig = (
     : `\n${indent}${entry}\n${indent}`;
 
   return source.slice(0, at) + insertion + source.slice(at);
-};
-
-/** Index of the `]` that closes the array whose `[` sits at `openIndex`. */
-const matchingBracket = (source: string, openIndex: number): number => {
-  let depth = 0;
-  for (let i = openIndex; i < source.length; i += 1) {
-    if (source[i] === "[") depth += 1;
-    else if (source[i] === "]") {
-      depth -= 1;
-      if (depth === 0) return i;
-    }
-  }
-
-  return -1;
 };
 
 /**
@@ -312,20 +296,9 @@ export const i18nCreate = async ({
   const dim = colors.muted;
   const appDir = cwd;
 
-  // Load both configs: their presence tells us the app's shape (frontend, API,
-  // or both), which decides how much of each package to seed.
-  const [webConfig, apiConfig] = await Promise.all([
-    getConfig({ baseDir: cwd, optional: true }),
-    getConfig({ baseDir: cwd, optional: true, type: "api.config" }),
-  ]);
-  const config = webConfig ?? apiConfig;
-
-  if (!config) throw noConfigError();
-
-  // An API-only app seeds email strings alone; a single app gets both trees.
-  const scope = appScope({ api: apiConfig !== null, web: webConfig !== null });
-  const isApiOnly = webConfig === null;
-  const defaultLocale = config.i18n?.defaultLocale ?? "en";
+  const { config, defaultLocale, packageIds, scope } =
+    await loadI18nConfig(cwd);
+  const isApiOnly = !scope.web;
   const existingLocales = (config.i18n?.locales ?? []).map(locale => ({
     code: locale.code,
     name: locale.name,
@@ -334,19 +307,7 @@ export const i18nCreate = async ({
     defaultLocale,
     ...existingLocales.map(locale => locale.code),
   ]);
-  // Union plugin ids across both configs - a plugin might be registered only on
-  // the API side (e.g. it just sends email) yet still needs a seed file.
-  const pluginIds = [
-    ...new Set([
-      CORE_PLUGIN_ID,
-      ...[webConfig, apiConfig].flatMap(loaded =>
-        ((loaded?.plugins ?? []) as { pluginId: string }[]).map(
-          plugin => plugin.pluginId,
-        ),
-      ),
-    ]),
-  ].sort((a, b) => a.localeCompare(b));
-
+  const pluginIds = packageIds().sort((a, b) => a.localeCompare(b));
   const validateCode = (value: string): null | string => {
     if (!value) return "A locale code is required.";
     if (!LOCALE_CODE_PATTERN.test(value)) {
@@ -359,18 +320,20 @@ export const i18nCreate = async ({
   const validateName = (value: string): null | string =>
     value ? null : "A language name is required.";
 
-  const missing = 'Run: vitnode i18n create <code> "<name>"';
+  const usage = (locale: string) =>
+    `Run: vitnode i18n create ${locale} "<name>"`;
   const code = await resolveField({
     context,
-    missingMessage: `Missing locale code. ${missing}`,
+    missingMessage: `Missing locale code. ${usage("<code>")}`,
     provided: providedCode,
     question: "Locale code (e.g. pl, de, pt-BR)",
     validate: validateCode,
   });
+  const trimmedName = providedName?.trim();
   const name = await resolveField({
     context,
-    missingMessage: `Missing language name. ${missing}`,
-    provided: providedName?.trim() === "" ? undefined : providedName?.trim(),
+    missingMessage: `Missing language name. ${usage(code)}`,
+    provided: trimmedName === "" ? undefined : trimmedName,
     question: "Language name (e.g. Polski, Deutsch)",
     validate: validateName,
   });
@@ -378,13 +341,7 @@ export const i18nCreate = async ({
   // 1. Seed one override file per package with that package's default-locale
   //    strings for the trees this app uses, so every key is present to
   //    translate in place instead of starting from an empty object.
-  let repoRoot = appDir;
-  try {
-    repoRoot = findRepoRoot(appDir);
-  } catch {
-    // Not inside a project root (unusual) - fall back to empty templates.
-  }
-
+  const repoRoot = i18nRoot(appDir);
   const created: string[] = [];
   const skipped: string[] = [];
   const empty: string[] = [];

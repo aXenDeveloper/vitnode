@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { AnimatePresence, useAnimate, useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 
@@ -7,7 +7,7 @@ import { MotionFeatures } from "@/components/motion-features";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 
 const MAX_SHOWN = 99;
-const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 const EASE_IN = [0.4, 0, 1, 1] as const;
 const ENTER_TRANSITION = {
   type: "spring",
@@ -37,7 +37,7 @@ export const UnreadCountBadge = ({
   testId?: string;
 }) => {
   const shouldReduceMotion = useReducedMotion();
-  const [scope, animate] = useAnimate<HTMLSpanElement>();
+  const badge = React.useRef<HTMLSpanElement>(null);
   const previousCount = React.useRef(count);
 
   React.useEffect(() => {
@@ -46,14 +46,14 @@ export const UnreadCountBadge = ({
     // Pulses the committed DOM node when the count grows, from any source.
     // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (shouldReduceMotion || previous === 0 || count <= previous) return;
-    if (!scope.current) return;
 
-    void animate(
-      scope.current,
-      { scale: [1, 1.2, 1] },
-      { duration: 0.35, ease: EASE_OUT },
+    const pulse = badge.current?.animate(
+      { easing: EASE_OUT, transform: ["scale(1)", "scale(1.2)", "scale(1)"] },
+      350,
     );
-  }, [animate, count, scope, shouldReduceMotion]);
+
+    return () => pulse?.cancel();
+  }, [count, shouldReduceMotion]);
 
   return (
     <MotionFeatures>
@@ -73,7 +73,7 @@ export const UnreadCountBadge = ({
             }
             initial={{ opacity: 0, scale: 0 }}
             key="badge"
-            ref={scope}
+            ref={badge}
             transition={shouldReduceMotion ? INSTANT : ENTER_TRANSITION}
           >
             <SlidingNumber value={Math.min(count, MAX_SHOWN)} />

@@ -44,6 +44,28 @@ export const readRequestHost: LocaleHostReader = createIsomorphicFn()
   })
   .client(() => browserHostOf(globalThis.location));
 
+// A page can render hundreds of links. Read the host only for domain routing,
+// once for both the current locale and the link destination.
+const routingFor = (readHost: LocaleHostReader) => {
+  const { localeRouting } = getIntlRuntime();
+  return {
+    localeRouting,
+    host: localeRouting.domains.length ? readHost() : undefined,
+  };
+};
+
+const localeFor = (
+  pathname: string,
+  { localeRouting, host }: ReturnType<typeof routingFor>,
+) =>
+  localeRouting.resolveLocale(pathname, {
+    // Only ignored paths such as /admin need the cookie.
+    get cookieLocale() {
+      return readCookieLocale();
+    },
+    host,
+  });
+
 /**
  * The locale a request renders in. On a public path: the locale prefix, else
  * the host's domain default, else the default locale. Only on paths without a
@@ -56,18 +78,7 @@ export const readRequestHost: LocaleHostReader = createIsomorphicFn()
 export const resolveLocale = <TLocale extends string = string>(
   publicPathname: string,
   { readHost = readRequestHost }: LocaleHostOptions = {},
-): TLocale => {
-  const { localeRouting } = getIntlRuntime();
-
-  return localeRouting.resolveLocale(publicPathname, {
-    // A getter, so a public path - which is most of what an app serves - never
-    // reads a cookie at all.
-    get cookieLocale() {
-      return readCookieLocale();
-    },
-    host: readHost(),
-  }) as TLocale;
-};
+): TLocale => localeFor(publicPathname, routingFor(readHost)) as TLocale;
 
 /** The pathname of a public href - prefix included, search and hash dropped. */
 export const publicPathnameOf = ({
@@ -85,9 +96,9 @@ export const localizeHref = (
   locale: string,
   { readHost = readRequestHost }: LocaleHostOptions = {},
 ): string => {
-  const { localeRouting } = getIntlRuntime();
+  const { localeRouting, host } = routingFor(readHost);
   const url = localeRouting.localizeUrl(new URL(href, RELATIVE_BASE), locale, {
-    host: readHost(),
+    host,
   });
 
   return url.origin === RELATIVE_BASE
@@ -115,19 +126,23 @@ export const createLocaleRewrite = (
   getRouter: () => AnyRouter | undefined,
   { readHost = readRequestHost }: LocaleHostOptions = {},
 ): LocationRewrite => ({
-  input: ({ url }) =>
-    getIntlRuntime().localeRouting.deLocalizeUrl(url, { host: readHost() }),
+  input: ({ url }) => {
+    const { localeRouting, host } = routingFor(readHost);
+
+    return localeRouting.deLocalizeUrl(url, { host });
+  },
   output: ({ url }) => {
     const location = getRouter()?.latestLocation;
     // Before the router has parsed a location there is nothing to read a locale
     // from - and no link has been built yet either.
     if (!location) return url;
 
-    return getIntlRuntime().localeRouting.localizeUrl(
-      url,
-      resolveLocale(publicPathnameOf(location), { readHost }),
-      { host: readHost() },
-    );
+    const routing = routingFor(readHost);
+    const locale = localeFor(publicPathnameOf(location), routing);
+
+    return routing.localeRouting.localizeUrl(url, locale, {
+      host: routing.host,
+    });
   },
 });
 

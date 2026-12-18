@@ -2,7 +2,6 @@ import {
   AMBER,
   BLUE,
   DEEP,
-  DroopyEars,
   DROP_PATH,
   Ears,
   Facet,
@@ -16,6 +15,7 @@ import {
   LOW,
   MARK_PATH,
   NAVY,
+  Oops,
   OpenEyes,
   OpenMouth,
   PINK,
@@ -379,20 +379,6 @@ const Offline = () => (
           <path className="vn-pet-drip" d={DROP_PATH} fill={SKY} />
         </g>
       </>
-    }
-    tail={<Tail rest={58} />}
-  />
-);
-
-const Oops = () => (
-  <Tabby
-    ears={<DroopyEars />}
-    eyes={<OpenEyes wide />}
-    mouth={<ZigzagMouth />}
-    over={
-      <g transform="translate(352 112) scale(1.5)">
-        <path className="vn-pet-drip" d={DROP_PATH} fill={SKY} />
-      </g>
     }
     tail={<Tail rest={58} />}
   />

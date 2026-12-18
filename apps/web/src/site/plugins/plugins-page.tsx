@@ -14,18 +14,6 @@ import { Integrations } from './hub/catalog'
 import { HubInstall } from './hub/install'
 import { HubWhat } from './hub/what'
 
-/** What the page reads: its route warms them and wraps the page in them. */
-export const PLUGINS_PAGE_NAMESPACES = [
-  'core.global',
-  'site.home.hero',
-  'site.home.shelf',
-  'site.home.cta',
-  'site.home.pet',
-  'site.plugins.hub',
-  'site.scenes',
-  'site.screens',
-] as const
-
 export const PluginsPage = () => {
   const t = useTranslations('site.plugins.hub.hero')
   const [plugin, select] = useState(PLUGINS[0])

@@ -7,7 +7,7 @@ import type { MyFilesRouteSearch } from "./route-search";
 
 import { myFilesQuery } from "./query";
 
-export const MY_FILES_NAMESPACES = ["core.files", "core.global"] as const;
+export { MY_FILES_NAMESPACES } from "./route-search";
 
 /** The narrowest slice of a route's context this loader reads. */
 export interface MyFilesLoaderContext {
