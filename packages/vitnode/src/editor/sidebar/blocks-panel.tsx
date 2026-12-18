@@ -1,13 +1,6 @@
 import type { ReactElement } from "react";
 
 import { cn } from "cn";
-import {
-  Columns2Icon,
-  CrosshairIcon,
-  GripVerticalIcon,
-  SearchIcon,
-  XIcon,
-} from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -18,6 +11,11 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { ColumnsIcon } from "@/icons/columns";
+import { CrosshairIcon } from "@/icons/crosshair";
+import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { XIcon } from "@/icons/x";
 
 import type {
   AreaCatalogEntry,
@@ -51,7 +49,7 @@ const CATALOG_ITEM_CLASS = cn(
 );
 
 const DragHint = (): ReactElement => (
-  <GripVerticalIcon
+  <DotsSixVerticalIcon
     aria-hidden="true"
     className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity duration-150 group-focus-visible/entry:opacity-100 group-enabled/entry:group-hover/entry:opacity-100"
   />
@@ -115,7 +113,7 @@ const AreaCatalogItem = ({
       ref={setNodeRef}
       type="button"
     >
-      <BlockCatalogEntryCard entry={area} icon={<Columns2Icon />} />
+      <BlockCatalogEntryCard entry={area} icon={<ColumnsIcon />} />
       <DragHint />
     </button>
   );
@@ -225,7 +223,7 @@ export const AvailableBlocksPanel = (): ReactElement => {
               value={query}
             />
             <InputGroupAddon>
-              <SearchIcon />
+              <MagnifyingGlassIcon />
             </InputGroupAddon>
             {query.length > 0 && (
               <InputGroupAddon align="inline-end">

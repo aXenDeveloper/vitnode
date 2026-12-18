@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { RefreshCwIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { AdminPluginUpdates } from "@/views/admin/views/core/system/plugins/plugin-updates-query";
@@ -15,6 +14,7 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -84,7 +84,7 @@ export const DebugOverview = ({
               size="sm"
               variant="outline"
             >
-              {isRechecking ? null : <RefreshCwIcon aria-hidden />}
+              {isRechecking ? null : <ArrowsClockwiseIcon aria-hidden />}
               {t("overview.recheck")}
             </Button>
           </FrameAction>

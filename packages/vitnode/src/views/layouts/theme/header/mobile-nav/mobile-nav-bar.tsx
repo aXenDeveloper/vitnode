@@ -1,6 +1,7 @@
-import { MenuIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { ListIcon } from "@/icons/list";
 
 import type { HeaderNavItem, MobileNavBarItem } from "../header-nav";
 
@@ -55,7 +56,7 @@ export const MobileNavMenuButton = ({
       type="button"
     >
       <MobileNavTabLens current={isCurrent} id="menu" open={open} />
-      <MenuIcon aria-hidden className="size-6" />
+      <ListIcon aria-hidden className="size-6" />
       <span className={tabLabelClassName}>{t("menu")}</span>
     </button>
   );

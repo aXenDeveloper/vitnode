@@ -6,8 +6,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@vitnode/core/components/ui/card'
+import { ArrowSquareOutIcon as ExternalLink } from '@vitnode/core/icons/arrow-square-out'
 import { cn } from 'cn'
-import { ExternalLink } from 'lucide-react'
 
 export default function CardLinkExample() {
   return (

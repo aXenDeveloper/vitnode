@@ -6,7 +6,8 @@ import {
   InputGroupText,
 } from '@vitnode/core/components/ui/input-group'
 import { Kbd } from '@vitnode/core/components/ui/kbd'
-import { Copy, Search } from 'lucide-react'
+import { CopyIcon as Copy } from '@vitnode/core/icons/copy'
+import { MagnifyingGlassIcon as Search } from '@vitnode/core/icons/magnifying-glass'
 import { toast } from 'sonner'
 
 export default function InputGroupAddonsExample() {

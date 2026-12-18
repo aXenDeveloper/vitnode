@@ -1,4 +1,3 @@
-import { ArrowRightIcon, LockIcon, ShieldCheckIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -12,6 +11,9 @@ import {
 import { AutoFormInput } from "@/components/form/fields/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { ArrowRightIcon } from "@/icons/arrow-right";
+import { LockIcon } from "@/icons/lock";
+import { ShieldCheckIcon } from "@/icons/shield-check";
 
 import type { AuthenticatorSecret } from "./authenticator-app";
 import type { TwoFactorActions } from "./two-factor-content";

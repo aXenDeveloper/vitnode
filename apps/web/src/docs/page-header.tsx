@@ -2,13 +2,13 @@ import type { Folder } from 'fumadocs-core/page-tree'
 
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
+import { CaretRightIcon as ChevronRight } from '@vitnode/core/icons/caret-right'
 import { useTreePath } from 'fumadocs-ui/contexts/tree'
 import {
   DocsDescription,
   DocsTitle,
   ViewOptionsPopover,
 } from 'fumadocs-ui/layouts/spacious/page'
-import { ChevronRight } from 'lucide-react'
 import { Fragment } from 'react'
 
 import { SITE_ORIGIN } from '@/site/marketing/links'

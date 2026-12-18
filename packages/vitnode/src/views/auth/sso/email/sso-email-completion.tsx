@@ -1,4 +1,3 @@
-import { MailIcon, PencilIcon, RotateCwIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -9,6 +8,9 @@ import { AutoFormInput } from "@/components/form/fields/input";
 import { StepSwap } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { PencilIcon } from "@/icons/pencil";
 
 import type { SSOSendEmailLinkResult } from "./sso-email-mutations";
 
@@ -108,7 +110,7 @@ export const SSOEmailCompletion = ({
                   size="sm"
                   variant="link"
                 >
-                  <RotateCwIcon aria-hidden />
+                  <ArrowClockwiseIcon aria-hidden />
                   {t("sent.resend")}
                 </Button>
                 <Button
@@ -154,7 +156,7 @@ export const SSOEmailCompletion = ({
                       type="email"
                     >
                       <InputGroupAddon>
-                        <MailIcon aria-hidden />
+                        <EnvelopeIcon aria-hidden />
                       </InputGroupAddon>
                     </AutoFormInput>
                   ),
@@ -168,14 +170,14 @@ export const SSOEmailCompletion = ({
                 className: "w-full",
                 children: (
                   <>
-                    <MailIcon aria-hidden />
+                    <EnvelopeIcon aria-hidden />
                     {t("email.submit")}
                   </>
                 ),
               }}
             />
           }
-          icon={MailIcon}
+          icon={EnvelopeIcon}
           title={t("title")}
         />
       )}

@@ -1,4 +1,3 @@
-import { PencilIcon, UsersIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -17,6 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { PencilIcon } from "@/icons/pencil";
+import { UsersIcon } from "@/icons/users";
 
 import { DetailFrame } from "./user-profile-cards";
 

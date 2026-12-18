@@ -16,15 +16,6 @@ import {
 } from "@tanstack/react-query";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { zodContentAccessOverrides } from "@vitnode/api/content/access/policy";
-import {
-  AlertTriangleIcon,
-  FolderTreeIcon,
-  PaperclipIcon,
-  RotateCwIcon,
-  SaveIcon,
-  ShieldAlertIcon,
-  ShieldCheckIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -46,6 +37,13 @@ import {
 } from "@/components/ui/empty";
 import { useFormApi } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
+import { PaperclipIcon } from "@/icons/paperclip";
+import { ShieldCheckIcon } from "@/icons/shield-check";
+import { ShieldWarningIcon } from "@/icons/shield-warning";
+import { TreeStructureIcon } from "@/icons/tree-structure";
+import { WarningIcon } from "@/icons/warning";
 import { DOCS_URLS } from "@/lib/docs-links";
 
 import type { ContentAccessRuleValue } from "./access-matrix";
@@ -316,7 +314,7 @@ const AccessBody = ({
                 className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-md p-3 text-sm leading-relaxed text-pretty"
                 key={`${warning.action}-${warning.scopeId}`}
               >
-                <AlertTriangleIcon
+                <WarningIcon
                   aria-hidden="true"
                   className="mt-0.5 size-4 shrink-0"
                 />
@@ -343,7 +341,7 @@ const AccessBody = ({
 
         {data.report.descendants > 0 ? (
           <p className="text-muted-foreground flex items-start gap-2 text-sm leading-relaxed text-pretty">
-            <FolderTreeIcon
+            <TreeStructureIcon
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"
             />
@@ -412,7 +410,7 @@ const FilesPanel = ({ target }: { target: ContentAccessApiTarget }) => {
       className="border-warn/30 bg-warn/5 flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
     >
       <p className="flex items-start gap-2 text-sm leading-relaxed text-pretty">
-        <ShieldAlertIcon
+        <ShieldWarningIcon
           aria-hidden="true"
           className="text-warn mt-0.5 size-4 shrink-0"
         />
@@ -458,7 +456,7 @@ const AccessFooter = ({ submitLabel }: { submitLabel: string }) => {
       <div className="flex items-center gap-2">
         <DialogClose render={<Button variant="ghost">{t("cancel")}</Button>} />
         <Button disabled={!isDirty} isLoading={isSubmitting} type="submit">
-          <SaveIcon aria-hidden="true" />
+          <FloppyDiskIcon aria-hidden="true" />
           {submitLabel}
         </Button>
       </div>
@@ -551,7 +549,7 @@ export const ContentAccessFormContent = (props: ContentAccessFormProps) => {
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ShieldAlertIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("loadError.title")}</EmptyTitle>
           <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -564,7 +562,7 @@ export const ContentAccessFormContent = (props: ContentAccessFormProps) => {
             }}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

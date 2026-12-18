@@ -6,9 +6,13 @@ import {
   isAreaColumns,
   isAreaJustify,
 } from "@vitnode/api/blocks/area";
-import { Columns2Icon, CopyIcon, Trash2Icon, UngroupIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+
+import { ColumnsIcon } from "@/icons/columns";
+import { CopyIcon } from "@/icons/copy";
+import { ExcludeIcon } from "@/icons/exclude";
+import { TrashIcon } from "@/icons/trash";
 
 import type { BlockAreaInstance, BlockAreaLayout } from "../../blocks/types";
 import type { EditorNodeRef } from "../state/types";
@@ -251,7 +255,7 @@ export const AreaPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <UngroupIcon />
+                <ExcludeIcon />
               </Button>
             </TooltipWithContent>
 
@@ -268,13 +272,13 @@ export const AreaPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <Trash2Icon />
+                <TrashIcon />
               </Button>
             </TooltipWithContent>
           </>
         }
         description={t("area.columns_value", { columns })}
-        icon={<Columns2Icon />}
+        icon={<ColumnsIcon />}
         leading={<EditorPanelBack />}
         title={t("area.name")}
       />
@@ -358,13 +362,13 @@ export const AreaPropertiesPanelContent = ({
                 size="sm"
                 variant="outline"
               >
-                <UngroupIcon />
+                <ExcludeIcon />
                 {t("area.delete.ungroup")}
               </Button>
             </>
           )
         }
-        icon={<Trash2Icon />}
+        icon={<TrashIcon />}
         onOpenChange={setConfirming}
         onSubmit={({ onClose }) => {
           afterDialogExit(onClose, () => {

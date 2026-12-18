@@ -1,7 +1,7 @@
 {
   "title": "AI",
   "description": "Register Vercel AI SDK models once, then run managed AI actions with permissions, budgets and history via c.get(\"ai\")",
-  "icon": "Sparkles",
+  "icon": "Sparkle",
   "pages": [
     "index",
     "---Actions---",

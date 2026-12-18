@@ -1,4 +1,3 @@
-import { LockIcon, Trash2Icon, UserIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -9,6 +8,9 @@ import {
 } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { LockIcon } from "@/icons/lock";
+import { TrashIcon } from "@/icons/trash";
+import { UserIcon } from "@/icons/user";
 
 import type { RequestAccountDeletionResult } from "./privacy-query";
 
@@ -93,7 +95,7 @@ export const DeleteAccountForm = ({
             {rendered.confirmName}
           </div>
           <AutoFormSubmitButton className="w-full" variant="destructive">
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden />
             {t("confirm")}
           </AutoFormSubmitButton>
         </div>

@@ -1,12 +1,13 @@
 import { isContentPublished } from "@vitnode/api/content/publication";
 import { cn } from "cn";
-import { EyeOffIcon, SendIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
 
 import { useContentForm } from "./context";
 import { ContentFormButtonSkeleton } from "./skeleton";
@@ -134,7 +135,7 @@ export const ContentFormStatusSwitch = ({
               : null}
           </>
         }
-        icon={action === "publish" ? <SendIcon /> : <EyeOffIcon />}
+        icon={action === "publish" ? <PaperPlaneTiltIcon /> : <EyeSlashIcon />}
         onOpenChange={open => {
           if (!open) setPending(null);
         }}

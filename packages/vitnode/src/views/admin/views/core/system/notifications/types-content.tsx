@@ -1,16 +1,9 @@
 import { cn } from "cn";
-import {
-  BellOffIcon,
-  ChevronDownIcon,
-  ListIcon,
-  LockIcon,
-  type LucideIcon,
-  MailIcon,
-  SmartphoneIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { RevealPanel } from "@/components/reveal-panel";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +18,12 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import { BellSlashIcon } from "@/icons/bell-slash";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { ListIcon } from "@/icons/list";
+import { LockIcon } from "@/icons/lock";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
 
 import type {
@@ -52,7 +51,7 @@ const SummaryChip = ({
   muted,
   value,
 }: {
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   label: string;
   muted: boolean;
   value: string;
@@ -79,7 +78,7 @@ const ChoiceGroup = <V extends string>({
   value,
 }: {
   disabled: boolean;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   legend: string;
   note?: string;
   onChange: (value: V) => void;
@@ -199,13 +198,13 @@ const TypeSummaryChips = ({
         value={short[choices.list]}
       />
       <SummaryChip
-        Icon={SmartphoneIcon}
+        Icon={DeviceMobileIcon}
         label={t("summary.push")}
         muted={choices.push === "disabled"}
         value={short[choices.push]}
       />
       <SummaryChip
-        Icon={MailIcon}
+        Icon={EnvelopeIcon}
         label={t("summary.email")}
         muted={choices.email === null || choices.email === "disabled"}
         value={
@@ -313,7 +312,7 @@ const TypeItem = ({
         </div>
         <div className="flex items-center justify-between gap-3 ps-11 md:justify-end md:ps-0">
           <TypeSummaryChips choices={choices} type={type} />
-          <ChevronDownIcon
+          <CaretDownIcon
             aria-hidden
             className={cn(
               "text-muted-foreground size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
@@ -367,7 +366,7 @@ const TypeItem = ({
             />
             <ChoiceGroup
               disabled={locked}
-              Icon={SmartphoneIcon}
+              Icon={DeviceMobileIcon}
               legend={t("push.legend")}
               note={t("push.note")}
               onChange={choice => {
@@ -379,7 +378,7 @@ const TypeItem = ({
             {choices.email === null ? (
               <div className="flex min-w-0 flex-col">
                 <p className="mb-3 flex items-center gap-2 text-sm font-medium">
-                  <MailIcon
+                  <EnvelopeIcon
                     aria-hidden
                     className="text-muted-foreground size-4"
                   />
@@ -392,7 +391,7 @@ const TypeItem = ({
             ) : (
               <ChoiceGroup
                 disabled={locked}
-                Icon={MailIcon}
+                Icon={EnvelopeIcon}
                 legend={t("email.legend")}
                 onChange={choice => {
                   save(emailPatch(choice, type));
@@ -439,7 +438,7 @@ export const NotificationsTypesSection = ({
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <BellOffIcon aria-hidden />
+                <BellSlashIcon aria-hidden />
               </EmptyMedia>
               <EmptyTitle>{t("empty.title")}</EmptyTitle>
               <EmptyDescription>{t("empty.desc")}</EmptyDescription>

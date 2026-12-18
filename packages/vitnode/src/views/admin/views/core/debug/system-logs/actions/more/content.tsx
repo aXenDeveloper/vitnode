@@ -1,12 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import {
-  CalendarIcon,
-  GlobeIcon,
-  HashIcon,
-  PlugIcon,
-  ServerIcon,
-  UserIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -15,6 +7,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { CalendarIcon } from "@/icons/calendar";
+import { GlobeIcon } from "@/icons/globe";
+import { HardDrivesIcon } from "@/icons/hard-drives";
+import { HashIcon } from "@/icons/hash";
+import { PlugIcon } from "@/icons/plug";
+import { UserIcon } from "@/icons/user";
 
 import type { DebugLogRow } from "../../../debug-query";
 
@@ -187,7 +185,7 @@ export const ContentMoreActionSystemLogs = ({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ServerIcon className="size-4" />
+            <HardDrivesIcon className="size-4" />
             {t("log_content.title")}
           </CardTitle>
         </CardHeader>

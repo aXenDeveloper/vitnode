@@ -1,4 +1,4 @@
-/** A parsed emoji-or-icon value: one emoji, or a Lucide icon name in kebab case. */
+/** A parsed emoji-or-icon value: one emoji, or a Phosphor icon name in kebab case. */
 export type EmojiIconValue =
   | { type: "emoji"; value: string }
   | { type: "icon"; value: string };
@@ -6,12 +6,15 @@ export type EmojiIconValue =
 /** The longest stored value (`emoji:…` / `icon:…`) {@link parseEmojiIcon} accepts. */
 export const EMOJI_ICON_MAX_LENGTH = 64;
 
-const LUCIDE_ICON_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const PHOSPHOR_ICON_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
 let singleEmoji: RegExp | undefined;
 
-export const isLucideIconName = (value: string): boolean =>
-  LUCIDE_ICON_NAME.test(value);
+export const isPhosphorIconName = (value: string): boolean =>
+  PHOSPHOR_ICON_NAME.test(value);
+
+/** @deprecated Use isPhosphorIconName. Existing saved names use the same syntax. */
+export const isLucideIconName = isPhosphorIconName;
 
 export const isSingleEmoji = (value: string): boolean => {
   singleEmoji ??= /^\p{RGI_Emoji}$/v;
@@ -39,7 +42,7 @@ export const parseEmojiIcon = (
   const value = trimmed.slice(separator + 1);
 
   if (scheme === "icon") {
-    return isLucideIconName(value) ? { type: "icon", value } : undefined;
+    return isPhosphorIconName(value) ? { type: "icon", value } : undefined;
   }
 
   if (scheme === "emoji") {

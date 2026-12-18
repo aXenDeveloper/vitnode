@@ -1,7 +1,7 @@
 ---
 title: Tooltip
 description: A small hint on hover or focus, with a short delay, warm-up between neighbours and a gliding group mode for toolbars.
-icon: MessageCircleMore
+icon: ChatCircleDots
 ---
 
 ## Preview
@@ -46,7 +46,7 @@ import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
 ```tsx
 <TooltipWithContent text="Reply">
   <Button aria-label="Reply" size="icon" variant="ghost">
-    <MessageSquareIcon />
+    <ChatIcon />
   </Button>
 </TooltipWithContent>
 ```
@@ -106,7 +106,7 @@ import {
       content="Bold"
       render={<Button aria-label="Bold" size="icon-sm" variant="ghost" />}
     >
-      <BoldIcon />
+      <TextBIcon />
     </TooltipGroupTrigger>
   </div>
 </TooltipGroup>

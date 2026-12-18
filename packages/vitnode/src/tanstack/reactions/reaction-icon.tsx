@@ -17,7 +17,7 @@ export interface ReactionLook {
 }
 
 /**
- * One reaction's emoji, Lucide icon or uploaded image at icon size.
+ * One reaction's emoji, Phosphor icon or uploaded image at icon size.
  * Decorative: the button around it carries the label. An animated image shows
  * its still first frame to people who prefer reduced motion. Universal.
  */

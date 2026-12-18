@@ -3,7 +3,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@vitnode/core/components/ui/toggle-group'
-import { ChevronRightIcon } from 'lucide-react'
+import { CaretRightIcon } from '@vitnode/core/icons/caret-right'
 import React from 'react'
 
 const MODES = {
@@ -49,7 +49,7 @@ const Row = ({ dir, mode }: { dir: 'ltr' | 'rtl'; mode: Mode }) => {
         </span>
         <div className={`flex shrink-0 items-center ${classes.badge}`}>
           <Badge variant="secondary">{isRtl ? 'مشرف' : 'Admin'}</Badge>
-          <ChevronRightIcon
+          <CaretRightIcon
             aria-hidden
             className={`text-muted-foreground size-4 ${classes.chevron}`}
           />

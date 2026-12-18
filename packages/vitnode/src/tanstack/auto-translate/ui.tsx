@@ -1,12 +1,12 @@
 import type { AutoTranslateResponse } from "@vitnode/api/content/auto-translate";
 
 import { cn } from "cn";
-import { LanguagesIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { TranslateIcon } from "@/icons/translate";
 
 import type { AutoTranslation } from "./use-auto-translation";
 
@@ -54,7 +54,7 @@ const AutoTranslateNoteInner = ({
           className,
         )}
       >
-        <LanguagesIcon aria-hidden="true" className="size-4" />
+        <TranslateIcon aria-hidden="true" className="size-4" />
         <span>
           {language
             ? t(translation.automatic ? "automatic_from" : "translated_from", {
@@ -82,7 +82,7 @@ const AutoTranslateNoteInner = ({
         size="sm"
         variant="ghost"
       >
-        <LanguagesIcon aria-hidden="true" />
+        <TranslateIcon aria-hidden="true" />
         {t("show_translation")}
       </Button>
     );
@@ -130,7 +130,7 @@ const AutoTranslateNoteInner = ({
       size="sm"
       variant="ghost"
     >
-      <LanguagesIcon aria-hidden="true" />
+      <TranslateIcon aria-hidden="true" />
       {pending ? t("translating") : t("translate")}
     </Button>
   );

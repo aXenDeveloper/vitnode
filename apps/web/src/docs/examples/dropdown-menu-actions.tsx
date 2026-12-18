@@ -6,14 +6,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
-import {
-  EllipsisIcon,
-  FlagIcon,
-  LinkIcon,
-  PencilIcon,
-  PinIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { DotsThreeIcon } from '@vitnode/core/icons/dots-three'
+import { FlagIcon } from '@vitnode/core/icons/flag'
+import { LinkIcon } from '@vitnode/core/icons/link'
+import { PencilIcon } from '@vitnode/core/icons/pencil'
+import { PushPinIcon } from '@vitnode/core/icons/push-pin'
+import { TrashIcon } from '@vitnode/core/icons/trash'
 import { toast } from 'sonner'
 
 export default function DropdownMenuActionsExample() {
@@ -31,7 +29,7 @@ export default function DropdownMenuActionsExample() {
         <DropdownMenuTrigger
           render={
             <Button aria-label="Post actions" size="icon-sm" variant="ghost">
-              <EllipsisIcon />
+              <DotsThreeIcon />
             </Button>
           }
         />
@@ -41,7 +39,7 @@ export default function DropdownMenuActionsExample() {
             Edit
           </DropdownMenuItem>
           <DropdownMenuItem>
-            <PinIcon />
+            <PushPinIcon />
             Pin to top
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => toast.success('Link copied')}>
@@ -54,7 +52,7 @@ export default function DropdownMenuActionsExample() {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive">
-            <Trash2Icon />
+            <TrashIcon />
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>

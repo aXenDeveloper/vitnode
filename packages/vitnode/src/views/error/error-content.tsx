@@ -1,11 +1,3 @@
-import {
-  ClockIcon,
-  FileWarningIcon,
-  GitMergeIcon,
-  LockKeyholeIcon,
-  ServerCrashIcon,
-} from "lucide-react";
-
 import { Oops } from "@/components/pet/parts";
 import { PetSvg } from "@/components/pet/pet-svg";
 import {
@@ -15,15 +7,20 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
+import { ClockIcon } from "@/icons/clock";
+import { FileXIcon } from "@/icons/file-x";
+import { GitMergeIcon } from "@/icons/git-merge";
+import { HardDriveIcon } from "@/icons/hard-drive";
+import { LockKeyIcon } from "@/icons/lock-key";
 
 import { AuthFrame } from "../auth/auth-card";
 
 const ERROR_ICONS = {
-  400: FileWarningIcon,
-  403: LockKeyholeIcon,
+  400: FileXIcon,
+  403: LockKeyIcon,
   409: GitMergeIcon,
   429: ClockIcon,
-  500: ServerCrashIcon,
+  500: HardDriveIcon,
 };
 
 type ErrorCode = 404 | keyof typeof ERROR_ICONS;

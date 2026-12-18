@@ -1,5 +1,8 @@
 import { Button } from '@vitnode/core/components/ui/button'
-import { CheckIcon, PlusIcon, RotateCcwIcon, XIcon } from 'lucide-react'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { PlusIcon } from '@vitnode/core/icons/plus'
+import { XIcon } from '@vitnode/core/icons/x'
 import React from 'react'
 
 const TAGS = [
@@ -77,7 +80,7 @@ export default function SpacingGapVsSpace() {
         size="sm"
         variant="outline"
       >
-        {isFull ? <RotateCcwIcon /> : <PlusIcon />}
+        {isFull ? <ArrowCounterClockwiseIcon /> : <PlusIcon />}
         {isFull ? 'Reset' : 'Add tags'}
       </Button>
     </div>

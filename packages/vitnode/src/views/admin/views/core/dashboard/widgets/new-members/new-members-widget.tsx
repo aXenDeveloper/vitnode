@@ -1,13 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  MinusIcon,
-  RotateCwIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-  UserPlusIcon,
-  UserRoundXIcon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
@@ -23,6 +15,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { MinusIcon } from "@/icons/minus";
+import { TrendDownIcon } from "@/icons/trend-down";
+import { TrendUpIcon } from "@/icons/trend-up";
+import { UserMinusIcon } from "@/icons/user-minus";
+import { UserPlusIcon } from "@/icons/user-plus";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
 
 import { SignUpsChart } from "./sign-ups-chart";
@@ -96,7 +94,7 @@ export const NewMembersWidget = () => {
       <Empty className="flex-1 p-0" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UserRoundXIcon aria-hidden="true" />
+            <UserMinusIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -108,7 +106,7 @@ export const NewMembersWidget = () => {
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -187,9 +185,9 @@ export const NewMembersWidget = () => {
           )}
         >
           {change >= 0 ? (
-            <TrendingUpIcon aria-hidden="true" className="size-4 shrink-0" />
+            <TrendUpIcon aria-hidden="true" className="size-4 shrink-0" />
           ) : (
-            <TrendingDownIcon aria-hidden="true" className="size-4 shrink-0" />
+            <TrendDownIcon aria-hidden="true" className="size-4 shrink-0" />
           )}
           <SlidingNumber formatter={percent} value={change} />
           <span className="text-muted-foreground font-normal">

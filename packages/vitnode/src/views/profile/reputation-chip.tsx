@@ -1,13 +1,15 @@
 import { cn } from "cn";
-import { MinusIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { ShortNumber } from "@/components/ui/short-number";
+import { MinusIcon } from "@/icons/minus";
+import { TrendDownIcon } from "@/icons/trend-down";
+import { TrendUpIcon } from "@/icons/trend-up";
 
 const REPUTATION_TONE = {
   negative: {
     className: ["bg-destructive/12", FEEDBACK_TONE_TEXT.destructive],
-    Icon: TrendingDownIcon,
+    Icon: TrendDownIcon,
   },
   neutral: {
     className: ["bg-muted", "text-muted-foreground"],
@@ -15,7 +17,7 @@ const REPUTATION_TONE = {
   },
   positive: {
     className: ["bg-success/12", FEEDBACK_TONE_TEXT.success],
-    Icon: TrendingUpIcon,
+    Icon: TrendUpIcon,
   },
 } as const;
 

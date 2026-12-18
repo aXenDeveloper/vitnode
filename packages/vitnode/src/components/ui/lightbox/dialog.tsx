@@ -3,19 +3,17 @@ import { cn } from "cn";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
 } from "embla-carousel-react";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  XIcon,
-  ZoomInIcon,
-  ZoomOutIcon,
-} from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
+import { CaretLeftIcon } from "@/icons/caret-left";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
+import { MagnifyingGlassPlusIcon } from "@/icons/magnifying-glass-plus";
+import { XIcon } from "@/icons/x";
 
 import type { LightboxItem } from "./types";
 
@@ -308,9 +306,15 @@ export const LightboxDialog = ({
                     type="button"
                   >
                     {zoomed ? (
-                      <ZoomOutIcon aria-hidden="true" className="size-5" />
+                      <MagnifyingGlassMinusIcon
+                        aria-hidden="true"
+                        className="size-5"
+                      />
                     ) : (
-                      <ZoomInIcon aria-hidden="true" className="size-5" />
+                      <MagnifyingGlassPlusIcon
+                        aria-hidden="true"
+                        className="size-5"
+                      />
                     )}
                   </button>
                   <DialogPrimitive.Close
@@ -339,7 +343,7 @@ export const LightboxDialog = ({
                       }}
                       type="button"
                     >
-                      <ChevronLeftIcon aria-hidden="true" className="size-6" />
+                      <CaretLeftIcon aria-hidden="true" className="size-6" />
                     </button>
                     {/* Flex keeps the rolling number on the text's line;
                         whitespace-pre keeps the space before "of". */}
@@ -374,7 +378,7 @@ export const LightboxDialog = ({
                       }}
                       type="button"
                     >
-                      <ChevronRightIcon aria-hidden="true" className="size-6" />
+                      <CaretRightIcon aria-hidden="true" className="size-6" />
                     </button>
                   </div>
                 ) : null}

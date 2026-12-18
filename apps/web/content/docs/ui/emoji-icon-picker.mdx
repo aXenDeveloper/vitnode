@@ -1,7 +1,7 @@
 ---
 title: Emoji & Icon Picker
-description: One picker for an emoji or a Lucide icon that stores the choice as a single short string, like emoji:🚀 or icon:rocket.
-icon: FaceSlightlySmiling
+description: One picker for an emoji or a Phosphor icon that stores the choice as a single short string, like emoji:🚀 or icon:rocket.
+icon: Smiley
 ---
 
 ## Preview
@@ -69,8 +69,8 @@ type EmojiIconValue =
 ```
 
 An emoji value is the character (`🚀`). An icon value is a kebab-case
-[Lucide](https://lucide.dev/icons) name (`shield-check`), readable in the
-database and portable to any Lucide renderer.
+[Phosphor](https://phosphoricons.com/) name (`shield-check`), readable in the
+database and portable to any Phosphor renderer.
 
 For storage, serialize it to `emoji:🚀` or `icon:rocket`. It fits a
 `varchar(64)` column.
@@ -119,9 +119,9 @@ whole icon library. That needs one line in `getRouter()`, already in the
 scaffold:
 
 ```tsx title="src/router.tsx"
-import { setupLucideIconSsr } from '@vitnode/core/tanstack/icons'
+import { setupPhosphorIconSsr } from '@vitnode/core/tanstack/icons'
 
-setupLucideIconSsr({ router })
+setupPhosphorIconSsr({ router })
 ```
 
 Without it, `DynamicIcon` still works but loads icons in the browser after the
@@ -144,8 +144,9 @@ prefix shows before the role name and before every member's name wherever
 ## Performance and keyboard
 
 - Only the trigger ships with your page. Emoji data loads when the popover
-  opens, and the ~1750 icons load only when someone opens the **Icon** tab.
-- The icon grid is virtualized, so its size doesn't hurt scrolling.
+  opens. The **Icon** tab loads a searchable index of over 1,500 Phosphor icons.
+- The grid renders only the visible rows and a few nearby rows. It loads the
+  Duotone SVG paths for those icons in small groups.
 - The grid is one tab stop. Arrows move (up and down jump a row),
   <kbd>Home</kbd> / <kbd>End</kbd> go to the row's ends, <kbd>Enter</kbd> or
   <kbd>Space</kbd> picks.
@@ -209,7 +210,7 @@ import { IconPicker } from '@vitnode/core/components/ui/icon-picker'
 <TypeTable
   type={{
     onSelect: {
-      description: 'Called with the emoji character or the Lucide icon name.',
+      description: 'Called with the emoji character or the Phosphor icon name.',
       type: '(value: string) => void',
       required: true,
     },

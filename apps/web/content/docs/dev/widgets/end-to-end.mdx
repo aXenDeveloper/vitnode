@@ -1,7 +1,7 @@
 ---
 title: First widget
 description: "Build a VitNode widget end to end: define and register it, store it in a blocks() field, publish a record and render the widget on a public page."
-icon: Route
+icon: Path
 implementation:
   objective: Add a custom widget and let editors place it on a content type's public page.
   decisions:
@@ -52,7 +52,7 @@ import type { WidgetComponentProps, WidgetData } from "@vitnode/core/widgets";
 
 import { field } from "@vitnode/core/content/fields";
 import { defineWidget } from "@vitnode/core/widgets";
-import { InfoIcon } from "lucide-react";
+import { InfoIcon } from "@vitnode/core/icons/info";
 
 const calloutFields = {
   body: field.textarea({ maxLength: 600, minLength: 1, required: true }),
@@ -260,10 +260,11 @@ And add it next to `articleContent` in the public content module in `src/config.
 
 ### Add the AdminCP screen
 
-Add the content type to `src/admin/nav.tsx`, after the articles entry, and add `LayoutTemplateIcon` to the existing `lucide-react` import, so staff get a **Pages** screen to find, publish and delete records:
+In `src/admin/nav.tsx`, import `LayoutIcon` and add the content type after the articles entry. Staff can then find, publish and delete records on the **Pages** screen.
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx (excerpt)"
-import { LayoutTemplateIcon, NewspaperIcon } from "lucide-react";
+import { LayoutIcon } from "@vitnode/core/icons/layout"; // [!code ++]
+import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
 
 import { pageContentType } from "@/content/page"; // [!code ++]
 
@@ -271,7 +272,7 @@ export const adminNav = {
   pluginId: manifest.id,
   contentTypes: [
     { definition: articleContentType, icon: <NewspaperIcon /> },
-    { definition: pageContentType, icon: <LayoutTemplateIcon /> }, // [!code ++]
+    { definition: pageContentType, icon: <LayoutIcon /> }, // [!code ++]
   ],
 };
 ```

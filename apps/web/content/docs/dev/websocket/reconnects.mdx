@@ -1,7 +1,7 @@
 ---
 title: Reconnects
 description: How VitNode's WebSocket reconnects, why realtime delivery is best effort with no replay, and how to restore rooms and reload state after a reconnect.
-icon: RefreshCw
+icon: ArrowsClockwise
 ---
 
 A VitNode socket will close: a Wi-Fi drop, a deploy, a laptop lid, or a serverless host reaching its function's time limit. The client reconnects on its own, but the new connection starts empty, and nothing sent in between is replayed. This page shows how a feature gets back to the right state.

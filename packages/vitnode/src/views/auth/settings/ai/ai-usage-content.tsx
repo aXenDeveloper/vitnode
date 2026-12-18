@@ -1,6 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { AI_USAGE_TONE_BAR, aiUsageTone } from "@vitnode/api/lib/ai/usage-tone";
-import { HistoryIcon, RotateCwIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { AiActionIcon } from "@/components/ai/action-icon";
@@ -24,6 +23,8 @@ import {
 } from "@/components/ui/empty";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
 import {
   type AiActionTranslate,
   translateAiActionText,
@@ -229,7 +230,7 @@ const AiFeatureRunsContent = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <HistoryIcon aria-hidden="true" />
+            <ClockCounterClockwiseIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("runs_error.title")}</EmptyTitle>
           <EmptyDescription>{t("runs_error.desc")}</EmptyDescription>
@@ -243,7 +244,7 @@ const AiFeatureRunsContent = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

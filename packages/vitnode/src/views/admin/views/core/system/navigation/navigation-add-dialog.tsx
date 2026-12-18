@@ -1,14 +1,4 @@
 import { cn } from "cn";
-import {
-  CheckIcon,
-  CopyIcon,
-  EraserIcon,
-  LinkIcon,
-  PanelBottomOpenIcon,
-  PencilLineIcon,
-  PlusIcon,
-  SearchIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -30,6 +20,14 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { CheckIcon } from "@/icons/check";
+import { CopyIcon } from "@/icons/copy";
+import { EraserIcon } from "@/icons/eraser";
+import { LinkIcon } from "@/icons/link";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { PencilLineIcon } from "@/icons/pencil-line";
+import { PlusIcon } from "@/icons/plus";
+import { RowsIcon } from "@/icons/rows";
 
 import type { AddPick } from "./navigation-model";
 
@@ -121,7 +119,7 @@ const PickCard = ({
           <span className="text-sm font-medium">{card.title}</span>
           {card.isAction ? (
             <Badge variant="secondary">
-              <PanelBottomOpenIcon aria-hidden="true" />
+              <RowsIcon aria-hidden="true" />
               {t("action")}
             </Badge>
           ) : null}
@@ -305,7 +303,7 @@ export const AddDialog = ({
         <div className="border-b px-5 pb-4">
           <InputGroup>
             <InputGroupAddon>
-              <SearchIcon aria-hidden="true" />
+              <MagnifyingGlassIcon aria-hidden="true" />
             </InputGroupAddon>
             <InputGroupInput
               aria-label={t("search")}

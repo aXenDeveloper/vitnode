@@ -1,4 +1,3 @@
-import { PencilRulerIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { useStartEditWidgets } from "@/blocks/edit-widgets-context";
@@ -7,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { PencilRulerIcon } from "@/icons/pencil-ruler";
 
 export const EditWidgetsMenuItem = () => {
   const startEditWidgets = useStartEditWidgets();

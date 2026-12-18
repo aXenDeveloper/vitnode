@@ -1,13 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  CalendarIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  PlusIcon,
-  SearchIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
@@ -21,6 +13,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { CalendarIcon } from "@/icons/calendar";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CheckIcon } from "@/icons/check";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { PlusIcon } from "@/icons/plus";
+import { XIcon } from "@/icons/x";
 
 import type { SearchDateRange, SearchDayRange } from "./search-params";
 import type { SearchResultAuthor } from "./types";
@@ -188,7 +186,7 @@ const CustomRangeField = ({
           className="text-muted-foreground size-4 shrink-0"
         />
         <span className="min-w-0 flex-1 truncate">{label}</span>
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0"
         />
@@ -431,7 +429,7 @@ const AuthorGroup = ({
             >
               <label className="relative flex items-center border-b">
                 <span className="sr-only">{t("findAuthor")}</span>
-                <SearchIcon
+                <MagnifyingGlassIcon
                   aria-hidden
                   className="text-muted-foreground pointer-events-none absolute start-3 size-4"
                 />

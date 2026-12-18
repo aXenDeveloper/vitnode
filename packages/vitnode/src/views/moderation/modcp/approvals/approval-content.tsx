@@ -5,7 +5,6 @@ import {
 } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CheckIcon, ExternalLinkIcon, FolderIcon, XIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -15,6 +14,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { CheckIcon } from "@/icons/check";
+import { FolderIcon } from "@/icons/folder";
+import { XIcon } from "@/icons/x";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ApprovalResult } from "../../approval-mutations";
@@ -418,7 +421,7 @@ const Sidebar = ({
           rel="noopener"
           target="_blank"
         >
-          <ExternalLinkIcon aria-hidden />
+          <ArrowSquareOutIcon aria-hidden />
           {t(data.record.public ? "view_live" : "view_draft")}
           <span className="sr-only">{t("new_tab")}</span>
         </a>

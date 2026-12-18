@@ -1,4 +1,3 @@
-import { PencilIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +11,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
+import { PencilIcon } from "@/icons/pencil";
 
 import type { ProfileSheetFormProps } from "./profile-sheet-form";
 

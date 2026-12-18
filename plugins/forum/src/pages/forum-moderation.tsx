@@ -12,16 +12,14 @@ import {
 } from "@vitnode/core/components/ui/action-swap";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Checkbox } from "@vitnode/core/components/ui/checkbox";
+import { ArrowClockwiseIcon } from "@vitnode/core/icons/arrow-clockwise";
+import { FolderOpenIcon } from "@vitnode/core/icons/folder-open";
+import { LockIcon } from "@vitnode/core/icons/lock";
+import { LockOpenIcon } from "@vitnode/core/icons/lock-open";
+import { PushPinIcon } from "@vitnode/core/icons/push-pin";
+import { PushPinSlashIcon } from "@vitnode/core/icons/push-pin-slash";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
-import {
-  FolderInputIcon,
-  LockIcon,
-  LockOpenIcon,
-  PinIcon,
-  PinOffIcon,
-  RotateCwIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -104,7 +102,7 @@ export const ForumModeration = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden />
+            <ArrowClockwiseIcon aria-hidden />
             {t("retry")}
           </Button>
         </div>
@@ -178,11 +176,11 @@ const ModeratedFeed = ({
 
 type Action = "close" | "move" | "pin" | "reopen" | "unpin";
 const icons = {
-  pin: PinIcon,
-  unpin: PinOffIcon,
+  pin: PushPinIcon,
+  unpin: PushPinSlashIcon,
   close: LockIcon,
   reopen: LockOpenIcon,
-  move: FolderInputIcon,
+  move: FolderOpenIcon,
 };
 
 const TopicActions = ({

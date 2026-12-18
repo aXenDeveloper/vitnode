@@ -1,7 +1,6 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
 import { Link } from "@tanstack/react-router";
-import { LockIcon, PencilIcon, ShieldUserIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -19,6 +18,10 @@ import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { LockIcon } from "@/icons/lock";
+import { PencilIcon } from "@/icons/pencil";
+import { ShieldStarIcon } from "@/icons/shield-star";
+import { TrashIcon } from "@/icons/trash";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import { adminStaffPermissions } from "@/views/admin/views/core/shared/admin-permissions";
 import {
@@ -85,7 +88,7 @@ const StaffRowActions = ({
       {canDelete && (
         <ConfirmActionAlertDialog
           description={t("delete.desc")}
-          icon={<Trash2Icon />}
+          icon={<TrashIcon />}
           onSubmit={async ({ onClose }) => {
             const result = await onDelete({ id: row.id, type });
             if ("error" in result) {
@@ -110,7 +113,7 @@ const StaffRowActions = ({
             size="icon-sm"
             variant="destructive"
           >
-            <Trash2Icon />
+            <TrashIcon />
           </Button>
         </ConfirmActionAlertDialog>
       )}
@@ -184,7 +187,7 @@ export const StaffTableContent = ({
       ]}
       customNoResults={{
         description: tType("noResults.description"),
-        icon: <ShieldUserIcon />,
+        icon: <ShieldStarIcon />,
         title: tType("noResults.title"),
       }}
       edges={data.edges}

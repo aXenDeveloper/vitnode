@@ -1,13 +1,11 @@
 import { Button, buttonVariants } from '@vitnode/core/components/ui/button'
-import {
-  BellIcon,
-  CheckIcon,
-  GitBranchIcon,
-  MailIcon,
-  SettingsIcon,
-  Trash2Icon,
-  XIcon,
-} from 'lucide-react'
+import { BellIcon } from '@vitnode/core/icons/bell'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { EnvelopeIcon } from '@vitnode/core/icons/envelope'
+import { GearSixIcon } from '@vitnode/core/icons/gear-six'
+import { GitBranchIcon } from '@vitnode/core/icons/git-branch'
+import { TrashIcon } from '@vitnode/core/icons/trash'
+import { XIcon } from '@vitnode/core/icons/x'
 
 import { GitHubIcon } from '@/site/marketing/shared'
 
@@ -48,7 +46,7 @@ export default function IconsDoDont() {
         good
       >
         <Button aria-label="Delete post" size="icon" variant="outline">
-          <Trash2Icon />
+          <TrashIcon />
         </Button>
       </Example>
       <Example
@@ -59,7 +57,7 @@ export default function IconsDoDont() {
           aria-hidden
           className={buttonVariants({ size: 'icon', variant: 'outline' })}
         >
-          <Trash2Icon />
+          <TrashIcon />
         </span>
       </Example>
       <Example caption="Use the real brand mark as an SVG." good>
@@ -68,21 +66,24 @@ export default function IconsDoDont() {
           GitHub
         </Button>
       </Example>
-      <Example caption="Fake a logo with a lookalike lucide icon." good={false}>
+      <Example
+        caption="Use a generic icon in place of a brand mark."
+        good={false}
+      >
         <Button variant="outline">
           <GitBranchIcon />
           GitHub
         </Button>
       </Example>
-      <Example caption="Keep one size and stroke in a row." good>
-        <MailIcon className="size-5" />
+      <Example caption="Use a consistent icon size in a row." good>
+        <EnvelopeIcon className="size-5" />
         <BellIcon className="size-5" />
-        <SettingsIcon className="size-5" />
+        <GearSixIcon className="size-5" />
       </Example>
-      <Example caption="Mix sizes and strokes side by side." good={false}>
-        <MailIcon className="size-4" strokeWidth={1} />
-        <BellIcon className="size-6" strokeWidth={2.5} />
-        <SettingsIcon className="size-5" strokeWidth={1.5} />
+      <Example caption="Mix icon sizes in the same toolbar." good={false}>
+        <EnvelopeIcon className="size-4" />
+        <BellIcon className="size-6" />
+        <GearSixIcon className="size-5" />
       </Example>
     </div>
   )

@@ -1,7 +1,9 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import React from "react";
+
+import { CaretRightIcon } from "@/icons/caret-right";
+import { CheckIcon } from "@/icons/check";
 
 /** A Base UI menu opened from a trigger button. */
 function DropdownMenu({
@@ -251,7 +253,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ms-auto rtl:rotate-180" />
+      <CaretRightIcon className="ms-auto rtl:rotate-180" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

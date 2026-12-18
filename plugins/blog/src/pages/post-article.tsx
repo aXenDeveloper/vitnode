@@ -23,17 +23,15 @@ import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { UserPreview } from "@vitnode/core/components/user-preview";
 import { richTextNodeElement } from "@vitnode/core/content/rich-text";
+import { ArrowLeftIcon } from "@vitnode/core/icons/arrow-left";
+import { CaretDownIcon } from "@vitnode/core/icons/caret-down";
+import { EyeSlashIcon } from "@vitnode/core/icons/eye-slash";
+import { TextAlignLeftIcon } from "@vitnode/core/icons/text-align-left";
 import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
-import {
-  ArrowLeftIcon,
-  ChevronDownIcon,
-  EyeOffIcon,
-  TextAlignStartIcon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -231,13 +229,13 @@ const PostTocCollapsible = ({
     <Collapsible className="bg-card text-card-foreground rounded-lg border lg:hidden">
       <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-4 text-sm font-medium">
         <span className="flex items-center gap-2">
-          <TextAlignStartIcon
+          <TextAlignLeftIcon
             aria-hidden="true"
             className="text-muted-foreground size-4 shrink-0"
           />
           {t("on_this_page")}
         </span>
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden="true"
           className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
         />
@@ -320,7 +318,7 @@ const PostSidebar = ({
             className="flex max-w-60 flex-col gap-4"
           >
             <p className="text-muted-foreground flex items-center gap-2 text-sm">
-              <TextAlignStartIcon
+              <TextAlignLeftIcon
                 aria-hidden="true"
                 className="size-4 shrink-0"
               />
@@ -458,7 +456,7 @@ export const BlogArticle = ({
           )}
         >
           {hidden ? (
-            <Alert icon={<EyeOffIcon />} variant="warning">
+            <Alert icon={<EyeSlashIcon />} variant="warning">
               <AlertTitle>{t("hidden.title")}</AlertTitle>
               <AlertDescription>{t("hidden.desc")}</AlertDescription>
             </Alert>

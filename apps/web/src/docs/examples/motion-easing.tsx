@@ -1,6 +1,7 @@
 import { Button } from '@vitnode/core/components/ui/button'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { PlayIcon } from '@vitnode/core/icons/play'
 import { cn } from 'cn'
-import { PlayIcon, RotateCcwIcon } from 'lucide-react'
 import React from 'react'
 
 const CURVES = [
@@ -45,7 +46,7 @@ export default function MotionEasing() {
           size="sm"
           variant="outline"
         >
-          {isAtEnd ? <RotateCcwIcon /> : <PlayIcon />}
+          {isAtEnd ? <ArrowCounterClockwiseIcon /> : <PlayIcon />}
           {isAtEnd ? 'Back' : 'Race'}
         </Button>
         <span className="text-muted-foreground text-xs">

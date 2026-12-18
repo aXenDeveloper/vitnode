@@ -6,7 +6,6 @@ import {
   pickLegalTranslation,
 } from "@vitnode/api/lib/legal";
 import { cn } from "cn";
-import { GitCompareArrowsIcon, RefreshCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
@@ -28,6 +27,8 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
+import { GitDiffIcon } from "@/icons/git-diff";
 import { useAdminPermission } from "@/tanstack/admin/permissions";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
 import {
@@ -101,7 +102,7 @@ const LoadError = ({
         size="sm"
         variant="outline"
       >
-        <RefreshCwIcon aria-hidden="true" />
+        <ArrowsClockwiseIcon aria-hidden="true" />
         {t("load_error.retry")}
       </Button>
     </Empty>
@@ -186,7 +187,7 @@ const RetryFailed = ({
       size="sm"
       variant="outline"
     >
-      <RefreshCwIcon aria-hidden="true" />
+      <ArrowsClockwiseIcon aria-hidden="true" />
       {t("retry.action", { count: failed })}
     </Button>
   );
@@ -448,7 +449,7 @@ export const LegalVersionSheet = ({
                         {t("sheet.full_text")}
                       </ToggleGroupItem>
                       <ToggleGroupItem value="changes">
-                        <GitCompareArrowsIcon aria-hidden="true" />
+                        <GitDiffIcon aria-hidden="true" />
                         {t("sheet.compare", { version: detail.version - 1 })}
                       </ToggleGroupItem>
                     </ToggleGroup>

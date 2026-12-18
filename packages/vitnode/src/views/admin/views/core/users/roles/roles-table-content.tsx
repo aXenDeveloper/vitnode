@@ -1,13 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  ChevronsUpDownIcon,
-  ExternalLink,
-  PencilIcon,
-  PlusIcon,
-  ShieldIcon,
-  Trash2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useDebouncedCallback } from "use-debounce";
@@ -56,6 +48,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { CaretUpDownIcon } from "@/icons/caret-up-down";
+import { PencilIcon } from "@/icons/pencil";
+import { PlusIcon } from "@/icons/plus";
+import { ShieldIcon } from "@/icons/shield";
+import { TrashIcon } from "@/icons/trash";
 import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import type {
@@ -167,7 +165,7 @@ const MoveRolePicker = ({
         ) : (
           <span className="text-muted-foreground">{tRole("selectRole")}</span>
         )}
-        <ChevronsUpDownIcon className="ms-auto opacity-50" />
+        <CaretUpDownIcon className="ms-auto opacity-50" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">
         <Command shouldFilter={false}>
@@ -275,7 +273,7 @@ const DeleteRoleAction = ({
             <Button aria-label={t("title")} size="icon" variant="destructive" />
           }
         >
-          <Trash2Icon />
+          <TrashIcon />
         </AlertDialogTrigger>
       </TooltipWithContent>
 
@@ -292,7 +290,7 @@ const DeleteRoleAction = ({
               type="button"
               variant="destructive"
             >
-              <Trash2Icon aria-hidden />
+              <TrashIcon aria-hidden />
               {t("confirm")}
             </Button>
           </AlertDialogFooter>
@@ -301,7 +299,7 @@ const DeleteRoleAction = ({
       >
         <AlertDialogHeader>
           <AlertDialogMedia aria-hidden className="text-destructive">
-            <Trash2Icon />
+            <TrashIcon />
           </AlertDialogMedia>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>
@@ -495,7 +493,7 @@ export const RolesAdminTableContent = ({
                   className="text-primary inline-flex items-center gap-2"
                   to={`/admin/core/users?roleId=${row.id}`}
                 >
-                  {row.usersCount} <ExternalLink className="size-4" />
+                  {row.usersCount} <ArrowSquareOutIcon className="size-4" />
                 </Link>
               </TooltipWithContent>
             );

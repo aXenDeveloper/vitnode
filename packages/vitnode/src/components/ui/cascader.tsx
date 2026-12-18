@@ -1,12 +1,4 @@
 import { cn } from "cn";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  SearchIcon,
-  XIcon,
-} from "lucide-react";
 import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -14,6 +6,12 @@ import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CaretLeftIcon } from "@/icons/caret-left";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { CheckIcon } from "@/icons/check";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { XIcon } from "@/icons/x";
 
 import {
   cascaderColumns,
@@ -383,7 +381,7 @@ const CascaderOptionEnd = ({
     return (
       <span className="text-muted-foreground flex shrink-0 items-center gap-0.5 text-xs tabular-nums">
         <span aria-hidden>{count}</span>
-        <ChevronRightIcon className="size-4 rtl:rotate-180" />
+        <CaretRightIcon className="size-4 rtl:rotate-180" />
       </span>
     );
   }
@@ -666,7 +664,7 @@ const CascaderDrillView = ({ cascader }: { cascader: CascaderController }) => {
                 }}
                 type="button"
               >
-                <ChevronLeftIcon className="size-4 rtl:rotate-180" />
+                <CaretLeftIcon className="size-4 rtl:rotate-180" />
                 <span className="sr-only">{t("go_back")}: </span>
                 <span className="text-foreground min-w-0 flex-1 truncate font-medium">
                   {parent.label}
@@ -719,7 +717,7 @@ const CascaderSearchInput = ({
 
   return (
     <div className="flex items-center gap-2 border-b px-3">
-      <SearchIcon className="text-muted-foreground size-4 shrink-0" />
+      <MagnifyingGlassIcon className="text-muted-foreground size-4 shrink-0" />
       <input
         aria-label={t("search_placeholder")}
         className="placeholder:text-muted-foreground h-9 min-w-0 flex-1 bg-transparent text-base outline-none pointer-fine:text-sm"
@@ -872,7 +870,7 @@ const CascaderTrigger = ({
           reserveClear={canClear}
           stacked={stacked}
         />
-        <ChevronDownIcon
+        <CaretDownIcon
           className={cn(
             "text-muted-foreground ease-fluid pointer-events-none size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
             cascader.open && "rotate-180",

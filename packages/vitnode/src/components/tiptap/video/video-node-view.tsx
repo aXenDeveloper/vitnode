@@ -6,12 +6,13 @@ import {
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { normalizeEditorImageWidth } from "@vitnode/api/lib/shared/editor-uploads";
 import { cn } from "cn";
-import { GripVerticalIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DeletedUpload } from "@/components/rich-text/deleted-upload";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
+import { TrashIcon } from "@/icons/trash";
 
 import { editorUploadPreview, finishedEditorUpload } from "../uploads/flow";
 
@@ -96,7 +97,10 @@ export const EditorVideoNodeView = ({
           contentEditable={false}
           data-drag-handle=""
         >
-          <GripVerticalIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          <DotsSixVerticalIcon
+            aria-hidden="true"
+            className="size-3.5 shrink-0"
+          />
           <span className="min-w-0 flex-1 truncate">
             {isUploading
               ? t("uploading")
@@ -112,7 +116,7 @@ export const EditorVideoNodeView = ({
               size="icon-sm"
               variant="ghost"
             >
-              <Trash2Icon aria-hidden="true" />
+              <TrashIcon aria-hidden="true" />
             </Button>
           )}
         </figcaption>

@@ -1,7 +1,9 @@
 import { Button } from "@vitnode/core/components/ui/button";
 import { ContentFormField } from "@vitnode/core/content/admin-form";
+import { ListChecksIcon } from "@vitnode/core/icons/list-checks";
+import { MagnifyingGlassIcon } from "@vitnode/core/icons/magnifying-glass";
+import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { ContentAccessEffectiveNotice } from "@vitnode/core/views/admin/views/access/effective-notice";
-import { FolderTreeIcon, ListChecksIcon, SearchIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { blogPostContentType } from "@/content/post";
@@ -23,7 +25,7 @@ export const OrganisationFrame = ({
   const categoryId = editor.values.categoryId;
 
   return (
-    <EditorFrame icon={FolderTreeIcon} title={t("organisation.title")}>
+    <EditorFrame icon={TreeStructureIcon} title={t("organisation.title")}>
       <div className="flex flex-col gap-2">
         <ContentFormField name="categoryId" />
         <ContentAccessEffectiveNotice
@@ -100,7 +102,7 @@ const ReadinessFrame = ({ editor }: { editor: ArticleEditorState }) => {
         type="button"
         variant="outline"
       >
-        <SearchIcon aria-hidden />
+        <MagnifyingGlassIcon aria-hidden />
         {t("seo.title")}
       </Button>
     </EditorFrame>

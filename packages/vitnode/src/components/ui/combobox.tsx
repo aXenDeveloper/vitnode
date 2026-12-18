@@ -1,6 +1,5 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import { cn } from "cn";
-import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import {
   AnimatePresence,
   LayoutGroup,
@@ -19,6 +18,9 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CheckIcon } from "@/icons/check";
+import { XIcon } from "@/icons/x";
 
 /** Base UI's combobox root: a text input that filters a list of options. */
 const Combobox = ComboboxPrimitive.Root;
@@ -42,7 +44,7 @@ function ComboboxTrigger({
       {...props}
     >
       {children}
-      <ChevronDownIcon className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/combobox-trigger:rotate-180 motion-reduce:transition-none" />
+      <CaretDownIcon className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/combobox-trigger:rotate-180 motion-reduce:transition-none" />
     </ComboboxPrimitive.Trigger>
   );
 }

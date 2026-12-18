@@ -61,7 +61,7 @@ const translateFieldAiAction = defineAiAction({
     timeoutMs: 120_000,
   },
   description: "ai_actions.@vitnode/blog.field_translate.description",
-  icon: "languages",
+  icon: "translate",
   id: "field.translate",
   title: "ai_actions.@vitnode/blog.field_translate.title",
   inputSchema: zodTranslateAiSchema,
@@ -126,7 +126,7 @@ const articleReviewAiAction = defineAiAction({
     timeoutMs: 90_000,
   },
   description: "ai_actions.@vitnode/blog.article_review.description",
-  icon: "clipboard-check",
+  icon: "clipboard-text",
   id: "article.review",
   title: "ai_actions.@vitnode/blog.article_review.title",
   inputSchema: z.object({

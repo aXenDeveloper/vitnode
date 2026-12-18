@@ -1,7 +1,6 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
 import { useQuery } from "@tanstack/react-query";
-import { ActivityIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
@@ -10,6 +9,9 @@ import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserPresenceStatus } from "@/components/user-presence-status";
+import { EyeIcon } from "@/icons/eye";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { PulseIcon } from "@/icons/pulse";
 
 import { adminUserPresenceQueryOptions } from "./user-presence-query";
 import { DetailFrame, DetailRow } from "./user-profile-cards";
@@ -51,7 +53,7 @@ export const UserPresenceCardContent = ({
       <DetailRow label={t("visibility")}>
         {presence.isHidden ? (
           <Badge variant="warning">
-            <EyeOffIcon />
+            <EyeSlashIcon />
             {t("hiddenFromPublic")}
           </Badge>
         ) : (
@@ -78,7 +80,7 @@ export const UserPresenceCard = ({
   );
 
   return (
-    <DetailFrame icon={ActivityIcon} title={t("title")}>
+    <DetailFrame icon={PulseIcon} title={t("title")}>
       {data ? (
         <UserPresenceCardContent presence={data} />
       ) : (

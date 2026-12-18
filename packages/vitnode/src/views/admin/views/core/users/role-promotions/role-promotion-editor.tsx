@@ -9,12 +9,6 @@ import {
   ROLE_GRANT_MAX_DAYS,
 } from "@vitnode/api/lib/shared/role-automation";
 import { cn } from "cn";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ChevronRightIcon,
-  SaveIcon,
-} from "lucide-react";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -46,6 +40,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { ArrowRightIcon } from "@/icons/arrow-right";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
 import {
   ADMIN_ROLE_PROMOTIONS_SCREEN,
   adminScopedQueryKey,
@@ -260,7 +258,7 @@ const WhoStep = ({ draft, update, ...pickerProps }: StepProps) => {
             />
           }
         >
-          <ChevronRightIcon
+          <CaretRightIcon
             aria-hidden="true"
             className="transition-[rotate] duration-200 group-data-panel-open:rotate-90 motion-reduce:transition-none"
           />
@@ -588,7 +586,7 @@ const RolePromotionEditor = ({
                 key="submit"
                 type="submit"
               >
-                <SaveIcon aria-hidden="true" />
+                <FloppyDiskIcon aria-hidden="true" />
                 {t("save")}
               </Button>
             ) : (

@@ -1,4 +1,3 @@
-import { Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -17,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { TrashIcon } from "@/icons/trash";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 
@@ -50,7 +50,7 @@ export const DeleteAllDialog = ({
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20">
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden />
           </AlertDialogMedia>
           <AlertDialogTitle>{`${t("title")}?`}</AlertDialogTitle>
           <AlertDialogDescription className="leading-relaxed text-pretty">

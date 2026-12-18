@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import { BanIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -12,6 +11,7 @@ import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ProhibitIcon } from "@/icons/prohibit";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
@@ -124,14 +124,14 @@ export const MarkSpammerButton = ({
         size={size}
         variant="destructive"
       >
-        <BanIcon aria-hidden="true" />
+        <ProhibitIcon aria-hidden="true" />
         {label ?? t("button")}
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>
         <DialogContent framed>
           <ModerationDialogCard
             description={t("desc")}
-            icon={BanIcon}
+            icon={ProhibitIcon}
             title={t("title", { name })}
           >
             <AutoForm
@@ -156,7 +156,7 @@ export const MarkSpammerButton = ({
                     className="w-full"
                     variant="destructive"
                   >
-                    <BanIcon aria-hidden />
+                    <ProhibitIcon aria-hidden />
                     {t("submit")}
                   </AutoFormSubmitButton>
                 </>

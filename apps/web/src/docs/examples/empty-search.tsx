@@ -12,7 +12,8 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@vitnode/core/components/ui/input-group'
-import { Search, SearchX } from 'lucide-react'
+import { MagnifyingGlassIcon as Search } from '@vitnode/core/icons/magnifying-glass'
+import { MagnifyingGlassMinusIcon as SearchX } from '@vitnode/core/icons/magnifying-glass-minus'
 import React from 'react'
 
 const integrations = [

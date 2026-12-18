@@ -1,5 +1,4 @@
 import { useEditorState } from "@tiptap/react";
-import { BaselineIcon, XIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +10,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { TextAaIcon } from "@/icons/text-aa";
+import { XIcon } from "@/icons/x";
 
 import { useToolbarEditor } from "../use-toolbar-editor";
 
@@ -49,7 +50,7 @@ export const ColorAction = () => {
             />
           }
         >
-          <BaselineIcon className="-mb-0.5" />
+          <TextAaIcon className="-mb-0.5" />
           <span
             className="border-input h-1 w-4.5 rounded-full border"
             style={{ backgroundColor: activeColor || "currentColor" }}

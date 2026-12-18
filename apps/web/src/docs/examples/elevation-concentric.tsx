@@ -1,5 +1,6 @@
 import { Slider } from '@vitnode/core/components/ui/slider'
-import { CheckIcon, XIcon } from 'lucide-react'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { XIcon } from '@vitnode/core/icons/x'
 import React from 'react'
 
 const OUTER_RADIUS = 'calc(var(--radius) * 1.8)'

@@ -6,8 +6,8 @@ import {
   FramePanel,
   FrameTitle,
 } from "@vitnode/core/components/ui/frame";
+import { CheckIcon } from "@vitnode/core/icons/check";
 import { cn } from "cn";
-import { CheckIcon } from "lucide-react";
 import React from "react";
 
 /**

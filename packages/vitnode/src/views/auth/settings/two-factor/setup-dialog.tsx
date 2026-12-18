@@ -1,10 +1,10 @@
-import { ShieldCheckIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { DialogSteps, StepText } from "@/components/step-transition";
 import { DialogCancel, DialogContent } from "@/components/ui/dialog";
+import { ShieldCheckIcon } from "@/icons/shield-check";
 
 import type { TwoFactorActions } from "./two-factor-content";
 

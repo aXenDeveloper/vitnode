@@ -1,7 +1,6 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
-import { ArrowRightIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -10,6 +9,7 @@ import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
+import { ArrowRightIcon } from "@/icons/arrow-right";
 
 import type { StartSsoConnection } from "./sso-connections-mutations";
 

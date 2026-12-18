@@ -11,20 +11,17 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { useContentFormReferences } from "@vitnode/core/content/admin-form";
+import { DeviceMobileIcon } from "@vitnode/core/icons/device-mobile";
+import { DeviceTabletIcon } from "@vitnode/core/icons/device-tablet";
+import { EyeIcon } from "@vitnode/core/icons/eye";
+import { MonitorIcon } from "@vitnode/core/icons/monitor";
+import { RectangleIcon } from "@vitnode/core/icons/rectangle";
+import { XIcon } from "@vitnode/core/icons/x";
 import {
   findLangValue,
   getLangValue,
 } from "@vitnode/core/lib/helpers/multi-lang";
 import { cn } from "cn";
-import {
-  EyeIcon,
-  MonitorIcon,
-  RectangleHorizontalIcon,
-  RectangleVerticalIcon,
-  SmartphoneIcon,
-  TabletIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "use-intl";
@@ -426,7 +423,7 @@ const PreviewPane = ({
                   aria-label={t("orientation.portrait")}
                   value="portrait"
                 >
-                  <RectangleVerticalIcon aria-hidden />
+                  <RectangleIcon aria-hidden className="rotate-90" />
                   <span className="max-lg:sr-only">
                     {t("orientation.portrait")}
                   </span>
@@ -435,7 +432,7 @@ const PreviewPane = ({
                   aria-label={t("orientation.landscape")}
                   value="landscape"
                 >
-                  <RectangleHorizontalIcon aria-hidden />
+                  <RectangleIcon aria-hidden />
                   <span className="max-lg:sr-only">
                     {t("orientation.landscape")}
                   </span>
@@ -455,11 +452,11 @@ const PreviewPane = ({
                 <span className="max-md:sr-only">{t("device.desktop")}</span>
               </TabsTrigger>
               <TabsTrigger aria-label={t("device.tablet")} value="tablet">
-                <TabletIcon aria-hidden />
+                <DeviceTabletIcon aria-hidden />
                 <span className="max-md:sr-only">{t("device.tablet")}</span>
               </TabsTrigger>
               <TabsTrigger aria-label={t("device.mobile")} value="mobile">
-                <SmartphoneIcon aria-hidden />
+                <DeviceMobileIcon aria-hidden />
                 <span className="max-md:sr-only">{t("device.mobile")}</span>
               </TabsTrigger>
             </TabsList>

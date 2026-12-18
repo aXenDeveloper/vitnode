@@ -1,5 +1,4 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { ChevronRightIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,6 +8,7 @@ import {
   SettingsSearchContext,
   SettingsSearchInput,
 } from "@/components/settings-panel/search";
+import { CaretRightIcon } from "@/icons/caret-right";
 
 import type { SettingsNavItem } from "./settings-nav";
 import type {
@@ -113,7 +113,7 @@ const SettingsSearchResults = ({
                         </span>
                       ) : null}
                     </span>
-                    <ChevronRightIcon
+                    <CaretRightIcon
                       aria-hidden
                       className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
                     />

@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRightIcon } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import type { AccountDeletionsSummary } from "@/views/admin/views/core/users/deletions/deletions-query";
@@ -14,6 +13,7 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
+import { CaretRightIcon } from "@/icons/caret-right";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { daysSince } from "@/views/admin/views/core/users/deletions/deletions-query";
 
@@ -143,7 +143,7 @@ export const PrivacyRequestsFrame = ({
             to={debugTabPath("deletions")}
           >
             {t("open")}
-            <ChevronRightIcon aria-hidden />
+            <CaretRightIcon aria-hidden />
           </Link>
         </FrameAction>
       </FrameHeader>

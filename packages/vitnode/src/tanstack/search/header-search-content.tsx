@@ -5,21 +5,20 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  ArrowRightIcon,
-  ClockIcon,
-  type LucideIcon,
-  SearchIcon,
-} from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { DateFormat } from "@/components/date-format";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowRightIcon } from "@/icons/arrow-right";
+import { ClockIcon } from "@/icons/clock";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 import { getSearchTypeRenderer } from "@/views/search/registry";
 import {
   searchHighlightPattern,
@@ -141,7 +140,7 @@ const rememberRecentSearch = (term: string) => {
   }
 };
 
-const IconThumbnail = ({ icon: Icon }: { icon: LucideIcon }) => (
+const IconThumbnail = ({ icon: Icon }: { icon: PhosphorIcon }) => (
   <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
     <Icon aria-hidden className="size-4" />
   </span>
@@ -151,7 +150,7 @@ const SourceItemThumbnail = ({
   fallback: FallbackIcon,
   item,
 }: {
-  fallback: LucideIcon;
+  fallback: PhosphorIcon;
   item: SearchSourceItem;
 }) => {
   if (!item.icon) return <IconThumbnail icon={FallbackIcon} />;
@@ -503,7 +502,7 @@ const HeaderSearchMorph = ({
     <div className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-2xl ring-1">
       <div className="bg-popover ring-border overflow-hidden rounded-lg ring-1">
         <div className="flex h-14 items-center gap-3 px-4 sm:h-16 sm:px-5">
-          <SearchIcon
+          <MagnifyingGlassIcon
             aria-hidden
             className="text-muted-foreground size-5 shrink-0 sm:size-6"
           />

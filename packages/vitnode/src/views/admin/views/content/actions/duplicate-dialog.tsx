@@ -1,7 +1,7 @@
-import { CopyPlusIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { CopySimpleIcon } from "@/icons/copy-simple";
 
 export const ContentDuplicateDialog = ({
   finalFocus,
@@ -26,7 +26,7 @@ export const ContentDuplicateDialog = ({
         title: () => <span className="text-foreground font-bold">{title}</span>,
       })}
       finalFocus={finalFocus}
-      icon={<CopyPlusIcon />}
+      icon={<CopySimpleIcon />}
       onOpenChange={onOpenChange}
       onSubmit={async ({ onClose }) => {
         if (await onConfirm()) onClose();

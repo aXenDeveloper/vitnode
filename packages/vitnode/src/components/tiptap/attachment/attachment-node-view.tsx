@@ -5,19 +5,17 @@ import {
   editorAttachmentKindOf,
   editorAttachmentMeta,
 } from "@vitnode/api/lib/shared/editor-uploads";
-import {
-  ExternalLinkIcon,
-  FileArchiveIcon,
-  FileTextIcon,
-  FileTypeIcon,
-  PresentationIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { DeletedUpload } from "@/components/rich-text/deleted-upload";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { FileArchiveIcon } from "@/icons/file-archive";
+import { FileDocIcon } from "@/icons/file-doc";
+import { FileTextIcon } from "@/icons/file-text";
+import { PresentationIcon } from "@/icons/presentation";
 
 import { finishedEditorUpload } from "../uploads/flow";
 
@@ -25,7 +23,7 @@ const KIND_ICONS: Record<EditorAttachmentKind, React.ReactElement> = {
   archive: <FileArchiveIcon />,
   pdf: <FileTextIcon />,
   slides: <PresentationIcon />,
-  word: <FileTypeIcon />,
+  word: <FileDocIcon />,
 };
 
 export const EditorAttachmentKindIcon = ({
@@ -90,7 +88,7 @@ export const EditorAttachmentNodeView = ({
           size="icon-sm"
           variant="ghost"
         >
-          <ExternalLinkIcon />
+          <ArrowSquareOutIcon />
         </Button>
       )}
     </NodeViewWrapper>

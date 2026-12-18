@@ -29,7 +29,7 @@ export const storyExcerptAiAction = defineAiAction({
     timeoutMs: 20_000,
   },
   description: "ai_actions.newsroom.story_excerpt.description",
-  icon: "sparkles",
+  icon: "sparkle",
   id: "story.excerpt",
   title: "ai_actions.newsroom.story_excerpt.title",
   inputSchema: z.object({

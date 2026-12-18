@@ -1,7 +1,7 @@
 ---
 title: Comments
 description: Add a comment section under each VitNode Content Engine record with a comment content type, the thread option and the shared ContentComments section.
-icon: MessagesSquare
+icon: Chats
 implementation:
   objective: Add a working comment section under the records of an existing content type, built from the shared core comments API.
   decisions:
@@ -150,13 +150,14 @@ buildContentAdminModule({ contentTypes: [articleContent, commentContent] }),
 ```
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx"
-import { MessageSquareIcon, NewspaperIcon } from "lucide-react";
+import { ChatIcon } from "@vitnode/core/icons/chat";
+import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
 
 import { commentContentType } from "@/content/comment"; // [!code ++]
 
   contentTypes: [
     { definition: articleContentType, icon: <NewspaperIcon /> },
-    { definition: commentContentType, icon: <MessageSquareIcon /> }, // [!code ++]
+    { definition: commentContentType, icon: <ChatIcon /> }, // [!code ++]
   ],
 ```
 

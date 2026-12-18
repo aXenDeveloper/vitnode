@@ -7,7 +7,9 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { BadgeCheck, ChevronRight, ShieldCheck } from 'lucide-react'
+import { CaretRightIcon as ChevronRight } from '@vitnode/core/icons/caret-right'
+import { SealCheckIcon as BadgeCheck } from '@vitnode/core/icons/seal-check'
+import { ShieldCheckIcon as ShieldCheck } from '@vitnode/core/icons/shield-check'
 
 export default function ItemExample() {
   return (

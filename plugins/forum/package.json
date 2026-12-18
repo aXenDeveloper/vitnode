@@ -50,7 +50,6 @@
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^5.0.3",
-    "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

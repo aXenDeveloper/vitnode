@@ -21,11 +21,12 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "cn";
-import { GripVerticalIcon, XIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useTranslations } from "use-intl";
 
 import { AttachmentAction } from "@/components/ui/attachment";
+import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
+import { XIcon } from "@/icons/x";
 
 import type { AutoFormFileValue } from "./file-shared";
 
@@ -154,7 +155,7 @@ const SortableFileRow = ({
               {...attributes}
               {...listeners}
             >
-              <GripVerticalIcon aria-hidden className="size-4" />
+              <DotsSixVerticalIcon aria-hidden className="size-4" />
             </button>
           }
         >

@@ -1,5 +1,6 @@
-import { LockIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
+
+import { LockIcon } from "@/icons/lock";
 
 import type { ActivityDetail } from "./activity-query";
 

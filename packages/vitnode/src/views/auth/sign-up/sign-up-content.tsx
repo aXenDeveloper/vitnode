@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { UserPlusIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { UserPlusIcon } from "@/icons/user-plus";
 
 import { AuthCard } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";

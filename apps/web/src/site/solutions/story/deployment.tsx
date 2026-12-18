@@ -1,11 +1,9 @@
-import {
-  ArrowUpRight,
-  Cloud,
-  Container,
-  Server,
-  Terminal,
-  Triangle,
-} from 'lucide-react'
+import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
+import { CloudIcon } from '@vitnode/core/icons/cloud'
+import { HardDrivesIcon } from '@vitnode/core/icons/hard-drives'
+import { ShippingContainerIcon } from '@vitnode/core/icons/shipping-container'
+import { TerminalIcon } from '@vitnode/core/icons/terminal'
+import { TriangleIcon } from '@vitnode/core/icons/triangle'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -15,35 +13,35 @@ const targets = [
   {
     id: 'docker',
     name: 'Docker',
-    Icon: Container,
+    Icon: ShippingContainerIcon,
     app: 'Compose',
     path: 'docker',
   },
   {
     id: 'node',
     name: 'Node.js',
-    Icon: Server,
+    Icon: HardDrivesIcon,
     app: 'Node.js',
     path: 'self-hosted',
   },
   {
     id: 'bun',
     name: 'Bun',
-    Icon: Terminal,
+    Icon: TerminalIcon,
     app: 'Bun',
     path: 'bun',
   },
   {
     id: 'cloudflare',
     name: 'Cloudflare',
-    Icon: Cloud,
+    Icon: CloudIcon,
     app: 'Worker',
     path: 'cloud/cloudflare',
   },
   {
     id: 'vercel',
     name: 'Vercel',
-    Icon: Triangle,
+    Icon: TriangleIcon,
     app: 'Function',
     path: 'cloud/vercel',
   },
@@ -205,7 +203,7 @@ export const DeploymentDemo = () => {
             className="underline-offset-4 hover:underline"
             href={`/docs/dev/deployments/${target.path}`}
           >
-            <ArrowUpRight aria-hidden className="size-4" />
+            <ArrowUpRightIcon aria-hidden className="size-4" />
             {t('guide', { name: target.name })}
           </a>
         </div>

@@ -6,7 +6,6 @@ import {
   type RichTextDocument,
   zodRichTextDocument,
 } from "@vitnode/api/content/rich-text";
-import { CheckIcon, SendHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -19,6 +18,8 @@ import {
 import { AutoFormEditor } from "@/components/form/fields/editor";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { CheckIcon } from "@/icons/check";
+import { PaperPlaneRightIcon } from "@/icons/paper-plane-right";
 
 import type { ContentCommentWriteOutcome } from "./thread";
 import type { ContentCommentEditable } from "./use-content-comments";
@@ -186,7 +187,7 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
               {props.mode === "edit" ? (
                 <CheckIcon aria-hidden="true" />
               ) : (
-                <SendHorizontalIcon aria-hidden="true" />
+                <PaperPlaneRightIcon aria-hidden="true" />
               )}
               {props.mode === "edit" ? t("form.save") : t("form.submit")}
             </AutoFormSubmitButton>

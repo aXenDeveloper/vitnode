@@ -1,4 +1,3 @@
-import { BellIcon, HistoryIcon, LockIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { VerifyAdminUserEmail } from "@/views/admin/views/core/users/list/users-table-content";
@@ -11,6 +10,9 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { BellIcon } from "@/icons/bell";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
+import { LockIcon } from "@/icons/lock";
 
 import type { UpdateAdminUser } from "./user-fields-content";
 import type {
@@ -124,7 +126,7 @@ export const UserDetailContent = ({
         <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
           <TabsList className="w-full min-w-max">
             <TabsTrigger value="activity">
-              <HistoryIcon />
+              <ClockCounterClockwiseIcon />
               {t("activity")}
             </TabsTrigger>
             <TabsTrigger value="notifications">

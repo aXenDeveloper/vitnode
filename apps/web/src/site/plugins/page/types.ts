@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { PluginSlug } from '@/site/plugins/slugs'
@@ -36,7 +36,7 @@ export interface CollageSpec {
 }
 
 export interface Feature {
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   key: string
   text: string
   title: string
@@ -105,7 +105,7 @@ export interface Question {
 export interface ComparisonRow {
   alternative: string
   criterion: string
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   vitnode: string
 }
 
@@ -119,7 +119,7 @@ export interface MigrationSpec extends MarkedTitle {
 /** One spot on the stage: its pill, the pieces it brings forward and a line on them. */
 export interface StageHighlight {
   caption: string
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   key: string
   label: string
   /** Ids of the pieces to bring forward. */

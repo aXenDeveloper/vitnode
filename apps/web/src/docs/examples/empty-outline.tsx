@@ -7,7 +7,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@vitnode/core/components/ui/empty'
-import { CloudUpload, Upload } from 'lucide-react'
+import { CloudArrowUpIcon as CloudUpload } from '@vitnode/core/icons/cloud-arrow-up'
+import { UploadIcon as Upload } from '@vitnode/core/icons/upload'
 
 export default function EmptyOutlineExample() {
   return (

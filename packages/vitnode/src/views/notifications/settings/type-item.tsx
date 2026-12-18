@@ -1,17 +1,10 @@
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
 import { cn } from "cn";
-import {
-  BellIcon,
-  ChevronDownIcon,
-  LockIcon,
-  type LucideIcon,
-  MailIcon,
-  SmartphoneIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 import type { NotificationPreferenceTypeView } from "@/views/notifications/notifications-query";
 
 import { RevealPanel } from "@/components/reveal-panel";
@@ -21,6 +14,11 @@ import {
 } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { BellIcon } from "@/icons/bell";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { LockIcon } from "@/icons/lock";
 import { SETTINGS_ROW_BLEED } from "@/views/auth/settings/settings-group";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
 
@@ -35,7 +33,7 @@ const ChannelChip = ({
   on,
 }: {
   available: boolean;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   label: string;
   on: boolean;
 }) => {
@@ -72,7 +70,7 @@ const ChannelSwitch = ({
   children?: React.ReactNode;
   description: string;
   disabled: boolean;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   label: string;
   onChange: (value: boolean) => void;
   value: boolean;
@@ -187,18 +185,18 @@ const NotificationTypeSummary = ({
         />
         <ChannelChip
           available={type.pushAvailable}
-          Icon={SmartphoneIcon}
+          Icon={DeviceMobileIcon}
           label={t("types.summary.push")}
           on={type.value.push}
         />
         <ChannelChip
           available={emailShown}
-          Icon={MailIcon}
+          Icon={EnvelopeIcon}
           label={t("types.summary.email")}
           on={emailOn}
         />
       </span>
-      <ChevronDownIcon
+      <CaretDownIcon
         aria-hidden
         className={cn(
           "text-muted-foreground col-start-3 row-start-1 size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
@@ -306,7 +304,7 @@ export const NotificationTypeItem = ({
             <ChannelSwitch
               description={t("types.push_desc")}
               disabled={type.locked}
-              Icon={SmartphoneIcon}
+              Icon={DeviceMobileIcon}
               label={t("types.summary.push")}
               onChange={push => {
                 onChange({ push });
@@ -318,7 +316,7 @@ export const NotificationTypeItem = ({
             <ChannelSwitch
               description={t(EMAIL_DESCRIPTION_KEY[type.value.email])}
               disabled={type.locked}
-              Icon={MailIcon}
+              Icon={EnvelopeIcon}
               label={t("types.summary.email")}
               onChange={on => {
                 if (!on && emailOn) lastFrequencyRef.current = type.value.email;

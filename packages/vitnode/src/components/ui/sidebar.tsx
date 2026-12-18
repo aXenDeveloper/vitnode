@@ -2,7 +2,6 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { PanelLeftIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -26,6 +25,7 @@ import {
   useIsInTooltipGroup,
 } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { SidebarSimpleIcon } from "@/icons/sidebar-simple";
 
 import { SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME } from "./sidebar-cookie";
 import { glideSidebarIndicators } from "./sidebar-glide";
@@ -280,7 +280,7 @@ function SidebarTrigger({
       variant="ghost"
       {...props}
     >
-      <PanelLeftIcon className="rtl:rotate-180" />
+      <SidebarSimpleIcon className="rtl:rotate-180" />
     </Button>
   );
 }

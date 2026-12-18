@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
 
 import { cn } from 'cn'
 
@@ -18,7 +18,7 @@ export const BlockEyebrow = ({
   Icon,
 }: {
   children: React.ReactNode
-  Icon?: LucideIcon
+  Icon?: PhosphorIcon
 }) => (
   <p className="ps-label">
     {Icon ? <Icon aria-hidden className="text-primary" /> : null}

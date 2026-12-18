@@ -4,7 +4,9 @@ description: Build your first VitNode plugin with an AI coding agent or follow t
 icon: Power
 ---
 
-import { BookOpenIcon, LayersIcon, ServerIcon } from "lucide-react";
+import { BookOpenIcon } from '@vitnode/core/icons/book-open'
+import { StackIcon } from '@vitnode/core/icons/stack'
+import { HardDrivesIcon } from '@vitnode/core/icons/hard-drives'
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import adminNotes from "./plugins/admin/admin-notes-page.webp";
@@ -58,7 +60,7 @@ The same plugin then continues in [Events](/docs/dev/events), [Queue](/docs/dev/
 
 <Cards>
   <Card
-    icon={<LayersIcon />}
+    icon={<StackIcon />}
     title="Architecture"
     description="How the app, the API and plugins fit together."
     href="/docs/dev/architecture"
@@ -70,7 +72,7 @@ The same plugin then continues in [Events](/docs/dev/events), [Queue](/docs/dev/
     href="/docs/dev/routing"
   />
   <Card
-    icon={<ServerIcon />}
+    icon={<HardDrivesIcon />}
     title="Deploy"
     description="Build, migrate and run VitNode on your own server."
     href="/docs/dev/deployments/self-hosted"

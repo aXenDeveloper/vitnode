@@ -2,13 +2,13 @@ import type { SuggestionKeyDownProps } from "@tiptap/suggestion";
 
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
 import {
   MentionsRequestError,
   mentionSuggestionsQueryOptions,
@@ -178,7 +178,7 @@ export const MentionSuggestionList = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         )}

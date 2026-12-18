@@ -1,11 +1,10 @@
 import { cn } from "cn";
-import {
-  CircleCheckIcon,
-  CircleXIcon,
-  InfoIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
+
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { InfoIcon } from "@/icons/info";
+import { WarningIcon } from "@/icons/warning";
+import { XCircleIcon } from "@/icons/x-circle";
 
 const ALERT_VARIANTS: Record<
   "default" | "destructive" | "info" | "success" | "warning",
@@ -31,20 +30,20 @@ const ALERT_VARIANTS: Record<
   success: {
     surface: "border-success/30 bg-success/5 dark:border-success/40",
     icon: "text-success",
-    Icon: CircleCheckIcon,
+    Icon: CheckCircleIcon,
     role: "status",
   },
   warning: {
     surface: "border-warn/30 bg-warn/5 dark:border-warn/40",
     icon: "text-warn",
-    Icon: TriangleAlertIcon,
+    Icon: WarningIcon,
     role: "alert",
   },
   destructive: {
     surface:
       "border-destructive/30 bg-destructive/5 dark:border-destructive/40",
     icon: "text-destructive",
-    Icon: CircleXIcon,
+    Icon: XCircleIcon,
     role: "alert",
   },
 };

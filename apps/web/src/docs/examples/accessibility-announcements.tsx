@@ -4,7 +4,9 @@ import {
   AlertTitle,
 } from '@vitnode/core/components/ui/alert'
 import { Button } from '@vitnode/core/components/ui/button'
-import { CheckIcon, SaveIcon, TrashIcon } from 'lucide-react'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { FloppyDiskIcon } from '@vitnode/core/icons/floppy-disk'
+import { TrashIcon } from '@vitnode/core/icons/trash'
 import React from 'react'
 
 const timeNow = () =>
@@ -40,7 +42,7 @@ export default function AccessibilityAnnouncements() {
           }}
           variant="outline"
         >
-          <SaveIcon />
+          <FloppyDiskIcon />
           Save draft
         </Button>
         <Button

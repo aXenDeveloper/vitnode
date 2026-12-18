@@ -1,7 +1,6 @@
 import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { MegaphoneIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -18,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { MegaphoneIcon } from "@/icons/megaphone";
 import {
   adminErrorBodyOf,
   isAdminMutationError,

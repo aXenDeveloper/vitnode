@@ -8,7 +8,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from '@vitnode/core/components/ui/hover-card'
-import { GitBranchIcon } from 'lucide-react'
+import { GitBranchIcon } from '@vitnode/core/icons/git-branch'
 
 export default function HoverCardExample() {
   return (

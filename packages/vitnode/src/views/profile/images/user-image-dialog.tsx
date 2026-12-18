@@ -1,4 +1,3 @@
-import { CameraIcon } from "lucide-react";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { CameraIcon } from "@/icons/camera";
 
 import type {
   UserImageDialogContentProps,

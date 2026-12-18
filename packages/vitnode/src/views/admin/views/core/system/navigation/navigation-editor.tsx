@@ -9,27 +9,25 @@ import {
   siteNavigationItemKey,
 } from "@vitnode/api/lib/site-navigation";
 import { cn } from "cn";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CircleAlertIcon,
-  IndentDecreaseIcon,
-  IndentIncreaseIcon,
-  LinkIcon,
-  ListPlusIcon,
-  MonitorIcon,
-  MousePointerClickIcon,
-  PlusIcon,
-  SmartphoneIcon,
-  SquareMenuIcon,
-  Trash2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ArrowDownIcon } from "@/icons/arrow-down";
+import { ArrowUpIcon } from "@/icons/arrow-up";
+import { CursorClickIcon } from "@/icons/cursor-click";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { LinkIcon } from "@/icons/link";
+import { ListIcon } from "@/icons/list";
+import { ListPlusIcon } from "@/icons/list-plus";
+import { MonitorIcon } from "@/icons/monitor";
+import { PlusIcon } from "@/icons/plus";
+import { TextIndentIcon } from "@/icons/text-indent";
+import { TextOutdentIcon } from "@/icons/text-outdent";
+import { TrashIcon } from "@/icons/trash";
+import { WarningCircleIcon } from "@/icons/warning-circle";
 import { navigationIconOf } from "@/lib/navigation-icons";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -140,7 +138,7 @@ const ItemSource = ({ item }: { item: SiteNavigationItemRef }) => {
   if (!option) {
     return (
       <Alert variant="warning">
-        <CircleAlertIcon aria-hidden="true" />
+        <WarningCircleIcon aria-hidden="true" />
         <AlertTitle>{t("unavailable.title")}</AlertTitle>
         <AlertDescription>
           {t("unavailable.desc", { plugin: item.pluginId })}
@@ -262,7 +260,7 @@ const RemoveRowButton = ({
       type="button"
       variant="destructive"
     >
-      <Trash2Icon aria-hidden="true" />
+      <TrashIcon aria-hidden="true" />
     </Button>
   );
 };
@@ -353,7 +351,7 @@ const TreeRow = ({
           type="button"
         >
           <RowIcon
-            fallback={isDropdown ? SquareMenuIcon : LinkIcon}
+            fallback={isDropdown ? ListIcon : LinkIcon}
             icon={iconOf(link)}
           />
           <span className="truncate font-medium">{nameOf(link)}</span>
@@ -372,7 +370,7 @@ const TreeRow = ({
         </button>
         {problems > 0 ? (
           <span className="text-destructive flex shrink-0 items-center px-1">
-            <CircleAlertIcon aria-hidden="true" className="size-4" />
+            <WarningCircleIcon aria-hidden="true" className="size-4" />
             <span className="sr-only">
               {t("problems", { count: problems })}
             </span>
@@ -414,7 +412,7 @@ const SectionHead = ({
       <h2 className="text-sm font-semibold">{title}</h2>
       {hasIssues ? (
         <>
-          <CircleAlertIcon
+          <WarningCircleIcon
             aria-hidden="true"
             className="text-destructive size-4"
           />
@@ -527,7 +525,7 @@ const HeaderRowMoves = ({
         ? button(
             "out",
             t("unnest", { name, parent: nameOf(parent) }),
-            IndentDecreaseIcon,
+            TextOutdentIcon,
             unnested === null,
             () => {
               if (unnested) setHeader(unnested, "in");
@@ -536,7 +534,7 @@ const HeaderRowMoves = ({
         : button(
             "in",
             t("nest", { name, parent: above ? nameOf(above) : "" }),
-            IndentIncreaseIcon,
+            TextIndentIcon,
             nested === null,
             () => {
               if (nested) setHeader(nested, "out");
@@ -747,7 +745,7 @@ const MobileSection = ({
         hasIssues={
           problemsWithin(tree.issues, ["mobileBottomBar"], tree.submitted) > 0
         }
-        icon={SmartphoneIcon}
+        icon={DeviceMobileIcon}
         title={tTree("mobile")}
       />
       <ListIssues issues={issuesAt(tree.issues, ["mobileBottomBar"])} />
@@ -890,7 +888,7 @@ const InspectorActions = ({
         type="button"
         variant="outline"
       >
-        <SmartphoneIcon aria-hidden="true" />
+        <DeviceMobileIcon aria-hidden="true" />
         {t("inspector.add_to_bar")}
       </Button>
     </div>
@@ -1127,7 +1125,7 @@ export const NavigationEditor = ({
           />
         ) : (
           <div className="flex flex-col items-center gap-2 py-10 text-center">
-            <MousePointerClickIcon
+            <CursorClickIcon
               aria-hidden="true"
               className="text-muted-foreground size-5"
             />

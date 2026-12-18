@@ -1,10 +1,11 @@
 import { cn } from "cn";
-import { XIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "use-intl";
+
+import { XIcon } from "@/icons/x";
 
 import type { DataTableRowId } from "./data-table-content";
 import type { RowMotionDataTable } from "./row-motion";

@@ -1,12 +1,15 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BanIcon, EyeIcon, EyeOffIcon, UserRoundCheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { EyeIcon } from "@/icons/eye";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { ProhibitIcon } from "@/icons/prohibit";
+import { UserCheckIcon } from "@/icons/user-check";
 
 import type { UserBlockFailure } from "./blocks-query";
 
@@ -41,7 +44,7 @@ export const BlockDialog = ({
   return (
     <ConfirmActionAlertDialog
       description={t("dialog.desc", { name: user.name })}
-      icon={<BanIcon aria-hidden />}
+      icon={<ProhibitIcon aria-hidden />}
       onOpenChange={onOpenChange}
       onSubmit={async ({ onClose }) => {
         if (await onBlock()) onClose();
@@ -49,7 +52,7 @@ export const BlockDialog = ({
       open={open}
       textSubmit={
         <>
-          <BanIcon aria-hidden="true" />
+          <ProhibitIcon aria-hidden="true" />
           {t("action.block")}
         </>
       }
@@ -182,13 +185,13 @@ export const UserBlockMenuItems = ({
         </DropdownMenuItem>
       ) : (
         <DropdownMenuItem disabled={isPending} onClick={() => void ignore()}>
-          <EyeOffIcon aria-hidden="true" />
+          <EyeSlashIcon aria-hidden="true" />
           {t("action.ignore")}
         </DropdownMenuItem>
       )}
       {current === "block" ? (
         <DropdownMenuItem onClick={() => void unset()}>
-          <UserRoundCheckIcon aria-hidden="true" />
+          <UserCheckIcon aria-hidden="true" />
           {t("unblock")}
         </DropdownMenuItem>
       ) : (
@@ -197,7 +200,7 @@ export const UserBlockMenuItems = ({
           onClick={onBlock}
           variant="destructive"
         >
-          <BanIcon aria-hidden="true" />
+          <ProhibitIcon aria-hidden="true" />
           {t("action.block")}
         </DropdownMenuItem>
       )}

@@ -4,6 +4,7 @@ import { DateFormat } from "@vitnode/core/components/date-format";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
+import { PencilIcon } from "@vitnode/core/icons/pencil";
 import {
   autoTranslateItem,
   AutoTranslateNote,
@@ -20,7 +21,6 @@ import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
-import { PencilIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 

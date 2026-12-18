@@ -1,6 +1,5 @@
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { cn } from "cn";
-import { LayoutGridIcon, PencilIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +11,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { PencilIcon } from "@/icons/pencil";
+import { SquaresFourIcon } from "@/icons/squares-four";
 import { useStableIds } from "@/lib/dnd/use-stable-ids";
 
 import { useDashboardBoard } from "./board-context";
@@ -64,7 +65,7 @@ export const DashboardGrid = ({
         <Empty className="border-2">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <LayoutGridIcon />
+              <SquaresFourIcon />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>

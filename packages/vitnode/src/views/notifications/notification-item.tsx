@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { ArchiveIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -7,6 +6,7 @@ import { DateFormat } from "@/components/date-format";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
+import { ArchiveIcon } from "@/icons/archive";
 
 import type { NotificationItemView } from "./notifications-query";
 

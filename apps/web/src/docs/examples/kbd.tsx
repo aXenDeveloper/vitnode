@@ -6,7 +6,8 @@ import {
 } from '@vitnode/core/components/ui/input-group'
 import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
 import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
-import { SaveIcon, SearchIcon } from 'lucide-react'
+import { FloppyDiskIcon } from '@vitnode/core/icons/floppy-disk'
+import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
 import React from 'react'
 
 const subscribeToNothing = () => () => {}
@@ -85,7 +86,7 @@ export default function KbdExample() {
           }
         >
           <Button aria-label="Save" size="icon-sm" variant="outline">
-            <SaveIcon />
+            <FloppyDiskIcon />
           </Button>
         </TooltipWithContent>
       </div>
@@ -93,7 +94,7 @@ export default function KbdExample() {
       <InputGroup>
         <InputGroupInput aria-label="Search" placeholder="Search..." />
         <InputGroupAddon>
-          <SearchIcon />
+          <MagnifyingGlassIcon />
         </InputGroupAddon>
         <InputGroupAddon align="inline-end">
           <KbdGroup>

@@ -4,7 +4,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import { BookmarkIcon } from 'lucide-react'
+import { BookmarkIcon } from '@vitnode/core/icons/bookmark'
 
 export default function TooltipDemo() {
   return (

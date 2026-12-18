@@ -6,13 +6,6 @@ import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { sameContentAccessAudience } from "@vitnode/api/content/access/policy";
 import { zodContentAccessEffectiveResponse } from "@vitnode/api/content/access/schemas";
 import { cn } from "cn";
-import {
-  ChevronDownIcon,
-  CircleCheckIcon,
-  GlobeIcon,
-  LockIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -25,6 +18,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { GlobeIcon } from "@/icons/globe";
+import { LockIcon } from "@/icons/lock";
+import { WarningIcon } from "@/icons/warning";
 import { rawFetcher } from "@/tanstack/fetcher";
 import { RouteMessages } from "@/tanstack/i18n/route-messages";
 
@@ -151,7 +149,7 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
             <ActionSwapText value={restricted ? "restricted" : "public"}>
               {restricted ? t("notice.restricted") : t("notice.public")}
             </ActionSwapText>
-            <ChevronDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" />
           </PopoverTrigger>
           <PopoverContent
             align="start"
@@ -162,7 +160,7 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
               {rows.map(({ action, audiences }) => (
                 <div className="flex items-start gap-2" key={action}>
                   {audiences.length === 0 ? (
-                    <CircleCheckIcon
+                    <CheckCircleIcon
                       aria-hidden="true"
                       className="text-muted-foreground mt-0.5 size-4 shrink-0"
                     />
@@ -203,10 +201,7 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
           className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-md p-3 text-sm leading-relaxed text-pretty"
           role="alert"
         >
-          <TriangleAlertIcon
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0"
-          />
+          <WarningIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {t("notice.missing")}
         </p>
       ) : null}

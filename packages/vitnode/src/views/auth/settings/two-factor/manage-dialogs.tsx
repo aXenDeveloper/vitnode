@@ -1,5 +1,4 @@
 import { useSelector } from "@tanstack/react-form";
-import { RefreshCwIcon, ShieldOffIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -15,6 +14,8 @@ import { DialogSteps, StepText } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DialogCancel, DialogContent } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
+import { ShieldSlashIcon } from "@/icons/shield-slash";
 
 import type { MfaCodeKind } from "../../mfa-code/mfa-code";
 import type { TwoFactorActions } from "./two-factor-content";
@@ -134,7 +135,7 @@ export const TwoFactorDisableDialogContent = ({
               <>
                 <AuthDialogHeader
                   description={t("desc")}
-                  icon={ShieldOffIcon}
+                  icon={ShieldSlashIcon}
                   title={t("title")}
                 />
                 {needsSignIn ? (
@@ -149,7 +150,7 @@ export const TwoFactorDisableDialogContent = ({
                 {password}
                 {code}
                 <AutoFormSubmitButton className="w-full" variant="destructive">
-                  <ShieldOffIcon aria-hidden />
+                  <ShieldSlashIcon aria-hidden />
                   {t("submit")}
                 </AutoFormSubmitButton>
               </>
@@ -241,7 +242,7 @@ export const RecoveryCodesDialogContent = ({
             description={
               <StepText>{codes ? t("done_desc") : t("desc")}</StepText>
             }
-            icon={RefreshCwIcon}
+            icon={ArrowsClockwiseIcon}
             title={t("title")}
           />
         }
@@ -267,7 +268,7 @@ export const RecoveryCodesDialogContent = ({
               <>
                 {code}
                 <AutoFormSubmitButton className="w-full">
-                  <RefreshCwIcon aria-hidden />
+                  <ArrowsClockwiseIcon aria-hidden />
                   {t("submit")}
                 </AutoFormSubmitButton>
               </>

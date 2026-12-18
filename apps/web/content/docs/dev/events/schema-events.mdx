@@ -1,7 +1,7 @@
 ---
 title: Event payloads
 description: "How a VitNode event's Zod schema shapes what emit accepts and listeners receive: dates on the wire, validation versus delivery failures, adapters and the API."
-icon: FileCheck
+icon: File
 ---
 
 Every VitNode event is defined with a payload schema. `c.get("events").emit(event, payload)` type-checks the payload against the schema's **input**, copies it to JSON and validates it before the adapter or any listener sees it. Listeners, and the adapter, receive the schema's **output**. This page explains what that means for dates, errors and adapters. To define and emit your first event, start with [Events](/docs/dev/events).

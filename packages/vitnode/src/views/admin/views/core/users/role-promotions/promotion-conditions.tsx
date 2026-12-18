@@ -10,30 +10,13 @@ import {
   PROMOTION_MAX_CONDITIONS,
 } from "@vitnode/api/lib/shared/role-automation";
 import { cn } from "cn";
-import {
-  AwardIcon,
-  BanIcon,
-  CalendarDaysIcon,
-  CameraIcon,
-  ClockIcon,
-  EyeIcon,
-  FileTextIcon,
-  HeartIcon,
-  KeyRoundIcon,
-  ListPlusIcon,
-  type LucideIcon,
-  MailCheckIcon,
-  PlusIcon,
-  TriangleAlertIcon,
-  UsersIcon,
-  XIcon,
-} from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { RoleSearch } from "@/components/form/fields/input-roles";
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -50,6 +33,21 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { CalendarDotsIcon } from "@/icons/calendar-dots";
+import { CameraIcon } from "@/icons/camera";
+import { ClockIcon } from "@/icons/clock";
+import { EnvelopeSimpleOpenIcon } from "@/icons/envelope-simple-open";
+import { EyeIcon } from "@/icons/eye";
+import { FileTextIcon } from "@/icons/file-text";
+import { HeartIcon } from "@/icons/heart";
+import { KeyIcon } from "@/icons/key";
+import { ListPlusIcon } from "@/icons/list-plus";
+import { MedalIcon } from "@/icons/medal";
+import { PlusIcon } from "@/icons/plus";
+import { ProhibitIcon } from "@/icons/prohibit";
+import { UsersIcon } from "@/icons/users";
+import { WarningIcon } from "@/icons/warning";
+import { XIcon } from "@/icons/x";
 
 import type { KnownRoles, useKnownRoles } from "./promotion-shared";
 import type { AdminPromotionCriteria } from "./role-promotions-api";
@@ -58,18 +56,18 @@ import { RolesPicker, useContentTypeNames } from "./promotion-shared";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
-const ICONS: Record<string, LucideIcon> = {
-  account_age_days: CalendarDaysIcon,
+const ICONS: Record<string, PhosphorIcon> = {
+  account_age_days: CalendarDotsIcon,
   content_count: FileTextIcon,
-  email_verified: MailCheckIcon,
+  email_verified: EnvelopeSimpleOpenIcon,
   has_avatar: CameraIcon,
-  has_passkey: KeyRoundIcon,
+  has_passkey: KeyIcon,
   has_role: UsersIcon,
   last_seen: EyeIcon,
   reactions_given: HeartIcon,
-  reputation: AwardIcon,
-  suspended: BanIcon,
-  warning_points: TriangleAlertIcon,
+  reputation: MedalIcon,
+  suspended: ProhibitIcon,
+  warning_points: WarningIcon,
 };
 
 /**

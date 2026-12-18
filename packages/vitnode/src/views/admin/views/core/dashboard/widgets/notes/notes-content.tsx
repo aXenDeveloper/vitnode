@@ -1,9 +1,11 @@
 import { cn } from "cn";
-import { AlertTriangleIcon, CheckIcon, LoaderCircleIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Textarea } from "@/components/ui/textarea";
+import { CheckIcon } from "@/icons/check";
+import { SpinnerGapIcon } from "@/icons/spinner-gap";
+import { WarningIcon } from "@/icons/warning";
 
 import { saveWidgetSettingsInBrowser } from "../widget-mutations";
 
@@ -71,13 +73,13 @@ export const NotesContent = ({
       >
         {status === "error" && (
           <>
-            <AlertTriangleIcon className="size-3" />
+            <WarningIcon className="size-3" />
             {t("error")}
           </>
         )}
         {status === "saving" && (
           <>
-            <LoaderCircleIcon className="size-3 animate-spin" />
+            <SpinnerGapIcon className="size-3 animate-spin" />
             {t("saving")}
           </>
         )}

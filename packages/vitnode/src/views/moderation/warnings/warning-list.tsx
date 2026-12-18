@@ -2,13 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
 import { cn } from "cn";
-import {
-  ExternalLinkIcon,
-  FlagIcon,
-  LockIcon,
-  ShieldOffIcon,
-  Undo2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -27,6 +20,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { ArrowUUpLeftIcon } from "@/icons/arrow-u-up-left";
+import { FlagIcon } from "@/icons/flag";
+import { LockIcon } from "@/icons/lock";
+import { ShieldSlashIcon } from "@/icons/shield-slash";
 
 import type { ReportPerson } from "../modcp/report-tone";
 import type {
@@ -126,7 +124,7 @@ const RevokeDialog = ({
             <>
               {fields.reason}
               <ReasonFormFooter>
-                <Undo2Icon aria-hidden="true" />
+                <ArrowUUpLeftIcon aria-hidden="true" />
                 {submitLabel}
               </ReasonFormFooter>
             </>
@@ -210,7 +208,7 @@ export const WarningFacts = ({
               href={warning.content.url}
             >
               {warning.content.title ?? t("list.untitled")}
-              <ExternalLinkIcon aria-hidden="true" className="size-3.5" />
+              <ArrowSquareOutIcon aria-hidden="true" className="size-3.5" />
             </a>
           ) : (
             (warning.content.title ?? t("list.untitled"))
@@ -302,7 +300,7 @@ export const RevokeWarningButton = ({
         size="sm"
         variant="outline"
       >
-        <Undo2Icon aria-hidden="true" />
+        <ArrowUUpLeftIcon aria-hidden="true" />
         {t("revoke.button")}
       </Button>
       <RevokeDialog
@@ -340,7 +338,7 @@ export const LiftSanctionButton = ({
         size="sm"
         variant="outline"
       >
-        <ShieldOffIcon aria-hidden="true" />
+        <ShieldSlashIcon aria-hidden="true" />
         {t("sanctions.lift")}
       </Button>
       <RevokeDialog

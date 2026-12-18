@@ -25,10 +25,11 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { isBlockAreaInstance } from "@vitnode/api/blocks/area";
 import { parseBlockId } from "@vitnode/api/blocks/namespace";
 import { cn } from "cn";
-import { Columns2Icon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
+
+import { ColumnsIcon } from "@/icons/columns";
 
 import type {
   AnyBlockInstance,
@@ -269,7 +270,7 @@ export const EditorDndProvider = ({
   const slotLabel = useMemo<EditorDndContextValue["slotLabel"]>(() => {
     if (overlay === null) return null;
     if (overlay.kind === "catalog-area") {
-      return { icon: <Columns2Icon />, name: overlay.area.name };
+      return { icon: <ColumnsIcon />, name: overlay.area.name };
     }
     if (overlay.kind === "catalog-block") {
       return {
@@ -278,7 +279,7 @@ export const EditorDndProvider = ({
       };
     }
     if (overlay.kind === "existing-area") {
-      return { icon: <Columns2Icon />, name: overlay.name };
+      return { icon: <ColumnsIcon />, name: overlay.name };
     }
 
     return { icon: <BlockGlyph icon={overlay.icon} />, name: overlay.name };
@@ -577,7 +578,7 @@ export const EditorDndProvider = ({
                   }
                   icon={
                     overlay.kind === "catalog-area" ? (
-                      <Columns2Icon />
+                      <ColumnsIcon />
                     ) : (
                       <BlockGlyph icon={overlay.entry.icon} />
                     )
@@ -617,7 +618,7 @@ export const EditorDndProvider = ({
                     className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-sm [&_svg]:size-4"
                   >
                     {overlay.kind === "existing-area" ? (
-                      <Columns2Icon />
+                      <ColumnsIcon />
                     ) : (
                       <BlockGlyph icon={overlay.icon} />
                     )}

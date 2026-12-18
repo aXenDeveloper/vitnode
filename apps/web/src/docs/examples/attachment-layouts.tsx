@@ -7,7 +7,7 @@ import {
   AttachmentTitle,
   AttachmentTrigger,
 } from '@vitnode/core/components/ui/attachment'
-import { FileTextIcon } from 'lucide-react'
+import { FileTextIcon } from '@vitnode/core/icons/file-text'
 
 import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
 import adminRolesLight from '@/site/home/assets/admin-roles-light-800.webp'

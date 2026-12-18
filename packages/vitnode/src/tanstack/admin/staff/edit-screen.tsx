@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { RoleFormat } from "@/components/role-format";
 import { buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
 import { EditStaffFormContent } from "@/views/admin/views/core/staff/edit/edit-staff-form-content";
 import { StaffUserFormatContent } from "@/views/admin/views/core/staff/table/staff-user-format-content";
 

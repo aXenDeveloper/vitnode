@@ -1,7 +1,7 @@
 ---
 title: AdminCP
 description: "Customize a Content Engine content type's AdminCP screens: list columns, search, sorting, form sections, page mode and custom cells, fields and layouts."
-icon: LayoutDashboard
+icon: SquaresFour
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
@@ -285,7 +285,7 @@ export const StoryFormLayout = ({ mode }: ContentFormLayoutProps) => (
 ```tsx title="Example: register the layout in src/admin/content.tsx"
 contentTypeAdmin({
   definition: storyContentType,
-  icon: <NotebookPenIcon />,
+  icon: <NotePencilIcon />,
   forms: { layout: StoryFormLayout }, // [!code ++]
 }),
 ```

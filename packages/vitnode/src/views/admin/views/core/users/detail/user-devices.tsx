@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ListIcon, MonitorSmartphoneIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -17,6 +16,9 @@ import {
 } from "@/components/ui/empty";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { DevicesIcon } from "@/icons/devices";
+import { ListIcon } from "@/icons/list";
 
 import type { AdminUserDevice } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -178,7 +180,7 @@ export const UserDevicesCard = ({
           />
         ) : null
       }
-      icon={MonitorSmartphoneIcon}
+      icon={DevicesIcon}
       title={t("title")}
     >
       {isPending ? (
@@ -191,7 +193,7 @@ export const UserDevicesCard = ({
         <Empty className="md:p-6" role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <MonitorSmartphoneIcon aria-hidden="true" />
+              <DevicesIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("loadError.title")}</EmptyTitle>
             <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -205,7 +207,7 @@ export const UserDevicesCard = ({
               size="sm"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tError("try_again")}
             </Button>
           </EmptyContent>

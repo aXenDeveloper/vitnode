@@ -11,7 +11,8 @@ import {
   SelectValue,
 } from '@vitnode/core/components/ui/select'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { EyeIcon, EyeOffIcon } from 'lucide-react'
+import { EyeIcon } from '@vitnode/core/icons/eye'
+import { EyeSlashIcon } from '@vitnode/core/icons/eye-slash'
 import React from 'react'
 
 const SORT_ITEMS = [
@@ -102,7 +103,7 @@ export default function AccessibilityFocus() {
             {focus.isRingVisible ? (
               <EyeIcon aria-hidden className="text-primary size-4" />
             ) : (
-              <EyeOffIcon aria-hidden className="size-4" />
+              <EyeSlashIcon aria-hidden className="size-4" />
             )}
             <span>
               <span className="text-foreground font-medium">

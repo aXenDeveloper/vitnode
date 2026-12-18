@@ -5,7 +5,7 @@ import {
   InputGroupInput,
 } from '@vitnode/core/components/ui/input-group'
 import { Spinner } from '@vitnode/core/components/ui/spinner'
-import { SearchIcon } from 'lucide-react'
+import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
 
 export default function SpinnerInlineExample() {
   return (
@@ -22,7 +22,7 @@ export default function SpinnerInlineExample() {
       </div>
       <InputGroup className="max-w-xs">
         <InputGroupAddon>
-          <SearchIcon />
+          <MagnifyingGlassIcon />
         </InputGroupAddon>
         <InputGroupInput aria-label="Search" defaultValue="vitnode" />
         <InputGroupAddon align="inline-end">

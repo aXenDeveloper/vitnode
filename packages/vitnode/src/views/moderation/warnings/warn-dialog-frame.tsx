@@ -1,9 +1,9 @@
 import { cn } from "cn";
-import { TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
+import { WarningIcon } from "@/icons/warning";
 import { AuthDialogHeader } from "@/views/auth/auth-dialog-header";
 
 /** The member record and editor scroll together above the live outcome. */
@@ -27,7 +27,7 @@ export const WarnDialogFrame = ({
       <div className="p-4 sm:p-7">
         <AuthDialogHeader
           description={description}
-          icon={TriangleAlertIcon}
+          icon={WarningIcon}
           title={title}
         />
       </div>

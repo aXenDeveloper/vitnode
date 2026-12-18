@@ -1,4 +1,3 @@
-import { Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -7,6 +6,7 @@ import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { useDialog } from "@/components/ui/dialog";
+import { TrashIcon } from "@/icons/trash";
 
 import type { UserDeleteCardProps } from "./user-delete-card";
 
@@ -63,7 +63,7 @@ export const UserDeleteForm = ({
           {immediately}
           {understand}
           <AutoFormSubmitButton className="w-full" variant="destructive">
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden />
             {t("submit")}
           </AutoFormSubmitButton>
         </>

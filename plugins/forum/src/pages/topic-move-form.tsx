@@ -7,8 +7,9 @@ import {
 } from "@vitnode/core/components/form/auto-form";
 import { Button } from "@vitnode/core/components/ui/button";
 import { DialogClose, DialogFooter } from "@vitnode/core/components/ui/dialog";
+import { ArrowClockwiseIcon } from "@vitnode/core/icons/arrow-clockwise";
+import { FolderOpenIcon } from "@vitnode/core/icons/folder-open";
 import { FormFieldsPendingSkeleton } from "@vitnode/core/tanstack/pending";
-import { FolderInputIcon, RotateCwIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
@@ -88,7 +89,7 @@ const TopicMoveForm = ({
           type="button"
           variant="outline"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("retry")}
         </Button>
       </div>
@@ -129,7 +130,7 @@ const TopicMoveForm = ({
               }
             />
             <AutoFormSubmitButton>
-              <FolderInputIcon aria-hidden="true" />
+              <FolderOpenIcon aria-hidden="true" />
               {bulk ? t("bulk_submit") : t("submit")}
             </AutoFormSubmitButton>
           </DialogFooter>

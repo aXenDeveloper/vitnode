@@ -9,6 +9,11 @@ const core = (subpath: string) =>
     String.raw`[\\/](?:@vitnode[\\/]core|packages[\\/]vitnode)[\\/]dist[\\/]src[\\/]${subpath}`,
   );
 
+// Only single-glyph modules qualify. The picker index, search terms and
+// lazy groups have a leading underscore and stay with their consumers.
+const ICON_MODULE =
+  /[\\/](?:@vitnode[\\/]core|packages[\\/]vitnode)[\\/](?:dist[\\/])?src[\\/]icons[\\/]([a-z][a-z0-9-]*)\.[jt]s$/;
+
 const CLIENT_CHUNK_GROUPS = [
   { name: "react", test: packages("react|react-dom|scheduler") },
   // The router needs the search parsers and message namespaces to match
@@ -44,7 +49,7 @@ const CLIENT_CHUNK_GROUPS = [
   {
     name: "shared-icons",
     tags: ["$initial" as const],
-    test: packages("lucide-react"),
+    test: ICON_MODULE,
   },
   {
     name: "shared-ui",
@@ -58,7 +63,7 @@ const CLIENT_CHUNK_GROUPS = [
     tags: ["$initial" as const],
     test: core(String.raw`lib[\\/]`),
   },
-  { name: "reader-icons", minShareCount: 12, test: packages("lucide-react") },
+  { name: "reader-icons", minShareCount: 12, test: ICON_MODULE },
   {
     name: "base-controls",
     test: packages(
@@ -99,65 +104,35 @@ const CLIENT_CHUNK_GROUPS = [
 const SHELL_ICONS =
   /[\\/](?:confirm-action-alert-dialog|navigation-icons|mobile-nav-bar|mobile-user-menu|theme-options|notification-type-icon|error-content|sonner)\.[jt]sx?$/;
 
-const ICON_MODULE =
-  /[\\/]lucide-react[\\/]dist[\\/]esm[\\/]icons[\\/]([\w-]+)\.m?js$/;
-const ICON_EXPORT =
-  /export\s*\{([^{}]*)\}\s*from\s*["']\.\/icons\/([\w-]+)\.m?js["']/g;
-const ICON_IMPORT = /\bimport\s*\{([^{}]*)\}\s*from\s*["']lucide-react["']/g;
+const ICON_IMPORT =
+  /\bimport\s*\{([^{}]*)\}\s*from\s*["'](?:@vitnode\/core\/|@\/|(?:\.\.?\/)+)icons\/([a-z][a-z0-9-]*)(?:\.[jt]s)?["']/g;
 
 /**
- * Track named Lucide imports for custom chunk rules. This public helper
- * remains available to plugins. VitNode's default build uses Rolldown's
- * initial module tags so it can skip scanning each source file.
+ * Track Phosphor glyphs by their import path for custom chunk rules. Aliased
+ * imports and component names all refer to the same per-icon file. VitNode's
+ * default build uses Rolldown's initial module tags instead of scanning code.
  */
 export const createSharedIcons = () => {
   const sources = new Map<string, Set<string>>();
   const shell = new Set<string>();
-  const aliases = new Map<string, string[]>();
 
   return {
     add: (code: string, id: string) => {
-      // Lucide aliases can point at renamed files (Loader2 → loader-circle).
-      // Resolve them from the installed barrel, regardless of transform order.
-      if (
-        /[\\/]lucide-react[\\/]dist[\\/]esm[\\/]lucide-react\.m?js$/.test(id)
-      ) {
-        for (const [, bindings, file] of code.matchAll(ICON_EXPORT)) {
-          aliases.set(
-            file,
-            Array.from(bindings.matchAll(/\bdefault as (\w+)/g), ([, name]) =>
-              name.replace(/Icon$/, "").toLowerCase(),
-            ),
-          );
-        }
-        return;
-      }
       // Admin tools and the editor often reuse the same icons. Those imports
       // alone should never promote an icon to the public entry.
       if (/[\\/](?:admin|editor)[\\/]/.test(id)) return;
       const inShell = SHELL_ICONS.test(id);
-      for (const [, bindings] of code.matchAll(ICON_IMPORT)) {
-        for (const binding of bindings.split(",")) {
-          const name = binding.trim().split(/\s/)[0];
-          if (!name || name === "type") continue;
-          const key = name.replace(/Icon$/, "").toLowerCase();
-          if (inShell) shell.add(key);
-          const consumers = sources.get(key) ?? new Set<string>();
-          consumers.add(id);
-          sources.set(key, consumers);
-        }
+      for (const [, bindings, name] of code.matchAll(ICON_IMPORT)) {
+        if (!/(?:^|,)\s*(?!type\b)\w/.test(bindings)) continue;
+        if (inShell) shell.add(name);
+        const consumers = sources.get(name) ?? new Set<string>();
+        consumers.add(id);
+        sources.set(name, consumers);
       }
     },
     test: (id: string) => {
       const file = ICON_MODULE.exec(id)?.[1];
-      if (!file) return false;
-
-      const key = file.replaceAll("-", "");
-      return (
-        shell.has(key) ||
-        (sources.get(key)?.size ?? 0) >= 3 ||
-        !!aliases.get(file)?.some(alias => shell.has(alias))
-      );
+      return !!file && (shell.has(file) || (sources.get(file)?.size ?? 0) >= 3);
     },
   };
 };

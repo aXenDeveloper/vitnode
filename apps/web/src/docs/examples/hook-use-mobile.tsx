@@ -1,6 +1,7 @@
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { useIsMobile } from '@vitnode/core/hooks/use-mobile'
-import { MonitorIcon, SmartphoneIcon } from 'lucide-react'
+import { DeviceMobileIcon as SmartphoneIcon } from '@vitnode/core/icons/device-mobile'
+import { MonitorIcon } from '@vitnode/core/icons/monitor'
 
 export default function HookUseMobileDemo() {
   const isMobile = useIsMobile()

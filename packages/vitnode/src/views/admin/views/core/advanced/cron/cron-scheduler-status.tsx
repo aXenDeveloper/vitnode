@@ -1,8 +1,10 @@
 import { cn } from "cn";
-import { CircleCheckIcon, CircleXIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { WarningIcon } from "@/icons/warning";
+import { XCircleIcon } from "@/icons/x-circle";
 import { DOCS_URLS } from "@/lib/docs-links";
 
 import type { CronHealth } from "./cron-query";
@@ -10,9 +12,9 @@ import type { CronHealth } from "./cron-query";
 type SchedulerState = "ok" | "overdue" | "stopped";
 
 const STATE_ICON = {
-  ok: CircleCheckIcon,
-  overdue: TriangleAlertIcon,
-  stopped: CircleXIcon,
+  ok: CheckCircleIcon,
+  overdue: WarningIcon,
+  stopped: XCircleIcon,
 } as const;
 
 const STATE_TONE = {

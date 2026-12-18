@@ -9,15 +9,6 @@ import {
 } from "@tanstack/react-query";
 import { CatchBoundary, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  BanIcon,
-  HistoryIcon,
-  LibraryIcon,
-  LockIcon,
-  RotateCwIcon,
-  UserCheckIcon,
-  UserRoundPenIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -43,6 +34,13 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { UserPresenceStatus } from "@/components/user-presence-status";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { BooksIcon } from "@/icons/books";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
+import { LockIcon } from "@/icons/lock";
+import { ProhibitIcon } from "@/icons/prohibit";
+import { UserCheckIcon } from "@/icons/user-check";
+import { UserGearIcon } from "@/icons/user-gear";
 import { PROFILE_TIMELINE_TAB } from "@/lib/profile-menu";
 import { userBlockStatusQueryOptions } from "@/views/blocks/blocks-query";
 import {
@@ -106,7 +104,7 @@ const EditProfileAction = ({
       className={cn(buttonVariants({ size, variant: "outline" }))}
       to={USER_HEADER_HREF.settings}
     >
-      <UserRoundPenIcon aria-hidden="true" />
+      <UserGearIcon aria-hidden="true" />
       {t("editProfile")}
     </Link>
   );
@@ -179,7 +177,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <HistoryIcon aria-hidden="true" />
+          <ClockCounterClockwiseIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{t("title")}</EmptyTitle>
         <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -192,7 +190,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
           }}
           variant="outline"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {tErrors("try_again")}
         </Button>
       </EmptyContent>
@@ -235,14 +233,14 @@ const ShowAllContentButton = ({ onBrowse }: { onBrowse: () => void }) => {
         size="icon"
         variant="outline"
       >
-        <LibraryIcon aria-hidden="true" />
+        <BooksIcon aria-hidden="true" />
       </Button>
       <Button
         className="hidden lg:inline-flex"
         onClick={onBrowse}
         variant="ghost"
       >
-        <LibraryIcon aria-hidden="true" />
+        <BooksIcon aria-hidden="true" />
         {t("show_all_content")}
       </Button>
     </>
@@ -305,7 +303,7 @@ const ProfileTabs = ({
       <div className="-m-1 min-w-0 overflow-x-auto p-1">
         <TabsList aria-label={t("tabs")} className="shrink-0">
           <TabsTrigger value={PROFILE_TIMELINE_TAB}>
-            <HistoryIcon aria-hidden="true" />
+            <ClockCounterClockwiseIcon aria-hidden="true" />
             {t("timeline")}
           </TabsTrigger>
           {tabs.map(({ definition }) => {
@@ -355,7 +353,7 @@ const NoticeRow = ({
 }: {
   children?: React.ReactNode;
   description: string;
-  icon: typeof BanIcon;
+  icon: typeof ProhibitIcon;
   title: string;
   tone: "destructive" | "muted";
 }) => (
@@ -410,7 +408,7 @@ const YouBlockedNotice = ({
   return (
     <NoticeRow
       description={t("you_blocked.desc")}
-      icon={BanIcon}
+      icon={ProhibitIcon}
       title={t("you_blocked.title", { name: user.name })}
       tone="destructive"
     >

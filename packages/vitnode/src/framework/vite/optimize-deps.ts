@@ -74,8 +74,6 @@ export const VITNODE_CLIENT_DEPENDENCIES = [
   "embla-carousel-react",
   "input-otp",
   "is-emoji-supported",
-  "lucide-react",
-  "lucide-react/dynamicIconImports.mjs",
   "motion/react",
   "motion/react-m",
   "react-day-picker",

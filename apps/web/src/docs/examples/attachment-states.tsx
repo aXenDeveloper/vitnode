@@ -7,14 +7,12 @@ import {
   AttachmentMedia,
   AttachmentTitle,
 } from '@vitnode/core/components/ui/attachment'
-import {
-  FileTextIcon,
-  ImageIcon,
-  RotateCcwIcon,
-  TriangleAlertIcon,
-  UploadIcon,
-  XIcon,
-} from 'lucide-react'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { FileTextIcon } from '@vitnode/core/icons/file-text'
+import { ImageIcon } from '@vitnode/core/icons/image'
+import { UploadIcon } from '@vitnode/core/icons/upload'
+import { WarningIcon } from '@vitnode/core/icons/warning'
+import { XIcon } from '@vitnode/core/icons/x'
 
 import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
 
@@ -82,7 +80,7 @@ export default function AttachmentStatesExample() {
 
       <Attachment state="error">
         <AttachmentMedia>
-          <TriangleAlertIcon />
+          <WarningIcon />
         </AttachmentMedia>
         <AttachmentContent>
           <AttachmentTitle>meetup-recording.mov</AttachmentTitle>
@@ -92,7 +90,7 @@ export default function AttachmentStatesExample() {
         </AttachmentContent>
         <AttachmentActions>
           <AttachmentAction aria-label="Retry meetup-recording.mov">
-            <RotateCcwIcon />
+            <ArrowCounterClockwiseIcon />
           </AttachmentAction>
         </AttachmentActions>
       </Attachment>

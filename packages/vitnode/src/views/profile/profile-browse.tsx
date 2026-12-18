@@ -1,10 +1,12 @@
 import { cn } from "cn";
-import { ArrowLeftIcon, LayersIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { StackIcon } from "@/icons/stack";
 import { useLocale } from "@/tanstack/i18n/locale";
 import { getSearchTypeRenderer } from "@/views/search/registry";
 import { SearchFeedContent } from "@/views/search/search-feed-content";
@@ -104,7 +106,7 @@ export const ProfileBrowse = ({
   const entries: NavEntry[] = [
     {
       count: total,
-      icon: LayersIcon,
+      icon: StackIcon,
       id: ALL,
       label: t("all"),
     },
@@ -143,7 +145,7 @@ export const ProfileBrowse = ({
               size="sm"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {t("retry")}
             </Button>
           </div>

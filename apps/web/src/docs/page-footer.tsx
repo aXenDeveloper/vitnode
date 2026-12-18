@@ -1,8 +1,9 @@
+import { ArrowLeftIcon as ArrowLeft } from '@vitnode/core/icons/arrow-left'
+import { ArrowRightIcon as ArrowRight } from '@vitnode/core/icons/arrow-right'
 import { usePathname } from 'fumadocs-core/framework'
 import Link from 'fumadocs-core/link'
 import { findNeighbour } from 'fumadocs-core/page-tree'
 import { useTreeContext } from 'fumadocs-ui/contexts/tree'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
 
 export const DocsPageFooter = () => {
   const { full } = useTreeContext()

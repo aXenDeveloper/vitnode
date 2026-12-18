@@ -1,7 +1,7 @@
 import { Button } from '@vitnode/core/components/ui/button'
 import { Card } from '@vitnode/core/components/ui/card'
 import { TextCascade } from '@vitnode/core/components/ui/text-animation'
-import { ArrowRightIcon } from 'lucide-react'
+import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
 import React from 'react'
 
 const statuses = ['Draft', 'In review', 'Published']

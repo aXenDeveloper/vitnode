@@ -5,7 +5,7 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from '@vitnode/core/components/ui/input-group'
-import { Search } from 'lucide-react'
+import { MagnifyingGlassIcon as Search } from '@vitnode/core/icons/magnifying-glass'
 
 export default function InputGroupDemo() {
   return (

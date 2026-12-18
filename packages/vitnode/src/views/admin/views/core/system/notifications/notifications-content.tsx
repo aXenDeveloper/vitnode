@@ -1,7 +1,7 @@
-import { PauseIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { PauseIcon } from "@/icons/pause";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 import type { AdminNotificationsOverview } from "./notifications-query";

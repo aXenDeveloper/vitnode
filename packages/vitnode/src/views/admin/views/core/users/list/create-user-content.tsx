@@ -1,4 +1,3 @@
-import { UserPlusIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -17,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { UserPlusIcon } from "@/icons/user-plus";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 
 export type CreateAdminUser = (

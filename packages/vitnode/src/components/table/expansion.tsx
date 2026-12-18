@@ -1,9 +1,10 @@
 import { cn } from "cn";
-import { ChevronRightIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { CaretRightIcon } from "@/icons/caret-right";
 
 import type { DataTableRowId } from "./data-table-content";
 
@@ -93,7 +94,7 @@ export function ExpandToggleDataTable({
       size="icon-sm"
       variant="ghost"
     >
-      <ChevronRightIcon
+      <CaretRightIcon
         aria-hidden="true"
         className={cn(
           "transition-transform duration-200 ease-out motion-reduce:transition-none",

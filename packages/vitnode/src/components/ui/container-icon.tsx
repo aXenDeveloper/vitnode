@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { EmojiIcon } from "./emoji-icon";
 
 /**
- * Renders a stored container icon (`field.icon()`): an emoji, a Lucide icon or
+ * Renders a stored container icon (`field.icon()`): an emoji, a Phosphor icon or
  * an uploaded image, at icon size. Renders `fallback` for an empty or invalid
  * value. Decorative - pair it with visible text.
  */

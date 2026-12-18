@@ -1,6 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CONFIG } from "@vitnode/api/lib/config";
-import { AlertTriangleIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,6 +8,7 @@ import type { DashboardWidgetTranslator } from "@/views/admin/views/core/dashboa
 
 import { Badge } from "@/components/ui/badge";
 import { PageTitle } from "@/components/ui/page-title";
+import { WarningIcon } from "@/icons/warning";
 import { fitNamespaceList } from "@/routing";
 import { DashboardBoardProvider } from "@/views/admin/views/core/dashboard/grid/board-provider";
 import { DashboardGrid } from "@/views/admin/views/core/dashboard/grid/dashboard-grid";
@@ -152,7 +152,7 @@ const AdminDashboardBoard = ({
                 className="bg-yellow-500 text-black hover:bg-yellow-500 dark:bg-yellow-500 dark:hover:bg-yellow-500"
                 variant="destructive"
               >
-                <AlertTriangleIcon className="size-4" /> {t("dev_mode")}
+                <WarningIcon aria-hidden className="size-4" /> {t("dev_mode")}
               </Badge>
             )}
           </>

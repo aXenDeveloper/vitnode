@@ -1,14 +1,15 @@
 import type { FilterAction } from "@vitnode/api/lib/moderation/spam/const";
 
-import { BanIcon, ClockIcon, EyeOffIcon } from "lucide-react";
-
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
+import { ClockIcon } from "@/icons/clock";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { ProhibitIcon } from "@/icons/prohibit";
 
 /** How each filter action looks everywhere on the Word filter screen. */
 export const ACTION_ICON = {
-  replace: EyeOffIcon,
+  replace: EyeSlashIcon,
   moderate: ClockIcon,
-  reject: BanIcon,
+  reject: ProhibitIcon,
 } satisfies Record<FilterAction, unknown>;
 
 /** The `Badge` variant per action. */

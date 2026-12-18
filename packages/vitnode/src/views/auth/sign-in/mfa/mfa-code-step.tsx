@@ -1,4 +1,3 @@
-import { ArrowLeftIcon, ShieldCheckIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -11,6 +10,8 @@ import { GlidingStepText } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { useFormApi } from "@/components/ui/form";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { ShieldCheckIcon } from "@/icons/shield-check";
 
 import type { MfaCodeKind } from "../../mfa-code/mfa-code";
 import type { MfaChallenge, MfaCodeRejection, MfaCodeSubmit } from "./schema";

@@ -1,6 +1,8 @@
 import { Button } from '@vitnode/core/components/ui/button'
 import { confetti } from '@vitnode/core/components/ui/confetti'
-import { ArrowUpLeftIcon, ArrowUpRightIcon, SparklesIcon } from 'lucide-react'
+import { ArrowUpLeftIcon } from '@vitnode/core/icons/arrow-up-left'
+import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
+import { SparkleIcon } from '@vitnode/core/icons/sparkle'
 
 export default function ConfettiOptionsExample() {
   return (
@@ -26,7 +28,7 @@ export default function ConfettiOptionsExample() {
         }
         variant="outline"
       >
-        <SparklesIcon aria-hidden />
+        <SparkleIcon aria-hidden />
         Big pop
       </Button>
       <Button

@@ -1,8 +1,9 @@
 import { cn } from "cn";
-import { PencilIcon, SaveIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
+import { PencilSimpleIcon } from "@/icons/pencil-simple";
 
 import { useDashboardBoard } from "./board-context";
 
@@ -14,7 +15,7 @@ export const DashboardEditActions = () => {
 
   return (
     <Button onClick={() => setIsEditing(true)} size="sm" variant="outline">
-      <PencilIcon />
+      <PencilSimpleIcon aria-hidden />
       {t("edit")}
     </Button>
   );
@@ -57,7 +58,7 @@ export const DashboardPanelActions = () => {
           isLoading={isPending}
           onClick={onSave}
         >
-          <SaveIcon />
+          <FloppyDiskIcon aria-hidden />
           {tGlobal("save")}
         </Button>
       </div>

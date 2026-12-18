@@ -1,9 +1,9 @@
-import { BrushCleaningIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
+import { BroomIcon } from "@/icons/broom";
 
 export const ClearCacheAction = ({
   onClearCache,
@@ -16,7 +16,7 @@ export const ClearCacheAction = ({
   return (
     <ConfirmActionAlertDialog
       description={t("desc")}
-      icon={<BrushCleaningIcon />}
+      icon={<BroomIcon />}
       onSubmit={async ({ onClose }) => {
         try {
           await onClearCache();
@@ -35,7 +35,7 @@ export const ClearCacheAction = ({
       title={t("title")}
     >
       <Button>
-        <BrushCleaningIcon />
+        <BroomIcon />
         {t("label")}
       </Button>
     </ConfirmActionAlertDialog>

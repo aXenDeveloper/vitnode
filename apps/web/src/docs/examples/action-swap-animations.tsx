@@ -3,7 +3,8 @@ import {
   ActionSwapButton,
 } from '@vitnode/core/components/ui/action-swap'
 import { Card } from '@vitnode/core/components/ui/card'
-import { CheckIcon, SendIcon } from 'lucide-react'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { PaperPlaneTiltIcon } from '@vitnode/core/icons/paper-plane-tilt'
 
 const animations: ActionSwapAnimation[] = ['blur', 'roll', 'cascade', 'morph']
 
@@ -15,7 +16,11 @@ export default function ActionSwapAnimationsExample() {
           <ActionSwapButton
             animation={animation}
             items={[
-              { id: 'send', icon: <SendIcon />, label: 'Send invite' },
+              {
+                id: 'send',
+                icon: <PaperPlaneTiltIcon />,
+                label: 'Send invite',
+              },
               { id: 'sent', icon: <CheckIcon />, label: 'Sent' },
             ]}
             variant="outline"

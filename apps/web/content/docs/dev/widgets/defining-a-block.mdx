@@ -1,7 +1,7 @@
 ---
 title: Define a widget
 description: defineWidget takes an id, Content Engine fields and one React component, and infers the widget's data type from the fields.
-icon: SquarePen
+icon: NotePencil
 ---
 
 A widget is one `defineWidget` call: a bare id, the fields an editor fills in and the React component that renders them. This page covers each part, the fields a widget may hold and how ids are namespaced. For the whole path to a rendered page, follow [First widget](/docs/dev/widgets/end-to-end).
@@ -15,7 +15,7 @@ import type { WidgetComponentProps, WidgetData } from '@vitnode/core/widgets'
 
 import { field } from '@vitnode/core/content/fields'
 import { defineWidget } from '@vitnode/core/widgets'
-import { InfoIcon } from 'lucide-react'
+import { InfoIcon } from '@vitnode/core/icons/info'
 
 const calloutFields = {
   body: field.textarea({ maxLength: 600, minLength: 1, required: true }),
@@ -124,7 +124,7 @@ works; it only loads the components on the server.
 `icon` is the picture people see next to the widget's name in the [Visual Editor](/docs/dev/widgets/visual-editor): on its card in the catalogue, on the card that follows the pointer while it is dragged, and at the top of its properties panel. Pass the icon **component**, not an element - `icon: InfoIcon`, not `icon: <InfoIcon />` - so the editor can size and colour it to match everything around it.
 
 ```tsx
-import { MegaphoneIcon } from 'lucide-react'
+import { MegaphoneIcon } from "@vitnode/core/icons/megaphone";
 
 export const promoWidget = defineWidget({
   component: Promo,
@@ -134,7 +134,7 @@ export const promoWidget = defineWidget({
 })
 ```
 
-Any component that accepts a `className` works, so an icon from another set or your own inline SVG is fine too. Pick one that says what the widget **is** at a glance: a megaphone for a call to action, a "T" for text. Leave `icon` off and the widget gets the generic widget icon, which is fine but makes every such card look alike. Core's own widgets use `PanelTopIcon` (Hero), `MegaphoneIcon` (Call to action) and `TypeIcon` (Text).
+Any component that accepts a `className` works, so an icon from another set or your own inline SVG is fine too. Pick one that says what the widget **is** at a glance: a megaphone for a call to action, a "T" for text. Leave `icon` off and the widget gets the generic widget icon, which is fine but makes every such card look alike. Core's own widgets use `BrowserIcon` (Hero), `MegaphoneIcon` (Call to action) and `TextTIcon` (Text).
 
 The icon only shows up in the editor. Your widget's component on the public page never renders it.
 

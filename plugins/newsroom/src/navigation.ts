@@ -1,5 +1,6 @@
+import { ListIcon } from "@vitnode/core/icons/list";
+import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
 import { defineNavItem } from "@vitnode/core/lib/plugin";
-import { ListIcon, NewspaperIcon } from "lucide-react";
 
 export const homeNavItem = defineNavItem({
   description: "newsroom.nav.home_desc",

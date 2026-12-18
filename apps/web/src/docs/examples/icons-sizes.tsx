@@ -1,4 +1,4 @@
-import { BellIcon } from 'lucide-react'
+import { BellIcon } from '@vitnode/core/icons/bell'
 
 const SIZES = [
   {

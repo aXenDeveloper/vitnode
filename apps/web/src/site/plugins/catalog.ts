@@ -1,15 +1,13 @@
-import type { LucideIcon } from 'lucide-react'
+import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
 
-import {
-  FileText,
-  FolderTree,
-  LayoutDashboard,
-  MessageSquareText,
-  MessagesSquare,
-  Newspaper,
-  PenLine,
-  SquarePen,
-} from 'lucide-react'
+import { ChatTextIcon } from '@vitnode/core/icons/chat-text'
+import { ChatsIcon } from '@vitnode/core/icons/chats'
+import { FileTextIcon } from '@vitnode/core/icons/file-text'
+import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
+import { NotePencilIcon } from '@vitnode/core/icons/note-pencil'
+import { PencilLineIcon } from '@vitnode/core/icons/pencil-line'
+import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
+import { TreeStructureIcon } from '@vitnode/core/icons/tree-structure'
 
 import type { ScreenKey } from '@/site/marketing/screens'
 
@@ -21,13 +19,13 @@ import { PLUGIN_PAGES, PLUGIN_SLUGS } from './slugs'
 export type PluginViewKey = 'admin' | 'extra' | 'list' | 'page'
 
 export interface PluginView {
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   key: PluginViewKey
   screen: ScreenKey
 }
 
 export interface PluginEntry {
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   /** Where this plugin runs on vitnode.com itself. */
   live: string
   /** The key under `site.meta` and in `MARKETING_PAGES`. */
@@ -42,25 +40,25 @@ export const HOME_VIEW_COUNT = 3
 
 const PLUGIN_CATALOG = {
   blog: {
-    Icon: PenLine,
+    Icon: PencilLineIcon,
     live: '/blog',
     ...PLUGIN_PAGES.blog,
     views: [
-      { Icon: Newspaper, key: 'list', screen: 'blogIndex' },
-      { Icon: FileText, key: 'page', screen: 'blogPost' },
-      { Icon: LayoutDashboard, key: 'admin', screen: 'adminArticles' },
-      { Icon: SquarePen, key: 'extra', screen: 'contentEditor' },
+      { Icon: NewspaperIcon, key: 'list', screen: 'blogIndex' },
+      { Icon: FileTextIcon, key: 'page', screen: 'blogPost' },
+      { Icon: SquaresFourIcon, key: 'admin', screen: 'adminArticles' },
+      { Icon: NotePencilIcon, key: 'extra', screen: 'contentEditor' },
     ],
   },
   forum: {
-    Icon: MessagesSquare,
+    Icon: ChatsIcon,
     live: '/forum',
     ...PLUGIN_PAGES.forum,
     views: [
-      { Icon: MessagesSquare, key: 'list', screen: 'forumFeed' },
-      { Icon: MessageSquareText, key: 'page', screen: 'forumTopic' },
-      { Icon: LayoutDashboard, key: 'admin', screen: 'adminForums' },
-      { Icon: FolderTree, key: 'extra', screen: 'forumPage' },
+      { Icon: ChatsIcon, key: 'list', screen: 'forumFeed' },
+      { Icon: ChatTextIcon, key: 'page', screen: 'forumTopic' },
+      { Icon: SquaresFourIcon, key: 'admin', screen: 'adminForums' },
+      { Icon: TreeStructureIcon, key: 'extra', screen: 'forumPage' },
     ],
   },
 } satisfies Record<PluginSlug, Omit<PluginEntry, 'slug'>>

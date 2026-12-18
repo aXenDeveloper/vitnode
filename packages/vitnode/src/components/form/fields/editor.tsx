@@ -8,7 +8,6 @@ import {
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { stripHtml } from "@vitnode/api/lib/strip-html";
 import { cn } from "cn";
-import { MessageCircleIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -22,6 +21,7 @@ import {
 import { reusableEditorUploads } from "@/components/tiptap/uploads/reuse";
 import { Editor } from "@/components/ui/editor";
 import { FormControl, FormMessage, useFormField } from "@/components/ui/form";
+import { ChatCircleIcon } from "@/icons/chat-circle";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
@@ -343,7 +343,7 @@ const CollapsedEditor = ({
           }}
           type="button"
         >
-          <MessageCircleIcon
+          <ChatCircleIcon
             aria-hidden="true"
             className="text-muted-foreground mt-0.5 size-4 shrink-0"
           />

@@ -1,12 +1,4 @@
 import { useEditorState } from "@tiptap/react";
-import {
-  ChevronDown,
-  Heading1Icon,
-  Heading2Icon,
-  Heading3Icon,
-  Heading4Icon,
-  PilcrowIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -18,17 +10,23 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { ParagraphIcon } from "@/icons/paragraph";
+import { TextHFourIcon } from "@/icons/text-h-four";
+import { TextHOneIcon } from "@/icons/text-h-one";
+import { TextHThreeIcon } from "@/icons/text-h-three";
+import { TextHTwoIcon } from "@/icons/text-h-two";
 import { CtrlOrCommandCharacter } from "@/lib/ctrl-or-command-character";
 
 import { SUPPORTED_HEADINGS_LEVELS } from "../../extension";
 import { useToolbarEditor } from "../use-toolbar-editor";
 
 const ICONS = {
-  paragraph: <PilcrowIcon />,
-  heading_1: <Heading1Icon />,
-  heading_2: <Heading2Icon />,
-  heading_3: <Heading3Icon />,
-  heading_4: <Heading4Icon />,
+  paragraph: <ParagraphIcon />,
+  heading_1: <TextHOneIcon />,
+  heading_2: <TextHTwoIcon />,
+  heading_3: <TextHThreeIcon />,
+  heading_4: <TextHFourIcon />,
 };
 
 export const HeadingsAction = () => {
@@ -70,7 +68,7 @@ export const HeadingsAction = () => {
         {activeOption.icon}
         {activeOption.label}
 
-        <ChevronDown className="ml-auto" />
+        <CaretDownIcon className="ml-auto" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent className="min-w-56">

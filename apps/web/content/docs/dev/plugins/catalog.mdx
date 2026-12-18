@@ -1,7 +1,7 @@
 ---
 title: Catalog listing
-description: Give your plugin a title and a Lucide icon so AdminCP → System → Plugins lists it with the version that is actually installed.
-icon: Puzzle
+description: Give your plugin a title and a Phosphor icon so AdminCP → System → Plugins lists it with the version that is actually installed.
+icon: PuzzlePiece
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
@@ -46,14 +46,14 @@ The `name` is the plugin id. Keep it as the generator wrote it, because the id a
 
 ### Set the title and icon
 
-Plugins created with the generator already have `src/plugin-info.ts`, with the `puzzle` icon. Change the icon to any [Lucide icon](https://lucide.dev/icons) name, and the title if you like:
+Plugins created with the generator already have `src/plugin-info.ts`, with the `puzzle-piece` icon. Change the icon to any [Phosphor icon](https://phosphoricons.com/) name, and the title if you like:
 
 ```ts title="plugins/site-notes/src/plugin-info.ts"
 import type { PluginInfo } from '@vitnode/core/lib/plugin-manifest'
 
 export const pluginInfo: PluginInfo = {
   title: 'Site Notes',
-  icon: 'sticky-note', // [!code highlight]
+  icon: 'note', // [!code highlight]
 }
 ```
 
@@ -135,7 +135,7 @@ Restart your app, sign in to the AdminCP and open **System → Plugins**. Your p
 | Title       | `title` in `src/plugin-info.ts` | No       | The ID         |
 | Icon        | `icon` in `src/plugin-info.ts`  | No       | Puzzle icon    |
 
-The ID is the plugin id: `buildPlugin()` and `buildApiPlugin()` read it from `manifest.id`. Title and description are plain text, shown as written in every language. The icon is a Lucide icon name in kebab-case, such as `newspaper` or `messages-square`. `buildPlugin()` and `buildApiPlugin()` throw at startup for anything else, and an unknown name falls back to the puzzle icon. Because an icon is just a name, the API returns it too, so plugins registered only in the API show their own icon as well.
+The ID is the plugin id: `buildPlugin()` and `buildApiPlugin()` read it from `manifest.id`. Title and description are plain text, shown as written in every language. The icon is a Phosphor icon name in kebab-case, such as `newspaper` or `chats`. `buildPlugin()` and `buildApiPlugin()` throw at startup for anything else, and an unknown name falls back to the puzzle icon. Because an icon is just a name, the API returns it too, so plugins registered only in the API show their own icon as well.
 
 ## When the manifest is regenerated
 

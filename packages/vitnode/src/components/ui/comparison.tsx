@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import {
   animate,
   type AnimationPlaybackControls,
@@ -16,6 +15,8 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
+import { CaretLeftIcon } from "@/icons/caret-left";
+import { CaretRightIcon } from "@/icons/caret-right";
 
 import {
   bendFromVelocity,
@@ -489,14 +490,8 @@ function ComparisonHandle({
           {children ??
             (mode === "drag" && (
               <div className="bg-background text-foreground ring-foreground/10 ease-fluid flex size-10 items-center justify-center rounded-full shadow-md ring-1 transition-[scale,box-shadow] duration-150 group-hover/comparison:scale-104 group-data-dragging/comparison:scale-108 group-data-dragging/comparison:shadow-lg motion-reduce:transition-none">
-                <ChevronLeftIcon
-                  className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:-translate-x-px group-data-dragging/comparison:-translate-x-0.5 motion-reduce:transition-none"
-                  strokeWidth={2.5}
-                />
-                <ChevronRightIcon
-                  className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:translate-x-px group-data-dragging/comparison:translate-x-0.5 motion-reduce:transition-none"
-                  strokeWidth={2.5}
-                />
+                <CaretLeftIcon className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:-translate-x-px group-data-dragging/comparison:-translate-x-0.5 motion-reduce:transition-none" />
+                <CaretRightIcon className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:translate-x-px group-data-dragging/comparison:translate-x-0.5 motion-reduce:transition-none" />
               </div>
             ))}
         </m.div>

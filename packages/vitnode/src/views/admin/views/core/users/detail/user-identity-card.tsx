@@ -1,10 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import {
-  BadgeCheckIcon,
-  ExternalLinkIcon,
-  MailWarningIcon,
-  ShieldIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -17,6 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserCoverImage } from "@/components/user-cover-image";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
+import { SealCheckIcon } from "@/icons/seal-check";
+import { ShieldIcon } from "@/icons/shield";
 
 import type { UpdateAdminUser } from "./user-fields-content";
 import type {
@@ -162,12 +160,12 @@ export const UserIdentityCard = ({
             )}
             {user.emailVerified ? (
               <Badge variant="success">
-                <BadgeCheckIcon />
+                <SealCheckIcon />
                 {t("badges.verified")}
               </Badge>
             ) : (
               <Badge variant="warning">
-                <MailWarningIcon />
+                <EnvelopeSimpleIcon />
                 {t("badges.unverified")}
               </Badge>
             )}
@@ -202,7 +200,7 @@ export const UserIdentityCard = ({
                 render={<Link target="_blank" to={`/users/${user.nameCode}`} />}
                 variant="outline"
               >
-                {t("goToProfile")} <ExternalLinkIcon />
+                {t("goToProfile")} <ArrowSquareOutIcon />
               </Button>
             ) : null}
           </div>

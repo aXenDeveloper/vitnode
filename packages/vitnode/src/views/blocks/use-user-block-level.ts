@@ -1,15 +1,16 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
 import { useQuery } from "@tanstack/react-query";
-import { BanIcon, EyeOffIcon } from "lucide-react";
 
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { ProhibitIcon } from "@/icons/prohibit";
 import { useSessionQuery } from "@/tanstack/auth/session-query";
 
 import { userBlockIdsQueryOptions, userBlockLevelOf } from "./blocks-query";
 
 export const USER_BLOCK_LEVEL_ICON = {
-  block: BanIcon,
-  ignore: EyeOffIcon,
+  block: ProhibitIcon,
+  ignore: EyeSlashIcon,
 } as const;
 
 /**

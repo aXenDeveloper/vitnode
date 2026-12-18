@@ -1,5 +1,6 @@
 import { heroBlockSchema } from "@vitnode/api/blocks/built-in/hero";
-import { PanelTopIcon } from "lucide-react";
+
+import { BrowserIcon } from "@/icons/browser";
 
 import type { BlockComponentProps, BlockData } from "../types";
 
@@ -48,5 +49,5 @@ const Hero = ({ data }: BlockComponentProps<HeroData>) => {
 export const heroBlock = defineBlock({
   ...heroBlockSchema,
   component: Hero,
-  icon: PanelTopIcon,
+  icon: BrowserIcon,
 });

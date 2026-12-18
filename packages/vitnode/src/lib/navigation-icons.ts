@@ -1,63 +1,62 @@
 import type { SiteNavigationIconId } from "@vitnode/api/lib/site-navigation";
 
 import { isSiteNavigationIconId } from "@vitnode/api/lib/site-navigation-display";
-import {
-  BellIcon,
-  BookmarkIcon,
-  BookOpenIcon,
-  BriefcaseIcon,
-  CalendarIcon,
-  CameraIcon,
-  CircleHelpIcon,
-  CodeIcon,
-  CompassIcon,
-  CreditCardIcon,
-  FileTextIcon,
-  FlameIcon,
-  FolderIcon,
-  Gamepad2Icon,
-  GiftIcon,
-  GlobeIcon,
-  GraduationCapIcon,
-  HeartIcon,
-  HouseIcon,
-  ImageIcon,
-  InfoIcon,
-  LayoutGridIcon,
-  LifeBuoyIcon,
-  LightbulbIcon,
-  LinkIcon,
-  ListIcon,
-  MailIcon,
-  MapPinIcon,
-  MegaphoneIcon,
-  MessageCircleIcon,
-  MessagesSquareIcon,
-  MusicIcon,
-  NewspaperIcon,
-  PaletteIcon,
-  PuzzleIcon,
-  RocketIcon,
-  RssIcon,
-  SearchIcon,
-  SettingsIcon,
-  ShieldIcon,
-  ShoppingBagIcon,
-  SparklesIcon,
-  StarIcon,
-  StoreIcon,
-  TagIcon,
-  TrophyIcon,
-  UserIcon,
-  UsersIcon,
-  VideoIcon,
-  ZapIcon,
-} from "lucide-react";
+
+import { BellIcon } from "@/icons/bell";
+import { BookOpenIcon } from "@/icons/book-open";
+import { BookmarkIcon } from "@/icons/bookmark";
+import { BriefcaseIcon } from "@/icons/briefcase";
+import { CalendarIcon } from "@/icons/calendar";
+import { CameraIcon } from "@/icons/camera";
+import { ChatCircleIcon } from "@/icons/chat-circle";
+import { ChatsIcon } from "@/icons/chats";
+import { CodeIcon } from "@/icons/code";
+import { CompassIcon } from "@/icons/compass";
+import { CreditCardIcon } from "@/icons/credit-card";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { FileTextIcon } from "@/icons/file-text";
+import { FlameIcon } from "@/icons/flame";
+import { FolderIcon } from "@/icons/folder";
+import { GameControllerIcon } from "@/icons/game-controller";
+import { GearSixIcon } from "@/icons/gear-six";
+import { GiftIcon } from "@/icons/gift";
+import { GlobeIcon } from "@/icons/globe";
+import { GraduationCapIcon } from "@/icons/graduation-cap";
+import { HeartIcon } from "@/icons/heart";
+import { HouseIcon } from "@/icons/house";
+import { ImageIcon } from "@/icons/image";
+import { InfoIcon } from "@/icons/info";
+import { LifebuoyIcon } from "@/icons/lifebuoy";
+import { LightbulbIcon } from "@/icons/lightbulb";
+import { LightningIcon } from "@/icons/lightning";
+import { LinkIcon } from "@/icons/link";
+import { ListIcon } from "@/icons/list";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { MapPinIcon } from "@/icons/map-pin";
+import { MegaphoneIcon } from "@/icons/megaphone";
+import { MusicNotesIcon } from "@/icons/music-notes";
+import { NewspaperIcon } from "@/icons/newspaper";
+import { PaletteIcon } from "@/icons/palette";
+import { PuzzlePieceIcon } from "@/icons/puzzle-piece";
+import { QuestionIcon } from "@/icons/question";
+import { RocketIcon } from "@/icons/rocket";
+import { RssIcon } from "@/icons/rss";
+import { ShieldIcon } from "@/icons/shield";
+import { ShoppingBagIcon } from "@/icons/shopping-bag";
+import { SparkleIcon } from "@/icons/sparkle";
+import { SquaresFourIcon } from "@/icons/squares-four";
+import { StarIcon } from "@/icons/star";
+import { StorefrontIcon } from "@/icons/storefront";
+import { TagIcon } from "@/icons/tag";
+import { TrophyIcon } from "@/icons/trophy";
+import { UserIcon } from "@/icons/user";
+import { UsersIcon } from "@/icons/users";
+import { VideoIcon } from "@/icons/video";
 
 import type { NavigationIcon } from "./navigation";
 
 /**
- * The Lucide component of every catalog icon id a saved menu can reference
+ * The Phosphor component of every catalog icon id a saved menu can reference
  * (`SITE_NAVIGATION_ICON_IDS` in `@vitnode/api/lib/site-navigation`). Named
  * imports, so the bundle carries these icons and no others. Universal.
  */
@@ -70,14 +69,14 @@ export const NAVIGATION_ICONS: Readonly<
   briefcase: BriefcaseIcon,
   calendar: CalendarIcon,
   camera: CameraIcon,
-  "circle-help": CircleHelpIcon,
+  "circle-help": QuestionIcon,
   code: CodeIcon,
   compass: CompassIcon,
   "credit-card": CreditCardIcon,
   "file-text": FileTextIcon,
   flame: FlameIcon,
   folder: FolderIcon,
-  gamepad: Gamepad2Icon,
+  gamepad: GameControllerIcon,
   gift: GiftIcon,
   globe: GlobeIcon,
   "graduation-cap": GraduationCapIcon,
@@ -85,35 +84,35 @@ export const NAVIGATION_ICONS: Readonly<
   home: HouseIcon,
   image: ImageIcon,
   info: InfoIcon,
-  "layout-grid": LayoutGridIcon,
-  "life-buoy": LifeBuoyIcon,
+  "layout-grid": SquaresFourIcon,
+  "life-buoy": LifebuoyIcon,
   lightbulb: LightbulbIcon,
   link: LinkIcon,
   list: ListIcon,
-  mail: MailIcon,
+  mail: EnvelopeIcon,
   "map-pin": MapPinIcon,
   megaphone: MegaphoneIcon,
-  "message-circle": MessageCircleIcon,
-  "messages-square": MessagesSquareIcon,
-  music: MusicIcon,
+  "message-circle": ChatCircleIcon,
+  "messages-square": ChatsIcon,
+  music: MusicNotesIcon,
   newspaper: NewspaperIcon,
   palette: PaletteIcon,
-  puzzle: PuzzleIcon,
+  puzzle: PuzzlePieceIcon,
   rocket: RocketIcon,
   rss: RssIcon,
-  search: SearchIcon,
-  settings: SettingsIcon,
+  search: MagnifyingGlassIcon,
+  settings: GearSixIcon,
   shield: ShieldIcon,
   "shopping-bag": ShoppingBagIcon,
-  sparkles: SparklesIcon,
+  sparkles: SparkleIcon,
   star: StarIcon,
-  store: StoreIcon,
+  store: StorefrontIcon,
   tag: TagIcon,
   trophy: TrophyIcon,
   user: UserIcon,
   users: UsersIcon,
   video: VideoIcon,
-  zap: ZapIcon,
+  zap: LightningIcon,
 };
 
 /** The component of a catalog id; `undefined` (no icon) for a missing or unknown one. */

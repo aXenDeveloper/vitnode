@@ -9,7 +9,6 @@ import {
   WORD_FILTER_LIMITS,
 } from "@vitnode/api/lib/moderation/spam/const";
 import { cn } from "cn";
-import { FileUpIcon, TriangleAlertIcon, UploadIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -29,6 +28,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { FileArrowUpIcon } from "@/icons/file-arrow-up";
+import { UploadIcon } from "@/icons/upload";
+import { WarningIcon } from "@/icons/warning";
 
 import type { AdminWordFilter, AdminWordFilterInput } from "./word-filter-api";
 import type { WordFilterImportStatus } from "./word-filter-io";
@@ -186,7 +188,7 @@ export const WordFilterImport = ({
               size="sm"
               variant="outline"
             >
-              <FileUpIcon aria-hidden="true" />
+              <FileArrowUpIcon aria-hidden="true" />
               {t("import.choose_file")}
             </Button>
             <input
@@ -354,7 +356,7 @@ export const WordFilterImport = ({
           )}
           {overLimit ? (
             <Alert variant="warning">
-              <TriangleAlertIcon aria-hidden="true" />
+              <WarningIcon aria-hidden="true" />
               <AlertDescription>
                 {t("limit", { max: WORD_FILTER_LIMITS.maxFilters })}
               </AlertDescription>

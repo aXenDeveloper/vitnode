@@ -1,5 +1,4 @@
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
-import { GaugeIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -22,6 +21,10 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { GaugeIcon } from "@/icons/gauge";
+import { PencilIcon } from "@/icons/pencil";
+import { PlusIcon } from "@/icons/plus";
+import { TrashIcon } from "@/icons/trash";
 import { SuspensionDuration } from "@/views/moderation/warnings/warning-format";
 
 import type { WarningThresholdFormProps } from "./warning-threshold-form";
@@ -156,7 +159,7 @@ export const WarningThresholdsContent = ({
                         size="icon"
                         variant="destructive"
                       >
-                        <Trash2Icon aria-hidden="true" />
+                        <TrashIcon aria-hidden="true" />
                       </Button>
                     </TooltipWithContent>
                   </div>
@@ -210,7 +213,7 @@ export const WarningThresholdsContent = ({
 
       <ConfirmActionAlertDialog
         description={t("delete.desc")}
-        icon={<Trash2Icon />}
+        icon={<TrashIcon />}
         onOpenChange={open => {
           if (!open) setDeleting(null);
         }}
@@ -231,7 +234,7 @@ export const WarningThresholdsContent = ({
         submitVariant="destructive"
         textSubmit={
           <>
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" />
             {t("delete.button")}
           </>
         }

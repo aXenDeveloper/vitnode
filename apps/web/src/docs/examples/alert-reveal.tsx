@@ -5,7 +5,8 @@ import {
 } from '@vitnode/core/components/ui/alert'
 import { AlertReveal } from '@vitnode/core/components/ui/alert-reveal'
 import { Button } from '@vitnode/core/components/ui/button'
-import { KeyRoundIcon, RotateCcwIcon } from 'lucide-react'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { KeyIcon } from '@vitnode/core/icons/key'
 import React from 'react'
 
 export default function AlertRevealExample() {
@@ -24,7 +25,7 @@ export default function AlertRevealExample() {
 
       <div className="flex flex-wrap justify-center gap-2">
         <Button onClick={() => setAttempts((current) => current + 1)} size="sm">
-          <KeyRoundIcon aria-hidden="true" />
+          <KeyIcon aria-hidden="true" />
           Try a wrong code
         </Button>
         <Button
@@ -33,7 +34,7 @@ export default function AlertRevealExample() {
           size="sm"
           variant="outline"
         >
-          <RotateCcwIcon aria-hidden="true" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
           Clear
         </Button>
       </div>

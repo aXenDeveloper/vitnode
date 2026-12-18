@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { WarningCircleIcon } from "@/icons/warning-circle";
 
 import type { SSOProvider } from "../providers";
 
@@ -67,7 +68,7 @@ export const SsoNotice = ({
         <div className="flex flex-col items-center gap-3" role="alert">
           <AuthCardHeading
             description={description}
-            icon={CircleAlertIcon}
+            icon={WarningCircleIcon}
             title={title}
           />
         </div>

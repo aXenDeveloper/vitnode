@@ -4,14 +4,6 @@ import type {
 } from "@vitnode/api/lib/user-personal-information";
 
 import { fullNameOf } from "@vitnode/api/lib/user-personal-information";
-import {
-  EyeIcon,
-  EyeOffIcon,
-  GlobeIcon,
-  PhoneIcon,
-  QuoteIcon,
-  UserRoundIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { ProfileRole } from "@/views/profile/profile-query";
@@ -23,6 +15,12 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
+import { EyeIcon } from "@/icons/eye";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { GlobeIcon } from "@/icons/globe";
+import { PhoneIcon } from "@/icons/phone";
+import { QuotesIcon } from "@/icons/quotes";
+import { UserIcon } from "@/icons/user";
 
 import { settingsSectionId } from "../settings-group";
 import { OverviewFact } from "./overview-fact";
@@ -58,7 +56,7 @@ export const ProfileSummary = ({
         <FramePanel render={<ul />}>
           {fields.firstName || fields.lastName ? (
             <OverviewFact
-              icon={UserRoundIcon}
+              icon={UserIcon}
               label={t("name")}
               value={fullNameOf({
                 firstName: fields.firstName ? user.firstName : null,
@@ -68,7 +66,7 @@ export const ProfileSummary = ({
           ) : null}
           {fields.headline ? (
             <OverviewFact
-              icon={QuoteIcon}
+              icon={QuotesIcon}
               label={t("headline")}
               value={user.headline}
             />
@@ -94,7 +92,7 @@ export const ProfileSummary = ({
           />
           {fields.showRealName ? (
             <OverviewFact
-              icon={user.showRealName ? EyeIcon : EyeOffIcon}
+              icon={user.showRealName ? EyeIcon : EyeSlashIcon}
               label={t("realName")}
               value={
                 user.showRealName ? t("realNameShown") : t("realNameHidden")

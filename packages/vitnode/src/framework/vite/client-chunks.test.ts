@@ -3,17 +3,21 @@ import { expect, it } from "vitest";
 
 import { createSharedIcons, vitNodeClientChunks } from "./client-chunks";
 
-it("keeps lazy controls and picker icons out of the static entry, even through a barrel", async () => {
+const installed = "/node_modules/@vitnode/core/dist/src/icons/";
+const workspace = "/repo/packages/vitnode/dist/src/icons/";
+
+it("keeps lazy controls and picker groups out of the static entry, even when they reuse a shell icon", async () => {
   const sources = new Map([
     [
       "/editor.js",
-      `import { Music } from "/node_modules/lucide-react/index.js";
+      `import { groups } from "${installed}_index.js";
+      import { terms } from "${installed}_terms.js";
       import { form } from "/node_modules/@base-ui/react/internals/form.js";
-      console.log(Music, form);`,
+      console.log(groups[0](), terms, form);`,
     ],
     [
       "/index.js",
-      `import { Busy } from "/node_modules/lucide-react/index.js";
+      `import { SpinnerGapIcon as Busy } from "${installed}spinner-gap.js";
       import { button } from "/node_modules/@base-ui/react/button/index.js";
       console.log(button, Busy, () => import("/editor.js"));`,
     ],
@@ -25,12 +29,20 @@ it("keeps lazy controls and picker icons out of the static entry, even through a
       "/node_modules/@base-ui/react/internals/form.js",
       'export const form = "form";',
     ],
-    ["/node_modules/lucide-react/icons/loader.js", 'export default "loader";'],
-    ["/node_modules/lucide-react/icons/music.js", 'export default "music";'],
     [
-      "/node_modules/lucide-react/index.js",
-      `export { default as Busy } from "/node_modules/lucide-react/icons/loader.js";
-      export { default as Music } from "/node_modules/lucide-react/icons/music.js";`,
+      installed + "_group-0.js",
+      `export { data as i0 } from "${installed}spinner-gap.js";
+      export { data as i1 } from "${installed}music-notes.js";`,
+    ],
+    [
+      installed + "_index.js",
+      `export const groups = [() => import("${installed}_group-0.js")];`,
+    ],
+    [installed + "_terms.js", 'export const terms = ["music", "spinner"];'],
+    [installed + "music-notes.js", 'export const data = "music";'],
+    [
+      installed + "spinner-gap.js",
+      'export const data = "spinner"; export const SpinnerGapIcon = () => data;',
     ],
   ]);
   const output = await build({
@@ -61,10 +73,13 @@ it("keeps lazy controls and picker icons out of the static entry, even through a
   const modules = chunks
     .filter(chunk => seen.has(chunk.fileName))
     .flatMap(chunk => chunk.moduleIds);
-  expect(modules).toContain("/node_modules/lucide-react/icons/loader.js");
+  expect(modules).toContain(installed + "spinner-gap.js");
   expect(modules).toContain("/node_modules/@base-ui/react/button/index.js");
   for (const path of [
-    "/node_modules/lucide-react/icons/music.js",
+    installed + "music-notes.js",
+    installed + "_index.js",
+    installed + "_terms.js",
+    installed + "_group-0.js",
     "/node_modules/@base-ui/react/internals/form.js",
   ]) {
     expect(chunks.some(chunk => chunk.moduleIds.includes(path))).toBe(true);
@@ -72,21 +87,28 @@ it("keeps lazy controls and picker icons out of the static entry, even through a
   }
 });
 
-it("groups aliases from distinct consumers and keeps picker-only icons lazy", () => {
+it("counts distinct consumers across public, source and compiled imports", () => {
   const icons = createSharedIcons();
-  const file = "/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs";
-  const code = 'import { ArrowUpIcon as Up, ArrowUp } from "lucide-react";';
+  const file = installed + "arrow-up.js";
+  const code =
+    'import { ArrowUpIcon as Up } from "@vitnode/core/icons/arrow-up";';
   icons.add(code, "a");
   icons.add(code, "a");
-  icons.add("import { ArrowUp } from 'lucide-react'", "b");
-  icons.add("import type { ArrowUp } from 'lucide-react'", "types");
+  icons.add("import { ArrowUpIcon } from '@/icons/arrow-up'", "b");
+  icons.add("import type { ArrowUpIcon } from '@/icons/arrow-up'", "types");
+  icons.add(
+    "import {type ArrowUpIcon} from '@/icons/arrow-up'",
+    "inline-types",
+  );
   expect(icons.test(file)).toBe(false);
 
-  icons.add('import {\n  ArrowUpIcon, XIcon\n} from "lucide-react"', "c");
+  icons.add('import{ArrowUpIcon as i}from"../../icons/arrow-up.js"', "c");
   expect(icons.test(file)).toBe(true);
   expect(icons.test(file.replaceAll("/", "\\"))).toBe(true);
+  expect(icons.test(workspace + "arrow-up.js")).toBe(true);
+  expect(icons.test("/repo/packages/vitnode/src/icons/arrow-up.ts")).toBe(true);
   expect(icons.test(file.replace("arrow-up", "x"))).toBe(false);
-  expect(icons.test(file.replace("lucide-react", "another-package"))).toBe(
+  expect(icons.test(file.replace("@vitnode/core", "another-package"))).toBe(
     false,
   );
   expect(createSharedIcons().test(file)).toBe(false);
@@ -95,57 +117,39 @@ it("groups aliases from distinct consumers and keeps picker-only icons lazy", ()
 it("groups the public menu's icons without promoting other single imports", () => {
   const icons = createSharedIcons();
   icons.add(
-    'import { GiftIcon } from "lucide-react"',
+    'import { GiftIcon } from "../icons/gift.js"',
     "/core/lib/navigation-icons.js",
   );
-  icons.add('import { Gamepad2Icon } from "lucide-react"', "/plugin/game.js");
-  const dir = "/lucide-react/dist/esm/icons/";
-  expect(icons.test(dir + "gift.mjs")).toBe(true);
-  expect(icons.test(dir + "gamepad-2.mjs")).toBe(false);
+  icons.add(
+    'import { GameControllerIcon } from "@vitnode/core/icons/game-controller"',
+    "/plugin/game.js",
+  );
+  expect(icons.test(workspace + "gift.js")).toBe(true);
+  expect(icons.test(workspace + "game-controller.js")).toBe(false);
 });
 
 it("keeps icons used mostly by admin and editor tools out of the public group", () => {
   const icons = createSharedIcons();
-  const code = 'import { PencilIcon } from "lucide-react"';
+  const code = 'import { PencilIcon } from "@vitnode/core/icons/pencil"';
   icons.add(code, "/views/admin/edit.js");
   icons.add(code, "C:\\plugin\\admin\\menu.js");
   icons.add(code, "/editor/toolbar.js");
   icons.add(code, "/profile.js");
-  expect(icons.test("/lucide-react/dist/esm/icons/pencil.mjs")).toBe(false);
+  expect(icons.test(installed + "pencil.js")).toBe(false);
 });
 
-it("groups the shell's single-use icons without dragging in admin menus", () => {
+it("groups the shell's single-use icons without dragging in admin menus or picker metadata", () => {
   const icons = createSharedIcons();
   icons.add(
-    'import { MenuIcon } from "lucide-react"',
-    "/layout/mobile-nav-bar.js",
+    `import { ListIcon as Menu } from "@/icons/list";
+     import { groups } from "@/icons/_index";
+     import { terms } from "@/icons/_terms";
+     import { i0 } from "@/icons/_group-0";`,
+    "/layout/mobile-nav-bar.tsx",
   );
-  icons.add(
-    'import { SunIcon } from "lucide-react"',
-    "/admin/theme-options.js",
-  );
-  const dir = "/lucide-react/dist/esm/icons/";
-  expect(icons.test(dir + "menu.mjs")).toBe(true);
-  expect(icons.test(dir + "sun.mjs")).toBe(false);
-});
-
-it("groups renamed shell icons without pulling other barrel exports into the entry", () => {
-  const icons = createSharedIcons();
-  const dir = "/lucide-react/dist/esm/";
-  icons.add(
-    'import { Loader2Icon as Busy } from "lucide-react"',
-    "/ui/sonner.js",
-  );
-  icons.add(
-    `export { default as Loader2Icon, default as LoaderCircle } from './icons/loader-circle.mjs';
-     export { default as MusicIcon } from './icons/eighth-notes.mjs';`,
-    dir + "lucide-react.mjs",
-  );
-  expect(icons.test(dir + "icons/loader-circle.mjs")).toBe(true);
-  expect(icons.test(dir + "icons/eighth-notes.mjs")).toBe(false);
-  icons.add(
-    'import { MusicIcon } from "lucide-react"',
-    "/lib/navigation-icons.js",
-  );
-  expect(icons.test(dir + "icons/eighth-notes.mjs")).toBe(true);
+  icons.add('import { SunIcon } from "@/icons/sun"', "/admin/theme-options.js");
+  expect(icons.test(installed + "list.js")).toBe(true);
+  for (const file of ["sun", "_index", "_terms", "_group-0"]) {
+    expect(icons.test(installed + file + ".js")).toBe(false);
+  }
 });

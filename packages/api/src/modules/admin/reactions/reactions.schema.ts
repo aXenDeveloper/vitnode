@@ -39,7 +39,7 @@ export const reactionBody = z.object({
   code: z.string().min(1).max(32).regex(REACTION_CODE_PATTERN),
   enabled: z.boolean(),
   fileId: z.number().int().positive().nullable(),
-  /** `emoji:<emoji>` or `icon:<lucide-name>`, for those kinds. */
+  /** `emoji:<emoji>` or `icon:<phosphor-name>`, for those kinds. */
   icon: z.string().max(100).nullable(),
   kind: z.enum(REACTION_KINDS),
   points: z

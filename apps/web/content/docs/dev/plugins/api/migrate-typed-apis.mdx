@@ -1,7 +1,7 @@
 ---
 title: Migrate to typed APIs
 description: Move a VitNode plugin from the removed string-based APIs to typed builders, permission references, schema-defined tasks and events and typed cache entries.
-icon: ArrowRightLeft
+icon: ArrowsLeftRight
 ---
 
 VitNode's plugin APIs now take definitions instead of strings. A queue task, an event, a cache entry and a staff permission are each declared once with a schema or a manifest, and every call site imports that declaration. The string forms are removed, so a plugin written against them stops compiling. This guide maps each removed API to its replacement, in the order that keeps the plugin building, and says what happens to data that already exists.

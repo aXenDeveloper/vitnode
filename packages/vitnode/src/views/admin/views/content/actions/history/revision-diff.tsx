@@ -10,7 +10,6 @@ import {
 } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { cn } from "cn";
-import { ArrowRightIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -18,6 +17,7 @@ import type { ContentFormSpec } from "@/content/admin/spec";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
+import { ArrowRightIcon } from "@/icons/arrow-right";
 
 const TEXTAREA_PREVIEW_LINES = 8;
 

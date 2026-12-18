@@ -5,7 +5,7 @@ import {
 } from '@vitnode/core/components/ui/button-group'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
 import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
-import { EyeIcon } from 'lucide-react'
+import { EyeIcon } from '@vitnode/core/icons/eye'
 import React from 'react'
 
 import type { ImplementationPromptInput } from './prompt'

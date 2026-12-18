@@ -1,22 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "cn";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  ChevronRightIcon,
-  CornerDownRightIcon,
-  CornerLeftUpIcon,
-  FolderIcon,
-  GlobeIcon,
-  GripVerticalIcon,
-  LockIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  PlusIcon,
-  ShieldCheckIcon,
-  Trash2Icon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { NewTabIndicator } from "@/components/new-tab-indicator";
@@ -33,6 +17,20 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ArrowBendDownRightIcon } from "@/icons/arrow-bend-down-right";
+import { ArrowBendLeftUpIcon } from "@/icons/arrow-bend-left-up";
+import { ArrowDownIcon } from "@/icons/arrow-down";
+import { ArrowUpIcon } from "@/icons/arrow-up";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
+import { DotsThreeIcon } from "@/icons/dots-three";
+import { FolderIcon } from "@/icons/folder";
+import { GlobeIcon } from "@/icons/globe";
+import { LockIcon } from "@/icons/lock";
+import { PencilIcon } from "@/icons/pencil";
+import { PlusIcon } from "@/icons/plus";
+import { ShieldCheckIcon } from "@/icons/shield-check";
+import { TrashIcon } from "@/icons/trash";
 
 import type { AdminContentContainer } from "./container-request";
 
@@ -118,7 +116,7 @@ const ContainerRowMenu = (props: ContainerRowMenuProps) => {
           />
         }
       >
-        <MoreHorizontalIcon />
+        <DotsThreeIcon />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56">
@@ -245,14 +243,14 @@ const ContainerRowMenuItems = ({
                 actions.onMoveToRoot(id);
               }}
             >
-              <CornerLeftUpIcon />
+              <ArrowBendLeftUpIcon />
               {t("moveToTop")}
             </DropdownMenuItem>
           ) : null}
           {moves.parents.length > 0 ? (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <CornerDownRightIcon />
+                <ArrowBendDownRightIcon />
                 {t("moveInside")}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
@@ -284,7 +282,7 @@ const ContainerRowMenuItems = ({
             }}
             variant="destructive"
           >
-            <Trash2Icon />
+            <TrashIcon />
             {t("delete")}
           </DropdownMenuItem>
         </>
@@ -325,7 +323,7 @@ const ContainerRowExpander = ({
       type="button"
       variant="ghost"
     >
-      <ChevronRightIcon
+      <CaretRightIcon
         className={cn(
           "transition-transform duration-150 motion-reduce:transition-none",
           !isCollapsed && "rotate-90",
@@ -447,7 +445,7 @@ export const SortableContainerRow = ({
             {...attributes}
             {...listeners}
           >
-            <GripVerticalIcon />
+            <DotsSixVerticalIcon />
           </Button>
         ) : null}
 
@@ -530,7 +528,7 @@ export const ContainerDragChip = ({
         aria-hidden
         className="text-muted-foreground flex size-8 shrink-0 items-center justify-center pointer-coarse:size-10"
       >
-        <GripVerticalIcon className="size-4" />
+        <DotsSixVerticalIcon className="size-4" />
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2.5 px-1.5">
         <ContainerGlyph

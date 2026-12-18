@@ -2,13 +2,13 @@ import type { ContentId } from "@vitnode/api/content/ids";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { deepMerge } from "@vitnode/api/lib/i18n/deep-merge";
-import { Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { IntlProvider, useMessages, useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { TrashIcon } from "@/icons/trash";
 import { IntlProvider as CoreIntlProvider } from "@/lib/i18n/provider";
 
 import type { ContentCommentNode } from "./thread";
@@ -179,7 +179,7 @@ const RootDialogs = ({
     <>
       <ConfirmActionAlertDialog
         description={t("delete.desc")}
-        icon={<Trash2Icon />}
+        icon={<TrashIcon />}
         onOpenChange={open => {
           if (!open) onDeleteClosed();
         }}
@@ -200,7 +200,7 @@ const RootDialogs = ({
         open={deleting !== null}
         textSubmit={
           <>
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" />
             {t("delete.confirm")}
           </>
         }

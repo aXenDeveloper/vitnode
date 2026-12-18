@@ -1,8 +1,9 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
-import { XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { XIcon } from "@/icons/x";
 
 import { Button } from "./button";
 import { DialogStackContext, useDialogStack } from "./dialog-stack";

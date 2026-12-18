@@ -1,8 +1,11 @@
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { ChatIcon } from '@vitnode/core/icons/chat'
+import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
+import { EyeIcon } from '@vitnode/core/icons/eye'
+import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
 import { cn } from 'cn'
-import { CheckCircle2, Eye, MessageSquare, SearchCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -74,7 +77,7 @@ export const ForumDuplicateDemo = () => {
                   }}
                   type="button"
                 >
-                  <SearchCheck aria-hidden className="size-3.5" />
+                  <MagnifyingGlassIcon aria-hidden className="size-3.5" />
                   {preset}
                 </button>
               )
@@ -88,7 +91,7 @@ export const ForumDuplicateDemo = () => {
             )}
             href="/forum"
           >
-            <Eye aria-hidden />
+            <EyeIcon aria-hidden />
             {t('visit')}
           </Link>
         </div>
@@ -99,7 +102,7 @@ export const ForumDuplicateDemo = () => {
               {t('field')}
             </label>
             <div className="relative flex items-center">
-              <SearchCheck
+              <MagnifyingGlassIcon
                 aria-hidden
                 className="text-muted-foreground pointer-events-none absolute start-3.5 size-4"
               />
@@ -124,7 +127,7 @@ export const ForumDuplicateDemo = () => {
                     {t('found_title')}
                   </span>
                   <Badge variant="success">
-                    <CheckCircle2 aria-hidden className="size-3" />
+                    <CheckCircleIcon aria-hidden className="size-3" />
                     {t('found')}
                   </Badge>
                 </div>
@@ -146,7 +149,7 @@ export const ForumDuplicateDemo = () => {
                           {t('points', { count: topic.points })}
                         </span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
-                          <MessageSquare aria-hidden className="size-3" />
+                          <ChatIcon aria-hidden className="size-3" />
                           {topic.replies}
                         </span>
                       </div>

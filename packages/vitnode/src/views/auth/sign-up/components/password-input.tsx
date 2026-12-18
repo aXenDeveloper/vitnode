@@ -1,4 +1,3 @@
-import { CheckIcon, LockIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -19,6 +18,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { CheckIcon } from "@/icons/check";
+import { LockIcon } from "@/icons/lock";
+import { XIcon } from "@/icons/x";
 
 export const PasswordInput = ({
   label,

@@ -55,55 +55,53 @@ Components never hardcode a color, size or curve. They read shared tokens from
 your app's `src/styles.css`, and each foundation has its own page full of live
 examples.
 
-import {
-  Accessibility,
-  Layers,
-  Palette,
-  Ruler,
-  Shapes,
-  Type,
-  Waves,
-} from 'lucide-react'
+import { PersonArmsSpreadIcon } from '@vitnode/core/icons/person-arms-spread'
+import { StackIcon } from '@vitnode/core/icons/stack'
+import { PaletteIcon } from '@vitnode/core/icons/palette'
+import { RulerIcon } from '@vitnode/core/icons/ruler'
+import { ShapesIcon } from '@vitnode/core/icons/shapes'
+import { TextTIcon } from '@vitnode/core/icons/text-t'
+import { WavesIcon } from '@vitnode/core/icons/waves'
 
 <Cards>
   <Card
-    icon={<Palette />}
+    icon={<PaletteIcon />}
     title="Colors"
     href="/docs/ui/colors"
     description="Semantic OKLCH tokens for surfaces, brand, status and charts."
   />
   <Card
-    icon={<Type />}
+    icon={<TextTIcon />}
     title="Typography"
     href="/docs/ui/typography"
     description="System font, type scale with built-in tracking, hierarchy."
   />
   <Card
-    icon={<Waves />}
+    icon={<WavesIcon />}
     title="Motion"
     href="/docs/ui/motion"
     description="Press feedback, interruptible transitions, springs, reduced motion."
   />
   <Card
-    icon={<Ruler />}
+    icon={<RulerIcon />}
     title="Spacing & Layout"
     href="/docs/ui/spacing"
     description="Spacing scale, gap rules, breakpoints and line length."
   />
   <Card
-    icon={<Layers />}
+    icon={<StackIcon />}
     title="Radius & Elevation"
     href="/docs/ui/elevation"
     description="One radius variable, concentric corners and soft shadows."
   />
   <Card
-    icon={<Shapes />}
+    icon={<ShapesIcon />}
     title="Icons"
     href="/docs/ui/icons"
-    description="Lucide sizes, icons in buttons, labels and brand logos."
+    description="Size and color Phosphor Duotone icons and label icon-only buttons."
   />
   <Card
-    icon={<Accessibility />}
+    icon={<PersonArmsSpreadIcon />}
     title="Accessibility"
     href="/docs/ui/accessibility"
     description="Focus rings, touch targets, contrast and announcements."

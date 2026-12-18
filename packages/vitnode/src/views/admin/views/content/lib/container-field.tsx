@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { RotateCwIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
@@ -13,6 +12,7 @@ import {
   contentFrontendRegistry,
   hasContentFrontendRegistry,
 } from "@/content/admin/registry";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
 import { isAdminRequestError } from "@/views/admin/admin-request";
 import { contentContainerListQuery } from "@/views/admin/views/containers/container-query";
 import { contentContainerApiTarget } from "@/views/admin/views/containers/container-request";
@@ -70,7 +70,7 @@ const ContainerFieldProblem = ({
             type="button"
             variant="outline"
           >
-            <RotateCwIcon />
+            <ArrowClockwiseIcon />
             {t("retry")}
           </Button>
         ) : null}

@@ -1,11 +1,11 @@
 import { cn } from "cn";
-import { EyeIcon } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import type { ColumnDef } from "@/components/table/data-table-content";
 
 import { ContentDataTable } from "@/components/table/content";
 import { Button } from "@/components/ui/button";
+import { EyeIcon } from "@/icons/eye";
 import { ADMIN_LEGAL_VERSION_STATUSES } from "@/tanstack/admin/legal/route-search";
 import { formatLegalDay } from "@/views/legal/format";
 import { LegalStatusBadge } from "@/views/legal/legal-status-badge";

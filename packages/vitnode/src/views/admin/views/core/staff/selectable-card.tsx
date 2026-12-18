@@ -1,6 +1,7 @@
 import { cn } from "cn";
-import { CheckIcon } from "lucide-react";
 import React from "react";
+
+import { CheckIcon } from "@/icons/check";
 
 interface SelectableCardProps {
   description: React.ReactNode;

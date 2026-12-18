@@ -4,12 +4,6 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { USER_BLOCK_LEVELS } from "@vitnode/api/lib/user-blocks/const";
 import { cn } from "cn";
-import {
-  ChevronDownIcon,
-  RotateCwIcon,
-  UserRoundCheckIcon,
-  UserRoundXIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -31,6 +25,10 @@ import {
 } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-profile-href";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { UserCheckIcon } from "@/icons/user-check";
+import { UserMinusIcon } from "@/icons/user-minus";
 
 import {
   SETTINGS_ROW,
@@ -152,7 +150,7 @@ const BlockedMemberRow = ({ entry }: { entry: BlockedMember }) => {
         size="sm"
         variant="outline"
       >
-        <UserRoundCheckIcon aria-hidden="true" />
+        <UserCheckIcon aria-hidden="true" />
         {t("remove")}
       </Button>
     </SettingsRow>
@@ -174,7 +172,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UserRoundXIcon aria-hidden="true" />
+            <UserMinusIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -185,7 +183,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tErrors("try_again")}
           </Button>
         </EmptyContent>
@@ -204,7 +202,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
             size="sm"
             variant="outline"
           >
-            <ChevronDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" />
             {t("load_more")}
           </Button>
         ) : undefined

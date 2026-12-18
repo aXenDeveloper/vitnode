@@ -1,12 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  CircleCheckIcon,
-  CircleDashedIcon,
-  RefreshCwIcon,
-  ScaleIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
@@ -15,6 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { CircleDashedIcon } from "@/icons/circle-dashed";
+import { ScalesIcon } from "@/icons/scales";
+import { WarningIcon } from "@/icons/warning";
 import { formatLegalDay, languageName } from "@/views/legal/format";
 
 import { DetailFrame } from "./user-profile-cards";
@@ -39,9 +37,9 @@ const isVisible = (row: TermsRow | undefined): row is VisibleRow =>
   row.state !== "covered";
 
 const STATE_ICON = {
-  accepted: { className: FEEDBACK_TONE_TEXT.success, icon: CircleCheckIcon },
+  accepted: { className: FEEDBACK_TONE_TEXT.success, icon: CheckCircleIcon },
   not_accepted: { className: "text-muted-foreground", icon: CircleDashedIcon },
-  required: { className: FEEDBACK_TONE_TEXT.warning, icon: TriangleAlertIcon },
+  required: { className: FEEDBACK_TONE_TEXT.warning, icon: WarningIcon },
 } as const;
 
 const STATUS_VARIANT = {
@@ -68,7 +66,7 @@ const Standing = ({ standing }: { standing: MemberTerms["standing"] }) => {
   if (standing.status === "required") {
     return (
       <Badge variant="warning">
-        <TriangleAlertIcon aria-hidden="true" />
+        <WarningIcon aria-hidden="true" />
         {t("standing.required", { version: standing.effectiveVersion ?? 0 })}
       </Badge>
     );
@@ -76,7 +74,7 @@ const Standing = ({ standing }: { standing: MemberTerms["standing"] }) => {
   if (standing.status === "cleared") {
     return (
       <Badge variant="success">
-        <CircleCheckIcon aria-hidden="true" />
+        <CheckCircleIcon aria-hidden="true" />
         {t("standing.cleared")}
       </Badge>
     );
@@ -153,7 +151,7 @@ export const UserTermsCard = ({
   return (
     <DetailFrame
       action={query.data ? <Standing standing={query.data.standing} /> : null}
-      icon={ScaleIcon}
+      icon={ScalesIcon}
       title={t("title")}
     >
       {query.isPending ? (
@@ -173,7 +171,7 @@ export const UserTermsCard = ({
             size="sm"
             variant="outline"
           >
-            <RefreshCwIcon aria-hidden="true" />
+            <ArrowsClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </div>

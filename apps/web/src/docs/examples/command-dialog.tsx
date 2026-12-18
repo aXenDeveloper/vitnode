@@ -10,14 +10,12 @@ import {
   CommandSeparator,
 } from '@vitnode/core/components/ui/command'
 import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
-import {
-  FileTextIcon,
-  LayoutDashboardIcon,
-  LogOutIcon,
-  MoonIcon,
-  SearchIcon,
-  UserPlusIcon,
-} from 'lucide-react'
+import { FileTextIcon } from '@vitnode/core/icons/file-text'
+import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
+import { MoonIcon } from '@vitnode/core/icons/moon'
+import { SignOutIcon } from '@vitnode/core/icons/sign-out'
+import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
+import { UserPlusIcon } from '@vitnode/core/icons/user-plus'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -34,7 +32,7 @@ const actions = [
   {
     group: 'Navigation',
     items: [
-      { label: 'Dashboard', icon: LayoutDashboardIcon },
+      { label: 'Dashboard', icon: SquaresFourIcon },
       { label: 'Documentation', icon: FileTextIcon },
     ],
   },
@@ -43,7 +41,7 @@ const actions = [
     items: [
       { label: 'Invite a teammate', icon: UserPlusIcon },
       { label: 'Toggle dark mode', icon: MoonIcon },
-      { label: 'Sign out', icon: LogOutIcon },
+      { label: 'Sign out', icon: SignOutIcon },
     ],
   },
 ]
@@ -79,7 +77,7 @@ export default function CommandDialogExample() {
         onClick={() => setOpen(true)}
         variant="outline"
       >
-        <SearchIcon />
+        <MagnifyingGlassIcon />
         Open command palette
       </Button>
       <p className="not-prose text-muted-foreground flex items-center gap-2 text-sm leading-relaxed">

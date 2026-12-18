@@ -1,5 +1,5 @@
 import { Alert, AlertTitle } from '@vitnode/core/components/ui/alert'
-import { HardDriveIcon } from 'lucide-react'
+import { HardDriveIcon } from '@vitnode/core/icons/hard-drive'
 
 export default function AlertIcon() {
   return (

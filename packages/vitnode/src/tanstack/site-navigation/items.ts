@@ -2,7 +2,6 @@ import type { SiteNavigationItemRef } from "@vitnode/api/lib/site-navigation";
 
 import { siteNavigationItemKey } from "@vitnode/api/lib/site-navigation-display";
 import { manifest } from "@vitnode/api/manifest";
-import { CompassIcon, HouseIcon } from "lucide-react";
 
 import type {
   NavActionItemDefinition,
@@ -11,6 +10,8 @@ import type {
 } from "@/lib/nav-items";
 import type { BuildPluginReturn } from "@/lib/plugin";
 
+import { CompassIcon } from "@/icons/compass";
+import { HouseIcon } from "@/icons/house";
 import { defineNavItem, isNavActionItem } from "@/lib/nav-items";
 
 import { notificationsNavItem } from "../notifications/nav-item";

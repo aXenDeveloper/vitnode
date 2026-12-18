@@ -1,10 +1,4 @@
 import { cn } from "cn";
-import {
-  CpuIcon,
-  GaugeIcon,
-  SettingsIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -33,6 +27,10 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { CpuIcon } from "@/icons/cpu";
+import { GaugeIcon } from "@/icons/gauge";
+import { GearSixIcon } from "@/icons/gear-six";
+import { WarningIcon } from "@/icons/warning";
 import {
   type AiActionTranslate,
   withTranslatedAiActionText,
@@ -79,7 +77,7 @@ const EditAiActionAction = ({
             />
           }
         >
-          <SettingsIcon />
+          <GearSixIcon />
         </SheetTrigger>
       </TooltipWithContent>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
@@ -167,7 +165,7 @@ const AiActionMeta = ({
     <div className="flex flex-wrap items-center gap-1.5">
       {canRun ? null : (
         <Badge variant="destructive">
-          <TriangleAlertIcon aria-hidden />
+          <WarningIcon aria-hidden />
           {t("no_compatible")}
         </Badge>
       )}

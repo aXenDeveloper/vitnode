@@ -1,6 +1,6 @@
-import type { LucideIcon } from "lucide-react";
-
 import { isValidElement } from "react";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import {
   DialogDescription,
@@ -15,7 +15,7 @@ export const AuthDialogHeader = ({
   title,
 }: {
   description: React.ReactNode;
-  icon: LucideIcon | React.ReactElement;
+  icon: PhosphorIcon | React.ReactElement;
   title: React.ReactNode;
 }) => (
   <DialogHeader className="items-center gap-3 text-center">

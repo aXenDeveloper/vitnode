@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@vitnode/core/components/ui/badge";
-import { LockIcon, PinIcon } from "lucide-react";
+import { LockIcon } from "@vitnode/core/icons/lock";
+import { PushPinIcon } from "@vitnode/core/icons/push-pin";
 import { useTranslations } from "use-intl";
 
 import { topicPinnedQueryOptions } from "./forum-queries";
@@ -31,7 +32,7 @@ export const TopicLabels = ({
           className="size-6 p-0 sm:size-7 md:size-8 [&>svg]:size-3.5! sm:[&>svg]:size-4! md:[&>svg]:size-4.5!"
           title={t("pinned_badge")}
         >
-          <PinIcon aria-hidden="true" />
+          <PushPinIcon aria-hidden="true" />
           <span className="sr-only">{t("pinned_badge")}</span>
         </Badge>
       ) : null}

@@ -21,7 +21,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@vitnode/core/components/ui/dialog'
-import { ShieldIcon, UserMinusIcon } from 'lucide-react'
+import { ShieldIcon } from '@vitnode/core/icons/shield'
+import { UserMinusIcon } from '@vitnode/core/icons/user-minus'
 import React from 'react'
 import { toast } from 'sonner'
 

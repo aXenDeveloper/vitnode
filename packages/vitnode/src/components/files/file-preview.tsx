@@ -1,5 +1,6 @@
-import { FileIcon } from "lucide-react";
 import React from "react";
+
+import { FileIcon } from "@/icons/file";
 
 export const FilePreview = ({
   mimeType,

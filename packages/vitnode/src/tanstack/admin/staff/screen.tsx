@@ -1,13 +1,14 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { manifest } from "@vitnode/api/manifest";
-import { HistoryIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { AdminStaffPermissionGate } from "@/components/staff-permission/provider";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
+import { PlusIcon } from "@/icons/plus";
 import { adminStaffPermissions } from "@/views/admin/views/core/shared/admin-permissions";
 import {
   staffCreateHref,
@@ -44,7 +45,7 @@ const LogsLink = ({ type }: { type: AdminStaffRouteData["type"] }) => {
         className={buttonVariants({ variant: "outline" })}
         to={staffLogsHref(type)}
       >
-        <HistoryIcon aria-hidden />
+        <ClockCounterClockwiseIcon aria-hidden />
         {t("open")}
       </Link>
     </AdminStaffPermissionGate>

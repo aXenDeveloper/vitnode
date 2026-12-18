@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, ShieldUserIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { ShieldStarIcon } from "@/icons/shield-star";
 import { AuthCard, AuthFrame } from "@/views/auth/auth-card";
 
 export const SignInAdminContent = ({
@@ -37,7 +38,7 @@ export const SignInAdminContent = ({
               </Link>
             }
             form={form}
-            icon={ShieldUserIcon}
+            icon={ShieldStarIcon}
             title={t("title")}
           />
         )}

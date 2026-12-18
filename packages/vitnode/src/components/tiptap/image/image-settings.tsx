@@ -8,7 +8,6 @@ import {
   type EditorImageWrap,
 } from "@vitnode/api/lib/shared/editor-uploads";
 import { cn } from "cn";
-import { ImageUpIcon, Settings2Icon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -33,6 +32,9 @@ import {
   slidingIndicatorTransitionClassName,
   useSlidingIndicator,
 } from "@/hooks/use-sliding-indicator";
+import { ImageIcon } from "@/icons/image";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
+import { TrashIcon } from "@/icons/trash";
 
 import { replaceEditorImageFile } from "../uploads/flow";
 import { useEditorUploadRuntime } from "../uploads/runtime";
@@ -198,7 +200,7 @@ export const EditorImageSettings = ({
           />
         }
       >
-        <Settings2Icon />
+        <SlidersHorizontalIcon />
       </PopoverTrigger>
 
       <PopoverContent
@@ -277,7 +279,7 @@ export const EditorImageSettings = ({
                 size="sm"
                 variant="outline"
               >
-                <ImageUpIcon />
+                <ImageIcon />
                 {t("replace")}
               </Button>
               <input
@@ -309,7 +311,7 @@ export const EditorImageSettings = ({
             size="sm"
             variant="ghost"
           >
-            <Trash2Icon />
+            <TrashIcon />
             {t("remove")}
           </Button>
         </div>

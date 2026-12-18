@@ -1,7 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { RotateCwIcon, SmileIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -27,6 +26,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { UserFormat } from "@/components/user-format";
 import { UserPreview, UserPreviewProvider } from "@/components/user-preview";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { SmileyIcon } from "@/icons/smiley";
 
 import type { ReactionCatalogItem } from "./query";
 
@@ -131,7 +132,7 @@ const WhoReactedSheet = ({
             <Empty role="alert">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <SmileIcon aria-hidden="true" />
+                  <SmileyIcon aria-hidden="true" />
                 </EmptyMedia>
                 <EmptyTitle>{t("who.load_error.title")}</EmptyTitle>
                 <EmptyDescription>{t("who.load_error.desc")}</EmptyDescription>
@@ -142,7 +143,7 @@ const WhoReactedSheet = ({
                   onClick={() => void query.refetch()}
                   variant="outline"
                 >
-                  <RotateCwIcon aria-hidden="true" />
+                  <ArrowClockwiseIcon aria-hidden="true" />
                   {t("retry")}
                 </Button>
               </EmptyContent>
@@ -151,7 +152,7 @@ const WhoReactedSheet = ({
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <SmileIcon aria-hidden="true" />
+                  <SmileyIcon aria-hidden="true" />
                 </EmptyMedia>
                 <EmptyTitle>{t("who.empty_title")}</EmptyTitle>
                 <EmptyDescription>{t("who.empty_desc")}</EmptyDescription>

@@ -1,13 +1,12 @@
 import { cn } from "cn";
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
-  XIcon,
-} from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { InfoIcon } from "@/icons/info";
+import { SpinnerGapIcon } from "@/icons/spinner-gap";
+import { WarningIcon } from "@/icons/warning";
+import { XIcon } from "@/icons/x";
+import { XCircleIcon } from "@/icons/x-circle";
 
 import { useTheme } from "../theme-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
@@ -78,11 +77,11 @@ const Toaster = ({
       className="toaster group"
       closeButton={closeButton}
       icons={{
-        success: <CircleCheckIcon />,
+        success: <CheckCircleIcon />,
         info: <InfoIcon />,
-        warning: <TriangleAlertIcon />,
-        error: <OctagonXIcon />,
-        loading: <Loader2Icon className="animate-spin" />,
+        warning: <WarningIcon />,
+        error: <XCircleIcon />,
+        loading: <SpinnerGapIcon className="animate-spin" />,
         close: <XIcon />,
       }}
       position={position}

@@ -3,13 +3,15 @@ import type { PublicSiteSettings } from "@vitnode/api/lib/site-settings";
 import { formatPageTitle } from "@vitnode/api/lib/metadata";
 import { normalizeXHandle } from "@vitnode/api/lib/site-settings";
 import { cn } from "cn";
-import { GlobeIcon, ImageOffIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { SiteTextLanguage } from "@/tanstack/site-settings/web-app";
 import type { VitNodeConfig } from "@/vitnode.config";
 
+import { GlobeIcon } from "@/icons/globe";
+import { ImageBrokenIcon } from "@/icons/image-broken";
+import { XIcon } from "@/icons/x";
 import {
   buildSiteWebManifest,
   resolveSiteIconLinks,
@@ -243,7 +245,7 @@ const SocialCardMedia = ({
   if (image.kind === "none") {
     return (
       <div className="text-muted-foreground bg-muted flex items-center gap-2 px-4 py-3 text-xs">
-        <ImageOffIcon aria-hidden="true" className="size-4" />
+        <ImageBrokenIcon aria-hidden="true" className="size-4" />
         {t("no_image")}
       </div>
     );

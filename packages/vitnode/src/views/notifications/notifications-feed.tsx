@@ -1,12 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "cn";
-import {
-  AtSignIcon,
-  BellIcon,
-  BellOffIcon,
-  CheckCheckIcon,
-  RotateCwIcon,
-} from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -24,6 +17,11 @@ import {
 } from "@/components/ui/empty";
 import { glideSidebarIndicators } from "@/components/ui/sidebar-glide";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { AtIcon } from "@/icons/at";
+import { BellIcon } from "@/icons/bell";
+import { BellSlashIcon } from "@/icons/bell-slash";
+import { ChecksIcon } from "@/icons/checks";
 
 import type { NotificationFeedRow } from "./notification-days";
 import type { NotificationItemProps } from "./notification-item";
@@ -124,8 +122,8 @@ const RowSkeleton = () => (
 
 const EMPTY_ICONS: Record<NotificationsFeedFilter, React.ReactNode> = {
   all: <BellIcon aria-hidden="true" />,
-  mentions: <AtSignIcon aria-hidden="true" />,
-  unread: <CheckCheckIcon aria-hidden="true" />,
+  mentions: <AtIcon aria-hidden="true" />,
+  unread: <ChecksIcon aria-hidden="true" />,
 };
 
 const DayHeader = ({ date, isFirst }: { date: Date; isFirst: boolean }) => {
@@ -179,7 +177,7 @@ const LoadMoreRow = ({ feed }: { feed: NotificationsFeedState }) => {
         size="sm"
         variant="outline"
       >
-        <RotateCwIcon aria-hidden="true" />
+        <ArrowClockwiseIcon aria-hidden="true" />
         {t("retry")}
       </Button>
     </div>
@@ -274,7 +272,7 @@ export const NotificationsFeed = ({
       <Empty className={cn("p-6", className)} role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <BellOffIcon aria-hidden="true" />
+            <BellSlashIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -286,7 +284,7 @@ export const NotificationsFeed = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

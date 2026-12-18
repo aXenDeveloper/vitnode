@@ -1,5 +1,6 @@
 import { Toggle } from '@vitnode/core/components/ui/toggle'
-import { BookmarkIcon, EyeOffIcon } from 'lucide-react'
+import { BookmarkIcon } from '@vitnode/core/icons/bookmark'
+import { EyeSlashIcon } from '@vitnode/core/icons/eye-slash'
 
 export default function ToggleText() {
   return (
@@ -9,7 +10,7 @@ export default function ToggleText() {
         Bookmark
       </Toggle>
       <Toggle defaultPressed size="sm" variant="outline">
-        <EyeOffIcon data-icon="inline-start" />
+        <EyeSlashIcon data-icon="inline-start" />
         Hide spoilers
       </Toggle>
     </div>

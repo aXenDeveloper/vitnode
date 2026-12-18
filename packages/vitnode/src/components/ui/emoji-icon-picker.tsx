@@ -2,9 +2,10 @@ import type { EmojiIconValue } from "@vitnode/api/lib/emoji-icon";
 
 import { humanizeIconName } from "@vitnode/api/lib/emoji-icon";
 import { cn } from "cn";
-import { XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { XIcon } from "@/icons/x";
 
 import type { EmojiIconPickerKind } from "./emoji-icon-picker-kinds";
 
@@ -23,7 +24,7 @@ const EmojiIconPickerPanel = React.lazy(async () =>
 );
 
 /**
- * An outline button that opens a picker for an emoji or a Lucide icon. Calls
+ * An outline button that opens a picker for an emoji or a Phosphor icon. Calls
  * `onChange` with the picked value and closes; `allowRemove` adds a remove
  * button that calls it with `undefined`. Shows `placeholder`, else the
  * translated "Pick an emoji or icon", while empty.
@@ -41,7 +42,7 @@ export const EmojiIconPicker = ({
   /** Which tabs the panel offers. One kind renders that picker on its own. */
   allow?: readonly EmojiIconPickerKind[];
   allowRemove?: boolean;
-  /** Only offer these Lucide icons (kebab-case names) in the icon tab. */
+  /** Only offer these Phosphor icons (kebab-case names) in the icon tab. */
   icons?: readonly string[];
   onChange: (value: EmojiIconValue | undefined) => void;
   placeholder?: string;

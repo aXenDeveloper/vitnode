@@ -3,7 +3,6 @@ import type { ContentContainerContentDisposal } from "@vitnode/api/content/conta
 
 import { useQuery } from "@tanstack/react-query";
 import { contentNouns } from "@vitnode/api/content/admin/labels";
-import { RotateCwIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -26,6 +25,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { TrashIcon } from "@/icons/trash";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 import { isAdminRequestError } from "@/views/admin/admin-request";
 
@@ -298,7 +299,7 @@ const DeleteBody = ({
               type="button"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {t("delete.content.retry")}
             </Button>
           )}
@@ -353,7 +354,7 @@ const DeleteBody = ({
             type="button"
             variant="destructive"
           >
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" />
             {t("delete.confirm")}
           </Button>
         </AlertDialogFooter>

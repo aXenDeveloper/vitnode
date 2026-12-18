@@ -1,5 +1,4 @@
 import { MODERATION_LIMITS } from "@vitnode/api/lib/moderation/const";
-import { FlagIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -22,6 +21,10 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { FlagIcon } from "@/icons/flag";
+import { PencilIcon } from "@/icons/pencil";
+import { PlusIcon } from "@/icons/plus";
+import { TrashIcon } from "@/icons/trash";
 import { resolveReasonText } from "@/views/moderation/report-reasons-query";
 
 import type { ReportReasonFormProps } from "./report-reason-form";
@@ -65,7 +68,7 @@ const DeleteReasonDialog = ({
   return (
     <ConfirmActionAlertDialog
       description={t("desc")}
-      icon={<Trash2Icon />}
+      icon={<TrashIcon />}
       onOpenChange={open => {
         if (!open) onClose();
       }}
@@ -214,7 +217,7 @@ export const ReportReasonsContent = ({
                           size="icon"
                           variant="destructive"
                         >
-                          <Trash2Icon />
+                          <TrashIcon />
                         </Button>
                       </TooltipWithContent>
                     ) : null}

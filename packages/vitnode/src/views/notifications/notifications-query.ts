@@ -166,7 +166,7 @@ export interface NotificationPreferenceTypeView {
   defaultEmail: NotificationEmailMode;
   description: null | string;
   emailModes: NotificationEmailMode[];
-  /** Lucide icon name in kebab case, or `null` when the type sets none. */
+  /** Phosphor icon name in kebab case, or `null` when the type sets none. */
   icon: null | string;
   id: string;
   inAppAvailable: boolean;

@@ -3,13 +3,6 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import {
-  FingerprintIcon,
-  LockIcon,
-  PencilIcon,
-  RotateCwIcon,
-  Trash2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -37,6 +30,11 @@ import {
   TooltipTrigger,
   TooltipWithContent,
 } from "@/components/ui/tooltip";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { FingerprintIcon } from "@/icons/fingerprint";
+import { LockIcon } from "@/icons/lock";
+import { PencilIcon } from "@/icons/pencil";
+import { TrashIcon } from "@/icons/trash";
 
 import type { AdminUserPasskey } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -155,7 +153,7 @@ const PasskeyRow = ({
                   size="icon-sm"
                   variant="ghost"
                 >
-                  <Trash2Icon />
+                  <TrashIcon />
                 </Button>
               </span>
             </TooltipWithContent>
@@ -166,7 +164,7 @@ const PasskeyRow = ({
                   name: user.name,
                   passkey: passkey.name,
                 })}
-                icon={<Trash2Icon />}
+                icon={<TrashIcon />}
                 onSubmit={async ({ onClose }) => {
                   const result = await deleteAdminUserPasskey(
                     user.id,
@@ -205,7 +203,7 @@ const PasskeyRow = ({
                     />
                   }
                 >
-                  <Trash2Icon />
+                  <TrashIcon />
                 </TooltipTrigger>
               </ConfirmActionAlertDialog>
               <TooltipContent>{t("passkeyDelete")}</TooltipContent>
@@ -322,7 +320,7 @@ const PasskeysSection = ({
               size="sm"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tError("try_again")}
             </Button>
           </EmptyContent>

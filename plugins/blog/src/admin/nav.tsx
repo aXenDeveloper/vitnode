@@ -1,6 +1,7 @@
 import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
-import { ListIcon, NotebookPenIcon } from "lucide-react";
+import { ListBulletsIcon } from "@vitnode/core/icons/list-bullets";
+import { NotePencilIcon } from "@vitnode/core/icons/note-pencil";
 
 import { blogCategoryContentType } from "@/content/category";
 import { blogPostContentType } from "@/content/post";
@@ -9,13 +10,13 @@ import { manifest } from "@/manifest.gen";
 /** The post content type, as the sidebar reads it. */
 export const blogPostNav = {
   definition: blogPostContentType,
-  icon: <NotebookPenIcon />,
+  icon: <NotePencilIcon aria-hidden />,
 };
 
 /** The category content type, likewise. */
 export const blogCategoryNav = {
   definition: blogCategoryContentType,
-  icon: <ListIcon />,
+  icon: <ListBulletsIcon aria-hidden />,
 };
 
 /**

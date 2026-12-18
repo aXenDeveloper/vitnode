@@ -1,4 +1,3 @@
-import { ChevronLeftIcon, LayoutGridIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -8,6 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { CaretLeftIcon } from "@/icons/caret-left";
+import { SquaresFourIcon } from "@/icons/squares-four";
+import { TrashIcon } from "@/icons/trash";
 
 import type {
   AdminDashboardWidgetSpan,
@@ -190,7 +192,7 @@ export const WidgetPropertiesPanel = ({
             size="icon-sm"
             variant="ghost"
           >
-            <ChevronLeftIcon className="rtl:rotate-180" />
+            <CaretLeftIcon className="rtl:rotate-180" />
           </Button>
         </TooltipWithContent>
 
@@ -198,7 +200,7 @@ export const WidgetPropertiesPanel = ({
           aria-hidden="true"
           className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-sm [&_svg]:size-4"
         >
-          {widget.icon ?? <LayoutGridIcon />}
+          {widget.icon ?? <SquaresFourIcon />}
         </span>
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -220,7 +222,7 @@ export const WidgetPropertiesPanel = ({
             size="icon-sm"
             variant="ghost"
           >
-            <Trash2Icon />
+            <TrashIcon />
           </Button>
         </TooltipWithContent>
       </header>

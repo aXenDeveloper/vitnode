@@ -6,7 +6,9 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { BookOpen, ChevronRight, ExternalLink } from 'lucide-react'
+import { ArrowSquareOutIcon as ExternalLink } from '@vitnode/core/icons/arrow-square-out'
+import { BookOpenIcon as BookOpen } from '@vitnode/core/icons/book-open'
+import { CaretRightIcon as ChevronRight } from '@vitnode/core/icons/caret-right'
 
 export default function ItemLinkExample() {
   return (

@@ -10,12 +10,13 @@ import {
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
 import { contentContainerTree } from "@vitnode/core/content";
+import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
+import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { FolderTreeIcon, PenLineIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { desksQueryOptions } from "./desk-queries";
@@ -79,7 +80,7 @@ const DesksPage = ({ loaderData }: PluginRoutePageProps<DesksPageData>) => {
           className={buttonVariants({ className: "self-start" })}
           href={letterNewHref()}
         >
-          <PenLineIcon aria-hidden="true" />
+          <PencilLineIcon aria-hidden="true" />
           {t("new_letter")}
         </HrefLink>
       </header>
@@ -88,7 +89,7 @@ const DesksPage = ({ loaderData }: PluginRoutePageProps<DesksPageData>) => {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <FolderTreeIcon aria-hidden="true" />
+              <TreeStructureIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
             <EmptyDescription>{t("empty.desc")}</EmptyDescription>

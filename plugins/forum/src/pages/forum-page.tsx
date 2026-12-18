@@ -16,6 +16,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { ArrowLeftIcon } from "@vitnode/core/icons/arrow-left";
+import { MagnifyingGlassMinusIcon } from "@vitnode/core/icons/magnifying-glass-minus";
+import { NotePencilIcon } from "@vitnode/core/icons/note-pencil";
 import {
   ContentAccessRequired,
   contentPageItem,
@@ -28,7 +31,6 @@ import {
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
-import { ArrowLeftIcon, PenSquareIcon, SearchXIcon } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
 
@@ -104,7 +106,7 @@ const ForumNotFound = () => {
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <SearchXIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle render={<h1 />}>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -246,7 +248,7 @@ const ForumHeader = ({
               className={buttonVariants()}
               href={topicNewHref(container.id)}
             >
-              <PenSquareIcon aria-hidden="true" />
+              <NotePencilIcon aria-hidden="true" />
               {t("new_topic")}
             </HrefLink>
           </div>

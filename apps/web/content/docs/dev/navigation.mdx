@@ -1,7 +1,7 @@
 ---
 title: Main navigation
-description: Define the header menu, its dropdowns and the phone bottom bar in vitnode.config.ts, with translated labels and a lucide icon per link.
-icon: PanelTop
+description: Define the header menu, its dropdowns and the phone bottom bar in vitnode.config.ts, with translated labels and a Phosphor icon per link.
+icon: Browser
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
@@ -61,14 +61,15 @@ an `href` and a `title`, which is the full message key. A new app has these two:
 
 ```ts title="src/vitnode.config.ts"
 import { buildConfig } from '@vitnode/core/vitnode.config'
-import { CompassIcon, SearchIcon } from 'lucide-react'
+import { CompassIcon } from '@vitnode/core/icons/compass'
+import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
 
 export const vitNodeConfig = buildConfig({
   // ...
   navigation: {
     header: [
       { href: '/discover', icon: CompassIcon, title: 'app.menu.discover' },
-      { href: '/search', icon: SearchIcon, title: 'app.menu.search' },
+      { href: '/search', icon: MagnifyingGlassIcon, title: 'app.menu.search' },
     ],
   },
 })
@@ -88,13 +89,15 @@ child can carry a `description` key, shown under its label. Replace the two
 links with one **Community** item that holds them:
 
 ```ts title="src/vitnode.config.ts"
-import { CompassIcon, MessagesSquareIcon, SearchIcon } from 'lucide-react'
+import { CompassIcon } from "@vitnode/core/icons/compass";
+import { ChatsIcon } from "@vitnode/core/icons/chats";
+import { MagnifyingGlassIcon } from "@vitnode/core/icons/magnifying-glass";
 
 navigation: {
   header: [
     {
       href: '/discover',
-      icon: MessagesSquareIcon,
+      icon: ChatsIcon,
       title: 'app.menu.community',
       items: [
         {
@@ -103,7 +106,7 @@ navigation: {
           icon: CompassIcon,
           title: 'app.menu.discover',
         },
-        { href: '/search', icon: SearchIcon, title: 'app.menu.search' },
+        { href: '/search', icon: MagnifyingGlassIcon, title: 'app.menu.search' },
       ],
     },
   ],
@@ -133,7 +136,7 @@ TypeScript says so.
 | `href`           | `string`                        | Yes      | -       | A path on this site (`/discover`) or an `https://` address    |
 | `title`          | `string`                        | Yes      | -       | Message key of the link label, such as `app.menu.discover`    |
 | `description`    | `string`                        | No       | -       | Message key of the text under the label inside a dropdown     |
-| `icon`           | `ComponentType<{ className? }>` | No       | -       | Drawn before the label, for example a `lucide-react` icon     |
+| `icon`           | `ComponentType<{ className? }>` | No       | -       | Drawn before the label, for example a Phosphor Duotone icon     |
 | `isOpenInNewTab` | `boolean`                       | No       | `false` | Opens the link in a new tab, with `rel="noopener noreferrer"` |
 | `items`          | item array                      | No       | -       | Header items only: the links of the dropdown                  |
 

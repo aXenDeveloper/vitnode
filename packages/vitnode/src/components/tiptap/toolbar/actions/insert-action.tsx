@@ -2,15 +2,6 @@ import {
   EDITOR_ATTACHMENT_ACCEPT,
   EDITOR_VIDEO_ACCEPT,
 } from "@vitnode/api/lib/shared/editor-uploads";
-import {
-  AudioLinesIcon,
-  ChevronDownIcon,
-  FilmIcon,
-  ImageIcon,
-  PaperclipIcon,
-  PlusIcon,
-  SquarePlayIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -26,6 +17,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { FilmStripIcon } from "@/icons/film-strip";
+import { ImageIcon } from "@/icons/image";
+import { PaperclipIcon } from "@/icons/paperclip";
+import { PlayCircleIcon } from "@/icons/play-circle";
+import { PlusIcon } from "@/icons/plus";
+import { WaveformIcon } from "@/icons/waveform";
 
 import { BLOCK_COMMANDS } from "../../block-commands";
 import { insertEditorFiles } from "../../uploads/flow";
@@ -67,7 +65,7 @@ export const InsertAction = () => {
             }
           >
             <PlusIcon />
-            <ChevronDownIcon className="text-muted-foreground" />
+            <CaretDownIcon className="text-muted-foreground" />
           </DropdownMenuTrigger>
         </TooltipWithContent>
 
@@ -101,7 +99,7 @@ export const InsertAction = () => {
             )}
             {canUploadVideos && (
               <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
-                <FilmIcon />
+                <FilmStripIcon />
                 <span className="flex min-w-0 flex-col">
                   <span>{t("video.label")}</span>
                   <span className="text-muted-foreground text-xs">
@@ -124,7 +122,7 @@ export const InsertAction = () => {
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={() => setIsAudioOpen(true)}>
-              <AudioLinesIcon />
+              <WaveformIcon />
               <span className="flex min-w-0 flex-col">
                 <span>{t("audio.label")}</span>
                 <span className="text-muted-foreground text-xs">
@@ -133,7 +131,7 @@ export const InsertAction = () => {
               </span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsYoutubeOpen(true)}>
-              <SquarePlayIcon />
+              <PlayCircleIcon />
               <span className="flex min-w-0 flex-col">
                 <span>{t("youtube.label")}</span>
                 <span className="text-muted-foreground text-xs">

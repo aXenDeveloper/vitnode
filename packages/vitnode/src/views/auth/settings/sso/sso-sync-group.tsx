@@ -1,10 +1,10 @@
-import { RefreshCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
 
 import type {
   SaveSsoPreferences,
@@ -49,7 +49,7 @@ const SyncNowButton = ({
       size="sm"
       variant="outline"
     >
-      <RefreshCwIcon aria-hidden="true" />
+      <ArrowsClockwiseIcon aria-hidden="true" />
       {t("sync.sync_now")}
     </Button>
   );
@@ -117,7 +117,7 @@ export const SsoSyncGroup = ({
       {rows.map(({ fields, provider }) => (
         <SettingsRow
           description={fields.map(field => t(`fields.${field}`)).join(", ")}
-          icon={RefreshCwIcon}
+          icon={ArrowsClockwiseIcon}
           key={provider.id}
           label={provider.name}
           stacked

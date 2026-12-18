@@ -38,7 +38,7 @@
 .biz :is(input, summary) {
   scroll-margin-block: 7rem;
 }
-.biz svg.lucide {
+.biz svg.phosphor {
   width: 1.125rem;
   height: 1.125rem;
   flex-shrink: 0;

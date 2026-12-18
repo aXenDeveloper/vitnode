@@ -4,8 +4,8 @@ import {
   TooltipGroup,
   TooltipGroupTrigger,
 } from '@vitnode/core/components/ui/tooltip'
+import { HeartIcon } from '@vitnode/core/icons/heart'
 import { LegalLinks } from '@vitnode/core/tanstack/legal'
-import { Heart } from 'lucide-react'
 import { useTranslations } from 'use-intl'
 
 import { LedgePet } from '@/site/home/illustrations/cat-moments'
@@ -161,7 +161,7 @@ export const SiteFooter = () => {
             rel="noopener noreferrer"
             target="_blank"
           >
-            <Heart aria-hidden className="size-4 text-rose-500" />
+            <HeartIcon aria-hidden className="size-4 text-rose-500" />
             {t('sponsor')}
           </a>
         </div>

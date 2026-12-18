@@ -2,8 +2,8 @@ import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Label } from '@vitnode/core/components/ui/label'
 import { Switch } from '@vitnode/core/components/ui/switch'
+import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
 import { cn } from 'cn'
-import { CircleCheckIcon } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import React from 'react'
 
@@ -34,7 +34,7 @@ export default function MotionReduced() {
           )}
           inert={!isShown}
         >
-          <CircleCheckIcon
+          <CheckCircleIcon
             aria-hidden
             className="text-success size-5 shrink-0"
           />

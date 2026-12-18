@@ -9,8 +9,9 @@ import {
   PopoverTrigger,
 } from '@vitnode/core/components/ui/popover'
 import { Switch } from '@vitnode/core/components/ui/switch'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { XIcon } from '@vitnode/core/icons/x'
 import { cn } from 'cn'
-import { CheckIcon, XIcon } from 'lucide-react'
 import React from 'react'
 
 const SLOW_MOTION =

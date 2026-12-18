@@ -1,7 +1,7 @@
 import { Button } from '@vitnode/core/components/ui/button'
 import { Card } from '@vitnode/core/components/ui/card'
 import { TextReveal } from '@vitnode/core/components/ui/text-animation'
-import { RotateCcwIcon } from 'lucide-react'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
 import React from 'react'
 
 export default function TextAnimationLettersExample() {
@@ -22,7 +22,7 @@ export default function TextAnimationLettersExample() {
         size="sm"
         variant="outline"
       >
-        <RotateCcwIcon aria-hidden="true" />
+        <ArrowCounterClockwiseIcon aria-hidden="true" />
         Replay
       </Button>
     </Card>

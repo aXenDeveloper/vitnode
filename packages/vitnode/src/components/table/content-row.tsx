@@ -1,8 +1,9 @@
 import type React from "react";
 
 import { cn } from "cn";
-import { SearchXIcon } from "lucide-react";
 import { AnimatePresence } from "motion/react";
+
+import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
 
 import type {
   ColumnDef,
@@ -171,7 +172,7 @@ export const EmptyBodyDataTable = ({
         >
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              {customNoResults?.icon ?? <SearchXIcon />}
+              {customNoResults?.icon ?? <MagnifyingGlassMinusIcon />}
             </EmptyMedia>
             <NoResultsDataTable
               description={customNoResults?.description}

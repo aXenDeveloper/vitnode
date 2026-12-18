@@ -3,7 +3,6 @@ import {
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
-import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useLocale, useTranslations } from "use-intl";
@@ -26,6 +25,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
+import { XIcon } from "@/icons/x";
 
 import type { SearchFeedVariant } from "./search-feed-content";
 import type {
@@ -101,7 +103,7 @@ const SearchField = ({
   return (
     <InputGroup className="h-14 rounded-2xl shadow-sm">
       <InputGroupAddon className="ps-4">
-        <SearchIcon className="size-5" />
+        <MagnifyingGlassIcon className="size-5" />
       </InputGroupAddon>
       <InputGroupInput
         aria-label={t("placeholder")}

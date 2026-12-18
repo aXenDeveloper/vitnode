@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { CaretDownIcon } from '@vitnode/core/icons/caret-down'
 
 import { AgentCopy } from '@/site/home/sections/actions'
 
@@ -14,7 +14,7 @@ export const Brief = ({ request, task }: { request: string; task: string }) => {
     <div className="vn-brief-links">
       <details className="mk-fold min-w-0" lang="en">
         <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-mono text-sm font-medium sm:text-base [&::-webkit-details-marker]:hidden">
-          <ChevronDown
+          <CaretDownIcon
             aria-hidden
             className="size-4 shrink-0 motion-safe:transition-transform in-open:rotate-180"
           />

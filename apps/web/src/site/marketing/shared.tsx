@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { badgeVariants } from '@vitnode/core/components/ui/badge'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
+import { WarningIcon } from '@vitnode/core/icons/warning'
 import { cn } from 'cn'
-import { ArrowRight, TriangleAlert } from 'lucide-react'
 
 import { REPOSITORY_URL } from './links'
 
@@ -144,7 +145,7 @@ export const MarketingActions = ({ className }: { className?: string }) => (
       to="/docs/$"
     >
       Start building
-      <ArrowRight aria-hidden />
+      <ArrowRightIcon aria-hidden />
     </Link>
 
     <a
@@ -180,7 +181,7 @@ export const CanaryPill = ({
     )}
   >
     {tone === 'warning' ? (
-      <TriangleAlert aria-hidden className="size-3.5 shrink-0" />
+      <WarningIcon aria-hidden className="size-3.5 shrink-0" />
     ) : (
       <span aria-hidden className="relative flex size-2">
         <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:animate-none" />

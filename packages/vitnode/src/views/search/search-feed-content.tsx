@@ -1,6 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ArrowDownIcon, RotateCwIcon, SearchXIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -21,6 +20,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-format";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { ArrowDownIcon } from "@/icons/arrow-down";
+import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
 
 import type { SearchFeedQueryOptions } from "./search-feed-query";
 import type {
@@ -404,7 +406,7 @@ export const SearchFeedList = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <SearchXIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -416,7 +418,7 @@ export const SearchFeedList = ({
               onClick={() => void refetch()}
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tErrors("try_again")}
             </Button>
           </EmptyContent>
@@ -464,7 +466,7 @@ export const SearchFeedList = ({
                   }
                   variant="outline"
                 >
-                  <RotateCwIcon aria-hidden />
+                  <ArrowClockwiseIcon aria-hidden />
                   {tErrors("try_again")}
                 </Button>
               )}

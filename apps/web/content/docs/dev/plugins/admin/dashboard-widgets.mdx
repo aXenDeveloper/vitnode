@@ -1,13 +1,14 @@
 ---
 title: Dashboard widgets
 description: Add a configurable AdminCP dashboard widget to a VitNode plugin, with real data, a settings form, translated strings, sizing and an optional staff permission.
-icon: LayoutDashboard
+icon: SquaresFour
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import notesWidget from "./dashboard-notes-widget.webp";
 
-import { KeyRoundIcon, Settings2Icon } from 'lucide-react'
+import { KeyIcon } from '@vitnode/core/icons/key'
+import { SlidersHorizontalIcon } from '@vitnode/core/icons/sliders-horizontal'
 
 A dashboard widget is a card a plugin adds to the AdminCP dashboard. Each
 administrator decides which widgets to show, where, and how big. In this guide
@@ -126,7 +127,7 @@ hands the widgets to the dashboard.
 ```tsx title="plugins/site-notes/src/admin/nav.tsx"
 import type { AdminNavPluginSource } from '@vitnode/core/lib/plugin'
 
-import { StickyNoteIcon } from 'lucide-react'
+import { NoteIcon } from '@vitnode/core/icons/note'
 
 import { NotesWidget } from '@/admin/notes-widget' // [!code ++]
 import { NotesWidgetSettings } from '@/admin/notes-widget-settings' // [!code ++]
@@ -142,7 +143,7 @@ export const adminNav = {
           id: 'notes',
           component: NotesWidget,
           settingsComponent: NotesWidgetSettings,
-          icon: <StickyNoteIcon />,
+          icon: <NoteIcon />,
           defaultEnabled: true,
           defaultSpan: 1,
           defaultRows: 1,
@@ -300,13 +301,13 @@ The drop gap uses `defaultSpan` and `defaultRows`, so pick them to match what th
 
 <Cards>
   <Card
-    icon={<Settings2Icon />}
+    icon={<SlidersHorizontalIcon />}
     title="AdminCP page"
     description="Add a plugin-owned AdminCP screen and its sidebar link."
     href="/docs/dev/plugins/admin"
   />
   <Card
-    icon={<KeyRoundIcon />}
+    icon={<KeyIcon />}
     title="Staff permissions"
     description="Define permissions before exposing staff-only capabilities."
     href="/docs/dev/working-with-users/staff-permissions"

@@ -1,15 +1,16 @@
 import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
-import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { EyeIcon } from "@/icons/eye";
+import { EyeSlashIcon } from "@/icons/eye-slash";
 
 export const CONTENT_VISIBILITY_ICONS: Record<
   ContentVisibilityAction,
   React.ReactNode
 > = {
-  hide: <EyeOffIcon />,
+  hide: <EyeSlashIcon />,
   unhide: <EyeIcon />,
 };
 

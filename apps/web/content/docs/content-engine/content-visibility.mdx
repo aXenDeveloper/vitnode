@@ -1,7 +1,7 @@
 ---
 title: Visibility
 description: Hide a published VitNode Content Engine record from the site, search and sitemap without unpublishing it, then restore it with the same URL and date.
-icon: EyeOff
+icon: EyeSlash
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
@@ -190,7 +190,7 @@ const hidden = detail.headers.get(CONTENT_HIDDEN_HEADER) === "true";
 
 // The loader returns `hidden` with the letter, and the page reads it:
 {item.hidden ? (
-  <Alert icon={<EyeOffIcon />} variant="warning">
+  <Alert icon={<EyeSlashIcon />} variant="warning">
     <AlertTitle>{t("hidden.title")}</AlertTitle>
     <AlertDescription>{t("hidden.desc")}</AlertDescription>
   </Alert>

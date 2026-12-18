@@ -9,7 +9,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@vitnode/core/components/ui/drawer'
-import { FlagIcon } from 'lucide-react'
+import { FlagIcon } from '@vitnode/core/icons/flag'
 import { toast } from 'sonner'
 
 const reasons = ['Spam', 'Harassment', 'Off-topic', 'Something else']

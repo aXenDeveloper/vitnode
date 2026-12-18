@@ -18,35 +18,33 @@ import { contentAdminHref } from "@vitnode/api/content/registry";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import { staffPermissionArgs } from "@vitnode/api/lib/staff-permissions";
-import {
-  BellIcon,
-  ChartNoAxesCombinedIcon,
-  ContactRoundIcon,
-  FileTextIcon,
-  FlagIcon,
-  FolderIcon,
-  FolderTreeIcon,
-  KeyRoundIcon,
-  LayoutDashboardIcon,
-  ListChecksIcon,
-  ListFilterIcon,
-  PanelsTopLeftIcon,
-  PuzzleIcon,
-  ScaleIcon,
-  ServerIcon,
-  SettingsIcon,
-  ShieldCheckIcon,
-  ShieldUserIcon,
-  SmileIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-  UsersRoundIcon,
-  ZapIcon,
-} from "lucide-react";
 
 import type { AdminDashboardWidget } from "@/lib/plugin";
 import type { VitNodeConfig } from "@/vitnode.config";
 
+import { AddressBookIcon } from "@/icons/address-book";
+import { BellIcon } from "@/icons/bell";
+import { ChartLineUpIcon } from "@/icons/chart-line-up";
+import { FileTextIcon } from "@/icons/file-text";
+import { FlagIcon } from "@/icons/flag";
+import { FolderIcon } from "@/icons/folder";
+import { FunnelIcon } from "@/icons/funnel";
+import { GearSixIcon } from "@/icons/gear-six";
+import { HardDrivesIcon } from "@/icons/hard-drives";
+import { KeyIcon } from "@/icons/key";
+import { LayoutIcon } from "@/icons/layout";
+import { LightningIcon } from "@/icons/lightning";
+import { ListChecksIcon } from "@/icons/list-checks";
+import { PuzzlePieceIcon } from "@/icons/puzzle-piece";
+import { ScalesIcon } from "@/icons/scales";
+import { ShieldCheckIcon } from "@/icons/shield-check";
+import { ShieldStarIcon } from "@/icons/shield-star";
+import { SmileyIcon } from "@/icons/smiley";
+import { SparkleIcon } from "@/icons/sparkle";
+import { SquaresFourIcon } from "@/icons/squares-four";
+import { TreeStructureIcon } from "@/icons/tree-structure";
+import { UsersIcon } from "@/icons/users";
+import { WarningIcon } from "@/icons/warning";
 import { fitNamespaceList, MAX_NAMESPACES } from "@/routing";
 
 /** A resolved sub-item, as the sidebar and the search index read it. */
@@ -181,29 +179,29 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
   items: [
     {
       href: "/admin/core/",
-      icon: <LayoutDashboardIcon />,
+      icon: <SquaresFourIcon aria-hidden />,
       title: key("admin.global.nav.dashboard"),
     },
     {
       href: "/admin/core/system",
       title: key("admin.global.nav.system.title"),
-      icon: <ServerIcon />,
+      icon: <HardDrivesIcon aria-hidden />,
       items: [
         {
           title: key("admin.global.nav.system.general"),
-          icon: <SettingsIcon aria-hidden />,
+          icon: <GearSixIcon aria-hidden />,
           href: "/admin/core/system/general",
           permission: staffPermissionArgs(admin.site_settings.canManage),
         },
         {
           title: key("admin.global.nav.system.navigation"),
-          icon: <PanelsTopLeftIcon aria-hidden />,
+          icon: <LayoutIcon aria-hidden />,
           href: "/admin/core/system/navigation",
           permission: staffPermissionArgs(admin.site_navigation.canManage),
         },
         {
           title: key("admin.global.nav.system.plugins"),
-          icon: <PuzzleIcon aria-hidden />,
+          icon: <PuzzlePieceIcon aria-hidden />,
           href: ADMIN_PLUGINS_HREF,
           permission: staffPermissionArgs(admin.plugins.canView),
         },
@@ -215,7 +213,7 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
         },
         {
           title: key("admin.global.nav.system.legal"),
-          icon: <ScaleIcon aria-hidden />,
+          icon: <ScalesIcon aria-hidden />,
           href: "/admin/core/system/legal",
           permission: staffPermissionArgs(admin.legal.canView),
         },
@@ -224,23 +222,23 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
     {
       href: "/admin/core/users",
       title: key("admin.global.nav.users.title"),
-      icon: <UsersRoundIcon />,
+      icon: <UsersIcon aria-hidden />,
       items: [
         {
           title: key("admin.global.nav.users.list"),
-          icon: <ContactRoundIcon aria-hidden />,
+          icon: <AddressBookIcon aria-hidden />,
           href: "/admin/core/users",
           permission: staffPermissionArgs(admin.users.canView),
         },
         {
           title: key("admin.global.nav.users.roles"),
-          icon: <KeyRoundIcon aria-hidden />,
+          icon: <KeyIcon aria-hidden />,
           href: "/admin/core/users/roles",
           permission: staffPermissionArgs(admin.roles.canView),
         },
         {
           title: key("admin.global.nav.users.reactions"),
-          icon: <SmileIcon aria-hidden />,
+          icon: <SmileyIcon aria-hidden />,
           href: "/admin/core/users/reactions",
           permission: staffPermissionArgs(admin.reactions.canView),
         },
@@ -255,7 +253,7 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
     {
       href: "/admin/core/staff",
       title: key("admin.global.nav.staff.title"),
-      icon: <ShieldUserIcon />,
+      icon: <ShieldStarIcon aria-hidden />,
       items: [
         {
           title: key("admin.global.nav.staff.moderators"),
@@ -265,7 +263,7 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
         },
         {
           title: key("admin.global.nav.staff.admins"),
-          icon: <ShieldUserIcon aria-hidden />,
+          icon: <ShieldStarIcon aria-hidden />,
           href: "/admin/core/staff/admins",
           permission: staffPermissionArgs(admin.staff_admins.canView),
         },
@@ -274,7 +272,7 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
     {
       href: "/admin/core/moderation",
       title: key("admin.global.nav.moderation.title"),
-      icon: <FlagIcon />,
+      icon: <FlagIcon aria-hidden />,
       items: [
         {
           title: key("admin.global.nav.moderation.report_reasons"),
@@ -284,13 +282,13 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
         },
         {
           title: key("admin.global.nav.moderation.warnings"),
-          icon: <TriangleAlertIcon aria-hidden />,
+          icon: <WarningIcon aria-hidden />,
           href: "/admin/core/moderation/warnings",
           permission: staffPermissionArgs(admin.warning_settings.canView),
         },
         {
           title: key("admin.global.nav.moderation.word_filter"),
-          icon: <ListFilterIcon aria-hidden />,
+          icon: <FunnelIcon aria-hidden />,
           href: "/admin/core/moderation/word-filter",
           permission: staffPermissionArgs(admin.word_filters.canView),
         },
@@ -299,17 +297,17 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
     {
       href: "/admin/core/ai",
       title: key("admin.global.nav.ai.title"),
-      icon: <SparklesIcon />,
+      icon: <SparkleIcon aria-hidden />,
       items: [
         {
           title: key("admin.global.nav.ai.overview"),
-          icon: <ChartNoAxesCombinedIcon aria-hidden />,
+          icon: <ChartLineUpIcon aria-hidden />,
           href: "/admin/core/ai",
           permission: staffPermissionArgs(admin.ai.canView),
         },
         {
           title: key("admin.global.nav.ai.actions"),
-          icon: <ZapIcon aria-hidden />,
+          icon: <LightningIcon aria-hidden />,
           href: "/admin/core/ai/actions",
           permission: staffPermissionArgs(admin.ai.canView),
         },
@@ -325,7 +323,7 @@ const contentNavItems = (
     .filter(({ definition }) => definition.admin.navigation.enabled)
     .map(({ definition, icon }) => ({
       href: contentAdminHref(definition),
-      icon: icon ?? <FileTextIcon />,
+      icon: icon ?? <FileTextIcon aria-hidden />,
       permission: {
         module: definition.permissionModule,
         permission: CONTENT_PERMISSIONS.view,
@@ -345,7 +343,7 @@ const containerNavItems = (
     .filter(({ definition }) => definition.admin.navigation.enabled)
     .map(({ definition, icon }) => ({
       href: contentContainerAdminHref(definition),
-      icon: icon ?? <FolderTreeIcon />,
+      icon: icon ?? <TreeStructureIcon aria-hidden />,
       permission: {
         module: definition.admin.permissionModule,
         permission: CONTENT_PERMISSIONS.view,

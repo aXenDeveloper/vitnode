@@ -1,9 +1,9 @@
 import type React from "react";
 
-import { CheckCheckIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { ChecksIcon } from "@/icons/checks";
 
 export const MarkAllReadConfirm = ({
   children,
@@ -19,7 +19,7 @@ export const MarkAllReadConfirm = ({
   return (
     <ConfirmActionAlertDialog
       description={t("mark_all_read_confirm.desc")}
-      icon={<CheckCheckIcon aria-hidden="true" />}
+      icon={<ChecksIcon aria-hidden="true" />}
       onSubmit={async ({ onClose }) => {
         await onConfirm();
         onClose();
@@ -27,7 +27,7 @@ export const MarkAllReadConfirm = ({
       submitVariant="default"
       textSubmit={
         <>
-          <CheckCheckIcon aria-hidden="true" />
+          <ChecksIcon aria-hidden="true" />
           {t("mark_all_read")}
         </>
       }

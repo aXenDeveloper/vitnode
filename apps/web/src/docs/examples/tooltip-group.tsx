@@ -3,18 +3,16 @@ import {
   TooltipGroup,
   TooltipGroupTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import {
-  BoldIcon,
-  ImageIcon,
-  ItalicIcon,
-  LinkIcon,
-  UnderlineIcon,
-} from 'lucide-react'
+import { ImageIcon } from '@vitnode/core/icons/image'
+import { LinkIcon } from '@vitnode/core/icons/link'
+import { TextBIcon } from '@vitnode/core/icons/text-b'
+import { TextItalicIcon } from '@vitnode/core/icons/text-italic'
+import { TextUnderlineIcon } from '@vitnode/core/icons/text-underline'
 
 const tools = [
-  { icon: BoldIcon, label: 'Bold' },
-  { icon: ItalicIcon, label: 'Italic' },
-  { icon: UnderlineIcon, label: 'Underline' },
+  { icon: TextBIcon, label: 'Bold' },
+  { icon: TextItalicIcon, label: 'Italic' },
+  { icon: TextUnderlineIcon, label: 'Underline' },
   { icon: LinkIcon, label: 'Insert link' },
   { icon: ImageIcon, label: 'Add an image from your files' },
 ]

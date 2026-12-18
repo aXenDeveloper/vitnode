@@ -1,14 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  ChevronRightIcon,
-  ExternalLinkIcon,
-  FlagIcon,
-  LockIcon,
-  RotateCcwIcon,
-  ShieldOffIcon,
-  Undo2Icon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
@@ -22,6 +13,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { ArrowUUpLeftIcon } from "@/icons/arrow-u-up-left";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { FlagIcon } from "@/icons/flag";
+import { LockIcon } from "@/icons/lock";
+import { ShieldSlashIcon } from "@/icons/shield-slash";
 import { Person, PersonName } from "@/views/moderation/modcp/report-tone";
 import { SuspensionStatusBadge } from "@/views/moderation/warnings/suspension-status-badge";
 import { WarningStatusBadge } from "@/views/moderation/warnings/warning-format";
@@ -104,7 +102,7 @@ const LinkedCard = ({
       </span>
       <span className="text-muted-foreground text-xs">{meta}</span>
     </span>
-    <ChevronRightIcon
+    <CaretRightIcon
       aria-hidden="true"
       className="text-muted-foreground size-4 shrink-0 rtl:-scale-x-100"
     />
@@ -200,7 +198,7 @@ const WarningBody = ({
               <span className="text-pretty">
                 {warning.content.title ?? tList("untitled")}
               </span>
-              <ExternalLinkIcon
+              <ArrowSquareOutIcon
                 aria-hidden="true"
                 className="mt-1 size-3.5 shrink-0"
               />
@@ -269,7 +267,7 @@ const WarningBody = ({
       {revokedAt ? (
         <Section title={t("revoked")}>
           <div className="text-foreground flex items-start gap-2 text-sm leading-relaxed text-pretty">
-            <Undo2Icon
+            <ArrowUUpLeftIcon
               aria-hidden="true"
               className="text-muted-foreground mt-0.5 size-4 shrink-0"
             />
@@ -533,7 +531,7 @@ const StandingSheetContent = ({
             }}
             variant="outline"
           >
-            <RotateCcwIcon aria-hidden="true" />
+            <ArrowCounterClockwiseIcon aria-hidden="true" />
             {t("revoke")}
           </Button>
         </SheetFooter>
@@ -546,7 +544,7 @@ const StandingSheetContent = ({
             }}
             variant="outline"
           >
-            <ShieldOffIcon aria-hidden="true" />
+            <ShieldSlashIcon aria-hidden="true" />
             {t("lift")}
           </Button>
         </SheetFooter>

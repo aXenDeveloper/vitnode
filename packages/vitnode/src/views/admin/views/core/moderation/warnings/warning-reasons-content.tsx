@@ -1,5 +1,4 @@
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
-import { PencilIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -18,6 +17,9 @@ import {
 } from "@/components/ui/sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { PencilIcon } from "@/icons/pencil";
+import { PlusIcon } from "@/icons/plus";
+import { WarningIcon } from "@/icons/warning";
 import { resolveReasonText } from "@/views/moderation/report-reasons-query";
 import { WarningDuration } from "@/views/moderation/warnings/warning-format";
 
@@ -173,7 +175,7 @@ export const WarningReasonsContent = ({
           ]}
           customNoResults={{
             description: t("empty_desc"),
-            icon: <TriangleAlertIcon />,
+            icon: <WarningIcon />,
             title: t("empty_title"),
           }}
           edges={reasons}

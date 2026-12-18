@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { PipetteIcon, XIcon } from "lucide-react";
 import {
   AnimatePresence,
   type MotionValue,
@@ -16,6 +15,8 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
+import { EyedropperIcon } from "@/icons/eyedropper";
+import { XIcon } from "@/icons/x";
 import { SHAKE_KEYFRAMES, SHAKE_TRANSITION } from "@/lib/motion";
 
 import { ActionSwapText } from "./action-swap";
@@ -397,7 +398,7 @@ const EyeDropperButton = ({ onPick }: { onPick: (color: string) => void }) => {
       type="button"
       variant="outline"
     >
-      <PipetteIcon aria-hidden />
+      <EyedropperIcon aria-hidden />
     </Button>
   );
 };

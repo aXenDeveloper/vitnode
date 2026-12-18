@@ -1,11 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  MessageSquareWarningIcon,
-  RotateCwIcon,
-  ShieldCheckIcon,
-  ShieldIcon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
@@ -32,6 +26,10 @@ import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Frame, FramePanel } from "@/components/ui/frame";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { ChatTeardropTextIcon } from "@/icons/chat-teardrop-text";
+import { ShieldIcon } from "@/icons/shield";
+import { ShieldCheckIcon } from "@/icons/shield-check";
 import { settingsSectionId } from "@/views/auth/settings/settings-group";
 import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
 import { standingFromAccountStatus } from "@/views/profile/warnings/standing";
@@ -268,14 +266,14 @@ const LoadError = ({
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <MessageSquareWarningIcon aria-hidden="true" />
+          <ChatTeardropTextIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{t("load_error.title")}</EmptyTitle>
         <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button isLoading={isFetching} onClick={onRetry} variant="outline">
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("retry")}
         </Button>
       </EmptyContent>

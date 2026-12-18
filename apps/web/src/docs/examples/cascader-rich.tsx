@@ -2,15 +2,13 @@ import type { CascaderOption } from '@vitnode/core/components/ui/cascader'
 
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormCascader } from '@vitnode/core/components/form/fields/cascader'
-import {
-  CoffeeIcon,
-  DropletIcon,
-  FlameIcon,
-  HouseIcon,
-  MegaphoneIcon,
-  SettingsIcon,
-  WavesIcon,
-} from 'lucide-react'
+import { CoffeeIcon } from '@vitnode/core/icons/coffee'
+import { DropIcon } from '@vitnode/core/icons/drop'
+import { FlameIcon } from '@vitnode/core/icons/flame'
+import { GearSixIcon } from '@vitnode/core/icons/gear-six'
+import { HouseIcon } from '@vitnode/core/icons/house'
+import { MegaphoneIcon } from '@vitnode/core/icons/megaphone'
+import { WavesIcon } from '@vitnode/core/icons/waves'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -70,7 +68,7 @@ const categories: CascaderOption[] = [
         label: 'Pour-over & filter',
         value: 'pour-over',
         color: 'hsl(185, 97%, 29%)',
-        icon: tile(DropletIcon, 'hsl(185, 97%, 29%)'),
+        icon: tile(DropIcon, 'hsl(185, 97%, 29%)'),
       },
     ],
   },
@@ -78,7 +76,7 @@ const categories: CascaderOption[] = [
     label: 'Gear',
     value: 'gear',
     description: 'No color: rows use the default highlight.',
-    icon: tile(SettingsIcon, 'var(--muted-foreground)'),
+    icon: tile(GearSixIcon, 'var(--muted-foreground)'),
   },
 ]
 

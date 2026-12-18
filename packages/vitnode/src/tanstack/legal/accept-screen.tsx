@@ -3,14 +3,6 @@ import type { LegalVersionDetail } from "@vitnode/api/lib/legal";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { diffLegalDocuments } from "@vitnode/api/lib/legal";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  FileCheckIcon,
-  FilePenLineIcon,
-  FileTextIcon,
-  LogOutIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -30,6 +22,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CheckIcon } from "@/icons/check";
+import { FileIcon } from "@/icons/file";
+import { FileTextIcon } from "@/icons/file-text";
+import { NotePencilIcon } from "@/icons/note-pencil";
+import { SignOutIcon } from "@/icons/sign-out";
 import { AuthCardHeading } from "@/views/auth/auth-card";
 import { languageName } from "@/views/legal/format";
 import { groupLegalChanges } from "@/views/legal/legal-change-sections";
@@ -138,7 +136,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
       size="sm"
       variant="link"
     >
-      <LogOutIcon aria-hidden="true" />
+      <SignOutIcon aria-hidden="true" />
       {t("sign_out")}
     </Button>
   );
@@ -207,7 +205,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
       >
         <AuthCardHeading
           description={effective.summary}
-          icon={lastAccepted ? FilePenLineIcon : FileCheckIcon}
+          icon={lastAccepted ? NotePencilIcon : FileIcon}
           title={lastAccepted ? t("title_updated") : t("title_first")}
         />
 
@@ -254,7 +252,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
                       {lastAccepted ? (
                         <LegalChangeBadge kind={section.kind} />
                       ) : null}
-                      <ChevronDownIcon
+                      <CaretDownIcon
                         aria-hidden="true"
                         className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
                       />

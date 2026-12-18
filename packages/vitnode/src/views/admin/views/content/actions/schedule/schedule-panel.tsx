@@ -3,7 +3,6 @@ import type { ContentSchedule } from "@vitnode/api/content/schedules";
 
 import { useQuery } from "@tanstack/react-query";
 import { contentScheduleTimingError } from "@vitnode/api/content/schedules";
-import { CalendarClockIcon, CheckIcon, XIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -19,6 +18,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { CalendarDotsIcon } from "@/icons/calendar-dots";
+import { CheckIcon } from "@/icons/check";
+import { XIcon } from "@/icons/x";
 
 import { contentErrorKey } from "../../lib/mutation-feedback";
 import { contentSchedulesQueryOptions } from "../editorial-query";
@@ -278,7 +280,7 @@ export const SchedulePanel = ({
       />
 
       <p className="text-muted-foreground flex items-start gap-2 text-xs leading-relaxed">
-        <CalendarClockIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <CalendarDotsIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
         {t("precision")}
       </p>
     </div>

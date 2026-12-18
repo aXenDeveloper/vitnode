@@ -1,6 +1,5 @@
 import type z from "zod";
 
-import { CopyIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import {
   Fragment,
   type ReactElement,
@@ -10,6 +9,10 @@ import {
   useState,
 } from "react";
 import { useTranslations } from "use-intl";
+
+import { CopyIcon } from "@/icons/copy";
+import { TrashIcon } from "@/icons/trash";
+import { WarningIcon } from "@/icons/warning";
 
 import type {
   AnyBlockDefinition,
@@ -258,7 +261,7 @@ const BlockPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <Trash2Icon />
+                <TrashIcon />
               </Button>
             </TooltipWithContent>
           </>
@@ -275,7 +278,7 @@ const BlockPropertiesPanelContent = ({
             className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
             role="status"
           >
-            <TriangleAlertIcon
+            <WarningIcon
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"
             />

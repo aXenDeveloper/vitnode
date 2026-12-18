@@ -13,6 +13,9 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentContainerTree } from "@vitnode/core/content";
+import { ChatsIcon } from "@vitnode/core/icons/chats";
+import { NotePencilIcon } from "@vitnode/core/icons/note-pencil";
+import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import {
@@ -21,7 +24,6 @@ import {
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
-import { ListTreeIcon, MessagesSquareIcon, PenSquareIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -121,7 +123,7 @@ const ForumsPage = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <MessagesSquareIcon aria-hidden="true" />
+              <ChatsIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
             <EmptyDescription>{t("empty.desc")}</EmptyDescription>
@@ -154,7 +156,7 @@ const ForumsPage = ({
             <div className="flex items-center gap-2">
               <MarkAllReadButton reads={feed.reads} />
               <HrefLink className={buttonVariants()} href={topicNewHref()}>
-                <PenSquareIcon aria-hidden="true" />
+                <NotePencilIcon aria-hidden="true" />
                 {t("new_topic")}
               </HrefLink>
             </div>
@@ -169,11 +171,11 @@ const ForumsPage = ({
           >
             <TabsList aria-label={t("title")} className="min-h-12 w-full">
               <TabsTrigger value="topics">
-                <MessagesSquareIcon aria-hidden="true" />
+                <ChatsIcon aria-hidden="true" />
                 {t("topics")}
               </TabsTrigger>
               <TabsTrigger value="forums">
-                <ListTreeIcon aria-hidden="true" />
+                <TreeStructureIcon aria-hidden="true" />
                 {t("tree")}
               </TabsTrigger>
             </TabsList>

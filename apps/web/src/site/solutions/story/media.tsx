@@ -1,5 +1,6 @@
 import { LightboxImage } from '@vitnode/core/components/ui/lightbox'
-import { BookOpen, Expand } from 'lucide-react'
+import { ArrowsOutIcon } from '@vitnode/core/icons/arrows-out'
+import { BookOpenIcon } from '@vitnode/core/icons/book-open'
 import { useTranslations } from 'use-intl'
 
 import { ScreenShot } from '@/site/marketing/screen-frame'
@@ -11,7 +12,7 @@ export const Docs = ({ to, children }: { children?: string; to: string }) => {
   const t = useTranslations('site.solutions.story')
   return (
     <a className="sp-link" href={to}>
-      <BookOpen aria-hidden size={17} />
+      <BookOpenIcon aria-hidden size={17} />
       {children ?? t('read_guide')}
     </a>
   )
@@ -58,7 +59,7 @@ export const Shot = ({
         </div>
       )}
       <span aria-hidden className="sp-zoom">
-        <Expand size={42} />
+        <ArrowsOutIcon size={42} />
       </span>
     </div>
   )

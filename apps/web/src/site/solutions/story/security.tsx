@@ -1,17 +1,16 @@
+import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+
 import { Pet, type PetState } from '@vitnode/core/components/pet/pet'
-import {
-  CheckCircle2,
-  FilePenLine,
-  Fingerprint,
-  Flag,
-  Globe,
-  KeyRound,
-  LockKeyhole,
-  type LucideIcon,
-  MessageSquare,
-  Shield,
-  UserRound,
-} from 'lucide-react'
+import { ChatIcon } from '@vitnode/core/icons/chat'
+import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
+import { FingerprintIcon } from '@vitnode/core/icons/fingerprint'
+import { FlagIcon } from '@vitnode/core/icons/flag'
+import { GlobeIcon } from '@vitnode/core/icons/globe'
+import { KeyIcon } from '@vitnode/core/icons/key'
+import { LockKeyIcon } from '@vitnode/core/icons/lock-key'
+import { NotePencilIcon } from '@vitnode/core/icons/note-pencil'
+import { ShieldIcon } from '@vitnode/core/icons/shield'
+import { UserIcon } from '@vitnode/core/icons/user'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -20,27 +19,27 @@ import './security.css'
 const roles = [
   {
     id: 'guest',
-    icon: Globe,
+    icon: GlobeIcon,
     pet: 'hello',
   },
   {
     id: 'member',
-    icon: UserRound,
+    icon: UserIcon,
     pet: 'coffee',
   },
   {
     id: 'editor',
-    icon: FilePenLine,
+    icon: NotePencilIcon,
     pet: 'coding',
   },
   {
     id: 'moderator',
-    icon: Shield,
+    icon: ShieldIcon,
     pet: 'searching',
   },
   {
     id: 'admin',
-    icon: KeyRound,
+    icon: KeyIcon,
     pet: 'building',
   },
 ] as const
@@ -50,24 +49,24 @@ type RoleId = (typeof roles)[number]['id']
 const permissions = [
   {
     id: 'read',
-    icon: Globe,
+    icon: GlobeIcon,
     allow: ['guest', 'member', 'editor', 'moderator', 'admin'],
   },
   {
     id: 'reply',
-    icon: MessageSquare,
+    icon: ChatIcon,
     allow: ['member', 'editor', 'moderator', 'admin'],
   },
   {
     id: 'edit',
-    icon: FilePenLine,
+    icon: NotePencilIcon,
     allow: ['editor', 'admin'],
   },
-  { id: 'reports', icon: Flag, allow: ['moderator', 'admin'] },
-  { id: 'admincp', icon: KeyRound, allow: ['admin'] },
+  { id: 'reports', icon: FlagIcon, allow: ['moderator', 'admin'] },
+  { id: 'admincp', icon: KeyIcon, allow: ['admin'] },
 ] as const satisfies readonly {
   allow: readonly RoleId[]
-  icon: LucideIcon
+  icon: PhosphorIcon
   id: string
 }[]
 
@@ -107,7 +106,7 @@ const Badge = ({
       </svg>
       <span className="relative flex items-center justify-between gap-2 text-sm font-medium">
         <span className="flex items-center gap-2">
-          <Fingerprint aria-hidden className="size-5" />
+          <FingerprintIcon aria-hidden className="size-5" />
           {t('pass')}
         </span>
         <span aria-hidden className="trust-code" />
@@ -182,9 +181,9 @@ export const SecurityDemo = () => {
                     key={String(granted)}
                   >
                     {granted ? (
-                      <CheckCircle2 aria-hidden className="size-4" />
+                      <CheckCircleIcon aria-hidden className="size-4" />
                     ) : (
-                      <LockKeyhole aria-hidden className="size-4" />
+                      <LockKeyIcon aria-hidden className="size-4" />
                     )}
                     <span>{t(granted ? 'allowed' : 'locked')}</span>
                   </span>

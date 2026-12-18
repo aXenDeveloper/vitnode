@@ -8,7 +8,6 @@ import {
 } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { cn } from "cn";
-import { ArrowRightIcon, PencilLineIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
@@ -27,6 +26,8 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { ArrowRightIcon } from "@/icons/arrow-right";
+import { PencilLineIcon } from "@/icons/pencil-line";
 import {
   activeSuspensionOf,
   standingFromModcp,

@@ -1,7 +1,7 @@
 ---
 title: Publish notifications
 description: 'Send a notification from a VitNode plugin: declare a type with buildNotificationType, register it and call c.get("notifications").publish() in a transaction.'
-icon: Send
+icon: PaperPlaneTilt
 implementation:
   objective: Send an in-app notification when something happens in a plugin.
   decisions:
@@ -49,7 +49,7 @@ export const topicReplyNotification = buildNotificationType({
   schema: z.object({ topicId: z.number(), topicTitle: z.string() }),
   category: "social",
   label: "@acme/forum.notifications.topic_reply.label",
-  icon: "message-square-reply",
+  icon: "chat-circle-dots",
   defaults: { inApp: true, email: "none" },
   present: ({ data, t }) => ({
     title: t("@acme/forum.notifications.topic_reply.title", {
@@ -60,7 +60,7 @@ export const topicReplyNotification = buildNotificationType({
 });
 ```
 
-`id` is permanent, because stored notifications refer to it. `schema` checks the `data` you publish. `present` turns that data into the inbox text, in the recipient's language, every time the inbox loads. `icon` is a Lucide icon name shown next to the type on the preferences page. Every option is listed in [Notification types](/docs/dev/notifications/notification-types).
+`id` is permanent, because stored notifications refer to it. `schema` checks the `data` you publish. `present` turns that data into the inbox text, in the recipient's language, every time the inbox loads. `icon` is a Phosphor icon name shown next to the type on the preferences page. Every option is listed in [Notification types](/docs/dev/notifications/notification-types).
 
 </Step>
 

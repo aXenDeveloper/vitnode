@@ -2,12 +2,13 @@ import type React from "react";
 
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CheckCheckIcon, Settings2Icon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
+import { ChecksIcon } from "@/icons/checks";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 
 import type { NotificationsFeedFilter } from "./notifications-query";
 
@@ -78,7 +79,7 @@ export const NotificationsPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <Settings2Icon />
+                <SlidersHorizontalIcon />
               </Button>
             </TooltipWithContent>
           </div>
@@ -122,7 +123,7 @@ export const NotificationsPanelContent = ({
               size="sm"
               variant="ghost"
             >
-              <CheckCheckIcon />
+              <ChecksIcon />
               {t("mark_all_read")}
             </Button>
           </MarkAllReadConfirm>

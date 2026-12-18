@@ -1,9 +1,9 @@
-import { RefreshCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
 
 import type { RebuildSearchIndex } from "./search-index-mutations";
 
@@ -31,7 +31,7 @@ export const SearchHeaderActions = ({
 
   return (
     <Button isLoading={isPending} onClick={rebuild}>
-      <RefreshCwIcon />
+      <ArrowsClockwiseIcon />
       {t("admin.rebuild")}
     </Button>
   );

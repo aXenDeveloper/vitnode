@@ -1,21 +1,20 @@
+import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+
 import { Pet } from '@vitnode/core/components/pet/pet'
 import {
   ActionSwapIcon,
   ActionSwapText,
 } from '@vitnode/core/components/ui/action-swap'
 import { SlidingNumber } from '@vitnode/core/components/ui/sliding-number'
-import {
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Flag,
-  Inbox,
-  type LucideIcon,
-  RotateCcw,
-  Undo2,
-} from 'lucide-react'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
+import { ArrowUUpLeftIcon } from '@vitnode/core/icons/arrow-u-up-left'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
+import { EyeIcon } from '@vitnode/core/icons/eye'
+import { EyeSlashIcon } from '@vitnode/core/icons/eye-slash'
+import { FlagIcon } from '@vitnode/core/icons/flag'
+import { TrayIcon } from '@vitnode/core/icons/tray'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -36,7 +35,7 @@ const ReviewAction = ({
   label,
   onClick,
 }: {
-  icon: LucideIcon
+  icon: PhosphorIcon
   label: string
   onClick: () => void
 }) => (
@@ -69,7 +68,7 @@ export const ModerationDemo = () => {
       <div className="review-panel">
         <div className="review-bar">
           <div className="flex items-center gap-2">
-            <Inbox aria-hidden className="size-5" />
+            <TrayIcon aria-hidden className="size-5" />
             {t('title')}
           </div>
           <div className="text-muted-foreground flex items-center gap-1.5 text-sm font-medium tabular-nums">
@@ -81,7 +80,7 @@ export const ModerationDemo = () => {
             onClick={reset}
             type="button"
           >
-            <RotateCcw aria-hidden className="size-4" />
+            <ArrowCounterClockwiseIcon aria-hidden className="size-4" />
           </button>
         </div>
         <div className="review-grid">
@@ -94,9 +93,12 @@ export const ModerationDemo = () => {
                 type="button"
               >
                 {decisions[item.id] ? (
-                  <CheckCircle2 aria-hidden className="text-success size-4" />
+                  <CheckCircleIcon
+                    aria-hidden
+                    className="text-success size-4"
+                  />
                 ) : (
-                  <Flag aria-hidden className="text-warn size-4" />
+                  <FlagIcon aria-hidden className="text-warn size-4" />
                 )}
                 <span>
                   #{item.id}
@@ -149,7 +151,7 @@ export const ModerationDemo = () => {
               </blockquote>
               <div className="review-reason">
                 <strong className="flex items-center gap-2 font-medium">
-                  <Flag aria-hidden className="text-warn size-4" />
+                  <FlagIcon aria-hidden className="text-warn size-4" />
                   {t(`reports.${report.id}.reason`)}
                 </strong>
                 <span className="text-muted-foreground grid">
@@ -164,7 +166,10 @@ export const ModerationDemo = () => {
             <div className="review-result" role="status">
               {decision ? (
                 <span className="flex items-center gap-2" key={decision}>
-                  <Check aria-hidden className="text-success size-5 shrink-0" />
+                  <CheckIcon
+                    aria-hidden
+                    className="text-success size-5 shrink-0"
+                  />
                   <span>
                     <strong>
                       {t(decision === 'hide' ? 'hidden' : 'kept')}
@@ -178,12 +183,18 @@ export const ModerationDemo = () => {
             </div>
             <div className="review-actions">
               <ReviewAction
-                icon={decision ? Undo2 : EyeOff}
+                icon={decision ? ArrowUUpLeftIcon : EyeSlashIcon}
                 label={t(decision ? 'undo' : 'hide')}
                 onClick={() => decide(decision ? undefined : 'hide')}
               />
               <ReviewAction
-                icon={!decision ? Eye : next < 0 ? RotateCcw : ArrowRight}
+                icon={
+                  !decision
+                    ? EyeIcon
+                    : next < 0
+                      ? ArrowCounterClockwiseIcon
+                      : ArrowRightIcon
+                }
                 label={t(!decision ? 'keep' : next < 0 ? 'replay' : 'next')}
                 onClick={() => {
                   if (!decision) decide('keep')

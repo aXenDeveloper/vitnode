@@ -3,14 +3,6 @@ import type { FileRejectionReason } from "@vitnode/api/lib/file-constraints";
 import { fileFormatLabels } from "@vitnode/api/lib/file-constraints";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { cn } from "cn";
-import {
-  FileIcon,
-  LoaderCircleIcon,
-  RotateCcwIcon,
-  TriangleAlertIcon,
-  UploadIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -27,6 +19,12 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { Spinner } from "@/components/ui/spinner";
+import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
+import { FileIcon } from "@/icons/file";
+import { SpinnerGapIcon } from "@/icons/spinner-gap";
+import { UploadIcon } from "@/icons/upload";
+import { WarningIcon } from "@/icons/warning";
+import { XIcon } from "@/icons/x";
 
 /**
  * A stored file as a file field shows it - what an upload resolves with and
@@ -341,7 +339,7 @@ export const FileDropzone = ({
       >
         <div className={frameClassName}>
           <span aria-hidden className={iconClassName}>
-            <LoaderCircleIcon className="text-muted-foreground animate-spin motion-reduce:animate-none" />
+            <SpinnerGapIcon className="text-muted-foreground animate-spin motion-reduce:animate-none" />
           </span>
           <div className={cn(textClassName, "w-full max-w-xs")}>
             <span className="text-sm font-medium">{t("uploading")}</span>
@@ -548,7 +546,7 @@ export const FileCardFailed = ({
     <Attachment className="bg-destructive/5 w-full" state="error">
       {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
       <AttachmentMedia>
-        <TriangleAlertIcon aria-hidden />
+        <WarningIcon aria-hidden />
       </AttachmentMedia>
       <AttachmentContent>
         <AttachmentTitle>{name}</AttachmentTitle>
@@ -565,7 +563,7 @@ export const FileCardFailed = ({
           onClick={onRetry}
           type="button"
         >
-          <RotateCcwIcon />
+          <ArrowCounterClockwiseIcon />
         </AttachmentAction>
         <AttachmentAction
           aria-label={t("dismiss_named", { name })}
@@ -591,7 +589,7 @@ export const FileError = ({
       className="text-destructive flex flex-1 items-start gap-1.5 text-sm"
       role="alert"
     >
-      <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <WarningIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </p>
     {action}

@@ -3,8 +3,10 @@ import {
   ActionSwapText,
 } from '@vitnode/core/components/ui/action-swap'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { CopyIcon } from '@vitnode/core/icons/copy'
 import { cn } from 'cn'
-import { ArrowUpRight, Check, Copy } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -29,7 +31,11 @@ export const AgentCopy = ({ prompt }: { prompt: string }) => {
         type="button"
       >
         <ActionSwapIcon value={result ?? 'copy'}>
-          {result === 'copied' ? <Check aria-hidden /> : <Copy aria-hidden />}
+          {result === 'copied' ? (
+            <CheckIcon aria-hidden />
+          ) : (
+            <CopyIcon aria-hidden />
+          )}
         </ActionSwapIcon>
         <span aria-live="polite" className="grid text-center">
           <span aria-hidden className="invisible col-start-1 row-start-1">
@@ -77,7 +83,7 @@ export const More = ({
       href={siteHref(href)}
     >
       {children}
-      <ArrowUpRight aria-hidden className="size-4" />
+      <ArrowUpRightIcon aria-hidden className="size-4" />
     </a>
   )
 }

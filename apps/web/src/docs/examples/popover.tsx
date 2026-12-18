@@ -9,7 +9,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@vitnode/core/components/ui/popover'
-import { Share2Icon } from 'lucide-react'
+import { ShareNetworkIcon } from '@vitnode/core/icons/share-network'
 
 const inviteLink = 'https://community.example.com/invite/7Hq2x'
 
@@ -19,7 +19,7 @@ export default function PopoverDemo() {
       <PopoverTrigger
         render={
           <Button variant="outline">
-            <Share2Icon />
+            <ShareNetworkIcon />
             Invite
           </Button>
         }

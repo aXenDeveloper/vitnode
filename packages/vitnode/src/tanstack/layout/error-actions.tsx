@@ -1,8 +1,9 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, HomeIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { HouseIcon } from "@/icons/house";
 
 /** "Go back" and "Back to home" buttons for the `actions` slot of the error pages. */
 export const ErrorActions = () => {
@@ -19,7 +20,7 @@ export const ErrorActions = () => {
         size="lg"
         variant="link"
       >
-        <ArrowLeft aria-hidden="true" className="rtl:-scale-x-100" />
+        <ArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
         {t("go_back")}
       </Button>
 
@@ -31,7 +32,7 @@ export const ErrorActions = () => {
         })}
         to="/"
       >
-        <HomeIcon aria-hidden="true" />
+        <HouseIcon aria-hidden="true" />
         {t("back_home")}
       </Link>
     </>

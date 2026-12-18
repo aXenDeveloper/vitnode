@@ -1,20 +1,18 @@
 import { Button } from '@vitnode/core/components/ui/button'
-import {
-  ArrowRightIcon,
-  CircleCheckIcon,
-  EyeIcon,
-  PencilIcon,
-  ReplyIcon,
-  SendIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+import { ArrowBendUpLeftIcon } from '@vitnode/core/icons/arrow-bend-up-left'
+import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
+import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
+import { EyeIcon } from '@vitnode/core/icons/eye'
+import { PaperPlaneTiltIcon } from '@vitnode/core/icons/paper-plane-tilt'
+import { PencilIcon } from '@vitnode/core/icons/pencil'
+import { TrashIcon } from '@vitnode/core/icons/trash'
+import { WarningIcon } from '@vitnode/core/icons/warning'
 
 export default function ButtonExample() {
   return (
     <div className="not-prose flex flex-wrap items-center justify-center gap-3">
       <Button>
-        <SendIcon />
+        <PaperPlaneTiltIcon />
         Post reply
       </Button>
       <Button variant="secondary">
@@ -26,7 +24,7 @@ export default function ButtonExample() {
         Preview
       </Button>
       <Button variant="ghost">
-        <ReplyIcon />
+        <ArrowBendUpLeftIcon />
         Quote
       </Button>
       <Button variant="link">
@@ -34,15 +32,15 @@ export default function ButtonExample() {
         <ArrowRightIcon />
       </Button>
       <Button variant="success">
-        <CircleCheckIcon />
+        <CheckCircleIcon />
         Approve
       </Button>
       <Button variant="warning">
-        <TriangleAlertIcon />
+        <WarningIcon />
         Unpublish
       </Button>
       <Button variant="destructive">
-        <Trash2Icon />
+        <TrashIcon />
         Delete
       </Button>
     </div>

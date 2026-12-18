@@ -7,7 +7,6 @@ import type {
 
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ChevronDownIcon, RotateCcwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -20,6 +19,8 @@ import { ActionSwapText } from "@/components/ui/action-swap";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
+import { CaretDownIcon } from "@/icons/caret-down";
 
 import { contentErrorKey } from "../../lib/mutation-feedback";
 import { contentRevisionQueryOptions } from "../editorial-query";
@@ -137,7 +138,7 @@ const RevisionRestoreAction = ({
         title: () => <span className="text-foreground font-bold">{title}</span>,
         version: revision.version,
       })}
-      icon={<RotateCcwIcon />}
+      icon={<ArrowCounterClockwiseIcon />}
       onSubmit={async ({ onClose }) => {
         const mutation = await transport.restoreRevision(
           contentTypeId,
@@ -181,7 +182,7 @@ const RevisionRestoreAction = ({
         type="button"
         variant="outline"
       >
-        <RotateCcwIcon aria-hidden />
+        <ArrowCounterClockwiseIcon aria-hidden />
         {t("restore.action")}
       </Button>
     </ConfirmActionAlertDialog>
@@ -205,7 +206,7 @@ const RevisionChangesToggle = ({
       type="button"
       variant="ghost"
     >
-      <ChevronDownIcon
+      <CaretDownIcon
         aria-hidden
         className={cn(
           "transition-transform duration-200 ease-out motion-reduce:transition-none",

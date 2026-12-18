@@ -1,18 +1,16 @@
 import { Link } from '@tanstack/react-router'
-import {
-  ArrowDown,
-  Bot,
-  ChevronRight,
-  Crown,
-  Flag,
-  Gamepad2,
-  GitBranch,
-  LifeBuoy,
-  Newspaper,
-  Rocket,
-  ShieldCheck,
-  Users,
-} from 'lucide-react'
+import { ArrowDownIcon } from '@vitnode/core/icons/arrow-down'
+import { CaretRightIcon } from '@vitnode/core/icons/caret-right'
+import { CrownIcon } from '@vitnode/core/icons/crown'
+import { FlagIcon } from '@vitnode/core/icons/flag'
+import { GameControllerIcon } from '@vitnode/core/icons/game-controller'
+import { GitBranchIcon } from '@vitnode/core/icons/git-branch'
+import { LifebuoyIcon } from '@vitnode/core/icons/lifebuoy'
+import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
+import { RobotIcon } from '@vitnode/core/icons/robot'
+import { RocketIcon } from '@vitnode/core/icons/rocket'
+import { ShieldCheckIcon } from '@vitnode/core/icons/shield-check'
+import { UsersIcon } from '@vitnode/core/icons/users'
 import { useTranslations } from 'use-intl'
 
 import { StoryHero } from '@/site/marketing/backdrop'
@@ -24,16 +22,16 @@ import { Guide, Player } from './player'
 import { tours } from './tours'
 
 const icons = {
-  ai: Bot,
-  security: ShieldCheck,
-  moderation: Flag,
-  deployment: Rocket,
-  members: Users,
-  'gaming-guild': Gamepad2,
-  'help-center': LifeBuoy,
-  'membership-site': Crown,
-  'multilingual-magazine': Newspaper,
-  'open-source-hub': GitBranch,
+  ai: RobotIcon,
+  security: ShieldCheckIcon,
+  moderation: FlagIcon,
+  deployment: RocketIcon,
+  members: UsersIcon,
+  'gaming-guild': GameControllerIcon,
+  'help-center': LifebuoyIcon,
+  'membership-site': CrownIcon,
+  'multilingual-magazine': NewspaperIcon,
+  'open-source-hub': GitBranchIcon,
 }
 
 const groups = [
@@ -58,7 +56,7 @@ export const Stories = () => {
           title={[t('overview.title1'), t('overview.title2')]}
         >
           <a className="sp-button" href="#solutions">
-            <ArrowDown aria-hidden size={18} />
+            <ArrowDownIcon aria-hidden size={18} />
             {t('overview.explore')}
           </a>
         </StoryHero>
@@ -78,7 +76,7 @@ export const Stories = () => {
                   <Link key={slug} params={{ slug }} to="/solutions/$slug">
                     <Icon aria-hidden className="size-4" />
                     {t(`names.${slug}`)}
-                    <ChevronRight
+                    <CaretRightIcon
                       aria-hidden
                       className="text-muted-foreground ml-auto size-4"
                     />

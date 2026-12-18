@@ -1,4 +1,3 @@
-import { XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,6 +8,7 @@ import {
   AlertTitle,
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { XIcon } from "@/icons/x";
 import { DOCS_URLS } from "@/lib/docs-links";
 
 export const CronWarning = () => {

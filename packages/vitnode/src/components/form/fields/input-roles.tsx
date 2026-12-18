@@ -1,10 +1,10 @@
-import { XIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
+import { XIcon } from "@/icons/x";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { RoleOption, RoleSearch } from "./roles";

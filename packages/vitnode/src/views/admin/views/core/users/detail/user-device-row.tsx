@@ -1,9 +1,3 @@
-import {
-  LaptopIcon,
-  LogOutIcon,
-  SmartphoneIcon,
-  TabletIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
@@ -15,13 +9,17 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { DeviceTabletIcon } from "@/icons/device-tablet";
+import { LaptopIcon } from "@/icons/laptop";
+import { SignOutIcon } from "@/icons/sign-out";
 
 import type { AdminUserDevice } from "./user-account-query";
 
 const DEVICE_ICONS = {
   desktop: LaptopIcon,
-  mobile: SmartphoneIcon,
-  tablet: TabletIcon,
+  mobile: DeviceMobileIcon,
+  tablet: DeviceTabletIcon,
 };
 
 const known = (value: null | string) =>
@@ -57,7 +55,7 @@ const RevokeDeviceButton = ({
     <Tooltip>
       <ConfirmActionAlertDialog
         description={t("signOutDesc", { device: deviceName, name: userName })}
-        icon={<LogOutIcon />}
+        icon={<SignOutIcon />}
         onSubmit={async ({ onClose }) => {
           await onRevoke();
           onClose();
@@ -68,7 +66,7 @@ const RevokeDeviceButton = ({
         <TooltipTrigger
           render={<Button aria-label={label} size="icon-sm" variant="ghost" />}
         >
-          <LogOutIcon />
+          <SignOutIcon />
         </TooltipTrigger>
       </ConfirmActionAlertDialog>
       <TooltipContent>{t("signOut")}</TooltipContent>
@@ -136,7 +134,7 @@ export const SignOutAllButton = ({
   return (
     <ConfirmActionAlertDialog
       description={t("signOutAllDesc", { count })}
-      icon={<LogOutIcon />}
+      icon={<SignOutIcon />}
       onSubmit={async ({ onClose }) => {
         if (await onSignOutAll()) onClose();
       }}
@@ -144,7 +142,7 @@ export const SignOutAllButton = ({
       title={t("signOutAllTitle", { name: userName })}
     >
       <Button size="xs" variant="outline">
-        <LogOutIcon />
+        <SignOutIcon />
         {t("signOutAll")}
       </Button>
     </ConfirmActionAlertDialog>

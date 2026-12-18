@@ -1,4 +1,3 @@
-import { Settings2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -11,6 +10,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 
 import type { NotificationsSettingsSheetBodyProps } from "./settings-sheet-content";
 
@@ -45,7 +45,7 @@ export const NotificationsSettingsSheet = (
         }}
         variant="outline"
       >
-        <Settings2Icon aria-hidden />
+        <SlidersHorizontalIcon aria-hidden />
         {t("button")}
       </Button>
       <Sheet onOpenChange={setOpen} open={open}>

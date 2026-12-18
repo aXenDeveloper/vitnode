@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { ChevronDownIcon, PackageIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -16,6 +15,9 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { PackageIcon } from "@/icons/package";
+import { WarningIcon } from "@/icons/warning";
 
 import type { PluginRow } from "./plugin-rows";
 import type { PluginTone } from "./plugin-tone";
@@ -177,10 +179,7 @@ const Panel = ({
         <div className="flex flex-col gap-3">
           {mismatch === null ? null : (
             <p className="text-warn flex items-start gap-1.5 text-sm leading-relaxed text-pretty">
-              <TriangleAlertIcon
-                aria-hidden
-                className="mt-0.5 size-4 shrink-0"
-              />
+              <WarningIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
               {t("mismatch", mismatch)}
             </p>
           )}
@@ -247,7 +246,7 @@ const PluginListRow = ({
           <PluginVersion className="text-sm" version={row.version} />
           {row.tone === null ? null : <StatusBadge tone={row.tone} />}
         </span>
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden
           className="text-muted-foreground mt-3 hidden size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none sm:block"
         />

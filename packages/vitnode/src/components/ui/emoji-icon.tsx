@@ -5,9 +5,9 @@ import { cn } from "cn";
 import { DynamicIcon } from "./dynamic-icon";
 
 /**
- * Renders an emoji-or-icon value at icon size: the emoji as text, or the Lucide
+ * Renders an emoji-or-icon value at icon size: the emoji as text, or the Phosphor
  * icon via {@link DynamicIcon}. Renders nothing for an empty value. Decorative:
- * the emoji is `aria-hidden`, and the icon is hidden by Lucide's default.
+ * the emoji is `aria-hidden`, and the icon is hidden by Phosphor's default.
  */
 export const EmojiIcon = ({
   className,

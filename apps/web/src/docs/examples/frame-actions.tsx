@@ -16,7 +16,9 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { FileTextIcon, GlobeIcon, LinkIcon } from 'lucide-react'
+import { FileTextIcon } from '@vitnode/core/icons/file-text'
+import { GlobeIcon } from '@vitnode/core/icons/globe'
+import { LinkIcon } from '@vitnode/core/icons/link'
 
 export default function FrameActionsExample() {
   return (

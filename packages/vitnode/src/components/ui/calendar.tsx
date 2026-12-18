@@ -1,9 +1,4 @@
 import { cn } from "cn";
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from "lucide-react";
 import React from "react";
 import {
   type Chevron,
@@ -19,6 +14,10 @@ import {
   useLocale,
   useTranslations,
 } from "use-intl";
+
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CaretLeftIcon } from "@/icons/caret-left";
+import { CaretRightIcon } from "@/icons/caret-right";
 
 import { type ButtonProps, buttonVariants } from "./button";
 import { getFirstDayOfWeek, toDateString } from "./calendar-utils";
@@ -51,7 +50,7 @@ const CalendarChevron = ({
 }: React.ComponentProps<typeof Chevron>) => {
   if (orientation === "left") {
     return (
-      <ChevronLeftIcon
+      <CaretLeftIcon
         className={cn("size-4 rtl:rotate-180", className)}
         {...props}
       />
@@ -60,14 +59,14 @@ const CalendarChevron = ({
 
   if (orientation === "right") {
     return (
-      <ChevronRightIcon
+      <CaretRightIcon
         className={cn("size-4 rtl:rotate-180", className)}
         {...props}
       />
     );
   }
 
-  return <ChevronDownIcon className={cn("size-4", className)} {...props} />;
+  return <CaretDownIcon className={cn("size-4", className)} {...props} />;
 };
 
 const CalendarWeekNumber = ({

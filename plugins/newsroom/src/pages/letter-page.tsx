@@ -13,6 +13,8 @@ import {
   zodContentPublicPerson,
   zodRichTextDocument,
 } from "@vitnode/core/content";
+import { EyeSlashIcon } from "@vitnode/core/icons/eye-slash";
+import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
 import {
   autoTranslateItem,
   AutoTranslateNote,
@@ -27,7 +29,6 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { EyeOffIcon, PenLineIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -180,7 +181,7 @@ const LetterView = ({
       </p>
 
       {item.hidden ? (
-        <Alert icon={<EyeOffIcon />} variant="warning">
+        <Alert icon={<EyeSlashIcon />} variant="warning">
           <AlertTitle>{t("hidden.title")}</AlertTitle>
           <AlertDescription>{t("hidden.desc")}</AlertDescription>
         </Alert>
@@ -193,7 +194,7 @@ const LetterView = ({
           className={buttonVariants({ variant: "ghost" })}
           href={letterNewHref(item.desk)}
         >
-          <PenLineIcon aria-hidden="true" />
+          <PencilLineIcon aria-hidden="true" />
           {t("new")}
         </HrefLink>
         <LetterActions

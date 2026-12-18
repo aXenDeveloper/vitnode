@@ -11,6 +11,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { TrayIcon } from "@vitnode/core/icons/tray";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -18,7 +19,6 @@ import {
   type AuthenticatedRouteLoadContext,
   defineAuthenticatedRoute,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { InboxIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -195,7 +195,7 @@ const PendingPage = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <InboxIcon aria-hidden="true" />
+              <TrayIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
             <EmptyDescription>{t("empty.desc")}</EmptyDescription>

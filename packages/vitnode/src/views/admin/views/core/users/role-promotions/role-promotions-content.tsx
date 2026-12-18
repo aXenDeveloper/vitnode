@@ -1,13 +1,3 @@
-import {
-  EllipsisIcon,
-  PencilIcon,
-  PlayIcon,
-  PlusIcon,
-  Trash2Icon,
-  TrendingUpIcon,
-  UserSearchIcon,
-  UsersIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -49,6 +39,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { DotsThreeIcon } from "@/icons/dots-three";
+import { PencilIcon } from "@/icons/pencil";
+import { PlayIcon } from "@/icons/play";
+import { PlusIcon } from "@/icons/plus";
+import { TrashIcon } from "@/icons/trash";
+import { TrendUpIcon } from "@/icons/trend-up";
+import { UserFocusIcon } from "@/icons/user-focus";
+import { UsersIcon } from "@/icons/users";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 
@@ -225,7 +223,7 @@ const RuleCard = ({
                 />
               }
             >
-              <EllipsisIcon aria-hidden="true" />
+              <DotsThreeIcon aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem disabled={isRunDisabled} onClick={onRun}>
@@ -245,7 +243,7 @@ const RuleCard = ({
                   onOpen("check");
                 }}
               >
-                <UserSearchIcon aria-hidden="true" />
+                <UserFocusIcon aria-hidden="true" />
                 {t("check.button")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -255,7 +253,7 @@ const RuleCard = ({
                 }}
                 variant="destructive"
               >
-                <Trash2Icon aria-hidden="true" />
+                <TrashIcon aria-hidden="true" />
                 {t("delete.button")}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -396,7 +394,7 @@ export const RolePromotionsContent = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <TrendingUpIcon aria-hidden="true" />
+              <TrendUpIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>
@@ -491,7 +489,7 @@ export const RolePromotionsContent = ({
 
       <ConfirmActionAlertDialog
         description={t("delete.desc")}
-        icon={<Trash2Icon />}
+        icon={<TrashIcon />}
         onOpenChange={open => {
           if (!open) close();
         }}
@@ -514,7 +512,7 @@ export const RolePromotionsContent = ({
         submitVariant="destructive"
         textSubmit={
           <>
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" />
             {t("delete.button")}
           </>
         }

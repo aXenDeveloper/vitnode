@@ -1,5 +1,4 @@
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
-import { PlayIcon } from "lucide-react";
 import { useActionState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -7,6 +6,7 @@ import { useTranslations } from "use-intl";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { PlayIcon } from "@/icons/play";
 
 import type { RunCron } from "./run-cron";
 

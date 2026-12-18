@@ -1,10 +1,11 @@
-import { CheckIcon, DownloadIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CopyButton } from "@/components/ui/copy-button";
+import { CheckIcon } from "@/icons/check";
+import { DownloadIcon } from "@/icons/download";
 import { saveBlob } from "@/lib/save-blob";
 
 export const RecoveryCodeActions = ({ codes }: { codes: string[] }) => {

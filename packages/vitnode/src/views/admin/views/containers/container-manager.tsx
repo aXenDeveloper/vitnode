@@ -31,14 +31,6 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import { cn } from "cn";
-import {
-  ChevronsDownUpIcon,
-  ChevronsUpDownIcon,
-  ExternalLinkIcon,
-  FolderTreeIcon,
-  PlusIcon,
-  RotateCwIcon,
-} from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { toast } from "sonner";
@@ -57,6 +49,12 @@ import {
 } from "@/components/ui/empty";
 import { PageTitle } from "@/components/ui/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { ArrowsInLineVerticalIcon } from "@/icons/arrows-in-line-vertical";
+import { CaretUpDownIcon } from "@/icons/caret-up-down";
+import { PlusIcon } from "@/icons/plus";
+import { TreeStructureIcon } from "@/icons/tree-structure";
 import { DragLift } from "@/lib/dnd/drag-lift";
 import {
   DRAG_OVERLAY_LIFT_CLASS,
@@ -191,7 +189,7 @@ const ContainerListError = ({
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <FolderTreeIcon />
+          <TreeStructureIcon />
         </EmptyMedia>
         <EmptyTitle>{t("title", { name: plural })}</EmptyTitle>
         <EmptyDescription>
@@ -201,7 +199,7 @@ const ContainerListError = ({
       {forbidden ? null : (
         <EmptyContent>
           <Button onClick={onRetry} variant="outline">
-            <RotateCwIcon />
+            <ArrowClockwiseIcon />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -569,7 +567,7 @@ export const ContentContainerManager = ({
       rel="noopener noreferrer"
       target="_blank"
     >
-      <ExternalLinkIcon aria-hidden="true" />
+      <ArrowSquareOutIcon aria-hidden="true" />
       {t("list.viewIndex", { name: labels.plural })}
       <span className="sr-only">{tGlobal("opens_in_new_tab")}</span>
     </a>
@@ -593,7 +591,7 @@ export const ContentContainerManager = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <FolderTreeIcon />
+              <TreeStructureIcon />
             </EmptyMedia>
             <EmptyTitle className="text-balance">
               {t("empty.title", { name: labels.plural })}
@@ -637,9 +635,9 @@ export const ContentContainerManager = ({
                 value={collapsed.size > 0 ? "expand" : "collapse"}
               >
                 {collapsed.size > 0 ? (
-                  <ChevronsUpDownIcon />
+                  <CaretUpDownIcon />
                 ) : (
-                  <ChevronsDownUpIcon />
+                  <ArrowsInLineVerticalIcon />
                 )}
               </ActionSwapIcon>
               <ActionSwapText

@@ -1,5 +1,6 @@
-import { BookOpenIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
+
+import { BookOpenIcon } from "@/icons/book-open";
 
 import {
   copyableHeaderLinks,

@@ -11,7 +11,7 @@ import {
   SheetTrigger,
 } from '@vitnode/core/components/ui/sheet'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { BellIcon } from 'lucide-react'
+import { BellIcon } from '@vitnode/core/icons/bell'
 
 const preferences = [
   {

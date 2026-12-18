@@ -1,8 +1,10 @@
 import { Avatar } from "@vitnode/core/components/avatar";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { UserFormat } from "@vitnode/core/components/user-format";
+import { ClockIcon } from "@vitnode/core/icons/clock";
+import { LockIcon } from "@vitnode/core/icons/lock";
+import { NotePencilIcon } from "@vitnode/core/icons/note-pencil";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { ClockIcon, LockIcon, PenSquareIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import type { ForumTreeNode } from "./forum-cover";
@@ -201,7 +203,7 @@ export const ForumTreeCard = ({
               className={buttonVariants({ className: "w-full", size: "sm" })}
               href={topicNewHref(node.id)}
             >
-              <PenSquareIcon aria-hidden="true" />
+              <NotePencilIcon aria-hidden="true" />
               {t("new_topic")}
             </HrefLink>
           </>

@@ -7,7 +7,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@vitnode/core/components/ui/empty'
-import { ArrowUpRight, FolderCode } from 'lucide-react'
+import { ArrowUpRightIcon as ArrowUpRight } from '@vitnode/core/icons/arrow-up-right'
+import { FolderSimpleIcon as FolderCode } from '@vitnode/core/icons/folder-simple'
 
 export default function EmptyExample() {
   return (

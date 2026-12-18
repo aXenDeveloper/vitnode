@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { HourglassIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import type { RoleSearch } from "@/components/form/fields/input-roles";
@@ -8,6 +7,7 @@ import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-
 
 import { RoleFormat } from "@/components/role-format";
 import { Skeleton } from "@/components/ui/skeleton";
+import { HourglassIcon } from "@/icons/hourglass";
 
 import type {
   AdminRoleGrantInput,

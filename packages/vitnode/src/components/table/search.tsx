@@ -1,7 +1,8 @@
-import { Search } from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
+
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 
 import {
   InputGroup,
@@ -44,7 +45,9 @@ export function SearchDataTable({
         type="search"
         value={value}
       />
-      <InputGroupAddon>{isPending ? <Spinner /> : <Search />}</InputGroupAddon>
+      <InputGroupAddon>
+        {isPending ? <Spinner /> : <MagnifyingGlassIcon />}
+      </InputGroupAddon>
     </InputGroup>
   );
 }

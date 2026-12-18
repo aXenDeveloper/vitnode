@@ -1,38 +1,28 @@
-import type React from "react";
+const buildCatalog = async () => {
+  const [{ canonicalIconName }, { terms }] = await Promise.all([
+    import("./icon-source"),
+    import("../../icons/_terms"),
+  ]);
+  const names = Object.keys(terms).sort();
+  const keywords = new Map(names.map(name => [name, name + " " + terms[name]]));
 
-import {
-  componentNameToIconName,
-  iconNameToComponentName,
-} from "@vitnode/api/lib/emoji-icon";
+  return {
+    names,
+    canonicalIconName,
+    // Preserve the caller's IDs for restricted lists, e.g. saved menu IDs.
+    allowed: (ids: readonly string[]) =>
+      [...new Set(ids)]
+        .filter(name => canonicalIconName(name) !== undefined)
+        .sort(),
+    matches: (name: string, words: string[]) => {
+      const canonical = canonicalIconName(name);
+      const text = canonical && keywords.get(canonical);
+      return words.every(word => name.includes(word) || text?.includes(word));
+    },
+  };
+};
 
-export type LucideIconComponent = React.ComponentType<{
-  absoluteStrokeWidth?: boolean;
-  className?: string;
-  size?: number | string;
-  strokeWidth?: number | string;
-}>;
-
-export interface LucideIconCatalog {
-  get: (name: string) => LucideIconComponent | undefined;
-  names: string[];
-}
-
-let catalog: Promise<LucideIconCatalog> | undefined;
+let catalog: ReturnType<typeof buildCatalog> | undefined;
 
 // oxlint-disable-next-line typescript/promise-function-async
-export const loadLucideIconCatalog = (): Promise<LucideIconCatalog> => {
-  catalog ??= import("./icon-components").then(({ icons }) => {
-    const components = icons as unknown as Record<
-      string,
-      LucideIconComponent | undefined
-    >;
-    const names = Object.keys(components).map(componentNameToIconName).sort();
-
-    return {
-      get: (name: string) => components[iconNameToComponentName(name)],
-      names,
-    };
-  });
-
-  return catalog;
-};
+export const loadPhosphorIconCatalog = () => (catalog ??= buildCatalog());

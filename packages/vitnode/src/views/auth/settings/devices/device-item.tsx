@@ -1,8 +1,10 @@
-import { MonitorIcon, SmartphoneIcon, TabletIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { DeviceTabletIcon } from "@/icons/device-tablet";
+import { MonitorIcon } from "@/icons/monitor";
 
 import type { Device } from "./devices-query";
 
@@ -10,8 +12,8 @@ import { SettingsFacts, SettingsRow } from "../settings-group";
 
 export const deviceIcons = {
   desktop: MonitorIcon,
-  mobile: SmartphoneIcon,
-  tablet: TabletIcon,
+  mobile: DeviceMobileIcon,
+  tablet: DeviceTabletIcon,
 } as const;
 
 export const DeviceName = ({ device, id }: { device: Device; id?: string }) => {

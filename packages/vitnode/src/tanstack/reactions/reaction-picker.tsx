@@ -1,6 +1,5 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
-import { SmilePlusIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -8,6 +7,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { SmileyStickerIcon } from "@/icons/smiley-sticker";
 
 import type {
   ReactionCatalogItem,
@@ -240,7 +240,7 @@ export const ReactionPicker = ({
             />
           }
         >
-          <SmilePlusIcon aria-hidden="true" className="size-4.5" />
+          <SmileyStickerIcon aria-hidden="true" className="size-4.5" />
         </PopoverPrimitive.Trigger>
       </TooltipWithContent>
       <AnimatePresence>

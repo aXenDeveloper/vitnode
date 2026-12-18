@@ -1,8 +1,10 @@
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field";
 import { cn } from "cn";
-import { MinusIcon, PlusIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
+
+import { MinusIcon } from "@/icons/minus";
+import { PlusIcon } from "@/icons/plus";
 
 type NumberFieldSize = "default" | "lg" | "sm";
 

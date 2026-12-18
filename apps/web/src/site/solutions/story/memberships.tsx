@@ -1,33 +1,31 @@
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
-import {
-  BookOpen,
-  Check,
-  Coffee,
-  Crown,
-  Headphones,
-  Heart,
-  LockKeyhole,
-  MessagesSquare,
-  Newspaper,
-  RotateCcw,
-  UserRound,
-} from 'lucide-react'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { BookOpenIcon } from '@vitnode/core/icons/book-open'
+import { ChatsIcon } from '@vitnode/core/icons/chats'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { CoffeeIcon } from '@vitnode/core/icons/coffee'
+import { CrownIcon } from '@vitnode/core/icons/crown'
+import { HeadphonesIcon } from '@vitnode/core/icons/headphones'
+import { HeartIcon } from '@vitnode/core/icons/heart'
+import { LockKeyIcon } from '@vitnode/core/icons/lock-key'
+import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
+import { UserIcon } from '@vitnode/core/icons/user'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import './memberships.css'
 
 const perks = [
-  { id: 'articles', Icon: Newspaper },
-  { id: 'discussions', Icon: MessagesSquare },
-  { id: 'guides', Icon: BookOpen },
-  { id: 'workshops', Icon: Headphones },
+  { id: 'articles', Icon: NewspaperIcon },
+  { id: 'discussions', Icon: ChatsIcon },
+  { id: 'guides', Icon: BookOpenIcon },
+  { id: 'workshops', Icon: HeadphonesIcon },
 ] as const
 
 const roles = [
-  { id: 'free', Icon: UserRound, access: [true, false, false, false] },
-  { id: 'supporter', Icon: Heart, access: [true, true, true, false] },
-  { id: 'insider', Icon: Crown, access: [true, true, true, true] },
+  { id: 'free', Icon: UserIcon, access: [true, false, false, false] },
+  { id: 'supporter', Icon: HeartIcon, access: [true, true, true, false] },
+  { id: 'insider', Icon: CrownIcon, access: [true, true, true, true] },
 ]
 
 const initial = roles.map((role) => role.access)
@@ -73,7 +71,7 @@ export const MembershipsDemo = () => {
               onClick={() => update(current.access)}
               type="button"
             >
-              <RotateCcw aria-hidden />
+              <ArrowCounterClockwiseIcon aria-hidden />
               {t('reset')}
             </button>
           </div>
@@ -121,7 +119,7 @@ export const MembershipsDemo = () => {
           <div className="sm-club-stub" key={current.id}>
             <Waves />
             <span>
-              <Coffee aria-hidden />
+              <CoffeeIcon aria-hidden />
               Coffee Club
             </span>
             <strong>{role}</strong>
@@ -132,9 +130,9 @@ export const MembershipsDemo = () => {
               <li data-access={access[i]} key={id}>
                 <ActionSwapIcon value={String(access[i])}>
                   {access[i] ? (
-                    <Check aria-hidden />
+                    <CheckIcon aria-hidden />
                   ) : (
-                    <LockKeyhole aria-hidden />
+                    <LockKeyIcon aria-hidden />
                   )}
                 </ActionSwapIcon>
                 <span className="sr-only">

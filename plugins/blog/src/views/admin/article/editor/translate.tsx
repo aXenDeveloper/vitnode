@@ -5,14 +5,12 @@ import { Button } from "@vitnode/core/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { TooltipWithContent } from "@vitnode/core/components/ui/tooltip";
 import { ContentLiveLanguagePresence } from "@vitnode/core/content/admin-form";
+import { CaretDownIcon } from "@vitnode/core/icons/caret-down";
+import { ChecksIcon } from "@vitnode/core/icons/checks";
+import { SparkleIcon } from "@vitnode/core/icons/sparkle";
+import { SpinnerGapIcon } from "@vitnode/core/icons/spinner-gap";
+import { TranslateIcon } from "@vitnode/core/icons/translate";
 import { cn } from "cn";
-import {
-  CheckCheckIcon,
-  ChevronDownIcon,
-  LanguagesIcon,
-  LoaderCircleIcon,
-  SparklesIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -170,7 +168,7 @@ export const TranslateMissingButton = ({
       type="button"
       variant={variant}
     >
-      <SparklesIcon aria-hidden />
+      <SparkleIcon aria-hidden />
       <ActionSwapText
         value={
           pending ? "translating" : missing.length > 0 ? "missing" : "changed"
@@ -218,12 +216,12 @@ const FieldTranslateButton = ({
         variant="ghost"
       >
         {pending ? (
-          <LoaderCircleIcon
+          <SpinnerGapIcon
             aria-hidden
             className="animate-spin motion-reduce:animate-none"
           />
         ) : (
-          <SparklesIcon aria-hidden />
+          <SparkleIcon aria-hidden />
         )}
       </Button>
     </TooltipWithContent>
@@ -274,7 +272,7 @@ export const TranslationChecklist = ({
           {done}/{rows.length}
         </span>
       }
-      icon={LanguagesIcon}
+      icon={TranslateIcon}
       panelClassName="gap-3"
       title={t("admin.article.editor.translate.checklist_title", {
         language: editor.languageName(to),
@@ -325,7 +323,7 @@ export const TranslationChecklist = ({
           type="button"
           variant="ghost"
         >
-          <CheckCheckIcon aria-hidden />
+          <ChecksIcon aria-hidden />
           {t("admin.article.editor.translate.mark_reviewed")}
         </Button>
       ) : null}
@@ -379,7 +377,7 @@ export const ContentSourceLine = ({
         }}
         type="button"
       >
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden
           className={cn(
             "size-3.5 shrink-0 transition-[rotate] duration-200 ease-out motion-reduce:transition-none",

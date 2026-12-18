@@ -1,11 +1,11 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { FlagIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { FlagIcon } from "@/icons/flag";
 import { ReportReasonLabel } from "@/views/moderation/report-reason-label";
 
 import type { ModcpReportDetail } from "./modcp-query";

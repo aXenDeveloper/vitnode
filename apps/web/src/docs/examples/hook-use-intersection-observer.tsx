@@ -1,7 +1,8 @@
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { useIntersectionObserver } from '@vitnode/core/hooks/use-intersection-observer'
+import { ArrowDownIcon } from '@vitnode/core/icons/arrow-down'
+import { ConfettiIcon } from '@vitnode/core/icons/confetti'
 import { cn } from 'cn'
-import { ArrowDownIcon, PartyPopperIcon } from 'lucide-react'
 import React from 'react'
 
 const THREADS = [
@@ -50,7 +51,7 @@ export default function HookUseIntersectionObserverDemo() {
           ref={setTarget}
         >
           {isVisible ? (
-            <PartyPopperIcon aria-hidden className="text-success size-4" />
+            <ConfettiIcon aria-hidden className="text-success size-4" />
           ) : (
             <ArrowDownIcon aria-hidden className="size-4" />
           )}

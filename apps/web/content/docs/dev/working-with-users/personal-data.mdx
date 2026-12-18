@@ -1,7 +1,7 @@
 ---
 title: Export and Erase Plugin Data
 description: Make a VitNode plugin include its rows in a member's GDPR data download and erase them when the account is deleted, with definePersonalData.
-icon: DatabaseZap
+icon: Database
 ---
 
 When a member downloads their data or deletes their account, VitNode asks every plugin for its part. Declare `personalData` with `definePersonalData` in any plugin that stores something about members, so its rows land in the download and are deleted or anonymized with the account.

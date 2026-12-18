@@ -1,7 +1,7 @@
-import type { LucideIcon } from "lucide-react";
-
 import { cn } from "cn";
 import React from "react";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import {
   Frame,
@@ -121,7 +121,7 @@ export const SettingsRow = ({
   children?: React.ReactNode;
   description?: React.ReactNode;
   descriptionId?: string;
-  icon?: LucideIcon;
+  icon?: PhosphorIcon;
   label: React.ReactNode;
   /** The control's id, which makes the label clickable. */
   labelFor?: string;

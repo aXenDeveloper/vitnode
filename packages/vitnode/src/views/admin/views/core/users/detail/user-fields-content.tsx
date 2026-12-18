@@ -1,4 +1,3 @@
-import { CheckIcon, LinkIcon, MailIcon, PencilIcon, XIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -11,6 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { CheckIcon } from "@/icons/check";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { LinkIcon } from "@/icons/link";
+import { PencilIcon } from "@/icons/pencil";
+import { XIcon } from "@/icons/x";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { EditSheetContent } from "./edit-sheet-content";
@@ -173,7 +177,7 @@ export const EditUserFieldContent = ({
         <Tag className={valueClassName}>{value}</Tag>
         {showUnverified && (
           <TooltipWithContent text={t("show.emailNotVerified")}>
-            <MailIcon className="text-destructive size-5 shrink-0" />
+            <EnvelopeIcon className="text-destructive size-5 shrink-0" />
           </TooltipWithContent>
         )}
       </div>

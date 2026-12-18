@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
 import { useTranslations } from 'use-intl'
 
 const integrations = [
@@ -46,7 +46,7 @@ export const Integrations = () => {
                   {t(`items.${name}`)}
                 </span>
               </span>
-              <ArrowUpRight aria-hidden className="size-5 shrink-0" />
+              <ArrowUpRightIcon aria-hidden className="size-5 shrink-0" />
             </a>
           </li>
         ))}

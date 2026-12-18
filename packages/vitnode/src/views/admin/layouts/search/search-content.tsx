@@ -1,4 +1,3 @@
-import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -16,6 +15,7 @@ import {
 } from "@/components/ui/input-group-layout";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 import { useSearchDialog } from "@/tanstack/search/use-search-dialog";
 
 import type { AdminSearchNavItem } from "./flatten-nav";
@@ -36,7 +36,7 @@ const SearchAdminDialogSkeleton = () => {
       className="bg-muted ring-border rounded-xl p-1 shadow-2xl ring-1"
     >
       <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 ring-1 sm:h-16 sm:px-5">
-        <SearchIcon
+        <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"
         />
@@ -147,7 +147,7 @@ export const SearchAdminContent = ({
         size="icon-sm"
         variant="ghost"
       >
-        <SearchIcon />
+        <MagnifyingGlassIcon aria-hidden />
       </Button>
 
       <InputGroup
@@ -167,7 +167,7 @@ export const SearchAdminContent = ({
           {tCore("search_placeholder")}
         </button>
         <InputGroupAddon>
-          <SearchIcon />
+          <MagnifyingGlassIcon aria-hidden />
         </InputGroupAddon>
 
         {isApple !== undefined && (

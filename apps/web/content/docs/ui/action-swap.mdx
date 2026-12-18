@@ -38,7 +38,7 @@ new `value` plays the swap.
   variant="outline"
 >
   <ActionSwapIcon value={pinned ? 'unpin' : 'pin'}>
-    {pinned ? <PinOffIcon /> : <PinIcon />}
+    {pinned ? <PushPinSlashIcon /> : <PushPinIcon />}
   </ActionSwapIcon>
   <ActionSwapText value={pinned ? 'unpin' : 'pin'}>
     {pinned ? t('unpin') : t('pin')}
@@ -82,7 +82,7 @@ button's name follows its state.
     {
       ariaLabel: t('show_list'),
       id: 'grid',
-      icon: <LayoutGridIcon />,
+      icon: <SquaresFourIcon />,
       label: 'Grid',
     },
   ]}

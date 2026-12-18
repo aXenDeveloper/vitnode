@@ -1,6 +1,7 @@
 import { Input } from '@vitnode/core/components/ui/input'
 import { Label } from '@vitnode/core/components/ui/label'
-import { CheckIcon, XIcon } from 'lucide-react'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { XIcon } from '@vitnode/core/icons/x'
 import React from 'react'
 
 const SECTIONS = [

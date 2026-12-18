@@ -1,16 +1,5 @@
 import { useEditorState } from "@tiptap/react";
 import { cn } from "cn";
-import {
-  AlignCenterIcon,
-  AlignJustifyIcon,
-  AlignLeftIcon,
-  AlignRightIcon,
-  CodeXmlIcon,
-  EllipsisIcon,
-  RemoveFormattingIcon,
-  StrikethroughIcon,
-  UnderlineIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -27,15 +16,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { CodeIcon } from "@/icons/code";
+import { DotsThreeIcon } from "@/icons/dots-three";
+import { EraserIcon } from "@/icons/eraser";
+import { TextAlignCenterIcon } from "@/icons/text-align-center";
+import { TextAlignJustifyIcon } from "@/icons/text-align-justify";
+import { TextAlignLeftIcon } from "@/icons/text-align-left";
+import { TextAlignRightIcon } from "@/icons/text-align-right";
+import { TextStrikethroughIcon } from "@/icons/text-strikethrough";
+import { TextUnderlineIcon } from "@/icons/text-underline";
 import { CtrlOrCommandCharacter } from "@/lib/ctrl-or-command-character";
 
 import { useToolbarEditor } from "../../use-toolbar-editor";
 
 const ALIGNMENTS = [
-  { value: "left", icon: <AlignLeftIcon />, shortcut: "L" },
-  { value: "center", icon: <AlignCenterIcon />, shortcut: "E" },
-  { value: "right", icon: <AlignRightIcon />, shortcut: "R" },
-  { value: "justify", icon: <AlignJustifyIcon />, shortcut: "J" },
+  { value: "left", icon: <TextAlignLeftIcon />, shortcut: "L" },
+  { value: "center", icon: <TextAlignCenterIcon />, shortcut: "E" },
+  { value: "right", icon: <TextAlignRightIcon />, shortcut: "R" },
+  { value: "justify", icon: <TextAlignJustifyIcon />, shortcut: "J" },
 ] as const;
 
 export const TextFormatMore = () => {
@@ -56,7 +54,7 @@ export const TextFormatMore = () => {
     {
       id: "underline",
       label: t("underline"),
-      icon: <UnderlineIcon />,
+      icon: <TextUnderlineIcon />,
       shortcut: "+U",
       isActive: isUnderline,
       toggle: () => editor.chain().focus().toggleUnderline().run(),
@@ -64,7 +62,7 @@ export const TextFormatMore = () => {
     {
       id: "strike",
       label: t("text_format_more.strike"),
-      icon: <StrikethroughIcon />,
+      icon: <TextStrikethroughIcon />,
       shortcut: "+Shift+S",
       isActive: isStrike,
       toggle: () => editor.chain().focus().toggleStrike().run(),
@@ -72,7 +70,7 @@ export const TextFormatMore = () => {
     {
       id: "code",
       label: t("text_format_more.code"),
-      icon: <CodeXmlIcon />,
+      icon: <CodeIcon />,
       shortcut: "+E",
       isActive: isCode,
       toggle: () => editor.chain().focus().toggleCode().run(),
@@ -94,7 +92,7 @@ export const TextFormatMore = () => {
             />
           }
         >
-          <EllipsisIcon />
+          <DotsThreeIcon />
         </DropdownMenuTrigger>
       </TooltipWithContent>
 
@@ -145,7 +143,7 @@ export const TextFormatMore = () => {
             editor.chain().focus().unsetAllMarks().clearNodes().run()
           }
         >
-          <RemoveFormattingIcon />
+          <EraserIcon />
           {t("text_format_more.clear")}
         </DropdownMenuItem>
       </DropdownMenuContent>

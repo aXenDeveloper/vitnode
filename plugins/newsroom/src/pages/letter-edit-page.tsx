@@ -10,6 +10,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { MagnifyingGlassMinusIcon } from "@vitnode/core/icons/magnifying-glass-minus";
+import { ShieldWarningIcon } from "@vitnode/core/icons/shield-warning";
+import { SignInIcon } from "@vitnode/core/icons/sign-in";
 import {
   definePluginRoute,
   type PluginRoutePageProps,
@@ -17,7 +20,6 @@ import {
 import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { LogInIcon, SearchXIcon, ShieldAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -187,7 +189,7 @@ const LetterEditPage = ({
           </HrefLink>
         }
         description={t("state.unauthenticated.desc")}
-        icon={<LogInIcon aria-hidden="true" />}
+        icon={<SignInIcon aria-hidden="true" />}
         title={t("state.unauthenticated.title")}
       />
     );
@@ -209,9 +211,9 @@ const LetterEditPage = ({
         description={t(`state.${key}.desc`)}
         icon={
           key === "forbidden" ? (
-            <ShieldAlertIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" />
           ) : (
-            <SearchXIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" />
           )
         }
         title={t(`state.${key}.title`)}

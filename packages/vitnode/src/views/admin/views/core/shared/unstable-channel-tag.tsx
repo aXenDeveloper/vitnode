@@ -1,7 +1,7 @@
-import { FlaskConicalIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { FlaskIcon } from "@/icons/flask";
 
 import { unstableChannelLabel, unstableChannelOf } from "./unstable-channel";
 
@@ -24,7 +24,7 @@ export const UnstableChannelTag = ({ version }: { version: string }) => {
       title={t("hint", { channel: label })}
       variant={channel === "rc" ? "outline" : "warning"}
     >
-      <FlaskConicalIcon aria-hidden data-icon="inline-start" />
+      <FlaskIcon aria-hidden data-icon="inline-start" />
       {label}
       <span className="sr-only">{t("sr")}</span>
     </Badge>

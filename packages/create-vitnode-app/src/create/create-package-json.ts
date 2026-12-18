@@ -283,7 +283,6 @@ const tanstackWebDeps = {
     versionsPackageJson.tanstackRouterSsrQuery,
   "@tanstack/react-start": versionsPackageJson.tanstackReactStart,
   "@vitnode/core": "",
-  "lucide-react": versionsPackageJson.lucide,
   nitro: versionsPackageJson.nitro,
   react: versionsPackageJson.react,
   "react-dom": versionsPackageJson.reactDom,

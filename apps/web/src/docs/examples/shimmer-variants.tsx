@@ -1,5 +1,5 @@
 import { Button } from '@vitnode/core/components/ui/button'
-import { RotateCcw } from 'lucide-react'
+import { ArrowCounterClockwiseIcon as RotateCcw } from '@vitnode/core/icons/arrow-counter-clockwise'
 import React from 'react'
 
 const variants = [

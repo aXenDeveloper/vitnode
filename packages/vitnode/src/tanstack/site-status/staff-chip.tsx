@@ -1,6 +1,5 @@
 import type { SiteStatus } from "@vitnode/api/lib/site-status";
 
-import { ClockIcon, SettingsIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -13,6 +12,8 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { ClockIcon } from "@/icons/clock";
+import { GearSixIcon } from "@/icons/gear-six";
 import { countdownParts } from "@/views/site-offline/countdown-parts";
 
 import { HrefLink } from "../link";
@@ -158,7 +159,7 @@ export const SiteOfflineStaffChip = ({
             className={buttonVariants({ variant: "outline", size: "sm" })}
             href={MANAGE_HREF}
           >
-            <SettingsIcon aria-hidden="true" />
+            <GearSixIcon aria-hidden="true" />
             {t("manage")}
           </HrefLink>
         </PopoverContent>

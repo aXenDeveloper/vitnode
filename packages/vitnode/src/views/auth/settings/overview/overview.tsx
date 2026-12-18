@@ -2,14 +2,6 @@ import type { PersonalInformationFields } from "@vitnode/api/lib/user-personal-i
 
 import { Link } from "@tanstack/react-router";
 import { displayNameOf } from "@vitnode/api/lib/user-personal-information";
-import {
-  ArrowUpRightIcon,
-  AtSignIcon,
-  CalendarDaysIcon,
-  MailIcon,
-  ShieldIcon,
-  UsersIcon,
-} from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import type { UserImageEditor } from "@/views/profile/images/types";
@@ -25,6 +17,12 @@ import {
   FrameTitle,
 } from "@/components/ui/frame";
 import { userProfileHref } from "@/components/user-profile-href";
+import { ArrowUpRightIcon } from "@/icons/arrow-up-right";
+import { AtIcon } from "@/icons/at";
+import { CalendarDotsIcon } from "@/icons/calendar-dots";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { ShieldIcon } from "@/icons/shield";
+import { UsersIcon } from "@/icons/users";
 import { SelfUserImageDialog } from "@/views/profile/images/self-image-dialog";
 
 import type { UpdatePersonalInformation } from "./personal-update";
@@ -150,7 +148,7 @@ export const OverviewSettingsContent = ({
               </FrameHeader>
               <FramePanel render={<ul />}>
                 <OverviewFact
-                  icon={AtSignIcon}
+                  icon={AtIcon}
                   label={t("nickname")}
                   value={user.name}
                 />
@@ -160,7 +158,7 @@ export const OverviewSettingsContent = ({
                       <Badge variant="success">{t("emailVerified")}</Badge>
                     ) : null
                   }
-                  icon={MailIcon}
+                  icon={EnvelopeIcon}
                   label={t("email")}
                   value={user.email}
                 />
@@ -184,7 +182,7 @@ export const OverviewSettingsContent = ({
                 )}
                 {joined ? (
                   <OverviewFact
-                    icon={CalendarDaysIcon}
+                    icon={CalendarDotsIcon}
                     label={profile("memberSince")}
                     value={
                       <time dateTime={joined.toISOString()}>

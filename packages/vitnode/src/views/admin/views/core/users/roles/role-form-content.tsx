@@ -21,14 +21,6 @@ import {
   EDITOR_UPLOAD_KINDS,
   type EditorUploadKind,
 } from "@vitnode/api/lib/shared/editor-uploads";
-import {
-  IdCardIcon,
-  ImageUpIcon,
-  PenLineIcon,
-  ShieldUserIcon,
-  SparklesIcon,
-  UsersRoundIcon,
-} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -52,6 +44,12 @@ import { AutoFormColor } from "@/components/form/fields/color";
 import { AutoFormEmojiIcon } from "@/components/form/fields/emoji-icon";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { useDialog } from "@/components/ui/dialog";
+import { IdentificationCardIcon } from "@/icons/identification-card";
+import { ImageIcon } from "@/icons/image";
+import { PencilLineIcon } from "@/icons/pencil-line";
+import { ShieldStarIcon } from "@/icons/shield-star";
+import { SparkleIcon } from "@/icons/sparkle";
+import { UsersIcon } from "@/icons/users";
 import {
   type AiActionTranslate,
   withTranslatedAiActionText,
@@ -616,7 +614,7 @@ export const AdminRoleFormContent = ({
 
   const categories: RoleSettingsCategory[] = [
     {
-      icon: IdCardIcon,
+      icon: IdentificationCardIcon,
       id: "general",
       label: t("settings.categories.general"),
       sections: [
@@ -627,7 +625,7 @@ export const AdminRoleFormContent = ({
       ],
     },
     {
-      icon: PenLineIcon,
+      icon: PencilLineIcon,
       id: "posting",
       label: t("settings.categories.posting"),
       sections: [
@@ -653,7 +651,7 @@ export const AdminRoleFormContent = ({
       ],
     },
     {
-      icon: ImageUpIcon,
+      icon: ImageIcon,
       id: "media",
       label: t("settings.categories.media"),
       sections: [
@@ -672,7 +670,7 @@ export const AdminRoleFormContent = ({
       ],
     },
     {
-      icon: ShieldUserIcon,
+      icon: ShieldStarIcon,
       id: "profile",
       label: t("settings.categories.profile"),
       sections: [
@@ -704,7 +702,7 @@ export const AdminRoleFormContent = ({
       ],
     },
     {
-      icon: UsersRoundIcon,
+      icon: UsersIcon,
       id: "community",
       label: t("settings.categories.community"),
       sections: [
@@ -731,7 +729,7 @@ export const AdminRoleFormContent = ({
     ...(ai
       ? [
           {
-            icon: SparklesIcon,
+            icon: SparkleIcon,
             id: "ai",
             label: t("settings.categories.ai"),
             sections: [

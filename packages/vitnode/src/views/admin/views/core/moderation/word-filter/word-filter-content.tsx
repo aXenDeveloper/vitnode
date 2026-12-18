@@ -6,22 +6,6 @@ import {
   WORD_FILTER_LIMITS,
 } from "@vitnode/api/lib/moderation/spam/const";
 import { cn } from "cn";
-import {
-  ArrowDownUpIcon,
-  ChevronDownIcon,
-  DownloadIcon,
-  EllipsisIcon,
-  FileJsonIcon,
-  FileSpreadsheetIcon,
-  FilterIcon,
-  PencilIcon,
-  PlusIcon,
-  PowerIcon,
-  PowerOffIcon,
-  Trash2Icon,
-  UploadIcon,
-  UserRoundIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -56,6 +40,20 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { ArrowsDownUpIcon } from "@/icons/arrows-down-up";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { DotsThreeIcon } from "@/icons/dots-three";
+import { DownloadIcon } from "@/icons/download";
+import { FileJsIcon } from "@/icons/file-js";
+import { FileXlsIcon } from "@/icons/file-xls";
+import { FunnelIcon } from "@/icons/funnel";
+import { PencilIcon } from "@/icons/pencil";
+import { PlusIcon } from "@/icons/plus";
+import { ToggleLeftIcon } from "@/icons/toggle-left";
+import { ToggleRightIcon } from "@/icons/toggle-right";
+import { TrashIcon } from "@/icons/trash";
+import { UploadIcon } from "@/icons/upload";
+import { UserIcon } from "@/icons/user";
 
 import type { AdminWordFilter, AdminWordFilterInput } from "./word-filter-api";
 import type { WordFilterFormProps } from "./word-filter-form";
@@ -156,9 +154,9 @@ export const WordFilterIoMenu = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" />}>
-        <ArrowDownUpIcon aria-hidden="true" />
+        <ArrowsDownUpIcon aria-hidden="true" />
         {t("menu")}
-        <ChevronDownIcon aria-hidden="true" data-icon="inline-end" />
+        <CaretDownIcon aria-hidden="true" data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         {canManage ? (
@@ -182,7 +180,7 @@ export const WordFilterIoMenu = ({
               exportFilters(shown, "csv");
             }}
           >
-            <FileSpreadsheetIcon aria-hidden="true" />
+            <FileXlsIcon aria-hidden="true" />
             CSV
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -191,7 +189,7 @@ export const WordFilterIoMenu = ({
               exportFilters(shown, "json");
             }}
           >
-            <FileJsonIcon aria-hidden="true" />
+            <FileJsIcon aria-hidden="true" />
             JSON
           </DropdownMenuItem>
         </DropdownMenuGroup>
@@ -276,7 +274,7 @@ const BulkBar = ({
         size="sm"
         variant="ghost"
       >
-        <PowerIcon aria-hidden="true" />
+        <ToggleRightIcon aria-hidden="true" />
         {t("actions.turn_on")}
       </Button>
       <Button
@@ -287,7 +285,7 @@ const BulkBar = ({
         size="sm"
         variant="ghost"
       >
-        <PowerOffIcon aria-hidden="true" />
+        <ToggleLeftIcon aria-hidden="true" />
         {t("actions.turn_off")}
       </Button>
       <DropdownMenu>
@@ -296,7 +294,7 @@ const BulkBar = ({
           render={<Button size="sm" variant="ghost" />}
         >
           {t("columns.action")}
-          <ChevronDownIcon aria-hidden="true" data-icon="inline-end" />
+          <CaretDownIcon aria-hidden="true" data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" side="top">
           {FILTER_ACTIONS.map(action => {
@@ -320,7 +318,7 @@ const BulkBar = ({
         <DropdownMenuTrigger render={<Button size="sm" variant="ghost" />}>
           <DownloadIcon aria-hidden="true" />
           {t("io.export")}
-          <ChevronDownIcon aria-hidden="true" data-icon="inline-end" />
+          <CaretDownIcon aria-hidden="true" data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" side="top">
           <DropdownMenuItem
@@ -328,7 +326,7 @@ const BulkBar = ({
               exportFilters(rows, "csv");
             }}
           >
-            <FileSpreadsheetIcon aria-hidden="true" />
+            <FileXlsIcon aria-hidden="true" />
             CSV
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -336,7 +334,7 @@ const BulkBar = ({
               exportFilters(rows, "json");
             }}
           >
-            <FileJsonIcon aria-hidden="true" />
+            <FileJsIcon aria-hidden="true" />
             JSON
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -349,7 +347,7 @@ const BulkBar = ({
         size="sm"
         variant="destructive"
       >
-        <Trash2Icon aria-hidden="true" />
+        <TrashIcon aria-hidden="true" />
         {t("actions.delete")}
       </Button>
     </>
@@ -373,7 +371,7 @@ const DeleteWordFiltersDialog = ({
   return (
     <ConfirmActionAlertDialog
       description={t("delete.desc")}
-      icon={<Trash2Icon />}
+      icon={<TrashIcon />}
       onOpenChange={open => {
         if (!open) onClose();
       }}
@@ -487,7 +485,7 @@ export const WordFilterContent = ({
               </span>
               {row.applyToProfiles ? (
                 <TooltipWithContent text={t("profiles")}>
-                  <UserRoundIcon
+                  <UserIcon
                     aria-label={t("profiles")}
                     className="text-muted-foreground size-3.5 shrink-0"
                   />
@@ -579,7 +577,7 @@ export const WordFilterContent = ({
                     />
                   }
                 >
-                  <EllipsisIcon aria-hidden="true" />
+                  <DotsThreeIcon aria-hidden="true" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
@@ -597,7 +595,7 @@ export const WordFilterContent = ({
                     }}
                     variant="destructive"
                   >
-                    <Trash2Icon aria-hidden="true" />
+                    <TrashIcon aria-hidden="true" />
                     {t("actions.delete")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -648,7 +646,7 @@ export const WordFilterContent = ({
                     </Button>
                   </div>
                 ) : undefined,
-                icon: <FilterIcon />,
+                icon: <FunnelIcon />,
                 title: t("empty"),
               }
             : undefined

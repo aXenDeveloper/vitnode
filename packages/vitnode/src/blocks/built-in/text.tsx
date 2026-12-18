@@ -1,5 +1,6 @@
 import { textBlockSchema } from "@vitnode/api/blocks/built-in/text";
-import { TypeIcon } from "lucide-react";
+
+import { TextTIcon } from "@/icons/text-t";
 
 import type { BlockComponentProps, BlockData } from "../types";
 
@@ -34,5 +35,5 @@ const Text = ({ data }: BlockComponentProps<TextData>) => (
 export const textBlock = defineBlock({
   ...textBlockSchema,
   component: Text,
-  icon: TypeIcon,
+  icon: TextTIcon,
 });

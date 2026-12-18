@@ -1,7 +1,6 @@
 import { useDraggable } from "@dnd-kit/core";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { FlagIcon, GripVerticalIcon, MoreHorizontalIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -14,6 +13,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
+import { DotsThreeIcon } from "@/icons/dots-three";
+import { FlagIcon } from "@/icons/flag";
 import { ReportReasonLabel } from "@/views/moderation/report-reason-label";
 
 import type { ModcpBoardReport, ModcpBoardStatus } from "../modcp-query";
@@ -80,7 +82,7 @@ const CardMenu = ({
             />
           }
         >
-          <MoreHorizontalIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuLabel>{t("detail.status.move_to")}</DropdownMenuLabel>
@@ -203,7 +205,7 @@ export const BoardCard = ({
             ref={setActivatorNodeRef}
             type="button"
           >
-            <GripVerticalIcon aria-hidden="true" className="size-4" />
+            <DotsSixVerticalIcon aria-hidden="true" className="size-4" />
           </button>
         }
         onMove={onMove}

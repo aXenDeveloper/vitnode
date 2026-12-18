@@ -2,12 +2,14 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@vitnode/core/components/ui/toggle-group'
-import { LayoutGridIcon, ListIcon, RowsIcon } from 'lucide-react'
+import { ListIcon } from '@vitnode/core/icons/list'
+import { RowsIcon } from '@vitnode/core/icons/rows'
+import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
 
 const VIEWS = [
   { Icon: ListIcon, label: 'List', value: 'list' },
   { Icon: RowsIcon, label: 'Compact', value: 'compact' },
-  { Icon: LayoutGridIcon, label: 'Grid', value: 'grid' },
+  { Icon: SquaresFourIcon, label: 'Grid', value: 'grid' },
 ] as const
 
 const ViewItems = () =>

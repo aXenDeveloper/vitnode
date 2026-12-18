@@ -2,7 +2,6 @@ import type { ContentLabelTranslator } from "@vitnode/api/content/admin/labels";
 
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { PlusIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { RegisteredFrontendContentType } from "@/content/index";
@@ -13,6 +12,7 @@ import {
   contentCreateHref,
   contentFrontendRegistry,
 } from "@/content/index";
+import { PlusIcon } from "@/icons/plus";
 import { contentLabelsFrom } from "@/views/admin/views/content/content-labels";
 
 import { useAdminPermission } from "../permissions";

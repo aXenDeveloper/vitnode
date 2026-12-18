@@ -1,6 +1,5 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
-import { ShieldIcon, UserIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -19,6 +18,8 @@ import { Avatar } from "@/components/avatar";
 import { AsyncPicker } from "@/components/form/common/async-picker";
 import { resolveRoleName } from "@/components/role-name";
 import { Button } from "@/components/ui/button";
+import { ShieldIcon } from "@/icons/shield";
+import { UserIcon } from "@/icons/user";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { SelectableCard } from "../selectable-card";

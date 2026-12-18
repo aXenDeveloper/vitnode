@@ -8,9 +8,10 @@ import {
 } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@vitnode/core/icons/arrow-clockwise";
+import { CreditCardIcon } from "@vitnode/core/icons/credit-card";
 import { definePluginRoute } from "@vitnode/core/routing";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { CreditCardIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -142,7 +143,7 @@ const PurchasePage = ({ params }: PluginRoutePageProps) => {
         )}
         {canRetry && (
           <Button isLoading={isStarting} onClick={onContinue}>
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("purchase.try_again")}
           </Button>
         )}

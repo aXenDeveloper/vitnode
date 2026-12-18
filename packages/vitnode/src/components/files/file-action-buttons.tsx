@@ -3,7 +3,6 @@ import type {
   FileInUse,
 } from "@vitnode/api/lib/files/in-use";
 
-import { DownloadIcon, LoaderCircleIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -11,6 +10,9 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { DownloadIcon } from "@/icons/download";
+import { SpinnerGapIcon } from "@/icons/spinner-gap";
+import { TrashIcon } from "@/icons/trash";
 import { saveBlob } from "@/lib/save-blob";
 
 /** Omit a callback when the viewer cannot perform the corresponding action. */
@@ -65,7 +67,7 @@ export const FileActionButtons = ({
             variant="ghost"
           >
             {isDownloading ? (
-              <LoaderCircleIcon className="animate-spin" />
+              <SpinnerGapIcon className="animate-spin" />
             ) : (
               <DownloadIcon />
             )}
@@ -82,7 +84,7 @@ export const FileActionButtons = ({
                 })
               : t("delete.desc")
           }
-          icon={<Trash2Icon />}
+          icon={<TrashIcon />}
           onOpenChange={open => {
             if (!open) setHeldByRevisions(null);
           }}
@@ -124,7 +126,7 @@ export const FileActionButtons = ({
             size="icon-sm"
             variant="destructive"
           >
-            <Trash2Icon />
+            <TrashIcon />
           </Button>
         </ConfirmActionAlertDialog>
       )}

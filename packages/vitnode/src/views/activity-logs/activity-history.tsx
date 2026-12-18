@@ -1,5 +1,4 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { ChevronRightIcon, HistoryIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -19,6 +18,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
 
 import {
   activityChangedFields,
@@ -82,7 +84,7 @@ export const ActivityHistory = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <HistoryIcon aria-hidden="true" />
+            <ClockCounterClockwiseIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("error_title")}</EmptyTitle>
           <EmptyDescription>{t("error_desc")}</EmptyDescription>
@@ -96,7 +98,7 @@ export const ActivityHistory = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tError("try_again")}
           </Button>
         </EmptyContent>
@@ -107,7 +109,7 @@ export const ActivityHistory = ({
     return (
       <div className="flex flex-col items-center gap-3 py-8 text-center">
         <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full">
-          <HistoryIcon aria-hidden className="size-5" />
+          <ClockCounterClockwiseIcon aria-hidden className="size-5" />
         </span>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {t("history.empty")}
@@ -135,7 +137,7 @@ export const ActivityHistory = ({
                 aria-hidden
                 className="bg-primary/10 text-primary mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full"
               >
-                <HistoryIcon className="size-4" />
+                <ClockCounterClockwiseIcon className="size-4" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -153,7 +155,7 @@ export const ActivityHistory = ({
                 {rows.length > 0 ? (
                   <Collapsible>
                     <CollapsibleTrigger className="group/changes text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 text-xs transition-colors duration-150 outline-none focus-visible:ring-3">
-                      <ChevronRightIcon
+                      <CaretRightIcon
                         aria-hidden="true"
                         className="ease-fluid size-3.5 transition-transform duration-200 group-data-panel-open/changes:rotate-90 motion-reduce:transition-none"
                       />

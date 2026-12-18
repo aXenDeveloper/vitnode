@@ -1,10 +1,10 @@
 import type { ReactElement, ReactNode } from "react";
 
-import { ChevronLeftIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { CaretLeftIcon } from "@/icons/caret-left";
 
 import { useVisualEditorActions } from "../context";
 
@@ -70,7 +70,7 @@ export const EditorPanelBack = (): ReactElement => {
         size="icon-sm"
         variant="ghost"
       >
-        <ChevronLeftIcon className="rtl:rotate-180" />
+        <CaretLeftIcon className="rtl:rotate-180" />
       </Button>
     </TooltipWithContent>
   );

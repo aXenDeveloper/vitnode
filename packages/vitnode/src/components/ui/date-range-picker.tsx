@@ -1,9 +1,10 @@
 import { cn } from "cn";
-import { CalendarIcon, ChevronDownIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { useIsMobile } from "@/hooks/use-mobile";
+import { CalendarIcon } from "@/icons/calendar";
+import { CaretDownIcon } from "@/icons/caret-down";
 
 import { Button } from "./button";
 import { Calendar, type DateRange, type Matcher } from "./calendar";
@@ -129,7 +130,7 @@ const DateRangePicker = <TKey extends string>({
       >
         <CalendarIcon className="text-muted-foreground" />
         <span className="truncate">{presetLabel ?? describe(value)}</span>
-        <ChevronDownIcon className="text-muted-foreground ms-auto" />
+        <CaretDownIcon className="text-muted-foreground ms-auto" />
       </PopoverTrigger>
 
       <PopoverContent align={align} className="w-min gap-0 p-0">

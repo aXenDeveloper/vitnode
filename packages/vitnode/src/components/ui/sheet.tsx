@@ -1,11 +1,11 @@
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
-import { XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { modalScrimClassName } from "@/components/ui/modal-scrim";
+import { XIcon } from "@/icons/x";
 
 /**
  * A panel that slides in from a screen edge (Base UI `Dialog`). Use it for

@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -16,6 +15,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CheckIcon } from "@/icons/check";
 
 import type { TimelineDay } from "./search-timeline";
 
@@ -221,7 +222,7 @@ export const TimelineHeading = ({
               className="group focus-visible:outline-ring flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg text-start outline-offset-2 motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-98"
             >
               {label}
-              <ChevronDownIcon
+              <CaretDownIcon
                 aria-hidden
                 className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
               />

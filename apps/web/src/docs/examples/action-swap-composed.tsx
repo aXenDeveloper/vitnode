@@ -4,7 +4,8 @@ import {
 } from '@vitnode/core/components/ui/action-swap'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Card } from '@vitnode/core/components/ui/card'
-import { PinIcon, PinOffIcon } from 'lucide-react'
+import { PushPinIcon } from '@vitnode/core/icons/push-pin'
+import { PushPinSlashIcon } from '@vitnode/core/icons/push-pin-slash'
 import React from 'react'
 
 export default function ActionSwapComposedExample() {
@@ -26,7 +27,7 @@ export default function ActionSwapComposedExample() {
         variant="outline"
       >
         <ActionSwapIcon value={pinned ? 'unpin' : 'pin'}>
-          {pinned ? <PinOffIcon /> : <PinIcon />}
+          {pinned ? <PushPinSlashIcon /> : <PushPinIcon />}
         </ActionSwapIcon>
         <ActionSwapText value={pinned ? 'unpin' : 'pin'}>
           {pinned ? 'Unpin topic' : 'Pin topic'}

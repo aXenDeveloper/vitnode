@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ClipboardCheckIcon, FlagIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { SideNav, SideNavLink, SideNavList } from "@/components/side-nav";
+import { ClipboardTextIcon } from "@/icons/clipboard-text";
+import { FlagIcon } from "@/icons/flag";
+import { WarningIcon } from "@/icons/warning";
 
 import { modcpNavCountsQueryOptions } from "./modcp-query";
 
@@ -18,8 +20,8 @@ interface ModcpNavItem {
 
 export const MODCP_NAV_ITEMS: readonly ModcpNavItem[] = [
   { href: "/modcp/reports", icon: FlagIcon, key: "reports" },
-  { href: "/modcp/approvals", icon: ClipboardCheckIcon, key: "approvals" },
-  { href: "/modcp/warnings", icon: TriangleAlertIcon, key: "warnings" },
+  { href: "/modcp/approvals", icon: ClipboardTextIcon, key: "approvals" },
+  { href: "/modcp/warnings", icon: WarningIcon, key: "warnings" },
 ];
 
 export const isModcpNavItemActive = (

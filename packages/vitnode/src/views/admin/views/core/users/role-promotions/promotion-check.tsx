@@ -2,7 +2,6 @@ import type { PromotionCondition } from "@vitnode/api/lib/shared/role-automation
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { flattenConditions } from "@vitnode/api/lib/shared/role-automation";
-import { CheckIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -13,6 +12,8 @@ import { AsyncPicker } from "@/components/form/common/async-picker";
 import { UserOptionRow } from "@/components/form/fields/input-users";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CheckIcon } from "@/icons/check";
+import { XIcon } from "@/icons/x";
 import {
   ADMIN_ROLE_PROMOTIONS_SCREEN,
   adminScopedQueryKey,

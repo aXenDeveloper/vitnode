@@ -1,6 +1,8 @@
 import { cn } from "cn";
-import { ArrowUp, ChevronsUpDown } from "lucide-react";
 import React from "react";
+
+import { ArrowUpIcon } from "@/icons/arrow-up";
+import { CaretUpDownIcon } from "@/icons/caret-up-down";
 
 import type {
   AlignDataTable,
@@ -37,7 +39,7 @@ export function OrderTableHeadDataTable<T extends DataTableTMin>({
     icon = <Spinner />;
   } else if (isActive) {
     icon = (
-      <ArrowUp
+      <ArrowUpIcon
         className={cn(
           "ease-fluid transition-transform duration-200 motion-reduce:transition-none",
           current.order === "desc" && "rotate-180",
@@ -45,7 +47,7 @@ export function OrderTableHeadDataTable<T extends DataTableTMin>({
       />
     );
   } else {
-    icon = <ChevronsUpDown />;
+    icon = <CaretUpDownIcon />;
   }
 
   return (

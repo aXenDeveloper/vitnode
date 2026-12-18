@@ -1,5 +1,5 @@
 import { Toggle } from '@vitnode/core/components/ui/toggle'
-import { LockIcon } from 'lucide-react'
+import { LockIcon } from '@vitnode/core/icons/lock'
 
 export default function ToggleDisabled() {
   return (

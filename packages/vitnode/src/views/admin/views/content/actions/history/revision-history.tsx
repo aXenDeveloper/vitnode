@@ -2,7 +2,6 @@ import type { ContentId } from "@vitnode/api/content/ids";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
-import { HistoryIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -11,6 +10,7 @@ import type { ContentFormSpec } from "@/content/admin/spec";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
 
 import { useContentFormNavigation } from "../../form/navigation";
 import {
@@ -87,7 +87,7 @@ export const RevisionHistory = ({
     return (
       <HistoryNotice>
         <span className="bg-muted text-muted-foreground flex size-11 items-center justify-center rounded-full">
-          <HistoryIcon aria-hidden className="size-5" />
+          <ClockCounterClockwiseIcon aria-hidden className="size-5" />
         </span>
         <p className="text-muted-foreground max-w-xs text-sm text-balance">
           {error !== null && error !== "" ? error : t("empty")}

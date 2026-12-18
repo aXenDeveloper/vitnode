@@ -1,5 +1,4 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { MonitorIcon, SmartphoneIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,6 +8,8 @@ import { MultiLangSelect } from "@/components/form/fields/multi-lang";
 import { useLanguages } from "@/components/languages-provider";
 import { useLogo } from "@/components/logo-context";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { MonitorIcon } from "@/icons/monitor";
 import {
   headerNavTranslator,
   navigationIntlQueryOptions,
@@ -289,7 +290,7 @@ export const NavigationPreview = ({
           <Frame icon={MonitorIcon} title={t("desktop")}>
             <DesktopPreview header={model.header} />
           </Frame>
-          <Frame icon={SmartphoneIcon} title={t("mobile")}>
+          <Frame icon={DeviceMobileIcon} title={t("mobile")}>
             <MobilePreview
               bottomBar={model.bottomBar}
               header={model.header}

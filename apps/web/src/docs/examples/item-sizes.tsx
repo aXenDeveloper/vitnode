@@ -5,7 +5,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { Inbox } from 'lucide-react'
+import { TrayIcon as Inbox } from '@vitnode/core/icons/tray'
 
 const sizes = [
   { size: 'default', title: 'Default size' },

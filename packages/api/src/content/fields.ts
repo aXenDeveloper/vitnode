@@ -586,7 +586,7 @@ export const field = {
    */
   color,
   /**
-   * A container's icon: an emoji, a Lucide icon or an image uploaded in the
+   * A container's icon: an emoji, a Phosphor icon or an image uploaded in the
    * AdminCP. Containers only - stored as `emoji:…`, `icon:…` or `image:<url>`.
    */
   icon,

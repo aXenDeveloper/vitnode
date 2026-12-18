@@ -1,4 +1,3 @@
-import { SendIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
 
 import type { SendTestEmail } from "./send-test-email-mutation";
 
@@ -27,14 +27,14 @@ export const SendTestEmailAction = ({ onSend }: { onSend: SendTestEmail }) => {
   return (
     <Dialog>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
-        <SendIcon />
+        <PaperPlaneTiltIcon />
         {t("label")}
       </DialogTrigger>
 
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SendIcon className="size-5" />
+            <PaperPlaneTiltIcon className="size-5" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

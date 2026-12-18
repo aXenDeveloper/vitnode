@@ -1,16 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import {
-  LogInIcon,
-  MailCheckIcon,
-  MailWarningIcon,
-  RotateCwIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
+import { EnvelopeSimpleOpenIcon } from "@/icons/envelope-simple-open";
+import { SignInIcon } from "@/icons/sign-in";
 
 import type { ConfirmEmailMutationResult, ConfirmEmailSubmit } from "./schema";
 
@@ -42,7 +40,11 @@ const ConfirmResult = ({
           replace
           to={invalid ? resendHref : signInHref}
         >
-          {invalid ? <RotateCwIcon aria-hidden /> : <LogInIcon aria-hidden />}
+          {invalid ? (
+            <ArrowClockwiseIcon aria-hidden />
+          ) : (
+            <SignInIcon aria-hidden />
+          )}
           {invalid ? t("invalid.resend") : t("success.sign_in")}
         </Link>
       }
@@ -52,12 +54,15 @@ const ConfirmResult = ({
           role={invalid ? "alert" : "status"}
         >
           {invalid ? (
-            <MailWarningIcon
+            <EnvelopeSimpleIcon
               aria-hidden
               className="text-muted-foreground size-10"
             />
           ) : (
-            <MailCheckIcon aria-hidden className="text-success size-10" />
+            <EnvelopeSimpleOpenIcon
+              aria-hidden
+              className="text-success size-10"
+            />
           )}
           <AuthCardHeading
             description={
@@ -132,11 +137,11 @@ export const ConfirmEmailContent = ({
               onClick={onClick}
               type="button"
             >
-              <MailCheckIcon aria-hidden />
+              <EnvelopeSimpleOpenIcon aria-hidden />
               {t("confirm.submit")}
             </Button>
           }
-          icon={MailCheckIcon}
+          icon={EnvelopeSimpleOpenIcon}
           title={t("title")}
         />
       )}

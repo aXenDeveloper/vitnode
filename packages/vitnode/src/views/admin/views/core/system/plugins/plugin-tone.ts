@@ -1,14 +1,12 @@
-import type { LucideIcon } from "lucide-react";
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
-import {
-  ArrowUpCircleIcon,
-  CircleCheckIcon,
-  CircleDashedIcon,
-  CircleHelpIcon,
-  CircleOffIcon,
-  ShieldAlertIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { ArrowCircleUpIcon } from "@/icons/arrow-circle-up";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { CircleDashedIcon } from "@/icons/circle-dashed";
+import { ProhibitIcon } from "@/icons/prohibit";
+import { QuestionIcon } from "@/icons/question";
+import { ShieldWarningIcon } from "@/icons/shield-warning";
+import { WarningIcon } from "@/icons/warning";
 
 import type { AdminComponentUpdate } from "./plugin-updates-query";
 
@@ -24,22 +22,22 @@ export type PluginTone =
 
 export const PLUGIN_TONE_STYLE: Record<
   PluginTone,
-  { className: string; icon: LucideIcon }
+  { className: string; icon: PhosphorIcon }
 > = {
   security: {
-    icon: ShieldAlertIcon,
+    icon: ShieldWarningIcon,
     className: "bg-destructive/10 text-destructive dark:bg-destructive/20",
   },
   error: {
-    icon: TriangleAlertIcon,
+    icon: WarningIcon,
     className: "bg-warn/10 text-warn dark:bg-warn/20",
   },
   update: {
-    icon: ArrowUpCircleIcon,
+    icon: ArrowCircleUpIcon,
     className: "bg-primary/10 text-primary dark:bg-primary/20",
   },
   unknown: {
-    icon: CircleHelpIcon,
+    icon: QuestionIcon,
     className: "bg-muted text-muted-foreground",
   },
   pending: {
@@ -47,15 +45,15 @@ export const PLUGIN_TONE_STYLE: Record<
     className: "bg-muted text-muted-foreground",
   },
   ok: {
-    icon: CircleCheckIcon,
+    icon: CheckCircleIcon,
     className: "bg-success/10 text-success dark:bg-success/20",
   },
   off: {
-    icon: CircleOffIcon,
+    icon: ProhibitIcon,
     className: "bg-muted text-muted-foreground",
   },
   disabled: {
-    icon: CircleOffIcon,
+    icon: ProhibitIcon,
     className: "bg-muted text-muted-foreground",
   },
 };

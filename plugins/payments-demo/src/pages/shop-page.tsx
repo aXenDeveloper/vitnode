@@ -15,10 +15,11 @@ import {
   RadioGroupItem,
 } from "@vitnode/core/components/ui/radio-group";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
+import { CheckIcon } from "@vitnode/core/icons/check";
+import { CreditCardIcon } from "@vitnode/core/icons/credit-card";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
-import { CheckIcon, CreditCardIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 

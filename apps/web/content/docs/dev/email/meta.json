@@ -1,7 +1,7 @@
 {
   "title": "Email",
   "description": "Transactional email with React Email templates and pluggable adapters",
-  "icon": "Mail",
+  "icon": "Envelope",
   "pages": [
     "index",
     "templates",

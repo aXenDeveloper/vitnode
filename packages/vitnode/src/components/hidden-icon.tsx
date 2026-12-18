@@ -1,7 +1,7 @@
 import { cn } from "cn";
-import { EyeOffIcon } from "lucide-react";
 
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { EyeSlashIcon } from "@/icons/eye-slash";
 
 export const HiddenIcon = ({
   className,
@@ -22,7 +22,7 @@ export const HiddenIcon = ({
       role="img"
       tabIndex={focusable ? 0 : undefined}
     >
-      <EyeOffIcon aria-hidden className="size-full" />
+      <EyeSlashIcon aria-hidden className="size-full" />
     </span>
   </TooltipWithContent>
 );

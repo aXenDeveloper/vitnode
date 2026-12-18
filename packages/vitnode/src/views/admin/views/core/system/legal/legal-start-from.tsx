@@ -4,7 +4,6 @@ import { useSelector } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { pickLegalTranslation } from "@vitnode/api/lib/legal";
 import { cn } from "cn";
-import { FileIcon, FileInputIcon, TriangleAlertIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -24,6 +23,9 @@ import {
 } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FileIcon } from "@/icons/file";
+import { FileArrowDownIcon } from "@/icons/file-arrow-down";
+import { WarningIcon } from "@/icons/warning";
 import { formatLegalDay } from "@/views/legal/format";
 
 import type { AdminLegalDocument } from "./legal-admin-query";
@@ -167,7 +169,7 @@ export const LegalStartFromButton = ({
         size="sm"
         variant="ghost"
       >
-        <FileInputIcon aria-hidden="true" />
+        <FileArrowDownIcon aria-hidden="true" />
         {t("start_from_button")}
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>
@@ -253,7 +255,7 @@ export const LegalStartFromButton = ({
               )}
             >
               {isDirty ? (
-                <TriangleAlertIcon aria-hidden="true" className="size-4" />
+                <WarningIcon aria-hidden="true" className="size-4" />
               ) : null}
               {isDirty ? t("start_replaces") : t("start_nothing_saved")}
             </p>
@@ -267,7 +269,7 @@ export const LegalStartFromButton = ({
                   onLoad(selected);
                 }}
               >
-                <FileInputIcon aria-hidden="true" />
+                <FileArrowDownIcon aria-hidden="true" />
                 {selected === null
                   ? t("start_load_blank")
                   : t("start_load", { version: selected })}

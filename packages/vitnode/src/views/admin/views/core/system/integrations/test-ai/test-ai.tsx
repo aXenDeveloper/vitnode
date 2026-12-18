@@ -1,4 +1,3 @@
-import { SparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { SparkleIcon } from "@/icons/sparkle";
 
 const ContentTestAI = React.lazy(async () =>
   import("./content").then(module => ({
@@ -30,14 +30,14 @@ export const TestAIAction = ({ models }: { models: TestAIModel[] }) => {
   return (
     <Dialog>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
-        <SparklesIcon />
+        <SparkleIcon />
         {t("label")}
       </DialogTrigger>
 
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SparklesIcon className="size-5" />
+            <SparkleIcon className="size-5" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

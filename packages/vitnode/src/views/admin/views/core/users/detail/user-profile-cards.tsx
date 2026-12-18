@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { IdCardIcon, PencilIcon, SlidersHorizontalIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -15,6 +14,9 @@ import {
   FrameTitle,
 } from "@/components/ui/frame";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { IdentificationCardIcon } from "@/icons/identification-card";
+import { PencilIcon } from "@/icons/pencil";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 import { timeZoneLabel } from "@/views/auth/settings/overview/time-zone-update";
 
 import type { UpdateAdminUser } from "./user-fields-content";
@@ -141,7 +143,7 @@ export const UserPersonalCard = ({
           </EditGroupDialog>
         ) : null
       }
-      icon={IdCardIcon}
+      icon={IdentificationCardIcon}
       title={t("title")}
     >
       <dl className="divide-border -my-2.5 flex flex-col divide-y">

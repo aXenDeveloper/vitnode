@@ -50,7 +50,6 @@ export const createPluginPackageJSON = async ({
       "drizzle-kit": versionsPackageJson.drizzleKit,
       "drizzle-orm": versionsPackageJson.drizzleOrm,
       hono: versionsPackageJson.hono,
-      "lucide-react": versionsPackageJson.lucide,
       react: versionsPackageJson.react,
       "react-dom": versionsPackageJson.reactDom,
       "react-email": versionsPackageJson.reactEmail,

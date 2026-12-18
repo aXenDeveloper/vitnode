@@ -11,7 +11,8 @@ import {
   AlertDialogTrigger,
 } from '@vitnode/core/components/ui/alert-dialog'
 import { Button } from '@vitnode/core/components/ui/button'
-import { LogOutIcon, UserXIcon } from 'lucide-react'
+import { SignOutIcon } from '@vitnode/core/icons/sign-out'
+import { UserMinusIcon } from '@vitnode/core/icons/user-minus'
 
 export default function AlertDialogMediaExample() {
   return (
@@ -20,7 +21,7 @@ export default function AlertDialogMediaExample() {
         <AlertDialogTrigger
           render={
             <Button variant="outline">
-              <LogOutIcon />
+              <SignOutIcon />
               Sign out everywhere
             </Button>
           }
@@ -30,7 +31,7 @@ export default function AlertDialogMediaExample() {
             <AlertDialogFooter>
               <AlertDialogCancel variant="link">Cancel</AlertDialogCancel>
               <AlertDialogAction>
-                <LogOutIcon aria-hidden />
+                <SignOutIcon aria-hidden />
                 Sign out
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -39,7 +40,7 @@ export default function AlertDialogMediaExample() {
         >
           <AlertDialogHeader>
             <AlertDialogMedia aria-hidden>
-              <LogOutIcon />
+              <SignOutIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Sign out of all devices?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -53,7 +54,7 @@ export default function AlertDialogMediaExample() {
         <AlertDialogTrigger
           render={
             <Button variant="destructive">
-              <UserXIcon />
+              <UserMinusIcon />
               Ban member
             </Button>
           }
@@ -63,7 +64,7 @@ export default function AlertDialogMediaExample() {
             <AlertDialogFooter>
               <AlertDialogCancel variant="link">Cancel</AlertDialogCancel>
               <AlertDialogAction variant="destructive">
-                <UserXIcon aria-hidden />
+                <UserMinusIcon aria-hidden />
                 Ban member
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -71,7 +72,7 @@ export default function AlertDialogMediaExample() {
         >
           <AlertDialogHeader>
             <AlertDialogMedia aria-hidden className="text-destructive">
-              <UserXIcon />
+              <UserMinusIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Ban Tom Becker?</AlertDialogTitle>
             <AlertDialogDescription>

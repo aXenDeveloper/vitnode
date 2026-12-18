@@ -1,20 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  BellOffIcon,
-  BellRingIcon,
-  EyeOffIcon,
-  type LucideIcon,
-  MonitorIcon,
-  RotateCwIcon,
-  SendIcon,
-  SmartphoneIcon,
-  TabletIcon,
-  Trash2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 import type { BrowserPushSupport } from "@/push/subscribe";
 
 import { DateFormat } from "@/components/date-format";
@@ -23,6 +12,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { BellRingingIcon } from "@/icons/bell-ringing";
+import { BellSlashIcon } from "@/icons/bell-slash";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { DeviceTabletIcon } from "@/icons/device-tablet";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { MonitorIcon } from "@/icons/monitor";
+import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
+import { TrashIcon } from "@/icons/trash";
 import {
   getBrowserPushSubscription,
   readBrowserPushSupport,
@@ -54,10 +52,10 @@ const notifySupport = () => {
   });
 };
 
-const DEVICE_ICONS: Record<"desktop" | "mobile" | "tablet", LucideIcon> = {
+const DEVICE_ICONS: Record<"desktop" | "mobile" | "tablet", PhosphorIcon> = {
   desktop: MonitorIcon,
-  mobile: SmartphoneIcon,
-  tablet: TabletIcon,
+  mobile: DeviceMobileIcon,
+  tablet: DeviceTabletIcon,
 };
 
 type BrowserPushState =
@@ -100,7 +98,7 @@ const ThisBrowserControl = ({
   if (state === "off") {
     return (
       <Button isLoading={isTurningOn} onClick={onTurnOn} size="sm">
-        <BellRingIcon aria-hidden />
+        <BellRingingIcon aria-hidden />
         {tChannels("push.enable_short")}
       </Button>
     );
@@ -115,7 +113,7 @@ const ThisBrowserControl = ({
         size="sm"
         variant="outline"
       >
-        <SendIcon aria-hidden />
+        <PaperPlaneTiltIcon aria-hidden />
         {t("send_test")}
       </Button>
       <Button
@@ -125,7 +123,7 @@ const ThisBrowserControl = ({
         size="sm"
         variant="outline"
       >
-        <BellOffIcon aria-hidden />
+        <BellSlashIcon aria-hidden />
         {t("turn_off")}
       </Button>
     </>
@@ -145,7 +143,7 @@ export const PushUnavailableRow = () => {
   return (
     <SettingsRow
       description={t("site_off")}
-      icon={SmartphoneIcon}
+      icon={DeviceMobileIcon}
       label={tChannels("push.title")}
       stacked
     >
@@ -155,7 +153,7 @@ export const PushUnavailableRow = () => {
         size="sm"
         variant="outline"
       >
-        <BellRingIcon aria-hidden />
+        <BellRingingIcon aria-hidden />
         {tChannels("push.enable_short")}
       </Button>
     </SettingsRow>
@@ -286,7 +284,7 @@ export const PushRows = ({
             {t("load_error.title")}. {t("load_error.desc")}
           </span>
         }
-        icon={SmartphoneIcon}
+        icon={DeviceMobileIcon}
         label={tChannels("push.title")}
         stacked
       >
@@ -296,7 +294,7 @@ export const PushRows = ({
           size="sm"
           variant="outline"
         >
-          <RotateCwIcon aria-hidden />
+          <ArrowClockwiseIcon aria-hidden />
           {tErrors("try_again")}
         </Button>
       </SettingsRow>
@@ -336,7 +334,7 @@ export const PushRows = ({
                 size="sm"
                 variant="outline"
               >
-                <RotateCwIcon aria-hidden />
+                <ArrowClockwiseIcon aria-hidden />
                 {tErrors("try_again")}
               </Button>
             </div>
@@ -346,7 +344,7 @@ export const PushRows = ({
       <SettingsRow
         aria-busy={state === "loading" || undefined}
         description={description}
-        icon={SmartphoneIcon}
+        icon={DeviceMobileIcon}
         label={tChannels("push.title")}
         stacked
       >
@@ -369,7 +367,7 @@ export const PushRows = ({
       {devices > 0 ? (
         <SettingsRow
           description={previews ? t("previews_on") : t("previews_off")}
-          icon={EyeOffIcon}
+          icon={EyeSlashIcon}
           label={t("previews")}
           labelFor={previewsId}
         >
@@ -399,7 +397,7 @@ export const PushRows = ({
             size="sm"
             variant="ghost"
           >
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden />
             {t("remove")}
           </Button>
         </SettingsRow>

@@ -63,5 +63,5 @@ Use the default `TabsList`, a pill on a muted track, everywhere: page sections, 
 - Space with `gap-*` on a flex or grid parent. Never use `space-*`, and never mix margin with `gap`. The steps are: `gap-1`/`1.5` for an icon and its label, `gap-2`/`3` for controls in a row, `gap-4`/`5` for form fields and grids, `gap-6` for sections.
 - Separate sections inside a sheet or form with `border-t pt-6 first:border-t-0 first:pt-0`.
 - Don't use absolute positioning or floats except inside existing slots (`AlertAction`, `CardAction`).
-- Icons are `lucide-react` only, and a user-chosen icon is `DynamicIcon`. Don't hand-size icons in buttons or badges. Decorative icons get `aria-hidden`.
+- Icons are Phosphor Duotone only, and a user-chosen icon is `DynamicIcon`. Don't hand-size icons in buttons or badges. Decorative icons get `aria-hidden`.
 - Text links get `underline-offset-4 hover:underline`. Use `text-primary` only for links in running text.

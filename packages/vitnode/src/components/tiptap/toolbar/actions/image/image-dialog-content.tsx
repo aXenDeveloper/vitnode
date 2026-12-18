@@ -5,7 +5,6 @@ import {
   EDITOR_IMAGE_MIME_TYPES,
   isRemoteEditorImageUrl,
 } from "@vitnode/api/lib/shared/editor-uploads";
-import { ImageUpIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 import z from "zod";
@@ -21,6 +20,7 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { ImageIcon } from "@/icons/image";
 
 import type { EditorUploadRuntime } from "../../../uploads/runtime";
 
@@ -68,7 +68,7 @@ const UploadPanel = ({ runtime }: { runtime: EditorUploadRuntime }) => {
         type="button"
       >
         <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full">
-          <ImageUpIcon className="size-5" />
+          <ImageIcon className="size-5" />
         </span>
         <span className="text-foreground text-sm font-medium">
           {t("dropzone")}

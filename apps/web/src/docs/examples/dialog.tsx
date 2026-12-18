@@ -11,7 +11,7 @@ import {
   DialogTrigger,
 } from '@vitnode/core/components/ui/dialog'
 import { Input } from '@vitnode/core/components/ui/input'
-import { Share2Icon } from 'lucide-react'
+import { ShareNetworkIcon } from '@vitnode/core/icons/share-network'
 
 const shareLink = 'https://vitnode.com/docs/ui/dialog'
 
@@ -21,7 +21,7 @@ export default function DialogDemo() {
       <DialogTrigger
         render={
           <Button variant="outline">
-            <Share2Icon />
+            <ShareNetworkIcon />
             Share
           </Button>
         }

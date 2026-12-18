@@ -1,7 +1,7 @@
 {
   "title": "Site settings",
   "description": "Site name, branding, social sharing defaults and the installed web app, edited in the AdminCP",
-  "icon": "Settings2",
+  "icon": "SlidersHorizontal",
   "pages": [
     "custom-hosts"
   ]

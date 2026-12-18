@@ -1,8 +1,8 @@
-import { LinkIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { LinkIcon } from "@/icons/link";
 
 import type { StartSsoConnection } from "./sso-connections-mutations";
 

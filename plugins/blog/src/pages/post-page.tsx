@@ -9,6 +9,8 @@ import {
   TooltipGroupTrigger,
 } from "@vitnode/core/components/ui/tooltip";
 import { contentTarget } from "@vitnode/core/content";
+import { ArrowLeftIcon } from "@vitnode/core/icons/arrow-left";
+import { ShareNetworkIcon } from "@vitnode/core/icons/share-network";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import {
   autoTranslateItem,
@@ -36,7 +38,6 @@ import {
   PageWidgetsZone,
   usePageWidgetsZoneActive,
 } from "@vitnode/core/tanstack/widgets";
-import { ArrowLeftIcon, Share2Icon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
@@ -278,7 +279,7 @@ const BlogPostArticle = ({
                       />
                     }
                   >
-                    <Share2Icon aria-hidden="true" />
+                    <ShareNetworkIcon aria-hidden="true" />
                   </TooltipGroupTrigger>
                 </SharePopover>
               </TooltipGroup>

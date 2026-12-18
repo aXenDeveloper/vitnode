@@ -1,9 +1,9 @@
-import { Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
+import { TrashIcon } from "@/icons/trash";
 
 import type { ClearSearchCollection } from "./search-index-mutations";
 
@@ -21,7 +21,7 @@ export const RemoveCollectionDocumentsAction = ({
   return (
     <ConfirmActionAlertDialog
       description={t("removeConfirmDescription")}
-      icon={<Trash2Icon />}
+      icon={<TrashIcon />}
       onSubmit={async ({ onClose }) => {
         const result = await onClear(itemType);
 
@@ -41,7 +41,7 @@ export const RemoveCollectionDocumentsAction = ({
       title={t("removeConfirmTitle", { collection: label })}
     >
       <Button size="sm" variant="ghost">
-        <Trash2Icon />
+        <TrashIcon />
         {t("removeDocuments")}
       </Button>
     </ConfirmActionAlertDialog>

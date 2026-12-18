@@ -4,7 +4,7 @@ import {
   AvatarImage,
 } from '@vitnode/core/components/ui/avatar'
 import { Button } from '@vitnode/core/components/ui/button'
-import { RotateCcwIcon } from 'lucide-react'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
 import React from 'react'
 
 const MEMBERS = [
@@ -38,7 +38,7 @@ export default function AvatarFallbackDemo() {
         size="sm"
         variant="outline"
       >
-        <RotateCcwIcon />
+        <ArrowCounterClockwiseIcon />
         Reload
       </Button>
     </div>

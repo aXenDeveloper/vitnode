@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CheckIcon, PanelRightOpenIcon, UserXIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useNow, useTranslations } from "use-intl";
 
@@ -18,6 +17,10 @@ import {
 } from "@/components/ui/sheet";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { CheckIcon } from "@/icons/check";
+import { SidebarIcon } from "@/icons/sidebar";
+import { UserMinusIcon } from "@/icons/user-minus";
+import { XIcon } from "@/icons/x";
 
 import type { AccountDeletionActionsProps } from "./deletions-actions";
 import type { AccountDeletion, AccountDeletionsPage } from "./deletions-query";
@@ -316,7 +319,7 @@ export const AccountDeletionsTable = ({
                   size="icon"
                   variant="ghost"
                 >
-                  <PanelRightOpenIcon />
+                  <SidebarIcon />
                 </Button>
               </TooltipWithContent>
             ),
@@ -324,7 +327,7 @@ export const AccountDeletionsTable = ({
         ]}
         customNoResults={{
           description: t("empty.desc"),
-          icon: <UserXIcon />,
+          icon: <UserMinusIcon />,
           title: t("empty.title"),
         }}
         edges={data.edges}

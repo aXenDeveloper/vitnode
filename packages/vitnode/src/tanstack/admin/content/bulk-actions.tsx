@@ -1,15 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  ChevronDownIcon,
-  CircleDotIcon,
-  EyeIcon,
-  FileClockIcon,
-  FolderInputIcon,
-  SendIcon,
-  Trash2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -33,6 +24,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { EyeIcon } from "@/icons/eye";
+import { FileIcon } from "@/icons/file";
+import { FolderOpenIcon } from "@/icons/folder-open";
+import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
+import { RadioButtonIcon } from "@/icons/radio-button";
+import { TrashIcon } from "@/icons/trash";
 import { ContentMoveDialog } from "@/views/admin/views/content/actions/move-dialog";
 import { CONTENT_VISIBILITY_ICONS } from "@/views/admin/views/content/actions/visibility-dialog";
 import {
@@ -54,14 +52,14 @@ const TITLES_IN_TOAST = 3;
 
 const ACTION_ICONS: Record<ContentBulkAction, React.ReactNode> = {
   ...CONTENT_VISIBILITY_ICONS,
-  delete: <Trash2Icon />,
-  move: <FolderInputIcon />,
-  publish: <SendIcon />,
-  unpublish: <FileClockIcon />,
+  delete: <TrashIcon />,
+  move: <FolderOpenIcon />,
+  publish: <PaperPlaneTiltIcon />,
+  unpublish: <FileIcon />,
 };
 
 const GROUP_ICONS: Record<ContentBulkGroupId, React.ReactNode> = {
-  status: <CircleDotIcon />,
+  status: <RadioButtonIcon />,
   visibility: <EyeIcon />,
 };
 
@@ -244,7 +242,7 @@ export const ContentBulkActions = ({
             <span className="max-sm:sr-only">
               {tContent(`${group.id}.label`)}
             </span>
-            <ChevronDownIcon className="text-muted-foreground" />
+            <CaretDownIcon className="text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="center" className="w-56" side="top">
             {group.actions.map(action => {

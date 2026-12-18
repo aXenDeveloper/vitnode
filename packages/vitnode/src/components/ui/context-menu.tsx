@@ -1,7 +1,9 @@
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
 import { cn } from "cn";
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import React from "react";
+
+import { CaretRightIcon } from "@/icons/caret-right";
+import { CheckIcon } from "@/icons/check";
 
 /** A Base UI menu opened by right-click or long-press on its trigger. */
 function ContextMenu({
@@ -142,7 +144,7 @@ function ContextMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ms-auto rtl:rotate-180" />
+      <CaretRightIcon className="ms-auto rtl:rotate-180" />
     </ContextMenuPrimitive.SubmenuTrigger>
   );
 }

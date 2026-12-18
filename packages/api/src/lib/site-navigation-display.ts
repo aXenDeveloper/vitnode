@@ -5,7 +5,7 @@ import type {
 
 /**
  * The catalog of icons a saved menu may reference, by id. The web app maps
- * each id to a Lucide component; an id it does not know renders no icon.
+ * each id to a Phosphor component; an id it does not know renders no icon.
  * Append only: removing an id turns existing icons off.
  */
 export const SITE_NAVIGATION_ICON_IDS = [

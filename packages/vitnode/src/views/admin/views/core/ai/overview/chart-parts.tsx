@@ -4,10 +4,12 @@ import type { RendererChartProps } from "@tanstack/charts/react/tooltip";
 import { motion as chartMotion } from "@tanstack/charts/motion";
 import { RendererChart } from "@tanstack/charts/react/tooltip";
 import { cn } from "cn";
-import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react";
 import { cubicBezier, useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { ArrowDownRightIcon } from "@/icons/arrow-down-right";
+import { ArrowUpRightIcon } from "@/icons/arrow-up-right";
 
 import type { AiDeltaTone } from "./overview-metrics";
 

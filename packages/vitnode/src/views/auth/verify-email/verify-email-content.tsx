@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, MailboxIcon, MailIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { buttonVariants } from "@/components/ui/button";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { MailboxIcon } from "@/icons/mailbox";
 
 import { AuthCardHeading, AuthMark } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";
@@ -24,7 +26,10 @@ export const BackToSignIn = ({ to = AUTH_HREF.signIn }: { to?: string }) => {
 
 export const AuthEmailAddress = ({ email }: { email: string }) => (
   <div className="bg-muted text-foreground flex items-center gap-3 rounded-lg p-4">
-    <MailIcon aria-hidden className="text-muted-foreground size-5 shrink-0" />
+    <EnvelopeIcon
+      aria-hidden
+      className="text-muted-foreground size-5 shrink-0"
+    />
     <span className="text-sm font-medium wrap-anywhere">{email}</span>
   </div>
 );

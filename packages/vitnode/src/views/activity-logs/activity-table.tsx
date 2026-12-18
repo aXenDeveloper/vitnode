@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { ChevronRightIcon, HistoryIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -11,6 +10,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
 
 import type { ActivityEntry, ActivityFilterOptions } from "./activity-query";
 
@@ -40,7 +41,7 @@ export const ActivityEmpty = () => {
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <HistoryIcon aria-hidden />
+          <ClockCounterClockwiseIcon aria-hidden />
         </EmptyMedia>
         <EmptyTitle>{t("empty_title")}</EmptyTitle>
         <EmptyDescription>{t("empty_desc")}</EmptyDescription>
@@ -108,7 +109,7 @@ const ActivityRow = ({
           }}
           type="button"
         >
-          <ChevronRightIcon
+          <CaretRightIcon
             aria-hidden
             className={cn(
               "size-4 transition-transform duration-200 ease-out motion-reduce:transition-none",

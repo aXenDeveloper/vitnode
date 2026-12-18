@@ -1,5 +1,9 @@
-import { FilePlusIcon, FilterIcon, LinkIcon, PencilIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
+
+import { FilePlusIcon } from "@/icons/file-plus";
+import { FunnelIcon } from "@/icons/funnel";
+import { LinkIcon } from "@/icons/link";
+import { PencilIcon } from "@/icons/pencil";
 
 import type { ModcpApprovalItem, ModcpApprovalStatus } from "../modcp-query";
 import type { ToneName } from "../report-tone";
@@ -55,7 +59,7 @@ export const ApprovalFilterReasonChips = ({
   return reasons.map(reason => {
     if (reason.code === "filtered_word") {
       return (
-        <Chip icon={FilterIcon} key={reason.code} tone="warning">
+        <Chip icon={FunnelIcon} key={reason.code} tone="warning">
           {t("filtered_word", { words: reason.words.join(", ") })}
         </Chip>
       );

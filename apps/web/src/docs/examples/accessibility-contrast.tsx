@@ -6,7 +6,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@vitnode/core/components/ui/select'
-import { CheckIcon, XIcon } from 'lucide-react'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { XIcon } from '@vitnode/core/icons/x'
 import React from 'react'
 
 import { useCssVariables } from '../use-css-variables'

@@ -9,6 +9,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { ArrowsClockwiseIcon } from "@vitnode/core/icons/arrows-clockwise";
+import { FolderOpenIcon } from "@vitnode/core/icons/folder-open";
+import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
+import { WarningIcon } from "@vitnode/core/icons/warning";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
   ContentAccessRequired,
@@ -16,12 +20,6 @@ import {
   useContentViewCounts,
 } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import {
-  FolderOpenIcon,
-  NewspaperIcon,
-  RefreshCwIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -203,12 +201,12 @@ export const BlogIndex = ({
               }}
               variant="outline"
             >
-              <RefreshCwIcon aria-hidden="true" />
+              <ArrowsClockwiseIcon aria-hidden="true" />
               {t("error.retry")}
             </Button>
           }
           description={t("error.desc")}
-          icon={<TriangleAlertIcon aria-hidden="true" />}
+          icon={<WarningIcon aria-hidden="true" />}
           title={t("error.title")}
         />
       );

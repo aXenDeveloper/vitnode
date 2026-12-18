@@ -1,7 +1,7 @@
 ---
 title: Caching
 description: Cache VitNode Content Engine public reads with TanStack Query in the app, and expire them in a separate front end with cache tags and content.revalidateOrigins.
-icon: Zap
+icon: Lightning
 ---
 
 Without Redis, the Content Engine does not cache public reads. Every request to a [public API](/docs/content-engine/public-api) route queries Postgres, and the response carries no `Cache-Control` header:

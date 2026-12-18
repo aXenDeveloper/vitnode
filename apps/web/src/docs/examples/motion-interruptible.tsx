@@ -1,6 +1,6 @@
 import { Button } from '@vitnode/core/components/ui/button'
+import { BellIcon } from '@vitnode/core/icons/bell'
 import { cn } from 'cn'
-import { BellIcon } from 'lucide-react'
 import React from 'react'
 
 type Phase = 'closed' | 'idle' | 'open'

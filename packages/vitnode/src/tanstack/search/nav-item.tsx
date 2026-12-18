@@ -1,11 +1,11 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { NavItemActionStatus, NavItemPanelProps } from "@/lib/nav-items";
 
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 import { defineNavItem } from "@/lib/nav-items";
 
 import { useLocale } from "../i18n/locale";
@@ -108,7 +108,7 @@ export const searchNavItem = defineNavItem({
     useStatus: () => SHOWN,
   },
   description: "core.global.nav_items.search_desc",
-  icon: SearchIcon,
+  icon: MagnifyingGlassIcon,
   id: "search",
   title: "core.global.nav_items.search",
 });

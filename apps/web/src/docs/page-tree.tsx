@@ -1,26 +1,21 @@
+import type { PhosphorIconData } from '@vitnode/core/components/ui/phosphor'
 import type { Root } from 'fumadocs-core/page-tree'
 import type { SerializedPageTree } from 'fumadocs-core/source/client'
 
+import { renderIcon } from '@vitnode/core/components/ui/phosphor'
 import { visit } from 'fumadocs-core/page-tree'
 import { deserializePageTree } from 'fumadocs-core/source/client'
-import { Icon } from 'lucide-react'
 import React from 'react'
 
-export type DocsIconNode = [tag: string, attributes: Record<string, string>][]
+export type DocsPageTreeIcons = Record<string, PhosphorIconData>
 
-export type DocsPageTreeIcons = Record<string, DocsIconNode>
-
-const iconElement = (iconNode: DocsIconNode | undefined) =>
-  iconNode ? (
-    <span>
-      <Icon iconNode={iconNode} />
-    </span>
-  ) : undefined
+const iconElement = (icon: PhosphorIconData | undefined) =>
+  icon ? <span>{renderIcon(icon, {})}</span> : undefined
 
 /**
  * `deserializePageTree` renders a string `icon` as raw HTML, but the server
  * sends icon names. Park them under `iconName` so fumadocs leaves them alone,
- * then swap them for Lucide elements from the `icons` map. Both trees are
+ * then swap them for Phosphor Duotone SVGs from the `icons` map. Both trees are
  * freshly parsed, so the nodes are mutated in place.
  */
 const parkIconNames = (tree: Root): Root =>

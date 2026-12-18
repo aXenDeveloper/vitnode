@@ -1,19 +1,18 @@
 import { cn } from "cn";
-import {
-  CheckCheckIcon,
-  ChevronRightIcon,
-  type LucideIcon,
-  MailXIcon,
-  PauseIcon,
-  PlayIcon,
-  Trash2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import type { PhosphorIcon } from "@/components/ui/phosphor";
+
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { ChecksIcon } from "@/icons/checks";
+import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
+import { PauseIcon } from "@/icons/pause";
+import { PlayIcon } from "@/icons/play";
+import { TrashIcon } from "@/icons/trash";
 
 import type { NotificationsAdminActions } from "./notifications-mutations";
 import type { AdminNotificationsOverview } from "./notifications-query";
@@ -97,7 +96,7 @@ const DangerRow = ({
 }: {
   confirm: (trigger: React.ReactElement) => React.ReactNode;
   description: string;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   title: string;
   tone?: "danger" | "safe";
   trailing?: React.ReactNode;
@@ -124,7 +123,7 @@ const DangerRow = ({
           tone={tone === "danger" ? "danger" : undefined}
         />
         {trailing}
-        <ChevronRightIcon
+        <CaretRightIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0"
         />
@@ -225,7 +224,7 @@ export const NotificationsSettingsSheetBody = ({
               description={tDanger("cancel_emails.confirm_desc", {
                 count: counts.queuedEmails,
               })}
-              icon={<MailXIcon aria-hidden />}
+              icon={<EnvelopeSimpleIcon aria-hidden />}
               onSubmit={async ({ onClose }) => {
                 const mutation = await actions.cancelQueuedEmails();
                 if (mutation.error !== undefined) {
@@ -247,7 +246,7 @@ export const NotificationsSettingsSheetBody = ({
             </ConfirmActionAlertDialog>
           )}
           description={tDanger("cancel_emails.desc")}
-          Icon={MailXIcon}
+          Icon={EnvelopeSimpleIcon}
           title={tDanger("cancel_emails.title")}
         />
         <DangerRow
@@ -256,7 +255,7 @@ export const NotificationsSettingsSheetBody = ({
               description={tDanger("read_all.confirm_desc", {
                 count: counts.unreadItems,
               })}
-              icon={<CheckCheckIcon aria-hidden />}
+              icon={<ChecksIcon aria-hidden />}
               onSubmit={async ({ onClose }) => {
                 const mutation = await actions.markEverythingRead();
                 if (mutation.error !== undefined) {
@@ -278,7 +277,7 @@ export const NotificationsSettingsSheetBody = ({
             </ConfirmActionAlertDialog>
           )}
           description={tDanger("read_all.desc")}
-          Icon={CheckCheckIcon}
+          Icon={ChecksIcon}
           title={tDanger("read_all.title")}
         />
         <DangerRow
@@ -290,7 +289,7 @@ export const NotificationsSettingsSheetBody = ({
             />
           )}
           description={tDanger("delete_all.desc")}
-          Icon={Trash2Icon}
+          Icon={TrashIcon}
           title={tDanger("delete_all.title")}
         />
       </Group>

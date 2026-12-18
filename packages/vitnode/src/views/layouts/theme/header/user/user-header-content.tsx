@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { LogOutIcon, Settings2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -18,6 +17,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenuIdentity } from "@/components/user-menu-identity";
+import { SignOutIcon } from "@/icons/sign-out";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 
 import type { UserHeaderState, UserHeaderUser } from "./user-header-model";
 
@@ -63,7 +64,7 @@ const PreferencesMenu = ({
           <Button aria-label={t("preferences")} size="icon" variant="ghost" />
         }
       >
-        <Settings2Icon />
+        <SlidersHorizontalIcon />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56 p-2">
@@ -157,7 +158,7 @@ const AuthenticatedUserHeader = ({
 
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={onSignOut} variant="destructive">
-            <LogOutIcon />
+            <SignOutIcon />
             <span>{t("log_out")}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

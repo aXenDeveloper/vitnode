@@ -1,10 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  ArrowRightIcon,
-  ExternalLinkIcon,
-  ShieldAlertIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { AdminPluginUpdates } from "@/views/admin/views/core/system/plugins/plugin-updates-query";
@@ -18,6 +13,9 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
+import { ArrowRightIcon } from "@/icons/arrow-right";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { ShieldWarningIcon } from "@/icons/shield-warning";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 
 import { safeHttpsHref } from "../../system/plugins/plugin-update-status";
@@ -46,7 +44,7 @@ export const SecurityUpdateAlert = ({
       role="alert"
     >
       <span className="bg-destructive/10 flex size-9 shrink-0 items-center justify-center rounded-lg">
-        <ShieldAlertIcon
+        <ShieldWarningIcon
           aria-hidden
           className={cn("size-5", FEEDBACK_TONE_TEXT.destructive)}
         />
@@ -110,7 +108,7 @@ export const SecurityUpdatePanel = ({
           className="flex items-center gap-2"
           id="debug-security-update"
         >
-          <ShieldAlertIcon
+          <ShieldWarningIcon
             aria-hidden
             className={cn("size-5", FEEDBACK_TONE_TEXT.destructive)}
           />
@@ -131,7 +129,7 @@ export const SecurityUpdatePanel = ({
             target="_blank"
           >
             {securityUpdate.id}
-            <ExternalLinkIcon aria-hidden className="size-3.5" />
+            <ArrowSquareOutIcon aria-hidden className="size-3.5" />
           </a>
         </Row>
         <Row label={t("panel.version")}>
@@ -171,7 +169,7 @@ export const SecurityUpdatePanel = ({
               target="_blank"
             >
               {t("panel.release_notes")}
-              <ExternalLinkIcon aria-hidden />
+              <ArrowSquareOutIcon aria-hidden />
             </a>
           </div>
         ) : null}

@@ -1,5 +1,4 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LockIcon, LogInIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -13,6 +12,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LockIcon } from "@/icons/lock";
+import { SignInIcon } from "@/icons/sign-in";
 
 import { LOGIN_PATH, returnToFor } from "../auth/redirects";
 import { useSessionQuery } from "../auth/session-query";
@@ -81,7 +82,7 @@ const Inner = ({
               search={{ returnTo }}
               to={LOGIN_PATH}
             >
-              <LogInIcon aria-hidden="true" />
+              <SignInIcon aria-hidden="true" />
               {t("sign_in")}
             </Link>
           )}

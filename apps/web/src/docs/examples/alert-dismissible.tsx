@@ -5,7 +5,8 @@ import {
   AlertTitle,
 } from '@vitnode/core/components/ui/alert'
 import { Button } from '@vitnode/core/components/ui/button'
-import { RotateCcwIcon, XIcon } from 'lucide-react'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { XIcon } from '@vitnode/core/icons/x'
 import React from 'react'
 
 export default function AlertDismissible() {
@@ -15,7 +16,7 @@ export default function AlertDismissible() {
     return (
       <div className="not-prose flex justify-center">
         <Button onClick={() => setIsOpen(true)} size="sm" variant="outline">
-          <RotateCcwIcon />
+          <ArrowCounterClockwiseIcon />
           Bring it back
         </Button>
       </div>

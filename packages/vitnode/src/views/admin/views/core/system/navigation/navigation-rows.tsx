@@ -21,12 +21,14 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "cn";
-import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { ArrowDownIcon } from "@/icons/arrow-down";
+import { ArrowUpIcon } from "@/icons/arrow-up";
+import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
 
 import {
   FlipRowsContext,
@@ -104,7 +106,7 @@ export const DragHandle = ({
       {...attributes}
       {...listeners}
     >
-      <GripVerticalIcon aria-hidden="true" />
+      <DotsSixVerticalIcon aria-hidden="true" />
     </Button>
   );
 };

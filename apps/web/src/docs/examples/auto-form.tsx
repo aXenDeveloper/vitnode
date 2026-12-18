@@ -5,7 +5,7 @@ import { AutoFormInput } from '@vitnode/core/components/form/fields/input'
 import { AutoFormSelect } from '@vitnode/core/components/form/fields/select'
 import { AutoFormTextarea } from '@vitnode/core/components/form/fields/textarea'
 import { InputGroupAddon } from '@vitnode/core/components/ui/input-group'
-import { AtSign } from 'lucide-react'
+import { AtIcon as AtSign } from '@vitnode/core/icons/at'
 import { toast } from 'sonner'
 import { z } from 'zod'
 

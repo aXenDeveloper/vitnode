@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { HourglassIcon, SaveIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useDebouncedCallback } from "use-debounce";
@@ -18,6 +17,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
+import { HourglassIcon } from "@/icons/hourglass";
 import {
   adminErrorCodeOf,
   isAdminConfirmationCancelled,
@@ -443,7 +444,7 @@ const UserRolesForm = ({
             isLoading={isPending}
             type="submit"
           >
-            <SaveIcon aria-hidden="true" />
+            <FloppyDiskIcon aria-hidden="true" />
             {tShow("saveRoles")}
           </Button>
         </DialogFooter>

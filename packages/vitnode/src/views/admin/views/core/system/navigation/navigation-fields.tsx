@@ -12,7 +12,6 @@ import {
   SITE_NAVIGATION_ICON_IDS,
   siteNavigationTextGuidance,
 } from "@vitnode/api/lib/site-navigation";
-import { WandSparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -27,6 +26,7 @@ import {
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { MagicWandIcon } from "@/icons/magic-wand";
 import { TextCount } from "@/views/admin/views/core/system/shared/text-count";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -298,7 +298,7 @@ export const NavigationHrefField = ({
               type="button"
               variant="outline"
             >
-              <WandSparklesIcon aria-hidden="true" />
+              <MagicWandIcon aria-hidden="true" />
               {t("href_use_unprefixed", { path: unprefixed })}
             </Button>
           </>

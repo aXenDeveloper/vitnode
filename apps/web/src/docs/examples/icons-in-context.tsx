@@ -11,13 +11,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import {
-  ArrowRightIcon,
-  BadgeCheckIcon,
-  PlusIcon,
-  SearchIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
+import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
+import { PlusIcon } from '@vitnode/core/icons/plus'
+import { SealCheckIcon } from '@vitnode/core/icons/seal-check'
+import { TrashIcon } from '@vitnode/core/icons/trash'
 
 const Row = ({
   children,
@@ -57,7 +55,7 @@ export default function IconsInContext() {
             <TooltipTrigger
               render={
                 <Button aria-label="Delete post" size="icon" variant="ghost">
-                  <Trash2Icon />
+                  <TrashIcon />
                 </Button>
               }
             />
@@ -66,7 +64,7 @@ export default function IconsInContext() {
         </Row>
         <Row label="badge">
           <Badge variant="success">
-            <BadgeCheckIcon data-icon="inline-start" />
+            <SealCheckIcon data-icon="inline-start" />
             Verified
           </Badge>
         </Row>
@@ -77,7 +75,7 @@ export default function IconsInContext() {
               placeholder="Search members..."
             />
             <InputGroupAddon>
-              <SearchIcon />
+              <MagnifyingGlassIcon />
             </InputGroupAddon>
           </InputGroup>
         </Row>

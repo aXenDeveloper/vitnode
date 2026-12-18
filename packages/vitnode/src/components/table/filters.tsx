@@ -1,7 +1,9 @@
-import { PlusCircleIcon, Trash2 } from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
+
+import { PlusCircleIcon } from "@/icons/plus-circle";
+import { TrashIcon } from "@/icons/trash";
 
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -215,7 +217,7 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
                     className="justify-center text-center"
                     onSelect={() => applySelection([])}
                   >
-                    <Trash2 /> {t("clear_filters")}
+                    <TrashIcon /> {t("clear_filters")}
                   </CommandItem>
                 </CommandGroup>
               </>

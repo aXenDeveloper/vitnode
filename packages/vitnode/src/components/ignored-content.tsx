@@ -1,12 +1,13 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
 import { cn } from "cn";
-import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
+import { ArrowsInLineVerticalIcon } from "@/icons/arrows-in-line-vertical";
+import { CaretUpDownIcon } from "@/icons/caret-up-down";
 import {
   USER_BLOCK_LEVEL_ICON,
   useUserBlockLevel,
@@ -63,7 +64,7 @@ const IgnoredNotice = ({
         variant="ghost"
       >
         <ActionSwapIcon value={expanded ? "hide" : "show"}>
-          {expanded ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
+          {expanded ? <ArrowsInLineVerticalIcon /> : <CaretUpDownIcon />}
         </ActionSwapIcon>
         <ActionSwapText value={expanded ? "hide" : "show"}>
           {expanded ? t("hide") : t("show")}

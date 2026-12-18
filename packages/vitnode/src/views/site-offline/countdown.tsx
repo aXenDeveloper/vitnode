@@ -1,9 +1,9 @@
 import { cn } from "cn";
-import { CalendarClockIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { CalendarDotsIcon } from "@/icons/calendar-dots";
 
 import { countdownParts } from "./countdown-parts";
 
@@ -109,7 +109,7 @@ export const SiteOpening = ({
   if (!showCountdown) {
     return (
       <div className={cn(frame, "flex-row gap-3")}>
-        <CalendarClockIcon
+        <CalendarDotsIcon
           aria-hidden="true"
           className="text-muted-foreground size-5 shrink-0"
         />
@@ -157,7 +157,7 @@ export const SiteOpening = ({
         </p>
       </div>
       <p className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-sm leading-relaxed">
-        <CalendarClockIcon aria-hidden="true" className="size-4" />
+        <CalendarDotsIcon aria-hidden="true" className="size-4" />
         <OpensAtDate opensAt={opensAt} />
       </p>
     </div>

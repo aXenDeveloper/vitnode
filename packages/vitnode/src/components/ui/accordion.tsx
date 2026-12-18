@@ -1,7 +1,8 @@
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 import { cn } from "cn";
-import { ChevronDownIcon } from "lucide-react";
 import React from "react";
+
+import { CaretDownIcon } from "@/icons/caret-down";
 
 /**
  * A Base UI accordion of collapsible sections, laid out as a full-width column.
@@ -55,7 +56,7 @@ function AccordionTrigger({
         {...props}
       >
         {children}
-        <ChevronDownIcon
+        <CaretDownIcon
           className="ease-fluid pointer-events-none shrink-0 transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
           data-slot="accordion-trigger-icon"
         />

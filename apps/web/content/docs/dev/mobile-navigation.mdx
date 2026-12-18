@@ -1,7 +1,7 @@
 ---
 title: Mobile navigation
 description: "How VitNode menus work on phones: a floating bottom bar with up to three links and a Menu tab, plus a side drawer behind the user button for the account."
-icon: Smartphone
+icon: DeviceMobile
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
@@ -37,7 +37,9 @@ A page can sit in both menus at once - Search in the header _and_ in the bottom
 bar is a perfectly normal choice.
 
 ```ts title="src/vitnode.config.ts"
-import { CompassIcon, HouseIcon, SearchIcon } from 'lucide-react'
+import { CompassIcon } from "@vitnode/core/icons/compass";
+import { HouseIcon } from "@vitnode/core/icons/house";
+import { MagnifyingGlassIcon } from "@vitnode/core/icons/magnifying-glass";
 
 export const vitNodeConfig = buildConfig({
   // ...
@@ -49,7 +51,7 @@ export const vitNodeConfig = buildConfig({
     mobileBottomBar: [
       { href: '/', icon: HouseIcon, title: 'app.menu.home' },
       { href: '/discover', icon: CompassIcon, title: 'app.menu.discover' },
-      { href: '/search', icon: SearchIcon, title: 'app.menu.search' },
+      { href: '/search', icon: MagnifyingGlassIcon, title: 'app.menu.search' },
     ],
   },
 })

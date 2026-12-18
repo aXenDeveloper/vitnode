@@ -8,21 +8,19 @@ import {
 } from '@vitnode/core/components/ui/action-swap'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
+import { BellIcon } from '@vitnode/core/icons/bell'
+import { BellRingingIcon } from '@vitnode/core/icons/bell-ringing'
+import { BookmarkIcon } from '@vitnode/core/icons/bookmark'
+import { CalendarCheckIcon } from '@vitnode/core/icons/calendar-check'
+import { CalendarPlusIcon } from '@vitnode/core/icons/calendar-plus'
+import { CaretUpIcon } from '@vitnode/core/icons/caret-up'
+import { ChatIcon } from '@vitnode/core/icons/chat'
+import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
+import { GlobeIcon } from '@vitnode/core/icons/globe'
+import { MapPinIcon } from '@vitnode/core/icons/map-pin'
+import { SquaresFourIcon } from '@vitnode/core/icons/squares-four'
+import { ThumbsUpIcon } from '@vitnode/core/icons/thumbs-up'
 import { cn } from 'cn'
-import {
-  Bell,
-  BellRing,
-  Bookmark,
-  BookmarkCheck,
-  CalendarCheck,
-  CalendarPlus,
-  ChevronUp,
-  Globe,
-  LayoutDashboard,
-  MapPin,
-  MessageSquare,
-  ThumbsUp,
-} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -94,7 +92,7 @@ const VoteRow = ({
         onClick={onToggle}
         type="button"
       >
-        <ChevronUp aria-hidden className="size-4" />
+        <CaretUpIcon aria-hidden className="size-4" />
         {idea.votes + (hasVoted ? 1 : 0)}
       </button>
       <div className="flex min-w-0 flex-col gap-1">
@@ -107,7 +105,7 @@ const VoteRow = ({
           </Badge>
           <span className="truncate">{idea.by}</span>
           <span className="flex items-center gap-1 tabular-nums">
-            <MessageSquare aria-hidden className="size-3" />
+            <ChatIcon aria-hidden className="size-3" />
             {idea.comments}
           </span>
         </p>
@@ -182,7 +180,7 @@ const EventsPage = ({
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-sm font-semibold">{t('events.meetup')}</p>
               <p className="text-muted-foreground flex items-center gap-1 text-xs">
-                <MapPin aria-hidden className="size-3 shrink-0" />
+                <MapPinIcon aria-hidden className="size-3 shrink-0" />
                 <span className="truncate">{t('events.place')}</span>
               </p>
             </div>
@@ -212,9 +210,9 @@ const EventsPage = ({
             >
               <ActionSwapIcon value={isGoing ? 'in' : 'going'}>
                 {isGoing ? (
-                  <CalendarCheck aria-hidden />
+                  <CalendarCheckIcon aria-hidden />
                 ) : (
-                  <CalendarPlus aria-hidden />
+                  <CalendarPlusIcon aria-hidden />
                 )}
               </ActionSwapIcon>
               <ActionSwapText value={isGoing ? 'in' : 'going'}>
@@ -279,7 +277,11 @@ const JobRow = ({
         size="icon-sm"
         variant="ghost"
       >
-        {isSaved ? <BookmarkCheck aria-hidden /> : <Bookmark aria-hidden />}
+        {isSaved ? (
+          <CheckCircleIcon aria-hidden />
+        ) : (
+          <BookmarkIcon aria-hidden />
+        )}
       </Button>
     </li>
   )
@@ -358,7 +360,7 @@ const ChangelogPage = ({
               size="sm"
               variant="outline"
             >
-              <ThumbsUp aria-hidden />
+              <ThumbsUpIcon aria-hidden />
               {24 + (hasReacted ? 1 : 0)}
             </Button>
             <Button
@@ -368,7 +370,11 @@ const ChangelogPage = ({
               variant={isFollowing ? 'secondary' : 'outline'}
             >
               <ActionSwapIcon value={isFollowing ? 'following' : 'follow'}>
-                {isFollowing ? <BellRing aria-hidden /> : <Bell aria-hidden />}
+                {isFollowing ? (
+                  <BellRingingIcon aria-hidden />
+                ) : (
+                  <BellIcon aria-hidden />
+                )}
               </ActionSwapIcon>
               <ActionSwapText value={isFollowing ? 'following' : 'follow'}>
                 {t(isFollowing ? 'changelog.following' : 'changelog.follow')}
@@ -499,7 +505,7 @@ const AdminView = ({
         <ul className="flex flex-col gap-0.5">
           <SidebarItem Icon={idea.Icon} isActive label={screen} />
           <SidebarItem
-            Icon={LayoutDashboard}
+            Icon={SquaresFourIcon}
             label={tIdeas(`${idea.key}.admin2`)}
           />
         </ul>
@@ -565,8 +571,8 @@ export const ViewSwitch = ({
     >
       {(
         [
-          { Icon: Globe, value: 'public' },
-          { Icon: LayoutDashboard, value: 'admin' },
+          { Icon: GlobeIcon, value: 'public' },
+          { Icon: SquaresFourIcon, value: 'admin' },
         ] as const
       ).map(({ Icon, value }) => (
         <button

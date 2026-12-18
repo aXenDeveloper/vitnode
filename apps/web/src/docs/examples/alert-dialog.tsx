@@ -11,7 +11,7 @@ import {
   AlertDialogTrigger,
 } from '@vitnode/core/components/ui/alert-dialog'
 import { Button } from '@vitnode/core/components/ui/button'
-import { Trash2Icon } from 'lucide-react'
+import { TrashIcon } from '@vitnode/core/icons/trash'
 
 export default function AlertDialogExample() {
   return (
@@ -19,7 +19,7 @@ export default function AlertDialogExample() {
       <AlertDialogTrigger
         render={
           <Button variant="destructive">
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden />
             Delete thread
           </Button>
         }
@@ -29,7 +29,7 @@ export default function AlertDialogExample() {
           <AlertDialogFooter>
             <AlertDialogCancel variant="link">Cancel</AlertDialogCancel>
             <AlertDialogAction variant="destructive">
-              <Trash2Icon aria-hidden />
+              <TrashIcon aria-hidden />
               Delete thread
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -37,7 +37,7 @@ export default function AlertDialogExample() {
       >
         <AlertDialogHeader>
           <AlertDialogMedia aria-hidden className="text-destructive">
-            <Trash2Icon />
+            <TrashIcon />
           </AlertDialogMedia>
           <AlertDialogTitle>Delete this thread?</AlertDialogTitle>
           <AlertDialogDescription>

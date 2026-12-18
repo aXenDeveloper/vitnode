@@ -2,12 +2,6 @@ import type { FollowPreferences } from "@vitnode/api/lib/notifications/follow";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { NOTIFICATION_EMAIL_MODES } from "@vitnode/api/lib/notifications/types";
-import {
-  BellRingIcon,
-  MailIcon,
-  MessageCircleIcon,
-  RotateCwIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -28,6 +22,10 @@ import {
 } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { BellRingingIcon } from "@/icons/bell-ringing";
+import { ChatCircleIcon } from "@/icons/chat-circle";
+import { EnvelopeIcon } from "@/icons/envelope";
 import {
   SETTINGS_ROW,
   SettingsGroup,
@@ -109,7 +107,7 @@ export const FollowPreferencesCard = ({
         <Empty role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <BellRingIcon aria-hidden="true" />
+              <BellRingingIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("follow.load_error.title")}</EmptyTitle>
             <EmptyDescription>{t("follow.load_error.desc")}</EmptyDescription>
@@ -120,7 +118,7 @@ export const FollowPreferencesCard = ({
               onClick={() => void query.refetch()}
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tErrors("try_again")}
             </Button>
           </EmptyContent>
@@ -144,7 +142,7 @@ export const FollowPreferencesCard = ({
       footer={
         emailAvailable && !followEmailEnabled ? (
           <Alert variant="warning">
-            <MailIcon aria-hidden="true" />
+            <EnvelopeIcon aria-hidden="true" />
             <AlertDescription className="text-pretty">
               {t("follow.email_muted")}
             </AlertDescription>
@@ -154,7 +152,7 @@ export const FollowPreferencesCard = ({
     >
       <SettingsRow
         description={t("follow.auto_follow_desc")}
-        icon={MessageCircleIcon}
+        icon={ChatCircleIcon}
         label={t("follow.auto_follow")}
         labelFor={autoId}
       >
@@ -169,7 +167,7 @@ export const FollowPreferencesCard = ({
       </SettingsRow>
       <SettingsRow
         description={t("follow.in_app_desc")}
-        icon={BellRingIcon}
+        icon={BellRingingIcon}
         label={t("follow.in_app")}
         labelFor={inAppId}
       >
@@ -188,7 +186,7 @@ export const FollowPreferencesCard = ({
             ? t("follow.email_desc")
             : t("channels.email.unavailable")
         }
-        icon={MailIcon}
+        icon={EnvelopeIcon}
         label={t("follow.email")}
         labelFor={emailId}
         stacked

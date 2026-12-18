@@ -1,7 +1,8 @@
 import type { LocaleConfig } from "@vitnode/api/lib/i18n/types";
 
-import { LanguagesIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
+
+import { TranslateIcon } from "@/icons/translate";
 
 import {
   DropdownMenuRadioGroup,
@@ -40,7 +41,7 @@ export const LanguageSwitcherMenu = ({
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger disabled={isPending === true || !onSelect}>
-        <LanguagesIcon />
+        <TranslateIcon />
         <span>{t("language")}</span>
       </DropdownMenuSubTrigger>
 

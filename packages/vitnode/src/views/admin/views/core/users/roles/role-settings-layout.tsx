@@ -1,9 +1,9 @@
-import type { LucideIcon } from "lucide-react";
-
 import { getBy, useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { AutoFormSubmitButton } from "@/components/form/auto-form";
 import {
@@ -29,7 +29,7 @@ export interface RoleSettingsSection {
 }
 
 export interface RoleSettingsCategory {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   id: string;
   label: string;
   sections: RoleSettingsSection[];

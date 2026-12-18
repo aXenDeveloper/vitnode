@@ -1,7 +1,6 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronDownIcon } from "lucide-react";
 import React from "react";
 import { flushSync } from "react-dom";
 
@@ -16,6 +15,7 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
+import { CaretDownIcon } from "@/icons/caret-down";
 import { isExternalNavigationHref } from "@/lib/navigation";
 
 import type { HeaderNavChildItem, HeaderNavItem } from "./header-nav";
@@ -255,7 +255,7 @@ const MeasuredNavLabel = ({
     {hasDropdown ? (
       <>
         {" "}
-        <ChevronDownIcon className="ms-1 size-3 shrink-0" />
+        <CaretDownIcon className="ms-1 size-3 shrink-0" />
       </>
     ) : null}
   </span>

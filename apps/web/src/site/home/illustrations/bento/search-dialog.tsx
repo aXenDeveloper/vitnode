@@ -1,5 +1,7 @@
+import { ChatIcon } from '@vitnode/core/icons/chat'
+import { ChatsIcon } from '@vitnode/core/icons/chats'
+import { MagnifyingGlassIcon } from '@vitnode/core/icons/magnifying-glass'
 import { cn } from 'cn'
-import { MessageSquare, MessagesSquare, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -43,7 +45,7 @@ export const SearchDialogScene = () => {
       <span className="bg-background dark:bg-muted flex flex-col rounded-xl border p-1 shadow-lg">
         <span className="bg-card dark:bg-background flex flex-col overflow-hidden rounded-lg border">
           <label className="flex h-13 shrink-0 items-center gap-3 px-4">
-            <Search
+            <MagnifyingGlassIcon
               aria-hidden
               className="text-muted-foreground size-5 shrink-0"
             />
@@ -74,7 +76,7 @@ export const SearchDialogScene = () => {
             {results.map((key) => {
               const title = t(`results.${key}.title`)
               const active = key === 'recap'
-              const Icon = active ? MessagesSquare : MessageSquare
+              const Icon = active ? ChatsIcon : ChatIcon
 
               return (
                 <span className="vn-in shrink-0" key={key}>

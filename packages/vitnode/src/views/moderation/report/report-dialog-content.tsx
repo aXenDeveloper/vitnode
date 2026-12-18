@@ -1,13 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MODERATION_LIMITS } from "@vitnode/api/lib/moderation/const";
 import { cn } from "cn";
-import {
-  CheckCircleIcon,
-  FlagIcon,
-  PencilIcon,
-  RotateCwIcon,
-  SendIcon,
-} from "lucide-react";
 import { animate, AnimatePresence, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -37,6 +30,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { FlagIcon } from "@/icons/flag";
+import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
+import { PencilIcon } from "@/icons/pencil";
 import { AuthCard } from "@/views/auth/auth-card";
 
 import type { ModerationFailure } from "../moderation-mutations";
@@ -390,7 +388,7 @@ const ReasonStep = (
           size="sm"
           variant="outline"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("retry")}
         </Button>
       </EmptyContent>
@@ -464,7 +462,7 @@ const DetailsStep = ({
         <>
           {rendered.description}
           <AutoFormSubmitButton className="w-full">
-            <SendIcon aria-hidden />
+            <PaperPlaneTiltIcon aria-hidden />
             {t("submit")}
           </AutoFormSubmitButton>
         </>

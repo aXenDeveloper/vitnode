@@ -1,9 +1,9 @@
-import { UnlinkIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
+import { LinkBreakIcon } from "@/icons/link-break";
 
 import type { SSOProvider } from "../../sso/providers";
 import type { DisconnectSsoConnection } from "./sso-connections-mutations";
@@ -83,7 +83,7 @@ export const DisconnectSsoButton = ({
       title={t("disconnect.title", { provider: providerName })}
     >
       <Button size="sm" variant="destructive">
-        <UnlinkIcon aria-hidden="true" />
+        <LinkBreakIcon aria-hidden="true" />
         {t("disconnect.action")}
       </Button>
     </ConfirmActionAlertDialog>

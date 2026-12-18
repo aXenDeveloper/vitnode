@@ -2,7 +2,6 @@ import type { ContentTarget } from "@vitnode/api/content/target";
 
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ArrowBigDownIcon, ArrowBigUpIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
@@ -11,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { ArrowFatDownIcon } from "@/icons/arrow-fat-down";
+import { ArrowFatUpIcon } from "@/icons/arrow-fat-up";
 
 import type { ReactionsCatalog, ReactionSummary } from "./query";
 
@@ -55,7 +56,7 @@ const PointsBadge = ({
   const locale = useLocale();
   const formatter = countFormatter(locale, true);
   const full = format.number(value, { signDisplay: "exceptZero" });
-  const Arrow = value < 0 ? ArrowBigDownIcon : ArrowBigUpIcon;
+  const Arrow = value < 0 ? ArrowFatDownIcon : ArrowFatUpIcon;
   // Its digits roll to each new value; the full number is spoken, and shown
   // in a tooltip once the visible one is shortened (`1.2K`).
   const number = (
@@ -84,8 +85,8 @@ const PointsBadge = ({
         aria-hidden="true"
         className={cn(
           "size-4 shrink-0 transition-colors duration-150 ease-out",
-          value > 0 && ["fill-current", FEEDBACK_TONE_TEXT.success],
-          value < 0 && ["fill-current", FEEDBACK_TONE_TEXT.destructive],
+          value > 0 && FEEDBACK_TONE_TEXT.success,
+          value < 0 && FEEDBACK_TONE_TEXT.destructive,
           value === 0 && "text-muted-foreground",
         )}
       />

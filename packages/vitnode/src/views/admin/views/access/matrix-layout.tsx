@@ -2,14 +2,13 @@ import type { ContentAccessAction } from "@vitnode/api/content/access/policy";
 
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { cn } from "cn";
-import {
-  BookOpenIcon,
-  EyeIcon,
-  MessageSquareIcon,
-  PaperclipIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { BookOpenIcon } from "@/icons/book-open";
+import { ChatIcon } from "@/icons/chat";
+import { EyeIcon } from "@/icons/eye";
+import { PaperclipIcon } from "@/icons/paperclip";
 
 export const MATRIX_ROW =
   "grid grid-cols-7 items-center border-b sm:grid-cols-6";
@@ -18,7 +17,7 @@ export const MATRIX_GROUP_CELL =
 export const MATRIX_ACTION_CELL = "flex justify-center px-1 py-2.5";
 
 const ACTION_ICONS: Record<ContentAccessAction, React.ElementType> = {
-  comment: MessageSquareIcon,
+  comment: ChatIcon,
   downloadAttachments: PaperclipIcon,
   read: BookOpenIcon,
   view: EyeIcon,

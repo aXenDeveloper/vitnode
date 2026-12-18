@@ -8,16 +8,6 @@ import {
   isContentLivePreviewReady,
 } from "@vitnode/api/content/live-preview";
 import { cn } from "cn";
-import {
-  ExternalLinkIcon,
-  LaptopIcon,
-  MonitorOffIcon,
-  RotateCwIcon,
-  ScanIcon,
-  SmartphoneIcon,
-  TabletIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -33,6 +23,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { DeviceTabletIcon } from "@/icons/device-tablet";
+import { LaptopIcon } from "@/icons/laptop";
+import { MonitorIcon } from "@/icons/monitor";
+import { ScanIcon } from "@/icons/scan";
+import { XIcon } from "@/icons/x";
 
 import { useContentEditorialTransport } from "../actions/editorial-transport";
 import { useContentFormOptional } from "./context";
@@ -40,8 +38,8 @@ import { useContentFormValues } from "./values";
 
 const LIVE_PREVIEW_DEVICES = {
   responsive: { height: 0, icon: ScanIcon, width: 0 },
-  mobile: { height: 812, icon: SmartphoneIcon, width: 375 },
-  tablet: { height: 1024, icon: TabletIcon, width: 768 },
+  mobile: { height: 812, icon: DeviceMobileIcon, width: 375 },
+  tablet: { height: 1024, icon: DeviceTabletIcon, width: 768 },
   desktop: { height: 900, icon: LaptopIcon, width: 1440 },
 } as const;
 
@@ -417,7 +415,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <RotateCwIcon aria-hidden />
+              <ArrowClockwiseIcon aria-hidden />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("open")}>
@@ -432,7 +430,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <ExternalLinkIcon aria-hidden />
+              <ArrowSquareOutIcon aria-hidden />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("close")}>
@@ -469,7 +467,7 @@ export const ContentLivePreview = ({
           <Empty role="alert">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <MonitorOffIcon aria-hidden="true" />
+                <MonitorIcon aria-hidden="true" />
               </EmptyMedia>
               <EmptyTitle>{t("load_error.title")}</EmptyTitle>
               <EmptyDescription>
@@ -484,7 +482,7 @@ export const ContentLivePreview = ({
                   type="button"
                   variant="outline"
                 >
-                  <RotateCwIcon aria-hidden="true" />
+                  <ArrowClockwiseIcon aria-hidden="true" />
                   {tErrors("try_again")}
                 </Button>
               </EmptyContent>

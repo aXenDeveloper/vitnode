@@ -2,7 +2,6 @@ import type { VariantProps } from "class-variance-authority";
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cn } from "cn";
-import { CopyIcon } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -11,6 +10,7 @@ import { useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { CopyIcon } from "@/icons/copy";
 
 import { ActionSwapText } from "./action-swap";
 import { buttonVariants } from "./button";

@@ -1,8 +1,9 @@
 import { cn } from "cn";
-import { OctagonAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
+import { WarningIcon } from "@/icons/warning";
+import { WarningOctagonIcon } from "@/icons/warning-octagon";
 import { debugHealth } from "@/views/admin/views/core/debug/health/health";
 
 import { useDebugSources } from "./query";
@@ -13,7 +14,7 @@ export const DebugStatus = () => {
   if (issues.length === 0) return null;
 
   const critical = issues.some(issue => issue.tone === "critical");
-  const Icon = critical ? OctagonAlertIcon : TriangleAlertIcon;
+  const Icon = critical ? WarningOctagonIcon : WarningIcon;
 
   return (
     <Icon

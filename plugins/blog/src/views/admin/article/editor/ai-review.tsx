@@ -5,12 +5,14 @@ import { ActionSwapText } from "@vitnode/core/components/ui/action-swap";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button } from "@vitnode/core/components/ui/button";
 import { isRichTextEmpty } from "@vitnode/core/content/rich-text";
+import { CheckIcon } from "@vitnode/core/icons/check";
+import { MagicWandIcon } from "@vitnode/core/icons/magic-wand";
+import { SparkleIcon } from "@vitnode/core/icons/sparkle";
 import {
   aiErrorCodeOf,
   requestAiAssist,
 } from "@vitnode/core/lib/ai/assist-client";
 import { cn } from "cn";
-import { CheckIcon, SparklesIcon, WandSparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -158,7 +160,7 @@ const SuggestionCard = ({
             type="button"
             variant="ghost"
           >
-            <WandSparklesIcon aria-hidden />
+            <MagicWandIcon aria-hidden />
             {t("fix.show")}
           </Button>
         ) : null}
@@ -224,7 +226,7 @@ export const ArticleAiReview = ({
       type="button"
       variant="outline"
     >
-      <SparklesIcon aria-hidden />
+      <SparkleIcon aria-hidden />
       <ActionSwapText value={review ? "again" : "run"}>
         {review ? t("again") : t("run")}
       </ActionSwapText>

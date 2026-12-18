@@ -8,7 +8,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
-import { RotateCcwIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowCounterClockwiseIcon } from "@vitnode/core/icons/arrow-counter-clockwise";
+import { WarningIcon } from "@vitnode/core/icons/warning";
 import { useTransition } from "react";
 
 /** A list whose loader failed: says so, and runs the loader again in place. */
@@ -28,7 +29,7 @@ export const ListLoadError = ({
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <TriangleAlertIcon aria-hidden="true" />
+          <WarningIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle render={props => <h2 {...props} />}>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
@@ -43,7 +44,7 @@ export const ListLoadError = ({
           }}
           variant="outline"
         >
-          <RotateCcwIcon aria-hidden="true" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
           {retry}
         </Button>
       </EmptyContent>

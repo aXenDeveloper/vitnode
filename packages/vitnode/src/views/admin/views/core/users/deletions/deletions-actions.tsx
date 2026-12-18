@@ -1,10 +1,12 @@
-import { BanIcon, RotateCwIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { ProhibitIcon } from "@/icons/prohibit";
+import { TrashIcon } from "@/icons/trash";
 
 import type { AdminMutationResult } from "../../shared/admin-mutation";
 
@@ -31,7 +33,7 @@ export const AccountDeletionActions = ({
   const t = useTranslations("admin.user.deletions");
   const tErrors = useTranslations("core.global.errors");
   const failed = status === "failed";
-  const EraseIcon = failed ? RotateCwIcon : Trash2Icon;
+  const EraseIcon = failed ? ArrowClockwiseIcon : TrashIcon;
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -79,7 +81,7 @@ export const AccountDeletionActions = ({
 
       <ConfirmActionAlertDialog
         description={t("cancel.desc")}
-        icon={<BanIcon />}
+        icon={<ProhibitIcon />}
         onSubmit={async ({ onClose }) => {
           const result = await onCancel(deletionId);
           onClose();
@@ -97,14 +99,14 @@ export const AccountDeletionActions = ({
         submitVariant="default"
         textSubmit={
           <>
-            <BanIcon aria-hidden="true" />
+            <ProhibitIcon aria-hidden="true" />
             {t("cancel.confirm")}
           </>
         }
         title={t("cancel.title")}
       >
         <Button size={size} variant="ghost">
-          <BanIcon aria-hidden="true" />
+          <ProhibitIcon aria-hidden="true" />
           {t("cancel.action")}
         </Button>
       </ConfirmActionAlertDialog>

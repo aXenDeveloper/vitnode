@@ -12,7 +12,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { HouseIcon } from "lucide-react";
+import { HouseIcon } from "@/icons/house";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {

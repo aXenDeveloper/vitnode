@@ -14,7 +14,7 @@ import {
   ItemSeparator,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { Plus } from 'lucide-react'
+import { PlusIcon as Plus } from '@vitnode/core/icons/plus'
 import { Fragment } from 'react'
 
 const people = [

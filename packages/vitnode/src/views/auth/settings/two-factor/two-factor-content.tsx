@@ -1,9 +1,3 @@
-import {
-  RefreshCwIcon,
-  ShieldCheckIcon,
-  ShieldOffIcon,
-  SmartphoneIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -11,6 +5,10 @@ import { useFormatter, useTranslations } from "use-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { ShieldCheckIcon } from "@/icons/shield-check";
+import { ShieldSlashIcon } from "@/icons/shield-slash";
 
 import type { AuthenticatorSecret } from "./authenticator-app";
 import type {
@@ -133,7 +131,7 @@ export const TwoFactorContent = ({
               {status.required ? <p>{t("required")}</p> : null}
             </>
           }
-          icon={SmartphoneIcon}
+          icon={DeviceMobileIcon}
           label={
             <>
               {t("app")}
@@ -155,7 +153,7 @@ export const TwoFactorContent = ({
                 size="sm"
                 variant="outline"
               >
-                <RefreshCwIcon aria-hidden="true" />
+                <ArrowsClockwiseIcon aria-hidden="true" />
                 {t("regenerate.button")}
               </Button>
               <Button
@@ -167,7 +165,7 @@ export const TwoFactorContent = ({
                 size="sm"
                 variant="outline"
               >
-                <SmartphoneIcon aria-hidden="true" />
+                <DeviceMobileIcon aria-hidden="true" />
                 {t("change.button")}
               </Button>
               {status.required ? null : (
@@ -180,7 +178,7 @@ export const TwoFactorContent = ({
                   size="sm"
                   variant="destructive"
                 >
-                  <ShieldOffIcon aria-hidden="true" />
+                  <ShieldSlashIcon aria-hidden="true" />
                   {t("disable.button")}
                 </Button>
               )}

@@ -1,5 +1,5 @@
+import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
 import { defineNavItem } from "@vitnode/core/lib/plugin";
-import { NewspaperIcon } from "lucide-react";
 
 export const articlesNavItem = defineNavItem({
   description: "@vitnode/blog.nav.articles_desc",

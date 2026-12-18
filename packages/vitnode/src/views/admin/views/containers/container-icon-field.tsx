@@ -4,7 +4,6 @@ import {
 } from "@vitnode/api/content/containers/icon";
 import { serializeEmojiIcon } from "@vitnode/api/lib/emoji-icon";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
-import { Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -16,6 +15,7 @@ import { FileDropzone } from "@/components/form/fields/file-shared";
 import { Button } from "@/components/ui/button";
 import { EmojiIconPicker } from "@/components/ui/emoji-icon-picker";
 import { FormControl, FormMessage } from "@/components/ui/form";
+import { TrashIcon } from "@/icons/trash";
 
 import type {
   ContentContainerIconUploadErrorCode,
@@ -138,7 +138,7 @@ export const AutoFormContainerIcon = ({
             type="button"
             variant="ghost"
           >
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" />
             {t("remove")}
           </Button>
         </div>

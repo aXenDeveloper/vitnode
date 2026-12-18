@@ -1,6 +1,5 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { EyeIcon, EyeOffIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -20,6 +19,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { EyeIcon } from "@/icons/eye";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { TrashIcon } from "@/icons/trash";
 
 import type { ContentCommentNode } from "./thread";
 import type {
@@ -248,7 +250,7 @@ const BulkActions = () => {
                 />
               }
             >
-              <EyeOffIcon aria-hidden="true" />
+              <EyeSlashIcon aria-hidden="true" />
               <span className="max-sm:sr-only">
                 {tComments("visibility.hide.action")}
               </span>
@@ -312,13 +314,13 @@ const BulkActions = () => {
             size="sm"
             variant="destructive"
           >
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" />
             <span className="max-sm:sr-only">{tComments("delete.action")}</span>
             <SlidingNumber value={counts.delete} />
           </Button>
           <ConfirmActionAlertDialog
             description={t("delete.desc", { count: deleteCount })}
-            icon={<Trash2Icon />}
+            icon={<TrashIcon />}
             onOpenChange={setIsDeleteOpen}
             onSubmit={async ({ onClose }) => {
               const result = await run("delete");
@@ -328,7 +330,7 @@ const BulkActions = () => {
             open={isDeleteOpen}
             textSubmit={
               <>
-                <Trash2Icon aria-hidden="true" />
+                <TrashIcon aria-hidden="true" />
                 {t("delete.confirm", { count: deleteCount })}
               </>
             }

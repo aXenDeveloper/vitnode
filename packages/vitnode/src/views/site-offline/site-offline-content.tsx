@@ -2,11 +2,11 @@ import type { SiteStatus } from "@vitnode/api/lib/site-status";
 
 import { pickSiteOfflineMessage } from "@vitnode/api/lib/site-status";
 import { cn } from "cn";
-import { WrenchIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { RichTextContent } from "@/components/rich-text";
 import { FrameDescription, FrameTitle } from "@/components/ui/frame";
+import { WrenchIcon } from "@/icons/wrench";
 
 import { AuthCard } from "../auth/auth-card";
 import { SiteOpening } from "./countdown";

@@ -1,5 +1,3 @@
-import { BracesIcon } from "lucide-react";
-
 import { Badge } from "@/components/ui/badge";
 import {
   Popover,
@@ -7,6 +5,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { BracketsCurlyIcon } from "@/icons/brackets-curly";
 
 export const MetadataCell = ({
   emptyLabel,
@@ -29,7 +28,7 @@ export const MetadataCell = ({
         nativeButton={false}
         render={<Badge className="cursor-pointer gap-1" variant="secondary" />}
       >
-        <BracesIcon />
+        <BracketsCurlyIcon />
         {keys.length}
       </PopoverTrigger>
       <PopoverContent className="w-80">

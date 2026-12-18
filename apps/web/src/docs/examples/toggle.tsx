@@ -1,5 +1,6 @@
 import { Toggle } from '@vitnode/core/components/ui/toggle'
-import { BellIcon, BellOffIcon } from 'lucide-react'
+import { BellIcon } from '@vitnode/core/icons/bell'
+import { BellSlashIcon } from '@vitnode/core/icons/bell-slash'
 import React from 'react'
 
 export default function ToggleDemo() {
@@ -12,7 +13,7 @@ export default function ToggleDemo() {
         pressed={isWatching}
         variant="outline"
       >
-        {isWatching ? <BellIcon /> : <BellOffIcon />}
+        {isWatching ? <BellIcon /> : <BellSlashIcon />}
         {isWatching ? 'Watching thread' : 'Watch thread'}
       </Toggle>
       <p className="text-muted-foreground text-sm leading-relaxed">

@@ -14,23 +14,21 @@ import {
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
 import { Input } from '@vitnode/core/components/ui/input'
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  Archive,
-  ArrowLeft,
-  CalendarClock,
-  ChevronDown,
-  Clock,
-  Flag,
-  Minus,
-  Plus,
-  Search,
-  Trash2,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react'
+import { ArchiveIcon as Archive } from '@vitnode/core/icons/archive'
+import { ArrowLeftIcon as ArrowLeft } from '@vitnode/core/icons/arrow-left'
+import { CalendarDotsIcon as CalendarClock } from '@vitnode/core/icons/calendar-dots'
+import { CaretDownIcon as ChevronDown } from '@vitnode/core/icons/caret-down'
+import { ClockIcon as Clock } from '@vitnode/core/icons/clock'
+import { FlagIcon as Flag } from '@vitnode/core/icons/flag'
+import { MagnifyingGlassIcon as Search } from '@vitnode/core/icons/magnifying-glass'
+import { MagnifyingGlassMinusIcon as ZoomOut } from '@vitnode/core/icons/magnifying-glass-minus'
+import { MagnifyingGlassPlusIcon as ZoomIn } from '@vitnode/core/icons/magnifying-glass-plus'
+import { MinusIcon as Minus } from '@vitnode/core/icons/minus'
+import { PlusIcon as Plus } from '@vitnode/core/icons/plus'
+import { TextAlignCenterIcon as AlignCenter } from '@vitnode/core/icons/text-align-center'
+import { TextAlignLeftIcon as AlignLeft } from '@vitnode/core/icons/text-align-left'
+import { TextAlignRightIcon as AlignRight } from '@vitnode/core/icons/text-align-right'
+import { TrashIcon as Trash2 } from '@vitnode/core/icons/trash'
 import React from 'react'
 
 const QuantityStepper = () => {

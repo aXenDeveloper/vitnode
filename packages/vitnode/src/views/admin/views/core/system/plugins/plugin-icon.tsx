@@ -1,9 +1,8 @@
-import { PuzzleIcon } from "lucide-react";
-
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
+import { PuzzlePieceIcon } from "@/icons/puzzle-piece";
 
 export const PluginIcon = ({ icon }: { icon: null | string }) => {
-  const fallback = <PuzzleIcon className="size-5" />;
+  const fallback = <PuzzlePieceIcon className="size-5" />;
 
   return (
     <span

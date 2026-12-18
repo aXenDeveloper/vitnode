@@ -1,6 +1,5 @@
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
-import { TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -17,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { WarningIcon } from "@/icons/warning";
 
 export interface ContentConflictState {
   currentVersion: number;
@@ -106,7 +106,7 @@ export const ConflictNotice = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-amber-500/10">
-            <TriangleAlertIcon
+            <WarningIcon
               aria-hidden
               className="text-amber-700 dark:text-amber-300"
             />

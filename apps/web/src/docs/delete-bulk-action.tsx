@@ -1,6 +1,6 @@
 import { useDataTableSelection } from '@vitnode/core/components/table/selection'
 import { Button } from '@vitnode/core/components/ui/button'
-import { Trash2Icon } from 'lucide-react'
+import { TrashIcon } from '@vitnode/core/icons/trash'
 import { toast } from 'sonner'
 
 export const DeleteBulkAction = () => {
@@ -17,7 +17,7 @@ export const DeleteBulkAction = () => {
       size="sm"
       variant="destructive"
     >
-      <Trash2Icon />
+      <TrashIcon />
       Delete
     </Button>
   )

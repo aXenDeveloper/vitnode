@@ -1,4 +1,3 @@
-import { SquarePlayIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -10,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { PlayCircleIcon } from "@/icons/play-circle";
 
 const YoutubeForm = React.lazy(async () =>
   import("./youtube/youtube-form").then(module => ({
@@ -31,7 +31,7 @@ export const YoutubeDialog = ({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SquarePlayIcon className="size-5" />
+            <PlayCircleIcon className="size-5" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

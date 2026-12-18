@@ -8,14 +8,12 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from '@vitnode/core/components/ui/command'
-import {
-  CalculatorIcon,
-  CalendarIcon,
-  CreditCardIcon,
-  SettingsIcon,
-  SmileIcon,
-  UserIcon,
-} from 'lucide-react'
+import { CalculatorIcon } from '@vitnode/core/icons/calculator'
+import { CalendarIcon } from '@vitnode/core/icons/calendar'
+import { CreditCardIcon } from '@vitnode/core/icons/credit-card'
+import { GearSixIcon } from '@vitnode/core/icons/gear-six'
+import { SmileyIcon } from '@vitnode/core/icons/smiley'
+import { UserIcon } from '@vitnode/core/icons/user'
 
 export default function CommandExample() {
   return (
@@ -29,7 +27,7 @@ export default function CommandExample() {
             <span>Calendar</span>
           </CommandItem>
           <CommandItem>
-            <SmileIcon />
+            <SmileyIcon />
             <span>Search Emoji</span>
           </CommandItem>
           <CommandItem disabled>
@@ -50,7 +48,7 @@ export default function CommandExample() {
             <CommandShortcut>⌘B</CommandShortcut>
           </CommandItem>
           <CommandItem>
-            <SettingsIcon />
+            <GearSixIcon />
             <span>Settings</span>
             <CommandShortcut>⌘S</CommandShortcut>
           </CommandItem>

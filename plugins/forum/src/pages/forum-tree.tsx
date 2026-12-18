@@ -1,8 +1,9 @@
 import { MotionFeatures } from "@vitnode/core/components/motion-features";
 import { CopyButton } from "@vitnode/core/components/ui/copy-button";
+import { ArrowRightIcon } from "@vitnode/core/icons/arrow-right";
+import { LockIcon } from "@vitnode/core/icons/lock";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
-import { ArrowRightIcon, LockIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";

@@ -15,7 +15,6 @@ import {
   CONTENT_CONTAINER_POLICY_MODES,
 } from "@vitnode/api/content/containers/const";
 import { zodContentContainerPolicyOverrides } from "@vitnode/api/content/containers/policies";
-import { RotateCwIcon, ShieldAlertIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -41,6 +40,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { ShieldWarningIcon } from "@/icons/shield-warning";
 
 import type {
   AdminContentContainer,
@@ -365,7 +366,7 @@ export const ContentContainerPoliciesFormContent = ({
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ShieldAlertIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("loadError.title")}</EmptyTitle>
           <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -378,7 +379,7 @@ export const ContentContainerPoliciesFormContent = ({
             }}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

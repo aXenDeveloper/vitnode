@@ -12,13 +12,6 @@ import {
   legalVersionPath,
 } from "@vitnode/api/lib/legal";
 import { cn } from "cn";
-import {
-  ChevronDownIcon,
-  FileTextIcon,
-  GitCompareIcon,
-  HistoryIcon,
-  TextAlignStartIcon,
-} from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -34,6 +27,11 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
+import { FileTextIcon } from "@/icons/file-text";
+import { GitDiffIcon } from "@/icons/git-diff";
+import { TextAlignLeftIcon } from "@/icons/text-align-left";
 
 import type { LegalOutline } from "./legal-outline";
 
@@ -53,7 +51,7 @@ const NavLabel = ({
   icon: Icon,
 }: {
   children: React.ReactNode;
-  icon: typeof TextAlignStartIcon;
+  icon: typeof TextAlignLeftIcon;
 }) => (
   <p className="text-muted-foreground flex items-center gap-2 text-sm">
     <Icon aria-hidden="true" className="size-4 shrink-0" />
@@ -99,7 +97,7 @@ const LegalVersionsNav = ({
 
   return (
     <nav aria-label={t("versions")} className="flex flex-col gap-3">
-      <NavLabel icon={HistoryIcon}>{t("versions")}</NavLabel>
+      <NavLabel icon={ClockCounterClockwiseIcon}>{t("versions")}</NavLabel>
       {/* One shared tooltip glides between the rows instead of reopening. */}
       <TooltipGroup side="right">
         <ul className="-mx-2 flex flex-col">
@@ -143,7 +141,7 @@ const LegalVersionsNav = ({
           size="sm"
           variant="outline"
         >
-          <GitCompareIcon aria-hidden="true" />
+          <GitDiffIcon aria-hidden="true" />
           {t("changes.button", { version: current })}
         </Button>
       ) : null}
@@ -187,7 +185,7 @@ const OnThisPage = ({
 
   return (
     <nav aria-label={t("on_this_page")} className="flex flex-col gap-4">
-      <NavLabel icon={TextAlignStartIcon}>{t("on_this_page")}</NavLabel>
+      <NavLabel icon={TextAlignLeftIcon}>{t("on_this_page")}</NavLabel>
       <TableOfContents headings={headings} />
     </nav>
   );
@@ -204,13 +202,13 @@ const OnThisPageCollapsible = ({
     <Collapsible className="bg-card text-card-foreground rounded-lg border lg:hidden print:hidden">
       <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-4 text-sm font-medium">
         <span className="flex items-center gap-2">
-          <TextAlignStartIcon
+          <TextAlignLeftIcon
             aria-hidden="true"
             className="text-muted-foreground size-4 shrink-0"
           />
           {t("on_this_page")}
         </span>
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden="true"
           className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
         />

@@ -1,7 +1,7 @@
 ---
 title: Generate an endpoint
 description: Add typed VitNode API routes with vitnode generate route, from a GET starter with sample data to a path parameter and a write scaffold, then call one.
-icon: Route
+icon: Path
 ---
 
 `vitnode g route` creates a typed route file and adds it to its module's `routes`. The file name (`show.route.ts`) and the URL (`/{id}`) are separate: five common names imply a method and path, and any other name needs both. In this guide you add three endpoints to the `notes` module of `site-notes` and call one from a page.
@@ -107,7 +107,7 @@ After each route, the generator printed a matching `fetcher` call. Put the one f
 ```tsx title="plugins/site-notes/src/pages/check-notes.tsx"
 import { Button } from "@vitnode/core/components/ui/button";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
-import { SearchIcon } from "lucide-react";
+import { MagnifyingGlassIcon } from "@vitnode/core/icons/magnifying-glass";
 import { useState } from "react";
 
 export const CheckNotes = () => {
@@ -133,7 +133,7 @@ export const CheckNotes = () => {
   return (
     <div className="flex flex-col gap-2">
       <Button isLoading={isPending} onClick={onClick}>
-        <SearchIcon aria-hidden="true" />
+        <MagnifyingGlassIcon aria-hidden="true" />
         Show note 7
       </Button>
       {result ? <output className="text-sm">{result}</output> : null}

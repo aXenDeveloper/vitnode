@@ -2,11 +2,12 @@ import type { ReactElement } from "react";
 
 import { isBlockAreaInstance } from "@vitnode/api/blocks/area";
 import { cn } from "cn";
-import { BanIcon, PlusIcon } from "lucide-react";
 import { createElement, Fragment, memo, useEffect, useMemo } from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { PlusIcon } from "@/icons/plus";
+import { ProhibitIcon } from "@/icons/prohibit";
 
 import type { ContentZoneMount } from "../../blocks/edit-context";
 import type {
@@ -196,7 +197,7 @@ export const EditableZone = ({
 
   const notAllowed = (
     <p className="text-destructive flex items-center gap-1.5 text-xs leading-relaxed text-pretty">
-      <BanIcon aria-hidden="true" className="size-3.5 shrink-0" />
+      <ProhibitIcon aria-hidden="true" className="size-3.5 shrink-0" />
       {t(
         rejection === null ? "zone.rejected" : ZONE_REJECTION_LABELS[rejection],
       )}

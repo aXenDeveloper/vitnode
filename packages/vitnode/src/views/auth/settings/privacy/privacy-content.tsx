@@ -1,9 +1,3 @@
-import {
-  DownloadIcon,
-  ShieldCheckIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useNow, useTranslations } from "use-intl";
@@ -17,6 +11,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DownloadIcon } from "@/icons/download";
+import { ShieldCheckIcon } from "@/icons/shield-check";
+import { TrashIcon } from "@/icons/trash";
+import { WarningIcon } from "@/icons/warning";
 import { staggeredEnter } from "@/lib/motion";
 
 import type {
@@ -198,7 +196,7 @@ const DeleteAccountGroup = ({
         section="delete"
         title={
           <>
-            <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+            <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
             {t("danger_zone")}
           </>
         }
@@ -218,7 +216,7 @@ const DeleteAccountGroup = ({
         section="delete"
         title={
           <>
-            <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+            <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
             {t("danger_zone")}
           </>
         }
@@ -238,7 +236,7 @@ const DeleteAccountGroup = ({
       section="delete"
       title={
         <>
-          <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+          <WarningIcon aria-hidden="true" className="size-4 shrink-0" />
           {t("danger_zone")}
         </>
       }
@@ -251,7 +249,7 @@ const DeleteAccountGroup = ({
             <p>{t("what")}</p>
           </div>
         }
-        icon={Trash2Icon}
+        icon={TrashIcon}
         label={t("title")}
         stacked
       >
@@ -263,7 +261,7 @@ const DeleteAccountGroup = ({
             open={open}
           >
             <AlertDialogTrigger render={<Button variant="destructive" />}>
-              <Trash2Icon aria-hidden="true" />
+              <TrashIcon aria-hidden="true" />
               {t("action")}
             </AlertDialogTrigger>
             <DeletionDialogContent
@@ -276,7 +274,7 @@ const DeleteAccountGroup = ({
                 />
               }
               icon={
-                <Trash2Icon aria-hidden className="text-destructive size-10" />
+                <TrashIcon aria-hidden className="text-destructive size-10" />
               }
               title={t("dialog_title")}
             >

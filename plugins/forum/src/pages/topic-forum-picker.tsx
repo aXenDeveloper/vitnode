@@ -3,8 +3,8 @@ import type { CascaderOption } from "@vitnode/core/components/ui/cascader";
 
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { AutoFormCascader } from "@vitnode/core/components/form/fields/cascader";
+import { CheckIcon } from "@vitnode/core/icons/check";
 import { cn } from "cn";
-import { CheckIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 

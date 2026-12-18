@@ -11,7 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@vitnode/core/components/ui/sheet'
-import { Settings2Icon } from 'lucide-react'
+import { SlidersHorizontalIcon } from '@vitnode/core/icons/sliders-horizontal'
 import React from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -32,7 +32,7 @@ export default function SheetFormDemo() {
       <SheetTrigger
         render={
           <Button variant="outline">
-            <Settings2Icon />
+            <SlidersHorizontalIcon />
             Settings
           </Button>
         }

@@ -24,8 +24,9 @@ import {
   InputGroupInput,
 } from "@vitnode/core/components/ui/input-group";
 import { isRichTextEmpty, type RichTextDocument } from "@vitnode/core/content";
+import { EyeIcon } from "@vitnode/core/icons/eye";
+import { ListChecksIcon } from "@vitnode/core/icons/list-checks";
 import { cn } from "cn";
-import { EyeIcon, ListChecksIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 

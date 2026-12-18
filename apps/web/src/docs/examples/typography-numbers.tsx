@@ -1,5 +1,6 @@
 import { Button } from '@vitnode/core/components/ui/button'
-import { PauseIcon, PlayIcon } from 'lucide-react'
+import { PauseIcon } from '@vitnode/core/icons/pause'
+import { PlayIcon } from '@vitnode/core/icons/play'
 import React from 'react'
 
 const randomCount = () => 1000 + Math.floor(Math.random() * 9000)

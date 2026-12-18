@@ -5,7 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import { SaveIcon } from 'lucide-react'
+import { FloppyDiskIcon } from '@vitnode/core/icons/floppy-disk'
 
 const sides = ['top', 'right', 'bottom', 'left'] as const
 
@@ -30,7 +30,7 @@ export default function TooltipSideDemo() {
         <TooltipTrigger
           render={
             <Button aria-label="Save draft" size="icon" variant="outline">
-              <SaveIcon />
+              <FloppyDiskIcon />
             </Button>
           }
         />

@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { PhosphorIcon } from "@vitnode/core/components/ui/phosphor";
 import type { Messages } from "use-intl";
 
 import { createFileRoute } from "@tanstack/react-router";
@@ -17,13 +17,11 @@ import {
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { pageHead } from "@vitnode/core/tanstack/metadata";
 import { cn } from "cn";
-import {
-  ArrowUpRight,
-  BookOpen,
-  Globe,
-  ShieldCheck,
-  UserRoundPlus,
-} from "lucide-react";
+import { ArrowUpRightIcon as ArrowUpRight } from "@vitnode/core/icons/arrow-up-right";
+import { BookOpenIcon as BookOpen } from "@vitnode/core/icons/book-open";
+import { GlobeIcon as Globe } from "@vitnode/core/icons/globe";
+import { ShieldCheckIcon as ShieldCheck } from "@vitnode/core/icons/shield-check";
+import { UserPlusIcon as UserRoundPlus } from "@vitnode/core/icons/user-plus";
 import { createTranslator, useTranslations } from "use-intl";
 
 const REGISTER_HREF = "/register";
@@ -59,7 +57,7 @@ type StepId = "admin" | "docs" | "register" | "website";
 interface NextStep {
   external?: boolean;
   href: string;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   id: StepId;
 }
 

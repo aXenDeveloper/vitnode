@@ -1,4 +1,3 @@
-import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -13,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 
 const ContentMoreActionSystemLogs = React.lazy(async () =>
   import("./content").then(module => ({
@@ -33,14 +33,14 @@ export const MoreActionSystemLogs = (
             <Button aria-label={t("title")} size="icon" variant="ghost" />
           }
         >
-          <SearchIcon />
+          <MagnifyingGlassIcon />
         </DialogTrigger>
       </TooltipWithContent>
 
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SearchIcon className="size-5" />
+            <MagnifyingGlassIcon className="size-5" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>

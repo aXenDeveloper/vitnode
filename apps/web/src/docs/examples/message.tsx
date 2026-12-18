@@ -26,7 +26,9 @@ import {
   MessageGroup,
   MessageHeader,
 } from '@vitnode/core/components/ui/message'
-import { Copy, FileText, ThumbsUp } from 'lucide-react'
+import { CopyIcon as Copy } from '@vitnode/core/icons/copy'
+import { FileTextIcon as FileText } from '@vitnode/core/icons/file-text'
+import { ThumbsUpIcon as ThumbsUp } from '@vitnode/core/icons/thumbs-up'
 import { toast } from 'sonner'
 
 export default function MessageExample() {

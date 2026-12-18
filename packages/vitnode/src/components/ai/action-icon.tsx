@@ -1,7 +1,7 @@
 import { cn } from "cn";
-import { SparklesIcon } from "lucide-react";
 
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
+import { SparkleIcon } from "@/icons/sparkle";
 
 export const AiActionIcon = ({
   enabled,
@@ -20,11 +20,11 @@ export const AiActionIcon = ({
     {icon ? (
       <DynamicIcon
         className="size-4"
-        fallback={<SparklesIcon className="size-4" />}
+        fallback={<SparkleIcon className="size-4" />}
         name={icon}
       />
     ) : (
-      <SparklesIcon className="size-4" />
+      <SparkleIcon className="size-4" />
     )}
   </span>
 );

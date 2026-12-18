@@ -1,13 +1,4 @@
 import { cn } from "cn";
-import {
-  EllipsisIcon,
-  EyeIcon,
-  EyeOffIcon,
-  FlagIcon,
-  PencilIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -23,6 +14,13 @@ import {
 import { preloadEditor } from "@/components/ui/editor";
 import { Popover, PopoverContent, PopoverTitle } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DotsThreeIcon } from "@/icons/dots-three";
+import { EyeIcon } from "@/icons/eye";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { FlagIcon } from "@/icons/flag";
+import { PencilIcon } from "@/icons/pencil";
+import { TrashIcon } from "@/icons/trash";
+import { WarningIcon } from "@/icons/warning";
 import { trackPromise } from "@/lib/track-promise";
 
 import type * as ComposerModule from "./composer-form";
@@ -284,7 +282,7 @@ export const ContentCommentActions = ({
             />
           }
         >
-          <EllipsisIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-44" ref={menuRef}>
           {children}
@@ -314,7 +312,7 @@ export const ContentCommentActions = ({
                 requestWarn(node);
               }}
             >
-              <TriangleAlertIcon aria-hidden="true" />
+              <WarningIcon aria-hidden="true" />
               {t("warn")}
             </DropdownMenuItem>
           ) : null}
@@ -340,7 +338,7 @@ export const ContentCommentActions = ({
               {isHidden ? (
                 <EyeIcon aria-hidden="true" />
               ) : (
-                <EyeOffIcon aria-hidden="true" />
+                <EyeSlashIcon aria-hidden="true" />
               )}
               {isHidden
                 ? t("visibility.unhide.action")
@@ -354,7 +352,7 @@ export const ContentCommentActions = ({
               }}
               variant="destructive"
             >
-              <Trash2Icon aria-hidden="true" />
+              <TrashIcon aria-hidden="true" />
               {t("delete.action")}
             </DropdownMenuItem>
           ) : null}
@@ -419,7 +417,7 @@ const DropdownMenuShell = ({
         />
       }
     >
-      <EllipsisIcon aria-hidden="true" />
+      <DotsThreeIcon aria-hidden="true" />
     </DropdownMenuTrigger>
     <DropdownMenuContent className="min-w-44">{children}</DropdownMenuContent>
   </DropdownMenu>

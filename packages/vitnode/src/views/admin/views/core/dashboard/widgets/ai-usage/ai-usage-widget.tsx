@@ -1,12 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  ArrowRightIcon,
-  RotateCwIcon,
-  SparklesIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-} from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -22,6 +15,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { ArrowRightIcon } from "@/icons/arrow-right";
+import { SparkleIcon } from "@/icons/sparkle";
+import { TrendDownIcon } from "@/icons/trend-down";
+import { TrendUpIcon } from "@/icons/trend-up";
 import {
   type AiActionTranslate,
   translateAiActionText,
@@ -132,7 +130,7 @@ const AiUsageContent = () => {
       <Empty className="flex-1 p-6" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <SparklesIcon aria-hidden="true" />
+            <SparkleIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -144,7 +142,7 @@ const AiUsageContent = () => {
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -277,7 +275,7 @@ const AiUsageContent = () => {
         <Empty className="flex-1 p-6">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <SparklesIcon aria-hidden="true" />
+              <SparkleIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>
@@ -298,9 +296,12 @@ const AiUsageContent = () => {
                   className="bg-muted/60 text-muted-foreground ring-foreground/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
                 >
                   {row.icon ? (
-                    <DynamicIcon fallback={<SparklesIcon />} name={row.icon} />
+                    <DynamicIcon
+                      fallback={<SparkleIcon aria-hidden />}
+                      name={row.icon}
+                    />
                   ) : (
-                    <SparklesIcon />
+                    <SparkleIcon aria-hidden />
                   )}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -337,12 +338,12 @@ const AiUsageContent = () => {
                         )}
                       >
                         {change > 0 ? (
-                          <TrendingUpIcon
+                          <TrendUpIcon
                             aria-hidden="true"
                             className="size-3.5"
                           />
                         ) : (
-                          <TrendingDownIcon
+                          <TrendDownIcon
                             aria-hidden="true"
                             className="size-3.5"
                           />

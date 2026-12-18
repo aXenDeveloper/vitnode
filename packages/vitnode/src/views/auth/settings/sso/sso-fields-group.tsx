@@ -2,7 +2,6 @@ import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 import type React from "react";
 
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
-import { ImageIcon, UserRoundIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -10,6 +9,8 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { ImageIcon } from "@/icons/image";
+import { UserIcon } from "@/icons/user";
 
 import type { SaveSsoPreferences } from "./sso-connections-mutations";
 import type { SsoConnectionsApi } from "./sso-connections-query";
@@ -128,7 +129,7 @@ export const SsoFieldsGroup = ({
         return (
           <SettingsRow
             description={<CurrentValue field={field} profile={profile} />}
-            icon={field === "avatar" ? ImageIcon : UserRoundIcon}
+            icon={field === "avatar" ? ImageIcon : UserIcon}
             key={field}
             label={t(`fields.${field}`)}
             labelFor={selectId}

@@ -3,7 +3,7 @@ import type {
   SearchSourceItem,
 } from '@vitnode/core/tanstack/search'
 
-import { BookOpenIcon } from 'lucide-react'
+import { BookOpenIcon } from '@vitnode/core/icons/book-open'
 
 import type { DocsSearchResult } from './search-pages'
 

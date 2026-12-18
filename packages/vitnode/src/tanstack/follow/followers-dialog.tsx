@@ -1,6 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { EyeOffIcon, RotateCwIcon, UsersIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -26,6 +25,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { UsersIcon } from "@/icons/users";
 
 import type {
   ContentFollowConfig,
@@ -96,7 +98,7 @@ const FollowerRow = ({
       {edge.anonymous ? (
         <TooltipWithContent text={t("anonymous_hint")}>
           <Badge tabIndex={0} variant="outline">
-            <EyeOffIcon aria-hidden="true" />
+            <EyeSlashIcon aria-hidden="true" />
             {t("anonymous")}
           </Badge>
         </TooltipWithContent>
@@ -248,7 +250,7 @@ const FollowersBody = ({
               onClick={() => void query.refetch()}
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tFollow("retry")}
             </Button>
           </EmptyContent>
@@ -288,7 +290,7 @@ const FollowersBody = ({
       ) : null}
       {anonymousCount > 0 ? (
         <p className="text-muted-foreground flex items-center gap-2 border-t pt-3 text-sm leading-relaxed tabular-nums">
-          <EyeOffIcon aria-hidden="true" className="size-4 shrink-0" />
+          <EyeSlashIcon aria-hidden="true" className="size-4 shrink-0" />
           {t("anonymous_others", { count: anonymousCount })}
         </p>
       ) : null}

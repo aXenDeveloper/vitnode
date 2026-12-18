@@ -1,11 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import {
-  HardDriveIcon,
-  ImageIcon,
-  LoaderCircleIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -21,6 +15,10 @@ import {
   AttachmentTitle,
   AttachmentTrigger,
 } from "@/components/ui/attachment";
+import { HardDriveIcon } from "@/icons/hard-drive";
+import { ImageIcon } from "@/icons/image";
+import { SpinnerGapIcon } from "@/icons/spinner-gap";
+import { XIcon } from "@/icons/x";
 import { fetcherClient } from "@/lib/fetcher-client";
 
 export const ContentTestStorage = () => {
@@ -111,7 +109,7 @@ export const ContentTestStorage = () => {
               width={40}
             />
           ) : upload.isPending ? (
-            <LoaderCircleIcon className="animate-spin" data-slot="spinner" />
+            <SpinnerGapIcon className="animate-spin" data-slot="spinner" />
           ) : (
             <ImageIcon />
           )}

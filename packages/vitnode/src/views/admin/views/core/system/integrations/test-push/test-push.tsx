@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import { BellRingIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { BellRingingIcon } from "@/icons/bell-ringing";
 import { fetcherClient } from "@/lib/fetcher-client";
 
 type TestPushResult = "expired" | "not_on" | "sent";
@@ -56,7 +56,7 @@ export const TestPushAction = () => {
       size="sm"
       variant="outline"
     >
-      <BellRingIcon aria-hidden />
+      <BellRingingIcon aria-hidden />
       {t("label")}
     </Button>
   );

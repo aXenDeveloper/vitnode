@@ -3,9 +3,11 @@ import type { InputParams } from "@vitnode/api/lib/helpers/auto-form";
 import { getBy, useSelector } from "@tanstack/react-form";
 import { getNestedParam } from "@vitnode/api/lib/helpers/auto-form";
 import { cn } from "cn";
-import { PlusIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { PlusIcon } from "@/icons/plus";
+import { TrashIcon } from "@/icons/trash";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
@@ -244,7 +246,7 @@ export const AutoFormArray = ({
                   type="button"
                   variant="ghost"
                 >
-                  <Trash2Icon />
+                  <TrashIcon />
                 </Button>
               </FieldLegend>
             )}

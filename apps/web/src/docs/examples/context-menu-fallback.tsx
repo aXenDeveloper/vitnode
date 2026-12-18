@@ -13,13 +13,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
-import {
-  DownloadIcon,
-  EllipsisIcon,
-  FileTextIcon,
-  PencilIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { DotsThreeIcon } from '@vitnode/core/icons/dots-three'
+import { DownloadIcon } from '@vitnode/core/icons/download'
+import { FileTextIcon } from '@vitnode/core/icons/file-text'
+import { PencilIcon } from '@vitnode/core/icons/pencil'
+import { TrashIcon } from '@vitnode/core/icons/trash'
 import { toast } from 'sonner'
 
 const files = [
@@ -59,7 +57,7 @@ export default function ContextMenuFallbackExample() {
                       size="icon-xs"
                       variant="ghost"
                     >
-                      <EllipsisIcon />
+                      <DotsThreeIcon />
                     </Button>
                   }
                 />
@@ -78,7 +76,7 @@ export default function ContextMenuFallbackExample() {
                     onClick={() => runAction('Delete', name)}
                     variant="destructive"
                   >
-                    <Trash2Icon />
+                    <TrashIcon />
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -99,7 +97,7 @@ export default function ContextMenuFallbackExample() {
                 onClick={() => runAction('Delete', name)}
                 variant="destructive"
               >
-                <Trash2Icon />
+                <TrashIcon />
                 Delete
               </ContextMenuItem>
             </ContextMenuContent>

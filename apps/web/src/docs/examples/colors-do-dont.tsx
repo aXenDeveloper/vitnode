@@ -1,4 +1,7 @@
-import { CheckIcon, CircleCheckIcon, CircleXIcon, XIcon } from 'lucide-react'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
+import { XIcon } from '@vitnode/core/icons/x'
+import { XCircleIcon } from '@vitnode/core/icons/x-circle'
 
 const Verdict = ({ good }: { good: boolean }) => (
   <span
@@ -46,10 +49,10 @@ export default function ColorsDoDont() {
       <Example caption="Back the color with an icon and a word." good>
         <div className="flex flex-col gap-1 text-sm">
           <span className="text-success flex items-center gap-1.5">
-            <CircleCheckIcon className="size-4" /> Build passed
+            <CheckCircleIcon className="size-4" /> Build passed
           </span>
           <span className="text-destructive flex items-center gap-1.5">
-            <CircleXIcon className="size-4" /> Build failed
+            <XCircleIcon className="size-4" /> Build failed
           </span>
         </div>
       </Example>

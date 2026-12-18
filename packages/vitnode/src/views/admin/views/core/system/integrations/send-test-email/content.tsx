@@ -1,10 +1,10 @@
-import { MailCheckIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { EnvelopeSimpleOpenIcon } from "@/icons/envelope-simple-open";
 
 import type { SendTestEmail } from "./send-test-email-mutation";
 
@@ -16,7 +16,7 @@ export const ContentSendTestEmail = ({ onSend }: { onSend: SendTestEmail }) => {
 
   return (
     <div className="flex flex-col gap-4">
-      <Alert icon={<MailCheckIcon />} variant="info">
+      <Alert icon={<EnvelopeSimpleOpenIcon />} variant="info">
         <AlertTitle>{t("info.title")}</AlertTitle>
         <AlertDescription>{t("info.desc")}</AlertDescription>
       </Alert>

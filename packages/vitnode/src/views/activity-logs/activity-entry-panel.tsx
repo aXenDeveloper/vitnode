@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ExternalLinkIcon, FilterIcon, LockIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { FunnelIcon } from "@/icons/funnel";
+import { LockIcon } from "@/icons/lock";
 
 import type { ActivityChangeRow } from "./activity-changes";
 import type { ActivityDetail, ActivityFilterOptions } from "./activity-query";
@@ -229,7 +231,7 @@ const ActivityEntryPanelContent = ({
               className={buttonVariants({ size: "sm", variant: "outline" })}
               to={entry.targetHref}
             >
-              <ExternalLinkIcon aria-hidden />
+              <ArrowSquareOutIcon aria-hidden />
               {t("open_target")}
             </Link>
           ) : null}
@@ -241,7 +243,7 @@ const ActivityEntryPanelContent = ({
               size="sm"
               variant="ghost"
             >
-              <FilterIcon aria-hidden />
+              <FunnelIcon aria-hidden />
               {t("filter_actor")}
             </Button>
           ) : null}

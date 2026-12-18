@@ -1,12 +1,3 @@
-import {
-  ChevronsDownIcon,
-  GlobeIcon,
-  ListFilterIcon,
-  SearchIcon,
-  SearchXIcon,
-  ShieldIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -40,6 +31,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { CaretDoubleDownIcon } from "@/icons/caret-double-down";
+import { FunnelIcon } from "@/icons/funnel";
+import { GlobeIcon } from "@/icons/globe";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
+import { ShieldIcon } from "@/icons/shield";
+import { XIcon } from "@/icons/x";
 
 import type { AdminUserDevice } from "./user-account-query";
 
@@ -122,7 +120,7 @@ export const UserDevicesSheetContent = ({
       <div className="flex items-center gap-2 border-b p-4">
         <InputGroup className="flex-1">
           <InputGroupAddon>
-            <SearchIcon aria-hidden="true" />
+            <MagnifyingGlassIcon aria-hidden="true" />
           </InputGroupAddon>
           <InputGroupInput
             aria-label={t("search")}
@@ -144,7 +142,7 @@ export const UserDevicesSheetContent = ({
               />
             }
           >
-            <ListFilterIcon aria-hidden="true" />
+            <FunnelIcon aria-hidden="true" />
             <span className="hidden sm:inline">{t("filter")}</span>
             {kinds.length > 0 ? (
               <Badge className="tabular-nums">{kinds.length}</Badge>
@@ -207,7 +205,7 @@ export const UserDevicesSheetContent = ({
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <SearchXIcon aria-hidden="true" />
+                <MagnifyingGlassMinusIcon aria-hidden="true" />
               </EmptyMedia>
               <EmptyTitle>{t("noMatch.title")}</EmptyTitle>
               <EmptyDescription>{t("noMatch.desc")}</EmptyDescription>
@@ -237,7 +235,7 @@ export const UserDevicesSheetContent = ({
             size="sm"
             variant="outline"
           >
-            <ChevronsDownIcon aria-hidden="true" />
+            <CaretDoubleDownIcon aria-hidden="true" />
             {t("showMore", {
               count: Math.min(PAGE_SIZE, filtered.length - visible),
             })}

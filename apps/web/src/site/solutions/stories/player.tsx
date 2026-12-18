@@ -1,6 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import { ArrowUpRight, Expand, Pause, Play } from 'lucide-react'
+import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
+import { ArrowsOutIcon } from '@vitnode/core/icons/arrows-out'
+import { PauseIcon } from '@vitnode/core/icons/pause'
+import { PlayIcon } from '@vitnode/core/icons/play'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -20,7 +23,7 @@ export const Guide = ({ tour }: { tour: Tour }) => {
       to="/solutions/$slug"
     >
       {t('player.guide', { name: t(`names.${tour.slug}`) })}{' '}
-      <ArrowUpRight aria-hidden className="size-4" />
+      <ArrowUpRightIcon aria-hidden className="size-4" />
     </Link>
   )
 }
@@ -98,7 +101,7 @@ export const Player = ({ tour }: { tour: Tour }) => {
             type="button"
           >
             <span className="grid size-11 place-items-center rounded-full bg-black/70 text-white">
-              <Expand aria-hidden className="size-4" />
+              <ArrowsOutIcon aria-hidden className="size-4" />
             </span>
           </button>
           <ActionSwapButton
@@ -106,13 +109,13 @@ export const Player = ({ tour }: { tour: Tour }) => {
             items={[
               {
                 ariaLabel: t('player.play_walkthrough', { name }),
-                icon: <Play aria-hidden className="fill-current" />,
+                icon: <PlayIcon aria-hidden />,
                 id: 'play',
                 label: t('player.play'),
               },
               {
                 ariaLabel: t('player.pause_walkthrough', { name }),
-                icon: <Pause aria-hidden className="fill-current" />,
+                icon: <PauseIcon aria-hidden />,
                 id: 'pause',
                 label: t('player.pause'),
               },

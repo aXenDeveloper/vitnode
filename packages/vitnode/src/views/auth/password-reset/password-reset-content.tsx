@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, KeyRoundIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { KeyIcon } from "@/icons/key";
 
 import { AuthCard } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";
@@ -54,7 +55,7 @@ export const PasswordResetContent = ({
         )
       }
       form={children}
-      icon={KeyRoundIcon}
+      icon={KeyIcon}
       title={title}
     />
   );

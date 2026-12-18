@@ -1,7 +1,7 @@
 ---
 title: Containers
 description: Organize Content Engine records into a tree of containers, such as forum boards or blog sections, with defineContentContainer and field.container.
-icon: FolderTree
+icon: TreeStructure
 implementation:
   objective: File the records of an existing content type into a tree of containers, such as forums or categories.
   decisions:
@@ -175,16 +175,18 @@ A content type whose `field.container()` names a collection no plugin registers 
 Add the collection to `containers` in both AdminCP files, next to your content types. `icon` is optional and defaults to a folder icon:
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx (excerpt)"
-import { FolderTreeIcon, MailIcon, NotebookPenIcon } from 'lucide-react' // [!code highlight]
+import { TreeStructureIcon } from '@vitnode/core/icons/tree-structure'
+import { EnvelopeIcon } from '@vitnode/core/icons/envelope'
+import { NotePencilIcon } from '@vitnode/core/icons/note-pencil' // [!code highlight]
 
 import { deskContainers } from '@/content/desks' // [!code ++]
 
 export const adminNav = {
   pluginId: manifest.id,
-  containers: [{ definition: deskContainers, icon: <FolderTreeIcon /> }], // [!code ++]
+  containers: [{ definition: deskContainers, icon: <TreeStructureIcon /> }], // [!code ++]
   contentTypes: [
-    { definition: storyContentType, icon: <NotebookPenIcon /> },
-    { definition: letterContentType, icon: <MailIcon /> },
+    { definition: storyContentType, icon: <NotePencilIcon /> },
+    { definition: letterContentType, icon: <EnvelopeIcon /> },
   ],
 } satisfies AdminNavPluginSource
 ```

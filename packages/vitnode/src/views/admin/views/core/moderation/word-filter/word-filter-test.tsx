@@ -5,7 +5,6 @@ import {
   filterPlainText,
 } from "@vitnode/api/lib/moderation/spam/matcher";
 import { cn } from "cn";
-import { CheckIcon, FlaskConicalIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -16,6 +15,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+import { CheckIcon } from "@/icons/check";
+import { FlaskIcon } from "@/icons/flask";
 
 import type { AdminWordFilter } from "./word-filter-api";
 
@@ -136,7 +137,7 @@ export const WordFilterTestButton = ({
   return (
     <Popover>
       <PopoverTrigger render={<Button variant="outline" />}>
-        <FlaskConicalIcon aria-hidden="true" />
+        <FlaskIcon aria-hidden="true" />
         {t("title")}
       </PopoverTrigger>
       <PopoverContent

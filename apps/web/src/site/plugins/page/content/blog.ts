@@ -1,15 +1,13 @@
-import {
-  ClipboardCheck,
-  Coins,
-  Globe,
-  Languages,
-  LayoutList,
-  MessagesSquare,
-  Newspaper,
-  PanelsTopLeft,
-  SmilePlus,
-  UsersRound,
-} from 'lucide-react'
+import { ChatsIcon } from '@vitnode/core/icons/chats'
+import { ClipboardTextIcon } from '@vitnode/core/icons/clipboard-text'
+import { CoinsIcon } from '@vitnode/core/icons/coins'
+import { GlobeIcon } from '@vitnode/core/icons/globe'
+import { LayoutIcon } from '@vitnode/core/icons/layout'
+import { ListDashesIcon } from '@vitnode/core/icons/list-dashes'
+import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
+import { SmileyStickerIcon } from '@vitnode/core/icons/smiley-sticker'
+import { TranslateIcon } from '@vitnode/core/icons/translate'
+import { UsersIcon } from '@vitnode/core/icons/users'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { Translator } from '@/site/marketing/messages'
@@ -134,12 +132,14 @@ export const blogPage = (t: Translator): PluginPageContent => {
       lead: t('migration.lead'),
       title: marked(t, 'migration.title'),
       vitnodeLabel: t('migration.vitnode'),
-      rows: [UsersRound, Globe, Languages, Coins].map((Icon, index) => ({
-        Icon,
-        criterion: t(`migration.rows.${index}.criterion`),
-        alternative: t(`migration.rows.${index}.alternative`),
-        vitnode: t(`migration.rows.${index}.vitnode`),
-      })),
+      rows: [UsersIcon, GlobeIcon, TranslateIcon, CoinsIcon].map(
+        (Icon, index) => ({
+          Icon,
+          criterion: t(`migration.rows.${index}.criterion`),
+          alternative: t(`migration.rows.${index}.alternative`),
+          vitnode: t(`migration.rows.${index}.vitnode`),
+        }),
+      ),
     },
     other: {
       line: t('other.line'),
@@ -177,19 +177,19 @@ export const blogPage = (t: Translator): PluginPageContent => {
           eyebrow: t('pair.cards.talk.eyebrow'),
           features: [
             {
-              Icon: MessagesSquare,
+              Icon: ChatsIcon,
               key: 'comments',
               text: t('pair.cards.talk.features.comments.text'),
               title: t('pair.cards.talk.features.comments.title'),
             },
             {
-              Icon: SmilePlus,
+              Icon: SmileyStickerIcon,
               key: 'reactions',
               text: t('pair.cards.talk.features.reactions.text'),
               title: t('pair.cards.talk.features.reactions.title'),
             },
             {
-              Icon: Languages,
+              Icon: TranslateIcon,
               key: 'translated',
               text: t('pair.cards.talk.features.translated.text'),
               title: t('pair.cards.talk.features.translated.title'),
@@ -236,19 +236,19 @@ export const blogPage = (t: Translator): PluginPageContent => {
           eyebrow: t('pair.cards.languages.eyebrow'),
           features: [
             {
-              Icon: Languages,
+              Icon: TranslateIcon,
               key: 'fields',
               text: t('pair.cards.languages.features.fields.text'),
               title: t('pair.cards.languages.features.fields.title'),
             },
             {
-              Icon: Languages,
+              Icon: TranslateIcon,
               key: 'fill',
               text: t('pair.cards.languages.features.fill.text'),
               title: t('pair.cards.languages.features.fill.title'),
             },
             {
-              Icon: ClipboardCheck,
+              Icon: ClipboardTextIcon,
               key: 'budget',
               text: t('pair.cards.languages.features.budget.text'),
               title: t('pair.cards.languages.features.budget.title'),
@@ -269,28 +269,28 @@ export const blogPage = (t: Translator): PluginPageContent => {
       height: { lg: 42, sm: 83 },
       highlights: [
         {
-          Icon: PanelsTopLeft,
+          Icon: LayoutIcon,
           caption: t('stage.highlights.article.caption'),
           key: 'article',
           label: t('stage.highlights.article.label'),
           pieces: ['header', 'toc'],
         },
         {
-          Icon: Newspaper,
+          Icon: NewspaperIcon,
           caption: t('stage.highlights.front.caption'),
           key: 'front',
           label: t('stage.highlights.front.label'),
           pieces: ['card', 'search'],
         },
         {
-          Icon: Languages,
+          Icon: TranslateIcon,
           caption: t('stage.highlights.editor.caption'),
           key: 'editor',
           label: t('stage.highlights.editor.label'),
           pieces: ['form'],
         },
         {
-          Icon: LayoutList,
+          Icon: ListDashesIcon,
           caption: t('stage.highlights.list.caption'),
           key: 'list',
           label: t('stage.highlights.list.label'),

@@ -2,7 +2,6 @@ import type { Editor } from "@tiptap/react";
 
 import { QueryClientContext } from "@tanstack/react-query";
 import { cn } from "cn";
-import { CornerDownLeftIcon, SparklesIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -13,6 +12,8 @@ import {
 } from "@/components/form/fields/multi-lang-language";
 import { Kbd } from "@/components/ui/kbd";
 import { Popover, PopoverContent } from "@/components/ui/popover";
+import { ArrowBendDownLeftIcon } from "@/icons/arrow-bend-down-left";
+import { SparkleIcon } from "@/icons/sparkle";
 import { aiAssistScope, estimateAiAction } from "@/lib/ai/stream-client";
 
 import {
@@ -487,7 +488,7 @@ const QuickAskPanel = ({
                   choose(items[activeIndex]);
                 }}
               >
-                <SparklesIcon
+                <SparkleIcon
                   aria-hidden="true"
                   className="text-primary pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2"
                 />
@@ -598,7 +599,7 @@ const QuickAskPanel = ({
                         >
                           <span className="text-muted-foreground flex size-5 shrink-0 items-center justify-center [&_svg]:size-4">
                             {item.kind === "custom" ? (
-                              <SparklesIcon className="text-primary" />
+                              <SparkleIcon className="text-primary" />
                             ) : item.kind === "operation" ? (
                               item.operation.icon
                             ) : (
@@ -616,7 +617,7 @@ const QuickAskPanel = ({
                               : item.label}
                           </span>
                           {isActive ? (
-                            <CornerDownLeftIcon
+                            <ArrowBendDownLeftIcon
                               aria-hidden="true"
                               className="text-muted-foreground size-3.5"
                             />

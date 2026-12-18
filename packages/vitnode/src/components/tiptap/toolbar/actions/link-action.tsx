@@ -1,5 +1,4 @@
 import { useEditorState } from "@tiptap/react";
-import { LinkIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +11,7 @@ import {
 } from "@/components/ui/popover";
 import { Toggle } from "@/components/ui/toggle";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { LinkIcon } from "@/icons/link";
 
 import { useToolbarEditor } from "../use-toolbar-editor";
 

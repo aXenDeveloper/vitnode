@@ -1,5 +1,6 @@
 import { ctaBlockSchema } from "@vitnode/api/blocks/built-in/cta";
-import { MegaphoneIcon } from "lucide-react";
+
+import { MegaphoneIcon } from "@/icons/megaphone";
 
 import type { BlockComponentProps, BlockData } from "../types";
 

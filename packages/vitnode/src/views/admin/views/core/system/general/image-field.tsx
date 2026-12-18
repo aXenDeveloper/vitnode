@@ -7,14 +7,6 @@ import {
   SITE_SETTINGS_UPLOAD_LIMITS,
 } from "@vitnode/api/lib/site-settings";
 import { cn } from "cn";
-import {
-  ImageIcon,
-  ImageOffIcon,
-  ImagesIcon,
-  RefreshCwIcon,
-  SearchIcon,
-  UploadIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -43,6 +35,12 @@ import {
 import { FormMessage, useFormField } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
+import { ImageIcon } from "@/icons/image";
+import { ImageBrokenIcon } from "@/icons/image-broken";
+import { ImagesIcon } from "@/icons/images";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { UploadIcon } from "@/icons/upload";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 
 import type {
@@ -197,7 +195,7 @@ const LibraryGrid = ({
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ImageOffIcon aria-hidden="true" />
+            <ImageBrokenIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{tError("title")}</EmptyTitle>
           <EmptyDescription>{tError("desc")}</EmptyDescription>
@@ -209,7 +207,7 @@ const LibraryGrid = ({
             type="button"
             variant="outline"
           >
-            <RefreshCwIcon aria-hidden="true" />
+            <ArrowsClockwiseIcon aria-hidden="true" />
             {tError("retry")}
           </Button>
         </EmptyContent>
@@ -301,7 +299,7 @@ export const ImagePickerDialog = ({
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <SearchIcon
+              <MagnifyingGlassIcon
                 aria-hidden="true"
                 className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2"
               />

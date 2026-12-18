@@ -1,9 +1,10 @@
 import { useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
-import { SaveIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import { useTranslations } from "use-intl";
+
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
 
 import { MotionFeatures } from "../motion-features";
 import { Button } from "../ui/button";
@@ -144,7 +145,7 @@ export const AutoFormStickyFooter = ({
         >
           {children ?? (
             <>
-              <SaveIcon aria-hidden="true" />
+              <FloppyDiskIcon aria-hidden="true" />
               {t("save")}
             </>
           )}

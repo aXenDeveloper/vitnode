@@ -1,20 +1,3 @@
-import {
-  BoxIcon,
-  ClockIcon,
-  DatabaseZapIcon,
-  LayoutGridIcon,
-  ListTodoIcon,
-  MenuIcon,
-  OctagonAlertIcon,
-  PlugIcon,
-  PuzzleIcon,
-  ScrollTextIcon,
-  SearchIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-  UserXIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -35,6 +18,21 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import { ClockIcon } from "@/icons/clock";
+import { CubeIcon } from "@/icons/cube";
+import { DatabaseIcon } from "@/icons/database";
+import { ListIcon } from "@/icons/list";
+import { ListChecksIcon } from "@/icons/list-checks";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { PlugIcon } from "@/icons/plug";
+import { PuzzlePieceIcon } from "@/icons/puzzle-piece";
+import { ScrollIcon } from "@/icons/scroll";
+import { SparkleIcon } from "@/icons/sparkle";
+import { SquaresFourIcon } from "@/icons/squares-four";
+import { UserMinusIcon } from "@/icons/user-minus";
+import { WarningIcon } from "@/icons/warning";
+import { WarningOctagonIcon } from "@/icons/warning-octagon";
+import { XIcon } from "@/icons/x";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import {
   DEBUG_DIAGNOSTIC_TABS,
@@ -49,17 +47,17 @@ export const DEBUG_TAB_ICONS: Record<
   DebugTab,
   React.ComponentType<{ className?: string }>
 > = {
-  ai: SparklesIcon,
-  cache: DatabaseZapIcon,
+  ai: SparkleIcon,
+  cache: DatabaseIcon,
   cron: ClockIcon,
-  deletions: UserXIcon,
-  logs: ScrollTextIcon,
-  overview: LayoutGridIcon,
-  plugins: PuzzleIcon,
-  queue: ListTodoIcon,
-  search: SearchIcon,
+  deletions: UserMinusIcon,
+  logs: ScrollIcon,
+  overview: SquaresFourIcon,
+  plugins: PuzzlePieceIcon,
+  queue: ListChecksIcon,
+  search: MagnifyingGlassIcon,
   services: PlugIcon,
-  vitnode: BoxIcon,
+  vitnode: CubeIcon,
 };
 
 const IssueBadge = ({
@@ -70,7 +68,7 @@ const IssueBadge = ({
   tone: "critical" | "warn";
 }) => {
   const t = useTranslations("admin.debug.nav");
-  const Icon = tone === "critical" ? OctagonAlertIcon : TriangleAlertIcon;
+  const Icon = tone === "critical" ? WarningOctagonIcon : WarningIcon;
 
   return (
     <Badge
@@ -197,7 +195,7 @@ export const DebugNav = ({
         <Drawer direction="left" onOpenChange={setIsOpen} open={isOpen}>
           <DrawerTrigger asChild>
             <Button className="w-full justify-start" variant="outline">
-              <MenuIcon aria-hidden />
+              <ListIcon aria-hidden />
               <span className="text-muted-foreground">{t("nav.menu")}</span>
               <span className="truncate">{t(`nav.${active}`)}</span>
             </Button>

@@ -1,7 +1,7 @@
 ---
 title: Generate commands
 description: "Reference for vitnode generate: scaffold plugin API modules, typed routes, admin routes, services and resources with dry runs and collision checks."
-icon: Wand
+icon: MagicWand
 ---
 
 `vitnode generate` (alias `vitnode g`) writes plugin API code and registers it where VitNode reads it: a new module goes into `buildApiPlugin({ modules })` or its parent module's `modules`, and a new route goes into its module's `routes`. Nothing is discovered at runtime, so `src/config.api.ts` still shows every module the plugin serves.

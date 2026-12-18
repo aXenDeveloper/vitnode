@@ -1,7 +1,7 @@
 import { cn } from "cn";
-import { InfinityIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
+import { InfinityIcon } from "@/icons/infinity";
 import {
   type AiActionTranslate,
   translateAiActionText,

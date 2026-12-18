@@ -3,7 +3,6 @@ import type { z } from "zod";
 
 import { Link } from "@tanstack/react-router";
 import { removeSpecialCharacters } from "@vitnode/api/lib/special-characters";
-import { MailIcon, UserIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import {
@@ -13,6 +12,8 @@ import {
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { UserIcon } from "@/icons/user";
 
 import type { SignUpTermsDocument } from "./schema";
 
@@ -106,7 +107,7 @@ export const SignUpFormContent = ({
               {...props}
             >
               <InputGroupAddon>
-                <MailIcon />
+                <EnvelopeIcon />
               </InputGroupAddon>
             </AutoFormInput>
           ),

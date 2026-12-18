@@ -4,7 +4,6 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { CatchBoundary } from "@tanstack/react-router";
-import { RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -21,6 +20,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
 import { SETTINGS_NAV_ICONS } from "@/views/auth/settings/settings-nav-icons";
 import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
 
@@ -140,7 +140,7 @@ const SettingsPageError = ({
             }}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden />
+            <ArrowClockwiseIcon aria-hidden />
             {errors("try_again")}
           </Button>
         </EmptyContent>

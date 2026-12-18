@@ -5,21 +5,6 @@ import {
   isRichTextEmpty,
 } from "@vitnode/api/content/rich-text/document";
 import { cn } from "cn";
-import {
-  CheckCircle2Icon,
-  EyeIcon,
-  EyeOffIcon,
-  FlagIcon,
-  MessageSquareIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  RotateCcwIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-  UserCheckIcon,
-  UserMinusIcon,
-  WorkflowIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -47,6 +32,19 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
+import { ChatIcon } from "@/icons/chat";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { DotsThreeIcon } from "@/icons/dots-three";
+import { EyeIcon } from "@/icons/eye";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { FlagIcon } from "@/icons/flag";
+import { FlowArrowIcon } from "@/icons/flow-arrow";
+import { PencilIcon } from "@/icons/pencil";
+import { TrashIcon } from "@/icons/trash";
+import { UserCheckIcon } from "@/icons/user-check";
+import { UserMinusIcon } from "@/icons/user-minus";
+import { WarningIcon } from "@/icons/warning";
 
 import type { ModcpReportDetail } from "./modcp-query";
 import type { ReportPerson, ToneName } from "./report-tone";
@@ -70,17 +68,17 @@ const EVENT_STYLE: Record<
   ReportEvent["type"],
   { icon: React.ComponentType<{ className?: string }>; tone: ToneName }
 > = {
-  action: { icon: EyeOffIcon, tone: "destructive" },
+  action: { icon: EyeSlashIcon, tone: "destructive" },
   assigned: { icon: UserCheckIcon, tone: "info" },
   created: { icon: FlagIcon, tone: "warning" },
-  note: { icon: MessageSquareIcon, tone: "info" },
-  note_deleted: { icon: Trash2Icon, tone: "destructive" },
+  note: { icon: ChatIcon, tone: "info" },
+  note_deleted: { icon: TrashIcon, tone: "destructive" },
   note_edited: { icon: PencilIcon, tone: "info" },
-  reopened: { icon: RotateCcwIcon, tone: "warning" },
-  resolved: { icon: CheckCircle2Icon, tone: "success" },
-  status_changed: { icon: WorkflowIcon, tone: "info" },
+  reopened: { icon: ArrowCounterClockwiseIcon, tone: "warning" },
+  resolved: { icon: CheckCircleIcon, tone: "success" },
+  status_changed: { icon: FlowArrowIcon, tone: "info" },
   unassigned: { icon: UserMinusIcon, tone: "muted" },
-  warning: { icon: TriangleAlertIcon, tone: "warning" },
+  warning: { icon: WarningIcon, tone: "warning" },
 };
 
 const isUnhide = (event: ReportEvent) =>
@@ -222,7 +220,7 @@ const SystemAvatar = () => (
     aria-hidden
     className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full"
   >
-    <WorkflowIcon className="size-4" />
+    <FlowArrowIcon className="size-4" />
   </span>
 );
 
@@ -349,7 +347,7 @@ const NoteActions = ({
             />
           }
         >
-          <MoreHorizontalIcon aria-hidden />
+          <DotsThreeIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">
           {event.canEdit ? (
@@ -365,7 +363,7 @@ const NoteActions = ({
               }}
               variant="destructive"
             >
-              <Trash2Icon aria-hidden />
+              <TrashIcon aria-hidden />
               {t("delete")}
             </DropdownMenuItem>
           ) : null}

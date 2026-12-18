@@ -7,20 +7,18 @@ import {
   areaMarginStyle,
 } from "@vitnode/api/blocks/area";
 import { cn } from "cn";
-import {
-  BanIcon,
-  Columns2Icon,
-  PlusIcon,
-  Settings2Icon,
-  Trash2Icon,
-  UngroupIcon,
-} from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { ColumnsIcon } from "@/icons/columns";
+import { ExcludeIcon } from "@/icons/exclude";
+import { PlusIcon } from "@/icons/plus";
+import { ProhibitIcon } from "@/icons/prohibit";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
+import { TrashIcon } from "@/icons/trash";
 
 import type { BlockAreaInstance } from "../../blocks/types";
 import type { EditorDropIndicator } from "../dnd/context";
@@ -109,7 +107,7 @@ const AreaDeleteAction = ({
           type="button"
           variant="ghost"
         >
-          <Trash2Icon />
+          <TrashIcon />
         </Button>
       </TooltipWithContent>
     );
@@ -132,12 +130,12 @@ const AreaDeleteAction = ({
             size="sm"
             variant="outline"
           >
-            <UngroupIcon />
+            <ExcludeIcon />
             {t("area.delete.ungroup")}
           </Button>
         </span>
       }
-      icon={<Trash2Icon />}
+      icon={<TrashIcon />}
       onOpenChange={setConfirming}
       onSubmit={({ onClose }) => {
         onClose();
@@ -155,7 +153,7 @@ const AreaDeleteAction = ({
         size="icon-sm"
         variant="ghost"
       >
-        <Trash2Icon />
+        <TrashIcon />
       </Button>
     </ConfirmActionAlertDialog>
   );
@@ -203,7 +201,7 @@ const AreaToolbar = ({
             type="button"
             variant="ghost"
           >
-            <Settings2Icon />
+            <SlidersHorizontalIcon />
           </Button>
         </TooltipWithContent>
 
@@ -216,7 +214,7 @@ const AreaToolbar = ({
             type="button"
             variant="ghost"
           >
-            <UngroupIcon />
+            <ExcludeIcon />
           </Button>
         </TooltipWithContent>
 
@@ -249,7 +247,7 @@ const AreaRejectionNotice = ({
 
   return (
     <p className="text-destructive flex items-center gap-1.5 text-xs leading-relaxed text-pretty">
-      <BanIcon aria-hidden="true" className="size-3.5 shrink-0" />
+      <ProhibitIcon aria-hidden="true" className="size-3.5 shrink-0" />
       {t(AREA_REJECTION_LABELS[rejection])}
     </p>
   );
@@ -390,7 +388,7 @@ export const EditableAreaFrame = ({
           onClick={select}
           type="button"
         >
-          <Columns2Icon aria-hidden="true" className="size-3.5 shrink-0" />
+          <ColumnsIcon aria-hidden="true" className="size-3.5 shrink-0" />
           <span className="sr-only">{t("area.select")} </span>
           {t("area.summary", { columns: layout.columns })}
         </button>

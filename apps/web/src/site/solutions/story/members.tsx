@@ -1,15 +1,13 @@
 import { Pet } from '@vitnode/core/components/pet/pet'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import {
-  Bell,
-  BookOpen,
-  Heart,
-  MessageCircle,
-  Reply,
-  RotateCcw,
-  Send,
-  UserRound,
-} from 'lucide-react'
+import { ArrowBendUpLeftIcon } from '@vitnode/core/icons/arrow-bend-up-left'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { BellIcon } from '@vitnode/core/icons/bell'
+import { BookOpenIcon } from '@vitnode/core/icons/book-open'
+import { ChatCircleIcon } from '@vitnode/core/icons/chat-circle'
+import { HeartIcon } from '@vitnode/core/icons/heart'
+import { PaperPlaneTiltIcon } from '@vitnode/core/icons/paper-plane-tilt'
+import { UserIcon } from '@vitnode/core/icons/user'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -18,27 +16,27 @@ import './members.css'
 const moments = [
   {
     id: 'profile',
-    Icon: UserRound,
+    Icon: UserIcon,
     pose: 'hello',
-    Action: BookOpen,
+    Action: BookOpenIcon,
   },
   {
     id: 'article',
-    Icon: BookOpen,
+    Icon: BookOpenIcon,
     pose: 'coffee',
-    Action: Send,
+    Action: PaperPlaneTiltIcon,
   },
   {
     id: 'inbox',
-    Icon: Bell,
+    Icon: BellIcon,
     pose: 'love',
-    Action: Reply,
+    Action: ArrowBendUpLeftIcon,
   },
   {
     id: 'reply',
-    Icon: MessageCircle,
+    Icon: ChatCircleIcon,
     pose: 'celebrate',
-    Action: RotateCcw,
+    Action: ArrowCounterClockwiseIcon,
   },
 ] as const
 
@@ -58,11 +56,11 @@ const Message = ({ id }: { id: (typeof moments)[number]['id'] }) => {
         <>
           <strong>{t('inbox.title')}</strong>
           <span>
-            <Heart aria-hidden className="fill-current text-rose-500" />
+            <HeartIcon aria-hidden className="text-rose-500" />
             {t('inbox.loved')}
           </span>
           <span>
-            <Reply aria-hidden />
+            <ArrowBendUpLeftIcon aria-hidden />
             {t('inbox.replied')}
           </span>
         </>

@@ -1,5 +1,6 @@
 import { buildConfig } from "@vitnode/core/vitnode.config";
-import { CompassIcon, SearchIcon } from "lucide-react";
+import { CompassIcon } from "@vitnode/core/icons/compass";
+import { MagnifyingGlassIcon } from "@vitnode/core/icons/magnifying-glass";
 
 export const vitNodeConfig = buildConfig({
   i18n: {
@@ -14,7 +15,7 @@ export const vitNodeConfig = buildConfig({
   navigation: {
     header: [
       { href: "/discover", icon: CompassIcon, title: "app.menu.discover" },
-      { href: "/search", icon: SearchIcon, title: "app.menu.search" },
+      { href: "/search", icon: MagnifyingGlassIcon, title: "app.menu.search" },
     ],
   },
   plugins: [],

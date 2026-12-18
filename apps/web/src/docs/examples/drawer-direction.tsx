@@ -7,12 +7,10 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@vitnode/core/components/ui/drawer'
-import {
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ArrowUpIcon,
-} from 'lucide-react'
+import { ArrowDownIcon } from '@vitnode/core/icons/arrow-down'
+import { ArrowLeftIcon } from '@vitnode/core/icons/arrow-left'
+import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
+import { ArrowUpIcon } from '@vitnode/core/icons/arrow-up'
 
 const directions = [
   { direction: 'top', icon: ArrowUpIcon, swipe: 'up' },

@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
-import { RotateCwIcon, SmilePlusIcon, UsersIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -22,6 +21,9 @@ import { SlidingNumber } from "@/components/ui/sliding-number";
 import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { SmileyStickerIcon } from "@/icons/smiley-sticker";
+import { UsersIcon } from "@/icons/users";
 
 import type {
   ReactionCatalogItem,
@@ -350,7 +352,7 @@ const GuestReactLink = () => {
         search={{ returnTo }}
         to={LOGIN_PATH}
       >
-        <SmilePlusIcon aria-hidden="true" className="size-4.5" />
+        <SmileyStickerIcon aria-hidden="true" className="size-4.5" />
       </Link>
     </TooltipWithContent>
   );
@@ -593,7 +595,7 @@ const ReactionBarInner = ({
           size="xs"
           variant="ghost"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("retry")}
         </Button>
       </div>

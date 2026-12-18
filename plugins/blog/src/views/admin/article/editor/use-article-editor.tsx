@@ -21,11 +21,11 @@ import {
   useTranslationFreshness,
 } from "@vitnode/core/content/admin-form";
 import { slugify } from "@vitnode/core/content/slug";
+import { SparkleIcon } from "@vitnode/core/icons/sparkle";
 import {
   getLangValue,
   upsertLangValue,
 } from "@vitnode/core/lib/helpers/multi-lang";
-import { SparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -278,7 +278,7 @@ export const useArticleEditor = ({
       type="button"
       variant="ghost"
     >
-      <SparklesIcon aria-hidden />
+      <SparkleIcon aria-hidden />
       <span className="max-sm:sr-only">{t("review.open")}</span>
     </Button>
   ) : null;

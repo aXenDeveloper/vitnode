@@ -1,7 +1,7 @@
 ---
 title: Button Group
 description: Glue related buttons, inputs and menus into one tidy row or column with shared borders and rounded ends.
-icon: Group
+icon: SelectionAll
 ---
 
 ## Preview
@@ -34,10 +34,10 @@ extra props.
 ```tsx
 <ButtonGroup aria-label="Zoom" orientation="vertical">
   <Button aria-label="Zoom in" size="icon-sm" variant="outline">
-    <ZoomInIcon />
+    <MagnifyingGlassPlusIcon />
   </Button>
   <Button aria-label="Zoom out" size="icon-sm" variant="outline">
-    <ZoomOutIcon />
+    <MagnifyingGlassMinusIcon />
   </Button>
 </ButtonGroup>
 ```
@@ -72,7 +72,7 @@ Borderless variants like `secondary` blur into one blob. Put a
   </Button>
   <ButtonGroupSeparator />
   <Button aria-label="Align center" size="icon" variant="secondary">
-    <AlignCenterIcon />
+    <TextAlignCenterIcon />
   </Button>
 </ButtonGroup>
 ```
@@ -104,7 +104,7 @@ An `Input` stretches to fill the free space.
 <ButtonGroup className="w-full max-w-sm">
   <Input aria-label="Search members" placeholder="Search members..." />
   <Button aria-label="Search" size="icon" variant="outline">
-    <SearchIcon />
+    <MagnifyingGlassIcon />
   </Button>
 </ButtonGroup>
 ```
@@ -126,7 +126,7 @@ Pair a button with a [Dropdown Menu](/docs/ui/dropdown-menu) trigger.
         />
       }
     >
-      <ChevronDownIcon />
+      <CaretDownIcon />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
       <DropdownMenuItem>Later today</DropdownMenuItem>

@@ -3,12 +3,6 @@ import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
 import { contentPublicationTransition } from "@vitnode/api/content/publication";
 import { contentVisibilityTransition } from "@vitnode/api/content/visibility";
-import {
-  ChevronDownIcon,
-  FileClockIcon,
-  SaveIcon,
-  SendIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -22,6 +16,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { FileIcon } from "@/icons/file";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
+import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
 
 import {
   CONTENT_VISIBILITY_ICONS,
@@ -36,8 +34,8 @@ type ContentFormMenuAction = ContentPublicationAction | ContentVisibilityAction;
 
 const MENU_ICONS: Record<ContentFormMenuAction, React.ReactNode> = {
   ...CONTENT_VISIBILITY_ICONS,
-  publish: <SendIcon />,
-  unpublish: <FileClockIcon />,
+  publish: <PaperPlaneTiltIcon />,
+  unpublish: <FileIcon />,
 };
 
 const PublicationDialog = ({
@@ -132,7 +130,7 @@ export const ContentFormSaveMenu = ({
     <>
       <ButtonGroup>
         <AutoFormSubmitButton>
-          <SaveIcon />
+          <FloppyDiskIcon />
           <span className="max-sm:sr-only">{t("edit.submit")}</span>
         </AutoFormSubmitButton>
         {menuActions.length > 0 ? (
@@ -147,7 +145,7 @@ export const ContentFormSaveMenu = ({
                 />
               }
             >
-              <ChevronDownIcon />
+              <CaretDownIcon />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {menuActions.map(action => (

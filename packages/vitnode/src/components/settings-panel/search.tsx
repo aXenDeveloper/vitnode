@@ -1,5 +1,7 @@
-import { SearchIcon, SearchXIcon } from "lucide-react";
 import React from "react";
+
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
 
 /** The live search text, so rows can mark what matched. */
 export const SettingsSearchContext = React.createContext("");
@@ -45,7 +47,10 @@ export const SettingsSearchInput = ({
   value: string;
 }) => (
   <label className="bg-background ring-foreground/10 focus-within:ring-ring/50 flex items-center gap-2 rounded-md px-3 ring-1 focus-within:ring-3">
-    <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+    <MagnifyingGlassIcon
+      aria-hidden
+      className="text-muted-foreground size-4 shrink-0"
+    />
     <input
       aria-label={label}
       autoComplete="off"
@@ -78,7 +83,10 @@ export const SettingsNoResults = ({
     className="flex h-full flex-col items-center justify-center gap-2 text-center"
     role="status"
   >
-    <SearchXIcon aria-hidden className="text-muted-foreground size-6" />
+    <MagnifyingGlassMinusIcon
+      aria-hidden
+      className="text-muted-foreground size-6"
+    />
     <p className="font-medium">{title}</p>
     <p className="text-muted-foreground text-sm">{description}</p>
   </div>

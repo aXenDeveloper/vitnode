@@ -22,10 +22,11 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "cn";
-import { GripVerticalIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { DotsSixVerticalIcon } from "@/icons/dots-six-vertical";
 
 import type { DataTableRowId } from "./data-table-content";
 
@@ -185,7 +186,7 @@ export function SortableRowGroupDataTable({
       size="icon-sm"
       variant="ghost"
     >
-      <GripVerticalIcon aria-hidden="true" />
+      <DotsSixVerticalIcon aria-hidden="true" />
     </Button>
   ) : (
     <Button
@@ -198,7 +199,7 @@ export function SortableRowGroupDataTable({
       {...attributes}
       {...listeners}
     >
-      <GripVerticalIcon aria-hidden="true" />
+      <DotsSixVerticalIcon aria-hidden="true" />
     </Button>
   );
 

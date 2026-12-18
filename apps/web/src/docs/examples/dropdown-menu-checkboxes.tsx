@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
-import { SlidersHorizontalIcon } from 'lucide-react'
+import { SlidersHorizontalIcon } from '@vitnode/core/icons/sliders-horizontal'
 import React from 'react'
 
 export default function DropdownMenuCheckboxesExample() {

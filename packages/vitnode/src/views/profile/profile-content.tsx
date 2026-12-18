@@ -1,18 +1,13 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
-import type { LucideIcon } from "lucide-react";
 
 import { cn } from "cn";
-import {
-  BadgeCheckIcon,
-  CalendarDaysIcon,
-  ChevronRightIcon,
-  InfoIcon,
-} from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { createPortal } from "react-dom";
 import { useFormatter, useNow, useTranslations } from "use-intl";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { Avatar } from "@/components/avatar";
 import { MotionFeatures } from "@/components/motion-features";
@@ -27,6 +22,10 @@ import {
 } from "@/components/ui/drawer";
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { UserCoverImage } from "@/components/user-cover-image";
+import { CalendarDotsIcon } from "@/icons/calendar-dots";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { InfoIcon } from "@/icons/info";
+import { SealCheckIcon } from "@/icons/seal-check";
 
 import type { UserImageEditor } from "./images/types";
 import type { UserProfile } from "./profile-query";
@@ -251,7 +250,7 @@ export const ProfileBadge = ({
   icon: Icon,
 }: {
   children: React.ReactNode;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
 }) => (
   <span className="bg-muted text-muted-foreground inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium">
     <Icon aria-hidden="true" className="size-3.5" />
@@ -295,7 +294,7 @@ export const ProfileSidebarSection = ({
   title,
 }: {
   children: React.ReactNode;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   title: string;
 }) => {
   const id = React.useId();
@@ -336,7 +335,7 @@ const AboutSections = ({
           <ul className="text-muted-foreground flex flex-col gap-1.5 text-sm">
             {presence ? <li className="flex min-w-0">{presence}</li> : null}
             <li className="flex min-w-0 items-center gap-2">
-              <CalendarDaysIcon
+              <CalendarDotsIcon
                 aria-hidden="true"
                 className="size-4 shrink-0"
               />
@@ -356,7 +355,7 @@ const AboutSections = ({
 
       {/* The primary role sits under the name; this lists the rest, if any. */}
       {user.secondaryRoles.length > 0 ? (
-        <ProfileSidebarSection icon={BadgeCheckIcon} title={t("other_roles")}>
+        <ProfileSidebarSection icon={SealCheckIcon} title={t("other_roles")}>
           <ul className="flex flex-wrap gap-1.5">
             {user.secondaryRoles.map(role => (
               <li
@@ -570,7 +569,7 @@ export const ProfileContent = ({
                     </>
                   ) : null}
                   <span className="inline-flex items-center gap-1.5">
-                    <CalendarDaysIcon
+                    <CalendarDotsIcon
                       aria-hidden="true"
                       className="size-3.5 shrink-0"
                     />
@@ -672,7 +671,7 @@ export const ProfileContent = ({
                             {t("about_toggle_desc")}
                           </span>
                         </span>
-                        <ChevronRightIcon
+                        <CaretRightIcon
                           aria-hidden="true"
                           className="text-muted-foreground size-4 shrink-0"
                         />

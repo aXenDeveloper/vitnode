@@ -9,14 +9,6 @@ import type { ContentLabels } from "@vitnode/api/content/server/service";
 import { isContentPublished } from "@vitnode/api/content/publication";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
-import {
-  CheckIcon,
-  CircleCheckIcon,
-  FileClockIcon,
-  FileIcon,
-  ImageIcon,
-  MinusIcon,
-} from "lucide-react";
 
 import type { ContentColumnSpec } from "@/content/admin/spec";
 
@@ -24,6 +16,12 @@ import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { ValueSwap } from "@/components/ui/value-swap";
 import { UserFormat } from "@/components/user-format";
+import { CheckIcon } from "@/icons/check";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { FileIcon } from "@/icons/file";
+import { ImageIcon } from "@/icons/image";
+import { MinusIcon } from "@/icons/minus";
+import { NotePencilIcon } from "@/icons/note-pencil";
 
 import { useContentContainerOptions } from "../lib/container-field";
 import { ContentHiddenIcon } from "../lib/hidden-badge";
@@ -273,9 +271,9 @@ const ContentCellValue = ({
           <ValueSwap swapKey={published ? "published" : "draft"}>
             <span className="flex items-center gap-1">
               {published ? (
-                <CircleCheckIcon aria-hidden className="size-3" />
+                <CheckCircleIcon aria-hidden className="size-3" />
               ) : (
-                <FileClockIcon aria-hidden className="size-3" />
+                <NotePencilIcon aria-hidden className="size-3" />
               )}
               {published ? statusLabels.published : statusLabels.draft}
             </span>

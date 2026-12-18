@@ -1,10 +1,9 @@
-import type { LucideIcon } from "lucide-react";
-
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { DownloadIcon, ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { DateFormat } from "@/components/date-format";
 import {
@@ -14,6 +13,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DownloadIcon } from "@/icons/download";
+import { ShieldWarningIcon } from "@/icons/shield-warning";
+import { WarningIcon } from "@/icons/warning";
 import { pluginUpdatesQueryOptions } from "@/views/admin/views/core/system/plugins/plugin-updates-query";
 import { installedPluginsQueryOptions } from "@/views/admin/views/core/system/plugins/plugins-query";
 import {
@@ -38,7 +40,7 @@ const UpdateGroup = ({
   tone,
 }: {
   entries: UpdateEntry[];
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   id: string;
   onNavigate: () => void;
   title: string;
@@ -162,7 +164,7 @@ const SecurityPillContent = ({
         <div className="divide-border flex max-h-80 flex-col divide-y overflow-y-auto overscroll-contain">
           <UpdateGroup
             entries={groups.security}
-            icon={ShieldAlertIcon}
+            icon={ShieldWarningIcon}
             id="admin-security-pill-security"
             onNavigate={onNavigate}
             title={t("security")}
@@ -181,7 +183,7 @@ const SecurityPillContent = ({
 
       {lastKnown ? (
         <p className="text-warn flex items-start gap-1.5 border-t px-4 py-2 text-xs leading-relaxed text-pretty">
-          <TriangleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <WarningIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           {t("last_known")}
         </p>
       ) : null}
@@ -212,7 +214,7 @@ export const AdminUpdateSecurityPill = () => {
         aria-label={label}
         className="bg-destructive/10 text-destructive hover:bg-destructive/15 aria-expanded:bg-destructive/15 focus-visible:ring-destructive/30 dark:bg-destructive/20 dark:hover:bg-destructive/30 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-[background-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-97"
       >
-        <ShieldAlertIcon aria-hidden className="size-4" />
+        <ShieldWarningIcon aria-hidden className="size-4" />
         <span aria-hidden className="tabular-nums sm:hidden">
           {data.affectedComponents}
         </span>

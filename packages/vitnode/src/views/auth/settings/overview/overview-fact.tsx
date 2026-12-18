@@ -1,7 +1,7 @@
-import type { LucideIcon } from "lucide-react";
-
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import {
   Item,
@@ -17,7 +17,7 @@ export const OverviewFact = ({
   value,
 }: {
   badge?: React.ReactNode;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   label: string;
   value: null | React.ReactNode;
 }) => {

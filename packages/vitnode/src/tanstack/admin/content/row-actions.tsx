@@ -7,21 +7,6 @@ import {
   contentVisibilityTransition,
   isContentHidden,
 } from "@vitnode/api/content/visibility";
-import {
-  ActivityIcon,
-  CalendarClockIcon,
-  CopyPlusIcon,
-  EllipsisIcon,
-  EyeIcon,
-  FileClockIcon,
-  FolderInputIcon,
-  HistoryIcon,
-  LinkIcon,
-  LockIcon,
-  PencilIcon,
-  SendIcon,
-  Trash2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -55,6 +40,19 @@ import {
   contentEditHref,
   contentPublicationTransition,
 } from "@/content/index";
+import { CalendarDotsIcon } from "@/icons/calendar-dots";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
+import { CopySimpleIcon } from "@/icons/copy-simple";
+import { DotsThreeIcon } from "@/icons/dots-three";
+import { EyeIcon } from "@/icons/eye";
+import { FileIcon } from "@/icons/file";
+import { FolderOpenIcon } from "@/icons/folder-open";
+import { LinkIcon } from "@/icons/link";
+import { LockIcon } from "@/icons/lock";
+import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
+import { PencilIcon } from "@/icons/pencil";
+import { PulseIcon } from "@/icons/pulse";
+import { TrashIcon } from "@/icons/trash";
 import { ContentAccessDialog } from "@/views/admin/views/access/access-dialog";
 import { ContentDuplicateDialog } from "@/views/admin/views/content/actions/duplicate-dialog";
 import { ContentMoveDialog } from "@/views/admin/views/content/actions/move-dialog";
@@ -165,7 +163,7 @@ const PublishRowAction = ({
   );
   const t = published ? tUnpublish : tPublish;
   const label = tActions(action);
-  const Icon = published ? FileClockIcon : SendIcon;
+  const Icon = published ? FileIcon : PaperPlaneTiltIcon;
   const description = t.rich("desc", {
     title: () => <span className="text-foreground font-bold">{title}</span>,
   });
@@ -291,14 +289,14 @@ const ACTION_ICONS: Record<
   React.ReactNode
 > = {
   access: <LockIcon />,
-  activity: <ActivityIcon />,
-  delete: <Trash2Icon />,
+  activity: <PulseIcon />,
+  delete: <TrashIcon />,
   delivery: <LinkIcon />,
-  duplicate: <CopyPlusIcon />,
-  history: <HistoryIcon />,
-  move: <FolderInputIcon />,
+  duplicate: <CopySimpleIcon />,
+  history: <ClockCounterClockwiseIcon />,
+  move: <FolderOpenIcon />,
   preview: <EyeIcon />,
-  schedule: <CalendarClockIcon />,
+  schedule: <CalendarDotsIcon />,
 };
 
 interface ContentRowPanelProps {
@@ -577,7 +575,7 @@ const DeleteRowPanel = ({
         title: () => <span className="text-foreground font-bold">{title}</span>,
       })}
       finalFocus={finalFocus}
-      icon={<Trash2Icon />}
+      icon={<TrashIcon />}
       onOpenChange={onOpenChange}
       onSubmit={async ({ onClose }) => {
         const result = await deleteContentRow(queryClient, {
@@ -738,7 +736,7 @@ const ContentRowActionsMenu = ({
               />
             }
           >
-            <EllipsisIcon className="size-4" />
+            <DotsThreeIcon className="size-4" />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-64">

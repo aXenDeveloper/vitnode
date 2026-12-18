@@ -1,6 +1,7 @@
 import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { ArrowDownIcon } from '@vitnode/core/icons/arrow-down'
+import { CheckIcon } from '@vitnode/core/icons/check'
 import { cn } from 'cn'
-import { ArrowDown, Check } from 'lucide-react'
 import { useTranslations } from 'use-intl'
 
 import type { MigrationSpec } from './types'
@@ -49,10 +50,9 @@ export const MigrationSection = ({
                 {row.alternative}
               </dd>
               <dd className="flex items-start gap-2 font-medium">
-                <Check
+                <CheckIcon
                   aria-hidden
                   className="text-success mt-1 size-4 shrink-0"
-                  strokeWidth={3}
                 />
                 <span>
                   <span className="sr-only">{migration.vitnodeLabel}: </span>
@@ -74,7 +74,7 @@ export const MigrationSection = ({
           )}
           href="#add"
         >
-          <ArrowDown aria-hidden /> {t('compare.steps')}
+          <ArrowDownIcon aria-hidden /> {t('compare.steps')}
         </a>
       </div>
     </section>

@@ -4,7 +4,6 @@ import type {
 } from "@vitnode/api/lib/shared/moderation-snapshot";
 
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
-import { ExternalLinkIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -16,6 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
 
 import type { ReportPerson } from "./report-tone";
 
@@ -98,7 +98,7 @@ export const SnapshotPeek = ({
               rel="noopener"
               target="_blank"
             >
-              <ExternalLinkIcon aria-hidden className="size-3.5" />
+              <ArrowSquareOutIcon aria-hidden className="size-3.5" />
               {t("current.open")}
             </a>
           ) : null}

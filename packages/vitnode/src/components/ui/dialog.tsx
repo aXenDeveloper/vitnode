@@ -1,6 +1,7 @@
-import { LogOutIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { SignOutIcon } from "@/icons/sign-out";
 
 import { ConfirmActionAlertDialog } from "../confirm-action/confirm-action-alert-dialog";
 import { type DialogProps, DialogSurface } from "./dialog-surface";
@@ -75,7 +76,7 @@ function Dialog({ onOpenChange, open: openProp, ...props }: DialogProps) {
         <ConfirmActionAlertDialog
           description={t("are_you_sure_want_to_leave_form.desc")}
           finalFocus={alwaysRestoreFocus}
-          icon={<LogOutIcon />}
+          icon={<SignOutIcon />}
           onOpenChange={setOpenAlertDialogBeforeClose}
           onSubmit={({ onClose }) => {
             setIsDirty(false);

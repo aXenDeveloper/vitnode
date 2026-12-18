@@ -2,11 +2,11 @@ import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/midd
 import type { z } from "zod";
 
 import { Link } from "@tanstack/react-router";
-import { LogInIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { SignInIcon } from "@/icons/sign-in";
 
 import { AuthCard, AuthFrame } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";
@@ -83,7 +83,7 @@ export const SignInContent = ({
                   <SignInFormContent onSignIn={onSignIn} reset={reset} />
                 ) : undefined
               }
-              icon={LogInIcon}
+              icon={SignInIcon}
               notice={
                 isUnavailable ? (
                   <Alert>

@@ -1,7 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 
 import { cn } from "cn";
-import { BadgeCheckIcon, RotateCwIcon } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { RoleFormat } from "@/components/role-format";
@@ -15,6 +14,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { SealCheckIcon } from "@/icons/seal-check";
 
 import type { Membership } from "./memberships-api";
 
@@ -45,7 +46,7 @@ const LoadError = ({ query }: { query: UseQueryResult }) => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <BadgeCheckIcon aria-hidden="true" />
+          <SealCheckIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{t("title")}</EmptyTitle>
         <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -60,7 +61,7 @@ const LoadError = ({ query }: { query: UseQueryResult }) => {
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

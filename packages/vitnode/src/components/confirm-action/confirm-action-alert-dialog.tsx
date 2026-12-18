@@ -1,6 +1,7 @@
-import { CircleAlertIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { WarningCircleIcon } from "@/icons/warning-circle";
 
 import {
   AlertDialog,
@@ -77,7 +78,7 @@ export const ConfirmActionAlertDialog = ({
               submitVariant === "destructive" ? "text-destructive" : undefined
             }
           >
-            {icon ?? <CircleAlertIcon />}
+            {icon ?? <WarningCircleIcon />}
           </AlertDialogMedia>
           <AlertDialogTitle>{title ?? t("title")}</AlertDialogTitle>
           <AlertDialogDescription>

@@ -1,6 +1,7 @@
 import type { Root } from 'fumadocs-core/page-tree'
 
 import { Link, useRouterState } from '@tanstack/react-router'
+import { BookOpenIcon } from '@vitnode/core/icons/book-open'
 import { MainHeader } from '@vitnode/core/tanstack/layout'
 import { cn } from 'cn'
 import { DocsLayout } from 'fumadocs-ui/layouts/spacious'
@@ -10,7 +11,6 @@ import {
   SidebarProvider,
 } from 'fumadocs-ui/layouts/spacious/slots/sidebar'
 import { RootProvider } from 'fumadocs-ui/provider/tanstack'
-import { BookOpenIcon } from 'lucide-react'
 import React from 'react'
 
 import { docsSearchSource } from './search-source'

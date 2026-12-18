@@ -1,7 +1,6 @@
 import type { Editor } from "@tiptap/react";
 
 import { cn } from "cn";
-import { CheckIcon, RefreshCwIcon, SquareIcon, Undo2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,6 +8,10 @@ import type { AiAssistScope } from "@/lib/ai/stream-client";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { ArrowUUpLeftIcon } from "@/icons/arrow-u-up-left";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
+import { CheckIcon } from "@/icons/check";
+import { SquareIcon } from "@/icons/square";
 import { sendAiFeedback } from "@/lib/ai/assist-client";
 
 import type { QuickAskRequest, useQuickAskRun } from "./quick-ask-actions";
@@ -267,11 +270,11 @@ export const QuickAskReviewBar = ({
         type="button"
         variant="ghost"
       >
-        <RefreshCwIcon aria-hidden="true" />
+        <ArrowsClockwiseIcon aria-hidden="true" />
         {t("retry")}
       </Button>
       <Button onClick={review.undo} size="sm" type="button" variant="ghost">
-        <Undo2Icon aria-hidden="true" />
+        <ArrowUUpLeftIcon aria-hidden="true" />
         {t("undo")}
       </Button>
       <Button autoFocus onClick={review.done} size="sm" type="button">

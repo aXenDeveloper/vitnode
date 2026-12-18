@@ -8,7 +8,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@vitnode/core/components/ui/popover'
-import { LinkIcon } from 'lucide-react'
+import { LinkIcon } from '@vitnode/core/icons/link'
 import React from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'

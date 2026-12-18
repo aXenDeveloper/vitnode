@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { CheckIcon, FilterXIcon, SlidersHorizontalIcon } from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
@@ -21,6 +20,9 @@ import {
 } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { CheckIcon } from "@/icons/check";
+import { FunnelXIcon } from "@/icons/funnel-x";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 
 const COLLAPSED_OPTIONS = 8;
 
@@ -252,7 +254,7 @@ export const ActivityFiltersDrawer = ({
           </DrawerTitle>
           {activeCount ? (
             <Button onClick={clearAll} size="sm" variant="ghost">
-              <FilterXIcon aria-hidden />
+              <FunnelXIcon aria-hidden />
               {t("clear_all")}
             </Button>
           ) : null}

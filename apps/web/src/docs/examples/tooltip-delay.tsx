@@ -3,16 +3,14 @@ import {
   TooltipProvider,
   TooltipWithContent,
 } from '@vitnode/core/components/ui/tooltip'
-import {
-  HeartIcon,
-  MessageSquareIcon,
-  RepeatIcon,
-  ShareIcon,
-} from 'lucide-react'
+import { ChatIcon } from '@vitnode/core/icons/chat'
+import { HeartIcon } from '@vitnode/core/icons/heart'
+import { RepeatIcon } from '@vitnode/core/icons/repeat'
+import { ShareIcon } from '@vitnode/core/icons/share'
 
 const actions = [
   { icon: HeartIcon, label: 'Like' },
-  { icon: MessageSquareIcon, label: 'Reply' },
+  { icon: ChatIcon, label: 'Reply' },
   { icon: RepeatIcon, label: 'Repost' },
   { icon: ShareIcon, label: 'Share' },
 ]

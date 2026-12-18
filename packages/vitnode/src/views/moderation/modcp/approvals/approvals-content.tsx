@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRightIcon, ClipboardCheckIcon, FolderIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -16,6 +15,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { ClipboardTextIcon } from "@/icons/clipboard-text";
+import { FolderIcon } from "@/icons/folder";
 
 import type {
   ModcpApprovalItem,
@@ -196,7 +198,7 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
         ) : null}
       </span>
 
-      <ChevronRightIcon
+      <CaretRightIcon
         aria-hidden
         className="text-muted-foreground mt-1 size-4 shrink-0"
       />
@@ -218,7 +220,7 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
         <Empty className="py-12">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ClipboardCheckIcon aria-hidden />
+              <ClipboardTextIcon aria-hidden />
             </EmptyMedia>
             <EmptyTitle>
               {t(

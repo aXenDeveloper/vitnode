@@ -1,12 +1,14 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, LinkIcon, XIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { CheckIcon } from "@/icons/check";
+import { LinkIcon } from "@/icons/link";
+import { XIcon } from "@/icons/x";
 
 import { contentDeliveryQueryOptions } from "../editorial-query";
 import { useContentEditorialTransport } from "../editorial-transport";

@@ -1,7 +1,7 @@
 ---
 title: Custom loader
 description: Load a VitNode editable page's layout in your own route loader and save it with EditablePage and createContentEditorAdapter when PageWidgets does not fit.
-icon: CodeXml
+icon: Code
 ---
 
 [`PageWidgets`](/docs/dev/widgets/editable-pages) does the loading, the permission check and the saving for you. Write them yourself when the page needs the layout in its own loader data: a route declared with `definePluginRoute`, whose loader has no query client, or a page that shows the layout's `updatedAt` ("Last rearranged…"). The newsroom plugin's `/newsroom/zones` page is built this way; the snippets below follow `plugins/newsroom/src/pages/zones-page.tsx`, trimmed.

@@ -2,17 +2,15 @@ import { cn } from "cn";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
 } from "embla-carousel-react";
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronUpIcon,
-} from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CaretLeftIcon } from "@/icons/caret-left";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { CaretUpIcon } from "@/icons/caret-up";
 
 import {
   carouselStepFromKey,
@@ -245,9 +243,9 @@ function CarouselPrevious({
       {...props}
     >
       {orientation === "horizontal" ? (
-        <ChevronLeftIcon className="rtl:rotate-180" />
+        <CaretLeftIcon className="rtl:rotate-180" />
       ) : (
-        <ChevronUpIcon />
+        <CaretUpIcon />
       )}
     </Button>
   );
@@ -284,9 +282,9 @@ function CarouselNext({
       {...props}
     >
       {orientation === "horizontal" ? (
-        <ChevronRightIcon className="rtl:rotate-180" />
+        <CaretRightIcon className="rtl:rotate-180" />
       ) : (
-        <ChevronDownIcon />
+        <CaretDownIcon />
       )}
     </Button>
   );

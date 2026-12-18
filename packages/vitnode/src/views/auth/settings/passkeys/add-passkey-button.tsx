@@ -1,9 +1,9 @@
-import { PlusIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { PlusIcon } from "@/icons/plus";
 
 import type { AddPasskey } from "./passkeys-mutations";
 

@@ -1,11 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  LanguagesIcon,
-  LogOutIcon,
-  PencilRulerIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -25,6 +19,10 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { PencilRulerIcon } from "@/icons/pencil-ruler";
+import { SignOutIcon } from "@/icons/sign-out";
+import { TranslateIcon } from "@/icons/translate";
+import { XIcon } from "@/icons/x";
 
 import type { UserHeaderUser } from "../user/user-header-model";
 import type { MobileUserMenuProps } from "./mobile-user-menu";
@@ -57,7 +55,7 @@ const LanguageSelect = ({
 
   return (
     <div className="flex min-h-11 items-center gap-3 ps-3 pe-1">
-      <LanguagesIcon
+      <TranslateIcon
         aria-hidden
         className="text-muted-foreground size-5 shrink-0"
       />
@@ -229,7 +227,7 @@ const SignOutRow = ({ onSignOut }: { onSignOut: () => void }) => {
       onClick={onSignOut}
       type="button"
     >
-      <LogOutIcon aria-hidden className="size-5" />
+      <SignOutIcon aria-hidden className="size-5" />
       {t("log_out")}
     </button>
   );

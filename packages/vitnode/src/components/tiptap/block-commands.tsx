@@ -1,23 +1,21 @@
 import type { Editor } from "@tiptap/react";
 
-import {
-  CircleCheckIcon,
-  CodeSquareIcon,
-  Heading1Icon,
-  Heading2Icon,
-  Heading3Icon,
-  InfoIcon,
-  ListChecksIcon,
-  ListIcon,
-  ListOrderedIcon,
-  MinusIcon,
-  OctagonAlertIcon,
-  PilcrowIcon,
-  QuoteIcon,
-  SmileIcon,
-  TableIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { CodeBlockIcon } from "@/icons/code-block";
+import { InfoIcon } from "@/icons/info";
+import { ListIcon } from "@/icons/list";
+import { ListChecksIcon } from "@/icons/list-checks";
+import { ListNumbersIcon } from "@/icons/list-numbers";
+import { MinusIcon } from "@/icons/minus";
+import { ParagraphIcon } from "@/icons/paragraph";
+import { QuotesIcon } from "@/icons/quotes";
+import { SmileyIcon } from "@/icons/smiley";
+import { TableIcon } from "@/icons/table";
+import { TextHOneIcon } from "@/icons/text-h-one";
+import { TextHThreeIcon } from "@/icons/text-h-three";
+import { TextHTwoIcon } from "@/icons/text-h-two";
+import { WarningIcon } from "@/icons/warning";
+import { WarningOctagonIcon } from "@/icons/warning-octagon";
 
 import { togglePanel } from "./panel";
 
@@ -55,35 +53,35 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "paragraph",
     group: "text",
-    icon: <PilcrowIcon />,
+    icon: <ParagraphIcon />,
     keywords: ["text", "normal", "paragraph"],
     run: editor => editor.chain().focus().setParagraph().run(),
   },
   {
     id: "heading_1",
     group: "text",
-    icon: <Heading1Icon />,
+    icon: <TextHOneIcon />,
     keywords: ["h1", "heading", "title"],
     run: editor => editor.chain().focus().setHeading({ level: 1 }).run(),
   },
   {
     id: "heading_2",
     group: "text",
-    icon: <Heading2Icon />,
+    icon: <TextHTwoIcon />,
     keywords: ["h2", "heading", "subtitle"],
     run: editor => editor.chain().focus().setHeading({ level: 2 }).run(),
   },
   {
     id: "heading_3",
     group: "text",
-    icon: <Heading3Icon />,
+    icon: <TextHThreeIcon />,
     keywords: ["h3", "heading"],
     run: editor => editor.chain().focus().setHeading({ level: 3 }).run(),
   },
   {
     id: "quote",
     group: "text",
-    icon: <QuoteIcon />,
+    icon: <QuotesIcon />,
     keywords: ["quote", "blockquote", "citation"],
     run: editor => editor.chain().focus().toggleBlockquote().run(),
   },
@@ -97,7 +95,7 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "ordered_list",
     group: "lists",
-    icon: <ListOrderedIcon />,
+    icon: <ListNumbersIcon />,
     keywords: ["numbered", "list", "ol", "ordered"],
     run: editor => editor.chain().focus().toggleOrderedList().run(),
   },
@@ -111,7 +109,7 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "code_block",
     group: "insert",
-    icon: <CodeSquareIcon />,
+    icon: <CodeBlockIcon />,
     keywords: ["code", "snippet", "pre"],
     run: editor => editor.chain().focus().toggleCodeBlock().run(),
   },
@@ -137,7 +135,7 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "emoji",
     group: "insert",
-    icon: <SmileIcon />,
+    icon: <SmileyIcon />,
     keywords: ["emoji", "smile", "reaction"],
     run: editor => editor.chain().focus().insertContent(":").run(),
   },
@@ -151,21 +149,21 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   {
     id: "panel_warning",
     group: "insert",
-    icon: <TriangleAlertIcon />,
+    icon: <WarningIcon />,
     keywords: ["panel", "warning", "caution", "callout"],
     run: editor => togglePanel(editor, "warning"),
   },
   {
     id: "panel_success",
     group: "insert",
-    icon: <CircleCheckIcon />,
+    icon: <CheckCircleIcon />,
     keywords: ["panel", "success", "done", "callout"],
     run: editor => togglePanel(editor, "success"),
   },
   {
     id: "panel_error",
     group: "insert",
-    icon: <OctagonAlertIcon />,
+    icon: <WarningOctagonIcon />,
     keywords: ["panel", "error", "danger", "callout"],
     run: editor => togglePanel(editor, "error"),
   },

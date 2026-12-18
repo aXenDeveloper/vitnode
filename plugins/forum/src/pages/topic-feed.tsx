@@ -20,26 +20,24 @@ import {
 } from "@vitnode/core/components/ui/tooltip";
 import { contentTarget } from "@vitnode/core/content";
 import { useWindowVirtualList } from "@vitnode/core/hooks/use-window-virtual-list";
+import { ArrowUpIcon } from "@vitnode/core/icons/arrow-up";
+import { CaretRightIcon } from "@vitnode/core/icons/caret-right";
+import { ChatIcon } from "@vitnode/core/icons/chat";
+import { ChatsIcon } from "@vitnode/core/icons/chats";
+import { ChecksIcon } from "@vitnode/core/icons/checks";
+import { EyeIcon } from "@vitnode/core/icons/eye";
+import { FlameIcon } from "@vitnode/core/icons/flame";
+import { LockIcon } from "@vitnode/core/icons/lock";
+import { NotePencilIcon } from "@vitnode/core/icons/note-pencil";
+import { PulseIcon } from "@vitnode/core/icons/pulse";
+import { PushPinIcon } from "@vitnode/core/icons/push-pin";
+import { SparkleIcon } from "@vitnode/core/icons/sparkle";
+import { TrophyIcon } from "@vitnode/core/icons/trophy";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
-import {
-  ActivityIcon,
-  ArrowUpIcon,
-  CheckCheckIcon,
-  ChevronRightIcon,
-  EyeIcon,
-  FlameIcon,
-  LockIcon,
-  MessageSquareIcon,
-  MessagesSquareIcon,
-  PenSquareIcon,
-  PinIcon,
-  SparklesIcon,
-  TrophyIcon,
-} from "lucide-react";
 import React from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "use-intl";
@@ -77,9 +75,9 @@ import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicPoints } from "./topic-points";
 
 const SORT_ICONS: Record<ForumFeedSort, typeof FlameIcon> = {
-  active: ActivityIcon,
+  active: PulseIcon,
   hot: FlameIcon,
-  new: SparklesIcon,
+  new: SparkleIcon,
   top: TrophyIcon,
   views: EyeIcon,
 };
@@ -386,7 +384,7 @@ export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
     <Tooltip>
       <ConfirmActionAlertDialog
         description={t("mark_all_read.desc")}
-        icon={<CheckCheckIcon />}
+        icon={<ChecksIcon />}
         onSubmit={async ({ onClose }) => {
           await reads.markAllRead();
           onClose();
@@ -403,7 +401,7 @@ export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
               size="sm"
               variant="ghost"
             >
-              <CheckCheckIcon aria-hidden="true" />
+              <ChecksIcon aria-hidden="true" />
               <span className="hidden sm:inline">
                 {t("mark_all_read.button")}
               </span>
@@ -560,7 +558,7 @@ const MoreLink = ({
     href={href}
   >
     {children}
-    <ChevronRightIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
+    <CaretRightIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
   </HrefLink>
 );
 
@@ -584,7 +582,7 @@ const CardReplies = ({
     return (
       <div className="bg-primary/5 flex flex-col gap-3 rounded-b-xl border-t px-4 py-3">
         <p className="text-primary flex items-center gap-2 text-sm font-semibold">
-          <MessageSquareIcon aria-hidden="true" className="size-4" />
+          <ChatIcon aria-hidden="true" className="size-4" />
           {t("new_since", { count: state.newReplies })}
         </p>
         {newest.map(reply => (
@@ -680,7 +678,7 @@ const FeedCard = ({
         <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
           {topic.pinned ? (
             <Badge variant="secondary">
-              <PinIcon aria-hidden="true" data-icon="inline-start" />
+              <PushPinIcon aria-hidden="true" data-icon="inline-start" />
               {t("pinned")}
             </Badge>
           ) : null}
@@ -752,7 +750,7 @@ const CommentCount = ({ topic }: { topic: FeedTopic }) => {
       className={buttonVariants({ size: "sm", variant: "ghost" })}
       href={`${topicHref(topic.slug)}#comments`}
     >
-      <MessageSquareIcon aria-hidden="true" />
+      <ChatIcon aria-hidden="true" />
       {t("comment_count", { count: topic.commentCount })}
     </HrefLink>
   );
@@ -913,7 +911,7 @@ export const TopicFeed = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <MessagesSquareIcon aria-hidden="true" />
+              <ChatsIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle render={<h3 />}>
               {isTopWindow ? t("feed.empty_top.title") : t("empty_forum.title")}
@@ -927,7 +925,7 @@ export const TopicFeed = ({
               className={buttonVariants({ variant: "outline" })}
               href={topicNewHref(forumId)}
             >
-              <PenSquareIcon aria-hidden="true" />
+              <NotePencilIcon aria-hidden="true" />
               {t("new_topic")}
             </HrefLink>
           </EmptyContent>

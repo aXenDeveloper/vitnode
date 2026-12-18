@@ -70,7 +70,7 @@ describe("defineAiAction", () => {
     ["a user action without authorize()", { authorize: undefined }],
     ["a blank title", { title: "  " }],
     ["a blank description", { description: "" }],
-    ["an icon that isn't a Lucide name", { icon: "Sparkles Icon" }],
+    ["an icon that isn't a Phosphor name", { icon: "Sparkles Icon" }],
   ])("refuses %s", (_label, override) => {
     expect(() =>
       defineAiAction({

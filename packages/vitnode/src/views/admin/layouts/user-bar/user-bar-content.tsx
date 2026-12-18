@@ -1,15 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { cn } from "cn";
-import {
-  BookOpenIcon,
-  BugIcon,
-  CircleHelpIcon,
-  GlobeIcon,
-  HomeIcon,
-  LogOut,
-  MegaphoneIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
@@ -33,6 +24,13 @@ import {
 } from "@/components/ui/sidebar";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserMenuIdentity } from "@/components/user-menu-identity";
+import { BookOpenIcon } from "@/icons/book-open";
+import { BugIcon } from "@/icons/bug";
+import { GlobeIcon } from "@/icons/globe";
+import { HouseIcon } from "@/icons/house";
+import { MegaphoneIcon } from "@/icons/megaphone";
+import { QuestionIcon } from "@/icons/question";
+import { SignOutIcon } from "@/icons/sign-out";
 import {
   VITNODE_DOCS_URL,
   VITNODE_ISSUES_URL,
@@ -117,7 +115,7 @@ export const UserBarAdminContent = ({
         <MegaphoneIcon aria-hidden className="size-4" />
       </UtilityLink>
       <UtilityLink href={VITNODE_ISSUES_URL} title={t("report_issue")}>
-        <CircleHelpIcon aria-hidden className="size-4" />
+        <QuestionIcon aria-hidden className="size-4" />
       </UtilityLink>
       {canViewDebug && (
         <SidebarMenuItem>
@@ -164,13 +162,13 @@ export const UserBarAdminContent = ({
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem render={<Link target="_blank" to="/" />}>
-                <HomeIcon />
+                <HouseIcon aria-hidden />
                 {t("home_page")}
                 <NewTabIndicator />
               </DropdownMenuItem>
               {canViewDebug && (
                 <DropdownMenuItem render={<Link to="/admin/core/debug" />}>
-                  <BugIcon />
+                  <BugIcon aria-hidden />
                   {t("debug")}
                   {debugStatus}
                 </DropdownMenuItem>
@@ -187,7 +185,7 @@ export const UserBarAdminContent = ({
                   />
                 }
               >
-                <GlobeIcon />
+                <GlobeIcon aria-hidden />
                 {t("website")}
                 <NewTabIndicator />
               </DropdownMenuItem>
@@ -199,7 +197,7 @@ export const UserBarAdminContent = ({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onSignOut} variant="destructive">
-              <LogOut />
+              <SignOutIcon aria-hidden />
               {t("log_out")}
             </DropdownMenuItem>
           </DropdownMenuContent>

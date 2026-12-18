@@ -6,7 +6,10 @@ import {
   MarkerIcon,
 } from '@vitnode/core/components/ui/marker'
 import { Spinner } from '@vitnode/core/components/ui/spinner'
-import { FileText, GitBranch, RotateCcw, Search } from 'lucide-react'
+import { ArrowCounterClockwiseIcon as RotateCcw } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { FileTextIcon as FileText } from '@vitnode/core/icons/file-text'
+import { GitBranchIcon as GitBranch } from '@vitnode/core/icons/git-branch'
+import { MagnifyingGlassIcon as Search } from '@vitnode/core/icons/magnifying-glass'
 import { toast } from 'sonner'
 
 export default function MarkerExample() {

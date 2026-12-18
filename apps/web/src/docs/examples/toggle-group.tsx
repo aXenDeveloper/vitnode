@@ -2,7 +2,9 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@vitnode/core/components/ui/toggle-group'
-import { BoldIcon, ItalicIcon, UnderlineIcon } from 'lucide-react'
+import { TextBIcon } from '@vitnode/core/icons/text-b'
+import { TextItalicIcon } from '@vitnode/core/icons/text-italic'
+import { TextUnderlineIcon } from '@vitnode/core/icons/text-underline'
 
 export default function ToggleGroupDemo() {
   return (
@@ -13,13 +15,13 @@ export default function ToggleGroupDemo() {
       variant="outline"
     >
       <ToggleGroupItem aria-label="Bold" value="bold">
-        <BoldIcon />
+        <TextBIcon />
       </ToggleGroupItem>
       <ToggleGroupItem aria-label="Italic" value="italic">
-        <ItalicIcon />
+        <TextItalicIcon />
       </ToggleGroupItem>
       <ToggleGroupItem aria-label="Underline" value="underline">
-        <UnderlineIcon />
+        <TextUnderlineIcon />
       </ToggleGroupItem>
     </ToggleGroup>
   )

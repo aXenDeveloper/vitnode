@@ -1,4 +1,3 @@
-import { BellIcon, MailIcon, MailXIcon, Volume2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -6,6 +5,10 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { BellIcon } from "@/icons/bell";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
+import { SpeakerHighIcon } from "@/icons/speaker-high";
 import {
   SettingsGroup,
   SettingsRow,
@@ -38,7 +41,7 @@ const SoundRow = () => {
   return (
     <SettingsRow
       description={t("desc")}
-      icon={Volume2Icon}
+      icon={SpeakerHighIcon}
       label={t("title")}
       labelFor={switchId}
     >
@@ -103,7 +106,7 @@ export const NotificationChannelsGroup = ({
               </>
             )
           }
-          icon={MailIcon}
+          icon={EnvelopeIcon}
           label={t("channels.email.title")}
           labelFor={emailState === "unavailable" ? undefined : emailSwitchId}
         >
@@ -130,7 +133,7 @@ export const NotificationChannelsGroup = ({
       <ConfirmActionAlertDialog
         description={t("channels.email.stop_desc")}
         finalFocus={emailSwitchRef}
-        icon={<MailXIcon />}
+        icon={<EnvelopeSimpleIcon />}
         onOpenChange={setConfirmOpen}
         onSubmit={({ onClose }) => {
           onClose();

@@ -1,7 +1,7 @@
 ---
 title: Cache
 description: Choose where to cache in VitNode - TanStack Query in the app, Redis inside your Hono API routes, or the HTML of public server-rendered pages.
-icon: Zap
+icon: Lightning
 ---
 
 VitNode caches in three places. The app keeps API responses in TanStack Query, so a page never asks for something it already has. The API keeps expensive results in typed cache entries, stored in Redis through `c.get("cache")`, so a slow query runs once for everyone. The page cache stores the rendered HTML of public pages, so an article renders once for all its visitors. All three are opt-in: nothing is cached until your code asks for it.

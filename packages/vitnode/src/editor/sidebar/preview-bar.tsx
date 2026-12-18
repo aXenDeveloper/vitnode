@@ -1,10 +1,11 @@
 import type { ReactElement } from "react";
 
 import { cn } from "cn";
-import { LogOutIcon, PencilIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { PencilIcon } from "@/icons/pencil";
+import { SignOutIcon } from "@/icons/sign-out";
 
 import { useVisualEditor } from "../context";
 
@@ -41,7 +42,7 @@ export const EditorPreviewBar = ({
         </Button>
 
         <Button onClick={exit} size="sm">
-          <LogOutIcon />
+          <SignOutIcon />
           {t("finish")}
         </Button>
       </nav>

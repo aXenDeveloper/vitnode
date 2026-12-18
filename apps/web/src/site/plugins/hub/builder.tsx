@@ -3,8 +3,13 @@ import {
   ActionSwapText,
 } from '@vitnode/core/components/ui/action-swap'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { ArrowUpRightIcon } from '@vitnode/core/icons/arrow-up-right'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { CopyIcon } from '@vitnode/core/icons/copy'
+import { PencilIcon } from '@vitnode/core/icons/pencil'
+import { RobotIcon } from '@vitnode/core/icons/robot'
+import { TerminalIcon } from '@vitnode/core/icons/terminal'
 import { cn } from 'cn'
-import { ArrowUpRight, Bot, Check, Copy, Pencil, Terminal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -35,7 +40,7 @@ const Prompt = ({ initialText }: { initialText: string }) => {
     <div className="grid gap-4">
       <label className="ps-prompt">
         <span className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
-          <Pencil aria-hidden className="size-4" />
+          <PencilIcon aria-hidden className="size-4" />
           {t('edit_prompt')}
         </span>
         <textarea
@@ -56,7 +61,11 @@ const Prompt = ({ initialText }: { initialText: string }) => {
           type="button"
         >
           <ActionSwapIcon value={result}>
-            {result === 'copied' ? <Check aria-hidden /> : <Copy aria-hidden />}
+            {result === 'copied' ? (
+              <CheckIcon aria-hidden />
+            ) : (
+              <CopyIcon aria-hidden />
+            )}
           </ActionSwapIcon>
           <span aria-live="polite">
             <ActionSwapText value={result}>
@@ -65,7 +74,7 @@ const Prompt = ({ initialText }: { initialText: string }) => {
           </span>
         </button>
         <a className="ps-link" href="/llms-full.txt">
-          {t('agent_docs')} <ArrowUpRight aria-hidden />
+          {t('agent_docs')} <ArrowUpRightIcon aria-hidden />
         </a>
       </div>
       {result === 'error' && <p role="alert">{t('copy_manually')}</p>}
@@ -102,7 +111,7 @@ const Generator = ({ initialName }: { initialName: string }) => {
         {t('generator_note')}
       </p>
       <a className="ps-link" href="/docs/guides/first-plugin">
-        {t('first_plugin')} <ArrowUpRight aria-hidden />
+        {t('first_plugin')} <ArrowUpRightIcon aria-hidden />
       </a>
     </div>
   )
@@ -144,7 +153,7 @@ export const HubBuilder = () => {
                 onClick={() => toggle(false)}
                 type="button"
               >
-                <Bot aria-hidden />
+                <RobotIcon aria-hidden />
                 {t('ai_prompt')}
               </button>
               <button
@@ -152,7 +161,7 @@ export const HubBuilder = () => {
                 onClick={() => toggle(true)}
                 type="button"
               >
-                <Terminal aria-hidden />
+                <TerminalIcon aria-hidden />
                 {t('generator')}
               </button>
             </div>

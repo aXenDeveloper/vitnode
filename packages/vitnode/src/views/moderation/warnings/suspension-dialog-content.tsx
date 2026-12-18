@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { LockIcon, LogOutIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -20,6 +19,8 @@ import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { LockIcon } from "@/icons/lock";
+import { SignOutIcon } from "@/icons/sign-out";
 import { useSignOutAction } from "@/tanstack/auth/actions";
 import { invalidateSession } from "@/tanstack/auth/session-query";
 
@@ -169,7 +170,7 @@ const DevSignOut = () => {
       }}
       variant="outline"
     >
-      <LogOutIcon aria-hidden="true" />
+      <SignOutIcon aria-hidden="true" />
       {t("sign_out")}
     </Button>
   );

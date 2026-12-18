@@ -1,17 +1,15 @@
 import { cn } from "cn";
-import {
-  ClockIcon,
-  DatabaseIcon,
-  LayersIcon,
-  ShieldCheckIcon,
-  ShieldXIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { DataTableSkeleton } from "@/components/table/data-table-content";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ClockIcon } from "@/icons/clock";
+import { DatabaseIcon } from "@/icons/database";
+import { ShieldCheckIcon } from "@/icons/shield-check";
+import { ShieldSlashIcon } from "@/icons/shield-slash";
+import { StackIcon } from "@/icons/stack";
 
 import type { SearchIndexActions } from "./search-index-mutations";
 import type { SearchIndexStatus } from "./search-index-query";
@@ -82,7 +80,7 @@ export const SearchIndexContent = ({
               ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
               : "bg-destructive/10 text-destructive"
           }
-          icon={data.healthy ? <ShieldCheckIcon /> : <ShieldXIcon />}
+          icon={data.healthy ? <ShieldCheckIcon /> : <ShieldSlashIcon />}
           label={t("admin.stats.status")}
           sublabel={t(
             data.healthy
@@ -102,7 +100,7 @@ export const SearchIndexContent = ({
 
         <StatCard
           accent="bg-muted text-muted-foreground"
-          icon={<LayersIcon />}
+          icon={<StackIcon />}
           label={t("admin.stats.indexed")}
           sublabel={t("admin.stats.indexedDesc", {
             count: data.collections.length,

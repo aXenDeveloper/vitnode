@@ -7,7 +7,6 @@ import {
   legalDraftIssues,
   pickLegalTranslation,
 } from "@vitnode/api/lib/legal";
-import { EyeIcon, MegaphoneIcon, RefreshCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -33,6 +32,9 @@ import {
 } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
+import { EyeIcon } from "@/icons/eye";
+import { MegaphoneIcon } from "@/icons/megaphone";
 import { useAdminPermission } from "@/tanstack/admin/permissions";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
 import { languageName } from "@/views/legal/format";
@@ -130,7 +132,7 @@ const EmailPreview = ({
           size="sm"
           variant="outline"
         >
-          <RefreshCwIcon aria-hidden="true" />
+          <ArrowsClockwiseIcon aria-hidden="true" />
           {t("email_retry")}
         </Button>
       </div>

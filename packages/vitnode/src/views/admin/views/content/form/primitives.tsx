@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { contentPublicationTransition } from "@vitnode/api/content/publication";
 import { cn } from "cn";
-import { EyeOffIcon, SaveIcon, SendIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -9,6 +8,9 @@ import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-ac
 import { AutoFormSubmitButton } from "@/components/form/auto-form";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
+import { PaperPlaneTiltIcon } from "@/icons/paper-plane-tilt";
 
 import { useContentForm } from "./context";
 import { ContentFormPublication } from "./publication-status";
@@ -38,14 +40,14 @@ const ContentFormCreateButtons = ({
         intent="draft"
         variant={canPublish ? "outline" : "default"}
       >
-        <SaveIcon />
+        <FloppyDiskIcon />
         <span className={compact && canPublish ? "max-sm:sr-only" : undefined}>
           {tContent("create.save_draft")}
         </span>
       </AutoFormSubmitButton>
       {canPublish ? (
         <AutoFormSubmitButton intent="publish">
-          <SendIcon />
+          <PaperPlaneTiltIcon />
           {tContent("create.publish")}
         </AutoFormSubmitButton>
       ) : null}
@@ -98,7 +100,7 @@ export const ContentFormSubmit = ({
         <ContentFormPublicationToggle />
       ) : null}
       <AutoFormSubmitButton>
-        <SaveIcon />
+        <FloppyDiskIcon />
         {label ?? tContent(mode === "create" ? "create.submit" : "edit.submit")}
       </AutoFormSubmitButton>
     </>
@@ -115,7 +117,7 @@ const ContentFormPublicationToggle = () => {
 
   const { action, destructive: published } =
     contentPublicationTransition(status);
-  const Icon = published ? EyeOffIcon : SendIcon;
+  const Icon = published ? EyeSlashIcon : PaperPlaneTiltIcon;
   const description = tContent.rich(`${action}.desc`, {
     title: () => (
       <span className="text-foreground font-bold">{title ?? singular}</span>

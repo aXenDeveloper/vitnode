@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +11,7 @@ import {
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { PendingDialog } from "@/components/ui/pending-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 
 import type { HeaderSearchDialog } from "./header-search-dialog";
 
@@ -30,7 +30,7 @@ const HeaderSearchSkeleton = () => {
       className="bg-muted ring-border rounded-xl p-1 shadow-2xl ring-1"
     >
       <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 ring-1 sm:h-16 sm:px-5">
-        <SearchIcon
+        <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"
         />
@@ -151,7 +151,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         size="icon"
         variant="ghost"
       >
-        <SearchIcon />
+        <MagnifyingGlassIcon />
       </Button>
 
       <InputGroup
@@ -175,7 +175,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
           {t("search_placeholder")}
         </button>
         <InputGroupAddon>
-          <SearchIcon />
+          <MagnifyingGlassIcon />
         </InputGroupAddon>
 
         {isApple !== undefined && (

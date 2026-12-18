@@ -14,7 +14,8 @@ import {
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { BotIcon, SparklesIcon } from 'lucide-react'
+import { RobotIcon } from '@vitnode/core/icons/robot'
+import { SparkleIcon } from '@vitnode/core/icons/sparkle'
 
 export default function FrameExample() {
   return (
@@ -25,7 +26,7 @@ export default function FrameExample() {
       <FramePanel>
         <Item>
           <ItemMedia aria-hidden variant="tile">
-            <BotIcon />
+            <RobotIcon />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>
@@ -41,7 +42,7 @@ export default function FrameExample() {
         </Item>
         <Item>
           <ItemMedia aria-hidden variant="tile">
-            <SparklesIcon />
+            <SparkleIcon />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>

@@ -8,18 +8,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@vitnode/core/components/ui/dropdown-menu";
+import { DotsThreeIcon } from "@vitnode/core/icons/dots-three";
+import { FlagIcon } from "@vitnode/core/icons/flag";
+import { FolderOpenIcon } from "@vitnode/core/icons/folder-open";
+import { LockIcon } from "@vitnode/core/icons/lock";
+import { LockOpenIcon } from "@vitnode/core/icons/lock-open";
+import { PencilIcon } from "@vitnode/core/icons/pencil";
+import { PushPinIcon } from "@vitnode/core/icons/push-pin";
+import { PushPinSlashIcon } from "@vitnode/core/icons/push-pin-slash";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportDialog } from "@vitnode/core/tanstack/moderation";
-import {
-  EllipsisIcon,
-  FlagIcon,
-  FolderInputIcon,
-  LockIcon,
-  LockOpenIcon,
-  PencilIcon,
-  PinIcon,
-  PinOffIcon,
-} from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -93,7 +91,7 @@ const Menu = ({
             />
           }
         >
-          <EllipsisIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
           {canPin ? (
@@ -103,9 +101,9 @@ const Menu = ({
               }}
             >
               {pinned ? (
-                <PinOffIcon aria-hidden="true" />
+                <PushPinSlashIcon aria-hidden="true" />
               ) : (
-                <PinIcon aria-hidden="true" />
+                <PushPinIcon aria-hidden="true" />
               )}
               {pinned ? t("pin.unpin") : t("pin.pin")}
             </DropdownMenuItem>
@@ -130,7 +128,7 @@ const Menu = ({
                 setMoveOpen(true);
               }}
             >
-              <FolderInputIcon aria-hidden="true" />
+              <FolderOpenIcon aria-hidden="true" />
               {t("move")}
             </DropdownMenuItem>
           ) : null}

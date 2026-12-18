@@ -1,10 +1,11 @@
-import { HomeIcon, MailCheckIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { EnvelopeSimpleOpenIcon } from "@/icons/envelope-simple-open";
+import { HouseIcon } from "@/icons/house";
 import { staggeredEnter } from "@/lib/motion";
 
 import { DeletionCountdown } from "../../deletion-countdown";
@@ -52,11 +53,16 @@ export const DeletionScheduledDialog = ({
               size="sm"
               variant="link"
             >
-              <HomeIcon aria-hidden />
+              <HouseIcon aria-hidden />
               {t("done_action")}
             </Button>
           }
-          icon={<MailCheckIcon aria-hidden className="text-success size-10" />}
+          icon={
+            <EnvelopeSimpleOpenIcon
+              aria-hidden
+              className="text-success size-10"
+            />
+          }
           title={t("success")}
         >
           {scheduledAt && daysLeft > 0 ? (

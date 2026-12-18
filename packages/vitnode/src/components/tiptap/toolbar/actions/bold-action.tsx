@@ -1,9 +1,9 @@
 import { useEditorState } from "@tiptap/react";
-import { BoldIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Toggle } from "@/components/ui/toggle";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { TextBIcon } from "@/icons/text-b";
 
 import { useToolbarEditor } from "../use-toolbar-editor";
 import { TooltipShortcut } from "./utils/tooltip-shortcut";
@@ -36,7 +36,7 @@ export const BoldAction = () => {
           pressed={isBold}
           size="sm"
         >
-          <BoldIcon />
+          <TextBIcon />
         </Toggle>
       </div>
     </TooltipWithContent>

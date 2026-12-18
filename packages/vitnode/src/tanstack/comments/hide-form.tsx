@@ -1,6 +1,5 @@
 import { CONTENT_HIDDEN_REASON_MAX_LENGTH } from "@vitnode/api/content/const";
 import { cn } from "cn";
-import { EyeOffIcon, ShieldIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -12,6 +11,8 @@ import {
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { Button } from "@/components/ui/button";
 import { PopoverDescription } from "@/components/ui/popover";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { ShieldIcon } from "@/icons/shield";
 
 export interface ContentCommentHideFormProps {
   /** Who still sees the comment once hidden, shown under the reason. */
@@ -116,7 +117,7 @@ const ContentCommentHideForm = ({
           {t("form.cancel")}
         </Button>
         <AutoFormSubmitButton>
-          <EyeOffIcon aria-hidden="true" />
+          <EyeSlashIcon aria-hidden="true" />
           {t("visibility.hide.action")}
         </AutoFormSubmitButton>
       </div>

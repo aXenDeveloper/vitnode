@@ -4,7 +4,6 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRightIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +11,7 @@ import type { UpdatePersonalInformation } from "@/views/auth/settings/overview/p
 import type { UpdateTimeZone } from "@/views/auth/settings/overview/time-zone-update";
 
 import { Button } from "@/components/ui/button";
+import { ArrowUpRightIcon } from "@/icons/arrow-up-right";
 import {
   AiPointsBreakdown,
   AiUnlimitedPointsSummary,

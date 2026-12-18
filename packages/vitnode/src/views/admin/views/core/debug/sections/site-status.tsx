@@ -6,12 +6,6 @@ import {
   isRichTextEmpty,
 } from "@vitnode/api/content/rich-text/document";
 import { cn } from "cn";
-import {
-  CircleCheckIcon,
-  PowerIcon,
-  PowerOffIcon,
-  SaveIcon,
-} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -36,6 +30,10 @@ import {
   FrameTitle,
 } from "@/components/ui/frame";
 import { ValueSwap } from "@/components/ui/value-swap";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
+import { ToggleLeftIcon } from "@/icons/toggle-left";
+import { ToggleRightIcon } from "@/icons/toggle-right";
 import { getVitNodeConfig } from "@/vitnode.config";
 
 const SITE_STATUS_ANCHOR = "site-status";
@@ -110,8 +108,8 @@ const StatusIcon = ({ offline }: { offline: boolean }) => {
         offline ? "bg-warn/10 text-warn" : "bg-success/10 text-success",
       )}
     >
-      <CircleCheckIcon className={cn(icon, offline ? hidden : shown)} />
-      <PowerOffIcon className={cn(icon, offline ? shown : hidden)} />
+      <CheckCircleIcon className={cn(icon, offline ? hidden : shown)} />
+      <ToggleLeftIcon className={cn(icon, offline ? shown : hidden)} />
     </span>
   );
 };
@@ -162,9 +160,9 @@ const SubmitButton = ({ data }: { data: AdminSiteStatus }) => {
   let action: "save" | "turn_off" | "turn_on" = "save";
   if (switching) action = offline ? "turn_off" : "turn_on";
   const Icon = {
-    save: SaveIcon,
-    turn_off: PowerOffIcon,
-    turn_on: PowerIcon,
+    save: FloppyDiskIcon,
+    turn_off: ToggleLeftIcon,
+    turn_on: ToggleRightIcon,
   }[action];
 
   return (

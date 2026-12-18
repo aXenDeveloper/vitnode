@@ -15,6 +15,9 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@vitnode/core/components/ui/native-select";
+import { FunnelXIcon } from "@vitnode/core/icons/funnel-x";
+import { MagnifyingGlassMinusIcon } from "@vitnode/core/icons/magnifying-glass-minus";
+import { NewspaperIcon } from "@vitnode/core/icons/newspaper";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import {
   contentListPageHead,
@@ -27,7 +30,6 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { FilterXIcon, NewspaperIcon, SearchXIcon } from "lucide-react";
 import { useTransition } from "react";
 import { useTranslations } from "use-intl";
 
@@ -184,7 +186,7 @@ const ArticlesPage = ({
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <SearchXIcon aria-hidden="true" />
+                <MagnifyingGlassMinusIcon aria-hidden="true" />
               </EmptyMedia>
               <EmptyTitle render={props => <h2 {...props} />}>
                 {t("no_results.title")}
@@ -196,7 +198,7 @@ const ArticlesPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href="/news"
               >
-                <FilterXIcon aria-hidden="true" />
+                <FunnelXIcon aria-hidden="true" />
                 {t("no_results.clear")}
               </HrefLink>
             </EmptyContent>

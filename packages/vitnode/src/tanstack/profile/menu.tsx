@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { MoreHorizontalIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -19,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DotsThreeIcon } from "@/icons/dots-three";
 import { navigationMessageNamespace } from "@/lib/navigation";
 import {
   isProfileMenuDialogItem,
@@ -135,7 +135,7 @@ export const ProfileMenu = ({
             />
           }
         >
-          <MoreHorizontalIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {items.map(({ item, key }) => {

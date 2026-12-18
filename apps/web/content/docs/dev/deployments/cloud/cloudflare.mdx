@@ -295,7 +295,7 @@ With `npx wrangler dev` running, `http://localhost:8787/api/health/ready` answer
 | Visitors get Error 1102, "Worker exceeded resource limits", on some requests                            | The Worker is out of memory. [Stay under the memory limit](#stay-under-the-memory-limit).                                                                                            |
 | Pages answer `503` and the logs show "Worker exceeded CPU time limit" after about 10 ms of CPU          | The account is on Workers Free, which allows 10 ms of CPU per request. Upgrade to Workers Paid (30 s by default).                                                                    |
 | Deploy fails because the script is too large                                                            | Minify the build, see [Stay under the memory limit](#stay-under-the-memory-limit).                                                                                                   |
-| Deploy fails with `multipart: message too large` (code `10021`)                                         | The Worker has more than 4,999 modules, the most Cloudflare accepts in one upload. Update VitNode, which groups the Lucide icons into one module, or split less code with dynamic imports. |
+| Deploy fails with `multipart: message too large` (code `10021`)                                         | The Worker has more than 4,999 modules, the most Cloudflare accepts in one upload. Update VitNode, which loads Phosphor icons in groups, or split less code with dynamic imports. |
 
 ## Related
 

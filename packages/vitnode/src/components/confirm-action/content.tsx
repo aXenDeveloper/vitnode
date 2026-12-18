@@ -1,6 +1,7 @@
-import { CheckIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { CheckIcon } from "@/icons/check";
 
 import {
   AlertDialogCancel,

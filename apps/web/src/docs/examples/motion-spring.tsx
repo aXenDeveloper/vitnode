@@ -1,7 +1,7 @@
 import { MotionFeatures } from '@vitnode/core/components/motion-features'
 import { Button } from '@vitnode/core/components/ui/button'
+import { ArrowsLeftRightIcon } from '@vitnode/core/icons/arrows-left-right'
 import { cn } from 'cn'
-import { ArrowLeftRightIcon } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import React from 'react'
@@ -52,7 +52,7 @@ export default function MotionSpring() {
           size="sm"
           variant="outline"
         >
-          <ArrowLeftRightIcon />
+          <ArrowsLeftRightIcon />
           Flip
         </Button>
       </div>

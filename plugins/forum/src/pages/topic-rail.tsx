@@ -6,16 +6,14 @@ import { Button } from "@vitnode/core/components/ui/button";
 import { ContainerIcon } from "@vitnode/core/components/ui/container-icon";
 import { UserPreview } from "@vitnode/core/components/user-preview";
 import { contentTarget } from "@vitnode/core/content";
+import { ArrowRightIcon } from "@vitnode/core/icons/arrow-right";
+import { ChatIcon } from "@vitnode/core/icons/chat";
+import { ChatsIcon } from "@vitnode/core/icons/chats";
+import { RowsIcon } from "@vitnode/core/icons/rows";
+import { ShareNetworkIcon } from "@vitnode/core/icons/share-network";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
-import {
-  ArrowRightIcon,
-  MessageSquareIcon,
-  MessagesSquareIcon,
-  PanelBottomOpenIcon,
-  Share2Icon,
-} from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -143,7 +141,7 @@ const TopicShareButton = ({
   return (
     <SharePopover align="end" title={topicTitle} url={topicHref(topicSlug)}>
       <Button className={className} size="sm" variant={variant}>
-        <Share2Icon aria-hidden="true" />
+        <ShareNetworkIcon aria-hidden="true" />
         {t("title")}
       </Button>
     </SharePopover>
@@ -271,7 +269,7 @@ export const ForumCard = ({
         >
           <ContainerIcon
             className="size-7 rounded-md text-2xl"
-            fallback={<MessagesSquareIcon className="size-6" />}
+            fallback={<ChatsIcon className="size-6" />}
             value={forumMetadata.icon}
           />
         </span>
@@ -477,7 +475,7 @@ export const TopicDetails = ({
           href="#comments"
           onClick={props.onCommentsClick}
         >
-          <MessageSquareIcon aria-hidden="true" className="size-4" />
+          <ChatIcon aria-hidden="true" className="size-4" />
           {t("replies", { count: props.commentCount })}
         </a>
         <span className="ms-auto flex gap-1">
@@ -499,7 +497,7 @@ export const TopicDetails = ({
             size="sm"
             variant="ghost"
           >
-            <PanelBottomOpenIcon aria-hidden="true" />
+            <RowsIcon aria-hidden="true" />
             {t("rail.details")}
           </Button>
           {open !== null && (

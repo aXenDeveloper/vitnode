@@ -1,5 +1,4 @@
 import { manifest } from "@vitnode/api/manifest";
-import { LoaderCircleIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -14,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { SpinnerGapIcon } from "@/icons/spinner-gap";
 import { fetcherClient } from "@/lib/fetcher-client";
 
 import type { TestAIModel } from "./test-ai";
@@ -148,7 +148,7 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
         <div className="bg-muted max-h-80 min-h-24 overflow-y-auto rounded-md p-4 text-sm whitespace-pre-wrap">
           {text}
           {status === "streaming" ? (
-            <LoaderCircleIcon className="ms-1 inline size-4 animate-spin align-text-bottom" />
+            <SpinnerGapIcon className="ms-1 inline size-4 animate-spin align-text-bottom" />
           ) : null}
         </div>
         {status === "streaming" ? (

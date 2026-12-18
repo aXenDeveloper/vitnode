@@ -3,7 +3,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from '@vitnode/core/components/ui/resizable'
-import { PanelLeft } from 'lucide-react'
+import { SidebarSimpleIcon as PanelLeft } from '@vitnode/core/icons/sidebar-simple'
 
 export default function ResizableCollapsibleDemo() {
   return (

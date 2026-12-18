@@ -11,6 +11,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
@@ -18,7 +19,6 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { FolderTreeIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -108,7 +108,7 @@ const LetterNewPage = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <FolderTreeIcon aria-hidden="true" />
+              <TreeStructureIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("new.no_desks.title")}</EmptyTitle>
             <EmptyDescription>{t("new.no_desks.desc")}</EmptyDescription>

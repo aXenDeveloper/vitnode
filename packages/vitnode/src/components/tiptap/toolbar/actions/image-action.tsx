@@ -1,4 +1,3 @@
-import { ImageIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -10,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { ImageIcon } from "@/icons/image";
 
 const ImageDialogContent = React.lazy(async () =>
   import("./image/image-dialog-content").then(module => ({

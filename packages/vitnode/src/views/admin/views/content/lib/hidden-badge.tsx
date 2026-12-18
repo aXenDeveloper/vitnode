@@ -1,8 +1,8 @@
 import { isContentHidden } from "@vitnode/api/content/visibility";
-import { EyeOffIcon } from "lucide-react";
 
 import { HiddenIcon } from "@/components/hidden-icon";
 import { Badge } from "@/components/ui/badge";
+import { EyeSlashIcon } from "@/icons/eye-slash";
 
 export const ContentHiddenBadge = ({
   label,
@@ -15,7 +15,7 @@ export const ContentHiddenBadge = ({
 
   return (
     <Badge variant="warning">
-      <EyeOffIcon aria-hidden />
+      <EyeSlashIcon aria-hidden />
       {label}
     </Badge>
   );

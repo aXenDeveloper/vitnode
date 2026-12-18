@@ -39,7 +39,6 @@
     "@types/react": "^19.1.x",
     "@types/react-dom": "^19.1.x",
     "hono": "^5.x",
-    "lucide-react": "^1.x",
     "nitro": "^3.0.261211-rc",
     "react": "^19.2.x",
     "react-dom": "^19.2.x",
@@ -51,6 +50,7 @@
     "zod": "^4.x.x"
   },
   "devDependencies": {
+    "@phosphor-icons/core": "2.1.1",
     "@hono/zod-openapi": "^1.6.4",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.8",
@@ -70,7 +70,6 @@
     "drizzle-orm": "1.0.0-rc.6",
     "happy-dom": "^21.0.4",
     "hono": "^5.0.3",
-    "lucide-react": "^1.94.0",
     "nitro": "3.0.261211-rc",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
@@ -217,7 +216,7 @@
     "./styles/view-transitions.css": "./src/view-transitions.css"
   },
   "scripts": {
-    "build:plugins": "vitnode build",
+    "build:plugins": "node scripts/icons.ts && vitnode build",
     "dev": "vitnode dev",
     "test": "vitest run --project unit --project isolated --project dom",
     "test:unit": "vitest run --project unit --project isolated --project dom",

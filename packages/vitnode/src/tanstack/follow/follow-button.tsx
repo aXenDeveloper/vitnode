@@ -4,26 +4,11 @@ import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  BellIcon,
-  BellOffIcon,
-  BellPlusIcon,
-  CalendarDaysIcon,
-  CalendarRangeIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  EyeOffIcon,
-  type LucideIcon,
-  MailXIcon,
-  PlusIcon,
-  RotateCwIcon,
-  Settings2Icon,
-  UsersIcon,
-  ZapIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -41,6 +26,20 @@ import { Separator } from "@/components/ui/separator";
 import { formatShortNumber } from "@/components/ui/short-number";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { BellIcon } from "@/icons/bell";
+import { BellSimpleIcon } from "@/icons/bell-simple";
+import { BellSlashIcon } from "@/icons/bell-slash";
+import { CalendarBlankIcon } from "@/icons/calendar-blank";
+import { CalendarDotsIcon } from "@/icons/calendar-dots";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CheckIcon } from "@/icons/check";
+import { EnvelopeSimpleIcon } from "@/icons/envelope-simple";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { LightningIcon } from "@/icons/lightning";
+import { PlusIcon } from "@/icons/plus";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
+import { UsersIcon } from "@/icons/users";
 import { NOTIFICATION_SETTINGS_HREF } from "@/views/notifications/notifications-query";
 
 import type {
@@ -75,12 +74,12 @@ export const CONTENT_FOLLOW_NAMESPACES = [
 const DEFAULT_MESSAGES: FollowMessages = "core.follow";
 
 const EMAIL_OPTIONS = [
-  { icon: MailXIcon, mode: "none" },
-  { icon: ZapIcon, mode: "immediate" },
-  { icon: CalendarDaysIcon, mode: "daily" },
-  { icon: CalendarRangeIcon, mode: "weekly" },
+  { icon: EnvelopeSimpleIcon, mode: "none" },
+  { icon: LightningIcon, mode: "immediate" },
+  { icon: CalendarDotsIcon, mode: "daily" },
+  { icon: CalendarBlankIcon, mode: "weekly" },
 ] as const satisfies readonly {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   mode: NotificationEmailMode;
 }[];
 
@@ -387,7 +386,7 @@ const FollowPanel = ({
           className="text-muted-foreground mx-4 mb-2 flex items-center gap-2 text-sm leading-relaxed"
           role="status"
         >
-          <BellOffIcon aria-hidden="true" className="size-4 shrink-0" />
+          <BellSlashIcon aria-hidden="true" className="size-4 shrink-0" />
           {t("panel.silent")}
         </p>
       )}
@@ -403,7 +402,7 @@ const FollowPanel = ({
           id={`${id}-anonymous`}
           onCheckedChange={setAnonymous}
         />
-        <EyeOffIcon
+        <EyeSlashIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
         />
@@ -420,7 +419,7 @@ const FollowPanel = ({
           {state.following ? (
             <CheckIcon aria-hidden="true" />
           ) : (
-            <BellPlusIcon aria-hidden="true" />
+            <BellSimpleIcon aria-hidden="true" />
           )}
           {state.following ? t("panel.save") : t("follow")}
         </Button>
@@ -429,7 +428,7 @@ const FollowPanel = ({
           onClick={onSaved}
           to={NOTIFICATION_SETTINGS_HREF}
         >
-          <Settings2Icon aria-hidden="true" className="size-4" />
+          <SlidersHorizontalIcon aria-hidden="true" className="size-4" />
           {t("panel.settings")}
         </Link>
       </div>
@@ -469,7 +468,7 @@ const FollowLoadError = ({
       size="icon"
       variant="outline"
     >
-      <RotateCwIcon aria-hidden="true" />
+      <ArrowClockwiseIcon aria-hidden="true" />
       {alert}
     </Button>
   ) : (
@@ -480,7 +479,7 @@ const FollowLoadError = ({
       size={size}
       variant="outline"
     >
-      <RotateCwIcon aria-hidden="true" />
+      <ArrowClockwiseIcon aria-hidden="true" />
       {t("retry")}
       {alert}
     </Button>
@@ -631,7 +630,7 @@ const SignedInFollowButton = ({
               />
             }
           >
-            <ChevronDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" />
           </PopoverTrigger>
           <PopoverContent
             align="end"

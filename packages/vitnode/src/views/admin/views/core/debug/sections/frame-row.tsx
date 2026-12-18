@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { CaretRightIcon } from "@/icons/caret-right";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { HrefLink } from "@/tanstack/link";
 
@@ -88,7 +88,7 @@ export const IssueRow = ({ issue }: { issue: DebugCheck }) => {
           </span>
         ) : null}
       </span>
-      <ChevronRightIcon
+      <CaretRightIcon
         aria-hidden
         className="text-muted-foreground size-4 shrink-0"
       />

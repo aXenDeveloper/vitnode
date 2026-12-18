@@ -45,7 +45,6 @@
     "fumadocs-mdx": "^16.1.4",
     "fumadocs-ui": "17.0.1",
     "hono": "^5.0.3",
-    "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
     "newsroom": "workspace:*",
     "nitro": "3.0.261211-rc",

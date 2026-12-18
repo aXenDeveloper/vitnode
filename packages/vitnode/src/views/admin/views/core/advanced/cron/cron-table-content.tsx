@@ -1,9 +1,11 @@
-import { CircleCheckIcon, ClockIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { ClockIcon } from "@/icons/clock";
+import { WarningIcon } from "@/icons/warning";
 
 import type { CronJobRow, CronPage } from "./cron-query";
 import type { RunCron } from "./run-action/run-cron";
@@ -25,7 +27,7 @@ const CronStatusBadge = ({ status }: { status: CronJobStatus }) => {
   if (status === "on_schedule") {
     return (
       <Badge className="border-success/50" variant="success">
-        <CircleCheckIcon /> {t(status)}
+        <CheckCircleIcon /> {t(status)}
       </Badge>
     );
   }
@@ -33,7 +35,7 @@ const CronStatusBadge = ({ status }: { status: CronJobStatus }) => {
   if (status === "overdue") {
     return (
       <Badge className="border-warn/50" variant="warning">
-        <TriangleAlertIcon /> {t(status)}
+        <WarningIcon /> {t(status)}
       </Badge>
     );
   }

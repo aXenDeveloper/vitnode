@@ -1,4 +1,3 @@
-import { HistoryIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -19,6 +18,7 @@ import {
 } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
 import {
   type AiActionTranslate,
   withTranslatedAiActionText,
@@ -288,7 +288,7 @@ export const AiHistoryTableContent = ({
         ]}
         customNoResults={{
           description: t("empty.desc"),
-          icon: <HistoryIcon />,
+          icon: <ClockCounterClockwiseIcon />,
           title: t("empty.title"),
         }}
         edges={data.edges}

@@ -1,7 +1,7 @@
 ---
 title: Custom adapter
 description: Replace or extend VitNode's in-process event transport with a custom EventsApiPlugin, such as one that also forwards every event to a Redis stream.
-icon: Puzzle
+icon: PuzzlePiece
 ---
 
 By default, `c.get("events").emit()` runs the matching listeners inside the emitting request, on that instance only. An events adapter decides what `emit()` does instead. This guide builds a **hybrid** adapter. It runs VitNode's listeners exactly as before, then appends each event to a Redis stream that other services can read.

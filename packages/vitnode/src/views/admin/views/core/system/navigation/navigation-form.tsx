@@ -3,12 +3,6 @@ import type { AbstractIntlMessages } from "use-intl";
 import { useSelector } from "@tanstack/react-form";
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
-import {
-  RefreshCwIcon,
-  RotateCcwIcon,
-  SaveIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -29,6 +23,10 @@ import { Button } from "@/components/ui/button";
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { useBeforeUnload } from "@/hooks/use-before-unload";
+import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
+import { WarningIcon } from "@/icons/warning";
 import {
   headerNavTranslator,
   navigationIntlQueryOptions,
@@ -96,7 +94,7 @@ const UnsavedChangesGuard = () => {
   return (
     <ConfirmActionAlertDialog
       description={t("desc")}
-      icon={<TriangleAlertIcon aria-hidden="true" />}
+      icon={<WarningIcon aria-hidden="true" />}
       onOpenChange={open => {
         if (!open) blocker.reset?.();
       }}
@@ -159,7 +157,7 @@ const ResetToDefault = ({ configDraft }: { configDraft: NavigationDraft }) => {
       type="button"
       variant="ghost"
     >
-      <RotateCcwIcon aria-hidden="true" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" />
       {t("reset")}
     </Button>
   );
@@ -290,7 +288,7 @@ const RevisionAlert = ({
           type="button"
           variant="outline"
         >
-          <RefreshCwIcon aria-hidden="true" />
+          <ArrowsClockwiseIcon aria-hidden="true" />
           {t("conflict.reload")}
         </Button>
       </AlertDescription>
@@ -461,7 +459,7 @@ export const NavigationForm = ({
               }
               trailing={<ResetToDefault configDraft={config.draft} />}
             >
-              <SaveIcon aria-hidden="true" />
+              <FloppyDiskIcon aria-hidden="true" />
               {t("save_bar.save")}
             </AutoFormStickyFooter>
           </div>

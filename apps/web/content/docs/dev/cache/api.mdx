@@ -1,7 +1,7 @@
 ---
 title: Cache API data
 description: Cache a slow database read in a VitNode Hono route with a typed defineCacheEntry (name, version, key and Zod schema) and delete it when the data changes.
-icon: Server
+icon: HardDrives
 ---
 
 The API cache keeps the result of a slow read, such as a count over a large table, so it runs once for many visitors instead of once per request. Every cached value is a **cache entry**: `defineCacheEntry` declares its key, its Zod schema and how long it lives, and `c.get("cache").entry(definition, ...key)` reads and writes it. Reads come back typed and validated, and writes are checked before they are stored. In this guide the `site-notes` plugin caches how many notes were written in a given year.

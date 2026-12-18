@@ -1,8 +1,8 @@
 import { cn } from "cn";
-import { ShieldBanIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
+import { ShieldSlashIcon } from "@/icons/shield-slash";
 import { resolveReasonText } from "@/views/moderation/report-reasons-query";
 import { WarningDuration } from "@/views/moderation/warnings/warning-format";
 
@@ -63,7 +63,7 @@ export const SuspensionNode = ({
         : "bg-muted text-muted-foreground",
     )}
   >
-    <ShieldBanIcon className={ICON_SIZE[size]} />
+    <ShieldSlashIcon className={ICON_SIZE[size]} />
   </span>
 );
 

@@ -19,7 +19,6 @@ export const versionsPackageJson = {
   react: "^19.3",
   reactDom: "^19.3",
   useIntl: "^4.16.2",
-  lucide: "^1.94",
   sonner: "^2.0.8",
   dotenv: "^18.0",
 

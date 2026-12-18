@@ -3,13 +3,11 @@ import {
   MarkerContent,
   MarkerIcon,
 } from '@vitnode/core/components/ui/marker'
-import {
-  CircleAlert,
-  CircleCheck,
-  CircleX,
-  Info,
-  MessageSquare,
-} from 'lucide-react'
+import { ChatIcon as MessageSquare } from '@vitnode/core/icons/chat'
+import { CheckCircleIcon as CircleCheck } from '@vitnode/core/icons/check-circle'
+import { InfoIcon as Info } from '@vitnode/core/icons/info'
+import { WarningCircleIcon as CircleAlert } from '@vitnode/core/icons/warning-circle'
+import { XCircleIcon as CircleX } from '@vitnode/core/icons/x-circle'
 
 const tones = [
   {

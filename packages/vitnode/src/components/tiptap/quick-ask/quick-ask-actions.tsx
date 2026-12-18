@@ -1,25 +1,23 @@
 import type { Editor } from "@tiptap/react";
 
-import {
-  AlignLeftIcon,
-  BriefcaseIcon,
-  FoldVerticalIcon,
-  LightbulbIcon,
-  ListIcon,
-  ListOrderedIcon,
-  ListTreeIcon,
-  PenLineIcon,
-  RefreshCwIcon,
-  ScrollTextIcon,
-  SearchCheckIcon,
-  SmileIcon,
-  TableIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { AiAssistScope } from "@/lib/ai/stream-client";
 
+import { ArrowsClockwiseIcon } from "@/icons/arrows-clockwise";
+import { ArrowsInLineVerticalIcon } from "@/icons/arrows-in-line-vertical";
+import { BriefcaseIcon } from "@/icons/briefcase";
+import { LightbulbIcon } from "@/icons/lightbulb";
+import { ListIcon } from "@/icons/list";
+import { ListNumbersIcon } from "@/icons/list-numbers";
+import { MagnifyingGlassPlusIcon } from "@/icons/magnifying-glass-plus";
+import { PencilLineIcon } from "@/icons/pencil-line";
+import { ScrollIcon } from "@/icons/scroll";
+import { SmileyIcon } from "@/icons/smiley";
+import { TableIcon } from "@/icons/table";
+import { TextAlignLeftIcon } from "@/icons/text-align-left";
+import { TreeStructureIcon } from "@/icons/tree-structure";
 import { aiErrorCodeOf } from "@/lib/ai/assist-client";
 import { streamAiAction } from "@/lib/ai/stream-client";
 
@@ -81,23 +79,23 @@ const operation = (
 export const QUICK_ASK_OPERATIONS = {
   proofread: operation(
     "proofread",
-    <SearchCheckIcon />,
+    <MagnifyingGlassPlusIcon />,
     "fix grammar spelling correct typos",
     { kind: "rewrite", operation: "correct" },
   ),
   rewrite: operation(
     "rewrite",
-    <RefreshCwIcon />,
+    <ArrowsClockwiseIcon />,
     "rephrase reword paraphrase",
     { kind: "rewrite", operation: "rewrite" },
   ),
   concise: operation(
     "concise",
-    <FoldVerticalIcon />,
+    <ArrowsInLineVerticalIcon />,
     "shorter shorten trim brief",
     { kind: "rewrite", operation: "shorten" },
   ),
-  friendly: operation("friendly", <SmileIcon />, "tone casual warm", {
+  friendly: operation("friendly", <SmileyIcon />, "tone casual warm", {
     kind: "rewrite",
     operation: "tone",
     tone: "friendly",
@@ -108,7 +106,7 @@ export const QUICK_ASK_OPERATIONS = {
     "tone formal business",
     { kind: "rewrite", operation: "tone", tone: "formal" },
   ),
-  summary: operation("summary", <AlignLeftIcon />, "summarize tldr", {
+  summary: operation("summary", <TextAlignLeftIcon />, "summarize tldr", {
     kind: "rewrite",
     operation: "summarize",
   }),
@@ -118,7 +116,7 @@ export const QUICK_ASK_OPERATIONS = {
     "bullets highlights takeaways",
     { kind: "rewrite", operation: "key_points" },
   ),
-  list: operation("list", <ListOrderedIcon />, "bullets items", {
+  list: operation("list", <ListNumbersIcon />, "bullets items", {
     kind: "rewrite",
     operation: "list",
   }),
@@ -128,7 +126,7 @@ export const QUICK_ASK_OPERATIONS = {
   }),
   continue: operation(
     "continue",
-    <PenLineIcon />,
+    <PencilLineIcon />,
     "write more next autocomplete",
     { kind: "ask", mode: "continue" },
   ),
@@ -136,14 +134,19 @@ export const QUICK_ASK_OPERATIONS = {
     kind: "ask",
     mode: "brainstorm",
   }),
-  summarize: operation("summarize", <ScrollTextIcon />, "summary tldr recap", {
+  summarize: operation("summarize", <ScrollIcon />, "summary tldr recap", {
     kind: "ask",
     mode: "summarize",
   }),
-  outline: operation("outline", <ListTreeIcon />, "structure plan sections", {
-    kind: "ask",
-    mode: "outline",
-  }),
+  outline: operation(
+    "outline",
+    <TreeStructureIcon />,
+    "structure plan sections",
+    {
+      kind: "ask",
+      mode: "outline",
+    },
+  ),
 } satisfies Record<QuickAskOperationId, QuickAskOperation>;
 
 const ops = QUICK_ASK_OPERATIONS;

@@ -3,7 +3,7 @@ import {
   MarkerContent,
   MarkerIcon,
 } from '@vitnode/core/components/ui/marker'
-import { BookOpenCheck } from 'lucide-react'
+import { BookOpenTextIcon as BookOpenCheck } from '@vitnode/core/icons/book-open-text'
 
 export default function MarkerStackedExample() {
   return (

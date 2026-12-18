@@ -1,6 +1,5 @@
 import type { FileConstraints } from "@vitnode/api/lib/file-constraints";
 
-import { ImageIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -11,6 +10,9 @@ import {
 } from "@/components/form/fields/file-shared";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
+import { ImageIcon } from "@/icons/image";
+import { MagnifyingGlassMinusIcon } from "@/icons/magnifying-glass-minus";
+import { MagnifyingGlassPlusIcon } from "@/icons/magnifying-glass-plus";
 
 import type { Offset, Size } from "./crop-math";
 import type { LoadedSource } from "./crop-render";
@@ -283,7 +285,7 @@ export const ImageCropFields = ({
       />
 
       <div className="flex items-center gap-3">
-        <ZoomOutIcon
+        <MagnifyingGlassMinusIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
         />
@@ -299,7 +301,7 @@ export const ImageCropFields = ({
           step={0.01}
           value={crop.zoom}
         />
-        <ZoomInIcon
+        <MagnifyingGlassPlusIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
         />

@@ -1,12 +1,11 @@
+import type { PhosphorIcon } from '@vitnode/core/components/ui/phosphor'
+
 import { Switch } from '@vitnode/core/components/ui/switch'
+import { BookOpenIcon } from '@vitnode/core/icons/book-open'
+import { ChatsIcon } from '@vitnode/core/icons/chats'
+import { NewspaperIcon } from '@vitnode/core/icons/newspaper'
+import { ShoppingBagIcon } from '@vitnode/core/icons/shopping-bag'
 import { cn } from 'cn'
-import {
-  BookOpenIcon,
-  type LucideIcon,
-  MessagesSquareIcon,
-  NewspaperIcon,
-  ShoppingBagIcon,
-} from 'lucide-react'
 import React from 'react'
 
 import { DataTable } from '../preview-data-table'
@@ -14,7 +13,7 @@ import { DataTable } from '../preview-data-table'
 interface DemoPlugin {
   description: string
   enabled: boolean
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   id: number
   name: string
 }
@@ -32,7 +31,7 @@ const plugins: DemoPlugin[] = [
     name: 'Forum',
     description: 'Threads and replies where members help each other out.',
     enabled: true,
-    Icon: MessagesSquareIcon,
+    Icon: ChatsIcon,
   },
   {
     id: 3,

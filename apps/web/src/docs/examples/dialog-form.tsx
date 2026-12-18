@@ -11,7 +11,7 @@ import {
   DialogTrigger,
   useDialog,
 } from '@vitnode/core/components/ui/dialog'
-import { PencilIcon } from 'lucide-react'
+import { PencilIcon } from '@vitnode/core/icons/pencil'
 import { toast } from 'sonner'
 import { z } from 'zod'
 

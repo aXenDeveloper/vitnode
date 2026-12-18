@@ -2,9 +2,9 @@ import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { contentTarget } from "@vitnode/core/content";
+import { PencilIcon } from "@vitnode/core/icons/pencil";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportButton } from "@vitnode/core/tanstack/moderation";
-import { PencilIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { letterContentType } from "@/content/letter";

@@ -1,4 +1,3 @@
-import { HardDriveIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { HardDriveIcon } from "@/icons/hard-drive";
 
 const ContentTestStorage = React.lazy(async () =>
   import("./content").then(module => ({

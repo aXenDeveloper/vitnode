@@ -1,9 +1,9 @@
 import { useEditorState } from "@tiptap/react";
-import { ItalicIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Toggle } from "@/components/ui/toggle";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { TextItalicIcon } from "@/icons/text-italic";
 
 import { useToolbarEditor } from "../use-toolbar-editor";
 import { TooltipShortcut } from "./utils/tooltip-shortcut";
@@ -37,7 +37,7 @@ export const ItalicAction = () => {
           pressed={isItalic}
           size="sm"
         >
-          <ItalicIcon />
+          <TextItalicIcon />
         </Toggle>
       </div>
     </TooltipWithContent>

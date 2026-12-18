@@ -1,12 +1,14 @@
-import type { LucideIcon } from "lucide-react";
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
-import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import { MonitorIcon } from "@/icons/monitor";
+import { MoonIcon } from "@/icons/moon";
+import { SunIcon } from "@/icons/sun";
 
 export const THEME_OPTIONS = [
   { Icon: SunIcon, value: "light" },
   { Icon: MoonIcon, value: "dark" },
   { Icon: MonitorIcon, value: "system" },
-] as const satisfies readonly { Icon: LucideIcon; value: string }[];
+] as const satisfies readonly { Icon: PhosphorIcon; value: string }[];
 
 export const themeActiveIndex = (theme: string | undefined): number =>
   THEME_OPTIONS.findIndex(option => option.value === theme);

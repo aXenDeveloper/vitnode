@@ -1,8 +1,8 @@
 import type { ContentFileFieldValue } from "@vitnode/core/content/files";
 
 import { Button } from "@vitnode/core/components/ui/button";
+import { SparkleIcon } from "@vitnode/core/icons/sparkle";
 import { cn } from "cn";
-import { SparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -25,7 +25,7 @@ export const CheckActions = ({ actions }: { actions: CheckAction[] }) => (
         type="button"
         variant="ghost"
       >
-        {action.ai ? <SparklesIcon /> : null}
+        {action.ai ? <SparkleIcon /> : null}
         {action.label}
       </Button>
     ))}

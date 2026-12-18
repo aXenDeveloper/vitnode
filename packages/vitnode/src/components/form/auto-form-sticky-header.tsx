@@ -1,8 +1,9 @@
 import { useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
-import { SaveIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
 
 import { Button } from "../ui/button";
 import { useFormApi } from "../ui/form";
@@ -136,7 +137,7 @@ export const AutoFormStickyHeader = ({
           >
             {submit ?? (
               <>
-                <SaveIcon aria-hidden="true" />
+                <FloppyDiskIcon aria-hidden="true" />
                 {t("save")}
               </>
             )}

@@ -7,7 +7,7 @@ import {
   AttachmentMedia,
   AttachmentTitle,
 } from '@vitnode/core/components/ui/attachment'
-import { XIcon } from 'lucide-react'
+import { XIcon } from '@vitnode/core/icons/x'
 
 import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
 

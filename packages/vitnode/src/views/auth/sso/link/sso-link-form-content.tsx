@@ -1,7 +1,6 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
-import { KeyRoundIcon, LinkIcon, LockIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
@@ -11,6 +10,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { Button } from "@/components/ui/button";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { KeyIcon } from "@/icons/key";
+import { LinkIcon } from "@/icons/link";
+import { LockIcon } from "@/icons/lock";
 
 import type { SSOLinkOffer } from "./schema";
 
@@ -56,7 +58,7 @@ const LinkAction = ({
         }}
         type="button"
       >
-        <KeyRoundIcon aria-hidden />
+        <KeyIcon aria-hidden />
         {t("no_password.set_password")}
       </Button>
     );
@@ -101,7 +103,7 @@ const LinkAction = ({
         className: "w-full",
         children: (
           <>
-            <KeyRoundIcon aria-hidden />
+            <KeyIcon aria-hidden />
             {t("submit")}
           </>
         ),

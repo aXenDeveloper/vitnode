@@ -17,6 +17,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { ArrowLeftIcon } from "@vitnode/core/icons/arrow-left";
+import { PaperPlaneTiltIcon } from "@vitnode/core/icons/paper-plane-tilt";
+import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
+import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
@@ -26,12 +30,6 @@ import {
   PageWidgets,
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
-import {
-  ArrowLeftIcon,
-  FolderTreeIcon,
-  PenLineIcon,
-  SendIcon,
-} from "lucide-react";
 import React, { useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -136,7 +134,7 @@ const NoForums = () => {
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <FolderTreeIcon aria-hidden="true" />
+            <TreeStructureIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle render={<h1 />}>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -259,7 +257,7 @@ const TopicNewPage = ({
                 <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
                   <PreviewDialog forums={forums} />
                   <AutoFormSubmitButton disabled={isLeaving}>
-                    <SendIcon aria-hidden="true" />
+                    <PaperPlaneTiltIcon aria-hidden="true" />
                     {t("new.submit")}
                   </AutoFormSubmitButton>
                 </div>
@@ -275,7 +273,7 @@ const TopicNewPage = ({
                   description={
                     user ? t("new.posting_as", { name: user.name }) : undefined
                   }
-                  icon={PenLineIcon}
+                  icon={PencilLineIcon}
                   panelClassName="gap-6 p-4 sm:p-6"
                   title={t("new.frames.topic")}
                 >
@@ -291,7 +289,7 @@ const TopicNewPage = ({
                     id={FORUM_NEW_TOPIC_ZONE_IDS.sidebarTop}
                   />
                   <ComposerFrame
-                    icon={FolderTreeIcon}
+                    icon={TreeStructureIcon}
                     title={t("new.frames.forum")}
                   >
                     {fields.forum}

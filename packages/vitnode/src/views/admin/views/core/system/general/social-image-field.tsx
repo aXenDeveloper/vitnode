@@ -1,4 +1,3 @@
-import { ImageIcon, ImagesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -11,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormMessage } from "@/components/ui/form";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ImageIcon } from "@/icons/image";
+import { ImagesIcon } from "@/icons/images";
 
 import type { GeneralFormValues, SocialImageMode } from "./general-model";
 

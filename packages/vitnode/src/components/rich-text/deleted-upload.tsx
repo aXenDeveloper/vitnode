@@ -1,10 +1,9 @@
-import {
-  FileLockIcon,
-  FileXIcon,
-  ImageOffIcon,
-  VideoOffIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
+
+import { FileLockIcon } from "@/icons/file-lock";
+import { FileXIcon } from "@/icons/file-x";
+import { ImageBrokenIcon } from "@/icons/image-broken";
+import { VideoCameraSlashIcon } from "@/icons/video-camera-slash";
 
 /** Whether a rich-text node is an upload whose file was deleted. */
 export const isDeletedUploadNode = ({
@@ -37,9 +36,9 @@ export const DeletedUpload = ({
     <span className="tiptap-upload-deleted" data-drag-image="" role="note">
       <span aria-hidden="true" className="tiptap-upload-deleted-icon">
         {isImage ? (
-          <ImageOffIcon />
+          <ImageBrokenIcon />
         ) : type === "video" ? (
-          <VideoOffIcon />
+          <VideoCameraSlashIcon />
         ) : (
           <FileXIcon />
         )}

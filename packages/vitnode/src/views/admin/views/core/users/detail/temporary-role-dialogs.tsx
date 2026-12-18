@@ -1,4 +1,3 @@
-import { ArrowRightIcon, HourglassIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -16,6 +15,9 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { ArrowRightIcon } from "@/icons/arrow-right";
+import { HourglassIcon } from "@/icons/hourglass";
+import { TrashIcon } from "@/icons/trash";
 
 import type { TemporaryAnswer } from "./role-draft";
 import type { UserRoleRef } from "./user-roles-content";
@@ -167,7 +169,7 @@ export const RemoveTemporaryRoleDialog = ({
       open={open}
       textSubmit={
         <>
-          <Trash2Icon aria-hidden="true" />
+          <TrashIcon aria-hidden="true" />
           {t("confirm")}
         </>
       }

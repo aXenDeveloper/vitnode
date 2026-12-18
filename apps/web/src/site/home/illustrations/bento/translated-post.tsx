@@ -1,5 +1,6 @@
+import { DotsThreeIcon } from '@vitnode/core/icons/dots-three'
+import { TranslateIcon } from '@vitnode/core/icons/translate'
 import { cn } from 'cn'
-import { Ellipsis, Languages } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -34,7 +35,7 @@ export const TranslatedPostScene = () => {
           />
           <span className="text-sm font-semibold">{t('author')}</span>
           <span className="text-muted-foreground text-xs">{t('time')}</span>
-          <Ellipsis
+          <DotsThreeIcon
             aria-hidden
             className="text-muted-foreground ml-auto size-4 shrink-0"
           />
@@ -48,7 +49,7 @@ export const TranslatedPostScene = () => {
             ))}
           </span>
           <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-            <Languages aria-hidden className="size-3.5 shrink-0" />
+            <TranslateIcon aria-hidden className="size-3.5 shrink-0" />
             <span className="grid min-w-0">
               <Variant className="leading-relaxed" shown={translated}>
                 {t('notice')} ·{' '}

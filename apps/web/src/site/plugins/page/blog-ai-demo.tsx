@@ -2,17 +2,15 @@ import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { ArrowCounterClockwiseIcon } from '@vitnode/core/icons/arrow-counter-clockwise'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { CheckCircleIcon } from '@vitnode/core/icons/check-circle'
+import { ClipboardTextIcon } from '@vitnode/core/icons/clipboard-text'
+import { EyeIcon } from '@vitnode/core/icons/eye'
+import { ListChecksIcon } from '@vitnode/core/icons/list-checks'
+import { TranslateIcon } from '@vitnode/core/icons/translate'
+import { WarningCircleIcon } from '@vitnode/core/icons/warning-circle'
 import { cn } from 'cn'
-import {
-  Check,
-  CheckCircle2,
-  CircleAlert,
-  ClipboardCheck,
-  Eye,
-  Languages,
-  RotateCcw,
-  SearchCheck,
-} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -27,7 +25,7 @@ export const BlogEditorAiDemo = () => {
   const [tab, setTab] = useState<Tab>('review')
   const [isApplied, setIsApplied] = useState(false)
   const [isTranslated, setIsTranslated] = useState(false)
-  const TranslationIcon = isTranslated ? CheckCircle2 : CircleAlert
+  const TranslationIcon = isTranslated ? CheckCircleIcon : WarningCircleIcon
 
   return (
     <section
@@ -47,7 +45,7 @@ export const BlogEditorAiDemo = () => {
             )}
             href="/blog"
           >
-            <Eye aria-hidden />
+            <EyeIcon aria-hidden />
             {t('read_blog')}
           </Link>
         </div>
@@ -60,17 +58,17 @@ export const BlogEditorAiDemo = () => {
               onChange={setTab}
               options={[
                 {
-                  Icon: ClipboardCheck,
+                  Icon: ClipboardTextIcon,
                   label: t('tabs.review'),
                   value: 'review',
                 },
                 {
-                  Icon: Languages,
+                  Icon: TranslateIcon,
                   label: t('tabs.translate'),
                   value: 'translate',
                 },
                 {
-                  Icon: SearchCheck,
+                  Icon: ListChecksIcon,
                   label: t('tabs.checks'),
                   value: 'checks',
                 },
@@ -118,12 +116,12 @@ export const BlogEditorAiDemo = () => {
                   className="pointer-coarse:min-h-11"
                   items={[
                     {
-                      icon: <Check aria-hidden />,
+                      icon: <CheckIcon aria-hidden />,
                       id: 'apply',
                       label: t('review.apply'),
                     },
                     {
-                      icon: <RotateCcw aria-hidden />,
+                      icon: <ArrowCounterClockwiseIcon aria-hidden />,
                       id: 'undo',
                       label: t('review.undo'),
                     },
@@ -194,12 +192,12 @@ export const BlogEditorAiDemo = () => {
                   className="pointer-coarse:min-h-11"
                   items={[
                     {
-                      icon: <RotateCcw aria-hidden />,
+                      icon: <ArrowCounterClockwiseIcon aria-hidden />,
                       id: 'simulate',
                       label: t('translate.simulate'),
                     },
                     {
-                      icon: <Languages aria-hidden />,
+                      icon: <TranslateIcon aria-hidden />,
                       id: 'translate',
                       label: t('translate.run'),
                     },
@@ -236,7 +234,7 @@ export const BlogEditorAiDemo = () => {
                       className="flex items-start gap-2.5 leading-snug"
                       key={check}
                     >
-                      <CheckCircle2
+                      <CheckCircleIcon
                         aria-hidden
                         className="text-success mt-0.5 size-4 shrink-0"
                       />

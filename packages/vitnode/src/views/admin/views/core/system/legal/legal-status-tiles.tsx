@@ -1,21 +1,19 @@
-import type { LucideIcon } from "lucide-react";
-
 import { cn } from "cn";
-import {
-  CalendarClockIcon,
-  CalendarIcon,
-  CircleCheckBigIcon,
-  EyeIcon,
-  FilePenLineIcon,
-  InfoIcon,
-} from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
+
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { CalendarIcon } from "@/icons/calendar";
+import { CalendarDotsIcon } from "@/icons/calendar-dots";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { EyeIcon } from "@/icons/eye";
+import { FileTextIcon } from "@/icons/file-text";
+import { InfoIcon } from "@/icons/info";
 import { formatLegalDay, languageName } from "@/views/legal/format";
 
 import type {
@@ -27,18 +25,18 @@ type Tone = "draft" | "effective" | "upcoming";
 
 const TONE = {
   draft: {
-    icon: FilePenLineIcon,
+    icon: FileTextIcon,
     tile: "bg-primary/10 text-primary dark:bg-primary/20",
   },
   effective: {
-    icon: CircleCheckBigIcon,
+    icon: CheckCircleIcon,
     tile: "bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_20%)] dark:bg-success/20",
   },
   upcoming: {
-    icon: CalendarClockIcon,
+    icon: CalendarDotsIcon,
     tile: "bg-warn/10 text-[color-mix(in_oklab,var(--warn),var(--foreground)_20%)] dark:bg-warn/20",
   },
-} satisfies Record<Tone, { icon: LucideIcon; tile: string }>;
+} satisfies Record<Tone, { icon: PhosphorIcon; tile: string }>;
 
 const DAY_MS = 86_400_000;
 
@@ -64,7 +62,7 @@ const Meta = ({
   icon: Icon,
 }: {
   children: React.ReactNode;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
 }) => (
   <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
     <Icon aria-hidden="true" className="size-3.5 shrink-0" />

@@ -1,11 +1,3 @@
-import {
-  ArrowLeftIcon,
-  KeyRoundIcon,
-  LogOutIcon,
-  QrCodeIcon,
-  ShieldCheckIcon,
-  SmartphoneIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -15,6 +7,12 @@ import type { TwoFactorActions } from "@/views/auth/settings/two-factor/two-fact
 import { StepSwap } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
 import { useBeforeUnload } from "@/hooks/use-before-unload";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { KeyIcon } from "@/icons/key";
+import { QrCodeIcon } from "@/icons/qr-code";
+import { ShieldCheckIcon } from "@/icons/shield-check";
+import { SignOutIcon } from "@/icons/sign-out";
 import { AuthCard, AuthFrame } from "@/views/auth/auth-card";
 import {
   RecoveryCodeActions,
@@ -27,9 +25,9 @@ import {
 } from "@/views/auth/settings/two-factor/setup-steps";
 
 const STEPS = [
-  { icon: SmartphoneIcon, id: "app" },
+  { icon: DeviceMobileIcon, id: "app" },
   { icon: QrCodeIcon, id: "scan" },
-  { icon: KeyRoundIcon, id: "codes" },
+  { icon: KeyIcon, id: "codes" },
 ] as const;
 
 const SetupInstructions = () => {
@@ -125,7 +123,7 @@ export const TwoFactorSetupScreen = ({
       size="sm"
       variant="link"
     >
-      <LogOutIcon aria-hidden />
+      <SignOutIcon aria-hidden />
       {t("sign_out")}
     </Button>
   );
@@ -209,7 +207,7 @@ export const TwoFactorSetupScreen = ({
                   standalone
                 />
               }
-              icon={KeyRoundIcon}
+              icon={KeyIcon}
               title={tSetup("codes_title")}
             />
           ) : null}

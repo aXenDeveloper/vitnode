@@ -1,7 +1,7 @@
 ---
 title: Confirm Action Alert Dialog
 description: A ready-made Alert Dialog that confirms deletes and other irreversible actions, with a loading state and error handling built in.
-icon: ShieldAlert
+icon: ShieldWarning
 ---
 
 An [Alert Dialog](/docs/ui/alert-dialog) with the boring parts done: async
@@ -16,12 +16,12 @@ submit, spinner, locked Cancel, and a dialog that stays open when things fail.
 ```tsx
 import { ConfirmActionAlertDialog } from '@vitnode/core/components/confirm-action/confirm-action-alert-dialog'
 import { Button } from '@vitnode/core/components/ui/button'
-import { Trash2Icon } from 'lucide-react'
+import { TrashIcon } from '@vitnode/core/icons/trash'
 ```
 
 ```tsx
 <ConfirmActionAlertDialog
-  icon={<Trash2Icon />}
+  icon={<TrashIcon />}
   onSubmit={async ({ onClose }) => {
     await deleteCategory(id)
     onClose()
@@ -29,7 +29,7 @@ import { Trash2Icon } from 'lucide-react'
   title="Delete General discussion?"
 >
   <Button variant="destructive">
-    <Trash2Icon aria-hidden />
+    <TrashIcon aria-hidden />
     Delete category
   </Button>
 </ConfirmActionAlertDialog>

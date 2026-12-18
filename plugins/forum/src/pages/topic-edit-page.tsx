@@ -18,22 +18,20 @@ import {
   parseContentPublicWriteRejection,
   zodRichTextDocument,
 } from "@vitnode/core/content";
+import { ArrowLeftIcon } from "@vitnode/core/icons/arrow-left";
+import { ClockIcon } from "@vitnode/core/icons/clock";
+import { FloppyDiskIcon } from "@vitnode/core/icons/floppy-disk";
+import { HourglassIcon } from "@vitnode/core/icons/hourglass";
+import { MagnifyingGlassMinusIcon } from "@vitnode/core/icons/magnifying-glass-minus";
+import { PencilLineIcon } from "@vitnode/core/icons/pencil-line";
+import { ShieldWarningIcon } from "@vitnode/core/icons/shield-warning";
+import { SignInIcon } from "@vitnode/core/icons/sign-in";
+import { TreeStructureIcon } from "@vitnode/core/icons/tree-structure";
+import { XCircleIcon } from "@vitnode/core/icons/x-circle";
 import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
-import {
-  ArrowLeftIcon,
-  ClockIcon,
-  FolderTreeIcon,
-  HourglassIcon,
-  LogInIcon,
-  PenLineIcon,
-  SaveIcon,
-  SearchXIcon,
-  ShieldAlertIcon,
-  XCircleIcon,
-} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -356,7 +354,7 @@ const TopicEditForm = ({
               <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
                 <PreviewDialog forumId={forumId} forums={forums} />
                 <AutoFormSubmitButton>
-                  <SaveIcon aria-hidden="true" />
+                  <FloppyDiskIcon aria-hidden="true" />
                   {t("edit.submit")}
                 </AutoFormSubmitButton>
               </div>
@@ -368,7 +366,7 @@ const TopicEditForm = ({
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <ComposerFrame
-                icon={PenLineIcon}
+                icon={PencilLineIcon}
                 panelClassName="gap-6 p-4 sm:p-6"
                 title={t("new.frames.topic")}
               >
@@ -379,7 +377,7 @@ const TopicEditForm = ({
               <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
                 {forum ? (
                   <ComposerFrame
-                    icon={FolderTreeIcon}
+                    icon={TreeStructureIcon}
                     title={t("edit.frames.forum")}
                   >
                     <ForumCard
@@ -419,7 +417,7 @@ const TopicEditPage = ({
           </HrefLink>
         }
         description={t("state.unauthenticated.desc")}
-        icon={<LogInIcon aria-hidden="true" />}
+        icon={<SignInIcon aria-hidden="true" />}
         title={t("state.unauthenticated.title")}
       />
     );
@@ -446,11 +444,11 @@ const TopicEditPage = ({
         description={t(`state.${key}.desc`)}
         icon={
           key === "forbidden" ? (
-            <ShieldAlertIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" />
           ) : key === "window_closed" ? (
             <ClockIcon aria-hidden="true" />
           ) : (
-            <SearchXIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" />
           )
         }
         title={t(`state.${key}.title`)}

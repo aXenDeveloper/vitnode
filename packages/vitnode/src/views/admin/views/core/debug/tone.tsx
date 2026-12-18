@@ -1,14 +1,12 @@
 import { cn } from "cn";
-import {
-  CircleCheckIcon,
-  CircleMinusIcon,
-  OctagonAlertIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { MinusCircleIcon } from "@/icons/minus-circle";
+import { WarningIcon } from "@/icons/warning";
+import { WarningOctagonIcon } from "@/icons/warning-octagon";
 
 import type { DebugTone } from "./health/health";
 
@@ -34,10 +32,10 @@ const TONE_DOT: Record<DebugTone, string> = {
 };
 
 const TONE_ICON = {
-  critical: OctagonAlertIcon,
-  off: CircleMinusIcon,
-  ok: CircleCheckIcon,
-  warn: TriangleAlertIcon,
+  critical: WarningOctagonIcon,
+  off: MinusCircleIcon,
+  ok: CheckCircleIcon,
+  warn: WarningIcon,
 } as const;
 
 const TONE_BADGE = {

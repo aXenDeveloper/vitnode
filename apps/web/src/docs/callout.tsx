@@ -6,8 +6,8 @@ import {
   AlertTitle,
   type AlertVariant,
 } from '@vitnode/core/components/ui/alert'
+import { LightbulbIcon } from '@vitnode/core/icons/lightbulb'
 import { cn } from 'cn'
-import { LightbulbIcon } from 'lucide-react'
 
 const CALLOUT_VARIANTS = {
   error: 'destructive',

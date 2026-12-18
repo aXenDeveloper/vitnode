@@ -1,4 +1,3 @@
-import { KeyRoundIcon, PencilIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -12,6 +11,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { KeyIcon } from "@/icons/key";
+import { PencilIcon } from "@/icons/pencil";
 
 import type { DeletePasskey, RenamePasskey } from "./passkeys-mutations";
 import type { Passkey } from "./passkeys-query";
@@ -95,7 +96,7 @@ export const PasskeyItem = ({
           ]}
         />
       }
-      icon={KeyRoundIcon}
+      icon={KeyIcon}
       label={
         <>
           {passkey.name}

@@ -1,6 +1,6 @@
 import { Button } from '@vitnode/core/components/ui/button'
 import { PageTitle } from '@vitnode/core/components/ui/page-title'
-import { PlusIcon } from 'lucide-react'
+import { PlusIcon } from '@vitnode/core/icons/plus'
 
 export default function PageTitleExample() {
   return (

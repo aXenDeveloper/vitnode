@@ -7,7 +7,7 @@ import { Pet, type PetState } from '@vitnode/core/components/pet/pet'
 import { Button } from '@vitnode/core/components/ui/button'
 import { ButtonGroup } from '@vitnode/core/components/ui/button-group'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
-import { DownloadIcon } from 'lucide-react'
+import { DownloadIcon } from '@vitnode/core/icons/download'
 import React from 'react'
 import { toast } from 'sonner'
 

@@ -1,8 +1,10 @@
 import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { cn } from "cn";
-import { LayoutGridIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
+
+import { PlusIcon } from "@/icons/plus";
+import { SquaresFourIcon } from "@/icons/squares-four";
 
 import type {
   AdminDashboardWidgetSpan,
@@ -86,7 +88,7 @@ export const IncomingPlaceholder = ({
       ref={setNodeRef}
     >
       <span className="[&_svg]:size-5">
-        {widget.icon ?? <LayoutGridIcon />}
+        {widget.icon ?? <SquaresFourIcon />}
       </span>
 
       <p className="text-sm leading-relaxed font-medium text-balance">

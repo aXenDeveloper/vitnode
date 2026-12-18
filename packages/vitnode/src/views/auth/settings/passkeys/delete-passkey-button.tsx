@@ -1,4 +1,3 @@
-import { KeyRoundIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -10,6 +9,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { KeyIcon } from "@/icons/key";
+import { TrashIcon } from "@/icons/trash";
 
 import type { DeletePasskey } from "./passkeys-mutations";
 
@@ -32,7 +33,7 @@ export const DeletePasskeyButton = ({
       <Tooltip>
         <ConfirmActionAlertDialog
           description={t("delete.desc", { name })}
-          icon={<KeyRoundIcon aria-hidden />}
+          icon={<KeyIcon aria-hidden />}
           onSubmit={async ({ onClose }) => {
             const result = await onDelete({ id });
 
@@ -75,7 +76,7 @@ export const DeletePasskeyButton = ({
                 size="icon-sm"
                 variant="destructive"
               >
-                <Trash2Icon />
+                <TrashIcon />
               </Button>
             }
           />

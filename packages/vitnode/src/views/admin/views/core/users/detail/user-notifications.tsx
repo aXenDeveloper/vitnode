@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellOffIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -17,6 +16,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { BellSlashIcon } from "@/icons/bell-slash";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
 
 import type { AdminUserNotificationPatch } from "./user-account-mutations";
@@ -116,7 +117,7 @@ export const UserNotificationsPanel = ({
       <Empty className="md:p-6" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <BellOffIcon aria-hidden="true" />
+            <BellSlashIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("loadError.title")}</EmptyTitle>
           <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -130,7 +131,7 @@ export const UserNotificationsPanel = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tError("try_again")}
           </Button>
         </EmptyContent>

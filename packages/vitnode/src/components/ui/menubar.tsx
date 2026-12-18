@@ -1,8 +1,10 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Menubar as MenubarPrimitive } from "@base-ui/react/menubar";
 import { cn } from "cn";
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import React from "react";
+
+import { CaretRightIcon } from "@/icons/caret-right";
+import { CheckIcon } from "@/icons/check";
 
 /** A horizontal bar of menus, like a desktop app's File / Edit / View. */
 function Menubar({
@@ -271,7 +273,7 @@ function MenubarSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ms-auto rtl:rotate-180" />
+      <CaretRightIcon className="ms-auto rtl:rotate-180" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

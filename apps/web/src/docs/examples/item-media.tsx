@@ -11,7 +11,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { Bell } from 'lucide-react'
+import { BellIcon as Bell } from '@vitnode/core/icons/bell'
 
 export default function ItemMediaExample() {
   return (

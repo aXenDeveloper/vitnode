@@ -1,6 +1,5 @@
 import type { ReactElement } from "react";
 
-import { FilePenLineIcon, LogOutIcon, SaveIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import {
@@ -15,6 +14,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { FileTextIcon } from "@/icons/file-text";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
+import { SignOutIcon } from "@/icons/sign-out";
 
 import type { VisualEditorSaveStatus } from "../context";
 
@@ -48,13 +50,13 @@ export const LeaveConfirmDialog = ({
               onClick={onConfirm}
               variant="destructive"
             >
-              <LogOutIcon aria-hidden />
+              <SignOutIcon aria-hidden />
               {t("leave.confirm")}
             </AlertDialogAction>
 
             {onSave ? (
               <Button disabled={saving} isLoading={saving} onClick={onSave}>
-                <SaveIcon aria-hidden />
+                <FloppyDiskIcon aria-hidden />
                 {t("leave.save")}
               </Button>
             ) : null}
@@ -63,7 +65,7 @@ export const LeaveConfirmDialog = ({
       >
         <AlertDialogHeader>
           <AlertDialogMedia aria-hidden>
-            <FilePenLineIcon />
+            <FileTextIcon />
           </AlertDialogMedia>
           <AlertDialogTitle>
             {onSave ? t("leave.choice_title") : t("leave.title")}

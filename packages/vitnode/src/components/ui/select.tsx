@@ -1,9 +1,11 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import React from "react";
 
 import { ValueSwap, valueSwapKey } from "@/components/ui/value-swap";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CaretUpIcon } from "@/icons/caret-up";
+import { CheckIcon } from "@/icons/check";
 
 /** A dropdown to pick one option (Base UI `Select`). */
 function Select({
@@ -74,7 +76,7 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDownIcon className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/select-trigger:rotate-180 motion-reduce:transition-none" />
+          <CaretDownIcon className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/select-trigger:rotate-180 motion-reduce:transition-none" />
         }
       />
     </SelectPrimitive.Trigger>
@@ -200,7 +202,7 @@ function SelectScrollUpButton({
       data-slot="select-scroll-up-button"
       {...props}
     >
-      <ChevronUpIcon />
+      <CaretUpIcon />
     </SelectPrimitive.ScrollUpArrow>
   );
 }
@@ -218,7 +220,7 @@ function SelectScrollDownButton({
       data-slot="select-scroll-down-button"
       {...props}
     >
-      <ChevronDownIcon />
+      <CaretDownIcon />
     </SelectPrimitive.ScrollDownArrow>
   );
 }

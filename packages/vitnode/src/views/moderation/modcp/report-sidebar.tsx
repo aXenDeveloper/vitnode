@@ -1,14 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  ChevronDownIcon,
-  EyeIcon,
-  EyeOffIcon,
-  FlagIcon,
-  PuzzleIcon,
-  TrashIcon,
-  UserCheckIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -34,6 +25,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { EyeIcon } from "@/icons/eye";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { FlagIcon } from "@/icons/flag";
+import { PuzzlePieceIcon } from "@/icons/puzzle-piece";
+import { TrashIcon } from "@/icons/trash";
+import { UserCheckIcon } from "@/icons/user-check";
 import { WarnAuthorButton } from "@/tanstack/moderation/warn-button";
 import { ReportReasonLabel } from "@/views/moderation/report-reason-label";
 
@@ -227,7 +225,7 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
           }
         >
           {t(`statuses.${report.status}`)}
-          <ChevronDownIcon aria-hidden />
+          <CaretDownIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-60">
           <DropdownMenuLabel>
@@ -282,7 +280,7 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
           render={<Button className="h-9" variant="outline" />}
         >
           {t("actions.menu")}
-          <ChevronDownIcon aria-hidden />
+          <CaretDownIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {actions.map(action => (
@@ -294,7 +292,7 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
               variant={action.action === "hide" ? "destructive" : "default"}
             >
               {action.action === "hide" ? (
-                <EyeOffIcon aria-hidden />
+                <EyeSlashIcon aria-hidden />
               ) : (
                 <EyeIcon aria-hidden />
               )}
@@ -428,7 +426,7 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
             }
           >
             {current}
-            <ChevronDownIcon
+            <CaretDownIcon
               aria-hidden
               className="text-muted-foreground size-3.5 shrink-0"
             />
@@ -494,7 +492,7 @@ const ContentCard = ({
   return (
     <div className="bg-muted/40 ring-foreground/5 flex gap-3 rounded-lg p-3 ring-1">
       <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md">
-        <PuzzleIcon aria-hidden className="size-4" />
+        <PuzzlePieceIcon aria-hidden className="size-4" />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-muted-foreground text-xs">{typeLabel}</span>
@@ -530,7 +528,7 @@ const Visibility = ({ data }: { data: ModcpReportDetail }) => {
   }
 
   return data.current.hidden ? (
-    <Chip icon={EyeOffIcon} tone="warning">
+    <Chip icon={EyeSlashIcon} tone="warning">
       {t("hidden")}
     </Chip>
   ) : (
@@ -593,7 +591,7 @@ export const ReportSidebar = ({
               className="flex min-w-0 items-center gap-2"
               title={report.pluginId}
             >
-              <PuzzleIcon
+              <PuzzlePieceIcon
                 aria-hidden
                 className="text-muted-foreground size-4 shrink-0"
               />

@@ -1,4 +1,3 @@
-import { ArrowRightIcon, QrCodeIcon, SmartphoneIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -6,6 +5,9 @@ import { useTranslations } from "use-intl";
 import { DialogSteps, StepText } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
 import { DialogCancel, DialogContent } from "@/components/ui/dialog";
+import { ArrowRightIcon } from "@/icons/arrow-right";
+import { DeviceMobileIcon } from "@/icons/device-mobile";
+import { QrCodeIcon } from "@/icons/qr-code";
 
 import type { AuthenticatorSecret } from "./authenticator-app";
 import type { TwoFactorActions } from "./two-factor-content";
@@ -59,7 +61,7 @@ export const ChangeAppDialogContent = ({
                 {step === "scan" ? t("desc") : t("code_desc")}
               </StepText>
             }
-            icon={SmartphoneIcon}
+            icon={DeviceMobileIcon}
             title={t("title")}
           />
         }
@@ -104,7 +106,7 @@ export const ChangeAppDialogContent = ({
             }}
             submitLabel={
               <>
-                <SmartphoneIcon aria-hidden="true" />
+                <DeviceMobileIcon aria-hidden="true" />
                 {t("submit")}
               </>
             }

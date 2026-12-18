@@ -1,4 +1,5 @@
-import { CheckIcon, XIcon } from 'lucide-react'
+import { CheckIcon } from '@vitnode/core/icons/check'
+import { XIcon } from '@vitnode/core/icons/x'
 
 const Verdict = ({ good }: { good: boolean }) => (
   <span

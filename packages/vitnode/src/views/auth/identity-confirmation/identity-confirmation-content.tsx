@@ -1,4 +1,3 @@
-import { KeyRoundIcon, ShieldCheckIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -18,6 +17,8 @@ import { AlertReveal } from "@/components/ui/alert-reveal";
 import { Button } from "@/components/ui/button";
 import { DialogCancel } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
+import { KeyIcon } from "@/icons/key";
+import { ShieldCheckIcon } from "@/icons/shield-check";
 
 import type { MfaCodeKind } from "../mfa-code/mfa-code";
 import type {
@@ -240,7 +241,7 @@ export const IdentityConfirmationContent = ({
                     type="button"
                     variant="outline"
                   >
-                    <KeyRoundIcon aria-hidden="true" />
+                    <KeyIcon aria-hidden="true" />
                     {t("use_passkey")}
                   </Button>
                 ) : null}

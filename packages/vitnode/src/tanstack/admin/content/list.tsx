@@ -1,6 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -25,6 +24,7 @@ import {
   contentEditHref,
 } from "@/content/index";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
 import { contentLabelsFrom } from "@/views/admin/views/content/content-labels";
 import { contentBulkActions } from "@/views/admin/views/content/table/bulk-actions-model";
 import {
@@ -238,7 +238,7 @@ const ContentListTable = ({
                 size="sm"
                 variant="outline"
               >
-                <RotateCwIcon aria-hidden="true" />
+                <ArrowClockwiseIcon aria-hidden="true" />
                 {t("list_refresh.retry")}
               </Button>
             </div>

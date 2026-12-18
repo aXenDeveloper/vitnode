@@ -6,13 +6,14 @@ import {
 } from "@vitnode/api/lib/file-constraints";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { cn } from "cn";
-import { RotateCcwIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { AttachmentAction } from "@/components/ui/attachment";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormMessage } from "@/components/ui/form";
+import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
+import { XIcon } from "@/icons/x";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { AutoFormFileValue } from "./file-shared";
@@ -311,7 +312,7 @@ export const AutoFormFile = ({
                     type="button"
                     variant="outline"
                   >
-                    <RotateCcwIcon aria-hidden />
+                    <ArrowCounterClockwiseIcon aria-hidden />
                     {t("retry")}
                   </Button>
                 ) : null
@@ -387,7 +388,7 @@ const ReplaceAction = ({
           type="button"
           variant="outline"
         >
-          <RotateCcwIcon aria-hidden />
+          <ArrowCounterClockwiseIcon aria-hidden />
           {t("replace")}
         </Button>
       ) : (
@@ -396,7 +397,7 @@ const ReplaceAction = ({
           onClick={() => inputRef.current?.click()}
           type="button"
         >
-          <RotateCcwIcon />
+          <ArrowCounterClockwiseIcon />
         </AttachmentAction>
       )}
     </>

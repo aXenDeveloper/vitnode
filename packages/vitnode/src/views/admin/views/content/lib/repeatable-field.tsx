@@ -1,4 +1,3 @@
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -6,6 +5,10 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 import type { ContentFormFieldSpec } from "@/content/admin/spec";
 
 import { Button } from "@/components/ui/button";
+import { ArrowDownIcon } from "@/icons/arrow-down";
+import { ArrowUpIcon } from "@/icons/arrow-up";
+import { PlusIcon } from "@/icons/plus";
+import { TrashIcon } from "@/icons/trash";
 
 import type { ContentOptionsLoader } from "./field-component";
 
@@ -123,7 +126,7 @@ export const ContentRepeatableField = ({
                     type="button"
                     variant="ghost"
                   >
-                    <Trash2Icon aria-hidden />
+                    <TrashIcon aria-hidden />
                   </Button>
                 </div>
               </div>

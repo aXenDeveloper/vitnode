@@ -1,9 +1,10 @@
 import { isContentPublished } from "@vitnode/api/content/publication";
-import { CircleCheckIcon, FileClockIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
+import { CheckCircleIcon } from "@/icons/check-circle";
+import { FileIcon } from "@/icons/file";
 
 import { ContentHiddenBadge } from "../lib/hidden-badge";
 
@@ -25,11 +26,7 @@ export const ContentFormPublication = ({
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-muted-foreground">{t("label")}</span>
       <Badge variant={published ? "default" : "secondary"}>
-        {published ? (
-          <CircleCheckIcon aria-hidden />
-        ) : (
-          <FileClockIcon aria-hidden />
-        )}
+        {published ? <CheckCircleIcon aria-hidden /> : <FileIcon aria-hidden />}
         {published ? t("published") : t("draft")}
       </Badge>
       <ContentHiddenBadge label={tVisibility("hidden")} row={{ hiddenAt }} />

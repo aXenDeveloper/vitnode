@@ -1,6 +1,7 @@
 import { cn } from "cn";
-import { LockIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
+
+import { LockIcon } from "@/icons/lock";
 
 import { useContentCommentsContext } from "./root";
 

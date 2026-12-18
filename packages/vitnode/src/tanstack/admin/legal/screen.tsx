@@ -6,7 +6,6 @@ import {
   LEGAL_DOCUMENT_KINDS,
   legalDocumentPath,
 } from "@vitnode/api/lib/legal";
-import { ExternalLinkIcon, PencilIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -15,6 +14,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
+import { PencilIcon } from "@/icons/pencil";
 import {
   adminLegalDraftQueryOptions,
   adminLegalOverviewQueryOptions,
@@ -83,7 +84,7 @@ const LegalLayout = ({
               render={<Link target="_blank" to={legalDocumentPath(kind)} />}
               variant="outline"
             >
-              <ExternalLinkIcon aria-hidden="true" />
+              <ArrowSquareOutIcon aria-hidden="true" />
               {t("public_page")}
             </Button>
           ) : null}

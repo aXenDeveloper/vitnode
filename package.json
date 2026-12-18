@@ -2,6 +2,7 @@
   "name": "vitnode",
   "private": true,
   "scripts": {
+    "postinstall": "node packages/vitnode/scripts/icons.ts",
     "release": "tsx ./scripts/bump-version/bump-version.ts",
     "release:commit": "tsx ./scripts/bump-version/commit-version.ts",
     "release:publish": "tsx ./scripts/publish/publish-packages.ts",

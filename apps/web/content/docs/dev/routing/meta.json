@@ -1,7 +1,7 @@
 {
   "title": "Routing",
   "description": "Claim a URL, name the page, and let the router handle locales",
-  "icon": "Route",
+  "icon": "Path",
   "pages": [
     "index",
     "first-route",

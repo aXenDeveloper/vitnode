@@ -3,19 +3,6 @@ import type { ContentId } from "@vitnode/api/content/ids";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodRichTextDocument } from "@vitnode/api/content/rich-text";
 import { cn } from "cn";
-import {
-  ArrowDownWideNarrowIcon,
-  ArrowUpNarrowWideIcon,
-  ChevronDownIcon,
-  EyeOffIcon,
-  LockIcon,
-  MessageSquareIcon,
-  MessageSquareWarningIcon,
-  PencilIcon,
-  ReplyIcon,
-  RotateCwIcon,
-  TrendingUpIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -39,6 +26,17 @@ import { UserFormat } from "@/components/user-format";
 import { UserPreview } from "@/components/user-preview";
 import { useRevealHashTarget } from "@/hooks/use-reveal-hash-target";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
+import { ArrowBendUpLeftIcon } from "@/icons/arrow-bend-up-left";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { ChatIcon } from "@/icons/chat";
+import { ChatTeardropTextIcon } from "@/icons/chat-teardrop-text";
+import { EyeSlashIcon } from "@/icons/eye-slash";
+import { LockIcon } from "@/icons/lock";
+import { PencilIcon } from "@/icons/pencil";
+import { SortAscendingIcon } from "@/icons/sort-ascending";
+import { SortDescendingIcon } from "@/icons/sort-descending";
+import { TrendUpIcon } from "@/icons/trend-up";
 import {
   reactionsCatalogQueryOptions,
   reactionSummaryQueryOptions,
@@ -286,7 +284,7 @@ export const ContentCommentItem = <TRecord,>({
                 {isEdited ? <span>· {t("edited_label")}</span> : null}
                 {node.hidden ? (
                   <span className="inline-flex items-center gap-1 font-medium">
-                    · <EyeOffIcon aria-hidden="true" className="size-3.5" />
+                    · <EyeSlashIcon aria-hidden="true" className="size-3.5" />
                     {t("visibility.hidden_label")}
                   </span>
                 ) : null}
@@ -329,7 +327,7 @@ export const ContentCommentItem = <TRecord,>({
                 size="sm"
                 variant="ghost"
               >
-                <ReplyIcon aria-hidden="true" />
+                <ArrowBendUpLeftIcon aria-hidden="true" />
                 {t("reply")}
               </Button>
             ) : null}
@@ -415,7 +413,7 @@ export const ContentCommentsLoadMore = ({
       }}
       variant="outline"
     >
-      <ChevronDownIcon aria-hidden="true" />
+      <CaretDownIcon aria-hidden="true" />
       {t("load_more")}
     </Button>
   );
@@ -507,7 +505,7 @@ export const ContentCommentsLiveStatus = ({
             size="sm"
             variant="ghost"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("live.retry")}
           </Button>
         </div>
@@ -833,9 +831,9 @@ const ConversationRowCard = ({
 const NO_POINTS: PointTotals = new Map();
 
 const SORT_ICONS = {
-  newest: ArrowDownWideNarrowIcon,
-  oldest: ArrowUpNarrowWideIcon,
-  top: TrendingUpIcon,
+  newest: SortDescendingIcon,
+  oldest: SortAscendingIcon,
+  top: TrendUpIcon,
 } as const;
 
 /**
@@ -1012,7 +1010,7 @@ const CommentsLoadError = () => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <MessageSquareWarningIcon aria-hidden="true" />
+          <ChatTeardropTextIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle render={<h3 />}>{t("load_failed.title")}</EmptyTitle>
         <EmptyDescription>{t("load_failed.desc")}</EmptyDescription>
@@ -1025,7 +1023,7 @@ const CommentsLoadError = () => {
           }}
           variant="outline"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("load_failed.retry")}
         </Button>
       </EmptyContent>
@@ -1040,7 +1038,7 @@ const CommentsEmpty = () => {
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <MessageSquareIcon aria-hidden="true" />
+          <ChatIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle render={<h3 />}>{t("empty.title")}</EmptyTitle>
         <EmptyDescription>{t("empty.desc")}</EmptyDescription>
@@ -1146,7 +1144,7 @@ const ContentCommentsSection = ({
           )}
           id={headingId}
         >
-          <MessageSquareIcon
+          <ChatIcon
             aria-hidden="true"
             className="text-muted-foreground size-5"
           />

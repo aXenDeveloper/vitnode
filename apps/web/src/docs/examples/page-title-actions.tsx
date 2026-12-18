@@ -1,6 +1,7 @@
 import { Button } from '@vitnode/core/components/ui/button'
 import { PageTitle } from '@vitnode/core/components/ui/page-title'
-import { DownloadIcon, PlusIcon } from 'lucide-react'
+import { DownloadIcon } from '@vitnode/core/icons/download'
+import { PlusIcon } from '@vitnode/core/icons/plus'
 
 export default function PageTitleActionsExample() {
   return (

@@ -1,4 +1,3 @@
-import { UsersIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -6,6 +5,7 @@ import { formatShortNumber } from "@/components/ui/short-number";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { UsersIcon } from "@/icons/users";
 import { CONTENT_FOLLOW_NAMESPACES } from "@/tanstack/follow/follow-button";
 import {
   MEMBER_FOLLOW_MESSAGES,

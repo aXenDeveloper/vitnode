@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-query";
 import { NOTIFICATION_EMAIL_MODES } from "@vitnode/api/lib/notifications/types";
 import { cn } from "cn";
-import { RotateCwIcon, UserRoundMinusIcon, UsersIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -35,6 +34,9 @@ import {
 } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { UserFormat } from "@/components/user-format";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { UserMinusIcon } from "@/icons/user-minus";
+import { UsersIcon } from "@/icons/users";
 import { fetcher } from "@/tanstack/fetcher";
 import {
   ownMemberFollowsQueryKey,
@@ -277,7 +279,7 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
               onClick={() => void query.refetch()}
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tErrors("try_again")}
             </Button>
           </EmptyContent>
@@ -368,7 +370,7 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
           size="sm"
           variant="outline"
         >
-          <UserRoundMinusIcon aria-hidden="true" />
+          <UserMinusIcon aria-hidden="true" />
           {t("member_follows.unfollow")}
         </Button>
       ),

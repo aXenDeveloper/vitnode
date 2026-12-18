@@ -4,13 +4,6 @@ import {
   useSelector,
 } from "@tanstack/react-form";
 import { cn } from "cn";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  CheckIcon,
-  PlusIcon,
-  SaveIcon,
-} from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -20,6 +13,11 @@ import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { areFieldErrorsRevealed, useFormApi } from "@/components/ui/form";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { ArrowLeftIcon } from "@/icons/arrow-left";
+import { ArrowRightIcon } from "@/icons/arrow-right";
+import { CheckIcon } from "@/icons/check";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
+import { PlusIcon } from "@/icons/plus";
 import { prefersReducedMotion } from "@/tanstack/reactions/reaction-flight";
 
 import type { ReactionFormValues } from "./reaction-form";
@@ -486,7 +484,7 @@ export const ReactionStepFooter = ({
                 type="submit"
               >
                 {isEdit ? (
-                  <SaveIcon aria-hidden="true" />
+                  <FloppyDiskIcon aria-hidden="true" />
                 ) : (
                   <PlusIcon aria-hidden="true" />
                 )}

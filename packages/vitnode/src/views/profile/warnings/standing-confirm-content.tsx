@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
-import { RotateCcwIcon, ShieldOffIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 import { z } from "zod";
@@ -14,6 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
+import { ShieldSlashIcon } from "@/icons/shield-slash";
 import { PersonName } from "@/views/moderation/modcp/report-tone";
 import { ReasonFormFooter } from "@/views/moderation/warnings/reason-form-footer";
 import {
@@ -170,12 +171,12 @@ const StandingConfirmContent = ({
             <ReasonFormFooter>
               {revoking ? (
                 <>
-                  <RotateCcwIcon aria-hidden="true" />
+                  <ArrowCounterClockwiseIcon aria-hidden="true" />
                   {tWarn("revoke.button")}
                 </>
               ) : (
                 <>
-                  <ShieldOffIcon aria-hidden="true" />
+                  <ShieldSlashIcon aria-hidden="true" />
                   {tWarn("sanctions.lift")}
                 </>
               )}

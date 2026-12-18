@@ -1,5 +1,4 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { RotateCwIcon, UsersIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -15,6 +14,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { ArrowClockwiseIcon } from "@/icons/arrow-clockwise";
+import { UsersIcon } from "@/icons/users";
 
 import type {
   AdminPromotionHistoryItem,
@@ -74,7 +75,7 @@ const PromotionMembers = ({
             }}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

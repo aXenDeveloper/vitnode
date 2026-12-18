@@ -4,23 +4,22 @@ import type { AdminStaffPermissionRef } from "@vitnode/api/lib/staff-permissions
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import { staffPermissionArgs } from "@vitnode/api/lib/staff-permissions";
-import {
-  BotIcon,
-  BugIcon,
-  ClockIcon,
-  CpuIcon,
-  DatabaseZapIcon,
-  HistoryIcon,
-  ListTodoIcon,
-  PlugIcon,
-  PuzzleIcon,
-  ScrollTextIcon,
-  SearchIcon,
-  ShieldAlertIcon,
-  UserXIcon,
-} from "lucide-react";
 
 import type { AdminNavTranslator } from "@/views/admin/layouts/sidebar/nav/nav-model";
+
+import { BugIcon } from "@/icons/bug";
+import { ClockIcon } from "@/icons/clock";
+import { ClockCounterClockwiseIcon } from "@/icons/clock-counter-clockwise";
+import { CpuIcon } from "@/icons/cpu";
+import { DatabaseIcon } from "@/icons/database";
+import { ListChecksIcon } from "@/icons/list-checks";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
+import { PlugIcon } from "@/icons/plug";
+import { PuzzlePieceIcon } from "@/icons/puzzle-piece";
+import { RobotIcon } from "@/icons/robot";
+import { ScrollIcon } from "@/icons/scroll";
+import { ShieldWarningIcon } from "@/icons/shield-warning";
+import { UserMinusIcon } from "@/icons/user-minus";
 
 import type { AdminSearchNavItem } from "./flatten-nav";
 
@@ -61,7 +60,7 @@ export const ADMIN_SEARCH_ONLY_PAGES: AdminSearchOnlyPage[] = [
   },
   {
     href: "/admin/core/debug/plugins",
-    icon: <PuzzleIcon />,
+    icon: <PuzzlePieceIcon />,
     permission: admin.plugins.canView,
     slug: "debug_plugins",
     titleKey: pageTitle("debug_plugins"),
@@ -75,14 +74,14 @@ export const ADMIN_SEARCH_ONLY_PAGES: AdminSearchOnlyPage[] = [
   },
   {
     href: "/admin/core/debug/cache",
-    icon: <DatabaseZapIcon />,
+    icon: <DatabaseIcon />,
     permission: admin.system.canView,
     slug: "debug_cache",
     titleKey: pageTitle("debug_cache"),
   },
   {
     href: "/admin/core/debug/search",
-    icon: <SearchIcon />,
+    icon: <MagnifyingGlassIcon />,
     permission: admin.system.canView,
     slug: "debug_search",
     titleKey: "admin.global.nav.debug.search",
@@ -96,49 +95,49 @@ export const ADMIN_SEARCH_ONLY_PAGES: AdminSearchOnlyPage[] = [
   },
   {
     href: "/admin/core/debug/logs",
-    icon: <ScrollTextIcon />,
+    icon: <ScrollIcon />,
     permission: admin.debug.canView,
     slug: "debug_logs",
     titleKey: pageTitle("debug_logs"),
   },
   {
     href: "/admin/core/debug/queue",
-    icon: <ListTodoIcon />,
+    icon: <ListChecksIcon />,
     permission: admin.queue.canView,
     slug: "debug_queue",
     titleKey: "admin.global.nav.debug.queue",
   },
   {
     href: "/admin/core/debug/deletions",
-    icon: <UserXIcon />,
+    icon: <UserMinusIcon />,
     permission: admin.users.canView,
     slug: "debug_deletions",
     titleKey: pageTitle("debug_deletions"),
   },
   {
     href: "/admin/core/debug/ai",
-    icon: <BotIcon />,
+    icon: <RobotIcon />,
     permission: admin.ai.canView,
     slug: "debug_ai",
     titleKey: pageTitle("debug_ai"),
   },
   {
     href: "/admin/core/moderation/warnings/actions",
-    icon: <ShieldAlertIcon />,
+    icon: <ShieldWarningIcon />,
     permission: admin.warning_settings.canView,
     slug: "warning_actions",
     titleKey: pageTitle("warning_actions"),
   },
   {
     href: "/admin/core/staff/admins/logs",
-    icon: <HistoryIcon />,
+    icon: <ClockCounterClockwiseIcon />,
     permission: admin.activity_logs.canView,
     slug: "admin_logs",
     titleKey: pageTitle("admin_logs"),
   },
   {
     href: "/admin/core/staff/moderators/logs",
-    icon: <HistoryIcon />,
+    icon: <ClockCounterClockwiseIcon />,
     permission: admin.activity_logs.canView,
     slug: "moderator_logs",
     titleKey: pageTitle("moderator_logs"),

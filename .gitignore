@@ -30,3 +30,6 @@ yarn-error.log*
 .vercel
 # next-agents-md
 .next-docs/
+
+# Phosphor Duotone modules built from the pinned catalog
+/packages/vitnode/src/icons/

@@ -14,13 +14,11 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from '@vitnode/core/components/ui/context-menu'
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  MousePointerClickIcon,
-  RotateCwIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { ArrowClockwiseIcon } from '@vitnode/core/icons/arrow-clockwise'
+import { ArrowLeftIcon } from '@vitnode/core/icons/arrow-left'
+import { ArrowRightIcon } from '@vitnode/core/icons/arrow-right'
+import { CursorClickIcon } from '@vitnode/core/icons/cursor-click'
+import { TrashIcon } from '@vitnode/core/icons/trash'
 import React from 'react'
 
 export default function ContextMenuExample() {
@@ -31,7 +29,7 @@ export default function ContextMenuExample() {
   return (
     <ContextMenu>
       <ContextMenuTrigger className="border-muted-foreground/30 bg-muted/40 text-muted-foreground flex h-40 w-full max-w-sm flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center">
-        <MousePointerClickIcon aria-hidden="true" className="size-6" />
+        <CursorClickIcon aria-hidden="true" className="size-6" />
         <span className="text-foreground text-sm font-medium text-balance">
           Right-click here
         </span>
@@ -52,7 +50,7 @@ export default function ContextMenuExample() {
             <ContextMenuShortcut>⌘]</ContextMenuShortcut>
           </ContextMenuItem>
           <ContextMenuItem>
-            <RotateCwIcon />
+            <ArrowClockwiseIcon />
             Reload
             <ContextMenuShortcut>⌘R</ContextMenuShortcut>
           </ContextMenuItem>
@@ -99,7 +97,7 @@ export default function ContextMenuExample() {
         </ContextMenuRadioGroup>
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive">
-          <Trash2Icon />
+          <TrashIcon />
           Delete
           <ContextMenuShortcut>⌘⌫</ContextMenuShortcut>
         </ContextMenuItem>

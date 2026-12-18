@@ -3,16 +3,6 @@ import {
   ROLE_GRANT_STATUSES,
 } from "@vitnode/api/lib/shared/role-automation";
 import { cn } from "cn";
-import {
-  BadgeCheckIcon,
-  CalendarPlusIcon,
-  HourglassIcon,
-  type LucideIcon,
-  PlusIcon,
-  ShieldIcon,
-  TrendingUpIcon,
-  UndoIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useNow, useTranslations } from "use-intl";
@@ -20,6 +10,7 @@ import { useFormatter, useNow, useTranslations } from "use-intl";
 import type { RoleSearch } from "@/components/form/fields/input-roles";
 import type { UserOption } from "@/components/form/fields/input-users";
 import type { FilterDataTable } from "@/components/table/filters";
+import type { PhosphorIcon } from "@/components/ui/phosphor";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
@@ -38,6 +29,13 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { ArrowUUpLeftIcon } from "@/icons/arrow-u-up-left";
+import { CalendarPlusIcon } from "@/icons/calendar-plus";
+import { HourglassIcon } from "@/icons/hourglass";
+import { PlusIcon } from "@/icons/plus";
+import { SealCheckIcon } from "@/icons/seal-check";
+import { ShieldIcon } from "@/icons/shield";
+import { TrendUpIcon } from "@/icons/trend-up";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 
 import type { RoleGrantFormProps } from "./role-grant-forms";
@@ -103,7 +101,7 @@ const SOURCE_BADGE: Record<
   AdminRoleGrant["source"],
   {
     className?: string;
-    icon: LucideIcon;
+    icon: PhosphorIcon;
     variant: "secondary" | "warning";
   }
 > = {
@@ -112,7 +110,7 @@ const SOURCE_BADGE: Record<
     icon: ShieldIcon,
     variant: "secondary",
   },
-  promotion: { icon: TrendingUpIcon, variant: "warning" },
+  promotion: { icon: TrendUpIcon, variant: "warning" },
 };
 
 /** Where a temporary role came from: staff or a promotion rule. */
@@ -200,7 +198,7 @@ export const useRoleGrantActions = ({
               ? t("end.desc_primary")
               : t("end.desc_secondary")
         }
-        icon={shownEnding?.keep ? <BadgeCheckIcon /> : <UndoIcon />}
+        icon={shownEnding?.keep ? <SealCheckIcon /> : <ArrowUUpLeftIcon />}
         onOpenChange={open => {
           if (!open) setEnding(null);
         }}
@@ -224,12 +222,12 @@ export const useRoleGrantActions = ({
         textSubmit={
           shownEnding?.keep ? (
             <>
-              <BadgeCheckIcon aria-hidden="true" />
+              <SealCheckIcon aria-hidden="true" />
               {t("keep.button")}
             </>
           ) : (
             <>
-              <UndoIcon aria-hidden="true" />
+              <ArrowUUpLeftIcon aria-hidden="true" />
               {t("end.button")}
             </>
           )
@@ -267,7 +265,7 @@ export const useRoleGrantActions = ({
             size="icon"
             variant="ghost"
           >
-            <BadgeCheckIcon aria-hidden="true" />
+            <SealCheckIcon aria-hidden="true" />
           </Button>
         </TooltipWithContent>
         <TooltipWithContent text={t("end.button")}>
@@ -279,7 +277,7 @@ export const useRoleGrantActions = ({
             size="icon"
             variant="destructive"
           >
-            <UndoIcon aria-hidden="true" />
+            <ArrowUUpLeftIcon aria-hidden="true" />
           </Button>
         </TooltipWithContent>
       </div>

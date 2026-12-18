@@ -1,6 +1,5 @@
 import type { ContentFieldAiAssist } from "@vitnode/api/content/types";
 
-import { SparklesIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -17,6 +16,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
+import { SparkleIcon } from "@/icons/sparkle";
 import {
   aiErrorCodeOf,
   requestAiAssist,
@@ -154,7 +154,7 @@ export const AiFieldAssist = ({
           />
         }
       >
-        <SparklesIcon aria-hidden />
+        <SparkleIcon aria-hidden />
         <span>{t("button")}</span>
       </PopoverTrigger>
       <PopoverContent align="end" className="flex w-80 flex-col gap-3">

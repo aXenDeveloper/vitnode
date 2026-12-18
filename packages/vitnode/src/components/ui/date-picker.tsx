@@ -1,7 +1,8 @@
 import { cn } from "cn";
-import { CalendarIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
+
+import { CalendarIcon } from "@/icons/calendar";
 
 import { Button } from "./button";
 import { Calendar, type CalendarProps } from "./calendar";

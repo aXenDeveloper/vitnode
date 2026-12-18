@@ -9,7 +9,6 @@ import type {
 
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import { cn } from "cn";
-import { ChevronRightIcon, LockIcon, SearchIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -28,6 +27,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { CaretRightIcon } from "@/icons/caret-right";
+import { LockIcon } from "@/icons/lock";
+import { MagnifyingGlassIcon } from "@/icons/magnifying-glass";
 
 import type { ContentAccessMatrixRow } from "./matrix";
 
@@ -320,7 +322,7 @@ export const ContentAccessMatrix = ({
                   aria-controls={panelId}
                   className="hover:bg-muted/60 focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start transition-colors duration-150 outline-none focus-visible:ring-3"
                 >
-                  <ChevronRightIcon
+                  <CaretRightIcon
                     aria-hidden="true"
                     className={cn(
                       "text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 motion-reduce:transition-none",
@@ -399,7 +401,7 @@ export const ContentAccessMatrix = ({
               <div className="border-b px-4 py-2 sm:px-6" role="row">
                 <label className="relative flex items-center" role="cell">
                   <span className="sr-only">{tMatrix("roles.search")}</span>
-                  <SearchIcon
+                  <MagnifyingGlassIcon
                     aria-hidden="true"
                     className="text-muted-foreground pointer-events-none absolute start-3 size-4"
                   />

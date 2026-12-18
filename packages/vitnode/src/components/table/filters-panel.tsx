@@ -1,13 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  RotateCcwIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
+
+import { ArrowCounterClockwiseIcon } from "@/icons/arrow-counter-clockwise";
+import { CaretDownIcon } from "@/icons/caret-down";
+import { CheckIcon } from "@/icons/check";
+import { SlidersHorizontalIcon } from "@/icons/sliders-horizontal";
 
 import type { FilterDataTable, FilterOption } from "./filters";
 
@@ -73,7 +72,7 @@ export const FiltersPanelToggle = ({
           {count}
         </span>
       ) : null}
-      <ChevronDownIcon
+      <CaretDownIcon
         aria-hidden
         className={cn(
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
@@ -263,7 +262,7 @@ export const FiltersPanelDataTable = ({
               type="button"
               variant="ghost"
             >
-              <RotateCcwIcon aria-hidden />
+              <ArrowCounterClockwiseIcon aria-hidden />
               {t("clear_all")}
             </Button>
             <Button isLoading={isPending} type="submit">

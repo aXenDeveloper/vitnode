@@ -1,5 +1,5 @@
+import { CheckIcon } from "@vitnode/core/icons/check";
 import { cn } from "cn";
-import { CheckIcon } from "lucide-react";
 
 /** A thin bar that fills to `done / total`; green when complete, `warn` when asked. */
 export const ProgressMeter = ({

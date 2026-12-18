@@ -1,4 +1,3 @@
-import { ChevronDownIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -12,6 +11,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { CaretDownIcon } from "@/icons/caret-down";
 
 import { mfaCodeSchema } from "../../mfa-code/mfa-code";
 import { AuthenticatorCodeInput } from "../../mfa-code/mfa-code-fields";
@@ -37,7 +37,7 @@ export const AuthenticatorKey = ({ secret, uri }: AuthenticatorSecret) => {
       <Collapsible className="w-full text-sm">
         <CollapsibleTrigger className="group/manual text-primary focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3">
           {t("manual")}
-          <ChevronDownIcon
+          <CaretDownIcon
             aria-hidden="true"
             className="ease-fluid size-4 shrink-0 transition-transform duration-200 group-aria-expanded/manual:rotate-180 motion-reduce:transition-none"
           />

@@ -9,7 +9,6 @@ import {
   USER_PHONE_MAX_LENGTH,
   USER_PHONE_PATTERN,
 } from "@vitnode/api/lib/user-personal-information";
-import { PhoneIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -25,6 +24,7 @@ import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { Button } from "@/components/ui/button";
 import { setFormFieldError, useFormApi } from "@/components/ui/form";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { PhoneIcon } from "@/icons/phone";
 
 import type { UpdatePersonalInformation } from "./personal-update";
 import type { ProfileSummaryUser } from "./profile-summary";

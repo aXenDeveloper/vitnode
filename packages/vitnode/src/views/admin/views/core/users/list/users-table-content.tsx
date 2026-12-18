@@ -1,11 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import {
-  CheckIcon,
-  MailIcon,
-  PenIcon,
-  UserSearchIcon,
-  UserXIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -22,6 +15,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
+import { CheckIcon } from "@/icons/check";
+import { EnvelopeIcon } from "@/icons/envelope";
+import { PenIcon } from "@/icons/pen";
+import { UserFocusIcon } from "@/icons/user-focus";
+import { UserMinusIcon } from "@/icons/user-minus";
 import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import type { AdminUserRow, AdminUsersPage } from "./users-query";
@@ -83,7 +81,7 @@ const DeletionBadge = ({
 }) => (
   <TooltipWithContent text={description}>
     <Badge variant={status === "failed" ? "destructive" : "warning"}>
-      <UserXIcon aria-hidden="true" />
+      <UserMinusIcon aria-hidden="true" />
       {label}
       <span className="sr-only">: {description}</span>
     </Badge>
@@ -220,7 +218,7 @@ export const UsersAdminTableContent = ({
             return (
               <div className="flex items-center gap-2">
                 <TooltipWithContent text={t("emailNotVerified")}>
-                  <MailIcon className="text-destructive size-4" />
+                  <EnvelopeIcon className="text-destructive size-4" />
                 </TooltipWithContent>
 
                 <span className="text-muted-foreground italic">
@@ -267,7 +265,7 @@ export const UsersAdminTableContent = ({
       ]}
       customNoResults={{
         description: t("noResults.description"),
-        icon: <UserSearchIcon />,
+        icon: <UserFocusIcon />,
         title: t("noResults.title"),
       }}
       edges={data.edges}

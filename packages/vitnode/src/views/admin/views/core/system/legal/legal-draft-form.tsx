@@ -8,7 +8,6 @@ import { useSelector } from "@tanstack/react-form";
 import { multiLangValueSchema } from "@vitnode/api/lib/helpers/multi-lang";
 import { LEGAL_LIMITS, legalDraftIssues } from "@vitnode/api/lib/legal";
 import { cn } from "cn";
-import { CalendarClockIcon, FileTextIcon, SaveIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -39,6 +38,9 @@ import {
 } from "@/components/ui/frame";
 import { PageTitle } from "@/components/ui/page-title";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CalendarDotsIcon } from "@/icons/calendar-dots";
+import { FileTextIcon } from "@/icons/file-text";
+import { FloppyDiskIcon } from "@/icons/floppy-disk";
 import {
   adminErrorBodyOf,
   isAdminMutationError,
@@ -469,7 +471,7 @@ export const LegalDraftForm = ({
             />
             {actions}
             <AutoFormSubmitButton variant="outline">
-              <SaveIcon aria-hidden="true" />
+              <FloppyDiskIcon aria-hidden="true" />
               {t("editor.save")}
             </AutoFormSubmitButton>
             {announce}
@@ -478,7 +480,7 @@ export const LegalDraftForm = ({
             actions={stickyActions}
             submit={
               <>
-                <SaveIcon aria-hidden="true" />
+                <FloppyDiskIcon aria-hidden="true" />
                 {t("editor.save")}
               </>
             }
@@ -516,7 +518,7 @@ export const LegalDraftForm = ({
 
             <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
               <EditorFrame
-                icon={CalendarClockIcon}
+                icon={CalendarDotsIcon}
                 title={t("editor.publishing")}
               >
                 {fields.effectiveAt}

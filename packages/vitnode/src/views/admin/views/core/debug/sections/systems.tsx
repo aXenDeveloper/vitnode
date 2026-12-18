@@ -1,5 +1,4 @@
 import { cn } from "cn";
-import { ExternalLinkIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { AdminIntegrations } from "@/views/admin/views/core/system/integrations/integrations-query";
@@ -17,6 +16,7 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
+import { ArrowSquareOutIcon } from "@/icons/arrow-square-out";
 import { DOCS_URLS } from "@/lib/docs-links";
 import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -299,7 +299,7 @@ export const ServicesSection = ({
                   target="_blank"
                 >
                   {t("set_up")}
-                  <ExternalLinkIcon aria-hidden />
+                  <ArrowSquareOutIcon aria-hidden />
                 </a>
               )}
             </FrameRow>

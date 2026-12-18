@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowLeftIcon } from "lucide-react";
+
+import { ArrowLeftIcon } from "@/icons/arrow-left";
 
 interface PageTitleH1Props {
   h1: React.ReactNode | string;
