@@ -1,20 +1,80 @@
+import type { Context } from "hono";
+
+import { and, eq, inArray, like } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildQueueTask } from "@/builders";
+import { core_queue } from "@/database/queue";
 import {
   normalizeSearchIndexerPage,
   searchDocumentOwner,
 } from "@/models/search";
 
+import { searchCollectionsOutOfSync } from "../lib/engine-drift";
+
 const PAGE_SIZE = 200;
 
+const TASK_NAME = "rebuild-search-index";
+const REBUILD_KEY_PREFIX = "search-rebuild:";
+
+/**
+ * The dedupe key of a rebuild, so the same rebuild is never queued twice while
+ * one is waiting or running: one for the whole index, one per collection.
+ */
+export const searchRebuildDedupeKey = (itemType?: string): string =>
+  `${REBUILD_KEY_PREFIX}${itemType ?? "*"}`;
+
+/** The dedupe key of a conditional rebuild a drift check queued. */
+export const searchSyncDedupeKey = (itemType: string): string =>
+  `search-sync:${itemType}`;
+
+/**
+ * Whether an unconditional rebuild is waiting or running. A conditional one
+ * defers to it: that rebuild repairs the collection anyway, and two clearing
+ * the same documents at once would leave holes.
+ */
+const isRebuildActive = async (c: Context): Promise<boolean> => {
+  const [row] = await c
+    .get("db")
+    .select({ id: core_queue.id })
+    .from(core_queue)
+    .where(
+      and(
+        eq(core_queue.name, TASK_NAME),
+        inArray(core_queue.status, ["pending", "processing"]),
+        like(core_queue.dedupeKey, `${REBUILD_KEY_PREFIX}%`),
+      ),
+    )
+    .limit(1);
+
+  return row !== undefined;
+};
+
 export const rebuildSearchIndexTask = buildQueueTask({
-  name: "rebuild-search-index",
-  payload: z.object({ itemType: z.string().min(1).optional() }),
+  name: TASK_NAME,
+  payload: z.object({
+    /**
+     * Rebuild only when the collection still differs between the canonical
+     * table and the engine when the task runs, and no other rebuild is queued.
+     * What a drift check queues, so a gap that has since closed costs nothing.
+     */
+    ifOutOfSync: z.boolean().optional(),
+    itemType: z.string().min(1).optional(),
+  }),
   description:
-    "Clear and rebuild the content search index. With no `itemType` payload it rebuilds every registered indexer; with one it rebuilds just that collection.",
-  handler: async (c, { itemType }) => {
+    "Clear and rebuild the content search index. With no `itemType` payload it rebuilds every registered indexer; with one it rebuilds just that collection. With `ifOutOfSync` it first checks that the collection still differs from the canonical table.",
+  handler: async (c, { ifOutOfSync, itemType }) => {
     const search = c.get("search");
+
+    if (ifOutOfSync) {
+      if (await isRebuildActive(c)) return;
+      const drift = await searchCollectionsOutOfSync(
+        c,
+        itemType ? [itemType] : undefined,
+      );
+      if (drift.length === 0) return;
+    }
+
     const indexers = c
       .get("core")
       .searchIndexers.filter(

@@ -80,8 +80,8 @@ export const vitNodeApiConfig = buildApiConfig({
   redis: process.env.REDIS_URL
     ? { url: process.env.REDIS_URL, password: process.env.REDIS_PASSWORD }
     : undefined,
-  // Without ELASTICSEARCH_NODE, search runs on Postgres. After switching, run
-  // "Rebuild index" in the AdminCP (Debug Panel -> Search) to fill the index.
+  // Without ELASTICSEARCH_NODE, search runs on Postgres. After switching, the
+  // new index is filled by a queued rebuild once cron runs.
   search: process.env.ELASTICSEARCH_NODE
     ? {
         adapter: ElasticsearchSearchAdapter({

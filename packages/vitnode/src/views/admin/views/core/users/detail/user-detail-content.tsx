@@ -138,8 +138,10 @@ export const UserDetailContent = ({
             </TabsTrigger>
           </TabsList>
         </div>
-        <TabsPanels>
-          <TabsContent value="activity">{timeline}</TabsContent>
+        <TabsPanels className="overflow-clip">
+          <TabsContent className="[--timeline-top:0px]" value="activity">
+            {timeline}
+          </TabsContent>
           <TabsContent value="notifications">{notifications}</TabsContent>
           <TabsContent value="security">{security}</TabsContent>
         </TabsPanels>

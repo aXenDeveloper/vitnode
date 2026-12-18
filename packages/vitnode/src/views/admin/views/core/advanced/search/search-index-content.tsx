@@ -136,6 +136,7 @@ export const SearchIndexContent = ({
       <CollectionsTableContent
         actions={actions}
         collections={data.collections}
+        engine={data.engine}
         labels={labels}
         search={search}
       />

@@ -36,7 +36,7 @@ export function ClientButton({
           : ariaDescribedBy
       }
       aria-label={isLoading ? t("loading") : props["aria-label"]}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={buttonVariants({ variant, size, className })}
       data-slot="button"
       disabled={isLoading === true || props.disabled}
       focusableWhenDisabled={

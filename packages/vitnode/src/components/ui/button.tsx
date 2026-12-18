@@ -14,11 +14,7 @@ const coarsePointerHitArea =
 const coarsePointerHitHeight = (inset: string) =>
   `relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 ${inset}`;
 
-/**
- * The button class names per `variant` and `size`, for styling another element
- * (such as a link) as a button.
- */
-const buttonVariants = cva(
+const buttonVariantClasses = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale,filter] duration-150 ease-out outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:not-in-data-[slot=button-group]:scale-97 disabled:pointer-events-none disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer",
   {
     variants: {
@@ -76,11 +72,21 @@ const buttonVariants = cva(
 );
 
 /**
+ * The button class names per `variant` and `size`, for styling another element
+ * (such as a link) as a button. The result is already merged, so a variant's
+ * classes replace the base ones they conflict with (an `outline` link keeps
+ * its border).
+ */
+const buttonVariants = (
+  ...args: Parameters<typeof buttonVariantClasses>
+): string => cn(buttonVariantClasses(...args));
+
+/**
  * Props of {@link Button}. The icon sizes require an `aria-label`, since the
  * button has no visible text.
  */
 type ButtonProps = Omit<ButtonPrimitive.Props, "className"> &
-  VariantProps<typeof buttonVariants> &
+  VariantProps<typeof buttonVariantClasses> &
   (
     | { "aria-label": string; size: "icon" | "icon-lg" | "icon-sm" | "icon-xs" }
     | { "aria-label"?: string; size?: "default" | "lg" | "sm" | "xs" }

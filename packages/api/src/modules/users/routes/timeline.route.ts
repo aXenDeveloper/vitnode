@@ -145,6 +145,7 @@ export const userTimelineRoute = buildRoute({
             query: {
               first: String(first),
               lang: query.lang,
+              previews: "true",
               ...(cursor.s === null ? {} : { cursor: String(cursor.s) }),
             },
           }),

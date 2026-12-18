@@ -1,5 +1,6 @@
 import { buildModule } from "@/builders";
 
+import { searchDriftCron } from "./cron/search-drift.cron";
 import { authorsRoute } from "./routes/authors.route";
 import { facetsRoute } from "./routes/facets.route";
 import { popularRoute } from "./routes/popular.route";
@@ -21,4 +22,5 @@ export const searchModule = buildModule({
     popularityRoute,
   ],
   queueTasks: [rebuildSearchIndexTask],
+  cronJobs: [searchDriftCron],
 });

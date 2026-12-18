@@ -22,6 +22,12 @@ const SYNC_ERROR_LIMIT = 10;
 
 const collectionSchema = z.object({
   documents: z.number(),
+  /**
+   * Documents the engine itself holds, for an engine that keeps its own copy
+   * (Elasticsearch). `null` when the engine reads the canonical table, so
+   * `documents` already is its count, or when it cannot be counted.
+   */
+  engineDocuments: z.number().nullable(),
 
   hasIndexer: z.boolean(),
   indexed: z.number(),
@@ -162,6 +168,15 @@ export const searchStatusDebugAdminRoute = buildRoute({
       ]),
     ];
 
+    // An engine with its own store can drift from the canonical table - an
+    // index created after the content was written is empty until a rebuild -
+    // and only its own count shows that. A failed count is reported as unknown
+    // rather than failing the whole panel.
+    const countEngine = search.isCanonicalStorage()
+      ? async () => await Promise.resolve(null)
+      : async (itemType: string) =>
+          await search.countDocuments({ itemType }).catch(() => null);
+
     const collections = await Promise.all(
       itemTypes.map(async itemType => {
         const indexer = core.searchIndexers.find(i => i.itemType === itemType);
@@ -189,6 +204,7 @@ export const searchStatusDebugAdminRoute = buildRoute({
             searchDocumentOwner(stats?.pluginId) ??
             "unknown",
           documents: stats?.documents ?? 0,
+          engineDocuments: await countEngine(itemType),
           indexed,
           languages: languagesByType.get(itemType) ?? [],
           // Reported as measured, even when it is below `indexed`: more documents

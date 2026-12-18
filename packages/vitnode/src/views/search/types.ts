@@ -1,4 +1,5 @@
 import type { UserFormat } from "@/components/user-format";
+import type { RichTextMedia } from "@/content";
 
 export interface SearchResultAuthor {
   avatarColor: string;
@@ -28,6 +29,8 @@ export interface SearchResultItem {
   languageCode: string;
   metadata: Record<string, unknown>;
   pluginId: string;
+  /** Public inline media and thread counts on browse results. */
+  preview?: { media: RichTextMedia[]; replies?: number; views?: number };
   score: null | number;
   title: string;
   url: null | string;

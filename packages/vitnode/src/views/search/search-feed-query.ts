@@ -6,8 +6,11 @@ import { fetcher } from "@/tanstack/fetcher";
 
 import type { SearchFeedPage } from "./types";
 
-/** How many hits one page holds, wherever that page is fetched from. */
+/** Default page size for search results and member timelines. */
 export const SEARCH_FEED_PAGE_SIZE = 20;
+
+// The unfiltered browse feed needs several days for the date rail.
+const BROWSE_PAGE_SIZE = 60;
 
 export type SearchFeedCursor = null | string;
 
@@ -42,6 +45,7 @@ export const searchTimelineQuery = ({
 }): Record<string, string> => ({
   first: String(SEARCH_FEED_PAGE_SIZE),
   lang: locale,
+  previews: "true",
   ...(cursor === null ? {} : { cursor }),
 });
 
@@ -55,6 +59,12 @@ export const searchFeedQuery = ({
     lang: locale,
   };
 
+  const { sort, ...filters } = params;
+  if (sort === "newest" && !Object.values(filters).some(Boolean)) {
+    query.first = String(BROWSE_PAGE_SIZE);
+  }
+  // The single-author content browser renders a plain list. Filtered timeline searches use authorIds.
+  if (!params.authorId) query.previews = "true";
   if (params.search) query.search = params.search;
   if (params.types) query.types = params.types;
   if (params.authorId) query.authorId = params.authorId;

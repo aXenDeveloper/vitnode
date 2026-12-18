@@ -47,6 +47,22 @@ describe("getCollectionStatus", () => {
     expect(getCollectionStatus(registered(11, 10))).not.toBe("indexed");
   });
 
+  it.each([
+    ["an engine missing documents", 1, "stale"],
+    ["an engine in sync", 167, "indexed"],
+    ["an engine that could not be counted", null, "indexed"],
+  ] as const)("judges %s by its own count", (_, engineDocuments, status) => {
+    // The canonical table is complete; searches read the engine, so only its
+    // count says whether readers find the collection.
+    expect(
+      getCollectionStatus({
+        ...registered(167, 167),
+        documents: 167,
+        engineDocuments,
+      }),
+    ).toBe(status);
+  });
+
   describe("collections with no rebuild indexer", () => {
     it("reports unmanaged when documents have no indexer", () => {
       expect(getCollectionStatus(unmanaged(11))).toBe("unmanaged");

@@ -1,5 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
+import { zodRichTextMedia } from "@/content/rich-text/media";
+
 import { zodPaginationQuery } from "../../lib/with-pagination";
 
 const zodSearchPageInfo = z.object({
@@ -41,6 +43,13 @@ export const zodSearchHitSchema = z.object({
     })
     .nullable(),
   imageId: z.number().nullable(),
+  preview: z
+    .object({
+      media: z.array(zodRichTextMedia),
+      replies: z.number().optional(),
+      views: z.number().optional(),
+    })
+    .optional(),
   metadata: z.record(z.string(), z.unknown()),
   createdAt: z.date(),
   score: z.number().nullable(),
@@ -77,6 +86,7 @@ export const zodSearchSuggestion = z.object({
 });
 
 export const zodSearchTimelineQuery = zodPaginationQuery.extend({
+  previews: z.literal("true").optional(),
   lang: z.string().optional(),
 });
 

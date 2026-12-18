@@ -53,7 +53,7 @@ export const DiscoverPendingSkeleton = ({
   label,
 }: Pick<RoutePendingSkeletonProps, "className" | "label">) => (
   <PendingFrame
-    className={cn("container mx-auto max-w-3xl", className)}
+    className={cn("container mx-auto max-w-4xl", className)}
     label={label}
   >
     <PendingHeading />

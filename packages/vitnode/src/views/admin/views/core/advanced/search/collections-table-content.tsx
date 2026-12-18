@@ -25,6 +25,7 @@ import {
   getCollectionCoverageBar,
   getCollectionIndexedCount,
   getCollectionStatus,
+  isEngineOutOfSync,
 } from "./collection-status";
 import { ReindexCollectionAction } from "./reindex-action";
 import { RemoveCollectionDocumentsAction } from "./remove-documents-action";
@@ -63,11 +64,14 @@ const statusStyles: Record<
 export const CollectionsTableContent = ({
   actions,
   collections,
+  engine,
   labels,
   search,
 }: {
   actions: SearchIndexActions;
   collections: SearchCollection[];
+  /** The active engine's name, for the line naming an out-of-sync store. */
+  engine: string;
   labels?: Map<string, string>;
   search?: string;
 }) => {
@@ -127,6 +131,15 @@ export const CollectionsTableContent = ({
               {status === "unmanaged" && (
                 <p className="text-muted-foreground text-xs text-pretty">
                   {t("admin.collections.noIndexerDesc")}
+                </p>
+              )}
+              {isEngineOutOfSync(row) && (
+                <p className="text-muted-foreground text-xs text-pretty first-letter:uppercase">
+                  {t("admin.collections.engineOutOfSync", {
+                    count: row.engineDocuments ?? 0,
+                    documents: row.documents,
+                    engine,
+                  })}
                 </p>
               )}
             </div>

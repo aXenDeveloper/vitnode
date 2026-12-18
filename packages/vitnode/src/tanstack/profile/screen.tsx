@@ -273,7 +273,12 @@ const ProfileTabs = ({
   const active = tabs.some(({ definition }) => definition.id === requested)
     ? requested
     : PROFILE_TIMELINE_TAB;
-  const feed = <TimelineFeed owner={owner} viewerId={extension.viewerId} />;
+  // Leave room for the compact profile header above the sticky day picker.
+  const feed = (
+    <div className="max-lg:[--timeline-top:7.5rem] max-sm:[--timeline-top:6.75rem]">
+      <TimelineFeed owner={owner} viewerId={extension.viewerId} />
+    </div>
+  );
 
   if (tabs.length === 0) {
     return (
@@ -315,7 +320,7 @@ const ProfileTabs = ({
           })}
         </TabsList>
       </div>
-      <TabsPanels>
+      <TabsPanels className="overflow-clip">
         <TabsContent value={PROFILE_TIMELINE_TAB}>{feed}</TabsContent>
         {tabs.map(registered => (
           <TabsContent

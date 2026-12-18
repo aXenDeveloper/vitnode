@@ -7,6 +7,12 @@ export interface SearchCollectionLanguage {
 export interface SearchCollection {
   /** Index rows, counting one per language. */
   documents: number;
+  /**
+   * Documents an engine with its own store (Elasticsearch) holds. `null` when
+   * the engine reads the canonical table or could not be counted. Optional for
+   * responses from an API that predates it.
+   */
+  engineDocuments?: null | number;
   /** Whether a rebuild indexer is registered for this item type right now. */
   hasIndexer: boolean;
   /** Distinct items in the index, however many languages each has. */
@@ -33,14 +39,27 @@ export const getCollectionIndexedCount = (
 
 export type CollectionStatus = "empty" | "indexed" | "stale" | "unmanaged";
 
+/** Whether the engine's own store disagrees with the canonical table. */
+export const isEngineOutOfSync = (
+  collection: Partial<Pick<SearchCollection, "documents" | "engineDocuments">>,
+): boolean =>
+  typeof collection.engineDocuments === "number" &&
+  typeof collection.documents === "number" &&
+  collection.engineDocuments !== collection.documents;
+
 export const getCollectionStatus = (
-  collection: Partial<Pick<SearchCollection, "documents" | "languages">> &
+  collection: Partial<
+    Pick<SearchCollection, "documents" | "engineDocuments" | "languages">
+  > &
     Pick<SearchCollection, "hasIndexer" | "indexed" | "total">,
 ): CollectionStatus => {
   const indexed = getCollectionIndexedCount(collection);
 
   if (!collection.hasIndexer && indexed > 0) return "unmanaged";
   if (indexed === 0) return "empty";
+  // Searches read the engine, so a full canonical table over an engine that
+  // missed documents is what readers actually get: stale.
+  if (isEngineOutOfSync(collection)) return "stale";
   if (indexed === collection.total) return "indexed";
 
   return "stale";

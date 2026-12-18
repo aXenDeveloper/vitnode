@@ -5908,6 +5908,7 @@
           "title": "Zindeksowane kolekcje",
           "noIndexer": "Brak indeksera przebudowy",
           "noIndexerDesc": "Nie zarejestrowano indeksera przebudowy. Dokumenty mogą nadal być aktualizowane przez bieżące zapisy wtyczek.",
+          "engineOutOfSync": "{engine} ma {count} z {documents} dokumentów. Przebuduj tę kolekcję, aby je zsynchronizować.",
           "removeDocuments": "Usuń dokumenty",
           "removeConfirmTitle": "Usunąć zaindeksowane dokumenty kolekcji „{collection}”?",
           "removeConfirmDescription": "Dla tej kolekcji nie zarejestrowano indeksera przebudowy. Jej dokumenty mogą nadal być aktualizowane przez bieżące zapisy wtyczek. Spowoduje to usunięcie ich obecnego stanu w indeksie, a kolejne zapisy mogą dodać je ponownie.",
@@ -5946,6 +5947,15 @@
       },
       "desc": "Przeszukaj wszystko w społeczności.",
       "discoverDesc": "Zobacz najnowszą aktywność w społeczności.",
+      "discover": {
+        "jump": "Przejdź do dnia",
+        "started": "zakłada temat",
+        "published": "publikuje",
+        "commented": "komentuje",
+        "replies": "Odpowiedzi",
+        "views": "Wyświetlenia",
+        "today": "Dzisiaj"
+      },
       "discoverTitle": "Odkrywaj",
       "draft": "Szkic",
       "hidden": "{type} (ukryte)",

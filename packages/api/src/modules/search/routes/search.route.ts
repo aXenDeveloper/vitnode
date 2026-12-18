@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
 
 import { zodPaginationQuery } from "../../../lib/with-pagination";
+import { withSearchPreviews } from "../lib/previews";
 import {
   dateOrUndefined,
   positiveIntListOrUndefined,
@@ -18,6 +19,7 @@ export const searchRoute = buildRoute({
     path: "/",
     request: {
       query: zodPaginationQuery.extend({
+        previews: z.literal("true").optional(),
         search: z.string().max(200).optional(),
         types: z.string().max(512).optional(),
         authorId: z.string().optional(),
@@ -61,6 +63,8 @@ export const searchRoute = buildRoute({
       includePrivate: false,
     });
 
-    return c.json(result);
+    if (!query.previews) return c.json(result);
+    const edges = await withSearchPreviews(c, result.edges, query.lang);
+    return c.json({ ...result, edges });
   },
 });

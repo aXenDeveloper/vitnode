@@ -12,6 +12,7 @@ interface IndexedRow {
 }
 
 interface Collection {
+  engineDocuments: null | number;
   hasIndexer: boolean;
   indexed: number;
   itemType: string;
@@ -33,9 +34,12 @@ const indexer = (
 });
 
 const harness = ({
+  engineCount,
   indexers = [],
   rows = [],
 }: {
+  /** An engine with its own store; omitted, the engine is the canonical table. */
+  engineCount?: (itemType: string) => Promise<number>;
   indexers?: SearchIndexerConfig[];
   rows?: IndexedRow[];
 } = {}) => {
@@ -69,7 +73,10 @@ const harness = ({
       if (key === "db") return db;
       if (key === "search") {
         return {
-          name: () => "postgres",
+          countDocuments: async ({ itemType }: { itemType: string }) =>
+            await (engineCount?.(itemType) ?? Promise.resolve(null)),
+          isCanonicalStorage: () => engineCount === undefined,
+          name: () => (engineCount ? "elasticsearch" : "postgres"),
           ping: async () => await Promise.resolve(true),
         };
       }
@@ -251,4 +258,45 @@ describe("search status collection ownership", () => {
     expect(collection.pluginId).toBe("@vitnode/example");
     expect(collection.hasIndexer).toBe(false);
   });
+});
+
+describe("search status engine counts", () => {
+  it("leaves the engine count out when the engine is the canonical table", async () => {
+    const { collections } = harness({
+      indexers: [indexer("example.article", "@vitnode/example", 3)],
+      rows: [indexedRow("example.article", "@vitnode/example", 3)],
+    });
+
+    const [collection] = await collections();
+
+    expect(collection.engineDocuments).toBeNull();
+  });
+
+  it.each([
+    ["the engine's own count", async () => await Promise.resolve(0), 0],
+    [
+      "unknown when the count fails",
+      async () => await Promise.reject(new Error("index missing")),
+      null,
+    ],
+  ])(
+    "reports %s for an engine with its own store",
+    async (_, count, expected) => {
+      // The case this exists for: the canonical table is full, the engine's
+      // index was created later and is empty, and only its own count says so.
+      const { collections } = harness({
+        engineCount: count,
+        indexers: [indexer("example.article", "@vitnode/example", 3)],
+        rows: [indexedRow("example.article", "@vitnode/example", 3)],
+      });
+
+      const [collection] = await collections();
+
+      expect(collection).toMatchObject({
+        engineDocuments: expected,
+        indexed: 3,
+        total: 3,
+      });
+    },
+  );
 });

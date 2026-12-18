@@ -241,7 +241,7 @@ A document you index yourself with `c.get('search').index()` keeps its `url` exa
 Open **Debug Panel → Search** in the AdminCP (`/admin/core/debug/search`), or type "Search index" into the ⌘K admin search:
 
 - The stat cards show the index status, the engine, how many items are indexed and when the last one was indexed. Recent sync errors appear below them.
-- The collections table lists indexed counts per collection, with a search box to find one.
+- The collections table lists indexed counts per collection, with a search box to find one. With [Elasticsearch](/docs/dev/search-elasticsearch), a collection whose Elasticsearch count differs from Postgres reads **Stale**, with a line saying how many documents Elasticsearch holds.
 - **Reindex** rebuilds one collection, and **Rebuild index** in the header rebuilds all of them.
 - **Remove documents** shows up instead of **Reindex** on a collection with no rebuild indexer. It clears that collection's documents, and live plugin writes may add them back.
 

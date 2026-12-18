@@ -6,7 +6,8 @@ interface: indexing, deletion, rebuild, and querying with advanced ranking
 (time-decay and author-boost via `function_score`).
 
 The canonical index always lives in `core_search_index`, so switching from the
-default Postgres engine to Elasticsearch is a config change followed by a rebuild.
+default Postgres engine to Elasticsearch is a config change: the adapter creates
+its index on first use and VitNode queues the rebuild that fills it.
 
 <p align="center">
   <br>

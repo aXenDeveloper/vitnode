@@ -9,6 +9,7 @@ import type {
 } from "@vitnode/api/models/search";
 
 import { Client, errors, HttpConnection } from "@elastic/elasticsearch";
+import { queueSearchStoreFill } from "@vitnode/api/modules/search/lib/rebuild";
 
 const DEFAULT_INDEX = "vitnode";
 const DEFAULT_SIZE = 20;
@@ -16,6 +17,8 @@ const MAX_SIZE = 100;
 const MAX_SEARCH_OFFSET = 10_000;
 // Terms per delete-by-query, well under the 65,536 `terms` default limit.
 const DELETE_MANY_CHUNK = 1000;
+/** More collections than any install registers; terms buckets need a bound. */
+const MAX_TYPE_BUCKETS = 100;
 
 /**
  * The client's default connection needs undici's `Pool`, which Bun's built-in
@@ -163,6 +166,10 @@ const buildFilters = (
   }
   if (params.authorId !== undefined) {
     filter.push({ term: { authorIds: params.authorId } });
+  }
+  if (params.authorIds?.length) {
+    // Any of them: a document by one of the chosen authors matches.
+    filter.push({ terms: { authorIds: [...params.authorIds] } });
   }
   if (params.containerId !== undefined) {
     filter.push({ term: { containerId: params.containerId } });
@@ -338,7 +345,8 @@ export const ElasticsearchSearchAdapter = (
     return client;
   };
 
-  const createIndexIfMissing = async (): Promise<void> => {
+  /** Creates the index unless it exists. `true` when this call created it. */
+  const createIndexIfMissing = async (): Promise<boolean> => {
     const es = getClient();
     if (await es.indices.exists({ index })) {
       await es.indices.putMapping({
@@ -352,7 +360,7 @@ export const ElasticsearchSearchAdapter = (
         },
       });
 
-      return;
+      return false;
     }
 
     try {
@@ -381,14 +389,27 @@ export const ElasticsearchSearchAdapter = (
           },
         },
       });
+
+      return true;
     } catch (error) {
       if (!isIndexAlreadyExistsError(error)) throw error;
+
+      return false;
     }
   };
 
-  const ensureIndex = async (): Promise<void> => {
+  /**
+   * Makes sure the index exists, once per process. A newly created index is
+   * empty, so creating one queues a rebuild from the canonical table - with the
+   * context of whichever request got here first.
+   */
+  const ensureIndex = async (
+    c: Parameters<SearchProviderApiPlugin["index"]>[0],
+  ): Promise<void> => {
     if (ensured) return;
-    ensuring ??= createIndexIfMissing();
+    ensuring ??= createIndexIfMissing().then(async created => {
+      if (created) await queueSearchStoreFill(c);
+    });
 
     try {
       await ensuring;
@@ -444,8 +465,8 @@ export const ElasticsearchSearchAdapter = (
       return response.count ?? 0;
     },
 
-    index: async (_c, doc) => {
-      await ensureIndex();
+    index: async (c, doc) => {
+      await ensureIndex(c);
       await getClient().index({
         index,
         id: docId(doc.itemType, doc.itemId, doc.languageCode ?? ""),
@@ -453,9 +474,9 @@ export const ElasticsearchSearchAdapter = (
       });
     },
 
-    bulkIndex: async (_c, docs) => {
+    bulkIndex: async (c, docs) => {
       if (docs.length === 0) return;
-      await ensureIndex();
+      await ensureIndex(c);
 
       const operations = docs.flatMap(doc => [
         {
@@ -473,7 +494,7 @@ export const ElasticsearchSearchAdapter = (
     // One document per language shares an (itemType, itemId), so removing
     // every language variant takes a query. A named language is one known
     // document id - a plain delete, no index scan; a missing one is fine.
-    delete: async (_c, itemType, itemId, languageCode) => {
+    delete: async (c, itemType, itemId, languageCode) => {
       if (languageCode !== undefined) {
         await getClient().delete(
           { index, id: docId(itemType, itemId, languageCode) },
@@ -483,7 +504,7 @@ export const ElasticsearchSearchAdapter = (
         return;
       }
 
-      await ensureIndex();
+      await ensureIndex(c);
       await getClient().deleteByQuery(
         {
           index,
@@ -502,9 +523,9 @@ export const ElasticsearchSearchAdapter = (
       );
     },
 
-    deleteMany: async (_c, itemType, itemIds) => {
+    deleteMany: async (c, itemType, itemIds) => {
       if (itemIds.length === 0) return;
-      await ensureIndex();
+      await ensureIndex(c);
 
       for (let start = 0; start < itemIds.length; start += DELETE_MANY_CHUNK) {
         const chunk = itemIds.slice(start, start + DELETE_MANY_CHUNK);
@@ -549,8 +570,37 @@ export const ElasticsearchSearchAdapter = (
       }
     },
 
-    search: async (_c, params): Promise<SearchResult> => {
-      await ensureIndex();
+    /**
+     * Matching documents per collection, for the type filter's counts. The same
+     * query as {@link search} with no hits fetched, grouped by `itemType`.
+     */
+    countByType: async (c, params) => {
+      await ensureIndex(c);
+
+      const res = await getClient().search<
+        EsSource,
+        Record<"types", estypes.AggregationsStringTermsAggregate>
+      >({
+        index,
+        size: 0,
+        query: buildQuery(params, undefined),
+        aggs: {
+          types: { terms: { field: "itemType", size: MAX_TYPE_BUCKETS } },
+        },
+      });
+
+      const buckets = res.aggregations?.types.buckets;
+
+      return Object.fromEntries(
+        (Array.isArray(buckets) ? buckets : []).map(bucket => [
+          String(bucket.key),
+          bucket.doc_count,
+        ]),
+      );
+    },
+
+    search: async (c, params): Promise<SearchResult> => {
+      await ensureIndex(c);
 
       const size = Math.min(params.first ?? DEFAULT_SIZE, MAX_SIZE);
       const from =

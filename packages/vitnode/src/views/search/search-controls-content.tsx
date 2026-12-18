@@ -269,6 +269,7 @@ export const SearchControlsContent = ({
           </div>
 
           <SearchFeedList
+            chronological={sort !== "relevance"}
             highlight={appliedTerm}
             query={query}
             variant={variant}

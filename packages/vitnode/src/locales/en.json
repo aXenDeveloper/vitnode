@@ -98,6 +98,15 @@
     "search": {
       "title": "Search",
       "desc": "Search across everything in the community.",
+      "discover": {
+        "jump": "Jump to day",
+        "started": "started",
+        "published": "published",
+        "commented": "commented on",
+        "replies": "Replies",
+        "views": "Views",
+        "today": "Today"
+      },
       "discoverTitle": "Discover",
       "discoverDesc": "See the latest activity across the community.",
       "nav": {
@@ -205,6 +214,7 @@
           },
           "noIndexer": "No rebuild indexer",
           "noIndexerDesc": "No rebuild indexer is registered. Documents may still be maintained by live plugin writes.",
+          "engineOutOfSync": "{engine} holds {count} of {documents} documents. Rebuild this collection to sync it.",
           "removeDocuments": "Remove documents",
           "removeConfirmTitle": "Remove indexed documents for “{collection}”?",
           "removeConfirmDescription": "No rebuild indexer is registered for this collection. Its documents may still be maintained by live plugin writes. This removes their current indexed state, and future writes may add them again.",
