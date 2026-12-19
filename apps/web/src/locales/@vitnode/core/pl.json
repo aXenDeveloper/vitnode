@@ -2,6 +2,9 @@
   "@vitnode/core": {
     "title": "Rdzeń"
   },
+  "@vitnode/core:cookie_consent": "Pliki cookie i prywatność",
+  "@vitnode/core:cookie_consent:can_manage": "Włączanie integracji oraz zmiana treści dotyczących plików cookie, linku do polityki i czasu ważności wyboru",
+  "@vitnode/core:cookie_consent:can_view": "Przeglądanie celów plików cookie, integracji i ich treści",
   "@vitnode/core:cron": "Zadania Cron",
   "@vitnode/core:cron:can_run": "Uruchamianie zadań cron",
   "@vitnode/core:cron:can_view": "Wyświetlanie zadań cron",
@@ -671,7 +674,8 @@
           "title": "System",
           "general": "Ogólne",
           "navigation": "Nawigacja",
-          "legal": "Dokumenty prawne"
+          "legal": "Dokumenty prawne",
+          "cookies": "Pliki cookie i prywatność"
         },
         "user_bar": {
           "debug": "Panel debugowania",
@@ -851,6 +855,10 @@
           "word_filter": {
             "desc": "Słowa i frazy, które są maskowane, kierowane do zatwierdzenia lub odrzucane, gdy członkowie publikują.",
             "keywords": "cenzura, wulgaryzmy, zakazane słowa, czarna lista"
+          },
+          "cookies": {
+            "desc": "Baner plików cookie, cele, integracje i ich treść",
+            "keywords": "cookie, ciasteczka, zgoda, rodo, prywatność, baner, analityka, marketing"
           }
         },
         "placeholder": "Szukaj ustawień, stron i użytkowników…",
@@ -2683,6 +2691,93 @@
           "compare": "Zmiany od v{version}",
           "members_confirm": "Użytkownicy potwierdzają:"
         }
+      },
+      "cookies": {
+        "title": "Pliki cookie i prywatność",
+        "desc": "Wybierz, które integracje zarejestrowane w kodzie mogą działać po zgodzie odwiedzających, oraz jak brzmi baner. Przejrzyj cele, dostawców i okres przechowywania z osobą odpowiedzialną za prywatność na Twojej stronie.",
+        "conflict": {
+          "title": "Ktoś inny zapisał te ustawienia",
+          "desc": "Wczytaj je ponownie, aby zobaczyć zmiany przed zapisaniem swoich.",
+          "reload": "Wczytaj ustawienia ponownie"
+        },
+        "read_only": {
+          "title": "Tylko podgląd",
+          "desc": "Widzisz te ustawienia, ale ich zmiana wymaga uprawnienia „Zarządzanie” dla plików cookie i prywatności."
+        },
+        "tiles": {
+          "purposes": "Aktywne cele",
+          "enabled": "Działające integracje",
+          "needs_configuration": "Wymagają konfiguracji"
+        },
+        "no_banner": "Żaden opcjonalny cel nie jest aktywny, więc odwiedzający nie widzą banera i nie działa żaden opcjonalny kod.",
+        "policy_version": "Wersja polityki {version}. Zmienia się tylko przy zmianie integracji, dostawcy lub celu - wtedy odwiedzający są ponownie pytani o ten cel. Zmiany treści zachowują dotychczasowe wybory.",
+        "purposes": {
+          "title": "Cele",
+          "desc": "Cele grupują opcjonalne przechowywanie danych. Cel jest pokazywany odwiedzającym tylko wtedy, gdy używa go włączona integracja.",
+          "always_on": "Zawsze włączone",
+          "active": "Używane przez: {services}",
+          "hidden": "Nieużywany - ukryty",
+          "description": "Opis celu: {purpose}",
+          "description_tip": "Wyświetlany pod celem w ustawieniach plików cookie. Zostaw puste, aby użyć domyślnego tekstu."
+        },
+        "integrations": {
+          "title": "Integracje",
+          "desc": "Integracje rejestruje w kodzie aplikacja i jej wtyczki. Włączaj tylko te, które zostały sprawdzone; nigdy nie działają, zanim odwiedzający zezwoli na ich cele.",
+          "none": "Nie zarejestrowano żadnych integracji. Dodaj je w konfiguracji privacy.integrations aplikacji.",
+          "enable": "Włącz {service}",
+          "description": "Informacja wyświetlana odwiedzającym",
+          "description_tip": "Zastępuje domyślny opis integracji w ustawieniach plików cookie, osobno dla każdego języka.",
+          "provider": "{name} · {id} · wersja {revision}",
+          "details": "{storage, plural, one {# element danych} few {# elementy danych} many {# elementów danych} other {# elementu danych}} · {events, plural, =0 {brak zdarzeń} one {# zdarzenie} few {# zdarzenia} many {# zdarzeń} other {# zdarzenia}}",
+          "events": "Akceptowane zdarzenia: {events}",
+          "cleanup": {
+            "complete": "Wycofanie zgody usuwa wszystko, co zapisuje w przeglądarce.",
+            "partial": "Wycofanie zgody usuwa część danych; resztę musi usunąć dostawca.",
+            "none": "Wycofanie zgody ją zatrzymuje, ale nie może usunąć jej danych."
+          },
+          "needs_configuration_desc": "Tej integracji brakuje kluczy lub adresów, więc nigdy nie działa, nawet gdy jest włączona. Skonfiguruj ją w środowisku aplikacji.",
+          "status": {
+            "enabled": "Włączona",
+            "disabled": "Wyłączona",
+            "needs_configuration": "Wymaga konfiguracji"
+          }
+        },
+        "copy": {
+          "section": "Treść banera",
+          "desc": "Zastąp treść banera dla każdego języka. Puste pola używają domyślnego tekstu z linkiem do polityki prywatności.",
+          "title": "Tytuł banera",
+          "title_tip": "Krótki nagłówek banera przy pierwszej wizycie.",
+          "body": "Treść banera",
+          "body_tip": "Napisz, do czego służą opcjonalne pliki cookie. Krótko: szczegóły są w ustawieniach plików cookie."
+        },
+        "policy": {
+          "section": "Polityka i czas ważności",
+          "desc": "Dokąd baner kieruje po szczegóły i jak długo obowiązuje wybór, zanim zapytamy ponownie.",
+          "url": "Link do polityki prywatności",
+          "url_tip": "Ścieżka na stronie, np. /privacy, lub adres https://. Puste pole linkuje politykę prywatności opublikowaną w Dokumentach prawnych.",
+          "url_invalid": "Użyj ścieżki, np. /privacy, lub adresu https://.",
+          "lifetime": "Czas ważności wyboru",
+          "lifetime_tip": "Po tylu dniach odwiedzający są pytani ponownie (maksymalnie {max}).",
+          "days": "dni"
+        },
+        "toast": {
+          "error": {
+            "title": "Nie udało się zapisać ustawień plików cookie",
+            "desc": "Spróbuj ponownie. Jeśli błąd się powtarza, sprawdź logi serwera."
+          },
+          "unchanged": {
+            "title": "Nie ma nic do zapisania",
+            "desc": "Te ustawienia są już zapisane."
+          },
+          "saved": {
+            "title": "Zapisano ustawienia plików cookie",
+            "wording": "Dotychczasowe wybory odwiedzających pozostają ważne.",
+            "policy": "Wersja polityki się zmieniła: odwiedzający zostaną ponownie zapytani o zmienione cele."
+          }
+        },
+        "last_saved": "Ostatni zapis",
+        "by": "przez {name}",
+        "save": "Zapisz ustawienia"
       }
     },
     "user": {
@@ -4273,7 +4368,33 @@
             "title": "Nie udało się wczytać ustawień prywatności",
             "desc": "Sprawdź połączenie i spróbuj ponownie."
           },
-          "retry": "Spróbuj ponownie"
+          "retry": "Spróbuj ponownie",
+          "cookies": {
+            "title": "Pliki cookie",
+            "label": "Pliki cookie w tej przeglądarce",
+            "desc": "Wybór dotyczący plików cookie należy do tej przeglądarki, a nie do konta: pozostaje taki sam po wylogowaniu i nie jest kopiowany na inne urządzenia. Może go zmienić każdy, kto korzysta z tej przeglądarki.",
+            "open": "Ustawienia plików cookie",
+            "forget": "Zapomnij mój wybór",
+            "state": {
+              "loading": "Sprawdzanie wyboru…",
+              "unknown": "Nie dokonano jeszcze wyboru. Używane są tylko niezbędne pliki cookie.",
+              "necessary_only": "Dozwolone są tylko niezbędne pliki cookie.",
+              "allowed": "Dozwolone: {purposes}."
+            },
+            "purpose": {
+              "preferences": "Preferencje",
+              "analytics": "Analityka",
+              "marketing": "Marketing"
+            },
+            "forgotten": {
+              "title": "Zapomniano wybór",
+              "desc": "Jego zapisy usunięto. Zapytamy ponownie - do tego czasu nic opcjonalnego nie działa."
+            },
+            "forget_failed": {
+              "title": "Nie udało się zapomnieć wyboru",
+              "desc": "Opcjonalne pliki cookie są na razie wyłączone w tej przeglądarce. Spróbuj później."
+            }
+          }
         },
         "load_error": {
           "title": "Nie udało się wczytać sekcji „{page}”",
@@ -8352,10 +8473,114 @@
         "new": "Nowa",
         "updated": "Zmieniona",
         "removed": "Usunięta"
-      }
+      },
+      "cookie_settings": "Ustawienia plików cookie"
     },
     "errors": {
       "content_filtered": "Część tego, co napisano, jest tu niedozwolona."
+    },
+    "cookies": {
+      "banner": {
+        "title": "Twoje wybory dotyczące prywatności",
+        "desc": "Używamy niezbędnych plików cookie, aby strona działała. Za Twoją zgodą użyjemy też opcjonalnych, opisanych w naszej <policy>polityce prywatności</policy>. Wybór możesz zmienić w każdej chwili w ustawieniach plików cookie.",
+        "stale": "Od Twojego ostatniego wyboru zmieniło się to, czego używamy. Wybierz ponownie - do tego czasu nic opcjonalnego nie działa.",
+        "failed_title": "Nie zapisano Twojego wyboru",
+        "failed_desc": "Opcjonalne pliki cookie są wyłączone w tej przeglądarce, ale strona nie zdołała zapisać wyboru. Spróbuj ponownie."
+      },
+      "actions": {
+        "accept_all": "Akceptuj wszystkie",
+        "reject_optional": "Odrzuć opcjonalne",
+        "customize": "Dostosuj",
+        "save": "Zapisz wybór",
+        "withdraw": "Wycofaj zgodę",
+        "retry": "Spróbuj ponownie"
+      },
+      "toast": {
+        "saved": {
+          "title": "Zapisano wybór dotyczący plików cookie",
+          "accepted": "Opcjonalne pliki cookie są dozwolone w tej przeglądarce. Zmienisz to w ustawieniach plików cookie.",
+          "rejected": "W tej przeglądarce używane są tylko niezbędne pliki cookie.",
+          "selected": "W tej przeglądarce dozwolone są tylko wybrane cele.",
+          "withdrawn": "Opcjonalne pliki cookie są wyłączone, a dane, które zostawiły w tej przeglądarce, usunięto."
+        },
+        "stale": {
+          "title": "Ustawienia plików cookie się zmieniły",
+          "desc": "Przejrzyj zaktualizowane opcje."
+        },
+        "failed": {
+          "title": "Nie udało się zapisać wyboru",
+          "desc": "Sprawdź połączenie i spróbuj ponownie. Nic opcjonalnego nie zostało włączone."
+        }
+      },
+      "dialog": {
+        "title": "Ustawienia plików cookie",
+        "desc": "Wybierz, na które opcjonalne pliki cookie i usługi zezwala ta przeglądarka. Niezbędne utrzymują działanie strony i nie można ich wyłączyć. Więcej w naszej <policy>polityce prywatności</policy>.",
+        "state": {
+          "chosen": "Wybór z {date}. Obowiązuje do {expires}.",
+          "withdrawn": "Zgoda wycofana {date}. Używane są tylko niezbędne pliki cookie.",
+          "expired": "Wybór z {date} wygasł {expires}. Wybierz ponownie."
+        },
+        "show_storage": "{count, plural, =0 {Nic nie jest zapisywane} one {Pokaż # element} few {Pokaż # elementy} many {Pokaż # elementów} other {Pokaż # elementu}}",
+        "show_providers": "{count, plural, one {Pokaż # usługę} few {Pokaż # usługi} many {Pokaż # usług} other {Pokaż # usługi}}",
+        "provider": "Dostawca: {name}{location, select, none {} other { · {location}}}",
+        "provider_policy": "Polityka prywatności dostawcy",
+        "only_necessary": "Ta strona używa teraz tylko niezbędnych plików cookie, więc nie ma czego wybierać."
+      },
+      "load_error": {
+        "title": "Nie udało się wczytać ustawień plików cookie",
+        "desc": "Opcjonalne pliki cookie pozostają wyłączone, dopóki ustawienia się nie wczytają. Spróbuj ponownie."
+      },
+      "purpose": {
+        "necessary": {
+          "title": "Niezbędne",
+          "desc": "Logowanie, bezpieczeństwo, wybrany język i motyw oraz sam ten wybór. Zawsze włączone."
+        },
+        "preferences": {
+          "title": "Preferencje",
+          "desc": "Zapamiętywanie udogodnień na tym urządzeniu, np. ostatnich wyszukiwań."
+        },
+        "analytics": {
+          "title": "Analityka",
+          "desc": "Liczenie odwiedzin i kliknięć, abyśmy wiedzieli, co działa, i ulepszali stronę."
+        },
+        "marketing": {
+          "title": "Marketing",
+          "desc": "Mierzenie kampanii i wyświetlanie treści od partnerów reklamowych."
+        }
+      },
+      "storage": {
+        "none": "Nic nie jest zapisywane na Twoim urządzeniu.",
+        "third_party": "strona trzecia",
+        "kind": {
+          "cookie": "Plik cookie",
+          "localStorage": "Pamięć lokalna",
+          "sessionStorage": "Pamięć sesji",
+          "indexedDB": "IndexedDB",
+          "pixel": "Piksel",
+          "other": "Inne"
+        },
+        "necessary": {
+          "session": "Utrzymuje Cię zalogowanym.",
+          "admin_session": "Utrzymuje administratora zalogowanego w AdminCP.",
+          "device": "Rozpoznaje to urządzenie na potrzeby alertów bezpieczeństwa i zarządzania sesjami.",
+          "sign_in_attempt": "Wiąże próbę logowania jednokrotnego z tą przeglądarką.",
+          "passkey": "Chroni logowanie kluczem dostępu przed powtórzeniem.",
+          "consent": "Zapamiętuje ten wybór dotyczący plików cookie.",
+          "locale": "Zapamiętuje wybrany język.",
+          "theme": "Zapamiętuje tryb jasny lub ciemny.",
+          "layout": "Zapamiętuje, czy pasek boczny jest zwinięty.",
+          "comments_sort": "Zapamiętuje sposób sortowania komentarzy.",
+          "auto_translate": "Zapamiętuje, czy automatycznie tłumaczyć treści.",
+          "notification_sound": "Zapamiętuje, czy powiadomienia odtwarzają dźwięk.",
+          "tab_coordination": "Pozwala otwartym kartom korzystać z jednego połączenia zamiast osobnych."
+        }
+      },
+      "duration": {
+        "session": "Do zamknięcia przeglądarki",
+        "persistent": "Do wyczyszczenia",
+        "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+        "minutes": "{count, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
+      }
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",

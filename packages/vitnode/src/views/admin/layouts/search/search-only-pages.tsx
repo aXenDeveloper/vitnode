@@ -158,6 +158,7 @@ export const ADMIN_SEARCH_PAGE_SLUGS: Record<string, string> = {
   "/admin/core/moderation/word-filter": "word_filter",
   "/admin/core/staff/admins": "admins",
   "/admin/core/staff/moderators": "moderators",
+  "/admin/core/system/cookies": "cookies",
   "/admin/core/system/files": "files",
   "/admin/core/system/general": "general",
   "/admin/core/system/legal": "legal",

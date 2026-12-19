@@ -1,6 +1,13 @@
 {
   "title": "Legal documents",
-  "description": "Versioned Terms of Service and Privacy Policy: public pages, the Terms acceptance policy, email announcements and production setup",
+  "description": "Versioned Terms of Service and Privacy Policy, cookie preferences, the Terms acceptance policy, email announcements and production setup",
   "icon": "Scales",
-  "pages": ["index", "terms-acceptance", "production", "smoke-test"]
+  "pages": [
+    "index",
+    "terms-acceptance",
+    "cookie-consent",
+    "cookie-audit",
+    "production",
+    "smoke-test"
+  ]
 }

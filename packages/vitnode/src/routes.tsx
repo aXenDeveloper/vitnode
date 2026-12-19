@@ -28,6 +28,7 @@ import { ADMIN_LEGAL_NAMESPACES } from "./tanstack/admin/legal/namespaces";
 import { normalizeAdminLegalVersionsSearch } from "./tanstack/admin/legal/route-search";
 import {
   ADMIN_AI_NAMESPACES,
+  ADMIN_COOKIES_NAMESPACES,
   ADMIN_DEBUG_NAMESPACES,
   ADMIN_FILES_NAMESPACES,
   ADMIN_GENERAL_NAMESPACES,
@@ -501,6 +502,13 @@ export const routes = defineRoutes([
     area: "admin",
     component: lazy(() => import("./pages/admin/system/navigation")),
     messages: ADMIN_NAVIGATION_NAMESPACES,
+    pendingComponent: FormPendingSkeleton,
+  }),
+
+  page("/admin/core/system/cookies", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/system/cookies")),
+    messages: ADMIN_COOKIES_NAMESPACES,
     pendingComponent: FormPendingSkeleton,
   }),
 

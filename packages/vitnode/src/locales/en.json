@@ -48,6 +48,9 @@
   "@vitnode/core:site_settings:can_manage": "View and change the site name, branding, social sharing defaults and app colors",
   "@vitnode/core:site_navigation": "Navigation",
   "@vitnode/core:site_navigation:can_manage": "View and publish the public header menu and mobile bottom bar",
+  "@vitnode/core:cookie_consent": "Cookies & privacy",
+  "@vitnode/core:cookie_consent:can_view": "View cookie purposes, integrations and their wording",
+  "@vitnode/core:cookie_consent:can_manage": "Enable integrations and change cookie wording, the policy link and how long a choice lasts",
   "@vitnode/core:queue": "Queue Tasks",
   "@vitnode/core:queue:can_view": "View queue tasks",
   "@vitnode/core:queue:can_clean": "Clean up finished queue tasks",
@@ -2160,7 +2163,33 @@
             "title": "Privacy settings didn't load",
             "desc": "Check your connection and try again."
           },
-          "retry": "Try again"
+          "retry": "Try again",
+          "cookies": {
+            "title": "Cookies",
+            "label": "Cookies on this browser",
+            "desc": "Your cookie choice belongs to this browser, not your account: it stays the same when you sign out, and isn't copied to your other devices. Anyone using this browser can change it.",
+            "open": "Cookie settings",
+            "forget": "Forget my choice",
+            "state": {
+              "loading": "Checking your choice…",
+              "unknown": "You haven't chosen yet. Only necessary cookies are used.",
+              "necessary_only": "Only necessary cookies are allowed.",
+              "allowed": "Allowed: {purposes}."
+            },
+            "purpose": {
+              "preferences": "Preferences",
+              "analytics": "Analytics",
+              "marketing": "Marketing"
+            },
+            "forgotten": {
+              "title": "Choice forgotten",
+              "desc": "Its records were deleted. You'll be asked again; nothing optional runs until you choose."
+            },
+            "forget_failed": {
+              "title": "Couldn't forget your choice",
+              "desc": "Optional cookies are off in this browser for now. Try again later."
+            }
+          }
         },
         "blocks": {
           "title": "Ignored and blocked members",
@@ -4779,7 +4808,8 @@
         "new": "New",
         "updated": "Updated",
         "removed": "Removed"
-      }
+      },
+      "cookie_settings": "Cookie settings"
     },
     "errors": {
       "content_filtered": "Some of what you wrote is not allowed here."
@@ -4803,6 +4833,109 @@
         "title": "Memberships didn't load",
         "desc": "Check your connection and try again.",
         "retry": "Try again"
+      }
+    },
+    "cookies": {
+      "banner": {
+        "title": "Your privacy choices",
+        "desc": "We use necessary cookies to run this site. With your permission, we'd also use optional ones described in our <policy>privacy policy</policy>. You can change your choice at any time from Cookie settings.",
+        "stale": "What we use has changed since you last chose. Please choose again; nothing optional runs until you do.",
+        "failed_title": "Your choice was not saved",
+        "failed_desc": "Optional cookies are off in this browser, but the site could not record your choice. Try again."
+      },
+      "actions": {
+        "accept_all": "Accept all",
+        "reject_optional": "Reject optional",
+        "customize": "Customize",
+        "save": "Save selection",
+        "withdraw": "Withdraw consent",
+        "retry": "Try again"
+      },
+      "toast": {
+        "saved": {
+          "title": "Cookie choice saved",
+          "accepted": "Optional cookies are allowed in this browser. Change it any time from Cookie settings.",
+          "rejected": "Only necessary cookies are used in this browser.",
+          "selected": "Only the purposes you selected are allowed in this browser.",
+          "withdrawn": "Optional cookies are off and the storage they left in this browser was removed."
+        },
+        "stale": {
+          "title": "The cookie settings changed",
+          "desc": "Please review the updated choices."
+        },
+        "failed": {
+          "title": "Couldn't save your choice",
+          "desc": "Check your connection and try again. Nothing optional was turned on."
+        }
+      },
+      "dialog": {
+        "title": "Cookie settings",
+        "desc": "Choose which optional cookies and services this browser allows. Necessary ones keep the site working and can't be turned off. Read more in our <policy>privacy policy</policy>.",
+        "state": {
+          "chosen": "You chose on {date}. Your choice lasts until {expires}.",
+          "withdrawn": "You withdrew consent on {date}. Only necessary cookies are used.",
+          "expired": "Your choice from {date} expired on {expires}. Please choose again."
+        },
+        "show_storage": "{count, plural, =0 {Nothing stored} one {Show # item} other {Show # items}}",
+        "show_providers": "{count, plural, one {Show # service} other {Show # services}}",
+        "provider": "Provided by {name}{location, select, none {} other { · {location}}}",
+        "provider_policy": "Provider's privacy policy",
+        "only_necessary": "This site only uses necessary cookies right now, so there is nothing to choose."
+      },
+      "load_error": {
+        "title": "Couldn't load cookie settings",
+        "desc": "Optional cookies stay off until the settings load. Try again."
+      },
+      "purpose": {
+        "necessary": {
+          "title": "Necessary",
+          "desc": "Sign-in, security, your language and theme choices, and this cookie choice itself. Always on."
+        },
+        "preferences": {
+          "title": "Preferences",
+          "desc": "Remember conveniences on this device, like your recent searches."
+        },
+        "analytics": {
+          "title": "Analytics",
+          "desc": "Count visits and clicks so we can see what works and improve the site."
+        },
+        "marketing": {
+          "title": "Marketing",
+          "desc": "Measure campaigns and show content from advertising partners."
+        }
+      },
+      "storage": {
+        "none": "Nothing is stored on your device.",
+        "third_party": "third party",
+        "kind": {
+          "cookie": "Cookie",
+          "localStorage": "Local storage",
+          "sessionStorage": "Session storage",
+          "indexedDB": "IndexedDB",
+          "pixel": "Pixel",
+          "other": "Other"
+        },
+        "necessary": {
+          "session": "Keeps you signed in.",
+          "admin_session": "Keeps an administrator signed in to the AdminCP.",
+          "device": "Recognises this device for security alerts and session management.",
+          "sign_in_attempt": "Ties a single sign-on attempt to this browser.",
+          "passkey": "Protects a passkey sign-in from being replayed.",
+          "consent": "Remembers this cookie choice.",
+          "locale": "Remembers the language you chose.",
+          "theme": "Remembers light or dark mode.",
+          "layout": "Remembers whether the sidebar is collapsed.",
+          "comments_sort": "Remembers how you sort comments.",
+          "auto_translate": "Remembers whether to translate content automatically.",
+          "notification_sound": "Remembers whether notifications play a sound.",
+          "tab_coordination": "Lets open tabs share one connection instead of each sending its own."
+        }
+      },
+      "duration": {
+        "session": "Until you close the browser",
+        "persistent": "Until you clear it",
+        "days": "{count, plural, one {# day} other {# days}}",
+        "minutes": "{count, plural, one {# minute} other {# minutes}}"
       }
     }
   },
@@ -5102,7 +5235,8 @@
           "navigation": "Navigation",
           "files": "Files",
           "plugins": "Plugins",
-          "legal": "Legal documents"
+          "legal": "Legal documents",
+          "cookies": "Cookies & privacy"
         },
         "ai": {
           "title": "Artificial Intelligence (AI)",
@@ -5272,6 +5406,10 @@
           "word_filter": {
             "desc": "Words and phrases that are masked, held for approval or refused when members post.",
             "keywords": "censor, profanity, bad words, blocklist"
+          },
+          "cookies": {
+            "desc": "Cookie banner, purposes, integrations and their wording",
+            "keywords": "cookies, consent, gdpr, privacy, banner, analytics, marketing, tracking"
           }
         }
       },
@@ -7650,6 +7788,93 @@
           "compare": "Changes since v{version}",
           "members_confirm": "Members confirm:"
         }
+      },
+      "cookies": {
+        "title": "Cookies & privacy",
+        "desc": "Choose which code-registered integrations may run after visitors allow them, and how the cookie banner reads. Review purposes, vendors and retention with whoever is responsible for privacy on your site.",
+        "conflict": {
+          "title": "Someone else saved these settings",
+          "desc": "Reload to see their changes before saving yours.",
+          "reload": "Reload settings"
+        },
+        "read_only": {
+          "title": "View only",
+          "desc": "You can see these settings, but changing them needs the “Manage” permission for Cookies & privacy."
+        },
+        "tiles": {
+          "purposes": "Active purposes",
+          "enabled": "Running integrations",
+          "needs_configuration": "Need configuration"
+        },
+        "no_banner": "No optional purpose is active, so visitors see no banner and no optional code runs.",
+        "policy_version": "Policy version {version}. It changes only when an integration, provider or purpose changes - then visitors are asked again about that purpose. Wording changes keep existing choices.",
+        "purposes": {
+          "title": "Purposes",
+          "desc": "Purposes group optional storage. A purpose is shown to visitors only while an enabled integration uses it.",
+          "always_on": "Always on",
+          "active": "Used by {services}",
+          "hidden": "Not used - hidden",
+          "description": "Description of {purpose}",
+          "description_tip": "Shown under the purpose in the cookie settings. Leave it empty to use the default text."
+        },
+        "integrations": {
+          "title": "Integrations",
+          "desc": "Integrations are registered in code by the app and its plugins. Enable only the ones you have reviewed; they never run before a visitor allows their purposes.",
+          "none": "No integrations are registered. Add them in the app's privacy.integrations configuration.",
+          "enable": "Enable {service}",
+          "description": "Disclosure shown to visitors",
+          "description_tip": "Replaces the integration's default description in the cookie settings, per language.",
+          "provider": "{name} · {id} · revision {revision}",
+          "details": "{storage, plural, one {# storage item} other {# storage items}} · {events, plural, =0 {no events} one {# event} other {# events}}",
+          "events": "Accepted events: {events}",
+          "cleanup": {
+            "complete": "Withdrawal removes everything it stores in the browser.",
+            "partial": "Withdrawal removes part of what it stores; the rest is the vendor's to delete.",
+            "none": "Withdrawal stops it, but it cannot remove its own storage."
+          },
+          "needs_configuration_desc": "This integration is missing its keys or endpoints, so it never runs, even when enabled. Configure it in the app's environment.",
+          "status": {
+            "enabled": "Enabled",
+            "disabled": "Disabled",
+            "needs_configuration": "Needs configuration"
+          }
+        },
+        "copy": {
+          "section": "Banner wording",
+          "desc": "Override the banner per language. Empty fields use the default text, which links your privacy policy.",
+          "title": "Banner title",
+          "title_tip": "A short heading for the first-visit banner.",
+          "body": "Banner text",
+          "body_tip": "Say what optional cookies are for. Keep it short: the full detail is in Cookie settings."
+        },
+        "policy": {
+          "section": "Policy and lifetime",
+          "desc": "Where the banner links for details, and how long a choice lasts before visitors are asked again.",
+          "url": "Privacy policy link",
+          "url_tip": "A site path such as /privacy or an https:// address. Empty links the Privacy Policy published in Legal documents.",
+          "url_invalid": "Use a site path like /privacy or an https:// address.",
+          "lifetime": "Choice lifetime",
+          "lifetime_tip": "Visitors are asked again after this many days (at most {max}).",
+          "days": "days"
+        },
+        "toast": {
+          "error": {
+            "title": "Couldn't save cookie settings",
+            "desc": "Try again. If it keeps failing, check the server logs."
+          },
+          "unchanged": {
+            "title": "Nothing to save",
+            "desc": "These settings are already saved."
+          },
+          "saved": {
+            "title": "Cookie settings saved",
+            "wording": "Visitors' existing choices stay valid.",
+            "policy": "The policy version changed: visitors will be asked again about the purposes that changed."
+          }
+        },
+        "last_saved": "Last saved",
+        "by": "by {name}",
+        "save": "Save settings"
       }
     },
     "debug": {

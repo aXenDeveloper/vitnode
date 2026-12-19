@@ -54,6 +54,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/admin/core/moderation/word-filter' },
   { path: '/admin/core/staff/admins' },
   { path: '/admin/core/staff/moderators' },
+  { path: '/admin/core/system/cookies' },
   { path: '/admin/core/system/files' },
   { path: '/admin/core/system/general' },
   { path: '/admin/core/system/legal' },

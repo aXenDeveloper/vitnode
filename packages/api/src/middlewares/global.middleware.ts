@@ -7,6 +7,7 @@ import type { RegisteredContentModel } from "@/content/server/model";
 import type { ContentNotificationRegistry } from "@/content/server/notifications/registry";
 import type { PrivacySettings } from "@/lib/account-deletion/settings";
 import type { CacheClient, DomainCache } from "@/lib/cache";
+import type { ResolvedCookieConsentConfig } from "@/lib/cookie-consent.server";
 import type { LocaleRouting } from "@/lib/i18n/locale-routing";
 import type { LocaleConfig, MessagesSource } from "@/lib/i18n/types";
 import type { RegisteredPersonalData } from "@/lib/personal-data";
@@ -33,6 +34,7 @@ import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { CacheModel, domainCacheOf } from "@/lib/cache";
 import { MemoryCacheStore } from "@/lib/cache-memory";
 import { CONFIG } from "@/lib/config";
+import { resolveCookieConsentConfig } from "@/lib/cookie-consent-registry";
 import { collectEventDefinitions } from "@/lib/event-definition";
 import { collectLocaleCodes } from "@/lib/i18n/load-messages";
 import { localeRoutingFromConfig } from "@/lib/i18n/locale-routing";
@@ -246,6 +248,8 @@ export interface EnvVariablesVitNode {
     /** Web origins the background cache bridge posts to. */
     contentRevalidateOrigins?: string[];
     contentTypes: RegisteredContentType[];
+    /** Cookie preferences: registered integrations and record retention (`privacy` in the API config). */
+    cookieConsent: ResolvedCookieConsentConfig;
     cron: (BuildCronReturn & { module: string; pluginId: string })[];
     cronSecret?: string;
     /** Pages an editor may lay out, with the plugin that registered each. */
@@ -388,6 +392,7 @@ export const globalMiddleware = ({
   notifications,
   ogImage,
   payments,
+  privacy,
   queue,
   search,
   storage,
@@ -412,6 +417,7 @@ export const globalMiddleware = ({
     | "ogImage"
     | "payments"
     | "plugins"
+    | "privacy"
     | "queue"
     | "search"
     | "storage"
@@ -736,6 +742,7 @@ export const globalMiddleware = ({
         users?.personalInformation,
       ),
       privacy: resolvePrivacySettings(users),
+      cookieConsent: resolveCookieConsentConfig(privacy, plugins),
       hasCronAdapter: !!cron,
       plugins: pluginsMetadata,
       installedPlugins,

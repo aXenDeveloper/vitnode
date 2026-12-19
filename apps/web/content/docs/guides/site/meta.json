@@ -9,6 +9,7 @@
     "../../dev/notifications/admincp",
     "../../dev/ai/admin",
     "../legal-documents",
+    "cookies",
     "../site-offline-mode",
     "---Updates---",
     "../../dev/updates/admin",

@@ -1,9 +1,11 @@
 import { z } from "@hono/zod-openapi";
+import { trackServerCookieConsentEvent } from "@vitnode/api/lib/cookie-consent.server";
 import { PAYMENT_ERROR_STATUS } from "@vitnode/api/lib/payments/errors";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/api/builders";
 import { DEMO_ITEM_IDS } from "@/catalog";
+import { checkoutCreatedEvent } from "@/privacy/events";
 
 import { createPurchasesService } from "../purchases.service";
 
@@ -65,7 +67,16 @@ export const checkoutRoute = buildRoute({
       payments: c.get("payments"),
     }).checkout({ actor: { id: user.id }, itemId, providerId });
 
-    if (result.ok) return c.json(result.checkout, 200);
+    if (result.ok) {
+      // Optional analytics never decide the purchase: the server sends the
+      // event only under this browser's trusted, current consent, and a
+      // failure is ignored.
+      await trackServerCookieConsentEvent(c, checkoutCreatedEvent, {
+        itemId,
+      }).catch(() => undefined);
+
+      return c.json(result.checkout, 200);
+    }
     if (result.error === "already_owned") {
       return c.json({ error: result.error }, 409);
     }
