@@ -340,14 +340,8 @@ export const ANNOUNCEMENT_EXCLUDED_PATH_PREFIXES = [
   "/modcp",
   "/login",
   "/register",
-  "/reset-password",
-  "/forgot-password",
-  "/verify",
-  "/sso",
-  "/terms",
+  "/terms/accept",
   "/two-factor",
-  "/settings/two-factor",
-  "/suspended",
 ] as const;
 
 /** Whether a public path may show a notice. Locale prefixes are stripped by the caller. */

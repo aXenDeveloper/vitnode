@@ -92,6 +92,7 @@ import {
   normalizeLegalChangesSearch,
   normalizeTermsAcceptSearch,
 } from "./tanstack/legal/route-search";
+import { normalizeModcpAnnouncementsSearch } from "./tanstack/moderation/announcements-route-search";
 import { normalizeModcpApprovalsSearch } from "./tanstack/moderation/approvals-route-search";
 import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
 import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
@@ -359,6 +360,22 @@ export const routes = defineRoutes([
         component: lazy(() => import("./pages/modcp/warnings")),
         pendingComponent: () => <FeedPendingSkeleton rows={5} />,
         search: normalizeModcpWarningsSearch,
+      }),
+
+      page("announcements", {
+        component: lazy(() => import("./pages/modcp/announcements")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeModcpAnnouncementsSearch,
+      }),
+
+      page("announcements/new", {
+        component: lazy(() => import("./pages/modcp/announcement-new")),
+        pendingComponent: FormPendingSkeleton,
+      }),
+
+      page("announcements/:id", {
+        component: lazy(() => import("./pages/modcp/announcement")),
+        pendingComponent: FormPendingSkeleton,
       }),
     ],
   }),

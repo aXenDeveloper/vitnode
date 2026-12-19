@@ -3733,6 +3733,9 @@
         },
         "warnings": {
           "title": "Warnings"
+        },
+        "announcements": {
+          "title": "Announcements"
         }
       },
       "warn": {
@@ -4055,6 +4058,165 @@
           "self": "You can't mark yourself.",
           "unknown": "Something went wrong. Try again in a moment."
         }
+      },
+      "announcements": {
+        "title": "Announcements",
+        "desc": "Short notices for the whole site or selected forums, with an audience and a schedule.",
+        "statuses": {
+          "draft": "Draft",
+          "scheduled": "Scheduled",
+          "live": "Live",
+          "paused": "Paused",
+          "expired": "Expired",
+          "archived": "Archived"
+        },
+        "tones": {
+          "info": "Information",
+          "success": "Good news",
+          "warning": "Warning",
+          "critical": "Critical"
+        },
+        "audience": {
+          "everyone": "Everyone",
+          "guests": "Guests only",
+          "members": "Signed-in members",
+          "roles": "Selected roles"
+        },
+        "audience_desc": {
+          "everyone": "Guests and members alike.",
+          "guests": "Visitors who are not signed in.",
+          "members": "Anyone signed in, whatever their roles.",
+          "roles": "Members holding at least one of the roles, primary or secondary."
+        },
+        "placement": {
+          "site": "Site-wide",
+          "scoped": "Selected forums",
+          "removed_target": "Removed",
+          "with_descendants": "and below"
+        },
+        "list": {
+          "status_label": "Status",
+          "all": "All",
+          "untitled": "Untitled announcement",
+          "on_publish": "On publish",
+          "no_end": "No end",
+          "publisher_lost_title": "Not showing",
+          "publisher_lost_desc": "Whoever published it no longer holds the publish permission for this placement. Publish it again to bring it back.",
+          "placement": "Placement",
+          "editor": "Last edited by",
+          "scope_filter": "Placement",
+          "all_scopes": "All placements",
+          "title_column": "Announcement",
+          "status": "Status",
+          "window": "Shows",
+          "author": "Author",
+          "create": "New announcement",
+          "empty_title": "No announcements",
+          "empty_desc": "Announcements you may see show up here. Create one to tell readers about a change.",
+          "search": "Search titles"
+        },
+        "unavailable": {
+          "scope_denied": "You can view this announcement but not edit it: one of its forums is outside your permissions.",
+          "publish_required": "It is published, so editing it needs the publish permission for every forum it shows in.",
+          "site_denied": "Site-wide notices need the site announcement permission."
+        },
+        "actions": {
+          "edit": "Edit",
+          "publish": "Publish",
+          "pause": "Pause",
+          "resume": "Resume",
+          "archive": "Archive",
+          "archive_confirm_title": "Archive this announcement?",
+          "archive_confirm_desc": "It stops showing at once and can no longer be edited. Members' dismissals of it are deleted.",
+          "error": "The announcement was not changed",
+          "done_desc": "Readers see the change on their next page view.",
+          "publish_done": "Announcement published",
+          "pause_done": "Announcement paused",
+          "resume_done": "Announcement resumed",
+          "archive_done": "Announcement archived"
+        },
+        "errors": {
+          "announcement_archived": "It is archived and can no longer change.",
+          "announcement_conflict": "Someone changed it while you were editing.",
+          "announcement_expired_needs_end": "The end has passed. Pick a new end in the future.",
+          "announcement_not_dismissible": "This announcement cannot be dismissed.",
+          "announcement_publish_required": "You need the publish permission for every selected placement.",
+          "announcement_scope_denied": "One of the selected placements is outside your permissions.",
+          "announcement_unknown_target": "One of the selected forums no longer exists.",
+          "invalid_roles": "One of the selected roles no longer exists.",
+          "not_found": "The announcement is gone or outside your permissions.",
+          "unknown": "Something went wrong. Try again."
+        },
+        "editor": {
+          "desc": "Write a short notice, choose where it shows and who sees it, then publish now or schedule it.",
+          "create_title": "New announcement",
+          "edit_title": "Edit announcement",
+          "edit_crumb": "Announcement #{id}",
+          "preview": "Preview",
+          "preview_empty": "Your title shows here",
+          "summary_where": "Shows on:",
+          "summary_who": "Seen by:",
+          "summary_no_targets": "pick at least one forum",
+          "summary_targets": "{count, plural, one {# place} other {# places}} in {families}",
+          "summary_roles": "{count, plural, one {members of # role} other {members of # roles}}",
+          "save_draft": "Save draft",
+          "save_live": "Save changes",
+          "publish": "Publish now",
+          "cta_href_invalid": "Use a path on this site, starting with /.",
+          "ends_before_start": "The end must be after the start.",
+          "cta_label_required": "Add a button label for the link.",
+          "roles_required": "Pick at least one role.",
+          "targets_required": "Pick at least one forum.",
+          "save_error": "The announcement was not saved",
+          "scheduled": "Announcement scheduled",
+          "published": "Announcement published",
+          "saved": "Announcement saved",
+          "conflict_title": "Someone else saved this announcement",
+          "conflict_desc": "Your changes are still in the form. Copy anything you need, then reload to edit the latest version.",
+          "conflict_reload": "Reload latest version",
+          "denied_targets": "Not allowed: {names}",
+          "title": "Title",
+          "body": "Message",
+          "body_desc": "Plain text, up to {max} characters.",
+          "cta_label": "Button label",
+          "cta_href": "Button link",
+          "cta_href_tip": "A page on this site, such as /forum/rules. External links are not allowed. The link is only a destination: it does not change where the notice shows.",
+          "tone": "Tone",
+          "dismissible": "Readers can dismiss it",
+          "dismissible_desc": "A dismissed notice comes back once if you change its text, link or tone.",
+          "priority": "Priority",
+          "priority_tip": "From 0 to 100. When several notices apply to a page, the most specific placement wins, then the higher priority, then the newest start.",
+          "starts_at": "Starts",
+          "starts_desc": "Empty starts it when you publish.",
+          "ends_at": "Ends",
+          "ends_desc": "Empty keeps it up until you pause or archive it.",
+          "audience": "Audience",
+          "roles": "Roles",
+          "placement": "Placement",
+          "placement_site_desc": "Every ordinary page, outside the AdminCP, the ModeratorCP and sign-in flows.",
+          "placement_scoped_desc": "Only the forums you pick - never the whole site.",
+          "targets": "Forums",
+          "targets_desc": "Only forums you may manage announcements in are listed.",
+          "section_message": "Message",
+          "section_placement": "Placement and audience",
+          "section_schedule": "Schedule",
+          "timezone": "Times are in your time zone, {zone}, and saved in UTC.",
+          "timezone_utc": "Times are saved in UTC.",
+          "confirm_site_title": "Publish to the whole site?",
+          "confirm_site_desc": "This notice will show on every ordinary page to: {audience}.",
+          "confirm_cancel": "Cancel",
+          "confirm_site_submit": "Publish site-wide",
+          "selected_targets": "Selected forums",
+          "removed_target": "Removed forum",
+          "with_descendants": "and below",
+          "remove_target": "Remove {name}",
+          "family": "Placement type",
+          "search_targets": "Search forums",
+          "targets_error": "Forums did not load. Try again.",
+          "no_targets": "No forums you may manage announcements in.",
+          "draft_only": "Draft only",
+          "include_descendants": "Include subforums"
+        }
       }
     },
     "activity_logs": {
@@ -4296,6 +4458,14 @@
           "updated": "Updated a promotion rule",
           "deleted": "Deleted a promotion rule",
           "reordered": "Reordered promotion rules"
+        },
+        "announcement": {
+          "created": "Created an announcement",
+          "updated": "Edited an announcement",
+          "published": "Published an announcement",
+          "paused": "Paused an announcement",
+          "resumed": "Resumed an announcement",
+          "archived": "Archived an announcement"
         }
       },
       "fields": {
@@ -4804,6 +4974,10 @@
         "desc": "Check your connection and try again.",
         "retry": "Try again"
       }
+    },
+    "announcements": {
+      "region_label": "Announcement",
+      "dismiss": "Dismiss announcement: {title}"
     }
   },
   "admin": {
@@ -8774,5 +8948,10 @@
   "@vitnode/core:moderation:can_warn": "Warn authors of this content",
   "@vitnode/core:word_filters": "Word filter",
   "@vitnode/core:word_filters:can_view": "View the word filter",
-  "@vitnode/core:word_filters:can_manage": "Add, edit and delete word filters"
+  "@vitnode/core:word_filters:can_manage": "Add, edit and delete word filters",
+  "@vitnode/core:announcements": "Announcements",
+  "@vitnode/core:announcements:can_view": "View site-wide announcements",
+  "@vitnode/core:announcements:can_manage": "Create and edit draft site-wide announcements",
+  "@vitnode/core:announcements:can_publish": "Publish, schedule, pause and edit live site-wide announcements",
+  "@vitnode/core:announcements:can_archive": "Archive site-wide announcements"
 }

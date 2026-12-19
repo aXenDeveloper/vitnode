@@ -1,5 +1,6 @@
 import { ThemeLayoutContent as ThemeLayoutFrame } from "@/views/layouts/theme/layout-content";
 
+import { AnnouncementSlot } from "../announcements/slot";
 import {
   SiteOfflineScreen,
   SiteOfflineStaffBanner,
@@ -7,8 +8,9 @@ import {
 } from "../site-status/gate";
 
 /**
- * The public site's page frame: `listeners`, then `header`, then `breadcrumb`,
- * then the page inside `<main>`. While the site is offline, visitors who may
+ * The public site's page frame: `listeners`, then `header`, then the page's
+ * announcement (see `loadAnnouncements`), then `breadcrumb`, then the page
+ * inside `<main>`. While the site is offline, visitors who may
  * not use it get the offline page instead (see `SiteOfflineGate`); pair it
  * with `loadMainShell` in the route's loader.
  *
@@ -35,14 +37,11 @@ export const ThemeLayoutContent = ({
   return (
     <ThemeLayoutFrame
       breadcrumb={
-        view === "staff" ? (
-          <>
-            <SiteOfflineStaffBanner />
-            {breadcrumb}
-          </>
-        ) : (
-          breadcrumb
-        )
+        <>
+          {view === "staff" ? <SiteOfflineStaffBanner /> : null}
+          <AnnouncementSlot />
+          {breadcrumb}
+        </>
       }
       {...props}
     />

@@ -43,3 +43,21 @@ export const ModcpWarningsBreadcrumb = () => {
 
   return <>{t("title")}</>;
 };
+
+export const ModcpAnnouncementsBreadcrumb = () => {
+  const t = useTranslations("core.moderation.announcements");
+
+  return <>{t("title")}</>;
+};
+
+export const ModcpAnnouncementEditorBreadcrumb = ({
+  loaderData,
+}: {
+  loaderData?: { id: null | number };
+}) => {
+  const t = useTranslations("core.moderation.announcements.editor");
+
+  return (
+    <>{loaderData?.id ? t("edit_crumb", { id: loaderData.id }) : t("create_title")}</>
+  );
+};
