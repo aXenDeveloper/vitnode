@@ -342,11 +342,15 @@ export const isContentPubliclyVisible = ({
   hiddenAt,
   publishedAt,
   status,
+  trashedAt,
 }: {
   hiddenAt?: Date | null | string;
   publishedAt: Date | null | string | undefined;
   status: string | undefined;
+  /** Set while the record is in the Recycle Bin. */
+  trashedAt?: Date | null | string;
 }): boolean => {
+  if (trashedAt !== undefined && trashedAt !== null) return false;
   if (hiddenAt !== undefined && hiddenAt !== null) return false;
   if (status !== "published" || publishedAt === null) return false;
   if (publishedAt === undefined) return false;
@@ -365,6 +369,7 @@ export const isContentTranslationPubliclyVisible = ({
     hiddenAt?: Date | null | string;
     publishedAt: Date | null | string | undefined;
     status: string | undefined;
+    trashedAt?: Date | null | string;
   };
   translation: {
     publishedAt: Date | null | string | undefined;

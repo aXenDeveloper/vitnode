@@ -13,6 +13,30 @@ export const CONTENT_CLOSE_FIELDS = ["closedAt", "closedBy"] as const;
 
 export const CONTENT_CLOSE_ACTIONS = ["close", "reopen"] as const;
 
+/**
+ * The tombstone columns `trash` adds: when the record went to the Recycle Bin,
+ * who moved it there, when the retention worker may purge it, and the
+ * operation id a stale purge job is checked against.
+ */
+export const CONTENT_TRASH_FIELDS = [
+  "trashedAt",
+  "trashedBy",
+  "trashExpiresAt",
+  "trashOperationId",
+] as const;
+
+/** Days a trashed record is kept when `trash: true` names no retention. */
+export const CONTENT_TRASH_DEFAULT_RETENTION_DAYS = 30;
+
+/** The shortest and longest retention `trash.retentionDays` accepts. */
+export const CONTENT_TRASH_RETENTION_DAYS_RANGE = { max: 365, min: 1 } as const;
+
+/** Longest reason a member of staff may leave when moving a record to the bin. */
+export const CONTENT_TRASH_REASON_MAX_LENGTH = 500;
+
+/** Most records one Recycle Bin restore or purge request may name. */
+export const CONTENT_TRASH_BATCH_LIMIT = 50;
+
 export const CONTENT_HIDDEN_REASON_MAX_LENGTH = 500;
 
 export const CONTENT_VISIBILITY_ACTIONS = ["hide", "unhide"] as const;
@@ -495,11 +519,15 @@ export const CONTENT_PERMISSIONS = {
   move: "can_move",
   publish: "can_publish",
   restore: "can_restore",
+  restoreTrashed: "can_restore_trashed",
+  trash: "can_trash",
   view: "can_view",
 } as const;
 
 /** The `code` of a `409` from a content write. See `zodContentConflict`. */
 export const CONTENT_CONFLICT_CODES = {
+  /** The record is in the Recycle Bin: restore it before changing it. */
+  trashed: "CONTENT_TRASHED",
   unique: "CONTENT_UNIQUE_CONFLICT",
   version: "CONTENT_VERSION_CONFLICT",
 } as const;

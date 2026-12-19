@@ -71,7 +71,12 @@ export interface PromotionContentType {
   ownerColumn: string;
   pluginId: string;
   /** Count published, visible, not deleted rows only. */
-  published: { deleted: boolean; hidden: boolean; publication: boolean };
+  published: {
+    deleted: boolean;
+    hidden: boolean;
+    publication: boolean;
+    trashed?: boolean;
+  };
   tableName: string;
   typeId: string;
 }
@@ -179,7 +184,7 @@ const contentCount = (
       : sql``
   }${type.published.hidden ? sql` and ${column("hiddenAt")} is null` : sql``}${
     type.published.deleted ? sql` and ${column("deletedAt")} is null` : sql``
-  })`;
+  }${type.published.trashed ? sql` and ${column("trashedAt")} is null` : sql``})`;
 };
 
 /** Every condition type core offers, in picker order. */
@@ -327,6 +332,7 @@ export const promotionContentTypes = (c: Context): PromotionContentType[] =>
             deleted: definition.thread.enabled,
             hidden: definition.visibility.enabled,
             publication: definition.publication.enabled,
+            trashed: definition.trash.enabled,
           },
           tableName: definition.tableName,
           typeId: definition.id,

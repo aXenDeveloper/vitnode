@@ -82,6 +82,8 @@ export const CONTENT_AUDIT_ACTIONS = [
   "content.unpublished",
   "content.hidden",
   "content.unhidden",
+  "content.trashed",
+  "content.untrashed",
   "content.restored",
   "content.scheduled",
   "content.schedule_cancelled",

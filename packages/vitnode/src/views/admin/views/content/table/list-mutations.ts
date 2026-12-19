@@ -163,6 +163,53 @@ export const deleteContentInBrowser = async ({
       }),
   );
 
+export type ContentTrashMutationResult = ContentRowMutationResult & {
+  /** The Recycle Bin entry it went to, for an Undo. */
+  entryId?: number;
+};
+
+/**
+ * Moves one record to the Recycle Bin (`POST /{id}/trash`, `can_trash`).
+ * Editorial types send the version the table rendered, so an edit landing in
+ * between is a `409` rather than a trash of something nobody saw.
+ */
+export const trashContentInBrowser = async ({
+  id,
+  target,
+  version,
+}: ContentRowMutationArgs & {
+  version?: number;
+}): Promise<ContentTrashMutationResult> => {
+  let response: Response;
+  try {
+    response = await contentApiFetch({
+      body: version === undefined ? {} : { expectedVersion: version },
+      method: "post",
+      path: `/${id}/trash`,
+      target,
+    });
+  } catch {
+    return UNREACHABLE;
+  }
+  if (!response.ok) {
+    return {
+      ...contentFailureResult({
+        error: await response.text(),
+        status: response.status,
+      }),
+      status: response.status,
+    };
+  }
+  const body = (await response.json().catch(() => null)) as null | {
+    entryId?: unknown;
+  };
+
+  return {
+    ...(typeof body?.entryId === "number" ? { entryId: body.entryId } : {}),
+    status: response.status,
+  };
+};
+
 export type ContentMoveMutationResult = ContentRowMutationResult & {
   /** `false` when the record was already filed where it was moved to. */
   changed?: boolean;

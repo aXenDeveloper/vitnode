@@ -23,6 +23,11 @@ export const ADMIN_DEBUG_NAMESPACES = [
   "core.search",
 ] as const;
 
+export const ADMIN_CONTENT_TRASH_NAMESPACES = [
+  "admin.content_trash",
+  "core.global",
+] as const;
+
 export const ADMIN_FILES_NAMESPACES = [
   "admin.system.files",
   "core.global",

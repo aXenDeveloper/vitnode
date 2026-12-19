@@ -95,6 +95,24 @@ export const buildThreadColumns = (
   }),
 });
 
+/**
+ * The Recycle Bin tombstone `trash` adds. Every other column - status,
+ * `publishedAt`, `hiddenAt`, `closedAt` - is left exactly as it was, so a
+ * restore is clearing these four and nothing else.
+ */
+export const buildTrashColumns = (
+  userReference: ColumnReferenceThunk,
+): Record<string, AnyPgColumnBuilder> => ({
+  trashedAt: timestamp(),
+  // Null once the account that trashed it is erased; the record stays trashed.
+  trashedBy: integer().references(userReference, {
+    onDelete: "set null",
+    onUpdate: "cascade",
+  }),
+  trashExpiresAt: timestamp(),
+  trashOperationId: uuid(),
+});
+
 export const buildCloseColumns = (
   userReference: ColumnReferenceThunk,
 ): Record<string, AnyPgColumnBuilder> => ({

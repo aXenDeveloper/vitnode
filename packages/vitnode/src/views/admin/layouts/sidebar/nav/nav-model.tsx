@@ -24,6 +24,7 @@ import {
   SmileyIcon,
   SparkleIcon,
   SquaresFourIcon,
+  TrashIcon,
   TreeStructureIcon,
   UsersIcon,
   WarningIcon,
@@ -174,6 +175,9 @@ const { admin } = coreStaffPermissions;
 
 export const ADMIN_PLUGINS_HREF = "/admin/core/system/plugins";
 
+/** AdminCP → Content → Recycle Bin. */
+export const ADMIN_RECYCLE_BIN_HREF = "/admin/core/content/recycle-bin";
+
 /** Core's own group, before the permission filter. */
 const coreNavGroup = (): AdminNavGroupDeclaration => ({
   id: "core",
@@ -218,6 +222,19 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           icon: <ScalesIcon aria-hidden weight="duotone" />,
           href: "/admin/core/system/legal",
           permission: staffPermissionArgs(admin.legal.canView),
+        },
+      ],
+    },
+    {
+      href: "/admin/core/content",
+      title: key("admin.global.nav.content.title"),
+      icon: <FileTextIcon aria-hidden weight="duotone" />,
+      items: [
+        {
+          title: key("admin.global.nav.content.recycle_bin"),
+          icon: <TrashIcon aria-hidden weight="duotone" />,
+          href: ADMIN_RECYCLE_BIN_HREF,
+          permission: staffPermissionArgs(admin.content_recycle_bin.canView),
         },
       ],
     },

@@ -5,6 +5,7 @@ import { contentRefreshWebSocket } from "@/content/server/refresh/socket";
 import { contentEditorialCleanupCron } from "./cron/content-editorial-cleanup.cron";
 import { contentSearchAccessCron } from "./cron/content-search-access.cron";
 import { contentTranslationCleanupCron } from "./cron/content-translation-cleanup.cron";
+import { contentTrashRetentionCron } from "./cron/content-trash-retention.cron";
 import {
   autoTranslateLookupRoute,
   autoTranslatePreferenceRoute,
@@ -36,6 +37,7 @@ export const contentModule = buildModule({
     contentEditorialCleanupCron,
     contentSearchAccessCron,
     contentTranslationCleanupCron,
+    contentTrashRetentionCron,
   ],
   queueTasks: [
     contentScheduleQueueTask,

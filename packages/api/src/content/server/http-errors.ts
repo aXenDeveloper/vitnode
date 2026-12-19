@@ -26,6 +26,7 @@ import {
   ContentInputError,
   ContentRevisionNotRestorable,
   ContentScheduleError,
+  ContentTrashedError,
   ContentVersionConflict,
 } from "../errors";
 import { ContentFileReferenceError } from "./files";
@@ -99,6 +100,14 @@ export const rethrowAsHttpError = (
     structured?: boolean;
   },
 ): never => {
+  if (error instanceof ContentTrashedError) {
+    throw contentConflict({
+      code: CONTENT_CONFLICT_CODES.trashed,
+      contentTypeId: error.contentTypeId ?? contentTypeId ?? "",
+      itemId: error.itemId,
+    });
+  }
+
   if (error instanceof ContentVersionConflict) {
     throw contentConflict({
       code: CONTENT_CONFLICT_CODES.version,

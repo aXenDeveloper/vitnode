@@ -29,6 +29,8 @@ import { contentPublicWriteRefusal } from "./public-write-authorization";
 import { visibilityAction } from "./report-target";
 import { contentIdentifier, jsonBody, readOptionalJson } from "./route-helpers";
 import { syncContentSearch } from "./search-sync";
+import { contentTrashEffects } from "./trash/effects";
+import { trashContentRecord } from "./trash/service";
 import { isContentBaseRowPublic } from "./visibility";
 
 /**
@@ -188,7 +190,8 @@ export const contentPublicVisibilityRoutes = <
  * then search, caches, live editing and events. A thread reply that still has
  * answers is kept as an anonymous placeholder instead (`deletedAt`), so its
  * answers stay in place; deleting its last answer removes the placeholder
- * too. Moderators with `can_delete` may delete any record; authors their own
+ * too. On a content type with `trash` it moves the record to the Recycle Bin
+ * instead (`trashed: true`), which an administrator can undo. Moderators with `can_delete` may delete any record; authors their own
  * when a role allows it. Mounted for content types with `publicWrite`.
  * Server-only.
  */
@@ -213,10 +216,14 @@ export const contentPublicDeleteRoute = <
         200: {
           content: {
             "application/json": {
-              schema: z.object({ id: schemas.params.shape.id }),
+              schema: z.object({
+                id: schemas.params.shape.id,
+                /** `true` when it went to the Recycle Bin rather than being deleted. */
+                trashed: z.boolean().optional(),
+              }),
             },
           },
-          description: `${name} deleted`,
+          description: `${name} deleted, or moved to the Recycle Bin`,
         },
         401: { description: "Not signed in" },
         403: { description: `Not allowed to delete this ${name}` },
@@ -237,6 +244,44 @@ export const contentPublicDeleteRoute = <
         }
         throw new HTTPException(403, {
           message: `You cannot delete this ${name}.`,
+        });
+      }
+
+      // With a Recycle Bin, "delete" from the site is recoverable: the record
+      // goes to the bin with its answers still in place, and only an
+      // administrator - or the retention worker - removes it for good.
+      if (definition.trash.enabled) {
+        const anyModel = model as unknown as AnyContentModel;
+        const actor = resolveContentActor(c);
+        const outcome = await withHttpErrors(
+          "update",
+          async () =>
+            await trashContentRecord(c, { model: anyModel, pluginId }, id, {
+              actor,
+            }),
+          { contentTypeId: definition.id, itemId: id, structured: true },
+        );
+        if (!outcome) {
+          throw new HTTPException(404, { message: `${name} not found.` });
+        }
+        if (outcome.changed) {
+          await contentTrashEffects(
+            c,
+            { model: anyModel, pluginId },
+            {
+              action: "trashed",
+              actorUserId: actor.userId,
+              expiresAt: outcome.entry.expiresAt,
+              operationId: outcome.entry.operationId,
+              row: outcome.row,
+              trashedAt: outcome.entry.trashedAt,
+              wasPublic: outcome.wasPublic,
+            },
+          );
+        }
+
+        return c.json({ id, trashed: true }, 200, {
+          "Cache-Control": "private, no-store",
         });
       }
 

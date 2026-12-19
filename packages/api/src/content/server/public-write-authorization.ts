@@ -10,6 +10,7 @@ import { resolveOwnContentPolicy } from "../../lib/own-content-policy";
 import { CONTENT_PERMISSIONS } from "../const";
 import { contentAuthorMayEdit } from "../containers/policies";
 import { canModerateContent } from "../containers/server/policy";
+import { isContentTrashed } from "../visibility";
 import { isContentBaseRowPublic } from "./visibility";
 
 export interface ContentPublicWriteActor extends ContentActor {
@@ -70,6 +71,8 @@ export const authorizeContentPublicWrite = async (
 ): Promise<ContentPublicWriteAuthorization> => {
   const { update } = definition.publicWrite;
   if (!update.enabled) return { allowed: false, reason: null, via: null };
+  // Editing is paused while the record is in the Recycle Bin, for moderators too.
+  if (isContentTrashed(row)) return { allowed: false, reason: null, via: null };
 
   if (
     await canModerateContent(c, {

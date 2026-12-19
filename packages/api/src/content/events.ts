@@ -26,8 +26,10 @@ export type ContentEventAction =
   | "translation_restored"
   | "translation_unpublished"
   | "translation_updated"
+  | "trashed"
   | "unhidden"
   | "unpublished"
+  | "untrashed"
   | "updated";
 
 /** Payload of `content.{id}.created`. */
@@ -63,6 +65,33 @@ export interface ContentHiddenPayload<TId = number> {
 export interface ContentUnhiddenPayload<TId = number> {
   actorUserId: null | number;
   contentId: TId;
+}
+
+/**
+ * Payload of `content.{id}.trashed` (needs `trash`): the record moved to the
+ * Recycle Bin. Reversible - listeners drop public projections, never data. A
+ * purge emits `deleted`.
+ */
+export interface ContentTrashedPayload<TId = number> {
+  actorUserId: null | number;
+  contentId: TId;
+  /** When the retention worker may purge it. */
+  expiresAt: Date;
+  /** Matches the record's `trashOperationId` while it stays trashed. */
+  operationId: string;
+  trashedAt: Date;
+}
+
+/**
+ * Payload of `content.{id}.untrashed` (needs `trash`): the record came back
+ * from the Recycle Bin with the state it had before. Not a new publication:
+ * nothing that announces new content should react to it.
+ */
+export interface ContentUntrashedPayload<TId = number> {
+  actorUserId: null | number;
+  contentId: TId;
+  /** The trash operation this restore undid. */
+  operationId: string;
 }
 
 /** Payload of `content.{id}.closed` (needs `close`). */
@@ -406,6 +435,17 @@ type ContentVisibilityEventsFor<TDefinition extends { id: string }> =
         >
     : Record<never, never>;
 
+// `trash.enabled` is a plain boolean on a resolved definition, so the pair is
+// typed for every content type; only those with `trash` emit it.
+type ContentTrashEventsFor<TDefinition extends { id: string }> = Record<
+  `content.${TDefinition["id"]}.trashed`,
+  ContentTrashedPayload<ContentIdOf<TDefinition>>
+> &
+  Record<
+    `content.${TDefinition["id"]}.untrashed`,
+    ContentUntrashedPayload<ContentIdOf<TDefinition>>
+  >;
+
 type ContentCloseEventsFor<TDefinition extends { id: string }> =
   TDefinition extends { close: { enabled: true } }
     ? Record<
@@ -441,6 +481,7 @@ export type ContentEventsFor<TDefinition extends { id: string }> =
     ContentLocalizationEventsFor<TDefinition> &
     ContentMoveEventsFor<TDefinition> &
     ContentPublicationEventsFor<TDefinition> &
+    ContentTrashEventsFor<TDefinition> &
     ContentVisibilityEventsFor<TDefinition> &
     Record<
       `content.${TDefinition["id"]}.created`,

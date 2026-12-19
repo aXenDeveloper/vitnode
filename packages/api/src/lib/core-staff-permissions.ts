@@ -70,6 +70,13 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       "can_upload",
     ],
     queue: ["can_view", { permission: "can_clean", dependsOn: ["can_view"] }],
+    // The cross-type Recycle Bin. Every row is also limited to content types
+    // the admin may view; moving to the bin is each type's own `can_trash`.
+    content_recycle_bin: [
+      "can_view",
+      { permission: "can_restore", dependsOn: ["can_view"] },
+      { permission: "can_purge", dependsOn: ["can_view"] },
+    ],
     plugins: [
       "can_view",
       { permission: "can_check_updates", dependsOn: ["can_view"] },

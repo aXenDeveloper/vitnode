@@ -13,6 +13,7 @@ import type {
   ContentMoveMutationResult,
   ContentRowMutationArgs,
   ContentRowMutationResult,
+  ContentTrashMutationResult,
 } from "@/views/admin/views/content/table/list-mutations";
 import type { ContentListRequest } from "@/views/admin/views/content/table/list-query";
 
@@ -39,6 +40,7 @@ import {
   moveContentInBrowser,
   setContentPublicationInBrowser,
   setContentVisibilityInBrowser,
+  trashContentInBrowser,
 } from "@/views/admin/views/content/table/list-mutations";
 import {
   contentListQueryOptions,
@@ -306,6 +308,29 @@ export const readDuplicatedContent = async (
       }),
     };
   }
+};
+
+/** Moves a row to the Recycle Bin, then drops everything that listed it. */
+export const trashContentRow = async (
+  queryClient: QueryClient,
+  {
+    contentTypeId,
+    id,
+    target,
+    version,
+  }: ContentRowWriteArgs & { version?: number },
+): Promise<ContentTrashMutationResult> => {
+  const result = await trashContentInBrowser({ id, target, version });
+
+  if (result.error === undefined) {
+    await invalidateContentAfterWrite(queryClient, {
+      contentTypeId,
+      itemId: id,
+      removed: true,
+    });
+  }
+
+  return result;
 };
 
 /** Deletes a row, then drops everything that was about it. */

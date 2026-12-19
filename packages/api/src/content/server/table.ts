@@ -33,6 +33,7 @@ import {
   CONTENT_EDITORIAL_FIELDS,
   CONTENT_PUBLICATION_FIELDS,
   CONTENT_THREAD_FIELDS,
+  CONTENT_TRASH_FIELDS,
   CONTENT_VISIBILITY_FIELDS,
 } from "../const";
 import { ContentEngineError } from "../errors";
@@ -46,6 +47,7 @@ import {
   buildPublicationColumns,
   buildSystemColumns,
   buildThreadColumns,
+  buildTrashColumns,
   buildVisibilityColumns,
 } from "./column-builders";
 
@@ -276,6 +278,7 @@ export const createContentTable = <
       ? buildThreadColumns(() => core_users.id)
       : {}),
     ...(definition.close.enabled ? buildCloseColumns(() => core_users.id) : {}),
+    ...(definition.trash.enabled ? buildTrashColumns(() => core_users.id) : {}),
   };
 
   for (const name of Object.keys(fields)) {
@@ -375,6 +378,7 @@ export const contentTableColumns = <
       : []),
     ...(definition.thread.enabled ? CONTENT_THREAD_FIELDS : []),
     ...(definition.close.enabled ? CONTENT_CLOSE_FIELDS : []),
+    ...(definition.trash.enabled ? CONTENT_TRASH_FIELDS : []),
     ...Object.keys(contentStorageColumns(sharedFields)),
   ];
 

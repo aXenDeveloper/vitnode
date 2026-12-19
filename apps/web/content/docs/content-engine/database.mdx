@@ -94,6 +94,7 @@ You never declare these; a field with the same name throws.
 | `hiddenReason` | `varchar(500)`, nullable                                                 | `visibility`  |
 | `deletedAt`, `deletedBy` | `timestamp` and `integer` referencing `core_users.id`, nullable | [`thread`](/docs/content-engine/threads) |
 | `closedAt`, `closedBy` | `timestamp` and `integer` referencing `core_users.id`, nullable | [`close`](/docs/content-engine/close) |
+| `trashedAt`, `trashedBy`, `trashExpiresAt`, `trashOperationId` | `timestamp`, `integer` referencing `core_users.id`, `timestamp` and `uuid`, nullable | [`trash`](/docs/content-engine/recycle-bin) |
 
 - Column names are camelCase in SQL, exactly as in TypeScript.
 - Every generated table has row-level security enabled.

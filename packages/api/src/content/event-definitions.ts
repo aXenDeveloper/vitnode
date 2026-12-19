@@ -207,10 +207,24 @@ const payloadSchemaOf = (
         changedFields,
         revisionId: int.optional(),
       });
+    case "trashed":
+      return z.looseObject({
+        actorUserId: int.nullable(),
+        contentId: id,
+        expiresAt: eventDate(),
+        operationId: z.string(),
+        trashedAt: eventDate(),
+      });
     case "unhidden":
       return z.looseObject({ actorUserId: int.nullable(), contentId: id });
     case "unpublished":
       return z.looseObject({ contentId: id, ...schedule });
+    case "untrashed":
+      return z.looseObject({
+        actorUserId: int.nullable(),
+        contentId: id,
+        operationId: z.string(),
+      });
     case "updated":
       return z.looseObject({ changedFields, contentId: id });
   }
@@ -284,6 +298,7 @@ export const contentEventActionsOf = (
     ...(definition.visibility.enabled ? (["hidden", "unhidden"] as const) : []),
     ...(definition.close.enabled ? (["closed", "reopened"] as const) : []),
     ...(definition.move.enabled ? (["moved"] as const) : []),
+    ...(definition.trash.enabled ? (["trashed", "untrashed"] as const) : []),
   ];
 };
 

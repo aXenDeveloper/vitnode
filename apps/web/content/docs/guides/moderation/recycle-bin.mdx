@@ -1,0 +1,83 @@
+---
+title: Restore or permanently delete content
+description: Find deleted topics, comments and articles in the Recycle Bin, bring them back as they were, or delete them for good.
+icon: Trash
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import overview from '../../content-engine/recycle-bin-overview.webp'
+import restore from './recycle-bin-restore.webp'
+import purge from './recycle-bin-purge.webp'
+
+Deleted forum topics and comments and blog articles and comments go to the Recycle Bin first. They are off the site, but nothing is lost until someone deletes them permanently or their retention runs out, 30 days by default.
+
+You need **View the Recycle Bin** to open it, **Restore content from the Recycle Bin** to restore and **Delete content permanently** to purge. Each row also needs permission to view its content type.
+
+## Find what was deleted
+
+Go to **AdminCP → Core → Content → Recycle Bin**. Each row shows the content, where it was filed, the state it restores as, who deleted it and when it is deleted for good. A highlighted expiry means it goes within two days.
+
+<ImgDocs className="*:max-w-full" src={overview} alt="The Recycle Bin listing topics, comments and articles with Filed in, Restores as and Deleted columns, and Restore and Delete permanently actions on each row" />
+
+Search by title, or narrow the list with **Type**, **Deleted**, **Deleted for good** and **Deleted by → Me**. Sort by **Deleted** to see the newest first. Filters stay in the URL, so you can share a filtered view.
+
+## Restore content
+
+<Steps>
+<Step>
+
+### Check what comes back
+
+Select **Restore** on the row. The dialog names the content and shows **Comes back as**: a topic that was hidden or closed comes back hidden or closed, and a draft comes back as a draft.
+
+<ImgDocs className="sm:max-w-xs" src={restore} alt="Restore this topic dialog on a phone, naming the topic and showing it comes back as Published and Hidden" />
+
+</Step>
+<Step>
+
+### Confirm
+
+Select **Restore**. The content returns at its old address with its replies, history and files. Nobody is notified again and no one earns points twice.
+
+</Step>
+</Steps>
+
+**Restore** is disabled on a comment whose topic or article is also in the bin. Restore the parent first. Tick several rows to restore them together; each one that cannot be restored is listed in the result with the reason.
+
+Just deleted something by mistake? The **Move to Recycle Bin** toast in a content list has an **Undo** button that restores it straight away.
+
+## Delete permanently
+
+<Steps>
+<Step>
+
+### Review what goes with it
+
+Select the red **Delete permanently** button on the row. The dialog counts everything deleted along with it, such as a topic's comments, and says which attached files stay in the file library.
+
+<ImgDocs className="*:max-w-full" src={purge} alt="Permanently delete dialog showing that 8 replies and comments are deleted with the article and that its attached file stays in the file library" />
+
+</Step>
+<Step>
+
+### Confirm
+
+Tick **I understand this is permanent and cannot be undone**, then select **Delete permanently**. If your account uses two-factor authentication you may be asked to confirm it's you.
+
+</Step>
+</Steps>
+
+If someone replies to or deletes more of the content while the dialog is open, the delete is refused so you can check the new count. Files are never deleted with content.
+
+## Check the result
+
+A restored item disappears from the bin and opens again on the site. A permanently deleted item disappears from the bin for good; the activity log keeps a record of who deleted it.
+
+## Restore as a moderator
+
+Moderators with **Restore topics from the Recycle Bin** (or comments) for a forum find the same list in **Moderator CP → Recycle Bin**, limited to the forums they moderate. Moderators restore; only administrators delete permanently.
+
+## Related
+
+- [Recycle Bin for developers](/docs/content-engine/recycle-bin)
+- [Hide content without deleting it](/docs/content-engine/content-visibility)

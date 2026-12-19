@@ -81,7 +81,7 @@ Ticking rows opens a floating bar. There is nothing to configure: each control a
 | -------------- | ---------------------- | ------------------------------------------------------------------------------- |
 | **Status**     | Publish, Unpublish     | `publication` and the `can_publish` permission                                  |
 | **Visibility** | Hide, Unhide           | [`visibility`](/docs/content-engine/content-visibility) and `can_hide`          |
-| **Delete**     | -                      | `can_delete`                                                                    |
+| **Delete**     | -                      | `can_delete`. With [`trash`](/docs/content-engine/recycle-bin) it reads **Move to Recycle Bin** and needs `can_trash` |
 
 - Each option says how many ticked rows it applies to, such as **2 of 3**, and only those change. An option that fits none is greyed out.
 - Without any of the controls, the table has no checkboxes. On a phone the bar shrinks to icons.

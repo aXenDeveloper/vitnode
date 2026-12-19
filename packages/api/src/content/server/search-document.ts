@@ -76,6 +76,7 @@ export const isContentRowPublic = (row: object): boolean => {
     hiddenAt: toTimestamp(values.hiddenAt),
     publishedAt: toTimestamp(values.publishedAt),
     status: normalize(values.status) || undefined,
+    trashedAt: toTimestamp(values.trashedAt),
   });
 };
 
@@ -247,6 +248,7 @@ export const contentTranslationSearchDocument = (
         hiddenAt,
         publishedAt: toTimestamp(baseValues.publishedAt),
         status: normalize(baseValues.status) || undefined,
+        trashedAt: toTimestamp(baseValues.trashedAt),
       },
       translation: {
         publishedAt: toTimestamp(translationValues.publishedAt),

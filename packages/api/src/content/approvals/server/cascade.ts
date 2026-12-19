@@ -32,7 +32,7 @@ const registeredModels = (c: Context): AnyContentModel[] =>
   );
 
 /** The relations whose foreign key deletes a record along with its target. */
-const cascadingRelationsTo = (
+export const cascadingRelationsTo = (
   models: readonly AnyContentModel[],
   targetId: string,
 ): CascadingRelation[] =>

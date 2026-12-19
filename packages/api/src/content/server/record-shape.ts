@@ -37,6 +37,9 @@ export const contentRecordShape = (
     ...(definition.publication.enabled ? CONTENT_PUBLICATION_FIELDS : []),
     ...(definition.editorial.enabled ? CONTENT_EDITORIAL_FIELDS : []),
     ...(definition.visibility.enabled ? CONTENT_VISIBILITY_FIELDS : []),
+    // Read with every row, so a write and the admin detail can tell a record
+    // in the Recycle Bin from a live one without a second query.
+    ...(definition.trash.enabled ? ["trashedAt"] : []),
   ];
   const ownColumnNames = [
     ...generatedColumnNames,

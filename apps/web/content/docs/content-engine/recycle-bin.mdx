@@ -1,0 +1,200 @@
+---
+title: Recycle Bin
+description: Turn deletion into a recoverable move to the Recycle Bin, with a retention period, an AdminCP bin to restore or purge, and a worker that purges what expired.
+icon: Trash
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+import { ImgDocs } from "@/components/fumadocs/img";
+import overview from "./recycle-bin-overview.webp";
+
+With `trash`, deleting a record moves it to the Recycle Bin instead of removing it. The record disappears from every public read right away but keeps its row, translations, revisions, files and slug. Staff restore it exactly as it was, or purge it for good; a worker purges whatever outlived its retention.
+
+| You want to                                         | Use                                           |
+| --------------------------------------------------- | --------------------------------------------- |
+| Take a record off the site and put it back later    | [Hide](/docs/content-engine/content-visibility) |
+| Turn a record back into a draft                     | [Unpublish](/docs/content-engine/publication) |
+| Delete it, with a way back if that was a mistake    | Recycle Bin                                   |
+| Remove an account and its personal data             | [Account deletion](/docs/guides/users/account-deletion)        |
+
+## Before you begin
+
+The Recycle Bin needs [`publication`](/docs/content-engine/publication): a trashed record is left out of reads through the same published predicate that already hides drafts. Forum topics and comments and blog articles and comments have it on. The examples use the forum's topics.
+
+<Steps>
+
+<Step>
+
+### Turn on the Recycle Bin
+
+Add `trash` next to `publication`:
+
+```ts title="plugins/forum/src/content/topic.ts"
+export const topicContentType = defineContentType({
+  id: "forum.topic",
+  tableName: "forum_topics",
+  publication: true,
+  visibility: true,
+  trash: { retentionDays: 30 }, // [!code ++]
+  // ...
+});
+```
+
+`trash: true` keeps records for 30 days. `retentionDays` takes a whole number from 1 to 365; anything else throws when the definition loads. `trashedAt`, `trashedBy`, `trashExpiresAt` and `trashOperationId` become reserved field names.
+
+</Step>
+
+<Step>
+
+### Build and migrate
+
+From the workspace root, build the plugins, then run `db:migrate`, which writes and applies the migration. Commit the new folder in `apps/api/migrations/`.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build and migrate">
+
+```bash tab="bun"
+bun run build:plugins
+bun run db:migrate
+```
+
+```bash tab="pnpm"
+pnpm build:plugins
+pnpm db:migrate
+```
+
+```bash tab="npm"
+npm run build:plugins
+npm run db:migrate
+```
+
+</Tabs>
+
+The migration only adds things: four nullable columns with indexes on the content table, and the shared `core_content_trash` table the bin lists from. Existing records keep `NULL` tombstones, so nothing is trashed by the upgrade.
+
+| Column             | Holds                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `trashedAt`        | When the record went to the bin. Indexed                                              |
+| `trashedBy`        | Who moved it. References `core_users.id`, `ON DELETE SET NULL`, indexed               |
+| `trashExpiresAt`   | When the retention worker may purge it. Indexed                                       |
+| `trashOperationId` | The trash operation a purge job is checked against. Changes on every re-trash         |
+
+</Step>
+
+<Step>
+
+### Label the permission
+
+`trash` adds a `can_trash` admin permission (depends on `can_view`) and, for types with [`publicWrite`](/docs/content-engine/public-write), a scoped `can_restore_trashed` moderator permission. Label both:
+
+```json title="plugins/forum/src/locales/en.json"
+{
+  "@vitnode/forum:topic:can_trash": "Move topics to the Recycle Bin",
+  "@vitnode/forum:topic:can_restore_trashed": "Restore topics from the Recycle Bin"
+}
+```
+
+Restoring and purging in the AdminCP are core permissions: **View the Recycle Bin**, **Restore content from the Recycle Bin** and **Delete content permanently**. Grant them in **AdminCP → Staff → Administrators**.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open a topic's row actions in the AdminCP list and choose **Move to Recycle Bin**. The toast offers **Undo**. The topic page answers 404, its comments leave the thread and search, and the topic appears in **AdminCP → Core → Content → Recycle Bin**:
+
+<ImgDocs
+  className="*:max-w-full"
+  src={overview}
+  alt="The Recycle Bin listing forum topics, comments and blog articles with where they were filed, the state they restore as, who deleted them and when they are deleted for good"
+/>
+
+## What moving to the bin does
+
+One transaction, under the record's row lock:
+
+- Writes the tombstone and the bin entry. A second trash of the same record changes nothing and keeps the original expiry, so a retried request never extends retention.
+- Moves the version of an editorial type, so an editor holding the old one gets a conflict. Every write is then refused with `409 CONTENT_TRASHED` until a restore, publishing and hiding included.
+- Cancels pending scheduled publications. A restore keeps them cancelled.
+- Cancels the record's pending [approval submissions](/docs/content-engine/approvals). Submissions of replies under it stay pending; the replies come back with it.
+- Records `content.trashed` in the [activity log](/docs/content-engine/activity-logs).
+
+After the commit it emits `trashed`, expires the cached pages, lists, sitemap and public reads, updates every language's search document, asks your revalidation origins to refresh, and closes the live editing room. Its unsaved live draft is discarded. Preview links stop working while the record is in the bin.
+
+`status`, `publishedAt`, `hiddenAt` and `closedAt` are never touched. That is how a restore brings a hidden, closed topic back hidden and closed, and a draft back as a draft with its original publish date.
+
+## Who sees a trashed record
+
+Nobody, outside the bin. The exclusion lives in `publishedCondition` and `isContentBaseRowPublic`, which every generated public route, thread, feed, sitemap, file download and plugin query already uses. Hidden-content access (authors, editors, `view_hidden` moderators) never reaches the bin.
+
+- **Children.** Records under a trashed parent are suppressed with it: a trashed topic takes its comments off the site, and they come back with it.
+- **Replies.** A trashed reply that still has answers shows as the same removed placeholder a deleted one does. Its answers stay in place; they are not suppressed.
+- **New activity.** Replies, reactions, views, follows, pins and edits aimed at a trashed record are refused.
+
+If your plugin selects explicit columns and checks the row itself, add the tombstone with `contentTrashSelection`:
+
+```ts title="plugins/forum/src/api/modules/forum/routes/pin.route.ts"
+import { isContentTrashed } from "@vitnode/api/content";
+import { contentTrashSelection } from "@vitnode/api/content/server";
+
+const [row] = await db
+  .select({ id: topics.id, status: topics.status, ...contentTrashSelection(topicContent) })
+  .from(topics)
+  .where(eq(topics.id, id));
+if (!row || isContentTrashed(row)) return null;
+```
+
+Queries built on `publishedCondition(publicationColumns(...))` need no change.
+
+## Retention and the purge worker
+
+The clock starts when the record is trashed: `trashExpiresAt = trashedAt + retentionDays`. The `content-trash-retention` cron runs hourly at minute 53 and purges up to 100 expired entries per run, oldest expiry first.
+
+The worker depends on a cron adapter. Without one nothing is purged on its own; records stay restorable until staff purge them. A missed run loses nothing: the next one finds every entry still due.
+
+Each purge rechecks the expiry and the `trashOperationId` inside its own transaction. An entry that was restored, or restored and trashed again, since the job read it is skipped. A failed purge is recorded on the entry, shown in the bin and retried an hour later, up to five times; after that it waits for staff. Entries of an uninstalled plugin are never touched and are marked **Plugin not installed**.
+
+A purge goes through the engine's own deletion path: the final `delete` revision, cancelled submissions, follows, views, reactions, search documents, live room and the `deleted` event. The worker never purges a parent while a child it would cascade to is in the bin on its own with a later deadline.
+
+## Cascades and containers
+
+- **Purging a parent** deletes its children through their `onDelete: "cascade"` relation. Staff see the count first, and the purge is refused with `CONTENT_TRASH_IMPACT_CHANGED` if it moved since.
+- **Purging a reply** that has answers moves the answers to the top of the thread (`onDelete: "set null"`).
+- **Restoring a reply** whose parent is still trashed is refused with `CONTENT_TRASH_PARENT_TRASHED`. Restore the parent first.
+- **Deleting a container** with its content is refused with `hasTrashedContent` while any of that content is in the bin, so it never cascades past what the bin keeps. Restore and move the records, or purge them, first.
+- **Files** are never deleted by a purge. They stay in the file library, still referenced by the revision history.
+
+## Deletion routes on a type with a bin
+
+| Route                                    | Without `trash`   | With `trash`                                                            |
+| ---------------------------------------- | ----------------- | ----------------------------------------------------------------------- |
+| AdminCP `POST /{id}/trash`               | Not mounted       | Moves to the bin, `can_trash`                                           |
+| AdminCP `DELETE /{id}`                   | Deletes, `can_delete` | Deletes for good only with `can_delete` **and** `content_recycle_bin.can_purge`, else `403 CONTENT_TRASH_PURGE_REQUIRED` |
+| Public `POST /{id}/delete`               | Deletes           | Moves to the bin and answers `{ id, trashed: true }`. Same grants as before |
+| Container `DELETE` with `content.delete` | Deletes the content | Also needs `can_purge`, and refuses while content is in the bin        |
+
+The AdminCP list's **Delete** row and bulk action becomes **Move to Recycle Bin**, gated on `can_trash`. Types without `trash` behave exactly as before.
+
+## Account erasure
+
+Erasing an account never trashes or purges content. `trashedBy` becomes `NULL` and the bin shows **by an erased account**; the record stays in the bin until it is restored or expires. Purging does not erase an author's personal data either. Revisions and audit entries follow their own [retention](/docs/content-engine/activity-logs).
+
+## Turn it off
+
+Remove `trash` and generate a migration. Drizzle drops the four columns, but records still in the bin would become live again. Restore or purge everything in the bin first, then remove the option; entries left in `core_content_trash` for the type are listed as **Plugin not installed** until you delete them.
+
+## Troubleshooting
+
+| Symptom                                               | Cause                                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Nothing is purged after the retention period           | No cron adapter is configured, or the entry failed five times. Check the bin's status badge |
+| An edit or publish answers `409 CONTENT_TRASHED`       | The record is in the bin. Restore it first                                       |
+| **Restore** is disabled on a reply                     | Its parent is in the bin too. Restore the parent                                 |
+| A plugin page still lists a trashed record             | Its query selects columns by hand. Add `contentTrashSelection` and check the row |
+
+## Related
+
+- [Recycle Bin API](/docs/content-engine/recycle-bin-api)
+- [Restore or permanently delete content](/docs/guides/moderation/recycle-bin)
+- [Content Engine events](/docs/dev/events/built-in-events/content-engine)

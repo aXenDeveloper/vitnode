@@ -45,6 +45,8 @@ export const blogPostContentType = defineContentType({
   move: { field: "categoryId" },
 
   visibility: true,
+  // "Delete" moves to the Recycle Bin; purged for good after 30 days.
+  trash: { retentionDays: 30 },
 
   reports: true,
   reactions: true,

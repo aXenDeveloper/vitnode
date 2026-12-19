@@ -22,6 +22,8 @@ export const topicContentType = defineContentType({
   // topic page with `can_move` in both forums.
   move: { field: "forum" },
   visibility: true,
+  // "Delete" moves to the Recycle Bin; purged for good after 30 days.
+  trash: { retentionDays: 30 },
   // A title is often too short to detect its language: it borrows the body's.
   autoTranslate: { fields: ["title", "body"], languageFrom: { title: "body" } },
   reports: true,

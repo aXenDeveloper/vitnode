@@ -55,6 +55,7 @@ import { cancelContentSubmissions } from "../approvals/server/submissions";
 import { ContentContainerAssignmentError } from "../containers/association";
 import { resolveContentContainerAssignment } from "../containers/server/assignment";
 import {
+  assertContentNotTrashed,
   ContentEngineError,
   ContentRevisionNotRestorable,
   ContentVersionConflict,
@@ -587,6 +588,29 @@ export const createContentEditorialService = <
   };
 
   /**
+   * Every edit, publication, visibility change and history restore stops at a
+   * record in the Recycle Bin - under the row lock, so a trash that commits
+   * first wins and a late scheduled publish or a stale editor cannot revive
+   * it. Only the bin's own restore and purge touch a trashed record.
+   */
+  const trashedAtColumn = definition.trash.enabled
+    ? columns.trashedAt
+    : undefined;
+  const assertNotTrashed = async (
+    tx: ContentDatabase,
+    id: ContentId,
+  ): Promise<void> => {
+    if (!trashedAtColumn) return;
+    const [current] = await tx
+      .select({ trashedAt: trashedAtColumn })
+      .from(table)
+      .where(eq(primaryCursor, id))
+      .limit(1)
+      .for("update");
+    assertContentNotTrashed(current, { contentTypeId, itemId: id });
+  };
+
+  /**
    * The conditional write every editorial mutation goes through.
    *
    * `WHERE id = $id AND version = $expected` is the whole locking mechanism:
@@ -601,6 +625,7 @@ export const createContentEditorialService = <
     expectedVersion: number,
     values: Record<string, unknown>,
   ): Promise<null | Record<string, unknown>> => {
+    await assertNotTrashed(tx, id);
     const [row] = await tx
       .update(table)
       .set({ ...values, version: sql`${versionColumn} + 1` })
@@ -672,6 +697,7 @@ export const createContentEditorialService = <
     guard: SQL,
   ): Promise<ContentEditorialOutcome<TDefinition> | null> =>
     await transact(options, async tx => {
+      await assertNotTrashed(tx, id);
       const conditions = [eq(primaryCursor, id), guard];
       if (options.expectedVersion !== undefined) {
         conditions.push(eq(versionColumn, options.expectedVersion));

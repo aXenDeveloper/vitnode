@@ -1,6 +1,7 @@
 import {
   ClipboardTextIcon,
   FlagIcon,
+  TrashIcon,
   WarningIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
@@ -12,7 +13,7 @@ import { SideNav, SideNavLink, SideNavList } from "@/components/side-nav";
 
 import { modcpNavCountsQueryOptions } from "./modcp-query";
 
-export type ModcpNavKey = "approvals" | "reports" | "warnings";
+export type ModcpNavKey = "approvals" | "reports" | "trash" | "warnings";
 
 interface ModcpNavItem {
   href: string;
@@ -24,6 +25,7 @@ export const MODCP_NAV_ITEMS: readonly ModcpNavItem[] = [
   { href: "/modcp/reports", icon: FlagIcon, key: "reports" },
   { href: "/modcp/approvals", icon: ClipboardTextIcon, key: "approvals" },
   { href: "/modcp/warnings", icon: WarningIcon, key: "warnings" },
+  { href: "/modcp/trash", icon: TrashIcon, key: "trash" },
 ];
 
 export const isModcpNavItemActive = (
