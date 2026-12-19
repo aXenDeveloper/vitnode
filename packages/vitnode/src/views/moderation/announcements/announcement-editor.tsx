@@ -35,6 +35,7 @@ import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormDateTime } from "@/components/form/fields/date-time";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormRoles } from "@/components/form/fields/input-roles";
+import { AutoFormSelect } from "@/components/form/fields/select";
 import { AutoFormNumber } from "@/components/form/fields/number";
 import { AutoFormRadioGroup } from "@/components/form/fields/radio-group";
 import { roleOptionName } from "@/components/form/fields/roles";
@@ -564,7 +565,7 @@ const AnnouncementEditorForm = ({
           {
             id: "tone",
             component: props => (
-              <AutoFormRadioGroup
+              <AutoFormSelect
                 {...props}
                 label={t("editor.tone")}
                 labels={ANNOUNCEMENT_TONES.map(value => ({
@@ -703,17 +704,13 @@ const AnnouncementEditorForm = ({
                       {rendered.ctaHref}
                     </div>
                   </div>
-                  {rendered.tone}
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="flex flex-col gap-2">{rendered.tone}</div>
+                    <div className="flex flex-col gap-2">
+                      {rendered.priority}
+                    </div>
+                  </div>
                   {rendered.dismissible}
-                </fieldset>
-                <fieldset className="flex flex-col gap-5">
-                  <legend className="mb-3 text-base font-semibold">
-                    {t("editor.section_placement")}
-                  </legend>
-                  {rendered.placement}
-                  {rendered.targets}
-                  {rendered.audience}
-                  {rendered.roleIds}
                 </fieldset>
                 <fieldset className="flex flex-col gap-5">
                   <legend className="mb-3 text-base font-semibold">
@@ -737,7 +734,15 @@ const AnnouncementEditorForm = ({
                     </div>
                     <div className="flex flex-col gap-2">{rendered.endsAt}</div>
                   </div>
-                  {rendered.priority}
+                </fieldset>
+                <fieldset className="flex flex-col gap-5">
+                  <legend className="mb-3 text-base font-semibold">
+                    {t("editor.section_placement")}
+                  </legend>
+                  {rendered.placement}
+                  {rendered.targets}
+                  {rendered.audience}
+                  {rendered.roleIds}
                 </fieldset>
               </div>
               <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">

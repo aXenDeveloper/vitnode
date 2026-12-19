@@ -58,47 +58,51 @@ export const AnnouncementNotice = ({
       tabIndex={-1}
       variant={VARIANT[tone]}
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <AlertTitle className="text-pretty" id={titleId}>
-            {title}
-          </AlertTitle>
-          {body ? (
-            <AlertDescription className="text-pretty">{body}</AlertDescription>
-          ) : null}
-        </div>
-        {cta || onDismiss || previewDismiss ? (
-          <div className="flex shrink-0 items-center gap-2">
-            {cta ? (
-              <Button
-                nativeButton={false}
-                render={<Link to={cta.href} />}
-                size="sm"
-                variant="outline"
-              >
-                <ArrowRightIcon aria-hidden="true" weight="duotone" />
-                {cta.label}
-              </Button>
-            ) : null}
-            {onDismiss ? (
-              <Button
-                aria-label={dismissLabel}
-                onClick={onDismiss}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <XIcon aria-hidden="true" weight="duotone" />
-              </Button>
-            ) : previewDismiss ? (
-              <span
-                aria-hidden="true"
-                className="text-muted-foreground flex size-8 items-center justify-center"
-              >
-                <XIcon weight="duotone" />
-              </span>
+      <div className="@container w-full">
+        <div className="flex flex-col gap-2 @lg:flex-row @lg:items-center @lg:justify-between @lg:gap-4">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <AlertTitle className="text-pretty" id={titleId}>
+              {title}
+            </AlertTitle>
+            {body ? (
+              <AlertDescription className="text-pretty">
+                {body}
+              </AlertDescription>
             ) : null}
           </div>
-        ) : null}
+          {cta || onDismiss || previewDismiss ? (
+            <div className="flex shrink-0 items-center gap-2">
+              {cta ? (
+                <Button
+                  nativeButton={false}
+                  render={<Link to={cta.href} />}
+                  size="sm"
+                  variant="outline"
+                >
+                  <ArrowRightIcon aria-hidden="true" weight="duotone" />
+                  {cta.label}
+                </Button>
+              ) : null}
+              {onDismiss ? (
+                <Button
+                  aria-label={dismissLabel}
+                  onClick={onDismiss}
+                  size="icon-sm"
+                  variant="ghost"
+                >
+                  <XIcon aria-hidden="true" weight="duotone" />
+                </Button>
+              ) : previewDismiss ? (
+                <span
+                  aria-hidden="true"
+                  className="text-muted-foreground flex size-8 items-center justify-center"
+                >
+                  <XIcon weight="duotone" />
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
     </Alert>
   );

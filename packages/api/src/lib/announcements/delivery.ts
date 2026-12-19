@@ -1,16 +1,6 @@
 import type { Context } from "hono";
 
-import {
-  and,
-  desc,
-  eq,
-  exists,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  or,
-} from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
 
 import type { MultiLangValue } from "../helpers/lang-value";
 import type { ResolvedStaffPermissionSet } from "../permission-staff";
@@ -217,20 +207,35 @@ export const loadAnnouncementCandidates = async (
   const table = core_announcements;
   const targets = core_announcements_targets;
 
-  const onPage = page
-    ? exists(
-        db
-          .select({ id: targets.announcementId })
-          .from(targets)
-          .where(
-            and(
-              eq(targets.announcementId, table.id),
-              eq(targets.family, page.family),
-              inArray(targets.resourceId, [...page.chain]),
-            ),
-          ),
-      )
-    : undefined;
+  const active = and(
+    isNotNull(table.publishedAt),
+    isNull(table.archivedAt),
+    isNull(table.pausedAt),
+    or(isNull(table.endsAt), gt(table.endsAt, now)),
+  );
+  // Active scoped notices targeting the page's resource or an ancestor, by
+  // the (family, resourceId) index; whether an ancestor's target includes
+  // descendants is checked in memory with the ranking.
+  const onPageIds = page
+    ? [
+        ...new Set(
+          (
+            await db
+              .select({ id: targets.announcementId })
+              .from(targets)
+              .innerJoin(table, eq(table.id, targets.announcementId))
+              .where(
+                and(
+                  active,
+                  eq(targets.family, page.family),
+                  inArray(targets.resourceId, [...page.chain]),
+                ),
+              )
+              .limit(ANNOUNCEMENT_LIMITS.candidateMax)
+          ).map(row => row.id),
+        ),
+      ]
+    : [];
 
   const rows = await db
     .select({
@@ -254,14 +259,11 @@ export const loadAnnouncementCandidates = async (
     .leftJoin(core_users, eq(core_users.id, table.publishedById))
     .where(
       and(
-        isNotNull(table.publishedAt),
-        isNull(table.archivedAt),
-        isNull(table.pausedAt),
-        or(isNull(table.endsAt), gt(table.endsAt, now)),
-        onPage
+        active,
+        onPageIds.length > 0
           ? or(
               eq(table.placement, "site"),
-              and(eq(table.placement, "scoped"), onPage),
+              and(eq(table.placement, "scoped"), inArray(table.id, onPageIds)),
             )
           : eq(table.placement, "site"),
       ),
