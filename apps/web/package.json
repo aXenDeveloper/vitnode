@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "bun --bun vitnode dev --port 3000",
     "build": "bun --bun vitnode build",
+    "build:aot": "cd .output && bun compile server/index.mjs --asset=public --outfile server/vitnode-ssr",
     "build:cloudflare": "NITRO_PRESET=cloudflare-module VITNODE_WEB_URL=${VITNODE_WEB_URL:-https://vitnode.com} vitnode build",
     "preview": "vite preview",
     "preview:cloudflare": "wrangler dev",
