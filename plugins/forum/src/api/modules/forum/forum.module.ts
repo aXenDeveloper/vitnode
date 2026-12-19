@@ -1,6 +1,7 @@
 import { buildModule } from "@/api/builders";
 import {
   forumFeedLiveEventListeners,
+  forumSolutionEventListeners,
   forumStatsEventListeners,
 } from "@/api/lib/events";
 
@@ -19,6 +20,12 @@ import {
 } from "./routes/reads.route";
 import { topicSlugRoute } from "./routes/show-topic-slug.route";
 import { similarTopicsRoute } from "./routes/similar-topics.route";
+import {
+  deleteTopicSolutionRoute,
+  topicSolutionControlsRoute,
+  topicSolutionRoute,
+  updateTopicSolutionRoute,
+} from "./routes/solution.route";
 
 export const forumModule = buildModule({
   name: "forum",
@@ -35,9 +42,17 @@ export const forumModule = buildModule({
     topicViewerRoute,
     topicPinRoute,
     updateTopicPinRoute,
+    topicSolutionRoute,
+    topicSolutionControlsRoute,
+    updateTopicSolutionRoute,
+    deleteTopicSolutionRoute,
     topicReadsRoute,
     markTopicsReadRoute,
     markAllReadRoute,
   ],
-  events: [...forumStatsEventListeners, ...forumFeedLiveEventListeners],
+  events: [
+    ...forumStatsEventListeners,
+    ...forumFeedLiveEventListeners,
+    ...forumSolutionEventListeners,
+  ],
 });

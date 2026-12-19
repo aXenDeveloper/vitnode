@@ -5,9 +5,11 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import {
+  deleteTopic,
   forumQueryKeys,
   invalidateForumTopics,
   saveTopicClosed,
+  saveTopicHidden,
   saveTopicPin,
   topicPinnedQueryOptions,
   topicPinQueryOptions,
@@ -15,10 +17,14 @@ import {
 
 /**
  * The moderator actions of the topic's **More actions** menu: whether the
- * viewer may pin it and whether it is pinned, and the Pin and Close mutations,
- * each with its toast and the lists it refreshes.
+ * viewer may pin it and whether it is pinned, and the Pin, Close, Hide and
+ * Delete mutations, each with its toast and the lists it refreshes. Deleting
+ * leaves for `afterDelete`, the topic's forum.
  */
-export const useTopicActions = (topicId: number) => {
+export const useTopicActions = (
+  topicId: number,
+  { afterDelete }: { afterDelete: string },
+) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
   const tErrors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
@@ -74,9 +80,47 @@ export const useTopicActions = (topicId: number) => {
     },
   });
 
+  const hideMutation = useMutation({
+    mutationFn: async (hide: false | { reason: null | string }) =>
+      await saveTopicHidden(topicId, hide),
+    onError: () => {
+      toast.error(t("close_failed.title"), {
+        description: t("close_failed.desc"),
+      });
+    },
+    onSuccess: async hidden => {
+      await invalidateForumTopics(queryClient);
+      await router.invalidate();
+      const done = hidden ? "hidden" : "unhidden";
+      toast.success(t(`${done}.title`), { description: t(`${done}.desc`) });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await deleteTopic(topicId);
+    },
+    onError: () => {
+      toast.error(t("delete.failed.title"), {
+        description: t("delete.failed.desc"),
+      });
+    },
+    // Leave first: refreshed in place, the page would ask for a topic that
+    // is gone.
+    onSuccess: async () => {
+      await router.navigate({ href: afterDelete });
+      toast.success(t("delete.done.title"), {
+        description: t("delete.done.desc"),
+      });
+      await invalidateForumTopics(queryClient);
+    },
+  });
+
   return {
     canPin: pin.data?.canPin === true,
     closeMutation,
+    deleteMutation,
+    hideMutation,
     pinMutation,
     pinned: pin.data?.pinned === true,
   };

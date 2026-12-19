@@ -1,6 +1,6 @@
 ---
 title: Read and moderate topics
-description: Fetch a forum feed, pin a topic and track unread replies.
+description: Fetch a forum feed, pin a topic, mark a solution and track unread replies.
 icon: BracketsCurly
 ---
 
@@ -49,6 +49,77 @@ const res = await fetcher({
 
 A moderator without access gets `403`. `GET` on the same path returns whether the topic is pinned and whether the viewer may pin it. Each change emits [`forum.topic.pinned` or `forum.topic.unpinned`](/docs/dev/events/built-in-events/plugins#forum-events).
 
+## Solutions
+
+A topic's starter, or a moderator with **Choose, replace and remove the best answer of topics** for its forum, marks one reply as the answer. See [Mark a best answer](/docs/guides/forum/solutions) for the rules readers see.
+
+| Route                                               | Who                    | What it does                                                         |
+| --------------------------------------------------- | ---------------------- | -------------------------------------------------------------------- |
+| `GET /topics/{id}/solution`                         | Anyone who can read it | `{ enabled, solution }`: the answer's excerpt, author, slug and dates |
+| `GET /topics/{id}/solution/controls`                | The viewer             | `{ canManage, moderator, commentId, version }`, never cached         |
+| `PUT /topics/{id}/solution`                         | Starter or moderator   | Marks or replaces the answer with `{ commentId, expectedVersion }`   |
+| `DELETE /topics/{id}/solution?expectedVersion={n}`  | Starter or moderator   | Removes the answer                                                   |
+
+Paths are under `/api/@vitnode/forum/forum`. Send the `version` from the controls as `expectedVersion`, so two people changing the answer at once cannot overwrite each other:
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const controls = await fetcher({
+  plugin: '@vitnode/forum',
+  method: 'get',
+  module: 'forum',
+  path: '/topics/{id}/solution/controls',
+  args: { params: { id: 7 } },
+})
+const { canManage, version } = await controls.json()
+
+if (canManage) {
+  const res = await fetcher({
+    plugin: '@vitnode/forum',
+    method: 'put',
+    module: 'forum',
+    path: '/topics/{id}/solution',
+    args: { params: { id: 7 }, body: { commentId: 26, expectedVersion: version } },
+  })
+  if (res.status === 409) {
+    // Someone changed it first: `current` is the state to show.
+    const { current } = await res.json()
+  }
+}
+```
+
+| Status | `code`                       | When                                                                                  |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------------- |
+| `200`  |                              | Changed, or already in the requested state (a retry changes nothing and emits nothing) |
+| `401`  |                              | A guest                                                                               |
+| `403`  | `FORUM_SOLUTIONS_DISABLED`   | The topic's forum has best answers off                                                |
+| `403`  | `FORUM_SOLUTION_CLOSED`      | The starter of a closed topic; only moderators may change it then                    |
+| `403`  | `FORUM_SOLUTION_FORBIDDEN`   | Neither the starter nor a moderator of the topic's forum                             |
+| `404`  |                              | The topic is hidden, pending or not readable by the viewer                            |
+| `409`  | `FORUM_SOLUTION_CONFLICT`    | `expectedVersion` is stale; `current` holds the controls to refresh to               |
+| `422`  | `FORUM_SOLUTION_INELIGIBLE`  | The reply is not a public reply of this topic, or a reply above it is not public     |
+
+The answer is never copied: `forum_topic_solutions` keeps one row per topic with the comment ID, who chose it, when, and a version. Every reader-facing surface applies the same rule: the topic is public in a forum with best answers on, and the answer and every reply above it are public. A hidden, unpublished or deleted answer clears the row, so restoring the reply needs a new choice. A hidden topic or parent reply only hides the answer while it lasts.
+
+### Filter the feed
+
+Pass `solution` to `GET /feed` with `solved` or `unsolved`. It applies before ranking and paging, so pages stay full and `hasNextPage` stays correct. Each item has `solved`, and the response has `solutions: true` when a readable forum in the feed takes answers. Forums with best answers off are in neither subset.
+
+```ts
+const res = await fetcher({
+  plugin: '@vitnode/forum',
+  method: 'get',
+  module: 'forum',
+  path: '/feed',
+  args: { query: { forumId: 4, children: '1', page: 1, sort: 'new', t: 'week', solution: 'unsolved' } },
+})
+```
+
+### Notification
+
+`forum.comment_solution` tells the answer's author, once per reply and topic, however often it is chosen again. Nobody is told about their own reply, and members who block the person who chose it get nothing. Delivery and the inbox check again that the reply is still the answer and readable. Members turn it off under **Your reply marked as the solution** in their notification settings.
+
 ## Read tracking
 
 Read state is private to each member and never cached for others:
@@ -69,6 +140,6 @@ With `REDIS_URL`, topic and comment counts expire on writes or after five minute
 
 ## Search and URLs
 
-- A renamed topic redirects to its new canonical URL. Topic pages include `DiscussionForumPosting` with the comment count.
+- A renamed topic redirects to its new canonical URL. Topic pages include `DiscussionForumPosting` with the comment count. A solved topic keeps the same markup: topics are discussions, not marked questions, so no `QAPage` or `acceptedAnswer` is emitted.
 - Use `/api/@vitnode/forum/content/topics/delivery/sitemap` for the [public sitemap](/docs/content-engine/seo). Pending topics stay out of public lists and search.
 - Topics and comments appear in search, Discover and author timelines. Comments [use the topic title](/docs/content-engine/search#borrow-the-title-from-a-related-record) and follow its visibility. After upgrading an existing forum, rebuild the index in **Debug Panel → Search**.

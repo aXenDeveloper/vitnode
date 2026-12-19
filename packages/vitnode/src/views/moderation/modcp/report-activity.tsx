@@ -4,7 +4,7 @@ import {
   ArrowCounterClockwiseIcon,
   ChatIcon,
   CheckCircleIcon,
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   EyeIcon,
   EyeSlashIcon,
   FlagIcon,
@@ -352,7 +352,7 @@ const NoteActions = ({
             />
           }
         >
-          <DotsThreeIcon aria-hidden weight="duotone" />
+          <DotsThreeOutlineIcon aria-hidden weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">
           {event.canEdit ? (

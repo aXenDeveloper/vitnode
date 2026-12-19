@@ -5,7 +5,7 @@ import {
   CalendarDotsIcon,
   ClockCounterClockwiseIcon,
   CopySimpleIcon,
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   EyeIcon,
   FileIcon,
   FolderOpenIcon,
@@ -738,7 +738,11 @@ const ContentRowActionsMenu = ({
               />
             }
           >
-            <DotsThreeIcon aria-hidden className="size-4" weight="duotone" />
+            <DotsThreeOutlineIcon
+              aria-hidden
+              className="size-4"
+              weight="duotone"
+            />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="end" className="w-64">

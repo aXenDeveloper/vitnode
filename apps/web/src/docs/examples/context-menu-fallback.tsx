@@ -1,5 +1,5 @@
 import {
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   DownloadIcon,
   FileTextIcon,
   PencilIcon,
@@ -60,7 +60,7 @@ export default function ContextMenuFallbackExample() {
                       size="icon-xs"
                       variant="ghost"
                     >
-                      <DotsThreeIcon aria-hidden weight="duotone" />
+                      <DotsThreeOutlineIcon aria-hidden weight="duotone" />
                     </Button>
                   }
                 />

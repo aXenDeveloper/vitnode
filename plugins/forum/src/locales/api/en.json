@@ -39,6 +39,12 @@
         "label": "New topics by members you follow",
         "description": "A member you follow starts a topic.",
         "published": "{actor} started “{title}”"
+      },
+      "someone": "Someone",
+      "comment_solution": {
+        "label": "Your reply marked as the solution",
+        "description": "A topic's starter or a moderator marks your reply as the answer.",
+        "selected": "{actor} marked your reply in “{title}” as the solution"
       }
     }
   }

@@ -7,7 +7,7 @@ import {
   ArrowUpIcon,
   CaretRightIcon,
   DotsSixVerticalIcon,
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   FolderIcon,
   GlobeIcon,
   LockIcon,
@@ -121,7 +121,7 @@ const ContainerRowMenu = (props: ContainerRowMenuProps) => {
           />
         }
       >
-        <DotsThreeIcon aria-hidden weight="duotone" />
+        <DotsThreeOutlineIcon aria-hidden weight="duotone" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56">

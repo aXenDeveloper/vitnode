@@ -13,6 +13,7 @@ import {
   createBlockRegistry,
   setDefaultBlockRegistry,
 } from "@/blocks/registry";
+import { CONTENT_HIDDEN_HEADER } from "@/content/const";
 import { DEFAULT_SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 import { createCacheClient } from "@/lib/cache-client";
 import { clientIpMiddleware } from "@/lib/client-ip";
@@ -226,7 +227,12 @@ export function VitNodeAPI({
   app.use(
     cors({
       ...corsConfig,
-      exposeHeaders: exposeRateLimitHeaders(corsConfig.exposeHeaders),
+      // A page reads these from a response, and its API may be on another
+      // origin.
+      exposeHeaders: exposeRateLimitHeaders([
+        ...(corsConfig.exposeHeaders ?? []),
+        CONTENT_HIDDEN_HEADER,
+      ]),
     }),
   );
   app.use(

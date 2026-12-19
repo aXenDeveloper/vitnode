@@ -1,6 +1,6 @@
 import {
   CodeIcon,
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   EraserIcon,
   TextAlignCenterIcon,
   TextAlignJustifyIcon,
@@ -110,7 +110,7 @@ export const TextFormatMore = () => {
             />
           }
         >
-          <DotsThreeIcon aria-hidden weight="duotone" />
+          <DotsThreeOutlineIcon aria-hidden weight="duotone" />
         </DropdownMenuTrigger>
       </TooltipWithContent>
 

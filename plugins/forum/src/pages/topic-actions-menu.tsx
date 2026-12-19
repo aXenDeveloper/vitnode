@@ -1,7 +1,10 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
+import type { CSSProperties } from "react";
 
 import {
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
+  EyeIcon,
+  EyeSlashIcon,
   FlagIcon,
   FolderOpenIcon,
   LockIcon,
@@ -9,7 +12,9 @@ import {
   PencilIcon,
   PushPinIcon,
   PushPinSlashIcon,
+  TrashIcon,
 } from "@phosphor-icons/react/ssr";
+import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   DropdownMenu,
@@ -18,14 +23,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@vitnode/core/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+} from "@vitnode/core/components/ui/popover";
+import {
+  ContentCommentHideForm,
+  preloadContentCommentHideForm,
+} from "@vitnode/core/tanstack/comments";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportDialog } from "@vitnode/core/tanstack/moderation";
-import { lazy, Suspense, useState } from "react";
+import { cn } from "cn";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import type { ForumPerson } from "./forum-data";
 
-import { topicEditHref } from "./forum-links";
+import { FORUM_HREF, forumHref, topicEditHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
 import { topicTarget } from "./topic-data";
 import { useTopicActions } from "./use-topic-actions";
@@ -39,9 +54,22 @@ interface MenuProps {
   closed: boolean;
   /** The forum the topic is in, preselected when moving it. */
   forumId: number;
+  /** The forum's slug, where deleting the topic leaves to. */
+  forumSlug?: string;
+  /** Hidden from readers: the menu offers Unhide instead of Hide. */
+  hidden: boolean;
   title: string;
   topicId: number;
 }
+
+/**
+ * The hide prompt grows out of the menu it replaces: it starts clipped to the
+ * menu's size at the trigger's corner (top-right, or bottom-right when it
+ * opens upwards) and opens to its own. The menu is end-aligned, so the clip
+ * keeps the right edge.
+ */
+const HIDE_PROMPT_MORPH_CLASS =
+  "[clip-path:inset(-2rem_round_var(--radius-xl))] transition-[opacity,scale,clip-path] duration-200 data-starting-style:scale-100 data-starting-style:[clip-path:inset(0_0_calc(100%-var(--menu-height,100%))_calc(100%-var(--menu-width,100%))_round_var(--radius-lg))] data-[side=top]:data-starting-style:[clip-path:inset(calc(100%-var(--menu-height,100%))_0_0_calc(100%-var(--menu-width,100%))_round_var(--radius-lg))]";
 
 // Standalone menus have no page-level permission subscription to reuse.
 const StandaloneMenu = (props: MenuProps) => {
@@ -51,8 +79,10 @@ const StandaloneMenu = (props: MenuProps) => {
 
 /**
  * The topic's **More actions** menu beside Follow: Pin or Unpin, Close or
- * Reopen, Move, Edit and Report, each shown only when the server allows it.
- * Asked in the browser, so a cached page stays shared. Renders nothing when no
+ * Reopen, Move, Edit, Report, Hide or Unhide and Delete, each shown only when
+ * the server allows it. Hiding asks for an optional reason in a popover,
+ * deleting asks for confirmation and then leaves for the topic's forum. Asked
+ * in the browser, so a cached page stays shared. Renders nothing when no
  * action is available.
  */
 export const TopicActionsMenu = ({
@@ -69,33 +99,63 @@ const Menu = ({
   author,
   closed,
   forumId,
-  permissions: { canClose, canEdit, canMove, canReport },
+  forumSlug,
+  hidden,
+  permissions: { canClose, canDelete, canEdit, canHide, canMove, canReport },
   title,
   topicId,
 }: MenuProps & { permissions: ContentPermissions }) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
-  const { canPin, closeMutation, pinMutation, pinned } =
-    useTopicActions(topicId);
+  const {
+    canPin,
+    closeMutation,
+    deleteMutation,
+    hideMutation,
+    pinMutation,
+    pinned,
+  } = useTopicActions(topicId, {
+    afterDelete: forumSlug ? forumHref(forumSlug) : FORUM_HREF,
+  });
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuSize, setMenuSize] = useState<null | {
+    height: number;
+    width: number;
+  }>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
-  if (!canPin && !canClose && !canMove && !canEdit && !canReport) return null;
+  const [hideOpen, setHideOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const canManage = canPin || canClose || canMove || canEdit;
+  if (!canManage && !canReport && !canHide && !canDelete) return null;
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
+          onFocus={
+            canHide && !hidden ? preloadContentCommentHideForm : undefined
+          }
+          onPointerEnter={
+            canHide && !hidden ? preloadContentCommentHideForm : undefined
+          }
+          ref={triggerRef}
           render={
             <Button
               aria-label={t("more_actions")}
-              isLoading={pinMutation.isPending || closeMutation.isPending}
+              isLoading={
+                pinMutation.isPending ||
+                closeMutation.isPending ||
+                hideMutation.isPending
+              }
               size="icon"
               variant="ghost"
             />
           }
         >
-          <DotsThreeIcon aria-hidden="true" weight="duotone" />
+          <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-44">
+        <DropdownMenuContent align="end" className="min-w-44" ref={menuRef}>
           {canPin ? (
             <DropdownMenuItem
               onClick={() => {
@@ -144,9 +204,7 @@ const Menu = ({
           ) : null}
           {canReport ? (
             <>
-              {canPin || canClose || canMove || canEdit ? (
-                <DropdownMenuSeparator />
-              ) : null}
+              {canManage ? <DropdownMenuSeparator /> : null}
               <DropdownMenuItem
                 onClick={() => {
                   setReportOpen(true);
@@ -156,6 +214,49 @@ const Menu = ({
                 {t("report")}
               </DropdownMenuItem>
             </>
+          ) : null}
+          {(canHide || canDelete) && (canManage || canReport) ? (
+            <DropdownMenuSeparator />
+          ) : null}
+          {canHide ? (
+            <DropdownMenuItem
+              onClick={() => {
+                if (hidden) {
+                  hideMutation.mutate(false);
+
+                  return;
+                }
+                const rect = menuRef.current?.getBoundingClientRect();
+                setMenuSize(
+                  rect ? { height: rect.height, width: rect.width } : null,
+                );
+                // Opens once the form is there (preloaded on hover or focus),
+                // so it grows from the menu at its real size, not from a
+                // skeleton. A failed load opens it too, to show the error.
+                const open = () => {
+                  setHideOpen(true);
+                };
+                void preloadContentCommentHideForm().then(open, open);
+              }}
+            >
+              {hidden ? (
+                <EyeIcon aria-hidden="true" weight="duotone" />
+              ) : (
+                <EyeSlashIcon aria-hidden="true" weight="duotone" />
+              )}
+              {hidden ? t("unhide") : t("hide")}
+            </DropdownMenuItem>
+          ) : null}
+          {canDelete ? (
+            <DropdownMenuItem
+              onClick={() => {
+                setDeleteOpen(true);
+              }}
+              variant="destructive"
+            >
+              <TrashIcon aria-hidden="true" weight="duotone" />
+              {t("delete.action")}
+            </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -177,6 +278,59 @@ const Menu = ({
           preview={{ meta: author?.name ?? null, title }}
           target={topicTarget(topicId)}
           typeLabel={t("report_type")}
+        />
+      ) : null}
+      {canHide && !hidden ? (
+        <Popover onOpenChange={setHideOpen} open={hideOpen}>
+          <PopoverContent
+            align="end"
+            anchor={triggerRef}
+            className={cn(
+              "w-80 max-w-[calc(100vw-2rem)] gap-3 p-3",
+              HIDE_PROMPT_MORPH_CLASS,
+            )}
+            style={
+              menuSize
+                ? ({
+                    "--menu-height": `${menuSize.height}px`,
+                    "--menu-width": `${menuSize.width}px`,
+                  } as CSSProperties)
+                : undefined
+            }
+          >
+            <PopoverTitle className="px-1">
+              {t("hide_prompt.title")}
+            </PopoverTitle>
+            <ContentCommentHideForm
+              description={t("hide_prompt.desc")}
+              onCancel={() => {
+                setHideOpen(false);
+              }}
+              onHide={async reason => {
+                // A failure keeps the popover open; its toast says why.
+                await hideMutation.mutateAsync({ reason }).then(
+                  () => {
+                    setHideOpen(false);
+                  },
+                  () => undefined,
+                );
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+      ) : null}
+      {canDelete ? (
+        <ConfirmActionAlertDialog
+          description={t("delete.desc")}
+          icon={<TrashIcon aria-hidden weight="duotone" />}
+          onOpenChange={setDeleteOpen}
+          onSubmit={async ({ onClose }) => {
+            // A failure keeps the dialog open; its toast says why.
+            await deleteMutation.mutateAsync().then(onClose, () => undefined);
+          }}
+          open={deleteOpen}
+          textSubmit={t("delete.confirm")}
+          title={t("delete.title")}
         />
       ) : null}
     </>

@@ -56,3 +56,31 @@ export const isForumFeedTopWindow = (
 export const isWindowedForumFeedSort = (
   sort: ForumFeedSort | undefined,
 ): boolean => sort === "top" || sort === "views";
+
+/**
+ * Which topics a feed lists by their solution, applied before ranking,
+ * paging and counts, and independent of the sort and its time window.
+ *
+ * - `all`: every topic.
+ * - `solved`: topics whose solution is public now.
+ * - `unsolved`: topics without one, in forums that take solutions.
+ *
+ * Forums with solutions off are in neither `solved` nor `unsolved`.
+ */
+export const FORUM_FEED_SOLUTION_FILTERS = [
+  "all",
+  "solved",
+  "unsolved",
+] as const;
+
+export type ForumFeedSolutionFilter =
+  (typeof FORUM_FEED_SOLUTION_FILTERS)[number];
+
+export const FORUM_FEED_DEFAULT_SOLUTION_FILTER: ForumFeedSolutionFilter =
+  "all";
+
+export const isForumFeedSolutionFilter = (
+  value: unknown,
+): value is ForumFeedSolutionFilter =>
+  typeof value === "string" &&
+  (FORUM_FEED_SOLUTION_FILTERS as readonly string[]).includes(value);

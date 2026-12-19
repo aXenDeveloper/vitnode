@@ -1,7 +1,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import {
   DotsSixVerticalIcon,
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   FlagIcon,
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
@@ -84,7 +84,7 @@ const CardMenu = ({
             />
           }
         >
-          <DotsThreeIcon aria-hidden="true" weight="duotone" />
+          <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuLabel>{t("detail.status.move_to")}</DropdownMenuLabel>

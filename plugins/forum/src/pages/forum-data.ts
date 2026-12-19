@@ -123,6 +123,8 @@ export const zodFeedTopic = z.object({
     latest: z.array(zodFeedReply),
   }),
   slug: z.string(),
+  /** Has a public solution. */
+  solved: z.boolean().catch(false),
   title: z.string(),
   viewCount: z.number(),
 });

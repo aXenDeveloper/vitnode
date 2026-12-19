@@ -2,15 +2,19 @@ import type { ApiPluginContract } from "@vitnode/api/lib/plugin";
 
 import { buildApiPlugin } from "@vitnode/api/lib/plugin";
 
+import { forumAuditActions } from "@/api/audit-actions";
 import { buildContentPublicModule } from "@/api/builders";
 import {
   forumTopicPinnedEvent,
+  forumTopicSolutionClearedEvent,
+  forumTopicSolutionSelectedEvent,
   forumTopicUnpinnedEvent,
 } from "@/api/event-definitions";
 import {
   commentNotifications,
   topicNotifications,
 } from "@/api/lib/notifications";
+import { forumSolutionNotification } from "@/api/lib/solution-notification";
 import { adminModule } from "@/api/modules/admin/admin.module";
 import { forumModule } from "@/api/modules/forum/forum.module";
 import { forumContainers } from "@/content/forums";
@@ -27,6 +31,7 @@ import { staffPermissions } from "@/staff-permissions";
 export const forumApiPlugin = () =>
   buildApiPlugin({
     manifest,
+    auditActions: forumAuditActions,
     contentNotifications: [commentNotifications, topicNotifications],
     editablePages: [
       forumHomePage,
@@ -34,8 +39,14 @@ export const forumApiPlugin = () =>
       forumTopicPage,
       forumNewTopicPage,
     ],
-    eventDefinitions: [forumTopicPinnedEvent, forumTopicUnpinnedEvent],
+    eventDefinitions: [
+      forumTopicPinnedEvent,
+      forumTopicUnpinnedEvent,
+      forumTopicSolutionSelectedEvent,
+      forumTopicSolutionClearedEvent,
+    ],
     messages,
+    notificationTypes: [forumSolutionNotification],
     modules: [
       adminModule,
       forumModule,

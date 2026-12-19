@@ -9,7 +9,15 @@
         "fields": {
           "description": "Description",
           "icon": "Icon",
-          "color": "Color"
+          "color": "Color",
+          "solutions": "Best answers"
+        },
+        "enums": {
+          "solutions": {
+            "inherit": "Same as the parent forum (off for a top-level forum)",
+            "enabled": "On: topic starters mark the reply that solved their question",
+            "disabled": "Off"
+          }
         }
       }
     },
@@ -140,7 +148,23 @@
         "back_to_top": "Back to top",
         "show_new": "{count, plural, one {Show # new topic} other {Show # new topics}}",
         "earlier": "Earlier topics",
-        "pinned": "Pinned"
+        "pinned": "Pinned",
+        "solution": {
+          "label": "Filter by solution",
+          "all": "All",
+          "solved": "Solved",
+          "unsolved": "Unsolved"
+        },
+        "solved": "Solved",
+        "empty_solved": {
+          "title": "No solved topics here yet",
+          "desc": "When a topic starter marks the reply that answered their question, the topic shows up here."
+        },
+        "empty_unsolved": {
+          "title": "Every question has an answer",
+          "desc": "No open questions in forums that take solutions. Show all topics, or ask something new."
+        },
+        "show_all": "Show all topics"
       },
       "replies": {
         "view_more": "{count, plural, one {View # more reply} other {View # more replies}}",
@@ -354,6 +378,38 @@
           "title": "Couldn't change the topic",
           "desc": "Nothing changed. Please try again."
         },
+        "hide": "Hide",
+        "unhide": "Unhide",
+        "hide_prompt": {
+          "title": "Hide topic?",
+          "desc": "Moderators and the author still see it."
+        },
+        "hidden": {
+          "title": "Topic hidden",
+          "desc": "Only moderators and its author can see it now."
+        },
+        "unhidden": {
+          "title": "Topic visible again",
+          "desc": "Everyone who can read the forum sees it."
+        },
+        "hidden_notice": {
+          "title": "This topic is hidden",
+          "desc": "Readers can't see it. Only moderators and its author can."
+        },
+        "delete": {
+          "action": "Delete",
+          "title": "Delete this topic?",
+          "desc": "It is removed for everyone, with all its replies, and cannot be restored.",
+          "confirm": "Delete topic",
+          "done": {
+            "title": "Topic deleted",
+            "desc": "It is gone from the forum."
+          },
+          "failed": {
+            "title": "Couldn't delete the topic",
+            "desc": "It is still there. Please try again."
+          }
+        },
         "pinned_badge": "Pinned",
         "rail": {
           "points": "Points",
@@ -382,6 +438,55 @@
         "bulk_submit": "Move selection",
         "bulk_title": "Move {count, plural, one {# topic} other {# topics}}",
         "bulk_desc": "Choose a destination. Its reading permissions will apply to the selected topics."
+      },
+      "solution": {
+        "badge": "Solution",
+        "answered_by": "Answered by <name></name>",
+        "view": "View full answer",
+        "deleted_author": "a deleted user",
+        "closed_note": "This topic is closed, so only a moderator can change its solution.",
+        "action": {
+          "mark": "Mark as answer",
+          "replace": "Replace answer",
+          "remove": "Remove answer"
+        },
+        "confirm": {
+          "title": {
+            "mark": "Mark this reply as the answer?",
+            "replace": "Replace the answer?",
+            "remove": "Remove the answer?"
+          },
+          "replace_desc": "This reply becomes the answer shown under the question. The current answer stays in the thread as an ordinary reply.",
+          "moderator_desc": {
+            "mark": "You are choosing the answer as a moderator. The change goes to the moderator log, and the reply's author is notified.",
+            "replace": "You are replacing the starter's choice as a moderator. The change goes to the moderator log, and the new answer's author is notified.",
+            "remove": "You are removing the answer as a moderator. The reply stays in the thread, and the change goes to the moderator log."
+          }
+        },
+        "done": {
+          "mark": {
+            "title": "Marked as the answer",
+            "desc": "Readers see it under the question, and the topic shows as solved."
+          },
+          "replace": {
+            "title": "Answer replaced",
+            "desc": "The new answer shows under the question. The previous one is an ordinary reply again."
+          },
+          "remove": {
+            "title": "Answer removed",
+            "desc": "The topic shows as unsolved. The reply stays in the thread."
+          }
+        },
+        "conflict": {
+          "title": "The solution changed meanwhile",
+          "desc": "Someone else changed it a moment ago. The page shows their choice now - check it, then try again if needed."
+        },
+        "errors": {
+          "title": "The solution was not changed",
+          "ineligible": "This reply cannot be the answer: it, or a reply above it, is hidden, pending or no longer in this topic.",
+          "forbidden": "You can no longer change this topic's solution. It may have been closed, or solutions were turned off in this forum.",
+          "unknown": "Something went wrong. Try again in a moment."
+        }
       }
     },
     "comments": {
@@ -425,6 +530,15 @@
       "section": "Forum",
       "topics": "{count, plural, one {# topic} other {# topics}}",
       "posts": "{count, plural, one {# post} other {# posts}}"
+    },
+    "audit": {
+      "actions": {
+        "solution": {
+          "selected": "Marked a topic's solution",
+          "replaced": "Replaced a topic's solution",
+          "cleared": "Removed a topic's solution"
+        }
+      }
     }
   },
   "@vitnode/forum:topic": "Topics",
@@ -460,5 +574,7 @@
   "@vitnode/forum:forum_forums:can_edit": "Edit, move and set policies of forums",
   "@vitnode/forum:forum_forums:can_delete": "Delete forums",
   "@vitnode/forum:widgets": "Widgets",
-  "@vitnode/forum:widgets:can_edit": "Edit forum page widgets"
+  "@vitnode/forum:widgets:can_edit": "Edit forum page widgets",
+  "@vitnode/forum:solutions": "Solutions",
+  "@vitnode/forum:solutions:can_manage_solutions": "Choose, replace and remove the best answer of topics"
 }

@@ -1,4 +1,4 @@
-import { DotsThreeIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeOutlineIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import React from "react";
@@ -135,7 +135,7 @@ export const ProfileMenu = ({
             />
           }
         >
-          <DotsThreeIcon aria-hidden="true" weight="duotone" />
+          <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {items.map(({ item, key }) => {

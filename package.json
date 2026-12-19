@@ -16,7 +16,7 @@
     "build": "turbo build",
     "check:topic-budget": "bun scripts/check-topic-budget.mjs",
     "start": "turbo start",
-    "dev": "node scripts/dev.mjs core",
+    "dev": "node scripts/dev.mjs all",
     "dev:memory": "node scripts/dev-memory.mjs",
     "dev:light": "node scripts/dev.mjs light",
     "dev:core": "node scripts/dev.mjs core",
