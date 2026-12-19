@@ -9,7 +9,7 @@ Set up the VitNode repository on your machine to fix a bug, add a feature or imp
 ## Before you begin
 
 - **Node.js** `^22.22.0`, `^24.15.0` or `>=26.0.0` (`engines` in the root `package.json`). The CLI and the tests run on Node.js.
-- **Bun** `1.4.5`, as the package manager, not pnpm or npm. CI uses it too, and `apps/web` and `apps/api` run on it. Run scripts with `bun run <script>`: `bun test` and `bun build` are Bun's own test runner and bundler.
+- **Bun** `1.5.0`, as the package manager, not pnpm or npm. CI reads the version from `packageManager` in the root `package.json`, and `apps/web` and `apps/api` run on it. Run scripts with `bun run <script>`: `bun test` and `bun build` are Bun's own test runner and bundler.
 - **Docker**, for the local PostgreSQL and Redis containers. Without Docker, point `POSTGRES_URL` in `apps/api/.env` and `apps/web/.env` at your own database.
 
 ## Set up the repository
@@ -97,6 +97,22 @@ The web build on two logical CPUs peaked at 2.9 GiB of summed RSS with plugins a
 ```bash
 bun run dev:memory -- bun run --cwd apps/web build
 ```
+
+### Benchmark the standalone API on Linux
+
+Use a clean checkout with no local `.env` files in `apps/api`. Set `POSTGRES_URL` to a disposable local PostgreSQL database, run `bun run build:scripts` and `bun run build:plugins`, then [prepare the database](#set-up-the-repository) and add a page of public forum topics. The API starts its usual cron jobs. Stop the development servers before measuring.
+
+From the repository root, compare the default server with an experimental Bun AOT build on the same machine.
+
+```bash
+node scripts/bench-api.mjs "$(command -v bun)" src/index.ts
+bun run --cwd apps/api build:aot
+node scripts/bench-api.mjs "$PWD/apps/api/dist/vitnode-api"
+```
+
+Each run starts a fresh process and checks database readiness. It reports the time to the first successful health response, peak API RSS in MiB, and requests per second, p95 latency in milliseconds and API CPU milliseconds per request for health and the compressed forum feed. Alternate the commands several times without rebuilding. Compare medians only when the feed's `sha256` matches. The benchmark measures a short burst with eight connections.
+
+`build:aot` only builds the repository's standalone API. If you add a plugin that publishes content URLs, include its `./content` module in the standalone block in `apps/api/src/index.ts` and rebuild. The normal `vitnode start` command still runs the TypeScript entry.
 
 ## Repository layout
 
